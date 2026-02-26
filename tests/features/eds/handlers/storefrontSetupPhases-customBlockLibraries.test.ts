@@ -20,7 +20,6 @@ jest.mock('vscode', () => ({
 }), { virtual: true });
 
 jest.mock('@/features/eds/services/blockCollectionHelpers', () => ({
-    installBlockCollection: jest.fn(),
     installBlockCollections: jest.fn(),
 }));
 
@@ -113,13 +112,12 @@ global.fetch = jest.fn().mockResolvedValue({ ok: true }) as jest.Mock;
 // =============================================================================
 
 import { executeStorefrontSetupPhases } from '@/features/eds/handlers/storefrontSetupPhases';
-import { installBlockCollection, installBlockCollections } from '@/features/eds/services/blockCollectionHelpers';
+import { installBlockCollections } from '@/features/eds/services/blockCollectionHelpers';
 import { getBlockLibrarySource, getBlockLibraryName } from '@/features/project-creation/services/blockLibraryLoader';
 import type { StorefrontSetupStartPayload } from '@/features/eds/handlers/storefrontSetupHandlers';
 import type { HandlerContext } from '@/types/handlers';
 
 // Cast imported mocks for type-safe access
-const mockInstallBlockCollection = installBlockCollection as jest.MockedFunction<typeof installBlockCollection>;
 const mockInstallBlockCollections = installBlockCollections as jest.MockedFunction<typeof installBlockCollections>;
 const mockGetBlockLibrarySource = getBlockLibrarySource as jest.MockedFunction<typeof getBlockLibrarySource>;
 const mockGetBlockLibraryName = getBlockLibraryName as jest.MockedFunction<typeof getBlockLibraryName>;
@@ -182,9 +180,6 @@ describe('Storefront Setup Phases - Custom Block Libraries', () => {
             return undefined;
         });
         mockGetBlockLibraryName.mockImplementation((id: string) => id);
-        mockInstallBlockCollection.mockResolvedValue({
-            success: true, blocksCount: 3, blockIds: ['block-1', 'block-2', 'block-3'],
-        });
         mockInstallBlockCollections.mockResolvedValue({
             success: true, blocksCount: 5, blockIds: ['block-1', 'block-2', 'block-3', 'block-4', 'block-5'],
         });
@@ -216,8 +211,6 @@ describe('Storefront Setup Phases - Custom Block Libraries', () => {
             expect.anything(), // logger
         );
 
-        // installBlockCollection (singular) should NOT be called
-        expect(mockInstallBlockCollection).not.toHaveBeenCalled();
     });
 
     it('should call installBlockCollections with only built-in sources when custom is undefined', async () => {
