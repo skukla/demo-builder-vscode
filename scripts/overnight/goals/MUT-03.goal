@@ -1,11 +1,11 @@
 Work backlog item PL-22 — the mutation burn-down, batch MUT-03. Bring each of
 these modules to ZERO open gaps, in this order:
 
-  - src/features/updates/services/collaboratorGate.ts  (orchestration, 67.65%, 14 open gaps)
-  - src/features/updates/services/githubApiClient.ts  (orchestration, 78.57%, 12 open gaps)
-  - src/features/updates/services/releaseTrack.ts  (pure, 90.11%, 9 open gaps)
-  - src/features/updates/services/componentRepositoryResolver.ts  (mixed, 81.25%, 7 open gaps)
-  - src/features/updates/services/adobeMcpUpdateCore.ts  (orchestration, 73.91%, 3 open gaps)
+  - src/features/authentication/handlers/orgSwitchHandler.ts  (orchestration, 69.57%, 3 open gaps)
+  - src/features/authentication/services/consoleProjectTeardown.ts  (mixed, 81.4%, 3 open gaps)
+  - src/features/authentication/services/detectProjectOrgMismatch.ts  (orchestration, 81.82%, 3 open gaps)
+  - src/features/authentication/services/ensureProjectAdobeContext.ts  (orchestration, 86.96%, 3 open gaps)
+  - src/features/authentication/services/adobeEntityService.ts  (mixed, 75%, 2 open gaps)
 
 WHAT DONE MEANS, per module: its `openGaps` row in reports/mutation/baseline.json reads 0.
 Every surviving or uncovered behavioural mutant is either KILLED by a test that asserts
