@@ -40,14 +40,14 @@ describe('routeCheckOutcome', () => {
                 {
                     checkId: CHECK_IDS.DEMO_SOURCE,
                     status: 'warning',
-                    message: "robin's demo can't be reached. Reset and updates are unavailable until it is.",
+                    message: "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.",
                     data: { demoName: 'Isle5 by Robin', unreachable: true, contentUnreachable: true },
                 } as CheckOutcome<OrgContextCheckData>,
                 actions,
             );
 
             expect(actions.setDemoSourceIssue).toHaveBeenCalledWith({
-                message: "robin's demo can't be reached. Reset and updates are unavailable until it is.",
+                message: "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.",
                 data: { demoName: 'Isle5 by Robin', unreachable: true, contentUnreachable: true },
             });
             expect(actions.setOrgMismatch).not.toHaveBeenCalled();
