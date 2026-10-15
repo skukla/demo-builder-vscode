@@ -52,7 +52,7 @@ describe('check-erp-integration-holder', () => {
 
         expect(result).toEqual({
             success: true,
-            data: { holder: 'tailspin', message: MESSAGE, note: 'tailspin already has one on this Commerce instance' },
+            data: { holder: 'tailspin', message: MESSAGE },
         });
     });
 
