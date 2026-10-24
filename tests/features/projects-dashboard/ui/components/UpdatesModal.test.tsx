@@ -299,8 +299,9 @@ describe('UpdatesModal', () => {
         const c = controls({ phase: 'list', rows: ROWS }, ['extension', 'blockLibrary:0']);
         render(<UpdatesModal controls={c} />);
 
-        // The projects list's own row name, as its list view draws it.
-        expect(screen.getByText('Tailspin')).toHaveClass('project-row-name');
+        // The projects list's own row name, as its list view draws it: the shared toggle's
+        // name carries the same rules (`.disclosure-toggle-name`, moved from `.project-row-name`).
+        expect(screen.getByText('Tailspin')).toHaveClass('disclosure-toggle-name');
         expect(screen.getByText('Tailspin')).not.toHaveClass('section-label');
         // Both groups closed: Demo Builder's checkbox, then Tailspin's.
         await user().click(screen.getAllByRole('checkbox')[1]);
