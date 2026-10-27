@@ -34,12 +34,14 @@ describe('preview', () => {
         const commerce = store();
         expect(await warehouseFix.preview({ commerce, ...DEPS })).toEqual({
             changes: [
-                'Create the source Tailspin Warehouse (tailspin_warehouse)',
-                'Create the source Accuform Warehouse (accuform_warehouse)',
-                'Create the stock acme Stock, selling to the website',
-                'Assign the source tailspin_warehouse to the stock acme Stock',
-                'Assign the source accuform_warehouse to the stock acme Stock',
+                'Create Tailspin Warehouse',
+                'Create Accuform Warehouse',
+                'Create acme Stock, a stock the website sells from',
+                'Add Tailspin Warehouse to acme Stock',
+                'Add Accuform Warehouse to acme Stock',
             ],
+            // The preview's one plain sentence: the screen shows it, not the lines above.
+            summary: 'Add Tailspin Warehouse and Accuform Warehouse to a new stock, acme Stock',
             manual: MOVE_STOCK_MANUAL,
         });
     });
@@ -51,8 +53,8 @@ describe('preview', () => {
             { items: [...(LINKS_DEFAULT_ONLY.items ?? []), { stock_id: 3, source_code: 'tailspin_warehouse', priority: 1 }] },
         );
         expect((await warehouseFix.preview({ commerce, ...DEPS })).changes).toEqual([
-            'Create the source Accuform Warehouse (accuform_warehouse)',
-            'Assign the source accuform_warehouse to the stock Acme Stock',
+            'Create Accuform Warehouse',
+            'Add Accuform Warehouse to Acme Stock',
         ]);
     });
 
@@ -88,14 +90,60 @@ describe('apply', () => {
             return null;
         });
         const applied = await warehouseFix.apply({ commerce, websiteCode: 'acme', erpNames: ['Tailspin ERP'] });
-        expect(applied.rejected).toEqual(['Create the stock acme Stock: Commerce answered 400 for inventory/stocks: no']);
+        expect(applied.rejected).toEqual(['Create acme Stock: Commerce answered 400 for inventory/stocks: no']);
         expect(applied.record).toEqual({ kind: 'warehouse', createdSources: ['tailspin_warehouse'], links: [] });
+    });
+});
+
+// Tailspin, 2026-10-26: undo switched Test Warehouse off (Commerce cannot delete a source),
+// and applying again linked it without switching it on, so the step could never read Done.
+// The same apply put it at priority 1 beside tailspin, which already held 1.
+describe('applying again after an undo (AB-81)', () => {
+    const TAILSPIN_STOCK = { stock_id: 3, name: 'Tailspin Stock', extension_attributes: { sales_channels: [{ type: 'website' as const, code: 'acme' }] } };
+    const afterUndo = () =>
+        store(
+            {
+                items: [
+                    ...(SOURCES_DEFAULT_ONLY.items ?? []),
+                    { source_code: 'tailspin_warehouse', name: 'Tailspin Warehouse', enabled: true },
+                    { source_code: 'test_warehouse', name: 'Test Warehouse', enabled: false },
+                ],
+            },
+            { items: [...(STOCKS_DEFAULT_ONLY.items ?? []), TAILSPIN_STOCK] },
+            { items: [...(LINKS_DEFAULT_ONLY.items ?? []), { stock_id: 3, source_code: 'tailspin_warehouse', priority: 1 }] },
+        );
+    const DEPS_TEST = { websiteCode: 'acme', erpNames: ['Tailspin ERP', 'Test ERP'] };
+
+    it('says it will switch the warehouse back on, in the plain sentence and the lines', async () => {
+        const preview = await warehouseFix.preview({ commerce: afterUndo(), ...DEPS_TEST });
+        expect(preview.summary).toBe('Add Test Warehouse to Tailspin Stock, and switch Test Warehouse back on');
+        expect(preview.changes).toEqual(['Switch Test Warehouse back on', 'Add Test Warehouse to Tailspin Stock']);
+    });
+
+    it('switches it on, links it after the stock\'s highest priority, and records both', async () => {
+        const commerce = afterUndo();
+        const applied = await warehouseFix.apply({ commerce, ...DEPS_TEST });
+        expect(commerce.writes()).toEqual([
+            ['PUT', 'inventory/sources/test_warehouse', { source: { source_code: 'test_warehouse', name: 'Tailspin Warehouse', enabled: true, country_id: 'US', postcode: '00000' } }],
+            ['POST', 'inventory/stock-source-links', { links: [{ stock_id: 3, source_code: 'test_warehouse', priority: 2 }] }],
+        ]);
+        expect(applied.record).toEqual({ kind: 'warehouse', createdSources: [], links: [{ stockId: 3, sourceCode: 'test_warehouse' }], enabledSources: ['test_warehouse'] });
+        expect(applied.changes).toEqual(['Switched Test Warehouse back on', 'Added Test Warehouse to Tailspin Stock']);
+    });
+
+    it('switches off again, on undo, a warehouse it switched back on', async () => {
+        const commerce = afterUndo();
+        await warehouseFix.undo({ commerce, ...DEPS_TEST }, { kind: 'warehouse', createdSources: [], links: [], enabledSources: ['test_warehouse'] });
+        expect(commerce.writes().map(([m, p, body]) => [m, p, (body as { source?: { enabled?: boolean } } | undefined)?.source?.enabled])).toEqual([
+            ['PUT', 'inventory/sources/test_warehouse', false],
+        ]);
     });
 });
 
 describe('undo', () => {
     it('unlinks, deletes the stock it created, and disables (never deletes) the source it created', async () => {
-        const commerce = store();
+        // The store as the apply left it: the warehouse it made is among the sources.
+        const commerce = store({ items: [...(SOURCES_DEFAULT_ONLY.items ?? []), { source_code: 'tailspin_warehouse', name: 'Tailspin Warehouse', enabled: true }] });
         const undone = await warehouseFix.undo(
             { commerce, ...DEPS },
             { kind: 'warehouse', createdSources: ['tailspin_warehouse'], createdStock: { id: 7, name: 'acme Stock' }, links: [{ stockId: 7, sourceCode: 'tailspin_warehouse' }] },
@@ -105,7 +153,12 @@ describe('undo', () => {
             ['DELETE', 'inventory/stocks/7', undefined],
             ['PUT', 'inventory/sources/tailspin_warehouse', { source: { source_code: 'tailspin_warehouse', name: 'Tailspin Warehouse', enabled: false, country_id: 'US', postcode: '00000' } }],
         ]);
-        expect(undone.changes[2]).toContain('disabled, not gone');
+        // By name, never by code (owner, release test row 4.19, 2026-10-26).
+        expect(undone.changes).toEqual([
+            'Took Tailspin Warehouse out of acme Stock',
+            'Deleted acme Stock',
+            "Switched off Tailspin Warehouse (Commerce can't delete a warehouse)",
+        ]);
     });
 
     it('leaves a reused stock and a pre-existing source alone', async () => {
