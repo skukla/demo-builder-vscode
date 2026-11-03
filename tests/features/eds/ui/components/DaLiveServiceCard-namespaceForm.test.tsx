@@ -111,7 +111,7 @@ describe('DaLiveServiceCard — namespace options', () => {
     it('lists the personal account first, then the orgs alphabetically', () => {
         renderCard({ githubUser: 'avery', availableOrgs: ['zeta', 'alpha'] });
 
-        expect(optionLabels()).toEqual(['avery (Personal account)', 'alpha', 'zeta']);
+        expect(optionLabels()).toEqual(['avery (Personal Account)', 'alpha', 'zeta']);
     });
 
     it('offers only the orgs when there is no GitHub user', () => {
@@ -125,7 +125,7 @@ describe('DaLiveServiceCard — namespace options', () => {
         // would show up as a namespace the user cannot actually write to.
         renderCard({ githubUser: 'avery' });
 
-        expect(optionLabels()).toEqual(['avery (Personal account)']);
+        expect(optionLabels()).toEqual(['avery (Personal Account)']);
     });
 
     it('selects the personal account by default', () => {
@@ -160,7 +160,7 @@ describe('DaLiveServiceCard — namespace options', () => {
             />,
         );
 
-        expect(optionLabels()).toEqual(['avery (Personal account)']);
+        expect(optionLabels()).toEqual(['avery (Personal Account)']);
         expect(selectedKey()).toBe('avery');
     });
 
