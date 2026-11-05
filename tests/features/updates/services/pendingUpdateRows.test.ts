@@ -305,7 +305,7 @@ describe('a colleague\'s storefront that follows both (EDS-56)', () => {
 
         expect(rows.map((r) => [r.group.title, r.label, r.detail, r.ticked])).toEqual([
             ['Tailspin', 'Changes from org-e/tailspin', LIVE, true],
-            ['Tailspin', 'Adobe boilerplate', 'Tested version', true],
+            ['Tailspin', 'Adobe boilerplate', 'Verified version', true],
         ]);
     });
 
