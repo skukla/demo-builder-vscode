@@ -112,7 +112,7 @@ place. No header change is needed.
    library block does — copied into the storefront repository at creation — so it reaches
    packages and shared demos alike. The catalog menu is its first block, not its only reason.
    A code patch was considered and rejected: patches rewrite a canonical file against an
-   exact-match precondition, and header code differs per storefront (PersonB's is custom), so
+   exact-match precondition, and header code differs per storefront (Person B's is custom), so
    the patch would fail silently on exactly the sites that need it.
 2. **The switch is content**: the block's one-cell table at the end of the nav document plus
    the line(s) above. The builder writes both when the SC asks for a catalog menu (wizard

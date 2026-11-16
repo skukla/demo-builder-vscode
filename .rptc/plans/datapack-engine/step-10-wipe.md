@@ -195,7 +195,7 @@ reads first; stop if `check_demo_data` lists anything the test did not make.
    company, customers, product, catalog, group, set, attribute, setting. Read `GET customers/{buyer}` as it
    runs if possible: its group must never read 1 before it is deleted.
 6. **Back to zero:** `check_demo_data` answers `total` 0 with the same `left` as step 1 (settings included).
-   Every other demo reads as before: `GET products` and `customers/search` with Tailspin's, Bodea's, CLIENT_C's and
+   Every other demo reads as before: `GET products` and `customers/search` with Tailspin's, Bodea's, CLIENT C's and
    CitiSignal's `website_id`, the same `total_count` as at step 1. What does not return: the setting stays
    the website's own row, holding the default's value, until "Use Default Value" in the Admin.
 7. **A failed write:** not provable live without breaking something; covered by tests.

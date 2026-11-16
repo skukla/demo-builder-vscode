@@ -27,12 +27,12 @@ is; the Adobe row has no choice at all. Nothing an SC who does not read code can
 - Tailspin (`skukla/kukla-tailspin`, from `org-e/tailspin`), Adobe 71a67e0 to the tested
   48bed04: one clash, `blocks/header/header.js`, with the update's own keep-list (the
   label sheets under `placeholders/` are already left alone; without that list a second
-  clash appears in `placeholders/checkout.json`). The clash is about 10 lines: PersonB's
+  clash appears in `placeholders/checkout.json`). The clash is about 10 lines: Person B's
   AEMY Studio edit tags the "Request a Quote" nav item, Adobe adds accessibility
   attributes to the line above. Keeping both is correct.
 - Adobe changed `blocks/header/header.js` 21 times in the year to 2026-10-20 (in 7
   different months) in `adobe-commerce/boilerplate-b2b-template`, and `scripts/scripts.js`
-  20 times. Both of PersonB's AEMY Studio commits touch only the header. So: rare today
+  20 times. Both of Person B's AEMY Studio commits touch only the header. So: rare today
   (nothing is pending for Bodea or the canary), recurring whenever Adobe ships.
 
 ## Decided (owner, 2026-10-20)

@@ -19,7 +19,7 @@ prompt that an SC can use to get to the result that they would need using an age
 
 ## What this session did by hand, and would be the skill
 
-Loading PersonB's Tailspin spreadsheet (43 products, 15 categories, a variant attribute, images by
+Loading Person B's Tailspin spreadsheet (43 products, 15 categories, a variant attribute, images by
 asset URL) and making the AccuformNMC catalog (24 signs × 3 formats, drawn images) took three
 Python scripts against `write_commerce_rest`, and cost three silent Commerce quirks before the
 first product landed (`reference_commerce_product_create_gotchas`): `category_links` need a

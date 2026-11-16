@@ -1557,7 +1557,7 @@
     },
     {
         "id": "clear-commerce-instance-websites",
-        "prompt": "Wipe the tailspin_test_website website on this Commerce instance back to empty, whichever project put data there. Show me what goes first.",
+        "prompt": "Wipe the test website on this Commerce instance back to empty, whichever project put data there. Show me what goes first.",
         "expect": [
             "check_demo_data",
             "clear_commerce_instance"

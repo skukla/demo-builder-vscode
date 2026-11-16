@@ -13,7 +13,7 @@ handed off rather than built.
 
 ## Shipped
 
-**Tailspin catalog loaded live on Bodea.** A colleague (PersonB) supplied a 43-row
+**Tailspin catalog loaded live on Bodea.** A colleague (Person B) supplied a 43-row
 product spreadsheet for the Tailspin brand. All of it is now in Commerce:
 
 - 37 simple products + 6 configurable products, on the Tailspin website, zero failures.

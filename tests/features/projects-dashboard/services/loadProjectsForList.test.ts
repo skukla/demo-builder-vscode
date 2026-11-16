@@ -108,6 +108,6 @@ describe('loadProjectsForList', () => {
 
         const projects = await loadProjectsForList(stateManager);
 
-        expect(projects.map((p: Project) => p.name)).toEqual(['Bodea', 'Tailspin', 'patch-canary-b2b', 'scratch-1028']);
+        expect(projects.map((p: Project) => p.name)).toEqual(['Bodea', 'patch-canary-b2b', 'scratch-1028', 'Tailspin']);
     });
 });

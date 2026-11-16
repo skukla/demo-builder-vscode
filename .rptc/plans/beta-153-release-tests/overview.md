@@ -11,10 +11,10 @@ and "Reset to <pack>" were removed by the save-as pivot; "Save my changes first"
 
 ## Rules for every live run
 
-- Store writes go to website `tailspin_test_website` (store `tailspin_test_store`) only. Never
+- Store writes go to the test website (and the test store; their real codes are in Steve's local note, `~/.demo-builder/real-store-codes.md`, never in the repo) only. Never
   `tailspin`, the live demo.
 - Each run that writes to Commerce, GitHub or DA.live starts on the owner's go.
-- Back to zero after every run: `tailspin_test_store` has root Default Category (id 2), no ZZ
+- Back to zero after every run: the test store has root Default Category (id 2), no ZZ
   categories, and the library holds no test packs.
 - Never reset or delete Patch Canary B2B (`skukla/patch-canary-b2b`). The daily patch canary reads
   it, and a reset removes the test page it needs, `/products/ghost-check/canary-ghost-sku` (F27). Use
@@ -218,7 +218,7 @@ shared with another store, on the pack's first install there.
 
 1. Admin change 1: in **Stores > All Stores > Tailspin Test Store**, set Root Category to
    `Tailspin Catalog` (id 119, shared with the real Tailspin store), then **Save Store**.
-2. In Datapacks, import the Frescopa pack onto `tailspin_test_store_us`.
+2. In Datapacks, import the Frescopa pack onto the test store view.
 3. Expect the question **One Step in the Admin to Show <root>'s Categories**, with **Open Admin**,
    **I've done it** and **Skip for Now**.
 4. Click **I've done it** without changing anything. Expect it to ask again, starting
@@ -335,7 +335,7 @@ screens.
 1. In Settings, search `dataInstaller`. Expect no **Engine** setting under Sample Data.
 2. In Datapacks, open a library pack's flyout (Luma). Expect **Import**, and no **Copy to the Data
    Installer**.
-3. Import Luma (it is installed on `tailspin_test_store_us`, so this is a reinstall). Expect the
+3. Import Luma (it is installed on the test store view, so this is a reinstall). Expect the
    progress notification with a count, then the finish note ending "Checked 2,048 products against
    the datapack: all match." and no "Took out" line.
 4. Expect the result to say nothing was changed in the Admin ("Kept …" absent).

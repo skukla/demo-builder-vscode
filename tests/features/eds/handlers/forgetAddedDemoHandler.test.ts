@@ -45,9 +45,9 @@ const ZIP_REQUEST = { name: ZIP.name, source: ZIP.source };
 const REQUEST = { name: ROBIN.name, source: ROBIN.source };
 const warn = vscode.window.showWarningMessage as jest.Mock;
 
-function ctx(projectsBuiltOnJen = 0) {
+function ctx(projectsBuiltOnRobin = 0) {
     const projects = [
-        ...Array.from({ length: projectsBuiltOnJen }, (_, i) =>
+        ...Array.from({ length: projectsBuiltOnRobin }, (_, i) =>
             createMockProject({ name: `p${i}`, path: `/p${i}`, demo: ROBIN }),
         ),
         createMockProject({ name: 'other', path: '/other', demo: OWN }),
