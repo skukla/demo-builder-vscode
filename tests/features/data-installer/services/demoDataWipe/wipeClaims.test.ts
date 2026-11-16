@@ -76,7 +76,7 @@ describe('readWipeClaims, project scope', () => {
 
         const answer = await claims(files, TESTER, [accsProject('other', 'tailspin_test_website', 'tailspin_test_view', 'Other Demo'), TAILSPIN]);
 
-        expect(answer.warning).toBe('The project Other Demo also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.');
+        expect(answer.warning).toBe('The project Other Demo also uses the website Tailspin Test. Clearing it also removes what was added there by hand for that project.');
         expect(answer.respects.records).toEqual(PROJECT_RECORDS);
         expect(read).toHaveBeenCalled();
     });
@@ -91,7 +91,7 @@ describe('readWipeClaims, project scope', () => {
         const answer = await claims(files, TESTER, [other, accsProject('copy', 'tailspin_test_website', 'tailspin_test_view', 'Copy')]);
 
         expect(answer.warning).toBe(
-            'The projects Bodea Demo and Copy also use the website tailspin_test_website. Clearing it also removes what was added there by hand for those projects.',
+            'The projects Bodea Demo and Copy also use the website Tailspin Test. Clearing it also removes what was added there by hand for those projects.',
         );
     });
 

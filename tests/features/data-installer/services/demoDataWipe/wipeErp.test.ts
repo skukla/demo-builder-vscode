@@ -158,7 +158,7 @@ describe('clearing, with the ERP integration serving the store', () => {
         expect(outcome.failed).toStrictEqual([]);
         expect(outcome.erp).toEqual({ integration: 'Tailspin', broughtInLine: true, removedFrom: ['Tailspin ERP'], refreshed: true });
         expect(outcome.sentence).toBe(
-            'Removed nothing from the website tailspin_test_website. Canceled 1 order and refunded 1 order. Closed 1 return. ' +
+            'Nothing was left to remove from the website Tailspin Test. Canceled 1 order and refunded 1 order. Closed 1 return. ' +
                 "Tailspin's ERP was brought in line with Commerce. These websites' orders were removed from Tailspin ERP.",
         );
     });
