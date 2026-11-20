@@ -455,13 +455,13 @@ so a datapack that already loaded the attributes, sources or shared catalogs is 
 and never relied on; and a refused item stops nothing else — what Commerce took stands and is
 recorded, what it refused is named by step and item in the result.
 
-A step says how it is applied in its catalog entry's `fix` (`app-builder-components.json`,
-schema beside it). A fix that is settings is DATA, with no code: `{ "kind": "config",
+A step says how it is applied in its catalog entry's `setup` (`app-builder-components.json`,
+schema beside it). A setup that is settings is DATA, with no code: `{ "kind": "config",
 "items": [{ "path": "payment/companycredit/active", "value": "1", "scope": "website" }] }`;
 `website` resolves to the project's website code when applied, and a `manual` sentence says
-what stays by hand. A fix that needs code names a handler (`{ "kind": "handler", "handler":
+what stays by hand. A setup that needs code names a handler (`{ "kind": "handler", "handler":
 "create-erp-attributes" }`); each handler implements the same preview / apply / undo contract
-(`fixContract.ts`), so the engine drives both alike. A second catalog entry declares config
+(`setupContract.ts`), so the engine drives both alike. A second catalog entry declares config
 fixes in JSON alone.
 
 | Step | Written | Undo | Still by hand |
@@ -484,10 +484,10 @@ does (`recordsAfterRun`), so Undo per step and the removal's teardown work uncha
 without a fix stays in the setup guide. Every way of adding it reaches this: the
 Integrations screen, `add_integration`, project creation and an Edit that adds it all run the
 runner's add. What it will change is confirmed first, because some steps change settings
-every website on a shared Commerce shares (`fixReach.ts`: a settings item at the default
+every website on a shared Commerce shares (`setupReach.ts`: a settings item at the default
 scope, the attributes, the shared catalogs; the warehouse is the project's website's only):
 the Integrations screen's add opens a confirm that reads the store
-(`PrepareOnAddDialog.tsx`), `add_integration` for the ERP integration answers that preview
+(`PrepareOnAddConfirm.tsx`), `add_integration` for the ERP integration answers that preview
 without `confirm: true` and adds nothing, and the wizard's Review names the steps from the
 catalog (no store can be read before the project exists). A preparation that stops never
 stops the add or the fill; the progress says why and that Apply all in the demo setup runs it
@@ -619,7 +619,12 @@ failure recorded", never "did not run" — which is what `invoke_runtime_action`
 one deployed action with a payload (an event handler's `{data:{value}}`, a webhook's cart) and
 answers the whole record, result and log lines, of the run it started. The list takes
 `failedOnly`, `since` and `skip`, and hides the timer firings unless asked. Beside them, `run_commerce_rest` and `write_commerce_rest` reach the
-Commerce REST API for the same instance (AB-29).
+Commerce REST API for the same instance (AB-29). Their signed call (`requestRest`, which the ERP
+fill, the setup checks and the datapack engine share) sends a read again on a network failure, a
+5xx or a 429, and any write again only on a 429, which Commerce answers before processing
+anything; up to three times, waiting 1, 2 then 4 seconds (`commerceRestRetry.ts`, datapack step
+14). Any other failed write is sent once, because it may have landed. A read that ran out its own
+wait is not sent again.
 `get_integration_settings` reads the integration's settings, and `set_integration_settings`
 changes a text setting and redeploys; a secret setting is entered on the
 tile, never passed to a tool.

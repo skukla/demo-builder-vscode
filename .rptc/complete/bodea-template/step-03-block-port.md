@@ -18,7 +18,7 @@ create time — do NOT copy Robin's regenerated 6738-line component-models whole
 ## Wave 2 — native commerce blocks (one PR per block, smallest dropin surface first)
 
 product-teaser (bake the citisignal product-teaser-* fixes in at source), search-bar,
-customer-segment-personalization-block, vip-hero (de-ORG_C'd), commerce-account-hub,
+customer-segment-personalization-block, vip-hero (de-ORG C'd), commerce-account-hub,
 live-block (+live-block-premium), vip-member-block-real-v2.
 Per block: rewrite `@dropins/*` 3.x imports/calls to the LKG generation APIs, verify the real
 journey live (sign-in, segments, quotes, POs, req lists as applicable).

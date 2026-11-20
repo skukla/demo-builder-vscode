@@ -7,7 +7,7 @@ value: high
 status: active
 ---
 
-# Tailspin from nothing: wipe the Adobe I/O project, rebuild on PersonB's storefront, one data model
+# Tailspin from nothing: wipe the Adobe I/O project, rebuild on Person B's storefront, one data model
 
 <!-- Do NOT template this body. Items vary because the work varies; the
      provenance, the measurements and the caveats are what make an item useful
@@ -15,7 +15,7 @@ status: active
 
 Filed 2026-09-30. Owner: "I eventually want to wipe everything including the entire Adobe IO
 project and start from absolutely nothing inside of the demo builder. … I also need to deploy
-PersonB's tailspin storefront with his content. And I'd like to clean up as much of my commerce
+Person B's tailspin storefront with his content. And I'd like to clean up as much of my commerce
 instance as I possibly can, which includes websites I'm no longer using. … will we create MSI
 sources per ERP? We currently have northwind and east which seems inconsistent."
 
@@ -24,10 +24,10 @@ owners, the AccuformNMC catalog) lands inside this.
 
 ## What exists (read live 2026-09-30)
 
-**PersonB's storefront.** `github.com/org-e/tailspin` — public, branch `main`, updated
+**Person B's storefront.** `github.com/org-e/tailspin` — public, branch `main`, updated
 2026-09-25; the owner's account has pull only (no push, none needed: a project clones a
 template, it never pushes to it). `fstab.yaml` mounts `https://content.da.live/org-e/tailspin/`,
-so the content is in PersonB's DA.live org `org-e`, site `tailspin`. Live site
+so the content is in Person B's DA.live org `org-e`, site `tailspin`. Live site
 `https://main--tailspin--org-e.aem.live` (robots forbids automated reads; a browser reads it).
 This is exactly the shape a demo package has (`templateOwner`/`templateRepo` +
 `contentSource {org, site, indexPath}`), and the shape "Add a demo someone shared" takes by link.
@@ -45,7 +45,7 @@ ERP integration + Northwind (`erp`) + Contoso (`demo-erp-2`).
 
 ## The plan, in order
 
-1. **Permissions from PersonB.** Read on DA.live `org-e/tailspin` for the owner's account (the
+1. **Permissions from Person B.** Read on DA.live `org-e/tailspin` for the owner's account (the
    content copy runs with the owner's DA.live sign-in). Nothing on GitHub: the repo is public.
 2. **Tear down.** Delete the Bodea project in Demo Builder (removes the integration and both ERPs:
    undo, uninstall, wipe, undeploy, workspaces); then `delete_adobe_project` on Kukla Bodea. Both
@@ -63,12 +63,12 @@ ERP integration + Northwind (`erp`) + Contoso (`demo-erp-2`).
    - one MSI source per ERP, named for it: `tailspin` "Tailspin Warehouse", `accuform` "Accuform
      Warehouse" (the ERP mirrors sources as its warehouses, by code); one stock "Tailspin Stock",
      sales channel `tailspin`, both sources assigned. Default Stock keeps `base` only.
-   - products: Tailspin's 43 (PersonB's spreadsheet) → brand Tailspin, owner tailspin, stocked in
+   - products: Tailspin's 43 (Person B's spreadsheet) → brand Tailspin, owner tailspin, stocked in
      `tailspin`; AccuformNMC's 24 signs × 3 formats (AB-52, made) → brand AccuformNMC, owner
      accuform, stocked in `accuform`.
    - companies: one shared catalog each for the priced companies, on the Tailspin store; contract
      prices per brand in it (the fill seeds the ERPs' price groups from these).
-5. **Rebuild in Demo Builder.** New project from PersonB's storefront (Add a demo someone shared →
+5. **Rebuild in Demo Builder.** New project from Person B's storefront (Add a demo someone shared →
    repo link; own GitHub repo + own DA.live site, his content copied), backend = this ACCS
    instance, Tailspin website; add the ERP integration naming the ERP "Tailspin ERP"; Add another
    ERP "Accuform ERP"; set each ERP's ownership (attribute, the default); walk the setup checklist;
@@ -81,14 +81,14 @@ ERP integration + Northwind (`erp`) + Contoso (`demo-erp-2`).
 - Delete the unassigned CitiSignal/Bodea products too, or leave them off every website?
 - The four companies: keep (re-pointed to the Tailspin site) or recreate for the Tailspin story
   (a distributor, a direct buyer)?
-- Copy PersonB's content into the owner's own DA.live site (recommended: edits never touch his)
+- Copy Person B's content into the owner's own DA.live site (recommended: edits never touch his)
   or point the project at his site read-only?
 
 ## Shipped so far
-- 2026-09-30  Owner decisions 2026-09-30: (1) copy PersonB's content into the owner's OWN DA.live site (the shape the shared-storefront feature builds; his site stays untouched); (2) proceed without his read grant — his published site is what the copy uses (sitemap.json lists 122 pages, read 2026-09-30); the block library rebuilds from his repo's component-definition.json until EDS-22's authored copy exists, and stays as the fallback after it. Starting step 2 (tear down) now.
+- 2026-09-30  Owner decisions 2026-09-30: (1) copy Person B's content into the owner's OWN DA.live site (the shape the shared-storefront feature builds; his site stays untouched); (2) proceed without his read grant — his published site is what the copy uses (sitemap.json lists 122 pages, read 2026-09-30); the block library rebuilds from his repo's component-definition.json until EDS-22's authored copy exists, and stays as the fallback after it. Starting step 2 (tear down) now.
 - 2026-09-30  Tear-down inventory, read live 2026-09-30 before deleting: project bodea (eds-accs) on Adobe project 'Kukla Bodea' (214BrownArmadillo, 4566206088345759588, workspace Production, deletable:true), storefront skukla/kukla-bodea (live main--kukla-bodea--skukla.aem.live, DA.live skukla/kukla-bodea), mesh eds-accs-mesh in the project workspace, erp-integration + demo-erp in workspace NorthwindERP, demo-erp-2 in ContosoERP. Order: remove_integration erp-integration → delete_project bodea (repo + DA site) → delete_adobe_project.
 - 2026-09-30  2026-09-30 tear-down done through the extension's tools, no dialogs (requireAgentConsent off): remove_integration erp-integration — 2 company changes undone, 12 Runtime packages deleted and verified, Northwind ERP + Contoso ERP workspaces deleted; delete_project bodea — files, repo skukla/kukla-bodea and DA.live content deleted (0 pages needed unpublishing; the CDN may still serve until Code Sync notices the repo is gone); delete_adobe_project 214BrownArmadillo (Kukla Bodea) — deleted, no longer listed. Left alone, for the owner: an older Adobe project 'Kukla Bodea Mesh' (KuklaBodeaMesh5NgV), deletable. Reorder: Commerce clean-up (step 3) now follows project creation (step 5), because the Commerce REST tools sign with the current project's credential and there is no project.
-- 2026-09-30  2026-09-30 step 5 prepared: Adobe project 'Kukla Tailspin' created (KuklaTailspinXjap, 4566206088345767656) and selected; PersonB's storefront added as demo card added:org-e/tailspin (probe: eds, B2B on from config.json, 122 published pages, store codes tailspin/juststore/justeng); ACCS endpoint verified live — https://na1-sandbox.api.commerce.adobe.com/UoGYsHrcxMyeoVd2zUktZi/graphql answers, and says store 'justeng' is not found: PersonB's codes are not this instance's (tailspin / tailspin_store / tailspin_us), so after creation configure_project storeScope sets the three codes, then republish. Blocked on: DA.live sign-in (session dropped by the host reload; connect_dalive is a bookmarklet handoff). Next: create_project projectName=tailspin stack=eds-accs package=added:org-e/tailspin repoName=kukla-tailspin githubOwner=skukla daLiveOrg=skukla daLiveSite=kukla-tailspin accsEndpoint=<above>.
+- 2026-09-30  2026-09-30 step 5 prepared: Adobe project 'Kukla Tailspin' created (KuklaTailspinXjap, 4566206088345767656) and selected; Person B's storefront added as demo card added:org-e/tailspin (probe: eds, B2B on from config.json, 122 published pages, store codes tailspin/juststore/justeng); ACCS endpoint verified live — https://na1-sandbox.api.commerce.adobe.com/UoGYsHrcxMyeoVd2zUktZi/graphql answers, and says store 'justeng' is not found: Person B's codes are not this instance's (tailspin / tailspin_store / tailspin_us), so after creation configure_project storeScope sets the three codes, then republish. Blocked on: DA.live sign-in (session dropped by the host reload; connect_dalive is a bookmarklet handoff). Next: create_project projectName=tailspin stack=eds-accs package=added:org-e/tailspin repoName=kukla-tailspin githubOwner=skukla daLiveOrg=skukla daLiveSite=kukla-tailspin accsEndpoint=<above>.
 - 2026-09-30  Storefront code was never on the CDN: Helix's code endpoint says '[admin] github bot not installed on repository' for skukla/kukla-tailspin (read 2026-09-30 after ece349c70 made previewCode carry x-error). The status endpoint's inner code 400 carries no reason and the app check classes it as installed, so creation reported 'AEM Code Sync verified' and 'Code synchronized' over a repo the App never covered — filed as EDS-23. Creation now says 'Code not published to the CDN: <reason>' (ece349c70). Owner action: add the repository to the AEM Code Sync installation on GitHub, then republish.
 - 2026-09-30  2026-09-30 step 5 continued: two more agent-path gaps found and fixed on the branch — create_project never recorded ACCS_GRAPHQL_ENDPOINT on the backend's config (d699b6ec4) and set_project_destination kept organization '' for a project created without Adobe context (74a8fde77); tailspin repaired live through configure_project env + set_project_destination. ERP integration added with the ERP named 'Tailspin ERP' (list id tailspin, workspace TailspinERP, deployed 23:13Z; ERP empty: 0 products, 0 warehouses — the fill finds nothing until the data model below lands). run_commerce_rest works. Read live: sources default/east/northwind; Default Stock sells base+citisignal+tailspin, Bodea Stock sells bodea; brand select holds CitiSignal's five labels; erp_owner=erp on 3 Bodea products only; 229 products; shared catalogs 12–14 on store 3; companies Altura, ServerSavvy, RackMaster, Kukla Studios Final. Storefront code still 404 on the CDN pending the owner adding the repo to the AEM Code Sync app.
 - 2026-09-30  Data model landing 2026-09-30 through the extension's Commerce REST tools: sources tailspin (Mattoon IL) + accuform (Brooksville FL) created; Tailspin Stock (id 3) sells website tailspin from both (tailspin priority 1); Default Stock now base+citisignal only; east + northwind disabled (reversible; they hold Bodea/CitiSignal stock only — the AB-53 premise that Tailspin's products sat in northwind was wrong: they sat in Default Source). brand options Tailspin 265 / AccuformNMC 266 added and brand put into the Default attribute set (it was missing; erp_owner and cs_format were already there). cs_format options 267/268/269 for the 10x14 aluminum/plastic/vinyl formats. Categories Safety Signs 135 > Danger 136 / Warning 137 / Caution 138 / Notice 139 under the Tailspin root. 37 Tailspin stock rows moved default -> tailspin in one call each way. Shared catalogs 12–14 re-pointed store 3 -> 5. 43 Tailspin products tagged brand=265 erp_owner=tailspin (13 s each); 72 AccuformNMC variants + 24 configurables loading (brand 266, erp_owner accuform, stock 100 in accuform). Images: NOT loadable over REST here — 'Adding a new gallery entry has been disabled by AEM Assets Integration'; owner: images go to AEM Assets in a separate step (the 24 PNGs are in the session scratchpad accuform-images/).

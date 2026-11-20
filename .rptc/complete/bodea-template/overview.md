@@ -83,7 +83,7 @@ like custom/citisignal.
      [`../../backlog/2026-08-17-bodea-shared-catalogs-are-undifferentiated.md`](../../backlog/2026-08-17-bodea-shared-catalogs-are-undifferentiated.md).
 6. **Block scope** (unchanged from v1): native (commerce-account-hub,
    customer-segment-personalization-block, search-bar, live-block(+premium),
-   vip-member-block-real-v2, de-ORG_C'd vip-hero) + native-backed (uniform-configurator, ONE of
+   vip-member-block-real-v2, de-ORG C'd vip-hero) + native-backed (uniform-configurator, ONE of
    luxury-configurator/product-configurator-luxe, guided-selling-luxe, product-teaser) +
    ~25 neutral/marketing. DROPPED: simulated trio (medal-rack-configurator,
    product-technical-details, promo-popup) + cruft (razer-*, form-2/3/4, org-c variants,

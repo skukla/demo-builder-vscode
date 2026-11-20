@@ -77,7 +77,7 @@ NEEDS YOUR ATTENTION
      /checkout/cart on /footer (Edit in DA.live)
      /fr on /store-switcher (Edit in DA.live)
 ABOUT THIS STOREFRONT
- Comes from   PersonB's org-e/tailspin, made from Adobe's B2B template
+ Comes from   Person B's org-e/tailspin, made from Adobe's B2B template
  Built on     Boilerplate <version> (Demo Builder's current is <version>)
  Fixes        On the code: empty product pages, header robustness
  > Details    (Adobe commit, files Demo Builder wrote)

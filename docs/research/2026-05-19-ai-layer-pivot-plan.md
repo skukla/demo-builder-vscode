@@ -4,7 +4,7 @@
 **Origin**: `/rptc:research` audit of the `feature/ai-layer` AI implementation against working examples
 **Status**: Draft plan — iterating before implementation begins
 **Predecessor**: Phase 1 AI work on `feature/ai-layer` (commits `3db978c3` through `eb7df59b`)
-**Working reference**: `/Users/kukla/Documents/Clients/CLIENT_B/presentation/org-l/` — a storefront mirror built in 30 minutes using Claude Code (CLI) + Adobe's official MCPs and skills.
+**Working reference**: `/Users/kukla/Documents/Clients/CLIENT B/presentation/org-l/` — a storefront mirror built in 30 minutes using Claude Code (CLI) + Adobe's official MCPs and skills.
 
 ---
 

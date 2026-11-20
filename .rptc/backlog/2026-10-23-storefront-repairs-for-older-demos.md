@@ -26,7 +26,7 @@ Two faults, both on storefronts created before the fix for each existed.
    Builder fix (D6), so it did not either.
 2. **Links and product pages disagreed for 10 of 49 products.** Tailspin still carried two
    retired patches (`product-link-sku-encoding`, `product-link-sku-slash-encoding`) from
-   PersonB's source site, copied in before they were retired (eds-demo-patches `21f7e02`,
+   Person B's source site, copied in before they were retired (eds-demo-patches `21f7e02`,
    2026-10-06, ADR-024). Links wrote SKUs as `_HH` (`nfpa_5fprinted_5f1200`); the service
    publishes at Helix's cleaned path (`nfpa-printed-1200`). Every tap on a SKU with `_`
    went through the 404 page and the smart-404 redirect.
