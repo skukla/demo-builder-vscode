@@ -300,7 +300,7 @@ describe('useUpdatesModal', () => {
 const fixRow = (id: string): PendingUpdateRow => ({
     id,
     kind: 'template',
-    group: { key: '/p/tailspin', title: 'Tailspin' },
+    group: { key: '/p/acme', title: 'Acme' },
     label: `Update ${id}`,
     detail: 'Source was reset.',
     ticked: true,
