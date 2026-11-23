@@ -10,7 +10,6 @@
 
 import { installBlockCollections } from '@/features/eds/services/blockCollectionHelpers';
 import type { BlockLibraryEntry } from '@/features/eds/services/blockCollectionHelpers';
-import type { GitHubTreeInput } from '@/features/eds/services/types';
 import type { AddonSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
 import {
@@ -36,7 +35,7 @@ function prime(mock: MockGithubFileOps, storefrontBlocks: string[] = []): void {
 
 /** The paths in the tree handed to the commit. */
 function committedPaths(mock: MockGithubFileOps): string[] {
-    const tree = mock.commitTreeToBranch.mock.calls[0][3] as GitHubTreeInput[];
+    const tree = mock.commitTreeToBranch.mock.calls[0][3];
     return tree.map((e) => e.path);
 }
 
