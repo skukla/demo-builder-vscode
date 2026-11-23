@@ -36,7 +36,7 @@ a React Spectrum admin SPA registered through the Admin UI SDK (runs inside the 
 Admin and standalone); two totals-collector webhooks (contract pricing, max-discount
 ceiling) and an order-place webhook that creates the ERP order and writes `ext_order_id`
 back; quotes synced as negotiable quotes; a configurable-product rule engine. Data is
-seeded from a fixed ClientA product CSV mirrored into the ERP, and its accounts mirror two
+seeded from a fixed Client A product CSV mirrored into the ERP, and its accounts mirror two
 sandbox companies by id — i.e. it is BOUND to one instance's data. Its admin action has
 `seed` (idempotent master data) and `reset` (wipe transactional, keep master). Requires the
 App Builder Data Services entitlement on the Console project. Node >=18, runtime nodejs:22.

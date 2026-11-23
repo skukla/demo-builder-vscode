@@ -7,10 +7,15 @@
  */
 
 jest.mock('@/features/authentication/services/projectOrgGuard', () => ({ orgGuard: jest.fn() }));
-jest.mock('@/features/data-installer/handlers/dataInstallerHandlers', () => ({
-    ...jest.requireActual('@/features/data-installer/handlers/dataInstallerHandlers'),
-    resolveDataInstallerAccess: jest.fn(),
-}));
+jest.mock('@/features/data-installer/handlers/dataInstallerHandlers', () => {
+    const resolveDataInstallerAccess = jest.fn();
+    return {
+        ...jest.requireActual('@/features/data-installer/handlers/dataInstallerHandlers'),
+        resolveDataInstallerAccess,
+        // The write path's door, as it answers with the Data Installer's address set.
+        resolveDatapackAccess: (context: unknown) => resolveDataInstallerAccess(context),
+    };
+});
 jest.mock('@/features/data-installer/services/demoBuilderEngine/packRootCheck', () => ({
     ...jest.requireActual('@/features/data-installer/services/demoBuilderEngine/packRootCheck'),
     recordedRootStep: jest.fn(),
@@ -92,7 +97,7 @@ describe('get-datapack-setup-step', () => {
 
 describe('check-datapack-setup-step', () => {
     it("checks the step for the open project's pack and answers it as it now stands", async () => {
-        mockedCheck.mockResolvedValue({ ...STEP, state: 'done', note: "The store Tailspin Test Store shows Frescopa's categories." });
+        mockedCheck.mockResolvedValue({ ...STEP, state: 'done', note: "Tailspin Test Store now shows the categories under Frescopa." });
 
         const result = await storeChangesHandlers['check-datapack-setup-step'](harness(), ID);
 
@@ -114,6 +119,6 @@ describe('check-datapack-setup-step', () => {
 
         const result = await storeChangesHandlers['check-datapack-setup-step'](harness(), ID);
 
-        expect(result).toMatchObject({ success: false, error: 'The step could not be checked. Details are in Debug Logs.' });
+        expect(result).toMatchObject({ success: false, error: 'The step could not be checked.' });
     });
 });

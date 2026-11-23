@@ -125,7 +125,7 @@ describe('parseStorefrontLink — what counts as a site address', () => {
     });
 
     it('reads the shorter long dash the same way as the longer one', () => {
-        expect(parseStorefrontLink('https://main\u2013isle5-demo\u2013jen.aem.page')).toEqual({
+        expect(parseStorefrontLink('https://main\u2013isle5-demo\u2013robin.aem.page')).toEqual({
             owner: 'robin',
             repo: 'isle5-demo',
         });

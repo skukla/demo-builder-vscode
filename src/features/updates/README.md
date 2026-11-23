@@ -1,7 +1,7 @@
 # Updates
 
-Pulls extension and Headless storefront updates from GitHub Releases. An API Mesh updates from its branch, by the
-integration update check.
+Pulls extension and Headless storefront updates from GitHub Releases. A mesh, ERP or integration in a repository the
+builder owns updates to its newest release, by the integration update check.
 
 ## Check for Updates: the notification checks, the modal replaces the picker (PL-80)
 
@@ -143,6 +143,7 @@ runs the colleague's first, each its own commit.
 | Kept true | reset forgets it; after the colleague's update, their `demo.demo-builder.json` moves it forward when it is ahead (`boilerplateBaseRefresh.ts`); Share Demo's link save writes it as `builtWith.lkg`; changing the demo source keeps it (the code did not change) |
 | Fixes | Demo Builder's repairs run in the update's clone before the change, and they apply every known patch that fits (EDS-64), so D6's "no fixes re-applied" no longer holds. A fix the storefront already had is set aside around the change and put back (see above) |
 | Never | a reset on a conflict, or a move backwards |
+| A reset source | when the colleague's new commits include Demo Builder's reset commit (`RESET_TO_TEMPLATE_MESSAGE`), the source was rebuilt, not edited: the row starts unticked and says so, and `apply_updates` leaves it out unless `includeSourceReset` (owner, 2026-11-03: a colleague reset their demo three times in a day, and Tailspin was offered it ticked) |
 
 ## A clash is fixed with AI (EDS-57)
 
@@ -215,7 +216,9 @@ notification, for a library the storefront has and the project no longer selects
 
 A deployed integration and its ERPs are one more category of the startup check and
 Check for Updates (AB-73), with the Integrations screen's own rule
-(`checkIntegrationUpdates`: the GitHub branch is ahead of the clone, a fetched commit
+(`checkIntegrationUpdates`: a newer release than the clone for a repository the builder
+owns, or the branch ahead of it for anyone else's; a release that cannot be read is a
+check that could not run, never "up to date"; a fetched commit
 was never deployed, or the clone's app version differs from the one installed in
 Commerce). It runs for ALL projects, one row per pair ("Tailspin: ERP Integration and
 Tailspin ERP"), alongside the other project checks so the extension's own update notice
@@ -238,7 +241,7 @@ so nothing under `updates/services` reaches into the dashboard's handlers.
 ## Related
 
 - [component-version-management.md](../../../docs/architecture/component-version-management.md)
-  — the floating stable-tag model that decouples component updates from extension releases
+  — how each component ships by release, independently of extension releases
 
 ## Conventions that bind this
 

@@ -32,7 +32,7 @@ and the AccuformNMC signs for it in one checkout" (`deliverables/analysis/topics
 ## Bodea today (read live 2026-09-30)
 
 - 229 products; `erp_owner` on 6 (3 tech products each). Tailspin's 43 products (loaded
-  2026-09-30 from PersonB's spreadsheet) carry neither `brand` nor `erp_owner`; 49 SKUs are
+  2026-09-30 from Person B's spreadsheet) carry neither `brand` nor `erp_owner`; 49 SKUs are
   stocked in the Northwind Warehouse source.
 - `brand` is a select holding Bodea's phone brands only.
 - Two ERPs: Northwind (`erp`), Contoso (`demo-erp-2`) — see AB-51 for the ids.

@@ -26,6 +26,11 @@ let componentDefinitionIds: string[] = [];
 const clonedComponents: Map<string, any> = new Map();
 
 // Mock dependencies
+// The AI files step pauses the run on a failure (F307); this suite's faked file system
+// would fail it, so the step is faked here. Its own tests are in executor-orchestrationSeams.
+jest.mock('@/features/project-creation/services/aiBundle/aiBundleService', () => ({
+    generateAIContextFiles: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('@/features/mesh/services/meshDeployment');
 jest.mock('@/features/mesh/services/meshEnvVars', () => ({
     readMeshEnvVarsFromFile: jest.fn().mockResolvedValue({}),
@@ -144,9 +149,17 @@ jest.mock('@/features/project-creation/services/meshSetupService', () => ({
     shouldConfigureExistingMesh: jest.fn().mockReturnValue(false),
 }));
 
+// The storefront content copy calls DA.live over the network. On CI that call fails, and a failed
+// step pauses the run for an answer (F307), so the test waited out its 30 s timeout (beta.153 cut,
+// 2026-11-20). Content is not this suite's subject; its own suite is executorEdsContent.test.ts.
+jest.mock('@/features/project-creation/services/edsContentSetup', () => ({
+    ensureEdsContent: jest.fn().mockResolvedValue(true),
+}));
+
 jest.mock('@/features/project-creation/services/projectFinalizationService', () => ({
     generateEnvironmentFiles: jest.fn().mockResolvedValue(undefined),
     finalizeProject: jest.fn().mockResolvedValue(undefined),
+    reportProjectCreated: jest.fn().mockResolvedValue(undefined),
     sendCompletionAndCleanup: jest.fn().mockResolvedValue(undefined),
 }));
 

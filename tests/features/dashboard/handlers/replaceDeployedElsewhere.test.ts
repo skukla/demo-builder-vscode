@@ -102,7 +102,7 @@ describe('replaceDeployedElsewhere', () => {
         expect(result).toBeUndefined();
         // Loaded without moving the current-project pointer; itself never loaded.
         expect(stateManager.loadProjectFromPath).toHaveBeenCalledTimes(1);
-        expect(stateManager.loadProjectFromPath).toHaveBeenCalledWith('/projects/tailspin', undefined, { persistAfterLoad: false });
+        expect(stateManager.loadProjectFromPath).toHaveBeenCalledWith('/projects/tailspin');
         // The OTHER project's deps, from the services the handler resolved.
         expect(mockBuildRunnerDepsContext).toHaveBeenCalledWith(context, other, SERVICES);
         expect(mockBuildDefaultRunnerDeps).toHaveBeenCalledWith(
@@ -111,7 +111,7 @@ describe('replaceDeployedElsewhere', () => {
         );
         // Not forced: a removal that stops, stops the add.
         expect(mockRemove).toHaveBeenCalledWith(other, 'erp-integration', { _deps: true });
-        expect(report).toHaveBeenCalledWith('Taking the app down', "Replacing tailspin's Tailspin ERP in KuklaTailspin");
+        expect(report).toHaveBeenCalledWith('Undeploying the app', "Replacing tailspin's Tailspin ERP in KuklaTailspin");
     });
 
     it("saves the other project's record in place, never as the current project", async () => {

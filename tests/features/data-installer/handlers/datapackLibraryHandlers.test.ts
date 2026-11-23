@@ -6,7 +6,7 @@
 
 // The shared wall first: it owns the access-guard mock and the subject's import.
 import { STORE, datapackLibraryHandlers, mockAccess } from './datapackLibraryHandlers.testUtils';
-import { installerEchoRefusal } from '@/features/data-installer/handlers/datapackZipHandlers';
+import { INSTALLER_WRITE_REFUSED, installerEchoRefusal } from '@/features/data-installer/handlers/datapackZipHandlers';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { SHARED_IN_FILES_KEY } from '@/features/data-installer/services/sharedInFiles';
 import type { DatapackDetail } from '@/features/data-installer/types';
@@ -54,6 +54,7 @@ beforeEach(() => {
         dataType,
         records: ROWS[dataType],
     }));
+    library.findDatapacks.mockResolvedValue({ items: [], count: 0 });
     mockAccess.mockImplementation(async (_context: unknown, store: string) =>
         store === 'library'
             ? { ok: true, client: library, baseUrl: STORE, getToken: async () => 'tok' }
@@ -128,7 +129,7 @@ describe('delete-library-datapack', () => {
 
         expect(result).toMatchObject({
             success: false,
-            error: 'The datapack library has no pack of yours named theirs@v1.',
+            error: 'My Datapacks has no datapack named theirs@v1.',
         });
     });
 
@@ -140,13 +141,13 @@ describe('delete-library-datapack', () => {
     });
 
     // Step 07: a pack shared in a project file is read by reference, so deleting it leaves
-    // anyone who has not yet created that project with the pack it was made from.
+    // anyone who has not yet created that project with the datapack it was made from.
     describe('a pack shared in a project file', () => {
         const WARNING =
-            "You shared this pack in a project file on 27 October. Anyone who hasn't created that project yet will get Bodea instead.";
+            "You shared this datapack in a project file on 27 October. Anyone who hasn't created that project yet will get Bodea instead.";
 
         beforeEach(() => {
-            // The pack it was made from, as the library lists it: named as the SC sees it, never by id.
+            // The datapack it was made from, as the library lists it: named as the SC sees it, never by id.
             library.findDatapacks.mockResolvedValue({
                 items: [{ id: { name: 'bodea', version: 'main' }, displayName: 'Bodea', shared: true }],
                 count: 1,
@@ -272,6 +273,39 @@ describe('copy-library-datapack-to-installer', () => {
 
         expect(result).toBe(refusal);
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    // 2026-11-06: Luma's gift cards name their set "Gift Card", which the Data Installer's schema refuses.
+    it('sends a gift card in the Default set, by its number, and says so', async () => {
+        const card = { product: { sku: '243-mb04', name: 'Gift Card', type_id: 'giftcard', attribute_set_id: 'Gift Card' } };
+        library.getDatapackDetail.mockResolvedValue({ ...DETAIL, dataTypes: ['giftcards'] });
+        library.getDataItem.mockResolvedValue({ dataType: 'giftcards', records: [card] });
+
+        const result = await copy(contextFor(null, false), { datapackName: 'tailspin', version: 'v1', confirmName: 'tailspin' });
+
+        const sent = JSON.parse(String((fetchMock.mock.calls[1] as [string, RequestInit])[1].body)) as { data: string };
+        expect(JSON.parse(sent.data)).toEqual([{ product: { ...card.product, attribute_set_id: 4 } }]);
+        expect(result).toMatchObject({ success: true, data: { changed: [expect.stringContaining('1 gift card goes in the Default attribute set')] } });
+    });
+
+    it('refuses a data type the Data Installer cannot take, before anything is written, saying why', async () => {
+        library.getDatapackDetail.mockResolvedValue({ ...DETAIL, dataTypes: ['categories', 'store_config'] });
+        library.getDataItem.mockImplementation(async (_id: unknown, dataType: string) => ({ dataType, records: dataType === 'store_config' ? [] : ROWS.categories }));
+
+        const result = await copy(contextFor(null, false), { datapackName: 'tailspin', version: 'v1', confirmName: 'tailspin' });
+
+        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no store_config data, so nothing was sent') });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    // Owner, 2026-11-06: our accounts cannot write to the Data Installer yet; say so in plain words.
+    it.each([401, 403])('says plainly that the account cannot write to the Data Installer when it answers %i', async (status) => {
+        fetchMock.mockResolvedValueOnce({ ok: false, status, text: async () => '{"success":false,"error":"ERR1201"}' });
+
+        const result = await copy(contextFor(null, false), { datapackName: 'tailspin', version: 'v1', confirmName: 'tailspin' });
+
+        expect(result).toMatchObject({ success: false, error: INSTALLER_WRITE_REFUSED });
+        expect(sentRoutes()).toEqual([`${INSTALLER}/create-datapack`]);
     });
 
     it('refuses without a name and version', async () => {

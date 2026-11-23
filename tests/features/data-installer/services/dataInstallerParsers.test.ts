@@ -333,7 +333,7 @@ describe('paged envelope — total is reported, never fabricated', () => {
     // no total at all, which is the whole point.
     const WIRE_ROW = {
         _id: 'objectid-03',
-        datapack_name: 'AFREEN-LG',
+        datapack_name: 'SCRATCH-LG',
         version: 'dev',
         display_name: 'My Test Datapack',
         data_types: ['products'],
@@ -362,6 +362,19 @@ describe('paged envelope — total is reported, never fabricated', () => {
     // The captured catalog fixture is the proof this was never a hypothetical.
     it('the real catalog fixture carries no total', () => {
         expect(parseDatapackList(load('find-datapacks.json')).total).toBeUndefined();
+    });
+});
+
+/** `team`, the store's official-pack mark: read as `mine` is, true or absent, never guessed. */
+describe('team — an official team pack', () => {
+    const teamRow = { datapack_name: 'frescopa', version: 'main', display_name: 'Frescopa', shared: true, data_types: [] };
+
+    it('passes through when the store says true', () => {
+        expect(parseDatapackList({ datapacks: [{ ...teamRow, team: true }] }).items[0].team).toBe(true);
+    });
+
+    it.each([[false], [undefined], ['true'], [1]])('is absent for %s', (team) => {
+        expect(parseDatapackList({ datapacks: [{ ...teamRow, team }] }).items[0]).not.toHaveProperty('team');
     });
 });
 

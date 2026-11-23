@@ -155,6 +155,13 @@ async function hasGitFolder(storefrontPath: string): Promise<boolean> {
     }
 }
 
+/** Whether the project has a local storefront copy on disk as a git repository. */
+export async function hasLocalCopy(project: Project): Promise<boolean> {
+    const copy = localCopyOf(project);
+    if (!copy) return false;
+    return hasGitFolder(copy.storefrontPath);
+}
+
 /** A project's local storefront copy, ready to run git in, with its GitHub fetch URL. */
 export interface LocalCopy extends LocalRefreshRequest {
     git: GitStep;
@@ -213,7 +220,7 @@ export async function refreshLocalStorefronts(
             onCopy?.(project, { state: 'done' });
         } catch (error) {
             ctx.logger.warn(`[Updates] Could not refresh the local storefront copy of ${project.name}: ${(error as Error).message}`);
-            onCopy?.(project, { state: 'skipped', message: 'Not brought up to date — details are in Debug Logs.' });
+            onCopy?.(project, { state: 'skipped', message: "Not brought up to date. Demo Builder couldn't tell what went wrong." });
         }
     }
 }

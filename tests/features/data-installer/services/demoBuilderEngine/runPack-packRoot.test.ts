@@ -70,7 +70,8 @@ describe("a pack's root, the store's root its own", () => {
         const ctx = await open();
         const removed = await removePack(ctx, files, { projectPath: PROJECT, pack: PACK });
         expect(removed).toMatchObject({ removed: 2, kept: [] });
-        expect(store.sent.map((c) => `${c.method} ${c.path}`)).toEqual(['DELETE categories/301', 'DELETE categories/300']);
+        // Espresso (301) goes with Coffee (300), as Commerce deletes a category's children with it.
+        expect(store.sent.map((c) => `${c.method} ${c.path}`)).toEqual(['DELETE categories/300']);
         expect(store.categories).toEqual(before);
         await expect(readInstallRecord(files, PROJECT, PACK)).resolves.toBeUndefined();
     });
@@ -119,7 +120,7 @@ describe("a pack's root, the store's root shared", () => {
         expect(outcome.rootStep?.state).toBe('done');
     });
 
-    it("I've done it, after the SC set the root, carries the install on with the step done", async () => {
+    it("I've Done It, after the SC set the root, carries the install on with the step done", async () => {
         const { store, files, open } = await opened(SHARED_TARGET);
         const ctx = await open();
         ctx.asker = { ask: async () => (store.setRoot('tailspin_test_store', 300), DONE_IT), openAdmin: async () => undefined };
@@ -151,6 +152,8 @@ describe("a pack's root, the store's root shared", () => {
 
         const first = await removePack(await open(), files, { projectPath: PROJECT, pack: PACK });
         expect(first.kept).toEqual([expect.objectContaining({ name: 'Frescopa', reason: expect.stringContaining('the store Tailspin Test Store shows it as its root category') })]);
+        // The result screen's Admin step: which store, which category, and the root to set back.
+        expect(first.keptRoot).toEqual({ store: 'Tailspin Test Store', category: 'Frescopa', restore: 'Tailspin' });
         expect(idsByName(store)).toHaveProperty('Frescopa', 300);
         expect(idsByName(store)).not.toHaveProperty('Coffee');
         expect((await readInstallRecord(files, PROJECT, PACK))?.created.map((o) => o.key)).toEqual(['(root)']);
@@ -158,6 +161,7 @@ describe("a pack's root, the store's root shared", () => {
         store.setRoot('tailspin_test_store', 119);
         const second = await removePack(await open(), files, { projectPath: PROJECT, pack: PACK });
         expect(second).toMatchObject({ removed: 1, kept: [] });
+        expect(second.keptRoot).toBeUndefined();
         expect(store.categories).toEqual(before);
         await expect(readInstallRecord(files, PROJECT, PACK)).resolves.toBeUndefined();
     });

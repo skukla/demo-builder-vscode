@@ -197,10 +197,26 @@ describe('applyIntegrationUpdates', () => {
         expect(result).toEqual({ successCount: 1, failCount: 0, errors: [], applied: ['Updated from a to b.'] });
     });
 
+    // Which member is in flight goes with its step, so the Updates window can say it under the
+    // bar (owner, 2026-11-19); the pair is already the row's name.
+    it('passes on which member is deploying, with its step', async () => {
+        const ctx = makeCtx();
+        const onProgress = jest.fn();
+        const position = { index: 2, total: 2, name: 'Tailspin ERP' };
+        ctx.updateIntegrationPair.mockImplementation(async (_project, _id, report) => {
+            report('Installing dependencies', 'npm install', position);
+            return { success: true };
+        });
+
+        await applyIntegrationUpdates([pair()], ctx, onProgress);
+
+        expect(onProgress).toHaveBeenLastCalledWith(S.updatingIntegrations.label, 'Installing dependencies', position);
+    });
+
     it('a failed update is a failure in plain words, and the next pair still runs', async () => {
         const ctx = makeCtx();
         ctx.updateIntegrationPair
-            .mockResolvedValueOnce({ success: false, error: 'The integration folder has changes of its own (a.js).' })
+            .mockResolvedValueOnce({ success: false, error: 'The folder has changes of its own (a.js).' })
             .mockResolvedValueOnce({ success: true });
 
         const result = await applyIntegrationUpdates(
@@ -211,7 +227,7 @@ describe('applyIntegrationUpdates', () => {
         expect(result).toEqual({
             successCount: 1,
             failCount: 1,
-            errors: ['ERP Integration and Tailspin ERP in Tailspin did not update: The integration folder has changes of its own (a.js).'],
+            errors: ['ERP Integration and Tailspin ERP in Tailspin did not update: The folder has changes of its own (a.js).'],
         });
         expect(ctx.updateIntegrationPair).toHaveBeenCalledTimes(2);
     });
@@ -244,5 +260,44 @@ describe('applyIntegrationUpdates', () => {
 
     it('nothing selected: nothing reported', async () => {
         expect(await applyIntegrationUpdates([], makeCtx())).toEqual({ successCount: 0, failCount: 0, errors: [] });
+    });
+});
+
+describe('the versions a pair moves to', () => {
+    const probeFor = (ids: string[]): IntegrationUpdateProbe => ({
+        check: jest.fn(async () => ({
+            reports: ids.map((id) => ({ id, available: true })),
+            changed: false,
+        })),
+        inOtherOrg: jest.fn(async () => false),
+        catalog: [],
+    });
+
+    it('names each release, by member', async () => {
+        const project = pairProject(
+            'Tailspin',
+            { updateAvailable: { ...NEWER, release: '0.3.0' } },
+            { updateAvailable: { ...NEWER, release: '0.2.0' } },
+        );
+
+        const [pair] = await findIntegrationPairUpdates(
+            [project],
+            probeFor(['erp-integration', 'demo-erp']),
+        );
+
+        expect(pair.releases).toEqual(
+            expect.arrayContaining([
+                { name: 'ERP Integration', version: '0.2.0' },
+                { name: 'Tailspin ERP', version: '0.3.0' },
+            ]),
+        );
+    });
+
+    it('names none for code that has no release', async () => {
+        const project = pairProject('Tailspin', {}, { updateAvailable: NEWER });
+
+        const [pair] = await findIntegrationPairUpdates([project], probeFor(['erp-integration']));
+
+        expect(pair.releases).toBeUndefined();
     });
 });

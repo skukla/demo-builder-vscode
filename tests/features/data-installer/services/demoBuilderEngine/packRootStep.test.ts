@@ -1,6 +1,6 @@
 /**
  * The one Admin step a pack can leave (datapack-engine step 12): checked read-only, asked mid-install
- * with Open the Admin / I've done it / Skip for now, and written down where it stands.
+ * with Open the Admin / I've Done It / Skip for now, and written down where it stands.
  */
 
 import type { Question } from '@/core/vscode/operationPrompt';
@@ -15,6 +15,7 @@ import {
     rootPreview,
     rootStepLine,
     settlePackRoot,
+    keptRootStep,
     storeShowingRoot,
 } from '@/features/data-installer/services/demoBuilderEngine/packRootStep';
 import type { SetupStep } from '@/types/appBuilderComponents';
@@ -66,7 +67,7 @@ describe('packRootGuideStep', () => {
 
         expect(step).toMatchObject({
             id: 'pack-root-category',
-            title: "Show Frescopa's categories on the storefront",
+            title: 'Set the Root Category',
             where: 'Stores > All Stores > Tailspin Test Store',
             path: ['Stores', 'All Stores', 'Tailspin Test Store'],
             enter: ['Root Category: Frescopa'],
@@ -80,7 +81,7 @@ describe('checkPackRoot', () => {
         const { store, ctx } = await settling();
         store.setRoot('tailspin_test_store', 300);
 
-        await expect(checkPackRoot(ctx.get, STEP)).resolves.toEqual({ done: true, note: "The store Tailspin Test Store shows Frescopa's categories." });
+        await expect(checkPackRoot(ctx.get, STEP)).resolves.toEqual({ done: true, note: "Tailspin Test Store now shows the categories under Frescopa." });
         expect(store.sent).toStrictEqual([]);
     });
 
@@ -89,14 +90,14 @@ describe('checkPackRoot', () => {
 
         await expect(checkPackRoot(ctx.get, STEP)).resolves.toEqual({
             done: false,
-            note: 'The store Tailspin Test Store still uses the root category Tailspin, not Frescopa.',
+            note: 'Tailspin Test Store still uses the root category Tailspin, not Frescopa.',
         });
     });
 
     it('cannot tell when the store is gone or the stores cannot be read', async () => {
         const { ctx } = await settling();
 
-        await expect(checkPackRoot(ctx.get, { ...STEP, storeCode: 'gone' })).resolves.toEqual({ note: 'The store Tailspin Test Store is not in Commerce any more.' });
+        await expect(checkPackRoot(ctx.get, { ...STEP, storeCode: 'gone' })).resolves.toEqual({ note: 'Tailspin Test Store is not in Commerce any more.' });
         await expect(checkPackRoot(async () => Promise.reject(new Error('Commerce answered 500')), STEP)).resolves.toEqual({ note: 'Could not read the stores: Commerce answered 500' });
     });
 });
@@ -115,7 +116,7 @@ describe('settlePackRoot', () => {
     });
 
     // Owner, 2026-10-30: the first wording led with why, named store codes and buried the step.
-    it('Skip for now leaves the step open on the record, and the question leads with the one thing to do', async () => {
+    it('Skip for Now leaves the step open on the record, and the question leads with the one thing to do', async () => {
         const { ctx, files } = await settling();
         const run = scripted(SKIP);
 
@@ -125,7 +126,7 @@ describe('settlePackRoot', () => {
         expect((await readInstallRecord(files, PROJECT, PACK))?.rootStep?.state).toBe('open');
         expect(run.asked).toEqual([
             {
-                title: "One step in the Admin to show Frescopa's categories",
+                title: "One Step in the Admin to Show Frescopa's Categories",
                 message: "In Stores > All Stores > Tailspin Test Store, set Root Category to Frescopa, then Save Store. Demo Builder can't make this change for you.",
                 tone: 'info',
                 dismiss: SKIP,
@@ -133,7 +134,7 @@ describe('settlePackRoot', () => {
         ]);
     });
 
-    it("I've done it, not done: asks again saying what the store shows; done: carries on", async () => {
+    it("I've Done It, not done: asks again saying what the store shows; done: carries on", async () => {
         const { store, ctx } = await settling();
         const run = scripted(DONE_IT, DONE_IT);
         const ask = run.asker.ask;
@@ -147,13 +148,13 @@ describe('settlePackRoot', () => {
         const step = await settlePackRoot(ctx, STORE_ROOT, run.asker);
 
         expect(run.asked).toHaveLength(2);
-        expect(run.asked[1].message).toMatch(/^The store Tailspin Test Store still uses the root category Tailspin, not Frescopa\. In Stores > All Stores/u);
+        expect(run.asked[1].message).toMatch(/^Tailspin Test Store still uses the root category Tailspin, not Frescopa\. In Stores > All Stores/u);
         expect(run.asked[1].message).not.toMatch(/id \d|tailspin_store/u);
-        expect(step).toMatchObject({ state: 'done', note: "The store Tailspin Test Store shows Frescopa's categories." });
+        expect(step).toMatchObject({ state: 'done', note: "Tailspin Test Store now shows the categories under Frescopa." });
         expect(store.sent).toStrictEqual([]);
     });
 
-    it('Open the Admin opens it and asks again; a dismissed question counts as Skip', async () => {
+    it('Open Admin opens it and asks again; a dismissed question counts as Skip', async () => {
         const { ctx } = await settling();
         const run = scripted(OPEN_ADMIN, undefined);
 
@@ -189,9 +190,43 @@ describe('storeShowingRoot', () => {
 
         await expect(storeShowingRoot(ctx.get, '300')).resolves.toBeUndefined();
         store.setRoot('tailspin_test_store', 300);
-        await expect(storeShowingRoot(ctx.get, '300')).resolves.toBe(
-            'the store Tailspin Test Store shows it as its root category. In the Admin, Stores > All Stores > Tailspin Test Store, set Root Category back to the one it had and Save Store, then remove the pack again',
-        );
+        await expect(storeShowingRoot(ctx.get, '300')).resolves.toEqual({
+            store: 'Tailspin Test Store',
+            reason: 'the store Tailspin Test Store shows it as its root category. In the Admin, Stores > All Stores > Tailspin Test Store, set Root Category back to the one it had and Save Store, then uninstall the datapack again',
+        });
+    });
+});
+
+/**
+ * The kept root's Admin step, for the removal's result to show as Where / Enter / Then rows
+ * (owner, 2026-10-31): the store, the category, and the root the store had before, by name.
+ */
+describe('keptRootStep', () => {
+    const get = (names: Record<string, string>) => async (path: string) => {
+        const id = path.replace('categories/', '');
+        if (!(id in names)) throw new Error('404');
+        return { id, name: names[id] };
+    };
+
+    it('names the store, the kept category, and the root to put back', async () => {
+        const kept = [{ name: 'Some category' }, { name: 'ZZ Root DB12', rootOfStore: 'Tailspin Test Store' }];
+
+        await expect(keptRootStep(get({ '119': 'Tailspin Catalog' }), kept, 119)).resolves.toEqual({
+            store: 'Tailspin Test Store',
+            category: 'ZZ Root DB12',
+            restore: 'Tailspin Catalog',
+        });
+    });
+
+    it('leaves the root to put back out when it cannot be read, or the record had none', async () => {
+        const kept = [{ name: 'ZZ Root DB12', rootOfStore: 'Tailspin Test Store' }];
+
+        await expect(keptRootStep(get({}), kept, 119)).resolves.toEqual({ store: 'Tailspin Test Store', category: 'ZZ Root DB12' });
+        await expect(keptRootStep(get({}), kept, undefined)).resolves.toEqual({ store: 'Tailspin Test Store', category: 'ZZ Root DB12' });
+    });
+
+    it('is nothing when no store kept the root', async () => {
+        await expect(keptRootStep(get({}), [{ name: 'A category' }], 119)).resolves.toBeUndefined();
     });
 });
 
@@ -200,7 +235,7 @@ describe('the lines', () => {
         expect(rootStepLine(STEP)).toBe(
             "One step is left in the Admin: Stores > All Stores > Tailspin Test Store, Root Category: Frescopa, then Save Store. Until then the storefront does not show Frescopa's categories.",
         );
-        expect(rootStepLine({ ...STEP, state: 'done' })).toBe("The store Tailspin Test Store shows Frescopa's categories.");
+        expect(rootStepLine({ ...STEP, state: 'done' })).toBe("Tailspin Test Store now shows the categories under Frescopa.");
         expect(rootStepLine(undefined)).toBeUndefined();
     });
 

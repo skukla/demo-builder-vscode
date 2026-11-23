@@ -57,7 +57,7 @@ function applyResult(overrides: Partial<ApplyUpdatesResult> = {}): ApplyUpdatesR
     };
 }
 
-const EMPTY = { forkSync: [], template: [], boilerplate: [], finish: [], component: [], adobeMcp: [], blockLibrary: [], blockLibraryInstall: [], inspector: [], integration: [] };
+const EMPTY = { forkSync: [], template: [], boilerplate: [], finish: [], component: [], adobeMcp: [], blockLibrary: [], blockLibraryInstall: [], integration: [] };
 
 function fakeServer() {
 
@@ -183,10 +183,9 @@ describe('apply_updates', () => {
             adobeMcp: [{ packageName: '@adobe/aem-mcp', latestVersion: '3.1.0' }],
             blockLibrary: [{ library: { name: 'Bodea blocks' } }],
             blockLibraryInstall: [{ library: { name: 'Demo Builder Blocks' } }],
-            inspector: [{ y: 1 }],
             integration: [{ label: 'ERP Integration and Tailspin ERP', otherOrg: false }],
         });
-        countMock.mockReturnValueOnce(9);
+        countMock.mockReturnValueOnce(8);
         const s = fakeServer();
         registerApplyUpdatesTool(s, ctxFactory);
 
@@ -195,6 +194,7 @@ describe('apply_updates', () => {
         expect(res.summary).toStrictEqual({
             forkSync: ['skukla/a-store'],
             template: 2,
+            templateSourceReset: 0,
             // A colleague's storefront's Adobe half: from its base to the tested version (EDS-56).
             boilerplate: ['adobe-commerce/boilerplate-b2b-template 71a67e0 → 48bed04'],
             // A clash kept to fix with AI, waiting to be finished (EDS-57).
@@ -204,7 +204,6 @@ describe('apply_updates', () => {
             blockLibrary: ['Bodea blocks'],
             // Reads as an INSTALL, not an update (EDS-28).
             blockLibraryInstall: ['Demo Builder Blocks: install'],
-            inspector: 1,
             // The pair by name (AB-73); an other-org pair carries the open-the-project note.
             integration: ['ERP Integration and Tailspin ERP'],
         });
@@ -237,6 +236,22 @@ describe('apply_updates', () => {
         const res = await s.call({ confirm: true });
 
         expect(res.categories.boilerplate).toStrictEqual(boilerplate);
+    });
+
+    // A colleague's demo reset since it was last taken replaces the storefront (owner, 2026-11-03).
+    it.each([
+        [undefined, 0],
+        [true, 1],
+    ])('leaves out a reset source unless includeSourceReset is %s', async (includeSourceReset, applied) => {
+        const reset = { project: { name: 'p' }, sourceReset: true };
+        computeMock.mockResolvedValue({ ...EMPTY, template: [reset] });
+        const s = fakeServer();
+        registerApplyUpdatesTool(s, ctxFactory);
+
+        expect((await s.call({})).summary).toMatchObject({ template: 1, templateSourceReset: 1 });
+        await s.call({ confirm: true, ...(includeSourceReset ? { includeSourceReset } : {}) });
+
+        expect(applyMock.mock.calls.at(-1)[0].template).toHaveLength(applied);
     });
 
     // Tailspin, 2026-10-30: the boilerplate update stopped on a clash, the answer led with
