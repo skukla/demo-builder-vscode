@@ -133,7 +133,8 @@ the Chat launch by engine: Claude Code gets its terminal (`claude -- '<p>'`, bui
 (`workbench.action.chat.open`). A missing `claude` is named rather than typed into a terminal.
 Copilot CLI stopped being a Chat choice on 2026-10-06 — same subscription and models as the
 panel, so a choice an SC should not have to make (owner); its `~/.copilot/mcp-config.json`
-registration stays, for SCs who run `copilot` themselves. `demoBuilder.ai.permissions`
+registration stays, for SCs who run `copilot` themselves and because VS Code's chat
+discovers that file too, in any window (AI-84). `demoBuilder.ai.permissions`
 (`ask` | `auto` | `full`) adds Claude's own flags to the launch (`--permission-mode auto` /
 `--dangerously-skip-permissions`); VS Code's chat has no launch argument for it, so it follows VS Code's own `chat.permissions.default`.
 

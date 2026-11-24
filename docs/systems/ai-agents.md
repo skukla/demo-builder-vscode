@@ -68,7 +68,9 @@ The window is always homed at the projects root (`~/.demo-builder/projects`), an
 folder's `.mcp.json` names the `demo-builder` server. Every agent reads it:
 
 - **VS Code's chat** discovers it as a workspace MCP server. The first time, VS Code may ask
-  to trust or start it.
+  to trust or start it. In a window homed anywhere else, it finds the server only after
+  "Register Global MCP": VS Code (1.147 checked) also discovers `~/.copilot/mcp-config.json`
+  (AI-84).
 - **Copilot CLI**, when an SC runs `copilot` themselves, reads it only in a folder it
   trusts; "Register Global MCP" also writes `~/.copilot/mcp-config.json`.
 - **Claude Code** reads it directly; "Register Global MCP" also writes `~/.claude.json`.

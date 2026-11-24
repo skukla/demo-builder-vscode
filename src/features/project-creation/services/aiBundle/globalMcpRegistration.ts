@@ -72,7 +72,8 @@ async function upsertServerEntry(
  *
  * Written for EVERY agent CLI named, because a machine can have both and "make the
  * tools reachable" does not mean "from one of them". Copilot in VS Code keeps no
- * such file; it takes its servers from the workspace `.mcp.json`.
+ * file of its own, but it reads the Copilot one, so this also reaches its chat in
+ * any window (see `GLOBAL_MCP_CONFIGS`).
  *
  * @param extensionDistPath Absolute path to the extension's `dist/` directory.
  * @param nodePath Node binary for the entry; resolved via `resolveNodePath`

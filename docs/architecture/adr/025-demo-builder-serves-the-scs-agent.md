@@ -51,7 +51,7 @@ and the "AI Ready" badge both ask it, so they cannot disagree.
 
 | Engine | Chat opens | MCP config it reads |
 |---|---|---|
-| `copilot-vscode` (**default**) | VS Code's chat panel, agent mode, prompt submitted | the projects root's `.mcp.json` |
+| `copilot-vscode` (**default**) | VS Code's chat panel, agent mode, prompt submitted | the projects root's `.mcp.json`; `~/.copilot/mcp-config.json` when registered globally (VS Code 1.147 discovers it; AI-84) |
 | `claude-code` | a "Claude Code" terminal: `claude -- '<prompt>'` (ADR-019, unchanged) | `.mcp.json`; `~/.claude.json` when registered globally |
 
 **Copilot in VS Code is the default even when Claude Code is installed** (owner,

@@ -71,7 +71,10 @@ export const AGENT_TERMINAL_NAMES: string[] = Object.values(DESCRIPTORS).flatMap
  *
  * Not the same list as the engines: an SC who runs `copilot` themselves should
  * find the tools there whether or not the Chat button opens it. VS Code's chat
- * keeps no such file — it takes servers from the workspace `.mcp.json`.
+ * keeps no file of its own here, but it READS the Copilot one: VS Code 1.147 has
+ * an MCP discovery source (`discoverySource="copilot"`) for
+ * `~/.copilot/mcp-config.json`, so registering here also reaches Copilot chat in
+ * any window (read from the 1.147 workbench bundle, 2026-11-24; see AI-84).
  */
 export const GLOBAL_MCP_CONFIGS = {
     claude: '.claude.json',
