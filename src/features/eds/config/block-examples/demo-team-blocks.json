@@ -6,6 +6,7 @@
   },
   "form": {
     "description": "A form built from a spreadsheet: the first link is the form's sheet published as .json on this site (one row per field: Name, Type, Label, Placeholder, Mandatory and so on), the second is the address that receives the answers.",
+    "howToUse": "Publish the form's spreadsheet on this site first, and link its .json address in the first row. The form appears once the page is published.",
     "html": "<h2>Form</h2><div class=\"form\"><div><div><p><a href=\"/forms/contact-us.json\">/forms/contact-us.json</a></p></div></div><div><div><p><a href=\"/forms/contact-us\">/forms/contact-us</a></p></div></div></div>",
     "structureOnly": "it builds its fields from the form spreadsheet published on the storefront (the .json link), which exists only on a real site."
   },
@@ -15,6 +16,7 @@
   },
   "product-teaser": {
     "description": "One product as a card: image, name, price and buttons, for the SKU you give. Each row is a setting and its value: SKU, then Details Button and Cart Button set to true to show each button.",
+    "howToUse": "Put a SKU from this store's catalog in the Sku row. The product appears once the page is published.",
     "html": "<h2>Product Teaser</h2><div class=\"product-teaser\"><div><div>SKU</div><div>ABC-123</div></div><div><div>Details Button</div><div>true</div></div><div><div>Cart Button</div><div>true</div></div></div><h2>Product Teaser, without buttons</h2><div class=\"product-teaser\"><div><div>SKU</div><div>ABC-123</div></div><div><div>Details Button</div><div>false</div></div><div><div>Cart Button</div><div>false</div></div></div>",
     "structureOnly": "it shows a product from the storefront's own catalog by SKU; on its own the image and details are empty."
   },

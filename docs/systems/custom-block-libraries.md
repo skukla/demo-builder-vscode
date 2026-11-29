@@ -116,6 +116,13 @@ from those pages (the order is the handbook's block-example convention). A libra
 writes its examples into its own file there; `npm run block-examples:render` shows each one with
 the block's real code.
 
+The block list leaves out the blocks an author never places, though their code stays
+(`src/features/eds/config/commerce-pages.json`, EDS-71 step 4d): the blocks that make up each
+Commerce account, cart, checkout, order, returns, company and purchase-order page, which the
+starter content already has in place, and plumbing such as header, footer and modal, each with
+its reason. They get no row, no page and no shipped example; `list_blocks_needing_examples`
+skips them and `promote_block_to_library` refuses them, naming the page or the reason.
+
 A block whose page is still the placeholder shaped by its code has no example yet. Each build
 records those blocks on the project (`metadata.blocksNeedingExamples`); the dashboard's **Draft
 Examples** tile wears an amber dot while there are any and opens the SC's AI, which follows the

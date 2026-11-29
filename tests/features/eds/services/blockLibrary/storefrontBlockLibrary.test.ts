@@ -30,7 +30,7 @@ import {
 } from '@/features/eds/services/blockLibrary/shippedBlockExamples';
 import { buildStorefrontBlockLibrary } from '@/features/eds/services/blockLibrary/storefrontBlockLibrary';
 
-const SHIPPED: ShippedBlockExample = { description: 'A sample.', html: '<h2>A</h2><div class="widget"></div>' };
+const SHIPPED: ShippedBlockExample = { description: 'A sample.', html: '<h2>A</h2><div class="widget-box"></div>' };
 
 describe('buildStorefrontBlockLibrary', () => {
     afterEach(() => restoreFetch());
@@ -48,7 +48,7 @@ describe('buildStorefrontBlockLibrary', () => {
         );
         expect(h.written().blocks.map((block) => block.id)).toEqual([
             'hero', 'cards', 'metadata', 'section-metadata',
-            'carousel', 'tabs', 'widget', 'commerce-cart',
+            'carousel', 'tabs', 'widget-box', 'commerce-promo',
         ]);
         expect(h.exampleOf('hero')).toEqual({
             kind: 'adobe', source: { ...B2B_SITE, path: '/docs/library/blocks/hero' },
@@ -58,21 +58,21 @@ describe('buildStorefrontBlockLibrary', () => {
             kind: 'library', source: { ...ISLE5_SITE, path: '/.da/library/blocks/tabs' },
         });
         expect(h.exampleOf('carousel')).toMatchObject({ kind: 'library-use', from: '/home' });
-        expect(h.exampleOf('commerce-cart')).toMatchObject({ kind: 'real-use', from: '/cart' });
-        expect(h.exampleOf('widget')).toEqual({ kind: 'placeholder' });
+        expect(h.exampleOf('commerce-promo')).toMatchObject({ kind: 'real-use', from: '/promo' });
+        expect(h.exampleOf('widget-box')).toEqual({ kind: 'placeholder' });
     });
 
     it('uses a shipped example where the storefront\'s own pages have no use, with their photos', async () => {
         const photoPage = '<div><div class="hero"><div><div><picture>'
             + '<img src="./media_1.jpeg?width=750" alt=""></picture></div></div></div></div>';
         const h = harness({ ...SERVED, [`${BRAND}/about.plain.html`]: photoPage }, [], new Map([
-            [TEMPLATE_SOURCE, new Map([['widget', SHIPPED], ['commerce-cart', SHIPPED]])],
+            [TEMPLATE_SOURCE, new Map([['widget-box', SHIPPED], ['commerce-promo', SHIPPED]])],
         ]));
 
         await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-        expect(h.exampleOf('widget')).toEqual({ kind: 'shipped', source: TEMPLATE_SOURCE, example: SHIPPED });
-        expect(h.exampleOf('commerce-cart')).toMatchObject({ kind: 'real-use', from: '/cart' });
+        expect(h.exampleOf('widget-box')).toEqual({ kind: 'shipped', source: TEMPLATE_SOURCE, example: SHIPPED });
+        expect(h.exampleOf('commerce-promo')).toMatchObject({ kind: 'real-use', from: '/promo' });
         expect(h.written().photos).toEqual([`${BRAND}/media_1.jpeg`]);
     });
 
@@ -108,8 +108,8 @@ describe('buildStorefrontBlockLibrary', () => {
         const [org, site, asked] = h.blockLibOps.getBlocksWithDocs.mock.calls[0];
         expect([org, site]).toEqual(['user-org', 'user-site']);
         expect(asked.map((block: { id: string }) => block.id).sort()).toEqual([
-            'accordion', 'cards', 'carousel', 'columns', 'commerce-cart', 'fragment', 'hero',
-            'metadata', 'section-metadata', 'tabs', 'widget',
+            'accordion', 'cards', 'carousel', 'columns', 'commerce-promo', 'fragment', 'hero',
+            'metadata', 'section-metadata', 'tabs', 'widget-box',
         ]);
     });
 
@@ -130,18 +130,42 @@ describe('buildStorefrontBlockLibrary', () => {
         });
     });
 
+    // EDS-71 step 4d: a Commerce page part does nothing placed alone, so the palette leaves it out.
+    it('leaves out a Commerce page\'s block and the plumbing though the storefront has their code', async () => {
+        const h = harness();
+        const files = (...ids: string[]) =>
+            ids.map((id) => ({ path: `blocks/${id}/${id}.js`, type: 'blob' as const, sha: id }));
+        // Isle5 has the left-out blocks too, so a lookup would reach its library site.
+        h.listRepoFiles.mockImplementation(async (owner: string) => (owner === 'sc'
+            ? [...STOREFRONT_TREE, ...files('commerce-cart', 'header')]
+            : files('tabs', 'commerce-cart', 'header')));
+
+        await buildStorefrontBlockLibrary(h.deps, PARAMS);
+
+        const leftOut = (id: string) => id === 'commerce-cart' || id === 'header';
+        const ids = h.written().blocks.map((block) => block.id);
+        expect(ids).toContain('hero');
+        expect(ids.filter(leftOut)).toStrictEqual([]);
+        // Never looked up either: no page check, no library-site read.
+        const asked = h.blockLibOps.getBlocksWithDocs.mock.calls[0][2].map((b: { id: string }) => b.id);
+        expect(asked.filter(leftOut)).toStrictEqual([]);
+        const libraryReads = h.site.asked().filter((url) => url.includes('/.da/library/blocks/'));
+        expect(libraryReads.some((url) => url.endsWith('/tabs.plain.html'))).toBe(true);
+        expect(libraryReads.filter((url) => /commerce-cart|header/.test(url))).toStrictEqual([]);
+    });
+
     it('shapes a placeholder from the storefront\'s code, the default when a read fails', async () => {
         const h = harness();
         h.getFileContent.mockImplementation(async (_o: string, _r: string, path: string) => {
-            if (path === 'blocks/widget/widget.js') return WIDGET_JS;
+            if (path === 'blocks/widget-box/widget-box.js') return WIDGET_JS;
             throw new Error('GitHub 502');
         });
 
         await buildStorefrontBlockLibrary(h.deps, PARAMS);
         const { placeholderFor } = h.written();
 
-        expect(await placeholderFor('widget')).toEqual({ rows: 1, columns: 3, variants: [] });
-        expect(h.getFileContent).toHaveBeenCalledWith('sc', 'store', 'blocks/widget/widget.js', 'main');
+        expect(await placeholderFor('widget-box')).toEqual({ rows: 1, columns: 3, variants: [] });
+        expect(h.getFileContent).toHaveBeenCalledWith('sc', 'store', 'blocks/widget-box/widget-box.js', 'main');
         expect(await placeholderFor('tabs')).toEqual({ rows: 1, columns: 1, variants: [] });
     });
 
@@ -152,22 +176,22 @@ describe('buildStorefrontBlockLibrary', () => {
 
         expect(h.written().templates).toBeUndefined();
         expect(h.written().blocks.map((block) => block.id)).toEqual([
-            'cards', 'carousel', 'hero', 'tabs', 'widget', 'commerce-cart',
+            'cards', 'carousel', 'hero', 'tabs', 'widget-box', 'commerce-promo',
         ]);
         expect(h.exampleOf('hero')).toEqual({ kind: 'placeholder' });
     });
 
     it('reads an added demo\'s content site as an example site for every block', async () => {
         const DEMO = 'https://main--demo-site--demo-org.aem.page';
-        const h = harness({ ...SERVED, [`${DEMO}/docs/library/blocks/widget.plain.html`]: '<div></div>' });
+        const h = harness({ ...SERVED, [`${DEMO}/docs/library/blocks/widget-box.plain.html`]: '<div></div>' });
 
         await buildStorefrontBlockLibrary(h.deps, {
             ...PARAMS, demoSite: { org: 'demo-org', site: 'demo-site' },
         });
 
-        expect(h.exampleOf('widget')).toEqual({
+        expect(h.exampleOf('widget-box')).toEqual({
             kind: 'library',
-            source: { org: 'demo-org', site: 'demo-site', path: '/docs/library/blocks/widget' },
+            source: { org: 'demo-org', site: 'demo-site', path: '/docs/library/blocks/widget-box' },
         });
     });
 
@@ -188,7 +212,7 @@ describe('buildStorefrontBlockLibrary', () => {
     });
 
     it('degrades a failed read to no example source, never throwing', async () => {
-        const h = harness(SERVED, [`${ISLE5_LIVE}/full-index.json`, `${B2B}/cart.plain.html`]);
+        const h = harness(SERVED, [`${ISLE5_LIVE}/full-index.json`, `${B2B}/promo.plain.html`]);
         h.listRepoFiles.mockImplementation(async (owner: string) => {
             if (owner === 'sc') return STOREFRONT_TREE;
             throw new Error('GitHub 404');
@@ -198,6 +222,6 @@ describe('buildStorefrontBlockLibrary', () => {
 
         expect(h.exampleOf('tabs')).toEqual({ kind: 'placeholder' });
         expect(h.exampleOf('carousel')).toEqual({ kind: 'placeholder' });
-        expect(h.exampleOf('commerce-cart')).toEqual({ kind: 'placeholder' });
+        expect(h.exampleOf('commerce-promo')).toEqual({ kind: 'placeholder' });
     });
 });

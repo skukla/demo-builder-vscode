@@ -18,11 +18,13 @@
   },
   "commerce-account-hub": {
     "description": "The account overview on the shopper's account page: profile, orders, addresses and company details. One row per setting; guests see a sign-in card instead.",
+    "howToUse": "Place it on the account page. Once published, it shows the signed-in shopper's details, and guests see a sign-in card.",
     "html": "<h2>Commerce Account Hub</h2><div class=\"commerce-account-hub\"><div><div>Title</div><div>My Account</div></div><div><div>Rows Limit</div><div>3</div></div><div><div>Show Orders</div><div>true</div></div><div><div>Show Addresses</div><div>true</div></div><div><div>Show Module Cards</div><div>false</div></div><div><div>Guest Cta Label</div><div>Sign in</div></div><div><div>Guest Cta Href</div><div>/customer/login</div></div></div>",
     "structureOnly": "on its own it shows only a guest badge and \"sign in to view\": the rest is the signed-in shopper's account, orders and company."
   },
   "customer-segment-personalization-block": {
     "description": "Content shown only to shoppers in chosen customer segments. Put the segment IDs (comma-separated) in the Customer Segments row and the content in the Content row, or a fragment path in the Fragment row.",
+    "howToUse": "Shows its content only to shoppers in the listed segments. Publish the page, then check it as a shopper in one of them.",
     "html": "<h2>Customer Segment Personalization Block</h2><div class=\"customer-segment-personalization-block\"><div><div>Customer Segments</div><div>1, 2</div></div><div><div>Content</div><div><h3>Welcome back</h3><p>Members save 10% on their next order.</p><p><strong><a href=\"/\">Shop now</a></strong></p></div></div></div>",
     "structureOnly": "It hides itself and appears only when the store's personalization data says the shopper is in one of the listed segments, which needs a live store."
   },
@@ -40,6 +42,7 @@
   },
   "guided-selling-luxe": {
     "description": "A step-by-step product finder: a short quiz that ends with recommended products. One row per setting; Schema Url points to the JSON file in the storefront's code that holds the questions and results (replace the example path with your own).",
+    "howToUse": "Publish the page and open it on the storefront: the quiz loads its questions from the Schema Url file and ends with products from the store.",
     "html": "<h2>Guided Selling Luxe</h2><div class=\"guided-selling-luxe\"><div><div>Schema Url</div><div>/data/guided-selling/product-finder.json</div></div><div><div>Eyebrow Text</div><div>Product finder</div></div><div><div>Title</div><div>Find the right fit</div></div><div><div>Subtitle</div><div>Answer five quick questions and we will suggest the best match.</div></div><div><div>Primary Cta Label</div><div>Start</div></div><div><div>Secondary Cta Label</div><div>Talk to an expert</div></div><div><div>Secondary Cta Href</div><div>/contact</div></div><div><div>Theme</div><div>emerald</div></div></div>",
     "structureOnly": "its questions come from a file in the storefront's own code and its answers are live products; on its own it shows a \"could not load\" error."
   },
@@ -65,6 +68,7 @@
   },
   "luxury-configurator": {
     "description": "A product configurator for one configurable product: shoppers pick options and see the price, image and stock change. One row per setting; Sku is the parent product's SKU.",
+    "howToUse": "Put a SKU from this store's catalog in the Sku row. The product appears once the page is published.",
     "html": "<h2>Luxury Configurator</h2><div class=\"luxury-configurator\"><div><div>Sku</div><div>PARENT-PRODUCT-SKU</div></div><div><div>Title</div><div>Build your own</div></div><div><div>Eyebrow</div><div>Configure</div></div><div><div>Description</div><div>Choose the colour, size and finish, and see your choice update as you go.</div></div><div><div>Theme</div><div>obsidian</div></div><div><div>Layout</div><div>split-editorial</div></div><div><div>Show Summary</div><div>true</div></div><div><div>Show Price</div><div>true</div></div><div><div>Show Gallery</div><div>true</div></div><div><div>Show Spec Highlights</div><div>true</div></div><div><div>Attribute Groups</div><div>Style: Colour, Finish; Fit: Size</div></div><div><div>Cta Label</div><div>Add to cart</div></div><div><div>Pdp Link Label</div><div>View full details</div></div><div><div>Concierge Label</div><div>Get help</div></div><div><div>Concierge Href</div><div>/support</div></div></div>",
     "structureOnly": "it loads a configurable product by SKU from the storefront's own catalog; on its own it shows \"Product unavailable\"."
   },
@@ -78,6 +82,7 @@
   },
   "product-teaser": {
     "description": "One product card with its image, name, price and buttons, loaded from the store by SKU. One row per setting: Sku, and true or false for the Details and Add to cart buttons.",
+    "howToUse": "Put a SKU from this store's catalog in the Sku row. The product appears once the page is published.",
     "html": "<h2>Product Teaser</h2><div class=\"product-teaser\"><div><div>Sku</div><div>PRODUCT-SKU</div></div><div><div>Details Button</div><div>true</div></div><div><div>Cart Button</div><div>true</div></div></div>",
     "structureOnly": "it loads a product by SKU from the storefront's own catalog; on its own it shows \"Product unavailable\"."
   },

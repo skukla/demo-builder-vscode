@@ -196,6 +196,14 @@ describe('toolHandlers.promoteBlockToLibrary', () => {
         }
     );
 
+    it.each([ // EDS-71 step 4d: the library build leaves these out, so a row would not last
+        ['commerce-order-status', /palette: it is one of .* Order Details Page .* places it alone\.$/],
+        ['header', /palette: Every page loads it .*never places the block\.$/],
+    ])('refuses %s, which the palette leaves out, saying why, before writing', async (id, why) => {
+        mockHappyPathFilesystem();
+        await expect(promote(PROJECTS_DIR, PROJECT_NAME, id, 'T', BLOCK_HTML)).rejects.toThrow(why);
+        expect(mockUpsertBlockDocPage).not.toHaveBeenCalled();
+    });
     it('happy path — writes the doc page, adds the sheet row, publishes', async () => {
         mockHappyPathFilesystem();
 

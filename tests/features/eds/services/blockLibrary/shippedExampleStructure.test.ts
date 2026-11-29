@@ -114,7 +114,7 @@ describe('the shipped block examples', () => {
         expect(entries.map(({ source, blockId }) => `${source}/${blockId}`).sort()).toEqual(
             expect.arrayContaining([
                 'demo-builder-blocks/catalog-menu', 'demo-team-blocks/table', 'template/carousel',
-                'template/commerce-cart', 'template/targeted-block',
+                'template/product-list-page', 'template/targeted-block',
             ]),
         );
         expect(entries.filter(({ source, blockId }) => !code[`${source}/${blockId}`])).toStrictEqual([]);

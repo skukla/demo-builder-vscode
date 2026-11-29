@@ -16,15 +16,15 @@ import { DaLiveAuthError } from '@/features/eds/services/types';
 const expired = (): DaLiveAuthError =>
     new DaLiveAuthError('Authentication expired. Please log in again.');
 
-const CART_ROW_PATH = 'https://content.da.live/user-org/user-site/.da/library/blocks/commerce-cart';
+const CART_ROW_PATH = 'https://content.da.live/user-org/user-site/.da/library/blocks/commerce-promo';
 
-/** `cards` and `commerce-cart` have pages; `commerce-cart`'s source is `page`. */
+/** `cards` and `commerce-promo` have pages; `commerce-promo`'s source is `page`. */
 function withCartPage(page: string) {
     const h = harness();
-    h.blockLibOps.getBlocksWithDocs.mockResolvedValue(['cards', 'commerce-cart']);
+    h.blockLibOps.getBlocksWithDocs.mockResolvedValue(['cards', 'commerce-promo']);
     h.blockLibOps.readBlockDocPage.mockImplementation(
         async (_org: string, _site: string, id: string) =>
-            (id === 'commerce-cart' ? page : SC_PAGE),
+            (id === 'commerce-promo' ? page : SC_PAGE),
     );
     return h;
 }
@@ -34,21 +34,21 @@ describe('buildStorefrontBlockLibrary: existing pages', () => {
 
     describe('a page Demo Builder wrote as a stub', () => {
         it('is replaced by the real-use example, and the writer told to overwrite it', async () => {
-            const h = withCartPage(oldStub('commerce-cart', '<p>Commerce Cart</p>'));
+            const h = withCartPage(oldStub('commerce-promo', '<p>Commerce Promo</p>'));
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toMatchObject({ kind: 'real-use', from: '/cart' });
+            expect(h.exampleOf('commerce-promo')).toMatchObject({ kind: 'real-use', from: '/promo' });
             expect(h.exampleOf('cards')).toEqual({ kind: 'existing' });
-            expect(h.written().replacePageIds).toEqual(new Set(['commerce-cart']));
+            expect(h.written().replacePageIds).toEqual(new Set(['commerce-promo']));
             expect(h.blockLibOps.readBlockDocPage.mock.calls).toEqual([
                 ['user-org', 'user-site', 'cards'],
-                ['user-org', 'user-site', 'commerce-cart'],
+                ['user-org', 'user-site', 'commerce-promo'],
             ]);
         });
 
         it('is replaced when its cell holds the block\'s sheet row name', async () => {
-            const h = withCartPage(oldStub('commerce-cart', '<p>Shopping Cart</p>'));
+            const h = withCartPage(oldStub('commerce-promo', '<p>Shopping Cart</p>'));
             h.blockLibOps.readBlocksSheetRows.mockResolvedValue([
                 { name: 'Shopping Cart', path: CART_ROW_PATH },
             ]);
@@ -56,36 +56,36 @@ describe('buildStorefrontBlockLibrary: existing pages', () => {
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
             expect(h.blockLibOps.readBlocksSheetRows).toHaveBeenCalledWith('user-org', 'user-site');
-            expect(h.written().replacePageIds).toEqual(new Set(['commerce-cart']));
+            expect(h.written().replacePageIds).toEqual(new Set(['commerce-promo']));
         });
 
         it('is kept once its one cell was rewritten', async () => {
-            const h = withCartPage(oldStub('commerce-cart', '<p>Our cart, checked weekly</p>'));
+            const h = withCartPage(oldStub('commerce-promo', '<p>Our cart, checked weekly</p>'));
             h.blockLibOps.readBlocksSheetRows.mockResolvedValue([
-                { name: 'Commerce Cart', path: CART_ROW_PATH },
+                { name: 'Commerce Promo', path: CART_ROW_PATH },
             ]);
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toEqual({ kind: 'existing' });
+            expect(h.exampleOf('commerce-promo')).toEqual({ kind: 'existing' });
             expect(h.written().replacePageIds).toEqual(new Set());
         });
 
         it('is kept once its cell was edited', async () => {
-            const h = withCartPage(oldStub('commerce-cart', '<p>Commerce Cart</p><p>Our cart</p>'));
+            const h = withCartPage(oldStub('commerce-promo', '<p>Commerce Promo</p><p>Our cart</p>'));
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toEqual({ kind: 'existing' });
+            expect(h.exampleOf('commerce-promo')).toEqual({ kind: 'existing' });
             expect(h.written().replacePageIds).toEqual(new Set());
         });
 
         it('is kept once it holds two cells', async () => {
-            const h = withCartPage(oldStub('commerce-cart', '<p>Commerce Cart</p></div><div><p>B</p>'));
+            const h = withCartPage(oldStub('commerce-promo', '<p>Commerce Promo</p></div><div><p>B</p>'));
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toEqual({ kind: 'existing' });
+            expect(h.exampleOf('commerce-promo')).toEqual({ kind: 'existing' });
         });
 
         it('is kept when its source cannot be read', async () => {
@@ -94,29 +94,29 @@ describe('buildStorefrontBlockLibrary: existing pages', () => {
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toEqual({ kind: 'existing' });
+            expect(h.exampleOf('commerce-promo')).toEqual({ kind: 'existing' });
         });
     });
 
     describe('a placeholder page', () => {
         it('is replaced by a better example while untouched', async () => {
-            const page = blockDoc('commerce-cart', { analysis: { rows: 1, columns: 2, variants: [] } });
+            const page = blockDoc('commerce-promo', { analysis: { rows: 1, columns: 2, variants: [] } });
             const h = withCartPage(page);
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toMatchObject({ kind: 'real-use', from: '/cart' });
-            expect(h.written().replacePageIds).toEqual(new Set(['commerce-cart']));
+            expect(h.exampleOf('commerce-promo')).toMatchObject({ kind: 'real-use', from: '/promo' });
+            expect(h.written().replacePageIds).toEqual(new Set(['commerce-promo']));
             // Its current body goes to the writer, which skips a write that would not change it.
-            expect(h.written().replacedPages).toEqual(new Map([['commerce-cart', page]]));
+            expect(h.written().replacedPages).toEqual(new Map([['commerce-promo', page]]));
         });
 
         it('is kept once a cell was edited', async () => {
-            const h = withCartPage(blockDoc('commerce-cart').replace('Column 1 content', 'Our cart'));
+            const h = withCartPage(blockDoc('commerce-promo').replace('Column 1 content', 'Our cart'));
 
             await buildStorefrontBlockLibrary(h.deps, PARAMS);
 
-            expect(h.exampleOf('commerce-cart')).toEqual({ kind: 'existing' });
+            expect(h.exampleOf('commerce-promo')).toEqual({ kind: 'existing' });
         });
     });
 
@@ -139,7 +139,7 @@ describe('buildStorefrontBlockLibrary: existing pages', () => {
         });
 
         it('while reading the blocks sheet for the blocks\' titles', async () => {
-            const h = withCartPage(oldStub('commerce-cart', '<p>Commerce Cart</p>'));
+            const h = withCartPage(oldStub('commerce-promo', '<p>Commerce Promo</p>'));
             h.blockLibOps.readBlocksSheetRows.mockRejectedValue(expired());
 
             await expect(buildStorefrontBlockLibrary(h.deps, PARAMS))

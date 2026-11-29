@@ -152,7 +152,7 @@ The detail of each step:
    Storefront zone's Draft Examples tile. No draft marker exists in DA.live, so the skill shows the SC
    each page before writing it, and the prompt ends "show me each page before you save it" instead
    of "mark each page as a draft for me to check".
-4d. **Only blocks an author places are in the palette (owner, 2026-11-24; not built).** Of the 183
+4d. **Only blocks an author places are in the palette (owner, 2026-11-24; built 2026-11-29).** Of the 183
    shipped examples, 118 cannot preview, and most are not blocks an author inserts: 74 are the parts
    of the Commerce account, checkout, order, returns, company and purchase-order pages (several make
    one page, and the starter site ships every one of those pages with them in place: its
@@ -161,13 +161,48 @@ The detail of each step:
    agreed to three changes:
    1. Take the Commerce page parts and the plumbing blocks out of the block palette.
    2. Offer each Commerce page whole in DA.live's Templates list instead ("Order Details page"
-      inserts that page's blocks in order), copied from the starter site's own page.
+      inserts that page's blocks in order), copied from the starter site's own page. **Built, then
+      dropped (owner, 2026-11-29: "Drop them").** Every storefront's starter content already has
+      these pages, working; the list would grow from 2 templates to about 45 that few SCs insert;
+      and it cost a copy check per page on every build plus a page list to keep matching Adobe's.
    3. Keep the authorable blocks that need a live store (Product Teaser, Recommendations, Targeted
       Block, Fragment, Catalog Menu, Form, Blog Tiles and the like), each with a short "How to use"
       note on its example page, or with the block library's own example page where it has one.
    This supersedes step 5's "one rule, no hide list" (2026-11-23) for these blocks: their code stays
    and the palette leaves them out, so the design must say where the list of left-out blocks lives
    and how removing or promoting a block keeps it in step.
+
+   **Design (2026-11-24; owner chose the note on the example page; built 2026-11-29).**
+   - *What it is:* a fact about a block, the same kind as `structureOnly`: "this block is part of a
+     page, not something an author inserts". It lives in one file,
+     `src/features/eds/config/commerce-pages.json` (schema beside it, read by `commercePages.ts`):
+     43 Commerce pages, each `{ title, path, blocks }` ("Order Details Page",
+     `/customer/order-details`, its 9 blocks), plus a `notInPalette` map of 7 blocks that make no
+     page (header, footer, modal, widget, the two checkout-success blocks, product-details), each
+     with its reason. Blocks are named, never matched by prefix (the owner's rule for
+     `structureOnly`). A page's `blocks` are its Commerce parts only: a Fragment or Section
+     Metadata on the page stays in the palette.
+   - *The palette:* `buildStorefrontBlockList` leaves out every block either list names, Adobe's
+     and the storefront's alike. One list for every storefront, by block name, so Isle5's copies of
+     the Commerce blocks go too. A refresh drops their old rows, as it does for any block no longer
+     listed; their old example pages stay in `.da/library/blocks/`, unlisted.
+   - *No templates:* the Templates list keeps Adobe's two. The pages are listed only to say why
+     their blocks are left out.
+   - *The examples:* the 99 shipped examples for left-out blocks are gone; a test fails if one
+     comes back. 12 authorable blocks that need a live store carry a `howToUse` note (16 notes: four
+     blocks ship in two libraries), written as a
+     paragraph at the top of their example page (shown in DA.live's preview, never inserted).
+   - *Keeping it in step:* remove deletes the block's code, so a left-out block has nothing left
+     to list. Promote refuses a left-out block before writing anything, and the refusal names the
+     page it belongs to or why it is plumbing.
+   - *Considered:* a `palette: false` field per example spreads one page's blocks across many
+     entries and cannot say which page they make; keeping the list in code is a shape the
+     compiler cannot check against the data; hiding by the `commerce-` prefix is the rule the
+     owner turned down for `structureOnly`, and it would hide Commerce blocks authors do place
+     (Product Teaser, Recommendations). Promote listing a left-out block anyway was the first
+     design; refusing keeps one rule for what the palette shows (owner agreed 2026-11-29).
+   - *Not checked live yet:* the How to use paragraph in DA.live's preview, and the shorter
+     palette. Both are part of step 9's live test.
 5. **Agent tools.** `promote_block_to_library`, `remove_block_from_library` and
    `get_block_authoring_shape` work on the DA.live library (row and page) instead of
    `component-definition.json`; the generated skills that describe that file change with them (an AI

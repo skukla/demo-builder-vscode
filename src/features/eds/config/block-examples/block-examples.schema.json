@@ -31,6 +31,11 @@
           "minLength": 1,
           "description": "The example page's section content: one or more <h2>name</h2> followed by the block's table (<div class=\"<id>[ <variant>]\">, a <div> per row, a <div> per cell). Image cells are <img alt=\"...\"> with no src; the library build gives each a photo from the storefront's own pages. A link meant as a button is bold (<strong><a>), as the template's decorateButtons requires."
         },
+        "howToUse": {
+          "type": "string",
+          "minLength": 1,
+          "description": "For a block that only shows on a live store: one or two plain sentences on where to place it and what the author sees once the page is published. Written above the examples as a paragraph, which DA.live shows in the preview and never inserts (owner, 2026-11-24)."
+        },
         "structureOnly": {
           "type": "string",
           "minLength": 1,

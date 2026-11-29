@@ -124,6 +124,17 @@ describe('buildStorefrontBlockList: where each example comes from', () => {
         ]);
     });
 
+    it('leaves out the blocks an author never places, whether Adobe lists them or the repo has them', () => {
+        const list = buildStorefrontBlockList(input({
+            adobeBlocks: [{ id: 'hero', title: 'Hero' }, { id: 'header', title: 'Header' }],
+            adobeSite: ADOBE_SITE,
+            repoBlockIds: ['hero', 'header', 'commerce-order-status', 'tabs'],
+            notInPalette: new Set(['header', 'commerce-order-status']),
+        }));
+
+        expect(list.map((block) => block.id)).toEqual(['hero', 'tabs']);
+    });
+
     it('keeps the library\'s own page over the shipped example', () => {
         const list = buildStorefrontBlockList(input({
             repoBlockIds: ['tabs'],

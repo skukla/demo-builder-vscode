@@ -76,6 +76,14 @@ describe('shippedExamplePage', () => {
             .toBe(false);
     });
 
+    it('writes the How to use note above the examples, as text', () => {
+        const { page } = shippedExamplePage(
+            { description: 'd', howToUse: 'Publish it <first>.', html: '<h2>A</h2><div class="a"></div>' }, [],
+        );
+
+        expect(page).toContain('<main><div><p><strong>How to use:</strong> Publish it &lt;first&gt;.</p><h2>A</h2>');
+    });
+
     it('describes a group after its end marker only, never inside it (the Catalog Menu page)', () => {
         const catalogMenu = loadShippedBlockExamples().get('demo-builder-blocks')?.get('catalog-menu');
         if (!catalogMenu) throw new Error('the Catalog Menu example is missing');

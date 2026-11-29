@@ -5,7 +5,7 @@ description: Writes an example page for each storefront block that has none in t
 
 # Draft examples for the blocks that have none
 
-Every block in the storefront's code is in DA.live's block list. A block with no real example shows a placeholder Demo Builder made from its code ("Column 1 content"). Authors are visual: they want to see what they will insert, then know how to fill it in. This skill writes a real example page for each of those blocks, one at a time, with the user checking each before it is saved.
+Every block in the storefront's code is in DA.live's block list, except the ones an author never places: the blocks that make up the Commerce account, cart, checkout, order, returns, company and purchase-order pages (the storefront already has those pages, with the blocks in place), and site plumbing such as header, footer and modal. A block with no real example shows a placeholder Demo Builder made from its code ("Column 1 content"). Authors are visual: they want to see what they will insert, then know how to fill it in. This skill writes a real example page for each of those blocks, one at a time, with the user checking each before it is saved.
 
 ## What a good example is
 
@@ -14,7 +14,7 @@ Every block in the storefront's code is in DA.live's block list. A block with no
 - **Images from the storefront's own media.** Reuse image addresses from the storefront's own pages. Use a neutral stock image (no logo, no brand, no faces) only when the storefront has none, and say so.
 - **Generic retail wording, never a brand name.** The example is copied into every page an author builds; a brand name in it is wrong on the next demo.
 - **A one-line description.** What the block is for and how to fill it in. DA.live shows it behind an info button on each example.
-- **Commerce blocks are real blocks too.** An author may place account, cart, checkout and order blocks; their content comes from the shopper's session, so their example is the table the author places: the block's settings rows with their defaults (as on Adobe's cart page, "Enable Item Quantity Update | true"), or an empty table when the code reads no settings. Neutral, no brand; the README and code name the settings and their defaults.
+- **A Commerce block an author places gets an example too.** Product Teaser, Recommendations, Targeted Block and the like take their content from the store, so their example is the table the author places: the block's settings rows with their defaults, or an empty table when the code reads no settings. Neutral, no brand; the README and code name the settings and their defaults. The blocks that make up a Commerce page never come up: `list_blocks_needing_examples` leaves them out and `promote_block_to_library` refuses them, saying which page they belong to.
 
 ## The worked example (Carousel)
 

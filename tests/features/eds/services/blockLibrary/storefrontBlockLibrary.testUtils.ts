@@ -32,12 +32,12 @@ const tree = (...paths: string[]): GitHubTreeEntry[] =>
     paths.map((path) => ({ path, type: 'blob', sha: `sha-${path}` }));
 export const STOREFRONT_TREE = tree(
     'blocks/hero/hero.js', 'blocks/cards/cards.js', 'blocks/tabs/tabs.js', 'blocks/tabs/tabs.css',
-    'blocks/carousel/carousel.js', 'blocks/commerce-cart/commerce-cart.js',
-    'blocks/widget/widget.js', 'blocks/README.md', 'scripts/scripts.js',
+    'blocks/carousel/carousel.js', 'blocks/commerce-promo/commerce-promo.js',
+    'blocks/widget-box/widget-box.js', 'blocks/README.md', 'scripts/scripts.js',
 );
 /** A block whose code reads a third column (`jsShape`: 1 row, 3 columns). */
 export const WIDGET_JS: GitHubFileContent = {
-    path: 'blocks/widget/widget.js', content: 'row.children[2]', sha: 's', encoding: 'utf-8',
+    path: 'blocks/widget-box/widget-box.js', content: 'row.children[2]', sha: 's', encoding: 'utf-8',
 };
 const ISLE5_TREE = tree('blocks/tabs/tabs.js', 'blocks/carousel/carousel.js', 'blocks/gallery/g.js');
 
@@ -49,8 +49,12 @@ export const SERVED: Record<string, unknown> = {
     [`${ISLE5}/home.plain.html`]: '<div><div class="carousel"><div><div>Slide</div></div></div></div>',
     [`${BRAND_LIVE}/full-index.json`]: { data: [{ path: '/about' }] },
     [`${BRAND}/about.plain.html`]: '<div><p>About us</p></div>',
-    [`${B2B_LIVE}/full-index.json`]: { data: [{ path: '/cart' }] },
+    [`${B2B_LIVE}/full-index.json`]: { data: [{ path: '/cart' }, { path: '/promo' }] },
+    // Adobe's real cart page: its commerce-cart block is left out of the palette (a page part,
+    // EDS-71 step 4d), so the block a use is found for is `commerce-promo` on the page below.
     [`${B2B}/cart.plain.html`]: fixture('b2b-cart.plain.html'),
+    [`${B2B}/promo.plain.html`]:
+        '<div><div class="commerce-promo"><div><div>Save 10% today</div></div></div></div>',
 };
 
 export const PARAMS: StorefrontBlockLibraryParams = {
@@ -89,7 +93,7 @@ export function harness(
     const listRepoFiles = jest.fn(async (owner: string) =>
         (owner === 'sc' ? STOREFRONT_TREE : ISLE5_TREE));
     const getFileContent = jest.fn(async (_o: string, _r: string, path: string) =>
-        (path === 'blocks/widget/widget.js' ? WIDGET_JS : null));
+        (path === 'blocks/widget-box/widget-box.js' ? WIDGET_JS : null));
     const blockLibOps = {
         getBlocksWithDocs: jest.fn().mockResolvedValue(['cards']),
         readBlockDocPage: jest.fn().mockResolvedValue(SC_PAGE),

@@ -280,13 +280,15 @@ describe('skillsWriter', () => {
 
     // Review F2 and F8 of EDS-71 step 4c.
     describe('draft-block-examples content', () => {
-        it('treats Commerce blocks as blocks an author places, with their settings rows', async () => {
+        // EDS-71 step 4d: a Commerce page's blocks left the palette, and promote refuses them.
+        it('drafts the Commerce blocks an author places, with their settings rows, never a page\'s parts', async () => {
             await writeSkills('/projects/test', makeEdsProject());
 
             const content = writtenContent('draft-block-examples');
-            expect(content).not.toMatch(/leave account, cart, checkout and order blocks alone/i);
-            expect(content).toMatch(/Commerce blocks are real blocks/);
+            expect(content).not.toMatch(/Commerce blocks are real blocks/);
+            expect(content).toMatch(/A Commerce block an author places gets an example too/);
             expect(content).toMatch(/settings rows with their defaults/);
+            expect(content).toMatch(/blocks that make up a Commerce page never come up/);
         });
 
         it("says in one line what examplesRecord 'failed' means for the user", async () => {

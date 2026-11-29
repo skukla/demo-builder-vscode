@@ -1,0 +1,360 @@
+{
+  "$schema": "./commerce-pages.schema.json",
+  "pages": [
+    {
+      "title": "Account Page",
+      "path": "/customer/account",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-orders-list",
+        "commerce-addresses",
+        "commerce-customer-information",
+        "commerce-customer-company",
+        "commerce-returns-list"
+      ]
+    },
+    {
+      "title": "Addresses Page",
+      "path": "/customer/address",
+      "blocks": [
+        "commerce-addresses"
+      ]
+    },
+    {
+      "title": "Orders Page",
+      "path": "/customer/orders",
+      "blocks": [
+        "commerce-orders-list"
+      ]
+    },
+    {
+      "title": "Order Details Page",
+      "path": "/customer/order-details",
+      "blocks": [
+        "commerce-order-header",
+        "commerce-order-status",
+        "commerce-shipping-status",
+        "commerce-customer-details",
+        "commerce-order-cost-summary",
+        "commerce-gift-options",
+        "commerce-order-product-list",
+        "commerce-order-returns",
+        "commerce-order-comments"
+      ]
+    },
+    {
+      "title": "Returns Page",
+      "path": "/customer/returns",
+      "blocks": [
+        "commerce-returns-list"
+      ]
+    },
+    {
+      "title": "Return Details Page",
+      "path": "/customer/return-details",
+      "blocks": [
+        "commerce-account-sidebar",
+        "commerce-return-header",
+        "commerce-order-status",
+        "commerce-shipping-status",
+        "commerce-customer-details",
+        "commerce-order-product-list"
+      ]
+    },
+    {
+      "title": "Create Return Page",
+      "path": "/customer/create-return",
+      "blocks": [
+        "commerce-account-sidebar",
+        "commerce-create-return"
+      ]
+    },
+    {
+      "title": "Sign In Page",
+      "path": "/customer/login",
+      "blocks": [
+        "commerce-login"
+      ]
+    },
+    {
+      "title": "Create Account Page",
+      "path": "/customer/create",
+      "blocks": [
+        "commerce-create-account"
+      ]
+    },
+    {
+      "title": "Forgot Password Page",
+      "path": "/customer/forgotpassword",
+      "blocks": [
+        "commerce-forgot-password"
+      ]
+    },
+    {
+      "title": "Create Password Page",
+      "path": "/customer/createpassword",
+      "blocks": [
+        "commerce-create-password"
+      ]
+    },
+    {
+      "title": "Confirm Account Page",
+      "path": "/customer/account/confirm/",
+      "blocks": [
+        "commerce-confirm-account"
+      ]
+    },
+    {
+      "title": "Account Menu",
+      "path": "/customer/nav",
+      "blocks": [
+        "commerce-account-nav"
+      ]
+    },
+    {
+      "title": "Cart Page",
+      "path": "/cart",
+      "blocks": [
+        "commerce-cart"
+      ]
+    },
+    {
+      "title": "Empty Cart Page",
+      "path": "/empty-cart",
+      "blocks": [
+        "commerce-empty-cart"
+      ]
+    },
+    {
+      "title": "Mini Cart",
+      "path": "/mini-cart",
+      "blocks": [
+        "commerce-mini-cart"
+      ]
+    },
+    {
+      "title": "Checkout Page",
+      "path": "/checkout",
+      "blocks": [
+        "commerce-checkout"
+      ]
+    },
+    {
+      "title": "Order Status Page",
+      "path": "/order-status",
+      "blocks": [
+        "commerce-search-order"
+      ]
+    },
+    {
+      "title": "Guest Order Page",
+      "path": "/sales/guest/view/",
+      "blocks": [
+        "commerce-order-header",
+        "commerce-order-status",
+        "commerce-shipping-status",
+        "commerce-customer-details",
+        "commerce-order-cost-summary",
+        "commerce-order-product-list",
+        "commerce-order-returns"
+      ]
+    },
+    {
+      "title": "Wishlist Page",
+      "path": "/wishlist",
+      "blocks": [
+        "commerce-wishlist"
+      ]
+    },
+    {
+      "title": "Quick Order Page",
+      "path": "/quick-order",
+      "blocks": [
+        "commerce-b2b-quick-order"
+      ]
+    },
+    {
+      "title": "Quote Checkout Page",
+      "path": "/b2b/quote-checkout",
+      "blocks": [
+        "commerce-b2b-quote-checkout"
+      ]
+    },
+    {
+      "title": "Company Page",
+      "path": "/customer/company",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-company-profile"
+      ]
+    },
+    {
+      "title": "Company Profile Page",
+      "path": "/customer/company/profile",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-b2b-company-profile"
+      ]
+    },
+    {
+      "title": "Create Company Page",
+      "path": "/customer/company/create",
+      "blocks": [
+        "commerce-company-create"
+      ]
+    },
+    {
+      "title": "Company Invitation Page",
+      "path": "/customer/company/accept-invitation/",
+      "blocks": [
+        "commerce-company-accept-invitation"
+      ]
+    },
+    {
+      "title": "Company Credit Page",
+      "path": "/customer/company/credit",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-company-credit"
+      ]
+    },
+    {
+      "title": "Company Hierarchy Page",
+      "path": "/customer/company/hierarchy",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-b2b-company-hierarchy"
+      ]
+    },
+    {
+      "title": "Company Structure Page",
+      "path": "/customer/company/structure",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-company-structure"
+      ]
+    },
+    {
+      "title": "Company Users Page",
+      "path": "/customer/company/users",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-company-users"
+      ]
+    },
+    {
+      "title": "Roles and Permissions Page",
+      "path": "/customer/company/roles",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-company-roles-permissions"
+      ]
+    },
+    {
+      "title": "Purchase Orders Page",
+      "path": "/customer/purchase-orders",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-b2b-po-customer-purchase-orders",
+        "commerce-b2b-po-require-approval-purchase-orders",
+        "commerce-b2b-po-company-purchase-orders"
+      ]
+    },
+    {
+      "title": "Purchase Order Details Page",
+      "path": "/customer/purchase-order-details",
+      "blocks": [
+        "commerce-b2b-po-header",
+        "commerce-b2b-po-status",
+        "commerce-b2b-po-approval-flow",
+        "commerce-b2b-po-history-log",
+        "commerce-b2b-po-comments-list",
+        "commerce-customer-details",
+        "commerce-order-cost-summary",
+        "commerce-order-product-list",
+        "commerce-b2b-po-comment-form"
+      ]
+    },
+    {
+      "title": "Approval Rules Page",
+      "path": "/customer/approval-rules",
+      "blocks": [
+        "commerce-b2b-po-approval-rules-list"
+      ]
+    },
+    {
+      "title": "Approval Rule Page",
+      "path": "/customer/approval-rule",
+      "blocks": [
+        "commerce-b2b-po-approval-rule-form"
+      ]
+    },
+    {
+      "title": "Approval Rule Details Page",
+      "path": "/customer/approval-rule-details",
+      "blocks": [
+        "commerce-b2b-po-approval-rule-details"
+      ]
+    },
+    {
+      "title": "Negotiable Quotes Page",
+      "path": "/customer/negotiable-quote",
+      "blocks": [
+        "commerce-b2b-negotiable-quote"
+      ]
+    },
+    {
+      "title": "Quote Templates Page",
+      "path": "/customer/negotiable-quote-template",
+      "blocks": [
+        "commerce-b2b-negotiable-quote-template"
+      ]
+    },
+    {
+      "title": "Requisition Lists Page",
+      "path": "/customer/requisition-lists",
+      "blocks": [
+        "commerce-b2b-requisition-list"
+      ]
+    },
+    {
+      "title": "Requisition List Page",
+      "path": "/customer/requisition-list-view",
+      "blocks": [
+        "commerce-b2b-requisition-list-view"
+      ]
+    },
+    {
+      "title": "Share Requisition List Page",
+      "path": "/customer/requisition-list-sharing",
+      "blocks": [
+        "commerce-b2b-requisition-list-sharing"
+      ]
+    },
+    {
+      "title": "Shared Requisition List Page",
+      "path": "/customer/requisition-list-public-share",
+      "blocks": [
+        "commerce-b2b-requisition-list-public-share"
+      ]
+    },
+    {
+      "title": "Seller Assisted Buying Page",
+      "path": "/customer/seller-assisted-purchasing",
+      "blocks": [
+        "commerce-account-header",
+        "commerce-seller-assisted-buying-settings",
+        "commerce-seller-assisted-buying-activity"
+      ]
+    }
+  ],
+  "notInPalette": {
+    "header": "Every page loads it from the site's nav document; an author edits the nav, never places the block.",
+    "footer": "Every page loads it from the site's footer document; an author edits the footer, never places the block.",
+    "modal": "Other blocks open it from code with the content to show; placed on a page it has nothing to open.",
+    "widget": "It loads a widget from the storefront code's /widgets/ folder, which a developer adds; an author has nothing to place.",
+    "commerce-checkout-success": "The Checkout block shows it once an order is placed; it is never placed on a page.",
+    "commerce-b2b-po-checkout-success": "The Checkout block shows it once a purchase order is placed; it is never placed on a page.",
+    "product-details": "It is the product page itself, offered whole as Adobe's Product Details Page Template."
+  }
+}

@@ -19,20 +19,10 @@
     "html": "<h2>Filters Sidebar</h2><div class=\"filters-sidebar\"><div><div></div></div></div>",
     "structureOnly": "it draws the facets the live catalog search returns into a dynamic-facets-container element, which a document table cannot hold; without it the block does nothing."
   },
-  "footer": {
-    "description": "The site footer: link columns, contact details and the legal line. The storefront adds it to every page itself, so it is not placed on pages.",
-    "html": "<h2>Footer</h2><div class=\"footer\"><div><div></div></div></div>",
-    "structureOnly": "the storefront's scripts load it on every page from the block's own built-in markup (footer.html); its code only fixes link paths and reads nothing from a table."
-  },
   "fragment": {
     "description": "Shows the content of another page in place, so one piece of content can be reused on many pages. Put a link to that page, or its path, in the single cell.",
     "html": "<h2>Fragment</h2><div class=\"fragment\"><div><div><a href=\"/fragments/free-shipping\">/fragments/free-shipping</a></div></div></div>",
     "structureOnly": "it fetches the linked page from the storefront and shows that page's content, and it imports the storefront's own scripts/utils.js and scripts/scripts.js, which only its own storefront has."
-  },
-  "header": {
-    "description": "The site header: logo, search, navigation, account and cart. The storefront adds it to every page itself, so it is not placed on pages.",
-    "html": "<h2>Header</h2><div class=\"header\"><div><div></div></div></div>",
-    "structureOnly": "the storefront's scripts load it on every page from the block's own built-in markup (header.html), and it needs the signed-in shopper, the cart and live search from the storefront's own scripts."
   },
   "inventory-status": {
     "description": "Stock for one product at each warehouse, nearest first. The product page fills it, so its table stays empty.",

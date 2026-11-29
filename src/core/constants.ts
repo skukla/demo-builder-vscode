@@ -393,7 +393,11 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v68 (2026-11-23, EDS-71 step 4c): storefront projects gain the draft-block-examples skill (the
 // Draft Examples loop: list_blocks_needing_examples, show each draft, then promote_block_to_library
 // with a whole example page and a description). Existing storefronts would never get the skill.
-export const AI_CONTEXT_VERSION = 68;
+// v69 (2026-11-29, EDS-71 step 4d): draft-block-examples says the blocks that make up a Commerce
+// page, and the plumbing (header, footer, modal), are not in the block list and never need an
+// example; it drafted them as blocks an author places. Existing storefronts would keep drafting
+// examples promote now refuses.
+export const AI_CONTEXT_VERSION = 69;
 
 /**
  * Component IDs for standardized component instance access

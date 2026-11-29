@@ -13,7 +13,7 @@
  */
 
 import { pageEnvelope } from './blockDoc';
-import { withLibraryDescription } from './exampleDescription';
+import { escapeText, withLibraryDescription } from './exampleDescription';
 import bodeaBlocks from '@/features/eds/config/block-examples/bodea-blocks.json';
 import buildrightBlocks from '@/features/eds/config/block-examples/buildright-blocks.json';
 import demoBuilderBlocks from '@/features/eds/config/block-examples/demo-builder-blocks.json';
@@ -22,12 +22,15 @@ import isle5 from '@/features/eds/config/block-examples/isle5.json';
 import template from '@/features/eds/config/block-examples/template.json';
 
 /**
- * One shipped example: the page's section content and its one-line description. `structureOnly`
- * is read only by the render check: why the block cannot show outside a real storefront.
+ * One shipped example: the page's section content and its one-line description. `howToUse`, for
+ * a block that only shows on a live store, is written above the examples as a paragraph (DA.live
+ * shows it in the preview and never inserts it). `structureOnly` is read only by the render
+ * check: why the block cannot show outside a real storefront.
  */
 export interface ShippedBlockExample {
     description: string;
     html: string;
+    howToUse?: string;
     structureOnly?: string;
 }
 
@@ -107,6 +110,12 @@ export function shippedExamplePage(
             next += 1;
             return `<img src="${attribute(photo)}"${rest}>`;
         });
-    const page = pageEnvelope(withLibraryDescription(`<div>${html}</div>`, example.description));
+    const note = example.howToUse ? howToUseParagraph(example.howToUse) : '';
+    const page = pageEnvelope(withLibraryDescription(`<div>${note}${html}</div>`, example.description));
     return { page, photosMissing: hasImageCell && photos.length === 0 };
+}
+
+/** The note above the examples, as text: DA.live shows it in the preview and never inserts it. */
+function howToUseParagraph(text: string): string {
+    return `<p><strong>How to use:</strong> ${escapeText(text)}</p>`;
 }

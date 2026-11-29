@@ -107,6 +107,17 @@ describe('list_blocks_needing_examples — signed in to DA.live', () => {
         expect(mockReadBlockDocPage).toHaveBeenCalledWith('user-org', 'user-site', 'carousel');
     });
 
+    // EDS-71 step 4d: the palette leaves these out and promote refuses them, so none needs one.
+    it('leaves out a Commerce page part and the plumbing, whose pages are missing too', async () => {
+        mockProject();
+        (fsProm.readdir as jest.Mock).mockResolvedValue(['commerce-cart', 'header', 'tabs']
+            .map((name) => ({ name, isDirectory: () => true })));
+
+        const out = await list(TOKENS);
+
+        expect(out.blocks.map((b: { id: string }) => b.id)).toEqual(['tabs']);
+    });
+
     it('gives each block its title, the table shape its code reads, and a short README', async () => {
         mockProject();
 

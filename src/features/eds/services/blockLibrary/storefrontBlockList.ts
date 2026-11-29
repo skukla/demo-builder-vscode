@@ -98,17 +98,25 @@ export interface StorefrontBlockListInput {
     librarySitePages: Map<string, string>;
     /** The examples Demo Builder ships (`shippedBlockExamples.ts`). */
     shipped: ShippedExamples;
+    /**
+     * Blocks an author never places, left out though their code is there (`commercePages.ts`:
+     * the Commerce page parts, which the starter content already has in place, and the plumbing).
+     */
+    notInPalette?: ReadonlySet<string>;
 }
 
 const ADOBE_BLOCK_PAGE = '/docs/library/blocks/';
+const NONE: ReadonlySet<string> = new Set();
 
 /** Builds the palette: list order, titles and each block's example source. */
 export function buildStorefrontBlockList(input: StorefrontBlockListInput): StorefrontBlock[] {
-    const repoIds = listableBlockIds(input.repoBlockIds);
+    const leftOut = input.notInPalette ?? NONE;
+    const repoIds = listableBlockIds(input.repoBlockIds).filter((id) => !leftOut.has(id));
     const inRepo = new Set(repoIds);
     // An Adobe entry follows the code too: listed only when its folder is there (or it is a
     // core content structure), so a block whose code was removed does not come back.
     const adobe = input.adobeBlocks
+        .filter((entry) => !leftOut.has(entry.id))
         .filter((entry) => inRepo.has(entry.id) || CORE_CONTENT_BLOCKS.has(entry.id))
         .map((entry) => ({ ...entry, isAdobe: true }));
     const adobeIds = new Set(adobe.map((entry) => entry.id));

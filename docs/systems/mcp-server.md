@@ -1447,7 +1447,8 @@ The agent surface is powerful, so it's deliberately constrained:
   undoes a removal.
 
   Drafting examples (EDS-71 step 4c): `list_blocks_needing_examples` lists the blocks
-  whose example page is Demo Builder's placeholder or old stub, or missing, each with
+  whose example page is Demo Builder's placeholder or old stub, or missing (never one the
+  palette leaves out, `commerce-pages.json`, step 4d; promote refuses those), each with
   its title, code shape and a README excerpt clipped at 400 characters, 10 per call by
   default and 25 at most. Signed in to DA.live it reads each page; signed out it
   answers the list the last block list build recorded on the project

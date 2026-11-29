@@ -41,7 +41,8 @@ interface PageDiv {
     parent: number;
 }
 
-const escapeText = (text: string): string => text
+/** Text made safe inside an element: `&`, `<` and `>` escaped. */
+export const escapeText = (text: string): string => text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');

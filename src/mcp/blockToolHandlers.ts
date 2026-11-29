@@ -5,7 +5,8 @@
  * and the DA.live block list door: `promote_block_to_library` (a block's example
  * and title) / `remove_block_from_library` (the block's code, then its page and
  * row). The block list follows the storefront's code (EDS-71 step 5, owner
- * 2026-11-23: one rule, no hide list); `component-definition.json` is not read
+ * 2026-11-23), less the blocks an author never places (step 4d, owner 2026-11-24:
+ * `commercePages.ts`), which promote refuses; `component-definition.json` is not read
  * or written. The sanitizer and manifest reads live in `blockAuthoring`, the code
  * deletion in `blockRemoval`, the commit-push-publish tail in `blockLibraryPublish`.
  *
@@ -41,6 +42,7 @@ import { DEFAULT_NEEDS_EXAMPLE_LIMIT, listBlocksNeedingExamples } from './blocks
 import type { McpToolCredentials, ProjectFileHooks } from './credentials';
 import { assertInsideProject, resolveProjectPath, resolveStorefrontPath } from './projectSecurity';
 import { paginate, projectToolHandlers } from './projectToolHandlers';
+import { whyNotInPalette } from '@/features/eds/services/blockLibrary/commercePages';
 import { withLibraryDescription } from '@/features/eds/services/blockLibrary/exampleDescription';
 import {
     dropBlockNeedingExample,
@@ -282,6 +284,12 @@ export const blockToolHandlers = {
         hooks?: ProjectFileHooks,
     ): Promise<string> {
         assertBlockName(blockId);
+        const notInPalette = whyNotInPalette(blockId);
+        if (notInPalette) {
+            // The library build leaves it out, so a row written now would go at the next refresh.
+            const reason = notInPalette.replace(/\.$/, '');
+            throw new Error(`"${blockId}" is not offered in the block palette: ${reason}.`);
+        }
         const ctx = await storefrontContext(projectsDir, projectName);
         await verifyBlockSourceExists(ctx.storefrontPath, blockId);
 

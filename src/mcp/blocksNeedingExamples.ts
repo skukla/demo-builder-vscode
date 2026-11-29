@@ -4,10 +4,11 @@
  *
  * A block needs one when its page in the storefront's DA.live block list
  * (`.da/library/blocks/<id>`) is a page Demo Builder generated (`oldStubPages.ts`: the
- * code-shaped "Column N content" placeholder, or the old one-cell stub) or is missing. Signed in
- * to DA.live, each block folder's page is read; otherwise the answer is the list the last block
- * list build recorded on the project (`examplesNeededRecord.ts`), as the dashboard's Draft
- * Examples tile counts it, and a `note` says so. Read-only: it never changes that record.
+ * code-shaped "Column N content" placeholder, or the old one-cell stub) or is missing. A block the
+ * palette leaves out (`commercePages.ts`) never needs one: it has no page and promote refuses it.
+ * Signed in to DA.live, each block folder's page is read; otherwise the answer is the list the
+ * last block list build recorded on the project (`examplesNeededRecord.ts`), as the dashboard's
+ * Draft Examples tile counts it, and a `note` says so. Read-only: it never changes that record.
  *
  * @module mcp/blocksNeedingExamples
  */
@@ -20,6 +21,7 @@ import {
 } from './blockAuthoringShape';
 import { analyzeBlockCode, type BlockCodeAnalysis } from '@/features/eds/services/blockLibrary/blockCode';
 import { displayName } from '@/features/eds/services/blockLibrary/blockDoc';
+import { blocksNotInPalette } from '@/features/eds/services/blockLibrary/commercePages';
 import { inBatches } from '@/features/eds/services/blockLibrary/libraryPages';
 import {
     isGeneratedPlaceholder,
@@ -131,7 +133,8 @@ export async function listBlocksNeedingExamples(
     offset = 0,
     limit = DEFAULT_NEEDS_EXAMPLE_LIMIT,
 ) {
-    const folders = await blockFolders(storefrontPath);
+    const leftOut = blocksNotInPalette();
+    const folders = (await blockFolders(storefrontPath)).filter((id) => !leftOut.has(id));
     const { found, ...rest } = await findBlocks(folders, recorded, source);
     const slice = found.slice(offset, offset + limit);
     const read = storefrontReader(storefrontPath);

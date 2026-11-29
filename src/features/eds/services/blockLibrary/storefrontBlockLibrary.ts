@@ -17,6 +17,7 @@ import { readAdobeContentLibrary, type AdobeContentLibrary } from './adobeConten
 import { analyzeBlockCode, type BlockCodeAnalysis } from './blockCode';
 import { displayName } from './blockDoc';
 import type { BlockUse } from './blockUseIndex';
+import { blocksNotInPalette } from './commercePages';
 import {
     blockFolders,
     probeLibraryPages,
@@ -80,11 +81,15 @@ export async function buildStorefrontBlockLibrary(
     params: StorefrontBlockLibraryParams,
 ): Promise<BlockLibraryResult> {
     const { daLiveOrg: org, daLiveSite: site } = params;
-    const repoBlockIds = await readRepoBlockIds(deps, params.repo);
-    if (!repoBlockIds) return { success: false, blocksCount: 0, paths: [], error: REPO_UNREADABLE };
+    const codeIds = await readRepoBlockIds(deps, params.repo);
+    if (!codeIds) return { success: false, blocksCount: 0, paths: [], error: REPO_UNREADABLE };
+    // A block the palette leaves out is never looked up: no page check, no example search.
+    const notInPalette = blocksNotInPalette();
+    const repoBlockIds = codeIds.filter((id) => !notInPalette.has(id));
     const read = siteReader(deps.fetchImpl);
     const adobe = await findAdobeLibrary(params, read);
-    const adobeIds = adobe?.library.blocks.map((entry) => entry.id) ?? [];
+    const adobeIds = (adobe?.library.blocks.map((entry) => entry.id) ?? [])
+        .filter((id) => !notInPalette.has(id));
     const allIds = [...new Set([...adobeIds, ...repoBlockIds])];
     const { existingPageIds, replacePageIds, replacedPages } =
         await readExistingPages(deps, org, site, allIds);
@@ -97,6 +102,7 @@ export async function buildStorefrontBlockLibrary(
         repoBlockIds,
         existingPageIds,
         shipped: deps.shippedExamples ?? loadShippedBlockExamples(),
+        notInPalette,
         ...sources,
     });
     const templates = adobe && adobe.library.templates.length > 0
