@@ -23,3 +23,4 @@ counted the same by both.
 ## Shipped so far
 
 - 2026-11-23  Loop 2026-11-23: built (86ece0e00, on loop/2026-11-23-backlog). Both scripts read mirroringSuites from scripts/moduleSuites.mjs; tests/scripts/moduleSuites.test.ts checks a strayed suite and a same-named pair (fails on the old rule). 9 modules include to blocked, all same-name miscredits; checkAttributionEquality: 0 pinned rows moved. Reviewed (opus, 3 low findings fixed).
+- 2026-11-23  docs(backlog): loop notes for PL-116 (`62b6cec15`)

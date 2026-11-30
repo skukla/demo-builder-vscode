@@ -19,3 +19,7 @@ cites `preview/next.html`, which was deleted (commerce-erp-integration a3111fc).
 
 Done when §5b describes the tabbed page as built, and the open-question line is closed with where
 it was decided.
+
+## Shipped so far
+
+- 2026-11-23  docs(several-erps): the Admin page section describes the tabbed page that shipped (`0562cac60`)

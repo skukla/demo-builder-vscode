@@ -20,3 +20,7 @@ colleagues cannot get or a custom integration in a private repository
 
 Done when an agent can get the same verdict the screen shows for such a project, through the same
 handler (one path, not a second check), and the triage entry is removed because the gap is closed.
+
+## Shipped so far
+
+- 2026-11-23  docs(backlog): the owner's loop decisions (`d53dabcb6`)

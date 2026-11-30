@@ -20,3 +20,7 @@ starting a creation.
 
 Done when an agent can ask for the verdict on its own, through the same `checkRecordedPack` the
 screen and `create_project_from_file` use, and the triage entry is removed.
+
+## Shipped so far
+
+- 2026-11-23  docs(backlog): the owner's loop decisions (`d53dabcb6`)
