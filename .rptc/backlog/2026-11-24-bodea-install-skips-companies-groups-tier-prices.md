@@ -60,3 +60,7 @@ Engine is `src/features/data-installer/services/demoBuilderEngine/`.
 - Live check: a clean install of Bodea into an empty store completes every data type.
 
 Filed 2026-11-24 from a colleague's bug report.
+
+## Shipped so far
+
+- 2026-11-30  fix(datapacks) 777232b9f on fix/di-22-bodea-install (pushed, not merged): company admin made in the company's group (public catalog's, else General); ALL GROUPS tier prices (any capitals) sent as 32000; Install ends orange 'Installed. Some rows weren't added.' with the counts on each type's row, and Verify still runs after it. Reviewed (opus, 1 low finding fixed), checks green. Left for the owner: fix the Bodea pack's missing customer group; decide whether the importer should create a group a row names but the pack lacks; live clean install of Bodea into an empty store.
