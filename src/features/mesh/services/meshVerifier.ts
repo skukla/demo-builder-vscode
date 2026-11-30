@@ -10,6 +10,7 @@ import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { recordMeshGone } from '@/features/mesh/services/meshGone';
 import type { MeshVerificationResult } from '@/features/mesh/services/types';
@@ -200,7 +201,7 @@ async function verifyMeshDeploymentImpl(
         } else {
             return {
                 success: false,
-                error: 'No mesh ID found in project metadata',
+                error: plain('No mesh ID found in project metadata'),
             };
         }
     }

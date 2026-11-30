@@ -22,6 +22,7 @@
  */
 
 import { andList } from '@/core/utils/andList';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type {
     CommerceAttributeGroupList,
     CommerceAttributeSetList,
@@ -56,7 +57,7 @@ export async function readProductSets(get: CommerceGet): Promise<ProductSetRow[]
             '&fields=items[sku,attribute_set_id],total_count';
         const answer = (await get(query)) as CommerceProductSetPage | null;
         if (typeof answer?.total_count !== 'number') {
-            throw new Error('Commerce did not say how many products it has.');
+            throw new PlainError(plain('Commerce did not say how many products it has.'));
         }
         const items = answer.items ?? [];
         rows.push(...items.map((item) => ({ sku: String(item.sku ?? ''), attributeSetId: Number(item.attribute_set_id) })));

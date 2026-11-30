@@ -26,6 +26,7 @@ import { deployAppBuilderComponent } from './appBuilderRedeployRun';
 import { catalogEntryFor, entryFromState } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
 import type { ProjectAdobeRef } from '@/core/shell/orgContextEnv';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
@@ -204,7 +205,7 @@ async function deployAll(
             return {
                 moved,
                 released: true,
-                failed: { id, error: deployed.error ?? 'Deploy to the new Adobe project failed.' },
+                failed: { id, error: deployed.error ?? plain('Deploy to the new Adobe project failed.') },
             };
         }
         moved.push(id);

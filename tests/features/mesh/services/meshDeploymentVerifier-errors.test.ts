@@ -8,6 +8,7 @@ import {
     createDeployedStatusResponse,
     createEndpointTextResponse,
     createDefaultOptions,
+    createMockLogger,
 } from './meshDeploymentVerifier.testUtils';
 
 // Mock dependencies
@@ -154,9 +155,43 @@ describe('MeshDeploymentVerifier - Error Handling', () => {
             await jest.runAllTimersAsync();
             const result = await promise;
 
-            expect(result.error).toBe(
-                'Adobe API rate limit reached. Please wait a few minutes and try again.',
-            );
+            const said = 'Adobe API rate limit reached. Please wait a few minutes and try again.';
+            expect(result.error).toBe(said);
+            // PL-124 slice 2c: the known cause also travels typed, for the deploy to throw on.
+            expect(result.said).toBe(said);
+        });
+
+        it('logs Adobe\'s own words behind a known cause (PL-124 slice 2c)', async () => {
+            mockCommandManager.execute.mockResolvedValueOnce({
+                code: 0,
+                stdout: JSON.stringify({ meshStatus: 'error', error: 'HTTP 429 rate limit exceeded' }),
+                stderr: '',
+                duration: 0,
+            });
+            const logger = createMockLogger();
+
+            const promise = waitForMeshDeployment({ ...createDefaultOptions(), maxRetries: 1, logger });
+            await jest.runAllTimersAsync();
+            await promise;
+
+            const logged = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(logged.some((line) => line.includes('HTTP 429 rate limit exceeded'))).toBe(true);
+        });
+
+        it('CONTROL: an unknown failure keeps its raw line on screen as before, and travels with no sentence', async () => {
+            mockCommandManager.execute.mockResolvedValueOnce({
+                code: 0,
+                stdout: JSON.stringify({ meshStatus: 'error', error: '💥 🕸️  Mesh - Boom Failed here' }),
+                stderr: '',
+                duration: 0,
+            });
+
+            const promise = waitForMeshDeployment({ ...createDefaultOptions(), maxRetries: 1 });
+            await jest.runAllTimersAsync();
+            const result = await promise;
+
+            expect(result.error).toBe('Boom Failed here');
+            expect(result.said).toBeUndefined();
         });
 
         it('falls back to the command output when the response carries no error field', async () => {

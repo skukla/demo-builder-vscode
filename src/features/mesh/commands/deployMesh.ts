@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
 
@@ -32,7 +33,7 @@ export class DeployMeshCommand extends BaseCommand {
             const project = await state.getCurrentProject();
             if (!project) {
                 vscode.window.showWarningMessage(
-                    'No active project found. Create a project first.',
+                    plain('No active project found. Create a project first.'),
                 );
                 return;
             }

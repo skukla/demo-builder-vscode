@@ -14,6 +14,7 @@
 
 import { deriveCommerceTarget } from './appManagementInstaller';
 import { isDeployed } from './pairWithSameErpElsewhere';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName, type ProjectNameParts } from '@/core/utils/projectDisplayName';
 import { bringsSystem } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -89,7 +90,7 @@ export function erpIntegrationHolder(
  * @param holder - the project that runs the instance's ERP integration
  * @returns the message
  */
-export function oneErpIntegrationPerInstance(holder: ProjectNameParts): string {
-    const name = getProjectDisplayName(holder);
-    return `${name} already has an ERP integration on this Commerce instance. Add your ERP there instead.`;
+export function oneErpIntegrationPerInstance(holder: ProjectNameParts): PlainText {
+    const name = plainName(getProjectDisplayName(holder));
+    return plainLine`${name} already has an ERP integration on this Commerce instance. Add your ERP there instead.`;
 }

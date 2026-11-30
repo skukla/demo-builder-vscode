@@ -34,6 +34,7 @@
 import { errorText, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import type {
@@ -95,7 +96,7 @@ export const sharedCatalogsSetup: StepSetup = {
             try {
                 const body: { sharedCatalog: CommerceSharedCatalog } = { sharedCatalog: { name, type: CUSTOM_CATALOG, store_id: 0, tax_class_id: RETAIL_TAX_CLASS } };
                 id = Number(await send('POST', 'sharedCatalog', body));
-                if (!Number.isInteger(id)) throw new Error('Commerce did not return the new catalog id.');
+                if (!Number.isInteger(id)) throw new PlainError(plain('Commerce did not return the new catalog id.'));
             } catch (error) {
                 rejected.push(`Create the shared catalog ${name}: ${errorText(error)}`);
                 continue;
@@ -150,10 +151,11 @@ export const sharedCatalogsSetup: StepSetup = {
 
 type RecordedCatalog = SharedCatalogsStepRecord['catalogs'][number];
 
-const unread = (what: string) => new Error(`Commerce answered the catalog's ${what} in a shape Demo Builder does not read.`);
+const unread = (what: PlainText) =>
+    new PlainError(plainLine`Commerce answered the catalog's ${what} in a shape Demo Builder does not read.`);
 
 /** Ids from a catalog list: Magento answers its companies JSON-encoded in a string, its categories as numbers. */
-function idsIn(answer: unknown, what: string): number[] {
+function idsIn(answer: unknown, what: PlainText): number[] {
     let list = answer;
     if (typeof answer === 'string') {
         try {
@@ -169,11 +171,11 @@ function idsIn(answer: unknown, what: string): number[] {
 
 /** SKUs from a catalog's product list: SKUs, or rows carrying one. */
 function skusIn(answer: unknown): string[] {
-    if (!Array.isArray(answer)) throw unread('products');
+    if (!Array.isArray(answer)) throw unread(plain('products'));
     const skus: string[] = [];
     for (const row of answer) {
         const sku: unknown = typeof row === 'string' ? row : (row as { sku?: unknown } | null)?.sku;
-        if (typeof sku !== 'string') throw unread('products');
+        if (typeof sku !== 'string') throw unread(plain('products'));
         skus.push(sku);
     }
     return skus;
@@ -185,9 +187,9 @@ function skusIn(answer: unknown): string[] {
  */
 export async function readHeld(get: CommerceGet, id: number): Promise<SharedCatalogHeld> {
     return {
-        companies: idsIn(await get(`sharedCatalog/${id}/companies`), 'companies'),
+        companies: idsIn(await get(`sharedCatalog/${id}/companies`), plain('companies')),
         products: skusIn(await get(`sharedCatalog/${id}/products`)),
-        categories: idsIn(await get(`sharedCatalog/${id}/categories`), 'categories'),
+        categories: idsIn(await get(`sharedCatalog/${id}/categories`), plain('categories')),
     };
 }
 

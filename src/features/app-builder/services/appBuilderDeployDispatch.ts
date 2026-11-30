@@ -20,6 +20,7 @@ import {
 import { deriveOwPackage } from './owPackageName';
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import type { MeshDeploymentResult } from '@/features/mesh/services/types';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
@@ -75,7 +76,7 @@ export async function dispatchDeploy(
             deps.onProgress,
         );
         if (!result.success) {
-            return { ok: false, error: result.error || 'Mesh deployment failed.' };
+            return { ok: false, error: result.error || plain('Mesh deployment failed.') };
         }
         // Stamp the mesh id where meshVerifier looks for it. Without it, every
         // status request fell back to `aio api-mesh:describe` to recover the id,
@@ -160,7 +161,7 @@ export async function dispatchDeploy(
                 : undefined,
         },
     );
-    if (!result.success) return { ok: false, error: result.error || 'App deployment failed.' };
+    if (!result.success) return { ok: false, error: result.error || plain('App deployment failed.') };
     const leftovers = await deleteLeftBehindActions(project, entry, componentPath, deps, options);
     const warning = [events?.note, leftovers].filter(Boolean).join(' ');
     return {

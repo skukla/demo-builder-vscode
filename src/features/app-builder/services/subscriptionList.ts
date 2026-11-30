@@ -23,6 +23,8 @@
  */
 
 import type { ServiceInfo } from './apiServiceResolution';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
+import { apiLabel } from '@/features/authentication/services/apiAccessCatalog';
 import type {
     ServiceLicenseConfig,
     ServiceSubscriptionInfo,
@@ -68,14 +70,14 @@ export function profileForTenant(
     service: Pick<ServiceInfo, 'sdkCode' | 'name' | 'licenseConfigs'>,
     tenant: string | undefined,
 ): ServiceLicenseConfig {
-    const label = service.name ?? service.sdkCode;
+    // The API as the SC sees it in the API picker (its name, else its code).
+    const label = plainName(apiLabel({ name: service.name, code: service.sdkCode }));
     const profiles = service.licenseConfigs ?? [];
     // One on offer: nothing to choose (and nothing another instance could lose).
     if (profiles.length === 1) return profiles[0];
     if (!tenant) {
-        throw new Error(
-            `${label} needs a product profile, and this project has no Commerce instance ` +
-                'configured to choose one for. No API access was changed.',
+        throw new PlainError(
+            plainLine`${label} needs a product profile, and this project has no Commerce instance configured to choose one for. No API access was changed.`,
         );
     }
     const wanted = tenant.toLowerCase();
@@ -83,6 +85,8 @@ export function profileForTenant(
         `${profile.name ?? ''} ${profile.description ?? ''}`.toLowerCase().includes(wanted),
     );
     if (matches.length !== 1) {
+        // Names the Commerce instance by its tenant code, which the SC needs and never chose:
+        // left unmarked, as the plan's slice 2c results say.
         throw new Error(
             `${label} needs the product profile for Commerce instance ${tenant}, and ` +
                 `${matches.length} of the org's ${profiles.length} profiles name it. ` +
@@ -142,14 +146,13 @@ function profileEntryFor(
     tenant: string | undefined,
     options: ProfileMemory = {},
 ): ServiceSubscriptionInfo['licenseConfigs'] {
-    const label = service.name ?? service.sdkCode;
+    const label = plainName(apiLabel({ name: service.name, code: service.sdkCode }));
     // Adobe's own verdict first: it is the one that says whose problem this is — and
     // the one case a remembered profile must NOT paper over, because an admin has to
     // act and a remembered id would only turn that into a rejected subscribe.
     if (service.profileAccessMissing) {
-        throw new Error(
-            `You don't have a product profile for ${label}, so it was not added. An Adobe ` +
-                'admin for your org can give you one. No API access was changed.',
+        throw new PlainError(
+            plainLine`You don't have a product profile for ${label}, so it was not added. An Adobe admin for your org can give you one. No API access was changed.`,
         );
     }
     if (service.licenseConfigs?.length) {
@@ -168,9 +171,8 @@ function profileEntryFor(
         if (remembered && tenant && remembered.tenant === tenant) {
             return asLicenseConfigs([{ id: remembered.id, productId: remembered.productId }]);
         }
-        throw new Error(
-            `Adobe didn't list the product profiles for ${label} just now, so it was not ` +
-                'added — try again. No API access was changed.',
+        throw new PlainError(
+            plainLine`Adobe didn't list the product profiles for ${label} just now, so it was not added — try again. No API access was changed.`,
         );
     }
     return null;

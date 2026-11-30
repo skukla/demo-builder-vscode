@@ -7750,7 +7750,7 @@
             "anchors": [
                 "if (!config?.project) return [];"
             ],
-            "line": 48,
+            "line": 49,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Dropping the optional hop on config makes getWorkspaceServices throw when config is null, but its only caller has already returned on that case: two lines earlier the handler does 'if (!config) { throw new Error(...) }' after parseJSON, so a null config never reaches this function. The parameter type admits null; the single call site does not produce it.",
@@ -8619,7 +8619,7 @@
             "anchors": [
                 "if (meshData) {"
             ],
-            "line": 115,
+            "line": 116,
             "mutants": 1,
             "category": "branch",
             "reason": "parseJSON returns null rather than throwing for output that is not JSON, so forcing this guard true reads .meshId off null - and that TypeError lands in the inner catch two lines below, whose whole purpose is to fall through to the regex parsing. The mutant therefore reaches the same regex path the original reaches by taking the guard, and returns the same value for every input. Forcing it FALSE is killed, by the JSON-output tests.",
@@ -8632,7 +8632,7 @@
             "anchors": [
                 "if (meshData) {"
             ],
-            "line": 247,
+            "line": 248,
             "mutants": 1,
             "category": "branch",
             "reason": "The verify path's copy of the same guard, absorbed the same way: parseJSON answers null for non-JSON output, reading a property off it throws a TypeError, and the inner catch directly below exists to continue with the regex matches. Both the original and the widened guard end at the mesh-id comparison with the same foundMeshId and endpoint. Forcing it false is killed by the JSON-response test.",
@@ -9965,10 +9965,10 @@
             "anchors": [
                 "if (parsed !== null) {"
             ],
-            "line": 95,
+            "line": 68,
             "mutants": 1,
             "category": "branch",
-            "reason": "This is the LAST return in the function: the statement after the guard is 'return null'. So forcing the condition true returns parsed, which in that case is null \u2014 the identical value by the identical route one line later. The first copy of this guard, at line 86, is a real decision and is killed by the unterminated-array case; this one has nothing after it to fall through to. Planted; the suites stay green.",
+            "reason": "This is the LAST return in the function: the statement after the guard is 'return null'. So forcing the condition true returns parsed, which in that case is null \u2014 the identical value by the identical route one line later. The first copy of this guard, at line 59, is a real decision and is killed by the unterminated-array case; this one has nothing after it to fall through to. Planted; the suites stay green.",
             "decision": "none \u2014 the fall-through below it returns the same null the guard is protecting",
             "recorded": "2026-09-06",
             "source": "PL-22 batch MUT-04"
@@ -9990,7 +9990,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 138,
+            "line": 111,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch lets the scan continue past a prefix that failed to parse instead of giving up, and no input can profit from that. The parse always starts at index 0, so a later balanced close would hand JSON.parse a LONGER prefix beginning with the same invalid text \u2014 and reaching depth zero again requires another opening bracket, so that longer prefix is two values in a row rather than whitespace-padded. Both forms end at the same 'return null'. Planted; the suites stay green.",
@@ -14178,7 +14178,7 @@
             "anchors": [
                 ".filter((line, index, all) => line !== all[index - 1])"
             ],
-            "line": 370,
+            "line": 376,
             "mutants": 1,
             "category": "other",
             "reason": "Comparing each line with the NEXT one (index + 1) instead of the previous one collapses a run of identical lines just the same: one copy of each run survives, the last instead of the first, and the copies are equal strings, so the joined output is identical for every input. Planted the mutation and ran runtimeCredentials.test.ts: 60 tests green, including the repeated '- Deploying...' case.",

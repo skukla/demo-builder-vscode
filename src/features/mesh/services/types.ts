@@ -5,6 +5,7 @@
  * Uses canonical DataResult types from @/types/results for consistency.
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import { DataResult } from '@/types/results';
 
 /**
@@ -23,7 +24,13 @@ import { DataResult } from '@/types/results';
 export type MeshDeploymentResult = DataResult<{
     meshId: string;
     endpoint: string;
-}>;
+}> & {
+    /**
+     * The failure in plain words when the deploy said it in ours (PL-124 slice 2c): `error` is a
+     * string, so a caller that throws it on (project creation) keeps the sentence typed here.
+     */
+    said?: PlainText;
+};
 
 /**
  * Result of mesh verification check

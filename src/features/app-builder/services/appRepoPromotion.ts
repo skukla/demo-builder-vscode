@@ -27,6 +27,7 @@ import * as path from 'path';
 import { promotionVerbOf } from './promotionEligibility';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { parseIgnoreRules, type IgnoreRule } from '@/core/utils/gitignoreRules';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { GitHubRepoLifecycle } from '@/features/eds/services/github/githubRepoLifecycle';
 import { pushFiles, type TreePushOps } from '@/features/eds/services/github/githubTreePush';
 import { isNeverShipped } from '@/features/eds/services/storefront/neverShippedFiles';
@@ -114,9 +115,9 @@ export function promotionRefusal(project: Project, id: string): string | undefin
     const verb = promotionVerbOf(id, state);
     if ('refusal' in verb) return verb.refusal;
     if (verb.verb === 'undo') {
-        return `It is already saved to ${state.source.owner}/${state.source.repo}.`;
+        return plainLine`It is already saved to ${plainName(`${state.source.owner}/${state.source.repo}`)}.`;
     }
-    if (!project.componentInstances?.[id]?.path) return 'Its folder on this computer is missing.';
+    if (!project.componentInstances?.[id]?.path) return plain('Its folder on this computer is missing.');
     return undefined;
 }
 
@@ -125,7 +126,7 @@ export function unpromotionRefusal(project: Project, id: string): string | undef
     const state = getAppBuilderComponent(project, id);
     if (!state) return `No integration "${id}" in this project.`;
     if (!state.promotion) {
-        return 'It was not saved to GitHub by Demo Builder, so there is nothing to undo.';
+        return plain('It was not saved to GitHub by Demo Builder, so there is nothing to undo.');
     }
     return undefined;
 }
@@ -173,7 +174,7 @@ export async function promoteApp(
 ): Promise<PromotedRepository> {
     const refusal = promotionRefusal(project, id);
     if (refusal) throw new Error(refusal);
-    if (opts.files.size === 0) throw new Error('The app has no files a repository would keep.');
+    if (opts.files.size === 0) throw new PlainError(plain('The app has no files a repository would keep.'));
 
     const created = await deps.repoOps.createEmptyRepository(opts.repoName, false, opts.owner);
     const [owner, repo] = created.fullName.split('/');
@@ -190,7 +191,8 @@ export async function promoteApp(
             deps.logger,
         ));
     } catch (error) {
-        throw new Error(
+        throw new PlainError(
+            plainLine`${plainName(created.fullName)} was created but the files did not reach it.`,
             `${created.fullName} was created but the files did not reach it: ${(error as Error).message}`,
         );
     }

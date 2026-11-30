@@ -16,6 +16,7 @@ import {
 } from '../services/meshCheckHelpers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { plain } from '@/core/utils/plainText';
 import { validateWorkspaceId } from '@/core/validation/validators/AdobeResourceValidator';
 import { ensureAuthenticated, getEndpoint } from '@/features/mesh/handlers/shared';
 import { ErrorCode } from '@/types/errorCodes';
@@ -286,7 +287,7 @@ async function runMeshCheck(
                         meshId: meshCheck.meshId,
                         meshStatus: 'error',
                         endpoint,
-                        error: 'Mesh is in error state from a previous deployment. Deployment will attempt automatic recovery.',
+                        error: plain('Mesh is in error state from a previous deployment. Deployment will attempt automatic recovery.'),
                     };
 
                 case 'pending':
@@ -298,7 +299,7 @@ async function runMeshCheck(
                         meshId: meshCheck.meshId,
                         meshStatus: 'pending',
                         endpoint,
-                        error: 'Mesh is currently being provisioned. This could take up to 2 minutes.',
+                        error: plain('Mesh is currently being provisioned. This could take up to 2 minutes.'),
                     };
 
                 default:
@@ -308,7 +309,7 @@ async function runMeshCheck(
                         success: true,
                         apiEnabled: true,
                         meshExists: false,
-                        error: 'Unable to determine mesh status. Try refreshing or check Adobe Console.',
+                        error: plain('Unable to determine mesh status. Try refreshing or check Adobe Console.'),
                     };
             }
         } catch (configError) {

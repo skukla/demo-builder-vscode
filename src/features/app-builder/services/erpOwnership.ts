@@ -31,6 +31,7 @@
  */
 
 import { codesOf, ownershipFilter, type ErpSettings, type OwnershipFilter } from './erpFillRows';
+import { plain } from '@/core/utils/plainText';
 import type { ErpOwnedProductRow, ErpOwnsEntry, ErpOwnsRule } from '@/types/erpOwnership';
 
 /** The `erp/erps` setting the websites mode reads. */
@@ -236,7 +237,7 @@ export function countOwnedAfterAdd(
 
 /** Why a rule cannot be saved yet, or undefined when it can. */
 export function ownsProblem(rule: ErpOwnsRule): string | undefined {
-    if (rule.mode === 'websites' && !(rule.websites ?? []).length) return 'Select at least one website.';
+    if (rule.mode === 'websites' && !(rule.websites ?? []).length) return plain('Select at least one website.');
     if (rule.mode === 'attribute' && !/^[^=\s]+=\S+$/u.test(rule.attribute ?? '')) {
         return 'The attribute is code=value, e.g. erp_owner=acme.';
     }

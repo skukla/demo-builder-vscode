@@ -30,6 +30,7 @@
 
 import { catalogEntryFor, pairedEntry } from './componentEntry';
 import type { RuntimeNamespaceEnv } from './runtimeNamespace';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { pairedInstanceId, systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
@@ -164,8 +165,9 @@ export function inheritedWorkspace(
  * "Deploys to" until 2026-10-28, which a project with no destination does not show; the
  * screen's add flow is what asks for one. The agent's way is in add_integration's description.
  */
-export const NO_ADOBE_PROJECT =
-    'This project has no Adobe project to deploy to yet. Add it from the Integrations screen, which asks for one, then try again.';
+export const NO_ADOBE_PROJECT = plain(
+    'This project has no Adobe project to deploy to yet. Add it from the Integrations screen, which asks for one, then try again.',
+);
 
 export async function ensureComponentWorkspace(
     project: Project,
@@ -201,7 +203,7 @@ export async function ensureComponentWorkspace(
     // is the type narrowing, not a fallback. A silent skip here would deploy into the
     // project's workspace, which is the collision this whole path avoids.
     if (!workspace.id) {
-        return { error: `Adobe returned a workspace with no id for "${deps.nameOf(entry)}".` };
+        return { error: plainLine`Adobe returned a workspace with no id for "${plainName(deps.nameOf(entry))}".` };
     }
 
     await record(project, entry, workspace, deps.nameOf(entry), deps.saveProject);

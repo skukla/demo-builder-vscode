@@ -25,6 +25,7 @@ import { errorText, type SetupApplied, type SetupDeps, type SetupPreview, type S
 import { andList } from '@/core/utils/andList';
 import { readWebsiteName } from '@/core/utils/commerceNames';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import type {
     CommerceGet,
@@ -87,7 +88,7 @@ interface Plan {
 /** What the setup would do, against the inventory as it stands; a new stock named after the website's name (owner, 2026-11-15). */
 function planFor(inventory: Inventory, deps: SetupDeps, websiteName?: string): Plan {
     const websiteCode = deps.websiteCode;
-    if (!websiteCode) throw new Error('The project names no Commerce website, so no stock can sell to it.');
+    if (!websiteCode) throw new PlainError(plain('The project names no Commerce website, so no stock can sell to it.'));
     const wanted = deps.erpNames.map(warehouseFor);
     const newSources = wanted.filter((w) => !inventory.sources.some((s) => s.source_code === w.code || s.name === w.name));
     const found = (w: { code: string; name: string }) => inventory.sources.find((s) => s.source_code === w.code || s.name === w.name);
@@ -375,7 +376,7 @@ async function ensureStock(deps: SetupDeps, plan: Plan, record: WarehouseStepRec
     };
     try {
         const id = Number(await deps.commerce.send('POST', 'inventory/stocks', body));
-        if (!Number.isInteger(id)) throw new Error('Commerce did not return the new stock id.');
+        if (!Number.isInteger(id)) throw new PlainError(plain('Commerce did not return the new stock id.'));
         record.createdStock = { id, name: plan.stock.create };
         changes.push(`Created ${plan.stock.create}, a stock the website sells from`);
         return id;

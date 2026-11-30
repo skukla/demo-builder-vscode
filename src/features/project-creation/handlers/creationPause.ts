@@ -35,6 +35,7 @@ import { creationLimitOf } from './creationLimit';
 import type { CreationReporter } from './creationProgress';
 import { creationCancelledError } from './creationStop';
 import { FIX_WITH_AI, failedButtonLabel } from '@/core/utils/fixWithAi';
+import { PlainError, rawBehind } from '@/core/utils/plainText';
 import {
     type StepFailure,
     stepFailureOfError,
@@ -127,6 +128,9 @@ export async function untilDone(
         deps.context.logger.warn(
             `[Project Creation] ${deps.step} failed, waiting for the SC: ${failure.reason}`,
         );
+        // The screen shows a plain sentence; the words behind it go to the log (PL-124).
+        const raw = failure.error instanceof PlainError ? rawBehind(failure.error) : undefined;
+        if (raw) deps.context.logger.warn(`[Project Creation] ${deps.step}: ${raw}`);
         const answer = await waitForAnswer(deps, failure, retries);
         if (answer === SKIP_STEP) {
             deps.context.logger.info(`[Project Creation] ${deps.step} skipped`);

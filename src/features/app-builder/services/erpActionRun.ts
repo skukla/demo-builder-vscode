@@ -21,6 +21,7 @@
  */
 
 import { randomUUID } from 'crypto';
+import { PlainError, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 
@@ -64,7 +65,7 @@ export interface ActionRunWords {
     /** Said once, through `onProgress`, when the follow starts. */
     stillRunning: string;
     /** The error when the run is still running at the end of the budget. */
-    stillRunningAtEnd: string;
+    stillRunningAtEnd: PlainText;
     /** What a failed run's error is prefixed with: "ERP detach failed". */
     failed: string;
 }
@@ -75,10 +76,10 @@ interface ActionRunDeps {
     onProgress?: (message: string) => void;
 }
 
-/** The run was followed to the end of the budget and had not ended. */
-export class ErpActionStillRunningError extends Error {
-    constructor(message: string) {
-        super(message);
+/** The run was followed to the end of the budget and had not ended: our words alone. */
+export class ErpActionStillRunningError extends PlainError {
+    constructor(said: PlainText) {
+        super(said);
         this.name = 'ErpActionStillRunningError';
     }
 }

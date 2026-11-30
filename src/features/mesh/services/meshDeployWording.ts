@@ -13,10 +13,11 @@
  */
 
 import type { DeployMeshHeadlessResult } from './deployMeshHeadless';
+import { plain } from '@/core/utils/plainText';
 
-const PERMISSION_FALLBACK =
-    'Your account lacks Developer or System Admin role for this organization. ' +
-    'API Mesh deployment requires App Builder access. Contact your administrator to restore access.';
+const PERMISSION_FALLBACK = plain(
+    'Your account lacks Developer or System Admin role for this organization. API Mesh deployment requires App Builder access. Contact your administrator to restore access.',
+);
 
 /**
  * @param result - a deploy that did not succeed
@@ -25,11 +26,11 @@ const PERMISSION_FALLBACK =
 export function meshFailureForPerson(result: DeployMeshHeadlessResult): string {
     switch (result.blockedBy) {
         case 'auth':
-            return 'Sign-in failed or was cancelled. Please try again.';
+            return plain('Sign-in failed or was cancelled. Please try again.');
         case 'org':
-            return 'Still signed into the wrong Adobe organization. Close any other Adobe browser tab, then try again.';
+            return plain('Still signed into the wrong Adobe organization. Close any other Adobe browser tab, then try again.');
         case 'no-mesh':
-            return 'This project does not have an API Mesh component.';
+            return plain('This project does not have an API Mesh component.');
         case 'permission':
             return result.error || PERMISSION_FALLBACK;
         default:
