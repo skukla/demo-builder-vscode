@@ -294,7 +294,7 @@ describe('copy-library-datapack-to-installer', () => {
 
         const result = await copy(contextFor(null, false), { datapackName: 'tailspin', version: 'v1', confirmName: 'tailspin' });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no store_config data, so nothing was sent') });
+        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no settings data, so nothing was sent') });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 

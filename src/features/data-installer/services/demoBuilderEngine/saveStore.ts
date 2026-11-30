@@ -51,6 +51,7 @@ import { NOTHING_TO_SAVE, unchangedPack } from './saveUnchanged';
 import { type StoreChangesDeps, StoreChangesError, labelPack, openStore, readInstalled } from './storeAccess';
 import { countStoreItems, holdsOf, leftOutOf, listStoreItems, readWebsiteProductsWhole, seedsOf } from './storeItems';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceProduct } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import type { OperationPosition, OperationRow } from '@/types/webviewPayloads';
@@ -120,14 +121,14 @@ interface SaveStart {
 async function startSave(deps: StoreChangesDeps, target: SaveTarget, files: RecordFiles): Promise<SaveStart> {
     const { pack } = target;
     if (!pack) {
-        if (pickCount(target.picks ?? {}) === 0 && (target.wholeKinds ?? []).length === 0) throw new StoreChangesError('Select at least one item from Commerce to save. Nothing was saved.');
+        if (pickCount(target.picks ?? {}) === 0 && (target.wholeKinds ?? []).length === 0) throw new StoreChangesError(plain('Select at least one item from Commerce to save. Nothing was saved.'));
         return { installed: { rows: {} } };
     }
     if ((target.wholeKinds ?? []).length > 0) {
-        throw new StoreChangesError('A save from a datapack takes everything this demo uses, so no whole data types can be sent with one. Nothing was saved.');
+        throw new StoreChangesError(plain('A save from a datapack takes everything this demo uses, so no whole data types can be sent with one. Nothing was saved.'));
     }
     const record = await readInstallRecord(files, deps.projectPath, pack);
-    if (!record) throw new StoreChangesError(`Demo Builder didn't install ${labelPack(pack)} in this project, so there is nothing to save.`);
+    if (!record) throw new StoreChangesError(plainLine`Demo Builder didn't install ${plainName(labelPack(pack))} in this project, so there is nothing to save.`);
     return { record, installed: await readInstalled(deps, { pack, ...(target.source ? { source: target.source } : {}) }) };
 }
 
@@ -141,7 +142,10 @@ async function writeVersion(write: (file: DatapackFile) => Promise<PackWriteOutc
     const outcome = await write(file);
     if (outcome.failed.length === 0) return;
     const reasons = outcome.failed.map((f) => `${f.dataType}: ${f.reason}`).join('; ');
-    throw new StoreChangesError(`Some of ${labelPack(file.id)} could not be saved to My Datapacks (${reasons}). Delete ${labelPack(version)} from My Datapacks and try again.`);
+    throw new StoreChangesError(
+        plainLine`Some of ${plainName(labelPack(file.id))} could not be saved to My Datapacks. Delete ${plainName(labelPack(version))} from My Datapacks and try again.`,
+        `Some of ${labelPack(file.id)} could not be saved to My Datapacks (${reasons}). Delete ${labelPack(version)} from My Datapacks and try again.`,
+    );
 }
 
 /** The rows of a capture that are the version's, and the settings that go beside it, if any. */
@@ -214,7 +218,7 @@ export async function saveStoreChanges(
     const captured = await capturePack(ctx, seeds, named, reading, products);
     const { rows, layerRows } = splitSettings(captured.items, STORE_CONFIG_KIND in installed.rows);
     if (Object.keys(rows).length === 0) {
-        throw new StoreChangesError(pack ? `Commerce no longer holds anything ${labelPack(pack)} made, so there is nothing to save.` : 'Commerce holds none of what was picked, so there is nothing to save.');
+        throw new StoreChangesError(pack ? plainLine`Commerce no longer holds anything ${plainName(labelPack(pack))} made, so there is nothing to save.` : plain('Commerce holds none of what was picked, so there is nothing to save.'));
     }
     took('read the store');
     refuseUninstallable(captured.items);
@@ -309,7 +313,10 @@ async function wholeKindPicks(ctx: KindContext, kinds: readonly PickableKind[]):
             picks[kind] = (await listStoreItems(ctx, kind)).items.map((item) => item.id);
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
-            throw new StoreChangesError(`Commerce's ${KIND_NOUNS[kind][1]} could not be listed, so nothing was saved: ${reason}`);
+            throw new StoreChangesError(
+                plainLine`Commerce's ${plainName(KIND_NOUNS[kind][1])} could not be listed, so nothing was saved.`,
+                `Commerce's ${KIND_NOUNS[kind][1]} could not be listed, so nothing was saved: ${reason}`,
+            );
         }
     }
     return picks;
@@ -337,7 +344,10 @@ function refuseUninstallable(items: Record<string, unknown>): void {
     const refused = packRowRefusals(items, ANY_WEBSITE);
     if (refused.length === 0) return;
     const reasons = refused.map((r) => `${r.kind}: ${r.reason}`).join(' ');
-    throw new StoreChangesError(`Nothing was saved, because the datapack could not be installed again: ${reasons}`);
+    throw new StoreChangesError(
+        plain('Nothing was saved, because the datapack could not be installed again.'),
+        `Nothing was saved, because the datapack could not be installed again: ${reasons}`,
+    );
 }
 
 /**

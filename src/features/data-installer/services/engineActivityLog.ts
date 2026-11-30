@@ -98,6 +98,7 @@ export function activityEntryFrom(end: JobEnd, commerceInstance: string | undefi
 /** What the Activity tab says of a job: why it stopped, or the lines the SC read when it ended. */
 function shownOf(end: JobEnd, succeeded: boolean): string | undefined {
     const work = end.operation === 'delete' ? 'uninstalling' : 'installing';
+    if (!succeeded && end.shown) return end.shown;
     if (!succeeded && end.reason) return plainFailure(end.reason, { kind: end.stoppedAt, work });
     return end.scLines?.length ? end.scLines.join(' ') : undefined;
 }

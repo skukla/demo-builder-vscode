@@ -53,12 +53,21 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 182,
-    handedOn: 362,
-    callsNotFollowed: 51,
+    handedOn: 358,
+    callsNotFollowed: 49,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
 const INVARIANT_CEILING = 52;
+
+/**
+ * Slice 2a (2026-11-30): the data installer's own sentences still unmarked after the area was
+ * marked, 78 of 341. Each is left for a stated reason, grouped in the plan's slice 2a results:
+ * words only an agent reads (field names, tool names, `confirm:true`, raw input repeated back),
+ * raw text inside a string field (slice 3's `detail`), classes that carry raw text, or an
+ * internal signal no one sees. It may only fall.
+ */
+const DATA_INSTALLER_UNMARKED_CEILING = 78;
 
 const LEDGER = JSON.parse(
     readFileSync(join(__dirname, 'own-sentences.ledger.json'), 'utf8')
@@ -90,6 +99,11 @@ function tally(found: readonly OwnSite[], keyOf: (s: OwnSite) => string): Record
     return counts;
 }
 
+/** A file's source still holds `text` (a sentence marked plain), so its absence as a site is the mark. */
+function markedIn(file: string, text: string): void {
+    expect(readFileSync(join(ROOT, file), 'utf8')).toContain(text);
+}
+
 /** What the tree says at one file for code containing `text`: kind and sink per site. */
 function readAt(file: string, text: string): string[] {
     return sites
@@ -103,11 +117,23 @@ describe('every own failure sentence is listed', () => {
         expect(sites.length).toBeGreaterThan(1000);
     });
 
-    it('CONTROL: finds the datapack library sentence the plan names', () => {
+    it('slice 2a: the data installer holds no more unmarked sentences of ours than the pin', () => {
+        const unmarked = sites.filter(
+            (s) =>
+                s.area === 'data-installer' &&
+                ['ownLiteral', 'ownTemplateRaw', 'customClass'].includes(ledgerKind(LEDGER, s))
+        );
+        expect(ceilingVerdict(unmarked.length, DATA_INSTALLER_UNMARKED_CEILING)).toBe('at');
+        // CONTROL: the same count over an area slice 2 has not reached is far above it.
+        const eds = sites.filter((s) => s.area === 'eds' && ledgerKind(LEDGER, s) === 'ownLiteral');
+        expect(eds.length).toBeGreaterThan(DATA_INSTALLER_UNMARKED_CEILING);
+    });
+
+    it('slice 2a: the datapack library sentence the plan names is marked plain, so no longer a site', () => {
         const at = 'src/features/data-installer/services/buildDatapackEngine.ts';
-        expect(
-            readAt(at, "new Error('The datapack library cannot be read from here.')")
-        ).toStrictEqual(['ownLiteral thrown']);
+        expect(readAt(at, 'The datapack library cannot be read from here.')).toStrictEqual([]);
+        // ...because it is marked, not because it is gone.
+        markedIn(at, "new PlainError(plain('The datapack library cannot be read from here.'))");
     });
 
     it('CONTROL: counts the fixture exactly, by kind and by sink, and nothing it must not', () => {
@@ -145,8 +171,8 @@ describe('every own failure sentence is listed', () => {
             uiWords: 0,
             modalWarnings: 1,
             messageFields: 1,
-            handedOn: 4,
-            callsNotFollowed: 1,
+            handedOn: 5,
+            callsNotFollowed: 2,
         });
     });
 
@@ -169,18 +195,18 @@ describe('every own failure sentence is listed', () => {
         expect(readAt(mesh, 'MESH_DEPLOY_ALREADY_RUNNING')).toStrictEqual(['passedOn errorField']);
         const remove = 'src/features/dashboard/handlers/appBuilderComponentRemove.ts';
         expect(readAt(remove, 'error: why')).toStrictEqual(['ownTemplateRaw errorField']);
+        // Slice 2a marked this const plain where it is written, so its use is no site.
         const exportKind =
             'src/features/data-installer/services/demoBuilderEngine/productExportKind.ts';
-        expect(readAt(exportKind, 'reason: twice')).toStrictEqual(['ownLiteral reasonField']);
+        expect(readAt(exportKind, 'reason: twice')).toStrictEqual([]);
+        markedIn(exportKind, "const twice = plain('Commerce made it with its children");
     });
 
     it("CONTROL: a function's returned words are ours when its result becomes a failure's words", () => {
-        const clear = 'src/features/data-installer/handlers/demoDataClear.ts';
-        expect(readAt(clear, 'return')).toStrictEqual(Array(2).fill('ownLiteral returnedWords'));
+        // Slice 2a marked these returns plain, so they are no longer sites.
         const name = 'src/features/data-installer/saveAsName.ts';
-        expect(readAt(name, "return 'Give it a name.'")).toStrictEqual([
-            'ownLiteral returnedWords',
-        ]);
+        expect(readAt(name, "'Give it a name.'")).toStrictEqual([]);
+        markedIn(name, "return plain('Give it a name.')");
         const config = 'src/features/eds/services/configService/configServiceRequest.ts';
         expect(readAt(config, 'return `Configuration Service error')).toStrictEqual([
             'ownTemplateRaw returnedWords',
@@ -195,14 +221,14 @@ describe('every own failure sentence is listed', () => {
     });
 
     it('CONTROL: words passed to a failure helper are sites', () => {
+        // Slice 2a marked these helper arguments plain, so they are no longer sites.
         const h = 'src/features/data-installer/handlers';
-        // Written twice in that file (lines 160 and 172), so two rows.
-        expect(
-            readAt(`${h}/dataInstallerHandlers.ts`, "refuse('Adobe sign-in is required.'")
-        ).toStrictEqual(Array(2).fill('ownLiteral helperArgument'));
-        expect(
-            readAt(`${h}/datapackRecordsHandlers.ts`, "'The records could not be read.'")
-        ).toStrictEqual(['ownLiteral helperArgument']);
+        const handlers = `${h}/dataInstallerHandlers.ts`;
+        const records = `${h}/datapackRecordsHandlers.ts`;
+        expect(readAt(handlers, 'Adobe sign-in is required.')).toStrictEqual([]);
+        markedIn(handlers, "refuse(plain('Adobe sign-in is required.')");
+        expect(readAt(records, 'The records could not be read.')).toStrictEqual([]);
+        markedIn(records, "plain('The records could not be read.')");
         expect(
             readAt(
                 'src/features/eds/handlers/siteAccessHandlers.ts',
@@ -213,15 +239,19 @@ describe('every own failure sentence is listed', () => {
 
     it('CONTROL: reads a reason field, a raw reason returned, and a warning', () => {
         expect(
-            readAt(
-                'src/features/data-installer/services/projectDatapackInstall.ts',
-                "reason: 'No website and store view"
-            )
+            readAt('src/core/validation/PathSafetyValidator.ts', "reason: 'Path is a symbolic link")
         ).toStrictEqual(['ownLiteral reasonField']);
-        // Its result is stored as the job's reason (engine.ts), so it is a wording function.
-        const layer = 'src/features/data-installer/services/demoBuilderEngine/layerStep.ts';
-        expect(readAt(layer, 'return errorText(error)')).toStrictEqual([
-            'rethrowRaw returnedWords',
+        // Slice 2a marked this reason plain, so it is no longer a site.
+        const install = 'src/features/data-installer/services/projectDatapackInstall.ts';
+        expect(readAt(install, 'No website and store view')).toStrictEqual([]);
+        markedIn(install, "plain('No website and store view were recorded for this project.')");
+        // A wording function returning a raw reason is a raw row, not our words (two in that file).
+        const refused = 'src/features/data-installer/services/demoBuilderEngine/refusedRows.ts';
+        expect(readAt(refused, 'return text;')).toStrictEqual(Array(2).fill('rethrowRaw returnedWords'));
+        // The engine keeps the raw reason beside the plain one (slice 2a).
+        const job = 'src/features/data-installer/services/demoBuilderEngine/engineJob.ts';
+        expect(readAt(job, 'job.reason = errorText(error)')).toStrictEqual([
+            'rethrowRaw assignment',
         ]);
         expect(readAt('src/extension.ts', 'could not prepare Node')).toStrictEqual([
             'ownLiteral warningNotification',

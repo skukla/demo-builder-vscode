@@ -49,16 +49,46 @@ function outOfScopeSink(node, file) {
     return undefined;
 }
 
+/** Every name a parameter binds, destructured ones included (`{ title, message }`). */
+function boundNames(name) {
+    if (ts.isIdentifier(name)) return [name.text];
+    return name.elements.flatMap((e) => (ts.isOmittedExpression(e) ? [] : boundNames(e.name)));
+}
+
+/** The names bound by the parameters of every function `node` sits in, arrows included. */
+function enclosingParameterNames(node) {
+    const names = [];
+    for (let at = node.parent; at && !ts.isSourceFile(at); at = at.parent) {
+        if (ts.isFunctionLike(at)) names.push(...at.parameters.flatMap((p) => boundNames(p.name)));
+    }
+    return names;
+}
+
+/** A failure helper's own parameter: its words are rows at the helper's callers. */
 function isHelperParameter(leaf, file, facts) {
     if (!ts.isIdentifier(leaf)) return false;
     const params = facts.helpers.get(`${file}::${program.enclosingFunctionName(leaf)}`);
-    return Boolean(params) && params.size > 0;
+    return Boolean(params) && params.size > 0 && enclosingParameterNames(leaf).includes(leaf.text);
+}
+
+/**
+ * Field names whose main declarations are typed `PlainText`: `PlainError.plain` (`plainText.ts`),
+ * `JobStanding.shown` (`data-installer/types.ts`), `SampleDataResult.said` (`projectDatapackInstall.ts`).
+ * Read BY NAME, since this scan has no types: two `string` fields share a name
+ * (`EngineActivityEntry.shown`, `ErpRefreshed.said`) and reach no failure field today. A wrong
+ * excuse here only lowers a gap count; slice 4's typed sinks are the guarantee, not this list.
+ */
+const PLAIN_FIELDS = new Set(['plain', 'shown', 'said']);
+
+function isPlainField(leaf) {
+    return ts.isPropertyAccessExpression(leaf) && PLAIN_FIELDS.has(leaf.name.text);
 }
 
 /** A leaf at a failure's words that no row covers, or undefined when it is covered or not words. */
 function uncoveredLeaf(leaf, file, facts) {
     if (writesWords(leaf, facts) || words.isPlainMaker(leaf) || ts.isNewExpression(leaf))
         return undefined;
+    if (isPlainField(leaf)) return undefined;
     if (leaf.kind === ts.SyntaxKind.NullKeyword || leaf.kind === ts.SyntaxKind.UndefinedKeyword)
         return undefined;
     if (ts.isCallExpression(leaf))

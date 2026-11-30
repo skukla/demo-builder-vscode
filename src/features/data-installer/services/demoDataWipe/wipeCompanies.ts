@@ -29,6 +29,7 @@ import { companyMembers } from '../demoBuilderEngine/companiesKind';
 import { readOrNull, segment } from '../demoBuilderEngine/kindContext';
 import { readCustomerOrderViews } from './wipeReads';
 import type { WipeScope } from './wipeScope';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceCompany, CommerceCustomer, CommerceGet } from '@/types/commerceWire';
 
 /** A company a wipe removes, and everyone who goes with it. */
@@ -74,7 +75,7 @@ async function judge(get: CommerceGet, id: number, inputs: CompanyInputs, decide
     const name = company.company_name ?? `company ${id}`;
     if (inputs.recorded.companies.has(String(id))) return void decided.kept.push(name);
     const admin = company.super_user_id;
-    if (admin === undefined) throw new Error(`Commerce did not name the admin of the company ${name}.`);
+    if (admin === undefined) throw new PlainError(plainLine`Commerce did not name the admin of the company ${plainName(name)}.`);
     const everyone = [...new Set([Number(admin), ...(await companyMembers(get, String(id)))])];
     if (await stays(get, everyone, inputs)) return void decided.kept.push(name);
     decided.remove.push({ id: String(id), name, memberIds: everyone.map(String), ...(company.customer_group_id === undefined ? {} : { groupId: Number(company.customer_group_id) }) });

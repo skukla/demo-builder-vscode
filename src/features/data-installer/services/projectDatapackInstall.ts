@@ -45,8 +45,9 @@ export interface SampleDataResult {
     /** Why it did not run, or did not finish cleanly. Never a credential. */
     reason?: string;
     /**
-     * Why it did not run, when Demo Builder said it in its own sentence (`refusedBecause`, or a
-     * `PlainError` it threw before the job started): plain words a screen shows as they are.
+     * Why it did not run or stopped, when Demo Builder said it in its own sentence (`refusedBecause`,
+     * a `PlainError` it threw before the job started, or the engine's own stop, `shown`): plain
+     * words a screen shows as they are.
      */
     said?: PlainText;
     /** A removal left part of the pack in the store on purpose (`ImportJobResult.leftInStore`). */
@@ -124,6 +125,8 @@ export interface SampleDataDeps {
         outcome: string;
         perType: Record<string, DataTypeStatus>;
         reason?: string;
+        /** Why it stopped in Demo Builder's own plain words, when they were ours (`ImportJobResult.shown`). */
+        shown?: PlainText;
         leftInStore?: boolean;
         note?: string;
         scLines?: PlainText[];
@@ -160,7 +163,7 @@ async function targetOf(project: ProjectLike, deps: SampleDataDeps, mode: 'insta
     const now = resolveInstallTarget(project);
     if (now) return now;
     if (record) return refusedBecause(NO_RECORDED_TARGET);
-    return { ran: false, skipped: true, noTarget: true, reason: 'No website and store view were recorded for this project.' };
+    return { ran: false, skipped: true, noTarget: true, reason: plain('No website and store view were recorded for this project.') };
 }
 
 /**
@@ -246,12 +249,14 @@ async function runSampleDataJob(
 
         // The run's reason travels too: a failed creation install records it (step-04 S7).
         const reason = watched.reason ? { reason: watched.reason } : {};
+        // The same in Demo Builder's own plain words, when the engine's stop was one of ours (PL-124 2a).
+        const said = watched.shown ? { said: watched.shown } : {};
         // A reset reads it to decide whether the project still names the pack (step-05 R1).
         const left = watched.leftInStore ? { leftInStore: true } : {};
         // What it left and why: a delete that stops names it (step-07 D1).
         const note = watched.note ? { note: watched.note } : {};
         const lines = watched.scLines?.length ? { scLines: watched.scLines } : {};
-        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...lines };
+        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...said, ...left, ...note, ...lines };
     } catch (error) {
         // Swallowed on purpose — see the module docstring. A build must not fail
         // over optional content, least of all after the instance is already

@@ -63,6 +63,17 @@ function refuse(error: string): { success: false; error: string } {
     return { success: false, error };
 }
 
+/**
+ * A failure helper (its parameter reaches a pop-up) that also hands on a name that is NOT its
+ * parameter: that name is a counted gap, not excused as the helper's own.
+ */
+function warnFixture(text: string, later: () => string): { error: string } {
+    window.showErrorMessage(text);
+    let note = '';
+    note = later();
+    return { error: note };
+}
+
 /** Two parameters, so it is not itself a raw-text helper: it hands a raw reason to its caller. */
 export function layerReason(_step: string, error: unknown): string {
     return errorText(error);
@@ -119,17 +130,25 @@ function fixtureWhy(outcome: { why: string }): string {
     return outcome.why;
 }
 
-// Not sites. Five are counted gaps, all handed on or unresolved: a field handed on twice (once
-// through the helper), a pop-up handed a variable, a wording function returning a field, and a
-// call the scan cannot resolve; plus one modal question and one message field.
+// Not sites. Seven are counted gaps, all handed on or unresolved: a field handed on twice (once
+// through the helper), a pop-up handed a variable, a wording function returning a field, a name a
+// helper hands on that is not its parameter, and two calls the scan cannot resolve (one handed to a
+// pop-up); plus one modal question and one message field. A modal question whose options are a
+// const, asked with words from a variable, is neither a site nor a gap.
 export function notSites(result: { error?: string }, error: unknown): unknown[] {
     logger.error('fixture failed', { error: (error as Error).message });
     window.showWarningMessage('Delete the fixture?', { modal: true });
+    const asked = { modal: true, detail: 'The fixture asked.' };
+    window.showWarningMessage(result.error ?? '', asked);
     window.showErrorMessage(result.error ?? '');
+    window.showErrorMessage(describeLater());
+    warnFixture(plain('The fixture warned.'), describeLater);
     return [
         { error: fixtureWhy({ why: '' }) },
         new PlainError(plain('The fixture is marked plain.')),
         { error: plain('The fixture is marked plain too.') },
+        // A field typed PlainText where it is declared hands on plain words: no gap.
+        { error: (error as PlainError).plain },
         { error: result.error },
         { error: describeLater() },
         { done: true, message: 'The fixture finished.' },

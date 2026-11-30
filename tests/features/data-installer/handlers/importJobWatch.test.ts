@@ -335,6 +335,21 @@ describe('the shared progress channel', () => {
         });
     });
 
+    // PL-124 slice 2a: the engine's own stop closes the notice in its plain words, and the record keeps them.
+    it("closes the notice with the engine's own plain words for a stop, and records them", async () => {
+        happyEngine();
+        const shown = plain('Choose the website and store view to install into first.');
+        mockedWatch.mockResolvedValue({ outcome: 'error', perType: {}, reason: 'raw: target', shown });
+        const { context, stores } = makeImportHarness();
+
+        await importHandlers['start-datapack-import'](context, PAYLOAD);
+        await new Promise((r) => setTimeout(r, 25));
+
+        expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'failed', error: shown });
+        const records = stores.globalState.update.mock.calls.map((call) => call[1]);
+        expect(records).toContainEqual(expect.objectContaining({ reason: 'raw: target', shown }));
+    });
+
     // Walk F221: the notification says it plainly; the record keeps Commerce's words for agents.
     it('closes the notice in plain words, with no API route', async () => {
         happyEngine();

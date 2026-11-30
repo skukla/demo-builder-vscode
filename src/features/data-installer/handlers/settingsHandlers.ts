@@ -10,6 +10,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
 /** A Demo Builder setting id, the only thing this opens Settings at. */
@@ -34,7 +35,7 @@ export async function handleOpenSetting(
 ): Promise<HandlerResponse> {
     const setting = payload?.setting;
     if (typeof setting !== 'string' || !SETTING_ID.test(setting)) {
-        return { success: false, error: 'Name a Demo Builder setting to open.' };
+        return { success: false, error: plain('Name a Demo Builder setting to open.') };
     }
     try {
         await vscode.commands.executeCommand('workbench.action.openSettings', setting);
@@ -44,6 +45,6 @@ export async function handleOpenSetting(
             '[Data Installer] Could not open the settings pane',
             error instanceof Error ? error : undefined,
         );
-        return { success: false, error: 'Could not open Settings.' };
+        return { success: false, error: plain('Could not open Settings.') };
     }
 }

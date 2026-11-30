@@ -14,6 +14,7 @@
  * @module features/data-installer/saveAsName
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { BatchDatapack } from '@/types/projectsBatch';
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -35,10 +36,10 @@ export function freeName(datapack: string, taken: readonly string[]): string {
 }
 
 /** Why the name cannot be used, as the house problem line says it; none when it can. */
-export function nameProblem(name: string, taken: readonly string[]): string | undefined {
+export function nameProblem(name: string, taken: readonly string[]): PlainText | undefined {
     const trimmed = name.trim();
-    if (trimmed === '') return 'Give it a name.';
-    if (taken.some((each) => sameName(each, trimmed))) return `You already have a datapack named ${trimmed}.`;
+    if (trimmed === '') return plain('Give it a name.');
+    if (taken.some((each) => sameName(each, trimmed))) return plainLine`You already have a datapack named ${plainName(trimmed)}.`;
     return undefined;
 }
 

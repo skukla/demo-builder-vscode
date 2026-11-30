@@ -14,6 +14,7 @@
  * @module features/data-installer/services/demoBuilderEngine/pendingFinders
  */
 
+import { nounOf } from '../../plainFailure';
 import { ASSIGNMENT_KIND, ATTRIBUTE_SET_KIND } from './attributeSetsKind';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND } from './attributesKind';
 import { CATALOG_CATEGORIES_KIND, CATALOG_COMPANIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from './b2bKeys';
@@ -29,6 +30,7 @@ import { GIFT_CARD_KIND, PRODUCT_KIND } from './productKinds';
 import { splitPair } from './sharedCatalogKinds';
 import { LINK_KIND, SOURCE_KIND, STOCK_KIND } from './stockKinds';
 import { STORE_CONFIG_KIND } from './storeConfigKind';
+import { PlainError, plainLine } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import { readPrevious } from '@/features/app-builder/services/storePreparation/configSetup';
 import { readInventory } from '@/features/app-builder/services/storePreparation/warehouseSetup';
@@ -140,7 +142,12 @@ export async function settlePending(get: CommerceGet, recorder: InstallRecorder,
     const adopted = await settleProducts(get, recorder, log);
     for (const pending of [...recorder.pending]) {
         const find = FINDERS[pending.kind];
-        if (!find) throw new Error(`The install record lists a ${pending.kind} still being made, which Demo Builder cannot look for.`);
+        if (!find) {
+            throw new PlainError(
+                plainLine`The install record lists a ${nounOf(pending.kind, 1)} still being made, which Demo Builder cannot look for.`,
+                `The install record lists a ${pending.kind} still being made, which Demo Builder cannot look for.`,
+            );
+        }
         const found = await find(get, pending);
         if (found) {
             await recorder.confirm([pending], [found]);

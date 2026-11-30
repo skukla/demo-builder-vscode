@@ -3,8 +3,9 @@
  * failure helper is the one actually called and not another function of the same name.
  *
  * Resolves `@/…` and relative specifiers to tracked files (`.ts`, `.tsx`, `/index.ts`), follows a
- * barrel's `export { x } from` and `export * from` a few steps, and reads `this.x(…)` as the file's
- * own method. A call through any other object (`client.x(…)`) is not resolved.
+ * barrel's `export { x } from` and `export * from` a few steps, and reads `this.x(…)` as the class's
+ * own method or its base class's, up the `extends` chain. A call through any other object
+ * (`client.x(…)`) is not resolved.
  */
 
 const path = require('path');
@@ -53,10 +54,6 @@ function moduleTable(file, sourceFile, files) {
     return { imports, reexports };
 }
 
-/**
- * A resolver over the whole tree: `resolve(file, call)` gives the `file::name` key of the function a
- * call reaches, when it is one of the tree's own (`defined` holds those keys).
- */
 /** Per file: class name → the name its `extends` clause gives. */
 function classBases(sourceFile) {
     const out = new Map();

@@ -38,6 +38,7 @@ import { readHeldInstall, refuse } from './heldInstall';
 import { type StartImportPayload, startDatapackImport } from './importStart';
 import { failure } from './packSave';
 import { openProjectStore } from './storeChangesHandlers';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -146,13 +147,13 @@ function chosenTypes(changed: readonly string[], behind: readonly string[], aske
     if (unknown.length > 0) {
         return { response: { success: false, error: `Nothing changed in ${unknown.join(', ')}. The data types to update are ${changed.join(', ')}.` } };
     }
-    if (asked.length === 0) return { response: { success: false, error: 'Choose at least one data type to update.' } };
+    if (asked.length === 0) return { response: { success: false, error: plain('Choose at least one data type to update.') } };
     return [...asked];
 }
 
 /** Why a start is refused before anything is written: the library moved on, or a stale record. */
-const STALE_RECORD = (version: string): string =>
-    `Demo Builder already has a record of ${version} from an update that stopped, so it cannot update over it safely. Restore the datapack first.`;
+const STALE_RECORD = (version: string): PlainText =>
+    plainLine`Demo Builder already has a record of ${plainName(version)} from an update that stopped, so it cannot update over it safely. Restore the datapack first.`;
 
 /**
  * Start the update of the types chosen. Moving onto a newer version, the record is copied onto it
@@ -164,7 +165,7 @@ const STALE_RECORD = (version: string): string =>
 async function startUpdate(context: HandlerContext, plan: UpdatePlan, payload: UpdatePayload): Promise<HandlerResponse> {
     const { project, held, record, target } = plan;
     if (payload.version !== undefined && payload.version !== target.version) {
-        return { success: false, error: `The newer version of ${plan.displayName} changed since the check. Check again.` };
+        return { success: false, error: plainLine`The newer version of ${plainName(plan.displayName)} changed since the check. Check again.` };
     }
     const changed = plan.changes.map((c) => c.type);
     const chosen = chosenTypes(changed, record.behind ?? [], payload.dataTypes);
@@ -211,7 +212,7 @@ export const updateDatapackHandlers = defineHandlers({
             return failure(
                 context,
                 error,
-                'Commerce could not be checked against the newer version.',
+                plain('Commerce could not be checked against the newer version.'),
             );
         }
         if ('response' in plan) return plan.response;

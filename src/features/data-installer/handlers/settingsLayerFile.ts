@@ -17,6 +17,7 @@ import { packSettings } from '../services/demoBuilderEngine/storeConfigKind';
 import { findSettingsLayer, layerNotAskedLine } from '../services/settingsLayer';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { openLibraryWriter } from './libraryWriter';
+import { plain, plainLine, plainName, plainOf } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 
 const LOG_PREFIX = '[Data Installer]';
@@ -51,7 +52,14 @@ export function fileLayerFacts(layer: PackSettingsLayer): FileLayerFacts {
         const settings = packSettings(layer.records, ANY_WEBSITE);
         return { datapackName: layer.id.name, version: layer.id.version, settings: settings.length, paths: settings.map((setting) => setting.item.path) };
     } catch (error) {
-        throw new DatapackZipError(`This file's settings layer cannot be used. ${error instanceof Error ? error.message : String(error)}`);
+        // The install's own refusal names each setting: kept when it is ours, dropped when it is raw.
+        const why = plainOf(error);
+        throw new DatapackZipError(
+            why
+                ? plainLine`This file's settings layer cannot be used. ${why}`
+                : plain("This file's settings layer cannot be used."),
+            `This file's settings layer cannot be used. ${error instanceof Error ? error.message : String(error)}`,
+        );
     }
 }
 
@@ -96,7 +104,7 @@ export async function loadFileLayer(context: HandlerContext, layer: PackSettings
         return { ...said, outcome: written.pack };
     } catch (error) {
         if (error instanceof DatapackTransferError) {
-            return { ...said, outcome: 'left', reason: `My Datapacks already holds ${said.datapackName}@${said.version}, so it was left as it is.` };
+            return { ...said, outcome: 'left', reason: plainLine`My Datapacks already holds ${plainName(said.datapackName)}@${plainName(said.version)}, so it was left as it is.` };
         }
         return { ...said, outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };
     }

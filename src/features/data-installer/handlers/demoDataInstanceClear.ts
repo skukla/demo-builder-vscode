@@ -66,6 +66,7 @@ import {
 } from './demoDataStore';
 import { andList } from '@/core/utils/andList';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, plainAnd, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
@@ -83,7 +84,7 @@ interface Claimed {
     release: () => void;
 }
 
-const FAILED = "The Commerce instance's websites could not be cleared.";
+const FAILED = plain("The Commerce instance's websites could not be cleared.");
 
 /** The refusal an unconfirmed clearing, or one of a list that must be read again, answers. */
 function instanceRefusal(
@@ -93,7 +94,7 @@ function instanceRefusal(
 ): string | undefined {
     const slow = slowTypes(shown);
     if (slow.length > 0)
-        return `Commerce didn't answer for ${andList(slow)}, so nothing was cleared. Check again before clearing.`;
+        return plainLine`Commerce didn't answer for ${plainAnd(slow.map(plainName))}, so nothing was cleared. Check again before clearing.`;
     if (payload.confirm === true && payload.understood === true) return undefined;
     const first =
         removals.length > 0
@@ -194,7 +195,7 @@ async function uninstallOne(
     if (!project || !samePack(held, removal.pack)) {
         return stoppedAt(context, run, at, {
             success: false,
-            error: `The datapack ${removal.name} uses changed since the list was made. Check again.`,
+            error: plainLine`The datapack ${plainName(removal.name)} uses changed since the list was made. Check again.`,
         });
     }
     const given = payload.changes?.[removal.path];
@@ -357,7 +358,7 @@ async function clearIn(
     const stale = await staleRemovals(deps, opened, shown, claimed.removals);
     if (stale.length > 0) {
         release();
-        return { success: false, error: `The datapacks of these projects changed since the list was made, so nothing was cleared: ${andList(stale)}. Check again.` };
+        return { success: false, error: plainLine`The datapacks of these projects changed since the list was made, so nothing was cleared: ${plainAnd(stale.map(plainName))}. Check again.` };
     }
     const first = await uninstallEach(deps, context, opened, claimed);
     if ('response' in first) return (release(), first.response);
@@ -406,7 +407,7 @@ export async function clearInstance(
     if (!payload?.token)
         return {
             success: false,
-            error: 'Check what would be removed first, and hand its token back.',
+            error: plain('Check what would be removed first, and hand its token back.'),
             code: ErrorCode.INVALID_OPERATION,
         };
     const shown = plans.get(payload.token);
@@ -414,7 +415,7 @@ export async function clearInstance(
     if (!shown || !removals)
         return {
             success: false,
-            error: 'That list is no longer known here. Check what would be removed again.',
+            error: plain('That list is no longer known here. Check what would be removed again.'),
         };
     const refusal = instanceRefusal(payload, shown, removals);
     if (refusal) return { success: false, error: refusal, code: ErrorCode.INVALID_OPERATION };
@@ -422,7 +423,7 @@ export async function clearInstance(
     const release = (): void => keep(plans, shown);
     const asked = await askedFirst(deps, context, removals, payload).catch((error: unknown) => {
         context.logger.warn(`${LOG_PREFIX} The datapacks' changes could not be read: ${String(error)}`);
-        return { success: false, error: "The datapacks' changes could not be read, so nothing was cleared. Try again." };
+        return { success: false, error: plain("The datapacks' changes could not be read, so nothing was cleared. Try again.") };
     });
     if (asked) return (release(), asked);
     const options = {

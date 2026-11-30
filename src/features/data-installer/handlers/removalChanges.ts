@@ -32,6 +32,7 @@ import { readWebsiteName } from '@/core/utils/commerceNames';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { pushOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -98,7 +99,7 @@ async function readChanges(context: HandlerContext, project: Project, pack: Data
             ...(websiteName ? { websiteName } : {}),
         };
     } catch (error) {
-        return { response: failure(context, error, 'Commerce could not be read.') };
+        return { response: failure(context, error, plain('Commerce could not be read.')) };
     }
 }
 
@@ -133,7 +134,7 @@ async function movedOn(project: Project, pack: DatapackId): Promise<HandlerRespo
     if (!(await hasRecord(project, held))) return undefined;
     return {
         success: false,
-        error: `What this datapack put in Commerce was saved to ${held.name}@${held.version}, the datapack this demo now uses, so uninstall that one instead. Nothing was uninstalled.`,
+        error: plainLine`What this datapack put in Commerce was saved to ${plainName(held.name)}@${plainName(held.version)}, the datapack this demo now uses, so uninstall that one instead. Nothing was uninstalled.`,
         code: ErrorCode.INVALID_OPERATION,
     };
 }
@@ -282,7 +283,7 @@ export const removalChangesHandlers = defineHandlers({
         const input = readPayload(payload);
         if ('error' in input) return { success: false, error: input.error };
         const project = await context.stateManager.getCurrentProject();
-        if (!project) return { success: false, error: 'Open a project before uninstalling a datapack.' };
+        if (!project) return { success: false, error: plain('Open a project before uninstalling a datapack.') };
         const changes = await readChanges(context, project, input.pack, input.source, payload?.added === true);
         return 'response' in changes ? changes.response : { success: true, data: changes };
     },

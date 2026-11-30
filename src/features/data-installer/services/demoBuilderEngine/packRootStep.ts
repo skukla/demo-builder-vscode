@@ -19,6 +19,7 @@ import type { KeptRootStep } from '../../types';
 import type { PackRootStep } from './installRecord';
 import { type KindContext, readOrNull, segment } from './kindContext';
 import { type RootPlacement, type StoreRoot, packRootOf } from './packRoot';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { Question } from '@/core/vscode/operationPrompt';
 import type { SetupStep } from '@/types/appBuilderComponents';
 import type { CommerceGet } from '@/types/commerceWire';
@@ -96,19 +97,19 @@ export async function checkPackRoot(get: CommerceGet, step: PackRootStep): Promi
  * @returns the reason, for the removal's "Kept the category …" line, and the store as the Admin
  *   names it when one was read; undefined when no store shows it
  */
-export async function storeShowingRoot(get: CommerceGet, rootId: string): Promise<{ reason: string; store?: string } | undefined> {
+export async function storeShowingRoot(get: CommerceGet, rootId: string): Promise<{ reason: PlainText; store?: string } | undefined> {
     let groups: Array<{ id?: number | string; name?: string; root_category_id?: number | string }>;
     try {
         groups = ((await get('store/storeGroups')) ?? []) as typeof groups;
     } catch {
-        return { reason: 'Demo Builder could not read which store shows it as its root category' };
+        return { reason: plain('Demo Builder could not read which store shows it as its root category') };
     }
     const found = groups.find((g) => Number(g.id) !== 0 && String(g.root_category_id) === rootId);
     if (!found) return undefined;
     const store = String(found.name ?? found.id);
     return {
         store,
-        reason: `the store ${store} shows it as its root category. In the Admin, Stores > All Stores > ${store}, set Root Category back to the one it had and Save Store, then uninstall the datapack again`,
+        reason: plainLine`the store ${plainName(store)} shows it as its root category. In the Admin, Stores > All Stores > ${plainName(store)}, set Root Category back to the one it had and Save Store, then uninstall the datapack again`,
     };
 }
 

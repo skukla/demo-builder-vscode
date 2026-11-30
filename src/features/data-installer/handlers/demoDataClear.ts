@@ -54,7 +54,7 @@ import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { changesAnswer, changesNeedAnswer } from '@/features/ai/server/datapackAnswerArgs';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
@@ -135,10 +135,10 @@ async function askedFirst(deps: DemoDataDeps, context: HandlerContext, shown: Sh
 async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opened: Opened, claimed: Claimed): Promise<Uninstalled | { response: HandlerResponse }> {
     const { shown, payload, run } = claimed;
     const removing = shown.removing;
-    if (!removing) return { response: { success: false, error: 'No datapack to uninstall.' } };
+    if (!removing) return { response: { success: false, error: plain('No datapack to uninstall.') } };
     const held = opened.project.datapack;
     if (held?.name !== removing.pack.name || held.version !== removing.pack.version) {
-        return { response: { success: false, error: 'The datapack this project uses changed since the list was made. Check again.' } };
+        return { response: { success: false, error: plain('The datapack this project uses changed since the list was made. Check again.') } };
     }
     run.uninstalling(true);
     run.report(packStage(OPERATION_STAGES.removingDatapack, removing.name));
@@ -291,7 +291,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
     } catch (error) {
         if (!claimed.run.writing()) release();
         if (uninstalled) await noteStopped(deps, context, opened, shown.plan);
-        const failed = failure(context, error, "This project's websites could not be cleared.");
+        const failed = failure(context, error, plain("This project's websites could not be cleared."));
         return { ...failed, error: `${lead}${failed.error ?? ''}` };
     }
 }
@@ -305,7 +305,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
 export async function clearDemoData(deps: DemoDataDeps, plans: ShownPlans, context: HandlerContext, payload?: DemoDataRequest): Promise<HandlerResponse> {
     if (!payload?.token) return { success: false, error: 'Check what would be removed first (check_demo_data), and hand its token back.', code: ErrorCode.INVALID_OPERATION };
     const shown = plans.get(payload.token);
-    if (!shown) return { success: false, error: 'That list is no longer known here. Check what would be removed again.' };
+    if (!shown) return { success: false, error: plain('That list is no longer known here. Check what would be removed again.') };
     const refusal = clearRefusal(payload, shown);
     if (refusal) return { success: false, error: refusal, code: ErrorCode.INVALID_OPERATION };
     plans.delete(payload.token);
@@ -320,7 +320,7 @@ export async function clearDemoData(deps: DemoDataDeps, plans: ShownPlans, conte
         } catch (error) {
             // Thrown before a removal or a wipe write began (opening the store, reading the records): Retry still works.
             if (!run.writing()) release();
-            return failure(context, error, "This project's websites could not be cleared.");
+            return failure(context, error, plain("This project's websites could not be cleared."));
         }
     });
 }

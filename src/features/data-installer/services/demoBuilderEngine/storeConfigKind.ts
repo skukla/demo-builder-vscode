@@ -39,6 +39,7 @@ import { commerceSaid, skipRow } from './refusedRows';
 import { counted, startRowCount } from './rowCount';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import { PlainError, plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { SETTING_PATH, configSetup, readPrevious } from '@/features/app-builder/services/storePreparation/configSetup';
 import type { SetupDeps } from '@/features/app-builder/services/storePreparation/setupContract';
 import type { ConfigSetupItem } from '@/types/appBuilderComponents';
@@ -84,10 +85,12 @@ export function isOffLimitsSetting(path: string): boolean {
     return NEVER_SECTIONS.includes(path.split('/')[0]) || CREDENTIAL.test(path);
 }
 
-function refusal(path: string, scope: string): string | undefined {
-    if (scope === 'store' || scope === 'stores') return `${path} is set for one store view, and Demo Builder sets store configuration store-wide or for the install's website only`;
-    if (isOffLimitsSetting(path)) return `${path} is a setting a datapack may not change`;
-    if (!ALLOWED_SECTIONS.includes(path.split('/')[0])) return `${path} is outside what a datapack may set (${andList(ALLOWED_SECTIONS)})`;
+/** Why a setting is refused, naming it by its path: the name Commerce Admin's settings go by. */
+function refusal(path: string, scope: string): PlainText | undefined {
+    const setting = plainName(path);
+    if (scope === 'store' || scope === 'stores') return plainLine`${setting} is set for one store view, and Demo Builder sets store configuration store-wide or for the install's website only`;
+    if (isOffLimitsSetting(path)) return plainLine`${setting} is a setting a datapack may not change`;
+    if (!ALLOWED_SECTIONS.includes(path.split('/')[0])) return plainLine`${setting} is outside what a datapack may set (${plainName(andList(ALLOWED_SECTIONS))})`;
     return undefined;
 }
 
@@ -98,9 +101,13 @@ function refusal(path: string, scope: string): string | undefined {
  * @throws Error naming each row refused, so nothing of this kind is written
  */
 export function packSettings(records: unknown, websiteCode: string | undefined): PackSetting[] {
-    const rows = parseRows(rowsSchema, records, 'store configuration');
+    const rows = parseRows(rowsSchema, records, plain('store configuration'));
     const refused = rows.flatMap((row) => refusal(row.path, row.scope) ?? []);
-    if (refused.length > 0) throw new Error(`The datapack's store configuration cannot be installed: ${andList(refused)}. Nothing of this kind was written.`);
+    if (refused.length > 0) {
+        throw new PlainError(
+            plainLine`The datapack's store configuration cannot be installed: ${plainAnd(refused)}. Nothing of this kind was written.`,
+        );
+    }
     return settingsOf(rows, websiteCode);
 }
 
@@ -109,7 +116,7 @@ function settingsOf(rows: ReadonlyArray<z.infer<typeof rowsSchema>[number]>, web
     const settings = new Map<string, PackSetting>();
     for (const row of rows) {
         const scope = row.scope === 'default' ? 'default' : 'website';
-        if (scope === 'website' && !websiteCode) throw new Error('The install target names no website, and the datapack sets a website setting.');
+        if (scope === 'website' && !websiteCode) throw new PlainError(plain('The install target names no website, and the datapack sets a website setting.'));
         const item: ConfigSetupItem = { path: row.path, value: row.value, scope };
         settings.set(keyOf(item), { key: keyOf(item), item });
     }
@@ -353,7 +360,7 @@ export async function captureSettings(
     }
     if (installed[STORE_CONFIG_KIND] !== undefined) {
         // The rows' shape only: a path the install would refuse is the save's to refuse, by name (`saveStore.ts`).
-        const rows = parseRows(rowsSchema, installed[STORE_CONFIG_KIND], 'store configuration').filter((row) => row.scope !== 'store' && row.scope !== 'stores');
+        const rows = parseRows(rowsSchema, installed[STORE_CONFIG_KIND], plain('store configuration')).filter((row) => row.scope !== 'store' && row.scope !== 'stores');
         for (const { key, item } of settingsOf(rows, websiteCode)) if (!named.has(key)) named.set(key, { path: item.path, scope: item.scope });
     }
     const wanted = [...named.values()];

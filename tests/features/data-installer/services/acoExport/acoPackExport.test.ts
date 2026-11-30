@@ -5,6 +5,7 @@
  * what is saved, and what an SC is told.
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     DatapackTransferError,
     type PackWriteOutcome,
@@ -313,7 +314,7 @@ describe('exportAcoPack: what goes wrong', () => {
 
     it('refuses a name and version already in the library', async () => {
         const h = harness();
-        h.write.mockRejectedValueOnce(new DatapackTransferError('exists'));
+        h.write.mockRejectedValueOnce(new DatapackTransferError(plain('exists')));
 
         await expect(h.run({ storeViews: ['default'] })).rejects.toThrow(
             'aco_acme@main is already in My Datapacks. Choose another version, or delete that one first.'
@@ -322,7 +323,7 @@ describe('exportAcoPack: what goes wrong', () => {
 
     it("stops, in the store's words, when the project's Commerce cannot be opened", async () => {
         const h = harness(store({ refuse: 'Adobe sign-in is required.' }));
-        await expect(h.run()).rejects.toThrow(new AcoExportError('Adobe sign-in is required.'));
+        await expect(h.run()).rejects.toThrow(new AcoExportError(plain('Adobe sign-in is required.')));
     });
 
     it('saves nothing, and says so, when the store has nothing to put in the pack', async () => {

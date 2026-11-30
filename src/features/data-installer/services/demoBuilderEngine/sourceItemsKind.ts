@@ -20,6 +20,7 @@
 import { z } from 'zod';
 import { type KindContext, eachFewAtOnce } from './kindContext';
 import { PRODUCT_KINDS } from './productKinds';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 /** Rows per call. */
 const BATCH = 100;
@@ -36,7 +37,10 @@ export type SourceItemsPack = z.infer<typeof packSchema>;
 export function parseSourceItems(records: unknown): SourceItemsPack {
     const parsed = packSchema.safeParse(records);
     if (!parsed.success) {
-        throw new Error(`The datapack's stock quantities are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`);
+        throw new PlainError(
+            plain("The datapack's stock quantities are not in the shape Commerce takes."),
+            `The datapack's stock quantities are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
+        );
     }
     return parsed.data;
 }

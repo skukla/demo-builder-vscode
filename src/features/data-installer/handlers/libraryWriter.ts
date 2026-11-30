@@ -14,6 +14,7 @@ import { resolveDataInstallerBaseUrl, resolveDatapackStoreBaseUrl } from '../ser
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
 import { rememberNewestSaves, rememberPackChoices, rememberPackName, rememberedPackName } from '../services/packNames';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { storeOf } from '@/types/datapack';
 import type { HandlerContext } from '@/types/handlers';
@@ -30,7 +31,7 @@ export type OpenedLibrary =
  */
 export async function openLibraryWriter(context: HandlerContext): Promise<OpenedLibrary> {
     const access = await resolveDataInstallerAccess(context, 'library');
-    if (!access.ok) return { ok: false, reason: access.response.error ?? 'The datapack library is not reachable.' };
+    if (!access.ok) return { ok: false, reason: access.response.error ?? plain('The datapack library is not reachable.') };
     const writer = new DatapackStoreWriter({
         baseUrl: access.baseUrl,
         getToken: access.getToken,

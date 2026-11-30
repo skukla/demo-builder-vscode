@@ -8,6 +8,7 @@
  */
 
 import { orgNumberOf } from '../services/dataInstallerSignIn';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -80,7 +81,7 @@ export async function serviceOrgCode(
         return {
             refusal: {
                 success: false,
-                error: "Adobe didn't confirm your sign-in, so the request wasn't sent. Sign in to Adobe again, then retry.",
+                error: plain("Adobe didn't confirm your sign-in, so the request wasn't sent. Sign in to Adobe again, then retry."),
                 code: ErrorCode.AUTH_FORBIDDEN,
             },
         };
@@ -112,15 +113,15 @@ export function signInRefused(store: DatapackStoreName): HandlerResponse {
     if (store === 'library') {
         return {
             success: false,
-            error: "The datapack library didn't accept your Adobe sign-in. Sign in to Adobe again, then retry.",
+            error: plain("The datapack library didn't accept your Adobe sign-in. Sign in to Adobe again, then retry."),
             code: ErrorCode.AUTH_FORBIDDEN,
         };
     }
     return {
         success: false,
-        error:
-            "The Data Installer didn't accept your Adobe sign-in. Its address in Settings may point at a " +
-            "deployment that doesn't take your sign-in.",
+        error: plain(
+            "The Data Installer didn't accept your Adobe sign-in. Its address in Settings may point at a deployment that doesn't take your sign-in.",
+        ),
         code: ErrorCode.AUTH_FORBIDDEN,
         setting: STORE_ADDRESS_SETTING.installer,
     };

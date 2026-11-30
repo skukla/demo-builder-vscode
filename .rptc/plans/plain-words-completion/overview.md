@@ -273,19 +273,18 @@ answered 503." and an own `HTTP ${status}`.
   (`appBuilderAddRun.ts`: the committed scan listed `error: reason` as a second row; now 0).
 - `dispatchHandler.ts`'s invariant was re-checked and stays (see the invariants paragraph).
 
-**Known tool imperfections (review 4, 2026-11-30), first job when slice 2 starts on the tool:** each
-only over-counts gaps or leaves a stale comment; none hides a sentence.
-- A modal question whose options come from a variable (`askAsModal`, `operationPrompt.ts`) counts as
-  a handed-on gap instead of an out-of-scope modal question.
-- The plain-text helpers themselves (`translated`, `knownPlain`, `plainOf` in `plainText.ts`) count
-  as wording functions, adding 3 handed-on gaps slice 2 can never lower.
-- `isHelperParameter` excuses any name inside a helper, not only its parameters (older; checked: no
-  wrongly excused name today).
-- A `const error` / `const reason` whose value yields no row still has its uses skipped (they stay
-  counted as gaps); the header overstates that such a const is always a site.
-- The fixture has no pop-up handed an unresolved call.
-- `ownSentenceImports.js`: an orphaned doc comment above `classBases`, and the header still says
-  `this.x(…)` is the file's own method.
+**Known tool imperfections (review 4, 2026-11-30): all six fixed at the start of slice 2a.**
+- A modal question's options in a same-scope const (`askAsModal`) are now read as modal.
+- `plainText.ts`'s own helpers are no longer wording functions (3 false gaps gone).
+- `isHelperParameter` now excuses only the names the enclosing functions' parameters bind,
+  destructured and arrow parameters included. The "checked: no wrongly excused name" note above was
+  wrong by one: `errorFormatter.ts`'s `summary` (a `let` holding raw mesh text) is now counted.
+- The header now says what happens to a `const error` / `const reason` given no words.
+- The fixture now has a pop-up handed an unresolved call, a modal question with its options in a
+  const, and a helper handing on a name that is not its parameter (`own-sentences.test.ts`: handed
+  on 5, calls not followed 2).
+- `ownSentenceImports.js`'s orphaned comment and stale header are fixed.
+Net on the tree: handed on 362 → 359 (four false gaps out, one real one in).
 
 ### Slice 2: mark every sentence of ours at its source
 
@@ -301,6 +300,62 @@ returns `plain()` / `plainLine`), and rewrites sentences that embed library text
 | 2e | dashboard, projects list, authentication, AI tools, core | The largest by returned `error:` literals. |
 
 Sizing: 2a and 2b are each one review. 2e may need two (dashboard, then the rest).
+
+**Slice 2a results (2026-11-30, `feature/pl-124-slice-2a`):** 263 of the installer's 341 own
+sentences marked plain (the scan listed 330; 11 more passed through `datapackZipHandlers.ts`'s
+`failure` helper, where the scan could not see them, until its fallback was typed `PlainText`,
+third review F1). The rest, 78, are pinned by `own-sentences.test.ts`
+(`DATA_INSTALLER_UNMARKED_CEILING`, may only fall) and left for these reasons:
+- **Words only an agent reads**: field names, tool names, `confirm:true`, data-type codes or raw
+  input repeated back (`pickableKinds.ts`, `datapackSwitch.ts:107`, `importStart.ts:270`,
+  `storeChangesHandlers.ts`, `updateDatapack.ts`, `exportPackHandlers.ts:57`,
+  `acoExportHandler.ts:97`, the `Send confirm:true` refusals, `check_demo_data`, `sign_in`).
+  `PlainText` is words fit for a person's screen, so these wait for slice 3's `detail` (second
+  review F2 unmarked 11 that had been marked). One stays marked only because its class takes
+  `PlainText` (`datapackZipHandlers.ts`, "Send update … or saveAs").
+- **Raw text inside a string field**, which marking would lose (`removalChanges.ts:183`,
+  `datapackSwitch.ts:157`, `demoDataClear.ts:295`, `engineHistoryReads.ts:59`, `acoPackExport.ts`
+  reasons, `customerImport.ts:183`, `productExportKind.ts:203`). Slice 3's `detail`.
+- **Words decided in another area's helper**: `websitesInWords` (`wipeRun.ts`), `shareWording.ts`.
+- **Classes that carry raw text**, not converted: `DataInstallerApiError` (the service's answer),
+  `TakeBackRefused` (Commerce's refusal), `OrderWriteRefused` (fragments with a return's status),
+  `PackRowsError` (its reasons mix ours and raw: marking it would hide raw text or change words),
+  `UnsupportedKindsError` (names data-type codes), `WipeChangedError` (its list is built by
+  `newSince` as a string).
+- **Not shown to anyone**: `NotImportable` (caught and dropped, `productImportRows.ts:265`),
+  `DataInstallerInputError` and `storeAccess.ts:52` (developer guards), `dataInstallerConfig.ts`
+  reason codes (compared, never shown).
+
+Ten classes now extend `PlainError` (`AcoExportError`, `DatapackTransferError`, `DatapackZipError`,
+`InstallRecordError`, `InstallTargetError`, `StoreChangesError`, `WipeScopeError`, `CsvError`,
+`InstallerFormError`, `MissingNameError`) and `UrlKeyClashError` words itself in plain pieces. The
+installer's own `plainFailure` keeps a `PlainError`'s sentence first. The engine's own stop travels as
+`shown` (engine job, `importJobRunner`, `projectDatapackInstallDeps`, `projectDatapackInstall` as
+`said`, `edsResetDatapack`, `importJobWatch`, the run window, the activity log), each link with a
+test. `engine.ts` was at its size limit, so the job's state moved to `engineJob.ts`.
+
+**Words that changed** (the full old text is the raw message, which every door that answers with
+the sentence now also writes to Debug Logs, `rawBehind`): the zod, Commerce and library text after
+"…not in the shape Commerce takes", "…could not be saved", "…could not be installed again" and
+"This file's settings layer cannot be used." is dropped (the settings-layer sentence keeps our own
+reason naming each setting); and data-type codes read as names ("settings", "customers export"),
+through `nounOf`/`nounsOf`, the installer translator's own words. Sentences that named a website,
+store view or data type by the code the SC chose keep it, word for word (review F6).
+
+**Review (2026-11-30, Opus):** 17 findings. Fixed: the raw text behind a sentence was neither shown
+nor logged at four doors (now logged); two engine refusals thrown as plain `Error`; the four
+sentences that dropped a code; this proof test (`plainWordsSurvive.test.ts`: every converted class
+survives both translators word for word); `plainName` on nouns and whole reasons (now `nounOf`
+and `plainAnd`, the shared joiner that replaced a second copy); `shown` filled only from our own
+words; the handbook; the DI-26 note. Declined, with the reason recorded: the schema text reaching
+screens through `PackRowsError` (slice 4's screens, unchanged today); the creation path (DI-27);
+the mutation ledger's re-anchor notes (its tool moves lines only). **Owner (2026-11-30):** the eight
+classes left as plain `Error` above stay out of 2a, against the 2a row's "its 19 custom classes";
+they are converted with slice 3's agent field.
+
+**Tool change in 2a:** fields typed `PlainText` where declared (`.plain`, `.shown`, `.said`) are not
+counted as handed-on gaps. Known imperfection: a const holding another const is followed one level
+only (`importJobWatch.ts`'s `failed`), so it counts one false gap.
 
 **Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
 that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never

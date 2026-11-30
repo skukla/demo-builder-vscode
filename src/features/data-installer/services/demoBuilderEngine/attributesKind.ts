@@ -23,6 +23,7 @@ import type { PendingObject } from './pendingRecord';
 import { tryRow } from './refusedRows';
 import { counted } from './rowCount';
 import { SWATCH_INPUTS } from './swatchCarry';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceSend } from '@/types/commerceWire';
 
 export const ATTRIBUTE_KIND = 'product_attributes';
@@ -71,7 +72,10 @@ interface StoreOption {
 export function parseAttributeRows(records: unknown): AttributeRow[] {
     const parsed = z.array(rowSchema).safeParse(records);
     if (!parsed.success) {
-        throw new Error(`The datapack's product attributes are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`);
+        throw new PlainError(
+            plain("The datapack's product attributes are not in the shape Commerce takes."),
+            `The datapack's product attributes are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
+        );
     }
     return parsed.data;
 }
@@ -180,7 +184,7 @@ export async function addMissingOptions(ctx: KindContext, code: string, options:
     const now = await readOptions(ctx, code);
     for (const option of sent) {
         const added = now.find((h) => sameText(h.label, option.label));
-        if (!added?.value) throw new Error(`Commerce did not keep the option "${option.label}" on ${code}.`);
+        if (!added?.value) throw new PlainError(plainLine`Commerce did not keep the option "${plainName(option.label)}" on ${plainName(code)}.`);
         await ctx.recorder.confirm([pendingOf(option)], [{ kind: ATTRIBUTE_OPTION_KIND, id: `${code}/${added.value}`, key: pendingOf(option).key }]);
         ctx.log(`added option "${option.label}" to ${code}`);
     }

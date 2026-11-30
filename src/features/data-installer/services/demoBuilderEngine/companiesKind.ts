@@ -47,6 +47,7 @@ import { deleteIfPresent, type KindContext, ownedId, parseRows, readOrNull, segm
 import { createOne } from './pendingCreates';
 import { tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceCompany, CommerceCompanyHierarchyNode, CommerceCountryInfo, CommerceCustomer, CommerceGet, CommerceSend } from '@/types/commerceWire';
 
 export { COMPANY_KIND } from './b2bKeys';
@@ -104,7 +105,7 @@ type Ext = NonNullable<CommerceCompany['extension_attributes']>;
 
 /** The pack's companies, or why they cannot be installed. */
 export function parseCompanyRows(records: unknown): CompanyRows {
-    return parseRows(companyRows, records, 'companies');
+    return parseRows(companyRows, records, plain('companies'));
 }
 
 /** Quote settings without the source store's company id. */
@@ -145,7 +146,7 @@ async function regionIdOf(get: CommerceGet, address: Address, regions: Regions =
     if (!regions.has(country)) regions.set(country, readOrNull<CommerceCountryInfo>(get, `directory/countries/${segment(country)}`));
     const listed = (await regions.get(country))?.available_regions ?? [];
     const found = listed.find((r) => code !== undefined && sameText(r.code, code)) ?? listed.find((r) => name !== undefined && sameText(r.name, name));
-    if (found === undefined) throw new Error(`Commerce has no region ${code ?? name} in ${country}.`);
+    if (found === undefined) throw new PlainError(plainLine`Commerce has no region ${plainName(String(code ?? name))} in ${plainName(country)}.`);
     return Number(found.id);
 }
 
@@ -165,7 +166,7 @@ async function adminId(
     if (existing?.id !== undefined) return existing.id;
     const key = customerKey(admin.email);
     const made = (await makeCustomersByImport(ctx, [customerImportRows({ email: admin.email, firstname: admin.firstname, lastname: admin.lastname, group_id: groupId }, ctx)])).get(key);
-    if (made === undefined) throw new Error(`Commerce did not make the company admin ${admin.email}.`);
+    if (made === undefined) throw new PlainError(plainLine`Commerce did not make the company admin ${plainName(admin.email)}.`);
     ctx.log(`created customer ${key}, a company admin`);
     return made;
 }
@@ -173,7 +174,7 @@ async function adminId(
 /** Make each company the store lacks, with its admin; record it by its name. */
 export async function installCompanies(ctx: KindContext, rows: CompanyRows): Promise<void> {
     const websiteId = ctx.session.websiteId;
-    if (websiteId === undefined) throw new Error("The install target names no website, so the datapack's companies have no admin to sign in.");
+    if (websiteId === undefined) throw new PlainError(plain("The install target names no website, so the datapack's companies have no admin to sign in."));
     const publicGroup = (await readCatalogs(ctx.get)).find((c) => c.type === PUBLIC_CATALOG_TYPE)?.customer_group_id;
     const regions: Regions = new Map();
     const scope = { websiteId, publicGroup, regions };
@@ -212,7 +213,7 @@ async function installCompany(ctx: KindContext, row: CompanyRows[number], { webs
         };
         return createOne(ctx, { kind: COMPANY_KIND, key: name, find: { email }, previous: { superUserId } }, async () => {
             const id = Number(((await ctx.send('POST', 'company', { company })) as CommerceCompany | null)?.id);
-            if (!Number.isInteger(id)) throw new Error(`Commerce did not return the new company ${name}'s id.`);
+            if (!Number.isInteger(id)) throw new PlainError(plainLine`Commerce did not return the new company ${plainName(name)}'s id.`);
             return { kind: COMPANY_KIND, id: String(id), key: name, previous: { superUserId } };
         });
     });
@@ -277,7 +278,7 @@ export async function companyPackForm(get: CommerceGet, raw: CommerceCompany): P
     };
 }
 
-const unreadable = () => new Error('Commerce answered the company\'s hierarchy in a shape Demo Builder does not read.');
+const unreadable = () => new PlainError(plain('Commerce answered the company\'s hierarchy in a shape Demo Builder does not read.'));
 
 function customersIn(nodes: unknown, into: number[]): void {
     if (!Array.isArray(nodes)) throw unreadable();

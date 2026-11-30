@@ -22,6 +22,7 @@ import { ATTRIBUTE_CODE, deleteIfPresent, eachFewAtOnce, firstOfEach, type KindC
 import { createOne } from './pendingCreates';
 import { needsUnskipped, tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import { pickAttributeGroup, readSetGroups } from '@/features/app-builder/services/erpOwnerAttributeSets';
 import type { CommerceAttributeSetList, CommerceSend, CommerceSetAttribute } from '@/types/commerceWire';
@@ -56,16 +57,19 @@ const assignmentRowSchema = z.object({
 export type AttributeSetRow = z.infer<typeof setRowSchema>;
 export type AssignmentRow = z.infer<typeof assignmentRowSchema>;
 
-function parseRows<T>(schema: z.ZodType<T>, records: unknown, what: string): T[] {
+function parseRows<T>(schema: z.ZodType<T>, records: unknown, what: PlainText): T[] {
     const parsed = z.array(schema).safeParse(records);
     if (!parsed.success) {
-        throw new Error(`The datapack's ${what} are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`);
+        throw new PlainError(
+            plainLine`The datapack's ${what} are not in the shape Commerce takes.`,
+            `The datapack's ${what} are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
+        );
     }
     return parsed.data;
 }
 
-export const parseAttributeSetRows = (records: unknown) => parseRows(setRowSchema, records, 'attribute sets');
-export const parseAssignmentRows = (records: unknown) => parseRows(assignmentRowSchema, records, 'attribute assignments');
+export const parseAttributeSetRows = (records: unknown) => parseRows(setRowSchema, records, plain('attribute sets'));
+export const parseAssignmentRows = (records: unknown) => parseRows(assignmentRowSchema, records, plain('attribute assignments'));
 
 /** Lowercase, anything else an underscore: how the service names a set's own group. */
 function groupCode(name: string): string {
@@ -116,7 +120,7 @@ async function createOwnGroup(ctx: KindContext, name: string, setId: number): Pr
             extension_attributes: { attribute_group_code: groupCode(name), sort_order: OWN_GROUP_SORT_ORDER },
         },
     })) as { attribute_group_id?: number | string } | null;
-    if (group?.attribute_group_id === undefined) throw new Error(`Commerce made no group for the set ${name}.`);
+    if (group?.attribute_group_id === undefined) throw new PlainError(plainLine`Commerce made no group for the set ${plainName(name)}.`);
     ctx.session.groupIds.set(name, Number(group.attribute_group_id));
 }
 
@@ -150,7 +154,7 @@ async function installAttributeSet(ctx: KindContext, { attributeSet, skeletonId 
                 attributeSet: { entity_type_id: PRODUCT_ENTITY_TYPE, sort_order: 0, ...attributeSet },
                 skeletonId: skeletonId ?? DEFAULT_SKELETON,
             })) as { attribute_set_id?: number } | null;
-            if (created?.attribute_set_id === undefined) throw new Error(`Commerce made no attribute set ${name}.`);
+            if (created?.attribute_set_id === undefined) throw new PlainError(plainLine`Commerce made no attribute set ${plainName(name)}.`);
             return { kind: ATTRIBUTE_SET_KIND, id: String(created.attribute_set_id) };
         });
         ctx.session.setIds.set(name, Number(made.id));
@@ -186,11 +190,11 @@ async function readSet(ctx: KindContext, name: string, inSet: Map<number, Set<st
 async function assign(ctx: KindContext, row: AssignmentRow, inSet: Map<number, Set<string>>): Promise<void> {
     needsUnskipped(ctx.session, ATTRIBUTE_KIND_NAME, row.attributeCode);
     const setId = ctx.session.setIds.get(row.attributeSetId);
-    if (setId === undefined) throw new MissingNameError(ATTRIBUTE_SET_KIND, row.attributeSetId, `Commerce has no attribute set named ${row.attributeSetId}.`);
+    if (setId === undefined) throw new MissingNameError(ATTRIBUTE_SET_KIND, row.attributeSetId, plainLine`Commerce has no attribute set named ${plainName(row.attributeSetId)}.`);
     await readSet(ctx, row.attributeSetId, inSet);
     if (inSet.get(setId)?.has(row.attributeCode)) return;
     const groupId = await groupInSet(ctx, row.attributeSetId, setId);
-    if (groupId === undefined) throw new Error(`The attribute set ${row.attributeSetId} has no group to put ${row.attributeCode} in.`);
+    if (groupId === undefined) throw new PlainError(plainLine`The attribute set ${plainName(row.attributeSetId)} has no group to put ${plainName(row.attributeCode)} in.`);
     const id = `${setId}/${row.attributeCode}`;
     // Keyed by the pack's name for it, which a reinstall looks it up by; the id is what removal sends.
     await createOne(ctx, { kind: ASSIGNMENT_KIND, key: `${row.attributeSetId}/${row.attributeCode}`, id }, async () => {

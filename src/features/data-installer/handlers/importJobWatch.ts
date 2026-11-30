@@ -31,7 +31,7 @@ import { TransientStateManager } from '@/core/state/transientStateManager';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES, detailFor, expectationFor } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { notYetPlain, plainJoin, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -41,10 +41,12 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 export const JOB_KEY = 'dataInstaller.import.current';
 
 /** Said for a job that ended without success and without saying why. */
-const JOB_DID_NOT_FINISH = 'The job did not finish.';
+const JOB_DID_NOT_FINISH = plain('The job did not finish.');
 
 /** Why a job failed, for its notification, in plain words: where it stopped and why (walk F221). */
-function noticeFailure(record: ImportJobRecord, result: Pick<ImportJobResult, 'reason' | 'stoppedAt'>): PlainText {
+function noticeFailure(record: ImportJobRecord, result: Pick<ImportJobResult, 'reason' | 'stoppedAt' | 'shown'>): PlainText {
+    // The engine's own stop, in its plain words (PL-124 2a).
+    if (result.shown) return result.shown;
     const work = record.operation === 'reset' ? 'uninstalling' : 'installing';
     return plainFailure(result.reason ?? JOB_DID_NOT_FINISH, { kind: result.stoppedAt, work });
 }
@@ -182,6 +184,7 @@ async function watchAndRecord(
             ...(result.skipped ? { skipped: result.skipped } : {}),
             ...(result.check ? { check: result.check } : {}),
             ...(result.stoppedAt ? { stoppedAt: result.stoppedAt } : {}),
+            ...(result.shown ? { shown: result.shown } : {}),
             ...(result.retryable ? { retryable: true } : {}),
             ...(result.scLines ? { scLines: result.scLines } : {}),
             ...(result.searchDelay ? { searchDelay: result.searchDelay } : {}),

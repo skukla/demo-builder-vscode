@@ -48,6 +48,7 @@ jest.mock('@/features/data-installer/handlers/importJobWatch', () => ({
 import * as vscode from 'vscode';
 import { createMockProject } from '../../../helpers/projectFake';
 import { makeImportHarness, mockedInstalledByDemoBuilder, setupSettings } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
@@ -252,7 +253,7 @@ describe('keep', () => {
 
 describe('a save that fails', () => {
     beforeEach(() => {
-        mockedSave.mockRejectedValue(new StoreChangesError('The library did not take all of it. Delete that version and try again.'));
+        mockedSave.mockRejectedValue(new StoreChangesError(plain('The library did not take all of it. Delete that version and try again.')));
     });
 
     it('removes nothing, and says why', async () => {
@@ -335,7 +336,7 @@ describe('the setting answers', () => {
 
 describe('a read that fails', () => {
     it('is never "nothing changed": it refuses and says how to go on', async () => {
-        mockedPreview.mockRejectedValue(new StoreChangesError('The pack cannot be read.'));
+        mockedPreview.mockRejectedValue(new StoreChangesError(plain('The pack cannot be read.')));
 
         const result = await reset();
 
@@ -521,7 +522,7 @@ describe('get-datapack-removal-changes', () => {
     });
 
     it('fails, rather than answer nothing changed, when the store cannot be read', async () => {
-        mockedPreview.mockRejectedValue(new StoreChangesError('The pack cannot be read.'));
+        mockedPreview.mockRejectedValue(new StoreChangesError(plain('The pack cannot be read.')));
 
         const result = await read();
 

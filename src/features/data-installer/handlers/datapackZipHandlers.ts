@@ -52,6 +52,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
 import { readOwnNames } from './ownDatapackNames';
 import { fileLayerFacts, loadFileLayer, withFileLayer } from './settingsLayerFile';
+import { plain, PlainError, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -60,13 +61,14 @@ const LOG_PREFIX = '[Data Installer]';
 const ZIP_FILTER = { 'Datapack file': ['zip'] };
 
 /** Keep Both makes a datapack of the SC's own, which only My Datapacks can hold. */
-export const KEEP_BOTH_LIBRARY_ONLY = 'Keep Both adds a datapack to My Datapacks only.';
+export const KEEP_BOTH_LIBRARY_ONLY = plain('Keep Both adds a datapack to My Datapacks only.');
 
 /** Keep Both's name could not be checked against the SC's datapacks, so nothing was written. */
-export const KEEP_BOTH_NAMES_UNREAD = "My Datapacks couldn't be read to check the name, so nothing was added. Try again.";
+export const KEEP_BOTH_NAMES_UNREAD = plain("My Datapacks couldn't be read to check the name, so nothing was added. Try again.");
 
-export const INSTALLER_UPDATE_REFUSED =
-    "Updating an existing datapack in the Data Installer is not offered: it cannot tell whose datapack it is, so an update could overwrite a colleague's data. Load it under a new version, or into the datapack library.";
+export const INSTALLER_UPDATE_REFUSED = plain(
+    "Updating an existing datapack in the Data Installer is not offered: it cannot tell whose datapack it is, so an update could overwrite a colleague's data. Load it under a new version, or into the datapack library.",
+);
 
 /** Files the panel's open dialog returned this session — the only outside paths `load` accepts. */
 const openedByDialog = new Set<string>();
@@ -155,13 +157,14 @@ function refusedBeforeReading(payload: LoadDatapackZipPayload, target: DatapackS
         return { success: false, error: INSTALLER_UPDATE_REFUSED, code: ErrorCode.INVALID_OPERATION };
     }
     if (payload.saveAs === undefined) return undefined;
-    if (payload.update) return { success: false, error: 'Choose Replace or Keep Both, not both.', code: ErrorCode.INVALID_OPERATION };
+    if (payload.update) return { success: false, error: plain('Choose Replace or Keep Both, not both.'), code: ErrorCode.INVALID_OPERATION };
     if (target !== 'library') return { success: false, error: KEEP_BOTH_LIBRARY_ONLY, code: ErrorCode.INVALID_OPERATION };
     return undefined;
 }
 
 /** The Data Installer's catalog is shared: any write into it names the pack back first. */
 export function installerEchoRefusal(name: string): string {
+    // Words an agent reads (confirmName): not marked plain until slice 3's agent field.
     return `This writes "${name}" into the Data Installer's catalog, which other teams share. To proceed, send confirmName:"${name}".`;
 }
 
@@ -174,9 +177,9 @@ function storeLabel(store: DatapackStoreName): string {
  * else is logged in full and the person reads the fallback, never a library's words.
  */
 /** What the Data Installer's refusal of a write for who we are says (owner, 2026-11-06: our accounts cannot write to it yet). */
-export const INSTALLER_WRITE_REFUSED =
-    "Your Adobe account can't add datapacks to the Data Installer: its owners grant that access. " +
-    "Datapacks stay in Demo Builder's datapack store, where Demo Builder installs them.";
+export const INSTALLER_WRITE_REFUSED = plain(
+    "Your Adobe account can't add datapacks to the Data Installer: its owners grant that access. Datapacks stay in Demo Builder's datapack store, where Demo Builder installs them.",
+);
 
 /** The Data Installer turned a write down for who we are (401 or 403): said plainly, not in its words. */
 export function installerWriteRefusal(error: unknown): HandlerResponse | undefined {
@@ -187,7 +190,7 @@ export function installerWriteRefusal(error: unknown): HandlerResponse | undefin
 export function failure(
     context: HandlerContext,
     error: unknown,
-    fallback: string,
+    fallback: PlainText,
 ): HandlerResponse {
     const known =
         error instanceof DatapackZipError ||
@@ -199,7 +202,12 @@ export function failure(
             `${LOG_PREFIX} ${fallback}`,
             error instanceof Error ? error : undefined,
         );
-    const message = known ? (error as Error).message : fallback;
+    // The raw text behind our own sentence still reaches Debug Logs (PL-124 2a review F1); an
+    // error not known here was logged whole just above.
+    const raw = known && error instanceof PlainError ? rawBehind(error) : undefined;
+    if (raw) context.logger.warn(`${LOG_PREFIX} ${(error as PlainError).plain} ${raw}`);
+    // A PlainError's `message` is the raw text for the log; the person reads its sentence.
+    const message = known ? (plainOf(error) ?? (error as Error).message) : fallback;
     return {
         success: false,
         error: message,
@@ -230,7 +238,7 @@ async function openSource(
         return projectPath(context, given);
     }
     if (!context.panel)
-        throw new DatapackTransferError('Give the path of a datapack file inside the project.');
+        throw new DatapackTransferError(plain('Give the path of a datapack file inside the project.'));
     const picked = await vscode.window.showOpenDialog({
         canSelectMany: false,
         filters: ZIP_FILTER,
@@ -248,7 +256,7 @@ export const datapackZipHandlers = defineHandlers({
     ): Promise<HandlerResponse> => {
         const source = payload?.source ?? 'installer';
         if (!payload?.datapackName || !payload.version) {
-            return { success: false, error: 'Name the datapack and its version to save.' };
+            return { success: false, error: plain('Name the datapack and its version to save.') };
         }
         const id = { name: payload.datapackName, version: payload.version };
         const access = await resolveDataInstallerAccess(context, source);
@@ -276,7 +284,7 @@ export const datapackZipHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return failure(context, error, 'The datapack could not be saved.');
+            return failure(context, error, plain('The datapack could not be saved.'));
         }
     },
 
@@ -304,7 +312,7 @@ export const datapackZipHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return failure(context, error, 'The datapack file could not be opened.');
+            return failure(context, error, plain('The datapack file could not be opened.'));
         }
     },
 
@@ -313,12 +321,12 @@ export const datapackZipHandlers = defineHandlers({
         payload?: LoadDatapackZipPayload,
     ): Promise<HandlerResponse> => {
         const target = payload?.target ?? 'library';
-        if (!payload?.path) return { success: false, error: 'Open a datapack file first.' };
+        if (!payload?.path) return { success: false, error: plain('Open a datapack file first.') };
         const refused = refusedBeforeReading(payload, target);
         if (refused) return refused;
         try {
             const file = await openSource(context, payload.path);
-            if (!file) return { success: false, error: 'Open a datapack file first.' };
+            if (!file) return { success: false, error: plain('Open a datapack file first.') };
             const opened = readDatapackZip(await readPackFile(context, file));
             const newName = typeof payload.saveAs === 'string' ? payload.saveAs.trim() : undefined;
             const read = newName === undefined ? opened : await keptBoth(context, opened, newName);
@@ -350,7 +358,8 @@ export const datapackZipHandlers = defineHandlers({
                 // My Datapacks also takes Keep Both, which the shared words cannot offer (live run 5).
                 if (target !== 'library' || !(error instanceof DatapackTransferError) || !error.exists) throw error;
                 throw new DatapackTransferError(
-                    `${pack.id.name}@${pack.id.version} is already in My Datapacks. Send update to replace the data types this file carries, or saveAs with a new name to keep both.`,
+                    // Words an agent reads (update, saveAs), typed plain only because the class takes PlainText.
+                    plainLine`${plainName(pack.id.name)}@${plainName(pack.id.version)} is already in My Datapacks. Send update to replace the data types this file carries, or saveAs with a new name to keep both.`,
                     true,
                 );
             });
@@ -365,7 +374,7 @@ export const datapackZipHandlers = defineHandlers({
             const emptied = await removeIfEmpty(context, { writer, target, id: pack.id, outcome });
             return {
                 success: outcome.stored.length > 0,
-                ...(outcome.stored.length === 0 ? { error: 'No data type could be stored.' } : {}),
+                ...(outcome.stored.length === 0 ? { error: plain('No data type could be stored.') } : {}),
                 data: {
                     datapackName: pack.id.name,
                     version: pack.id.version,
@@ -378,7 +387,7 @@ export const datapackZipHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return (target === 'installer' ? installerWriteRefusal(error) : undefined) ?? failure(context, error, 'The datapack file could not be loaded.');
+            return (target === 'installer' ? installerWriteRefusal(error) : undefined) ?? failure(context, error, plain('The datapack file could not be loaded.'));
         }
     },
 });

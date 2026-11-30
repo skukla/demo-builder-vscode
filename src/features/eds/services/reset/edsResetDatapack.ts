@@ -216,9 +216,12 @@ export async function removeProjectSampleDataOutcome(
             context.logger.error(
                 `[EdsReset] Sample data was NOT removed: ${result.reason ?? 'no reason given'}`,
             );
-            // The job's reason as the Datapacks screen words it (`importJobWatch`): Commerce's words
-            // translated; the raw line is logged above (DI-24).
-            const kept = result.reason ? plainFailure(result.reason) : plain('The datapack was not all uninstalled.');
+            // The engine's own stop in its plain words (`said`, PL-124 2a); else the job's reason as the
+            // Datapacks screen words it (`importJobWatch`), Commerce's words translated. The raw line is
+            // logged above (DI-24).
+            const kept =
+                result.said ??
+                (result.reason ? plainFailure(result.reason) : plain('The datapack was not all uninstalled.'));
             return anyRemoved(result.perType) ? { kept, partly: true, ...saved } : { kept, ...saved };
         }
         if (!result.ran) {

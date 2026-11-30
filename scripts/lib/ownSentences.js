@@ -31,8 +31,10 @@
  *   errorText(error)`), which its caller stores as a reason. Raw-text helpers are not sites.
  * - `class`: a custom error class.
  * A name is followed to a `const` in the same function or file (`const why = '…'; error: why`); a
- * constant from elsewhere counts as `passedOn`. A `const error` / `const reason` is itself a site,
- * so handing it on (`error: reason`) is not counted again. Anything else handed on writes no words
+ * constant from elsewhere counts as `passedOn`. Handing on a `const error` / `const reason`
+ * (`error: reason`) is never a second row: given words, the const is the site; given none
+ * (`const reason = result.why`), what it holds is counted as a gap where it is handed on, like any
+ * other value followed through a const. Anything else handed on writes no words
  * there and is counted as a gap, not a site; so are a wording function's returns that hand words on
  * (`return outcome.why`). Nothing inside a log call is a site.
  *

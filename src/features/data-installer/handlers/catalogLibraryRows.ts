@@ -16,12 +16,13 @@ import { resolveDataInstallerBaseUrl } from '../services/dataInstallerConfig';
 import { classifyTransportError, DataInstallerApiError } from '../services/dataInstallerErrors';
 import { type NameMemory, rememberNewestSaves, rememberPackNames } from '../services/packNames';
 import type { CatalogPage, DatapackSummary, Page } from '../types';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerResponse } from '@/types/handlers';
 
-export const LIBRARY_LIST_FAILED = 'Could not list the datapack store.';
+export const LIBRARY_LIST_FAILED = plain('Could not list the datapack store.');
 
 /** Tries at the store's list before it counts as down (owner, 2026-11-17, walk F215). */
 export const LIBRARY_LIST_TRIES = 3;

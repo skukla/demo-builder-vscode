@@ -294,6 +294,11 @@ export interface JobStanding {
      * fail without stopping it. {@link FINISHING_STOP} when it stopped after every data type was in.
      */
     stoppedAt?: string;
+    /**
+     * Why it stopped in Demo Builder's own plain words, when the failure was one of ours (a
+     * `PlainError`, PL-124 slice 2a). `reason` keeps the raw text for Debug Logs and agents.
+     */
+    shown?: PlainText;
     /** Running it again could get past what stopped it: Commerce failing, slowing down or not answering. */
     retryable?: boolean;
     /** The note's lines the SC needs to read in the window, in plain words; `note` holds every line. */

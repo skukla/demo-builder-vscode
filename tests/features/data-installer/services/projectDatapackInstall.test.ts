@@ -35,6 +35,7 @@ import {
     removeSampleData,
 } from '@/features/data-installer/services/projectDatapackInstall';
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
+import { plain } from '@/core/utils/plainText';
 import { RESULT_LEFT_IN_STORE, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 
 const ACCS = 'adobe-commerce-accs';
@@ -206,6 +207,18 @@ describe('installSampleData', () => {
         const result = await installSampleData(project(), d);
 
         expect(result).toStrictEqual({ ran: true, outcome: 'partial', perType: { products: 'error' }, reason: 'Products refused.' });
+    });
+
+    // PL-124 slice 2a: the engine's own stop in its plain words travels as `said`, every door's field.
+    it("carries the engine's own plain words for a stop as said, beside the raw reason", async () => {
+        const shown = plain('Choose the website and store view to install into first.');
+        const d = deps({
+            watch: jest.fn().mockResolvedValue({ outcome: 'error', perType: { products: 'error' }, reason: 'raw', shown }),
+        });
+
+        const result = await installSampleData(project(), d);
+
+        expect(result).toStrictEqual({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'raw', said: shown });
     });
 
     describe('the cases where it does nothing at all', () => {

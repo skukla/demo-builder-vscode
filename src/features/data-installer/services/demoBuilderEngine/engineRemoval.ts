@@ -17,7 +17,7 @@ import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
 import { removePack } from './runPack';
 import { settingsLine } from './storeConfigKind';
-import { type PlainText } from '@/core/utils/plainText';
+import { PlainError, type PlainText, plain, plainJoin } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /**
@@ -25,9 +25,10 @@ import type { DatapackId } from '@/types/datapack';
  * with nothing matched by name, and the SC pointed at "Clear demo data" (`demoDataWipe/wipePlan.ts`),
  * which clears what Demo Builder did not install. Agents reach it as `check_demo_data` and `clear_demo_data`.
  */
-export const NO_RECORD =
-    'Demo Builder did not install this datapack in this project, so it has no record of what the datapack made and uninstalls ' +
-    'nothing by name. To clear what an earlier install left in Commerce, use Clear Demo Data on the Data Installer screen.';
+export const NO_RECORD = plainJoin([
+    plain('Demo Builder did not install this datapack in this project, so it has no record of what the datapack made and uninstalls nothing by name.'),
+    plain('To clear what an earlier install left in Commerce, use Clear Demo Data on the Data Installer screen.'),
+]);
 
 /** What a removal did, as the job reports it. */
 export interface RecordedRemoval {
@@ -69,9 +70,9 @@ export async function removeRecordedPack(
 ): Promise<RecordedRemoval> {
     // Its ids are another instance's: deleting them here would take unrelated objects (step-07 D6).
     const record = await readInstallRecord(files, target.projectPath, target.pack);
-    if (onAnotherInstance(record?.instance, target.instance)) throw new Error(installedOnAnotherInstanceLine(target.pack, target.name));
+    if (onAnotherInstance(record?.instance, target.instance)) throw new PlainError(installedOnAnotherInstanceLine(target.pack, target.name));
     const result = await removePack(commerce, files, target);
-    if (result.noRecord) throw new Error(NO_RECORD);
+    if (result.noRecord) throw new PlainError(NO_RECORD);
     const kept = containersLine(result.kept);
     const putBack = settingsLine(result.settings, 'Put back');
     const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
@@ -129,7 +130,7 @@ export async function removeReplacedPack(
     if (removal.refused) {
         // Debug Logs keep Commerce's words; the stop says it plainly, as the step's row shows it (walk F221).
         target.log(`[Data Installer] Removing the replaced datapack: ${removal.note ?? 'Commerce refused part of the uninstall.'}`);
-        throw new Error(`${removal.scLines.join(' ')} Nothing was installed.`);
+        throw new PlainError(plainJoin([...removal.scLines, plain('Nothing was installed.')]));
     }
     job.replacing = 'success';
     return removal.note;

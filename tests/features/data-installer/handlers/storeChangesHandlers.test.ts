@@ -43,6 +43,7 @@ jest.mock('@/features/data-installer/services/datapackTransfer', () => ({
 // The shared wall first, then the subject: the wall's own jest.mock calls must be registered
 // before anything it mocks is loaded.
 import { makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { storeChangesHandlers } from '@/features/data-installer/handlers/storeChangesHandlers';
@@ -235,7 +236,7 @@ describe('verify-datapack-install', () => {
     });
 
     it('answers what stopped it in words, not a thrown error', async () => {
-        mockedVerify.mockRejectedValue(new StoreChangesError('Choose the website and store view to install into first.'));
+        mockedVerify.mockRejectedValue(new StoreChangesError(plain('Choose the website and store view to install into first.')));
 
         const result = await storeChangesHandlers['verify-datapack-install'](harness(), ID);
 
@@ -522,7 +523,7 @@ describe('save-store-changes-to-pack', () => {
     it('ends a failed write on the save row, the reason as the sentence under the rows', async () => {
         mockedSave.mockImplementation(async (_deps, _id, _write, report) => {
             report?.('Saving to My Datapacks', 'Categories', undefined, SAVE_WRITING);
-            throw new StoreChangesError('Some of My Luma could not be saved to My Datapacks (categories: too large).');
+            throw new StoreChangesError(plain('Some of My Luma could not be saved to My Datapacks (categories: too large).'));
         });
         const context = harness();
 
@@ -539,7 +540,7 @@ describe('save-store-changes-to-pack', () => {
     it('CONTROL: an agent\'s save that stops answers no rows', async () => {
         mockedSave.mockImplementation(async (_deps, _id, _write, report) => {
             report?.('Saving to My Datapacks', 'Categories', undefined, SAVE_WRITING);
-            throw new StoreChangesError('Some of My Luma could not be saved.');
+            throw new StoreChangesError(plain('Some of My Luma could not be saved.'));
         });
 
         const result = await storeChangesHandlers['save-store-changes-to-pack'](harness(), { ...ID, saveAs: SAVE_AS, confirm: true });
@@ -549,7 +550,7 @@ describe('save-store-changes-to-pack', () => {
     });
 
     it('answers what stopped it in the SC\'s words, and records nothing on the project', async () => {
-        mockedSave.mockRejectedValue(new StoreChangesError('Demo Builder did not install bodea@main in this project, so there are no store changes of it to save.'));
+        mockedSave.mockRejectedValue(new StoreChangesError(plain('Demo Builder did not install bodea@main in this project, so there are no store changes of it to save.')));
         const context = harness();
 
         const result = await storeChangesHandlers['save-store-changes-to-pack'](context, { ...ID, saveAs: SAVE_AS, confirm: true });

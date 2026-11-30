@@ -20,6 +20,7 @@ import { runAndWatch } from './importJobWatch';
 import { readJobRecord } from './jobRecordRead';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from './libraryReads';
 import { TransientStateManager } from '@/core/state/transientStateManager';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -247,18 +248,18 @@ export function readInput(
     const datapackName = payload?.datapackName;
     const version = payload?.version;
     if (!datapackName || !version) {
-        return { error: 'A datapack name and version are required.' };
+        return { error: plain('A datapack name and version are required.') };
     }
     // Required, and deliberately NOT defaulted from the project: an import writes
     // into whatever instance this names, and a wrong default writes sample data
     // into someone else's live demo.
     const commerceInstance = payload?.commerceInstance;
     if (!commerceInstance) {
-        return { error: 'A Commerce instance is required: it is where the data will be written.' };
+        return { error: plain('A Commerce instance is required: it is where the data will be written.') };
     }
     const dataTypes = payload?.dataTypes ?? [];
     if (write === 'install' && dataTypes.length === 0) {
-        return { error: 'Select at least one data type to install.' };
+        return { error: plain('Select at least one data type to install.') };
     }
     const target = readTarget(payload);
     if ('error' in target) {
@@ -288,7 +289,7 @@ function readTarget(
     }
     if (!websiteCode || !storeCode) {
         return {
-            error: 'Choose both a target website and a store view, or neither: the Data Installer needs the pair.',
+            error: plain('Choose both a target website and a store view, or neither: the Data Installer needs the pair.'),
         };
     }
     return { target: { websiteCode, storeCode } };

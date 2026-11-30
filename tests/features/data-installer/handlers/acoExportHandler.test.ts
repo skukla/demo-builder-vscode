@@ -35,6 +35,7 @@ jest.mock('@/features/data-installer/services/datapackTransfer', () => ({
 
 // The shared wall first, then the subject.
 import { importHandlers, makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { startAcoExport } from '@/features/data-installer/handlers/acoExportHandler';
 import { ACO_HELD_BACK } from '@/features/data-installer/handlers/exportHandlers';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
@@ -220,7 +221,7 @@ describe('start-datapack-export with aco', () => {
 
     it('answers an export refusal in its own words', async () => {
         mockedExport.mockRejectedValue(
-            new AcoExportError('The store has no store view nl. It has default.')
+            new AcoExportError(plain('The store has no store view nl. It has default.'))
         );
         await expect(send({ storeViews: ['nl'] })).resolves.toEqual({
             success: false,

@@ -22,6 +22,7 @@ import type { DatapackSummary } from '../types';
 import type { DataInstallerClient } from './dataInstallerClient';
 import { DataInstallerApiError } from './dataInstallerErrors';
 import { groupDatapacks, pickDefaultVersion } from './datapackCatalog';
+import { PlainError, plain } from '@/core/utils/plainText';
 import {
     type DatapackId,
     type DatapackLocation,
@@ -57,7 +58,7 @@ export type StoreAccess =
 export function packReadsVia(open: (store: DatapackStoreName) => Promise<StoreAccess>): PackReads {
     const clientOf = async (store: DatapackStoreName) => {
         const access = await open(store);
-        if (!access.ok) throw new Error((store === 'library' ? "Demo Builder's datapacks aren't available right now." : 'The Data Installer is not reachable.'));
+        if (!access.ok) throw new PlainError(store === 'library' ? plain("Demo Builder's datapacks aren't available right now.") : plain('The Data Installer is not reachable.'));
         return access.client;
     };
     return {

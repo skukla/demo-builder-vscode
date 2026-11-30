@@ -21,14 +21,15 @@
  */
 
 import type { SampleDataResult } from './projectDatapackInstall';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackInstallFailed, DatapackInstallFailure } from '@/types/datapack';
 import type { StateManager } from '@/types/state';
 
 /** Said when a run that started ended without success and without saying why. */
-const DID_NOT_FINISH = 'The install did not finish.';
+const DID_NOT_FINISH = plain('The install did not finish.');
 /** Said when a run that never started gave no reason. */
-const DID_NOT_START = 'The install did not start.';
+const DID_NOT_START = plain('The install did not start.');
 
 const samePack = (a: DatapackId | undefined, b: DatapackId | undefined): boolean =>
     a !== undefined && b !== undefined && a.name === b.name && a.version === b.version;
