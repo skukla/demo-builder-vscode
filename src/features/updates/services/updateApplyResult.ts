@@ -9,8 +9,19 @@
  * @module features/updates/services/updateApplyResult
  */
 
+import { plainOf } from '@/core/utils/plainText';
+import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { describeEdit } from '@/features/updates/services/templateSyncMessages';
 import type { ClashEdit } from '@/features/updates/services/templateSyncTypes';
+
+/**
+ * A caught failure as a run's list says it after the item's name: a PlainError's sentence, else
+ * its message as before, sanitized (PL-124 slice 2d). Every catch that calls this logs the error,
+ * so the raw words behind a sentence reach the log.
+ */
+export function failureWords(error: unknown): string {
+    return plainOf(error) ?? sanitizeErrorForLogging(error as Error);
+}
 
 /** Per-category outcome. */
 export interface CategoryResult {

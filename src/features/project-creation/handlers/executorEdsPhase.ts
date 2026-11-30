@@ -17,6 +17,7 @@ import { COMPONENT_IDS } from '@/core/constants';
 import { andList } from '@/core/utils/andList';
 import { parseGitHubUrl } from '@/core/utils/githubUrlParser';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { catalogMenuSiteFor } from '@/features/ai/server/storefrontPages';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
@@ -291,7 +292,10 @@ export async function syncEdsConfigToRemote(
     });
 
     if (!syncResult.success) {
-        throw new Error(
+        throw new PlainError(
+            plain(
+                'Commerce configuration failed: Could not sync config.json to GitHub. The storefront is live but Commerce features will not work.',
+            ),
             `Commerce configuration failed: Could not sync config.json to GitHub. ` +
                 `The storefront is live but Commerce features will not work. ` +
                 `Error: ${syncResult.error}`,
@@ -349,7 +353,8 @@ function validateConfigJson(edsComponentPath: string): void {
         const configContent = fs.readFileSync(configJsonPath, 'utf-8');
         JSON.parse(configContent);
     } catch (parseError) {
-        throw new Error(
+        throw new PlainError(
+            plain('Commerce configuration failed: config.json is invalid JSON.'),
             `Commerce configuration failed: config.json is invalid JSON. ` +
                 `Error: ${(parseError as Error).message}`,
         );
@@ -388,10 +393,9 @@ export async function setupEdsContent(
             typedConfig.components?.backend,
         );
         if (commerceEndpoint && (await detectB2bReadiness(commerceEndpoint)) === 'disabled') {
-            const msg =
-                'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. ' +
-                'The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until ' +
-                'B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).';
+            const msg = plain(
+                'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).',
+            );
             context.logger.warn(`[Phase 5b] ${msg}`);
             void vscode.window.showWarningMessage(msg);
         }
@@ -442,5 +446,6 @@ export async function setupEdsContent(
     }
 }
 
-const CONTENT_NOT_COPIED =
-    "The storefront's pages could not be copied. Check that DA.live and GitHub are signed in, then try again.";
+const CONTENT_NOT_COPIED = plain(
+    "The storefront's pages could not be copied. Check that DA.live and GitHub are signed in, then try again.",
+);

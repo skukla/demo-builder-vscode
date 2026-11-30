@@ -18,6 +18,7 @@
  */
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { catalogMenuSiteFor, storefrontTarget } from '@/features/ai/server/storefrontPages';
 import {
     isEmptyRecord,
@@ -158,6 +159,8 @@ async function runCatalogMenu(
         // Belt and braces: the step already swallows its own failures.
         context.logger.warn(`[Catalog Menu] Phase failed: ${(error as Error).message}`);
         // The library's words stay in the log above; the SC reads the step's own.
-        return stepFailureOf('The catalog menu could not be added. Check that DA.live and GitHub are signed in, then try again.');
+        return stepFailureOf(
+            plain('The catalog menu could not be added. Check that DA.live and GitHub are signed in, then try again.'),
+        );
     }
 }

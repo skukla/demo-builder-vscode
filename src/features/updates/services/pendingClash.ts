@@ -227,7 +227,10 @@ export async function keepClash(project: Project, request: KeepClashRequest, ctx
     let prepared: SetAside;
     try {
         prepared = await prepareCopy(copy, project, request, ctx);
-    } catch {
+    } catch (error) {
+        // The raw reason (git's output, for a failed step: its `message`, what `rawBehind` reads) goes
+        // to the Debug Logs through the logger's sanitizer; the outcome stays the same.
+        ctx.logger.error(`[Updates] Could not prepare the local copy of ${project.name} for the update`, error as Error);
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
         return notKept('its local copy could not be prepared for the update');
     }

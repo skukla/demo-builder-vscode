@@ -482,10 +482,14 @@ describe('reset strategy — the exact git conversation', () => {
 
     it("keeps git's own words out of the result", async () => {
         failOn(/git push/, 'remote: error: GH006: Protected branch update failed');
+        const logger = createMockLogger();
 
-        const result = await service().syncWithTemplate(edsProject(), { strategy: 'reset' });
+        const result = await service(logger).syncWithTemplate(edsProject(), { strategy: 'reset' });
 
         expect(result.error).toBe('Could not push the update to GitHub.');
+        // ...and they reach the log instead (PL-124 slice 2d: the door answers with the sentence).
+        const logged = logger.error.mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('GH006: Protected branch update failed'))).toBe(true);
     });
 
     it('an unexpected error gets an honest generic rather than its own text', async () => {

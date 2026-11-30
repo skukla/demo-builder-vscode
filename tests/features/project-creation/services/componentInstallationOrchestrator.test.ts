@@ -25,6 +25,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import type { ComponentInstance } from '@/types/base';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
+import { plainFailure } from '@/core/utils/plainText';
 
 const mockInstallNpmDependencies = jest.fn();
 const mockInstallComponent = jest.fn();
@@ -246,9 +247,11 @@ describe('cloneAllComponents — phase 1', () => {
         mockInstallComponent.mockResolvedValue({ success: false, error: 'network down' });
         const ctx = makePhaseContext();
 
-        await expect(cloneAllComponents(ctx)).rejects.toThrow(
-            'Failed to clone alpha: network down'
-        );
+        const thrown = await cloneAllComponents(ctx).catch((e: unknown) => e);
+
+        // The SC reads the sentence; git's words stay in the raw message for the log (PL-124).
+        expect(plainFailure(thrown)).toBe('Failed to download alpha.');
+        expect((thrown as Error).message).toBe('Failed to clone alpha: network down');
     });
 
     it("says which component is downloading, or how many when several go side by side", async () => {
@@ -312,8 +315,10 @@ describe('installAllComponents — phase 2', () => {
             componentInstances: { alpha: clonedInstance('alpha') },
         });
 
-        await expect(installAllComponents(ctx)).rejects.toThrow(
-            'Failed to install alpha: EBADENGINE'
-        );
+        const thrown = await installAllComponents(ctx).catch((e: unknown) => e);
+
+        // The SC reads the sentence; npm's words stay in the raw message for the log (PL-124).
+        expect(plainFailure(thrown)).toBe('Failed to install alpha.');
+        expect((thrown as Error).message).toBe('Failed to install alpha: EBADENGINE');
     });
 });

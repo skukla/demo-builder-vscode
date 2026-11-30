@@ -16,7 +16,7 @@
  */
 
 import type { CommandResult } from '@/core/shell/types';
-import { knownPlain } from '@/core/utils/plainText';
+import { knownPlain, plain, plainLine, plainList, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { onlyRecordedEntriesDiffer, type RecordedEntriesReader } from '@/features/updates/services/authoringFileDeletion';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
@@ -93,14 +93,14 @@ async function planDeletions(
         TIMEOUTS.NORMAL,
     );
     if (listed.code !== 0) {
-        throw new TemplateSyncStepError("Could not compare the template's versions.", listed.stderr);
+        throw new TemplateSyncStepError(plain("Could not compare the template's versions."), listed.stderr);
     }
     const deleted = listed.stdout.split('\0').filter(Boolean);
     const plan: DeletionPlan = { skip: [], toBase: [], clashes: [], unsafe: [] };
     if (deleted.length === 0) return plan;
     const tracked = await git(`git ls-files -z`, TIMEOUTS.QUICK);
     if (tracked.code !== 0) {
-        throw new TemplateSyncStepError("Could not read the storefront's files.", tracked.stderr);
+        throw new TemplateSyncStepError(plain("Could not read the storefront's files."), tracked.stderr);
     }
     const has = new Set(tracked.stdout.split('\0').filter(Boolean));
     for (const file of deleted) {
@@ -123,7 +123,7 @@ async function putBackAsTemplateHad(git: GitStep, base: string, plan: DeletionPl
     const files = plan.toBase.map((file) => `"${file}"`).join(' ');
     const put = await git(`git checkout ${base} -- ${files}`, TIMEOUTS.QUICK);
     if (put.code !== 0) {
-        throw new TemplateSyncStepError(`Could not put back the template's ${plan.toBase.join(', ')}.`, put.stderr);
+        throw new TemplateSyncStepError(plainLine`Could not put back the template's ${plainList(plan.toBase.map(plainName))}.`, put.stderr);
     }
 }
 
@@ -132,7 +132,7 @@ async function storefrontChanged(git: GitStep, base: string, file: string): Prom
     const compared = await git(`git diff --quiet ${base} -- "${file}"`, TIMEOUTS.QUICK);
     if (compared.code === 0) return false;
     if (compared.code === 1) return true;
-    throw new TemplateSyncStepError(`Could not compare ${file} with the template's.`, compared.stderr);
+    throw new TemplateSyncStepError(plainLine`Could not compare ${plainName(file)} with the template's.`, compared.stderr);
 }
 
 /** Whether the update must stop on the template's deletions. */
@@ -215,7 +215,7 @@ export async function readTemplateHead(git: GitStep): Promise<string> {
     const head = await git(`git rev-parse template/main`, TIMEOUTS.QUICK);
     const sha = head.stdout.trim();
     if (head.code !== 0 || !sha) {
-        throw new TemplateSyncStepError("Could not read the template's latest commit.", head.stderr);
+        throw new TemplateSyncStepError(plain("Could not read the template's latest commit."), head.stderr);
     }
     return sha;
 }
@@ -259,7 +259,7 @@ async function writePatch(
     const listChanged = `git diff-tree -r --name-only ${range} -- ${pathspec}`;
     const changed = await git(listChanged, TIMEOUTS.NORMAL);
     if (changed.code !== 0) {
-        throw new TemplateSyncStepError("Could not compare the template's versions.", changed.stderr);
+        throw new TemplateSyncStepError(plain("Could not compare the template's versions."), changed.stderr);
     }
     if (!changed.stdout.trim()) return false;
 
@@ -269,7 +269,7 @@ async function writePatch(
         TIMEOUTS.NORMAL,
     );
     if (diff.code !== 0) {
-        throw new TemplateSyncStepError("Could not prepare the template's change.", diff.stderr);
+        throw new TemplateSyncStepError(plain("Could not prepare the template's change."), diff.stderr);
     }
     return true;
 }

@@ -12,6 +12,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { handleRenameProject } from '@/features/projects-dashboard/handlers/dashboardHandlers';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
@@ -37,7 +38,6 @@ export async function renameAfterEdit(
     // The Edit itself is saved; only the name did not change.
     context.logger.warn(`[Project Edit] Rename to "${config.editRenameTo}" failed: ${result.error ?? 'unknown'}`);
     void vscode.window.showWarningMessage(
-        `Your changes were saved, but the project could not be renamed to "${config.editRenameTo}". ` +
-            'Rename it on the dashboard or in project configuration.',
+        plainLine`Your changes were saved, but the project could not be renamed to "${plainName(config.editRenameTo)}". Rename it on the dashboard or in project configuration.`,
     );
 }

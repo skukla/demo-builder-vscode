@@ -25,6 +25,7 @@ import { getLatestBranchCommit } from './githubApiClient';
 import { installBlockLibraryFiles, type UpdateContext } from './updateCore';
 import { COMPONENT_IDS } from '@/core/constants';
 import { refOfSource } from '@/core/releases/componentRelease';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
@@ -180,7 +181,7 @@ async function versionWithNoBlocks(
     const { ref, version } = await refOfSource(library.source, ctx.logger);
     const commitSha = await getLatestBranchCommit(ctx.secrets, owner, repo, ref);
     if (!commitSha) {
-        throw new Error(`Could not read the latest commit of ${owner}/${repo}`);
+        throw new PlainError(plainLine`Could not read the latest commit of ${plainName(`${owner}/${repo}`)}`);
     }
     return { name: library.name, source: library.source, commitSha, blockIds: [], ...(version ? { version } : {}) };
 }

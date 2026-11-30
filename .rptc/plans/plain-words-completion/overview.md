@@ -420,6 +420,33 @@ the code parses (`setupConfigChecks.ts`'s `Error:` prefix) and one developer gua
   rate-limit and truncated-build sentences were ours alone and stay word for word, bullets
   included, until slice 5 (review F2).
 
+**Slice 2d results (2026-11-30, `feature/pl-124-slice-2d`):** updates' own sentences are marked plain
+except 75 of 116, project creation's except 32 of 66, and prerequisites' except 4 of 8, pinned by
+`own-sentences.test.ts` (`AREA_UNMARKED_CEILINGS`, may only fall). Left for the reasons 2a to 2c
+recorded: sentence fragments other code builds a sentence from (most of updates' clash and
+storefront-refresh reasons), a code, commit or patch id, path or field name the SC needs, words only
+an agent reads, sentences only the log reads, raw text inside a string field (slice 3), codes the
+code compares, and developer guards.
+- **Doors:** the updates run's result list reads a `PlainError`'s sentence through one helper,
+  `failureWords` (`updateApplyResult.ts`), at all nine catches; each catch already logs the error.
+  Creation's paused steps already log the raw text behind a sentence (2c). The global MCP command
+  is unchanged: Node's own errors reach it too, so a sentence-only route would mislabel them (review).
+- **Classes:** `TemplateSyncStepError` is a `PlainError` whose raw message is git's output, so
+  `rawBehind` finds it (the keep-clash path now logs it, which it never did); a stopped
+  creation (`creationCancelledError`) and the five Edit cancels (one constant, `EDIT_CANCELLED`, in
+  place of five copies) throw `PlainError`. `NothingMoved` and the new `RequiredFixUnfitError` (it
+  names a fix by its patch id) stay `Error`.
+- **Words that changed:** only sentences that embedded raw text, which now say what did not happen
+  (the old full text is the raw message): npm install, build and post-update setup in the updater,
+  "GitHub could not sync the fork.", "Couldn't update Adobe MCP." (the name on its row), the Adobe
+  API list, the AI files, config.json, the storefront reset, and component download and install
+  ("Failed to download <name>." for git's "clone"). The existing-mesh deploy goes through 2c's
+  `meshDeploymentFailure`.
+- **Left as they read today:** the ERP import (its sentence reaches the screen only through a detail
+  field that carries raw text, slice 3's), the global MCP command, a sentence that names an internal
+  step number, and the Edit's "<name>: nothing was changed." (its name can fall back to an id). A
+  `PlainError` raised outside these folders reaches the updates list in our words.
+
 **Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
 that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never
 `COULDNT_TELL`. For 2a, DI-26's first test: "an engine refusal of Demo Builder's own shows word for

@@ -22,6 +22,7 @@
 
 import { isDeepStrictEqual } from 'util';
 import { extractErrorMessage } from '@/core/errors';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     DEFINITION_FILE,
@@ -108,7 +109,7 @@ function withoutFilledExamples(text: string, ids: string[], libraryText: string 
 
 async function readBlob(git: GitStep, object: string, file: string): Promise<string> {
     const read = await git(`git cat-file blob "${object}"`, TIMEOUTS.QUICK);
-    if (read.code !== 0) throw new TemplateSyncStepError(`Could not read ${file}.`, read.stderr);
+    if (read.code !== 0) throw new TemplateSyncStepError(plainLine`Could not read ${plainName(file)}.`, read.stderr);
     return read.stdout;
 }
 
@@ -116,7 +117,7 @@ async function readBlob(git: GitStep, object: string, file: string): Promise<str
 async function workingTreeText(git: GitStep, file: string): Promise<string> {
     const hashed = await git(`git hash-object -w -- "${file}"`, TIMEOUTS.QUICK);
     const sha = hashed.stdout.trim();
-    if (hashed.code !== 0 || !sha) throw new TemplateSyncStepError(`Could not read ${file}.`, hashed.stderr);
+    if (hashed.code !== 0 || !sha) throw new TemplateSyncStepError(plainLine`Could not read ${plainName(file)}.`, hashed.stderr);
     return readBlob(git, sha, file);
 }
 

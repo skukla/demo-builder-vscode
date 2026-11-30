@@ -12,6 +12,7 @@ import { getLogger } from '@/core/logging/debugLogger';
 import { StepLogger } from '@/core/logging/stepLogger';
 import { readViewModeSetting } from '@/core/state/viewModePreference';
 import { showOneTimeTip } from '@/core/utils/oneTimeTip';
+import { plain } from '@/core/utils/plainText';
 // Prerequisites checking is handled by PrerequisitesManager
 import { getEndpoint as getEndpointHelper } from '@/features/mesh/services/meshEndpoint';
 // Handler utilities and handlers
@@ -547,7 +548,7 @@ export class CreateProjectWebviewCommand extends BundledPanelCommand<WizardIniti
             // Ensure transition is ended even on error
             BaseWebviewCommand.endWebviewTransition();
             this.logger.error('Failed to create webview', error as Error);
-            await this.showError('Failed to create webview', error as Error);
+            await this.showError(plain('Failed to create webview'), error as Error);
         }
     }
 

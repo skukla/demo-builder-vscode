@@ -31,6 +31,8 @@ import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
+import { PlainError, plain } from '@/core/utils/plainText';
+import type { UpdateSelections } from '@/features/updates/services/updateSelections';
 
 const getConfigMock = vscode.workspace.getConfiguration as jest.Mock;
 
@@ -568,5 +570,44 @@ describe('totals', () => {
 
         expect(res.totalApplied).toBe(3);
         expect(res.totalFailed).toBe(2);
+    });
+});
+
+describe('a failure carrying a sentence of ours (PL-124 slice 2d)', () => {
+    const SAID = plain("Couldn't update the AI tools.");
+    const RAW = 'npm ERR! code ERESOLVE';
+    const project = edsProject();
+    type Category = 'forkSync' | 'template' | 'component' | 'adobeMcp' | 'addon';
+    const rows: Array<[string, jest.Mock, Partial<UpdateSelections>, Category, string]> = [
+        ['fork sync', mockSyncFork, { forkSync: [fork] }, 'forkSync', 'me/a'],
+        ['template', mockSyncWithTemplate, { template: [{ project }] }, 'template', 'demo'],
+        [
+            'component',
+            mockUpdateComponent,
+            { component: [{ project, componentId: 'mesh', latestVersion: '2', tag: 'v2' }] },
+            'component',
+            'mesh in demo',
+        ],
+        ['Adobe MCP', mockApplyAdobeMcpUpdate, { adobeMcp: [{ project, packageName: 'p', latestVersion: '1' }] }, 'adobeMcp', 'demo'],
+        [
+            'block library',
+            mockApplyBlockLibraryUpdateResolved,
+            { blockLibrary: [{ project, library: installedLibrary('Lib A'), latestCommit: 'bbb' }] },
+            'addon',
+            'Lib A',
+        ],
+    ];
+
+    it.each(rows)('%s: the list shows the sentence and the raw words reach the log', async (_label, fake, picked, category, name) => {
+        const ctx = makeCtx();
+        fake.mockRejectedValueOnce(new PlainError(SAID, RAW));
+
+        const res = await applyUpdatesHeadless({ ...emptySelections(), ...picked }, ctx);
+
+        expect(res[category].errors).toEqual([`${name}: ${SAID}`]);
+        const logged = (ctx.logger.error as jest.Mock).mock.calls.map(([, e]: unknown[]) =>
+            e instanceof Error ? e.message : ''
+        );
+        expect(logged).toContain(RAW);
     });
 });

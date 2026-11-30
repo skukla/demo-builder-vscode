@@ -27,6 +27,8 @@ import {
 } from './keptClash.testUtils';
 import * as fs from 'fs';
 import * as path from 'path';
+import { plain } from '@/core/utils/plainText';
+import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
 import type { CodePatch } from '@/features/eds/services/patches/codePatchRegistry';
 import type { ShippedPatches } from '@/features/eds/services/patches/shippedPatchLedger';
 import type { FinishDeps } from '@/features/updates/services/pendingClashFinish';
@@ -74,6 +76,23 @@ describe("keepClash, for Adobe's change", () => {
         expect(read(HEADER_FIX.target)).toMatch(/^<{7}/m);
         expect(read(HEADER_FIX.target)).not.toContain(HEADER_FIX.replacement);
         expect(readPendingClash(project)?.aside).toEqual({ patches: [HEADER_FIX.id], quickEdit: false });
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it("logs git's own reason when the copy cannot be prepared, and keeps nothing", async () => {
+        const raw = 'fatal: Unable to create index.lock: File exists.';
+        mockShipped.mockRejectedValueOnce(
+            new TemplateSyncStepError(plain('Could not prepare the storefront for the update.'), raw),
+        );
+        const ctx = updateContext();
+
+        await expect(keepClash(storefrontProject(), adobeChange(), ctx)).resolves.toEqual({
+            kind: 'not-kept',
+            reason: 'its local copy could not be prepared for the update',
+        });
+
+        // The error goes to the logger's error channel, which sanitizes its message before writing it.
+        const logged = (ctx.logger.error as jest.Mock).mock.calls.map(([, error]: unknown[]) => (error as Error)?.message);
+        expect(logged).toContain(raw);
     }, REAL_GIT_TIMEOUT_MS);
 
     it('CONTROL: for a change that is not Adobe\'s, nothing is set aside', async () => {

@@ -415,13 +415,16 @@ describe('executeProjectCreation — the AI bundle step', () => {
         const pauses = sendMessage.mock.calls
             .map(([, payload]) => (payload as CreationProgressPayload).pause)
             .filter(Boolean);
+        // The screen says what did not happen; the bundle's own words reach the log (PL-124).
         expect(pauses).toEqual([
             {
-                reason: 'The AI files could not be written: bundle blew up',
+                reason: 'The AI files could not be written.',
                 actions: ['Fix with AI', 'Check Again'],
                 canSkip: false,
             },
         ]);
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('bundle blew up'))).toBe(true);
         expect(generateAIContextFiles).toHaveBeenCalledTimes(2);
     });
 });

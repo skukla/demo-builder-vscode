@@ -39,6 +39,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { makeAddedDemo } from '../../../helpers/demoPackageFixtures';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { plainFailure } from '@/core/utils/plainText';
 
 function setup(overrides: Partial<Project> = {}) {
     const project = createMockProject({
@@ -143,7 +144,15 @@ describe('applyPackageChange', () => {
         const { project, context, progress } = setup();
         (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({ success: false, error: 'GitHub App missing' });
 
-        await expect(applyPackageChange(context, project, toBodea, { resets: true }, progress)).rejects.toThrow(
+        const thrown = await applyPackageChange(context, project, toBodea, { resets: true }, progress).catch(
+            (e: unknown) => e,
+        );
+
+        // The SC reads the sentence; the reset's reason stays in the raw message for the log (PL-124).
+        expect(plainFailure(thrown)).toBe(
+            'The storefront reset failed. The new package is saved; use Reset to try again.',
+        );
+        expect((thrown as Error).message).toBe(
             'The storefront reset failed: GitHub App missing. The new package is saved; use Reset to try again.',
         );
     });

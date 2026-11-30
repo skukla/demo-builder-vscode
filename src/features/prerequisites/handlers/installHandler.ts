@@ -18,6 +18,7 @@ import * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getNodeVersionMapping, perNodeVersionMajors, checkPerNodeVersionStatus, determinePrerequisiteStatus, hasNodeVersions, getNodeVersionKeys } from '@/features/prerequisites/handlers/shared';
@@ -594,7 +595,7 @@ export async function handleInstallPrerequisite(
 
         if (!installResult) {
             context.logger.error(`[Prerequisites] Installation verification failed - no result returned for ${prereq.name}`);
-            return { success: false, error: 'Installation verification failed', code: ErrorCode.UNKNOWN };
+            return { success: false, error: plain('Installation verification failed'), code: ErrorCode.UNKNOWN };
         }
 
         // Build final version status

@@ -5,14 +5,25 @@
  * @module features/updates/services/templateSyncMessages
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { PLACEHOLDER_STUB_PATHS } from '@/features/eds/services/placeholderStubs';
-import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
+import { RequiredFixUnfitError, TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
 import type { ClashEdit, TemplateSyncResult, TemplateSyncTarget } from '@/features/updates/services/templateSyncTypes';
 
 /** One clashing file in plain words: "blocks/header/header.js, an edit that came with org-e/tailspin". */
-export function describeEdit(edit: ClashEdit): string {
-    if (edit.whose === 'copied-demo' && edit.from) return `${edit.file}, an edit that came with ${edit.from}`;
-    return `${edit.file}, an edit made in this storefront`;
+export function describeEdit(edit: ClashEdit): PlainText {
+    if (edit.whose === 'copied-demo' && edit.from) {
+        return plainLine`${plainName(edit.file)}, an edit that came with ${plainName(edit.from)}`;
+    }
+    return plainLine`${plainName(edit.file)}, an edit made in this storefront`;
+}
+
+/** The clashing files in plain words, a semicolon between: each says whose edit it holds. */
+function describeEdits(edits: readonly ClashEdit[]): PlainText {
+    return edits.map(describeEdit).reduce<PlainText | undefined>(
+        (all, one) => (all === undefined ? one : plainLine`${all}; ${one}`),
+        undefined,
+    ) ?? plain('');
 }
 
 /**
@@ -22,21 +33,25 @@ export function describeEdit(edit: ClashEdit): string {
  * "template" under an Adobe boilerplate row until 2026-10-21). Until 2026-10-30 it read
  * "Merge conflicts in …; the update was not applied", and an agent read the run as done.
  */
-export function describeTemplateConflicts(edits: readonly ClashEdit[]): string {
-    const noun = edits.length === 1 ? 'file that was' : 'files that were';
-    return `The update stopped on ${edits.length} ${noun} edited (${edits.map(describeEdit).join('; ')}). `
-        + 'Nothing was changed: the storefront on GitHub is as it was.';
+export function describeTemplateConflicts(edits: readonly ClashEdit[]): PlainText {
+    const noun = edits.length === 1 ? plain('file that was') : plain('files that were');
+    return plainLine`The update stopped on ${edits.length} ${noun} edited (${describeEdits(edits)}). Nothing was changed: the storefront on GitHub is as it was.`;
 }
 
-/** A storefront whose record lacks the repositories a template sync reads. */
+/**
+ * A storefront whose record lacks the repositories a template sync reads. Unmarked: it names the
+ * record's fields, words for an agent (PL-124 rule 4).
+ */
 export const MISSING_TEMPLATE_METADATA = 'Missing required metadata: githubRepo, templateOwner, or templateRepo';
 
-export const NO_RECORDED_VERSION = 'This storefront has no recorded template version to update from; '
-    + 'reset it to its template once so updates have a starting point.';
+export const NO_RECORDED_VERSION = plain(
+    'This storefront has no recorded template version to update from; reset it to its template once so updates have a starting point.',
+);
 
 /** A full or abbreviated commit SHA — the only shape a recorded version may take. */
 export const COMMIT_SHA = /^[0-9a-f]{7,40}$/i;
 
+/** Unmarked: it names the version by its commit, a code nobody chose (PL-124 rules 2 and 3). */
 export function notInTemplateHistory(base: string, target: TemplateSyncTarget): string {
     return `The storefront's recorded template version (${base.substring(0, 7)}) is not in `
         + `${target.templateOwner}/${target.templateRepo}'s history; reset it to its template `
@@ -52,10 +67,9 @@ export function failure(strategy: 'merge' | 'reset', error: string): TemplateSyn
  * else gets an honest generic. git's output is logged, never returned.
  */
 export function describeStepFailure(error: unknown): string {
-    const sentence = error instanceof TemplateSyncStepError
-        ? error.message
-        : 'The template update could not finish.';
-    return sentence;
+    if (error instanceof TemplateSyncStepError) return error.plain;
+    if (error instanceof RequiredFixUnfitError) return error.message;
+    return plain('The template update could not finish.');
 }
 
 /**

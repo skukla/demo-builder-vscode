@@ -13,9 +13,11 @@
 
 import * as vscode from 'vscode';
 import { RUN_ONCE, type StepRunner } from './creationPause';
+import { EDIT_CANCELLED } from './creationStop';
 import { executeSampleDataPhase } from './executorDatapackPhase';
 import type { ProgressTracker } from './shared';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { PlainError } from '@/core/utils/plainText';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
 import { type NameMemory, rememberedPackName } from '@/features/data-installer/services/packNames';
@@ -40,9 +42,6 @@ import type { ProjectCreationConfig } from '@/types/webviewRequests';
  * `next` is undefined. True to go ahead; false changes nothing.
  */
 export type AskSwitchDatapack = (project: Project, next: string | undefined) => Promise<boolean>;
-
-/** Said when the SC cancels: the Edit stops before anything runs. */
-const CANCELLED = 'Saving changes was cancelled by user. Nothing was changed.';
 
 /**
  * The Switch question, in a VS Code dialog, in the Datapacks screen's words (decisions J8-1): one
@@ -101,7 +100,7 @@ export async function planDatapackChange(
     if (!project.datapack) return { changes: true, removeOld: false };
     // Nothing of the old pack to uninstall (never installed here): the new choice is just recorded.
     if (!(await beginSampleDataRemovalCheck(project))) return { changes: true, removeOld: false };
-    if (!(await ask(project, next))) throw new Error(CANCELLED);
+    if (!(await ask(project, next))) throw new PlainError(EDIT_CANCELLED);
     return { changes: true, removeOld: true };
 }
 

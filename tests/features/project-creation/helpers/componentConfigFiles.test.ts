@@ -22,6 +22,7 @@ import {
     TEST_COMPONENT_PATH,
 } from './envFileGenerator.testUtils';
 import { createMockProject } from '../../../helpers/projectFake';
+import { plainFailure } from '@/core/utils/plainText';
 
 jest.mock('fs', () => ({
     promises: {
@@ -708,9 +709,13 @@ describe('generateComponentConfigFiles — the eds-config route', () => {
             project: edsProject({ githubRepo: 'o/r', daLiveOrg: 'o', daLiveSite: 's' }),
         });
 
-        await expect(
-            generateComponentConfigFiles('/p/eds', 'eds-storefront', edsComponent, context)
-        ).rejects.toThrow('Config.json generation failed: template missing');
+        const thrown = await generateComponentConfigFiles('/p/eds', 'eds-storefront', edsComponent, context).catch(
+            (e: unknown) => e,
+        );
+
+        // The SC reads the sentence; the generator's words stay in the raw message for the log (PL-124).
+        expect(plainFailure(thrown)).toBe('Config.json generation failed.');
+        expect((thrown as Error).message).toBe('Config.json generation failed: template missing');
         expect(fsPromises.writeFile).not.toHaveBeenCalled();
     });
 

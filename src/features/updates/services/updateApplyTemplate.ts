@@ -8,7 +8,6 @@
  */
 
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
@@ -16,7 +15,7 @@ import { refreshBaseFromColleague, type BaseRefreshDeps } from '@/features/updat
 import { compareCommits } from '@/features/updates/services/githubApiClient';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
-import { emptyResult, type CategoryResult, type ClashReport } from '@/features/updates/services/updateApplyResult';
+import { emptyResult, failureWords, type CategoryResult, type ClashReport } from '@/features/updates/services/updateApplyResult';
 import {
     canResetOnClash,
     decideClash,
@@ -138,7 +137,7 @@ export async function applyTemplate(
             }
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${project.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${project.name}: ${failureWords(error)}`);
             ctx.logger.error(`[Updates] Template sync failed for ${project.name}`, error as Error);
         }
     }
@@ -184,7 +183,7 @@ export async function applyBoilerplate(
             if (r.notes?.length) (result.applied ??= []).push(...r.notes);
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${project.name} (Adobe boilerplate): ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${project.name} (Adobe boilerplate): ${failureWords(error)}`);
             ctx.logger.error(`[Updates] Adobe boilerplate update failed for ${project.name}`, error as Error);
         }
     }
