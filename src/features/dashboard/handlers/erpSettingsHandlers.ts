@@ -7,6 +7,7 @@
  */
 import { type ErpCallPayload, errorText, openErpCall, shapeErpRow } from './erpCall';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { ErpIntegrationClient } from '@/features/app-builder/services/erpIntegrationClient';
 import { erpListIdOf } from '@/features/app-builder/services/erpList';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -36,7 +37,7 @@ export const handleGetErpSettings: MessageHandler<GetErpSettingsPayload> = async
     context,
     payload,
 ): Promise<HandlerResponse> => {
-    const call = await openErpCall(context, payload, 'read the ERP settings');
+    const call = await openErpCall(context, payload, plain('read the ERP settings'));
     if ('error' in call) return call.error;
     const listId =
         payload?.erp && call.erp
@@ -67,7 +68,7 @@ export const handleSetErpSettings: MessageHandler<SetErpSettingsPayload> = async
     context,
     payload,
 ): Promise<HandlerResponse> => {
-    const call = await openErpCall(context, payload, 'change the ERP settings');
+    const call = await openErpCall(context, payload, plain('change the ERP settings'));
     if ('error' in call) return call.error;
     const listId =
         payload?.erp && call.erp

@@ -12,6 +12,7 @@
 
 import * as fs from 'fs/promises';
 import * as vscode from 'vscode';
+import { PlainError, plain, plainLine } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { forgetProjectSecrets } from '@/features/projects-dashboard/services/projectSecretCleanup';
@@ -71,7 +72,10 @@ export async function deleteProjectFiles(
 }
 
 /**
- * Delete directory with exponential backoff retry on transient filesystem errors
+ * Delete directory with exponential backoff retry on transient filesystem errors.
+ *
+ * @throws PlainError saying the project was not deleted; the file system's own words are its raw
+ *   message, and reach the Debug Logs through the line logged before each throw
  */
 async function deleteDirectoryWithRetry(path: string, context: HandlerContext): Promise<void> {
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
@@ -92,9 +96,12 @@ async function deleteDirectoryWithRetry(path: string, context: HandlerContext): 
                 context.logger.debug(`[Delete Project] Waiting ${delay}ms before retry`);
                 await sleep(delay);
             } else if (isRetryable) {
-                throw new Error(`Failed to delete project after ${MAX_RETRIES} attempts: ${err.message}`);
+                throw new PlainError(
+                    plainLine`Failed to delete project after ${MAX_RETRIES} attempts.`,
+                    `Failed to delete project after ${MAX_RETRIES} attempts: ${err.message}`,
+                );
             } else {
-                throw new Error(`Failed to delete project: ${err.message}`);
+                throw new PlainError(plain('Failed to delete project.'), `Failed to delete project: ${err.message}`);
             }
         }
     }

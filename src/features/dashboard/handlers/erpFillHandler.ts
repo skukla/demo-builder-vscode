@@ -18,6 +18,7 @@
 import { guardOrBlock, type GuardableResult } from './appBuilderComponentHandlers';
 import { openErpCall, shapeErpRow, type ErpCallPayload } from './erpCall';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { mergeMappings, type ErpMappingReport } from '@/features/app-builder/services/erpFillMapping';
@@ -57,19 +58,19 @@ type FillOutcome = GuardableResult & {
 export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?: 'modal' }> =
     narrateOutcomeToModal(
         async (context, payload): Promise<HandlerResponse> => {
-            const call = await openErpCall(context, payload, 'load demo data into the ERP');
+            const call = await openErpCall(context, payload, plain('load demo data into the ERP'));
             if ('error' in call) return call.error;
             // The one named (its card), else every ERP the integration serves (AB-16).
             const erps = payload?.erp && call.erp ? [call.erp] : call.erps;
             const undeployed = erps.find((erp) => erp.status !== 'deployed');
             if (erps.length === 0 || undeployed || call.integration.status !== 'deployed') {
-                const error = `"${call.integration.name ?? call.id}" and its ERPs must all be deployed to load demo data.`;
+                const error = plainLine`"${plainName(call.integration.name ?? call.id)}" and its ERPs must all be deployed to load demo data.`;
                 return { success: false, error, code: ErrorCode.INVALID_OPERATION };
             }
             if (!context.authManager) {
                 return {
                     success: false,
-                    error: 'Adobe sign-in required to load demo data into the ERP.',
+                    error: plain('Adobe sign-in required to load demo data into the ERP.'),
                     code: ErrorCode.AUTH_REQUIRED,
                 };
             }

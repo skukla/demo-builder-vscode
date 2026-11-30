@@ -10,6 +10,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
@@ -74,7 +75,7 @@ export async function resolveComponentTarget(
     if (!project) {
         return {
             ok: false,
-            error: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND },
+            error: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND },
         };
     }
     return { ok: true, id, project };

@@ -30,6 +30,7 @@ import { resolveApiRowStates } from '@/core/state/apiRowState';
 import { applyDesiredApis, resolveDesiredApis } from '@/core/state/componentApiPicks';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainOf } from '@/core/utils/plainText';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import { deriveAllowedDomain } from '@/features/app-builder/services/allowedDomain';
 import { fetchApiAccessRows } from '@/features/app-builder/services/apiAccessRows';
@@ -77,13 +78,13 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
 ) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const orgId = project.adobe?.organization;
     if (!orgId) {
         return {
             success: false,
-            error: 'Project has no Adobe org context. Complete Adobe setup first.',
+            error: plain('Project has no Adobe org context. Complete Adobe setup first.'),
         };
     }
 
@@ -141,7 +142,9 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
             },
         };
     } catch (err) {
-        return { success: false, error: `Could not list Adobe APIs: ${toError(err).message}` };
+        // The screen gets the sentence; Adobe's own words go to the log (PL-124).
+        context.logger.warn(`[Console APIs] Could not list Adobe APIs: ${toError(err).message}`);
+        return { success: false, error: plain('Could not list Adobe APIs.') };
     }
 };
 
@@ -167,13 +170,15 @@ function validateSdkCodes(
  * `computeRequiredApis(catalog, desired)`, always-on codes are always re-included
  * and any extra NOT in `desired` is dropped — so a shorter `desired` removes.
  * Persist happens only AFTER a successful subscribe (a failed reconcile must not
- * poison later ones).
+ * poison later ones). `forAgent`: only an agent reaches the caller (add), so a failure keeps
+ * Adobe's own words until slice 3 gives agents their own field (PL-124).
  */
 async function reconcileExtras(
     context: HandlerContext,
     project: Project,
     desiredExtras: string[],
     componentId?: string,
+    forAgent = false,
 ): Promise<{
     success: boolean;
     error?: string;
@@ -305,11 +310,21 @@ async function reconcileExtras(
         }
         return { success: true, data: { subscribed } };
     } catch (err) {
+        if (forAgent) {
+            return {
+                success: false,
+                error:
+                    `Could not subscribe API(s): ${toError(err).message} — if this service needs a ` +
+                    'product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
+            };
+        }
+        // A PlainError's sentence of ours as it is, else the product-profile sentence; raw to the log.
+        context.logger.warn(`[Console APIs] Could not subscribe API(s): ${toError(err).message}`);
         return {
             success: false,
-            error:
-                `Could not subscribe API(s): ${toError(err).message} — if this service needs a ` +
-                'product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
+            error: plainOf(err) ?? plain(
+                'Could not subscribe the API(s). If this service needs a product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
+            ),
         };
     }
 }
@@ -339,7 +354,7 @@ async function loadProjectAndGuard(
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
         return {
-            refusal: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND },
+            refusal: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND },
         };
     }
     const guardError = await runGuards(context, project);
@@ -376,7 +391,7 @@ export const handleAddConsoleApis: MessageHandler<{
         ? (project.componentApiPicks?.[componentId] ?? [])
         : resolveDesiredApis(project);
     const merged = [...new Set([...current, ...(apis as string[])])];
-    const result = await reconcileExtras(context, project, merged, componentId);
+    const result = await reconcileExtras(context, project, merged, componentId, true);
     if (result.success) {
         context.logger.info(
             `[Console APIs] Added ${(apis as string[]).join(', ')} (union now ${merged.length} extras)`,

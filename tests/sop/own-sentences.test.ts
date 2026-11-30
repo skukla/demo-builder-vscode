@@ -52,8 +52,8 @@ import {
 const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
-    messageFields: 182,
-    handedOn: 355,
+    messageFields: 181,
+    handedOn: 353,
     callsNotFollowed: 48,
 };
 
@@ -69,7 +69,8 @@ const INVARIANT_CEILING = 52;
  * for the same reasons (the plan's slice 2b results). Slice 2c (2026-11-30): App Builder, 59 of
  * 113, and mesh, 12 of 28, for the same reasons (the plan's slice 2c results). Slice 2d
  * (2026-11-30): updates, 75 of 116, project creation, 32 of 66, and prerequisites, 4 of 8 (the
- * plan's slice 2d results). Each may only fall.
+ * plan's slice 2d results). Slice 2e part 1 (2026-11-30): the dashboard, 115 of 206, and the
+ * projects list, 21 of 59 (the plan's slice 2e results). Each may only fall.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 78,
@@ -79,6 +80,8 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     updates: 75,
     'project-creation': 32,
     prerequisites: 4,
+    dashboard: 115,
+    'projects-dashboard': 21,
 };
 
 /** An area's own sentences not yet marked plain. */
@@ -146,7 +149,7 @@ describe('every own failure sentence is listed', () => {
     );
 
     it('CONTROL: an area slice 2 has not reached counts far above every pin', () => {
-        expect(unmarkedIn('dashboard')).toBeGreaterThan(Math.max(...Object.values(AREA_UNMARKED_CEILINGS)));
+        expect(unmarkedIn('ai')).toBeGreaterThan(Math.max(...Object.values(AREA_UNMARKED_CEILINGS)));
     });
 
     it('slice 2a: the datapack library sentence the plan names is marked plain, so no longer a site', () => {

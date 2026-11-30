@@ -23,6 +23,7 @@ import { recordDestination } from './projectDestinationRecord';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DESTINATION_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
@@ -74,7 +75,7 @@ export const handleSetProjectDestination: MessageHandler<SetProjectDestinationPa
             if (!project) {
                 return {
                     success: false,
-                    error: 'No project found',
+                    error: plain('No project found'),
                     code: ErrorCode.PROJECT_NOT_FOUND,
                 };
             }
@@ -163,9 +164,7 @@ export async function applyDestination(
     if (!nextWorkspace.name) {
         return {
             success: false,
-            error:
-                'That workspace was given without its name, so the destination was not ' +
-                'changed. Choose the workspace again.',
+            error: plain('That workspace was given without its name, so the destination was not changed. Choose the workspace again.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -186,7 +185,7 @@ export async function applyDestination(
     // project removes each integration with a workspace of its own from it (AB-23,
     // owner 2026-09-21).
     if (!(await askToLeave(project, nextProject))) {
-        return { success: false, cancelled: true, error: 'The destination was not changed.' };
+        return { success: false, cancelled: true, error: plain('The destination was not changed.') };
     }
     const movingIds = Object.keys(project.appBuilderComponents ?? {});
 

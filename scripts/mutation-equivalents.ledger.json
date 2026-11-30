@@ -6651,7 +6651,7 @@
             "anchors": [
                 "const panel = BaseWebviewCommand.getActivePanel('demoBuilder.configureProject');"
             ],
-            "line": 106,
+            "line": 107,
             "mutants": 1,
             "category": "branch",
             "reason": "Stryker forces the following 'if (panel)' true. With no panel open the body then calls panel.dispose() on undefined, and the TypeError lands in the try/catch that already exists for the already-disposed case \u2014 so the mutant takes the same path to the same no-op. The false variant IS killed (a test asserts the open panel is disposed); only the always-true one is unobservable.",
@@ -6774,7 +6774,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 260,
+            "line": 261,
             "mutants": 7,
             "category": "branch",
             "reason": "The three-way tail of withComponentProgress writes one USER-log line per outcome and nothing else \u2014 no return value changes, no channel is pushed. Forcing any branch, or emptying any body, changes only which line prints, which is what the ratchet exists to refuse to reward. The outcome itself is asserted through the returned result and the row-status pushes.",
@@ -6897,7 +6897,7 @@
             "anchors": [
                 "} catch (openError) {"
             ],
-            "line": 173,
+            "line": 175,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger.error call \u2014 emptying it leaves the same swallowed error and the same returned success, so the only observable difference is which log line prints. The classifier reads the 'catch (openError) {' line, which carries no logger token.",
@@ -6910,7 +6910,7 @@
             "anchors": [
                 "if (edsStorefront) {"
             ],
-            "line": 52,
+            "line": 53,
             "mutants": 2,
             "category": "branch",
             "reason": "The whole block is three logger.debug calls describing the EDS metadata for troubleshooting. Both branch outcomes produce the same wizard command and the same response; only the debug transcript differs.",
@@ -6923,7 +6923,7 @@
             "anchors": [
                 "if (edsStorefront.metadata) {"
             ],
-            "line": 54,
+            "line": 55,
             "mutants": 3,
             "category": "branch",
             "reason": "Nested inside the debug-only block above: its body is three more logger.debug lines. Nothing downstream reads anything it computes.",
@@ -6936,7 +6936,7 @@
             "anchors": [
                 "if (settings.edsConfig) {"
             ],
-            "line": 67,
+            "line": 68,
             "mutants": 2,
             "category": "branch",
             "reason": "Body is four logger.debug calls echoing the already-extracted edsConfig. The settings object handed to the wizard is identical either way.",
@@ -6949,7 +6949,7 @@
             "anchors": [
                 "if (!payload?.projectPath || !payload?.newName) {"
             ],
-            "line": 114,
+            "line": 115,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Two optional chains on one line; only the SECOND is unreachable. Dropping the '?' on payload?.newName throws only when payload is undefined, and short-circuiting means the left operand already returned in that case. No input reaches it. The first chain on the same line IS killed, by the absent-payload test.",
@@ -10238,7 +10238,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 281,
+            "line": 282,
             "mutants": 1,
             "category": "block",
             "reason": "The else branch contains a single logger.warn and nothing else \u2014 no state change, no return, no call the caller can observe. Emptying it leaves the rename result, the project object and every collaborator call identical.",
@@ -10251,7 +10251,7 @@
             "anchors": [
                 "} catch (rollbackError) {"
             ],
-            "line": 337,
+            "line": 338,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying the catch drops a logger.error and a 'return false'; falling off the end returns undefined instead, and the caller's guard is 'if (!undone)' \u2014 falsy either way. Same branch, same message, same result.",
@@ -10355,7 +10355,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 287,
+            "line": 288,
             "mutants": 1,
             "category": "block",
             "reason": "The remote-sync catch body is a single logger.warn. Emptying it still swallows the Console failure, still leaves the local rename successful and its result unchanged, and still leaves adobe.projectTitle recording the title that was never applied \u2014 the only difference is whether a line reaches the log channel.",
@@ -10418,7 +10418,7 @@
             "anchors": [
                 "if (panel) {"
             ],
-            "line": 28,
+            "line": 29,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing the guard TRUE is unobservable because the body it guards is already a bare try/catch: with no active panel, `panel.dispose()` throws a TypeError that the empty catch swallows, so the mutated method and the original both return having done nothing. Verified by planting `if (true)` in the source and re-running both openAi suites \u2014 28 tests, all green.",
@@ -13629,7 +13629,7 @@
             "anchors": [
                 "const componentId = payload?.componentId;"
             ],
-            "line": 374,
+            "line": 389,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The add handler's twin of the ledgered set-handler line: the payload cannot be undefined by the time this line runs, because the handler's first act is validateSdkCodes(payload?.apis, ...), and an undefined payload yields undefined apis, which is not an array, so it returns the CONFIG_INVALID refusal before reaching here. Dropping the optional changes nothing for any input the handler accepts.",

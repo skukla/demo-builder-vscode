@@ -251,7 +251,7 @@ describe('aiHandlers — regenerating AI files', () => {
         // The mesh-project (no storefront) tooling-install case lives in
         // aiHandlers-toolingGate.test.ts.
 
-        it('returns the installer error and skips generateAIContextFiles when the storefront install fails', async () => {
+        it('says the install failed in plain words, logs the installer error, and skips generateAIContextFiles', async () => {
             (installAiDefaultsMcpTools as jest.Mock).mockResolvedValue({
                 success: false,
                 error: 'npm install exited with code 1: 404 Not Found',
@@ -268,7 +268,10 @@ describe('aiHandlers — regenerating AI files', () => {
 
             expect(generateAIContextFiles).not.toHaveBeenCalled();
             expect(result.success).toBe(false);
-            expect((result as { error?: string }).error).toMatch(/404 Not Found/);
+            // The screen gets our sentence; npm's own words reach the log (PL-124).
+            expect((result as { error?: string }).error).toBe("Couldn't install the AI tool packages.");
+            const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(warned.some((line) => line.includes('404 Not Found'))).toBe(true);
         });
 
         it('clears the MCP inspector cache after a successful regenerate so the next verify re-spawns', async () => {

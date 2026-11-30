@@ -15,8 +15,9 @@
  */
 
 import * as vscode from 'vscode';
-import { checkDaLiveWithoutAsking, refuseGitHubSignIn } from './deleteSignInRefusals';
+import { AUTH_FAILED, AUTH_REQUIRED, checkDaLiveWithoutAsking, refuseGitHubSignIn } from './deleteSignInRefusals';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import type { GitHubSignInTokenStore } from '@/features/eds/handlers/edsGitHubHandlers';
 import { ensureDaLiveAuth as ensureDaLiveAuthShared, getDaLiveAuthService } from '@/features/eds/handlers/edsHelpers';
@@ -183,7 +184,7 @@ async function ensureDaLiveAuth(
         name: resourceName,
         success: false,
         skipped: true,
-        error: authResult.error || 'Authentication required',
+        error: authResult.error || AUTH_REQUIRED,
     });
     return null;
 }
@@ -338,7 +339,7 @@ async function performGitHubCleanup(
 
         const [owner, repo] = githubRepo.split('/');
         if (!owner || !repo) {
-            results.push({ type: 'github', name: githubRepo, success: false, error: 'Invalid repository name format' });
+            results.push({ type: 'github', name: githubRepo, success: false, error: plain('Invalid repository name format') });
             return {};
         }
 
@@ -391,7 +392,7 @@ async function promptGitHubAuth(
     );
 
     if (selection !== 'Sign In') {
-        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: 'Authentication required' });
+        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: AUTH_REQUIRED });
         return false;
     }
 
@@ -399,13 +400,13 @@ async function promptGitHubAuth(
         const { signInToGitHub } = await import('@/features/eds/handlers/edsGitHubHandlers');
         const outcome = await signInToGitHub(tokenService, logger);
         if ('error' in outcome) {
-            const error = outcome.cancelled ? 'Authentication required' : 'Authentication failed';
+            const error = outcome.cancelled ? AUTH_REQUIRED : AUTH_FAILED;
             results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error });
             return false;
         }
         return true;
     } catch {
-        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: 'Authentication failed' });
+        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: AUTH_FAILED });
         return false;
     }
 }

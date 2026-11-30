@@ -10,6 +10,7 @@
 
 import { type ErpCallPayload, errorText, openErpCall } from './erpCall';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { readErpOwnershipOptionsShared } from '@/features/project-creation/services/erpOwnershipOptionsShared';
 import { readErpOwnershipOptionsForProject } from '@/features/project-creation/services/erpOwnershipSync';
@@ -26,7 +27,7 @@ export const handleGetErpOwnershipOptions: MessageHandler<ErpCallPayload> = asyn
     // Timed in two parts, sign-in then store, because it outran the dialog's wait on
     // Tailspin and nothing said which part was slow (2026-10-18).
     const started = Date.now();
-    const call = await openErpCall(context, payload, 'read what the ERPs own');
+    const call = await openErpCall(context, payload, plain('read what the ERPs own'));
     if ('error' in call) return call.error;
     const signedIn = Date.now();
     const took = () => `sign-in ${formatDuration(signedIn - started)}, store ${formatDuration(Date.now() - signedIn)}`;
@@ -49,6 +50,7 @@ export const handleGetErpOwnershipOptions: MessageHandler<ErpCallPayload> = asyn
         return { success: true, data: options };
     } catch (error) {
         context.logger.warn(`[ERP] Add another ERP could not read the store (${took()}): ${errorText(error)}`);
-        return { success: false, error: `Could not read what the ERPs own: ${errorText(error)}` };
+        // The raw reason is logged just above; the screen gets the sentence (PL-124).
+        return { success: false, error: plain('Could not read what the ERPs own.') };
     }
 };

@@ -11,6 +11,7 @@
 
 import * as vscode from 'vscode';
 import { handleRequestStatus } from './statusHandlers';
+import { plain } from '@/core/utils/plainText';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { MessageHandler } from '@/types/handlers';
@@ -25,7 +26,7 @@ import { MessageHandler } from '@/types/handlers';
 export const handleEditProject: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { extractSettingsFromProject } = await import(
@@ -68,7 +69,7 @@ export const handleRenameProject: MessageHandler<{ newName: string }> = async (c
 
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { renameProjectCore } = await import(

@@ -190,7 +190,7 @@ describe('handleResetErpRecords', () => {
         expect(mockDetach).not.toHaveBeenCalled();
     });
 
-    it("a wipe the ERP refuses stops the reset before the fill, in the ERP's words", async () => {
+    it('a wipe the ERP refuses stops the reset before the fill, in plain words, the ERP\'s in the log', async () => {
         const { mockContext } = setupMocks(pairProject());
         allowDeveloperRole();
         mockCallErpApi.mockResolvedValue({
@@ -202,8 +202,10 @@ describe('handleResetErpRecords', () => {
         const result = await handleResetErpRecords(mockContext, { id: 'erp-integration' });
         expect(result).toEqual({
             success: false,
-            error: "The ERP reset did not finish: Nordwind's wipe answered 503: database unavailable",
+            error: "The ERP reset did not finish: Couldn't wipe Nordwind.",
         });
+        const warned = (mockContext.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes("Nordwind's wipe answered 503: database unavailable"))).toBe(true);
         expect(mockFillErpForProject).not.toHaveBeenCalled();
     });
 

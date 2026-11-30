@@ -15,6 +15,7 @@ import {
     getSuggestedFilename,
 } from './settingsSerializer';
 import { readProjectFile } from '@/core/state/projectFileReader';
+import { plain } from '@/core/utils/plainText';
 import { showWebviewQuickPick } from '@/core/utils/quickPickUtils';
 import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
 import { assertPathInsideSync } from '@/core/validation/PathSafetyValidator';
@@ -114,7 +115,7 @@ export async function importSettingsFromUri(context: HandlerContext, fileUri: vs
         );
         return {
             success: false,
-            error: 'Failed to import settings file',
+            error: plain('Failed to import settings file'),
         };
     }
 }
@@ -181,7 +182,7 @@ export async function copySettingsFromProject(context: HandlerContext): Promise<
                 success: true,
                 data: {
                     success: false,
-                    error: 'No existing projects to copy from.',
+                    error: plain('No existing projects to copy from.'),
                 },
             };
         }
@@ -225,7 +226,7 @@ export async function copySettingsFromProject(context: HandlerContext): Promise<
         );
         return {
             success: false,
-            error: 'Failed to copy settings from project',
+            error: plain('Failed to copy settings from project'),
         };
     }
 }
@@ -322,7 +323,7 @@ export async function exportProjectSettings(
         );
         return {
             success: false,
-            error: 'Failed to export project settings',
+            error: plain('Failed to export project settings'),
         };
     }
 }

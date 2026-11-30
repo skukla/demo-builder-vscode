@@ -372,7 +372,7 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
             type === 'regenerate-ai-files'
                 ? Promise.resolve({
                       success: false,
-                      error: 'Failed to install AI tooling dependencies: npm exploded',
+                      error: "Couldn't install the AI tool packages.",
                   })
                 : Promise.resolve(buildVerifyResponse())
         );
@@ -383,7 +383,7 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
         });
 
         expect(result.current.aiRegenError).toBe(
-            'Failed to install AI tooling dependencies: npm exploded'
+            "Couldn't install the AI tool packages."
         );
         // Existing semantics preserved: a {success:false} response still
         // re-verifies (the verify sat after the success check, unconditionally).

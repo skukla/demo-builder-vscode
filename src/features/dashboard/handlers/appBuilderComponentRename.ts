@@ -17,6 +17,7 @@ import {
     listAppBuilderComponents,
     setAppBuilderComponent,
 } from '@/core/state/appBuilderComponentState';
+import { plain } from '@/core/utils/plainText';
 import { getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import {
     sendAppBuilderComponentStatusUpdate,
@@ -41,11 +42,11 @@ import type { MessageHandler } from '@/types/handlers';
 function validateRenameInput(value: string, takenNames: string[]): string | undefined {
     const trimmed = value.trim();
     if (trimmed === '') {
-        return 'Enter a name.';
+        return plain('Enter a name.');
     }
     const lowered = trimmed.toLowerCase();
     if (takenNames.some((taken) => taken.trim().toLowerCase() === lowered)) {
-        return 'That name is already used by another integration.';
+        return plain('That name is already used by another integration.');
     }
     return undefined;
 }
@@ -106,7 +107,7 @@ export const handleRenameAppBuilderComponent: MessageHandler<{
     if (!entry || entry.kind !== 'integration') {
         return {
             success: false,
-            error: 'Only integrations can be renamed',
+            error: plain('Only integrations can be renamed'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -122,7 +123,7 @@ export const handleRenameAppBuilderComponent: MessageHandler<{
     if (catalogEntry !== undefined && !catalogEntry.nameFromEnvVar) {
         return {
             success: false,
-            error: 'Pre-built catalog integrations cannot be renamed',
+            error: plain('Pre-built catalog integrations cannot be renamed'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }

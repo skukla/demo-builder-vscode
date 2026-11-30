@@ -8,7 +8,8 @@
  */
 
 import * as vscode from 'vscode';
-import { resolveProjectFromPath } from './projectFromPath';
+import { PROJECT_NOT_FOUND, resolveProjectFromPath } from './projectFromPath';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { renameProjectCore } from '@/features/projects-dashboard/services/projectRenameService';
 import { extractSettingsFromProject } from '@/features/projects-dashboard/services/settingsSerializer';
@@ -93,7 +94,7 @@ export const handleEditProject: MessageHandler<{ projectPath: string }> = async 
         context.logger.error('Failed to edit project', error instanceof Error ? error : undefined);
         return {
             success: false,
-            error: 'Failed to edit project',
+            error: plain('Failed to edit project'),
         };
     }
 };
@@ -133,7 +134,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
     if (!project) {
         return {
             success: false,
-            error: 'Project not found',
+            error: PROJECT_NOT_FOUND,
         };
     }
 
@@ -175,7 +176,7 @@ export const handleSetProjectPinned: MessageHandler<{
             payload.projectPath,
         );
         if (!project) {
-            return { success: false, error: 'Project not found' };
+            return { success: false, error: PROJECT_NOT_FOUND };
         }
         // Use saveProjectConfigOnly — saveProject would replace currentProject
         // and fire onProjectChanged, side effects we don't want from the
@@ -205,6 +206,6 @@ export const handleSetProjectPinned: MessageHandler<{
             'Failed to set project pinned state',
             error instanceof Error ? error : undefined,
         );
-        return { success: false, error: 'Failed to set project pinned state' };
+        return { success: false, error: plain('Failed to set project pinned state') };
     }
 };

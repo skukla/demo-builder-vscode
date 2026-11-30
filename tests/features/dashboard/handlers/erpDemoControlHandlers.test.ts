@@ -132,6 +132,17 @@ describe('getErpDemoControls', () => {
         expect(result).toMatchObject({ success: false, code: ErrorCode.AUTH_REQUIRED });
         expect(mockFetch).not.toHaveBeenCalled();
     });
+
+    it('an ERP that cannot be reached is said in plain words, the reason in the log (PL-124)', async () => {
+        mockCallErpApi.mockRejectedValue(new Error('getaddrinfo ENOTFOUND ns.adobeioruntime.net'));
+        const { mockContext } = setupMocks(project());
+
+        const result = await handleGetErpDemoControls(mockContext, { id: 'erp-integration' });
+
+        expect(result).toEqual({ success: false, error: 'Could not reach the ERP.' });
+        const warned = (mockContext.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('getaddrinfo ENOTFOUND ns.adobeioruntime.net'))).toBe(true);
+    });
 });
 
 describe('setErpAppearance', () => {

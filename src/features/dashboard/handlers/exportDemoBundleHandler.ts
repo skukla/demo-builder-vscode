@@ -13,6 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { assertPathInsideSync } from '@/core/validation/PathSafetyValidator';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { recordSharedInFile } from '@/features/data-installer/services/sharedInFiles';
@@ -32,8 +33,8 @@ import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/ha
 import { PROJECT_FILE_SUFFIX } from '@/types/projectFile';
 import type { ExportDemoBundleRequest, ExportDemoBundleResult } from '@/types/webviewRequests';
 
-export const NO_STOREFRONT_TO_BUNDLE = 'Only an Edge Delivery project has a storefront to put in the file.';
-export const NOTHING_TICKED = 'Select at least one part to put in the file.';
+export const NO_STOREFRONT_TO_BUNDLE = plain('Only an Edge Delivery project has a storefront to put in the file.');
+export const NOTHING_TICKED = plain('Select at least one part to put in the file.');
 
 function bundleBaseName(project: Project): string {
     return getSuggestedFilename(project.name).slice(0, -PROJECT_FILE_SUFFIX.length) || 'demo';
@@ -91,7 +92,7 @@ export const handleExportDemoBundle: MessageHandler<ExportDemoBundleRequest> = a
     data,
 ): Promise<HandlerResponse> => {
     const project = await context.stateManager.getCurrentProject();
-    if (!project) return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+    if (!project) return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     const wantSetup = data?.setup ?? true;
     const wantStorefront = data?.storefront ?? true;
     if (!wantSetup && !wantStorefront) return { success: false, error: NOTHING_TICKED, code: ErrorCode.INVALID_OPERATION };
@@ -151,7 +152,7 @@ export const handleExportDemoBundle: MessageHandler<ExportDemoBundleRequest> = a
  * file in the operating system's file browser, through VS Code's own `revealFileInOS`. Only an
  * existing file at an absolute path; anything else is refused, since there is nothing to show.
  */
-export const FILE_GONE = 'That file is no longer there.';
+export const FILE_GONE = plain('That file is no longer there.');
 
 export const handleRevealFile: MessageHandler<{ path?: string }> = async (_context, data): Promise<HandlerResponse> => {
     const target = data?.path;

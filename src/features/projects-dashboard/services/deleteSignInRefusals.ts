@@ -6,12 +6,21 @@
  * sign-in dialog. So each sign-in the delete would ask for is refused instead, with the
  * sentence saying which and what to do, and the step that needed it does not run. The
  * DA.live check is the guard's own, so the refusal falls exactly where the button asks.
+ * Beside them, the two words a skipped step carries when the delete did ask and the sign-in
+ * was declined or did not work.
  *
  * @module features/projects-dashboard/services/deleteSignInRefusals
  */
 
+import { plain } from '@/core/utils/plainText';
 import type { DaLiveSignIn } from '@/features/eds/services/daLive/daLiveAuthService';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
+
+/** A delete's cleanup step skipped because the SC did not sign in when asked. */
+export const AUTH_REQUIRED = plain('Authentication required');
+
+/** A delete's cleanup step skipped because the sign-in it asked for did not work. */
+export const AUTH_FAILED = plain('Authentication failed');
 
 /** Why a delete with nobody to ask skipped the DA.live site. */
 export const DA_LIVE_NOT_SIGNED_IN =

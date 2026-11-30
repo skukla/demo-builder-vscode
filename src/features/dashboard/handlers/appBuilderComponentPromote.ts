@@ -18,7 +18,9 @@
 import * as vscode from 'vscode';
 import { resolveComponentTarget } from './appBuilderComponentOperation';
 import { postComponentsSnapshot } from './appBuilderComponentPush';
+import { failedInWords, failureSentence } from './failedInWords';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { normalizeRepositoryName } from '@/core/validation/normalizers';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askForDetailsDuringOperation, withModalAsking } from '@/core/vscode/operationPrompt';
@@ -76,17 +78,20 @@ function refuse(error: string, say: Say = notify): HandlerResponse {
     return { success: false, error, code: ErrorCode.INVALID_OPERATION };
 }
 
-/** A failure the SC is told about, with the reason, and returned. */
+/**
+ * A failure the SC is told about and returned: the notification and the answer (which a progress
+ * window shows) say the same sentence, ours with a PlainError's own after it. Any other reason
+ * goes to the log only (PL-124): `failedInWords` writes it there, so the notification is said
+ * first and the log line follows.
+ */
 function failed(
     context: HandlerContext,
-    sentence: string,
+    sentence: PlainText,
     error: unknown,
     say: Say = notify,
 ): HandlerResponse {
-    const message = (error as Error).message;
-    context.logger.warn(`[Promote] ${sentence}: ${message}`);
-    say(`${sentence}: ${message}`);
-    return { success: false, error: message };
+    say(failureSentence(sentence, error));
+    return failedInWords(context, sentence, error);
 }
 
 /** The SC's own account first, then each organisation; undefined when cancelled. */
@@ -276,7 +281,7 @@ async function promote(
     const refusal = promotionRefusal(project, id);
     if (refusal) return refuse(refusal, say);
     const login = await gitHubLogin(context);
-    if (!login) return refuse('Sign in to GitHub first, then save the app again.', say);
+    if (!login) return refuse(plain('Sign in to GitHub first, then save the app again.'), say);
 
     const name = getAppBuilderComponent(project, id)?.name ?? id;
     const app = await collectAppFiles(project.componentInstances?.[id]?.path ?? '');
@@ -305,7 +310,7 @@ async function promote(
         const { owner, repo, url, fileCount } = saved;
         return { success: true, repository: { owner, repo, url, fileCount } };
     } catch (error) {
-        return failed(context, `Could not save "${name}" to GitHub`, error, say);
+        return failed(context, plainLine`Could not save "${plainName(name)}" to GitHub`, error, say);
     }
 }
 
@@ -349,6 +354,6 @@ export const handleUnpromoteAppBuilderComponent: MessageHandler<{ id?: string; c
         showSuccessInStatusBar(`Deleted ${fullName}`);
         return { success: true, deleted: fullName };
     } catch (error) {
-        return failed(context, `Could not delete ${fullName}`, error);
+        return failed(context, plainLine`Could not delete ${plainName(fullName)}`, error);
     }
 };

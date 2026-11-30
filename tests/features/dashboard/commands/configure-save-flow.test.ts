@@ -210,6 +210,12 @@ describe('ConfigureProjectWebviewCommand - save spine', () => {
                 error: 'disk full',
                 code: ErrorCode.CONFIG_INVALID,
             });
+            // The notification says it in plain words (PL-124 2e); the raw words reach the log.
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to save configuration.');
+            const logged = (logger.error as jest.Mock).mock.calls
+                .flat()
+                .map((part: unknown) => (part instanceof Error ? part.message : String(part)));
+            expect(logged.some((line) => line.includes('disk full'))).toBe(true);
         });
 
         it('hands the SANITIZED configs to the mesh detector, inside the project org context', async () => {

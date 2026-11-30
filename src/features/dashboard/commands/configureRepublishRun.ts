@@ -23,6 +23,7 @@ import {
 } from './configureStorefrontRepublish';
 import { ProjectDashboardWebviewCommand } from './showDashboard';
 import { CONFIGURE_REPUBLISH_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, plainLine, plainOf } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
@@ -39,7 +40,10 @@ export interface ConfigureRepublishRunDeps {
     showSuccess: (message: string) => void;
 }
 
-/** The republish, with a throw answered as a failure: the modal must always get an end. */
+/**
+ * The republish, with a throw answered as a failure: the modal must always get an end. Its own
+ * sentence after the colon when it threw one; another failure's words go to the log only.
+ */
 async function republishOrFail(
     project: Project,
     parts: BlockLibraryWorkParts,
@@ -49,7 +53,11 @@ async function republishOrFail(
         return await republishFromConfigure(project, parts, report);
     } catch (error) {
         parts.logger.error('[Configure] Failed to republish storefront:', toError(error));
-        return { success: false, error: `Failed to republish storefront: ${toError(error).message}` };
+        const said = plainOf(error);
+        return {
+            success: false,
+            error: said ? plainLine`Failed to republish storefront: ${said}` : plain('Failed to republish storefront.'),
+        };
     }
 }
 
