@@ -32,6 +32,7 @@ import {
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import type { GitHubTreeInput } from './types';
 import { refOfSource } from '@/core/releases/componentRelease';
+import { plain } from '@/core/utils/plainText';
 import type { LibraryVersionInfo } from '@/types/blockLibraries';
 import type { AddonSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
@@ -237,7 +238,7 @@ export async function installBlockCollections(
                 };
             }
             logger.warn('[Block Collection] No blocks found in source libraries');
-            return { success: false, blocksCount: 0, blockIds: [], error: 'No blocks found in source libraries' };
+            return { success: false, blocksCount: 0, blockIds: [], error: plain('No blocks found in source libraries') };
         }
 
         // 2. Fetch file content for all unique block files

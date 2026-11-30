@@ -16,6 +16,7 @@ import { seedIfEmpty } from './adoptEmptyRepo';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import { checkGitHubAppForExistingRepo } from './storefrontSetupPhaseHelpers';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { HandlerContext } from '@/types/handlers';
@@ -36,7 +37,7 @@ export async function executePhaseGitHubRepo(
 ): Promise<StorefrontSetupResult | null> {
     const logger = context.logger;
     if (signal.aborted) {
-        throw new Error('Operation cancelled');
+        throw new PlainError(plain('Operation cancelled'));
     }
 
     const repoMode = edsConfig.repoMode || 'new';

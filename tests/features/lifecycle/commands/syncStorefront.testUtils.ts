@@ -115,6 +115,7 @@ import {
     PushRejectedError,
     syncAndPublish,
 } from '@/features/eds/services/storefront/storefrontSyncService';
+import { plain } from '@/core/utils/plainText';
 import { HelixApiError } from '@/features/eds/services/helix/helixApiClient';
 import { SyncStorefrontCommand } from '@/features/lifecycle/commands/syncStorefront';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -273,7 +274,7 @@ export function gitFailure(output: { stderr?: string; stdout?: string }): GitAns
 /** The non-fast-forward rejection that opens the rebase flow. */
 export function rejectPushOnce(): void {
     syncAndPublishMock.mockRejectedValueOnce(
-        new PushRejectedError('push rejected', 'non-fast-forward')
+        new PushRejectedError(plain('push rejected'), 'non-fast-forward')
     );
 }
 

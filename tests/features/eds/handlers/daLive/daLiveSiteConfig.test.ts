@@ -70,6 +70,7 @@ import {
 } from '@/features/eds/handlers/daLive/daLiveSiteConfig';
 import { DaLiveConfigService } from '@/features/eds/services/daLive/daLiveConfigService';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type {
     DaLiveContentOperations,
 } from '@/features/eds/services/daLive/daLiveContentOperations';
@@ -534,7 +535,7 @@ describe('configureDaLivePermissions', () => {
     });
 
     it('lets an expired DA.live sign-in through, the one failure that is not non-fatal', async () => {
-        mockGrantUserAccess.mockRejectedValue(new DaLiveAuthError('Authentication expired. Please log in again.'));
+        mockGrantUserAccess.mockRejectedValue(new DaLiveAuthError(plain('Authentication expired. Please log in again.')));
 
         await expect(
             configureDaLivePermissions(tokenProvider, DA_LIVE_ORG, DA_LIVE_SITE, USER_EMAIL, mockLogger),

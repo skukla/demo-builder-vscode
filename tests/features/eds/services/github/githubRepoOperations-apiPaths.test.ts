@@ -184,10 +184,22 @@ describe('GitHubRepoOperations — Octokit paths', () => {
                 Object.assign(new Error('bad credentials'), { status: 401 })
             );
 
-            // When/Then: the caller gets a wrapped message naming the cause
-            await expect(build().listUserRepositories()).rejects.toThrow(
-                'Failed to list repositories: bad credentials'
-            );
+            // When/Then: the log gets a wrapped message naming the cause, and the SC the
+            // GitHub translator's sentence for it rather than the generic line
+            const failure = build().listUserRepositories();
+            await expect(failure).rejects.toThrow('Failed to list repositories: bad credentials');
+            await expect(failure).rejects.toMatchObject({
+                plain: 'Your GitHub session has expired. Please sign in again to continue.',
+            });
+        });
+
+        it('keeps the generic sentence when GitHub gives a cause nothing knows', async () => {
+            mockRequest.mockRejectedValue(new Error('something odd'));
+
+            await expect(build().listUserRepositories()).rejects.toMatchObject({
+                plain: 'Failed to list repositories',
+                message: 'Failed to list repositories: something odd',
+            });
         });
     });
 

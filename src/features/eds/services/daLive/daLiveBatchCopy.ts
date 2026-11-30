@@ -20,7 +20,7 @@ import type { PatchReport } from '../patches/patchReportHelper';
 import type { DaLiveContentSource, DaLiveProgressCallback } from '../types';
 import type { DaLiveApiClient } from './daLiveApiClient';
 import { CONTENT_COPY_BATCH_SIZE } from './daLiveConstants';
-import type { CopySingleFile } from './daLiveFileCopy';
+import { COPY_FAILED, type CopySingleFile } from './daLiveFileCopy';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import type { ContentPatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
@@ -107,7 +107,7 @@ export async function copyPathsInBatches(
             if (result.success) {
                 copiedFiles.push(result.path);
             } else {
-                failedFiles.push({ path: result.path, error: 'Copy failed' });
+                failedFiles.push({ path: result.path, error: COPY_FAILED });
             }
         }
     }

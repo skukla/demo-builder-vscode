@@ -15,6 +15,7 @@
 import * as vscode from 'vscode';
 import { getDaLiveAuthService, validateDaLiveTokenStrict } from '../edsHelpers';
 import { daLiveSignedInMessage } from './daLiveAuthPrompt';
+import { plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { getBookmarkletUrl } from '@/features/eds/utils/daLiveTokenBookmarklet';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -150,18 +151,18 @@ export async function handleStoreDaLiveTokenWithOrg(
         context.logger.error('[EDS] handleStoreDaLiveTokenWithOrg missing token');
         await context.sendMessage('dalive-token-with-org-result', {
             success: false,
-            error: 'Token is required',
+            error: plain('Token is required'),
         } satisfies DaLiveTokenWithOrgResultPayload);
-        return { success: false, error: 'Token is required' };
+        return { success: false, error: plain('Token is required') };
     }
 
     if (!orgName) {
         context.logger.error('[EDS] handleStoreDaLiveTokenWithOrg missing orgName');
         await context.sendMessage('dalive-token-with-org-result', {
             success: false,
-            error: 'Organization name is required',
+            error: plain('Organization name is required'),
         } satisfies DaLiveTokenWithOrgResultPayload);
-        return { success: false, error: 'Organization name is required' };
+        return { success: false, error: plain('Organization name is required') };
     }
 
     try {

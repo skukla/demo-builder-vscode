@@ -36,6 +36,7 @@ import { addPdpCaveat, describeSmart404Skip } from '../edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import type { RepoInfo, SetupServices } from './storefrontSetupTypes';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { jobLine } from '@/core/utils/storefrontJobs';
 import {
     getBlockLibraryName,
@@ -86,7 +87,7 @@ export async function executePhaseHelixConfig(
     const effectiveBlockLibraries = options?.selectedBlockLibraries ?? [];
 
     if (signal.aborted) {
-        throw new Error('Operation cancelled');
+        throw new PlainError(plain('Operation cancelled'));
     }
 
     await context.sendMessage('storefront-setup-progress', {

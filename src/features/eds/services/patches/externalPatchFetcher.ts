@@ -17,6 +17,7 @@
 
 import { readLatestTagFromWeb, readNewestRelease } from '@/core/releases/readNewestRelease';
 import { releasedRepoOf } from '@/core/releases/releasedRepos';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -93,7 +94,7 @@ export async function resolvePatchRef(
     }
 
     if (releasedRepoOf(`https://github.com/${key}`)) {
-        throw new Error(`Could not read the newest release of ${key}.`);
+        throw new PlainError(plainLine`Could not read the newest release of ${plainName(key)}.`);
     }
 
     logger.warn(

@@ -25,6 +25,7 @@ import { TEMPLATES_SHEET, writeAdobeTemplates, type AdobeTemplates } from './lib
 import { samePage } from './oldStubPages';
 import { shippedExamplePage } from './shippedBlockExamples';
 import type { StorefrontBlock } from './storefrontBlockList';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { DaLiveApiClient } from '@/features/eds/services/daLive/daLiveApiClient';
 import type { DaLiveBlockLibrarySheet } from '@/features/eds/services/daLive/daLiveBlockLibrarySheet';
 import type { DaLiveConfigOperations } from '@/features/eds/services/daLive/daLiveConfigOperations';
@@ -74,11 +75,11 @@ export interface BlockLibraryResult {
 }
 
 const BLOCK_PAGES = '.da/library/blocks';
-const UNREADABLE = 'The block list in DA.live could not be read, so it was left unchanged.';
+const UNREADABLE = plain('The block list in DA.live could not be read, so it was left unchanged.');
 
 /** Reported, not just logged, as EDS-38's warning is: blocks were asked for and none got a page. */
-const noPageWarning = (asked: number): string =>
-    `The block palette in DA.live will be empty: none of the ${asked} blocks got a page.`;
+const noPageWarning = (asked: number): PlainText =>
+    plainLine`The block palette in DA.live will be empty: none of the ${asked} blocks got a page.`;
 
 /** Writes the pages, sheets and site config for the list. A page that fails is left out. */
 export async function writeStorefrontBlockLibrary(
@@ -110,7 +111,7 @@ export async function writeStorefrontBlockLibrary(
         : [];
     await deleteLibrarySheets(deps.sourceOps, org, site, OLD_LIBRARY_SHEETS);
     if (!(await writeBlocksSheet(deps, dest, existing, listed))) {
-        const error = `Failed to create /${BLOCKS_SHEET}`;
+        const error = plainLine`Failed to create /${plain(BLOCKS_SHEET)}`;
         return { success: false, blocksCount: 0, paths: [], error };
     }
     const warning = await registerLists(deps, dest, templatePaths.length > 0);

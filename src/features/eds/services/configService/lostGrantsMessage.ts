@@ -17,13 +17,13 @@
  * @module features/eds/services/configService/lostGrantsMessage
  */
 
+import { plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+
 /**
  * @param maskedAddresses - masked admin addresses whose grants were lost
  * @param context - what the caller was doing, e.g. `'The site configuration was written'`
  */
-export function lostGrantsMessage(maskedAddresses: string[], context: string): string {
-    return (
-        `${context}, but these admin grants could not be restored and must be re-added ` +
-        `by someone who still holds the role: ${maskedAddresses.join(', ')}.`
-    );
+export function lostGrantsMessage(maskedAddresses: string[], context: PlainText): PlainText {
+    const addresses = plainList(maskedAddresses.map(plainName));
+    return plainLine`${context}, but these admin grants could not be restored and must be re-added by someone who still holds the role: ${addresses}.`;
 }

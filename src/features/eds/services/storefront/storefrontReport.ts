@@ -34,6 +34,7 @@ import {
     type LineageMatch,
 } from './storefrontProvenance';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain } from '@/core/utils/plainText';
 import { bundledDemoPackages, resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import {
     resolveBoilerplateBase,
@@ -215,7 +216,7 @@ async function currentBoilerplate(
 ): Promise<ReadOutcome<StorefrontBoilerplate> | undefined> {
     const { owner, repo, lkgFile } = reference.source;
     const lkg = await deps.readLkg({ owner, repo, ...(lkgFile ? { lkgFile } : {}) });
-    if (!lkg) return { status: 'unreadable', reason: 'The last-known-good commit could not be read' };
+    if (!lkg) return { status: 'unreadable', reason: plain('The last-known-good commit could not be read') };
     return readRepoBoilerplate(deps.fileOps, reference.template, deps.logger, lkg);
 }
 

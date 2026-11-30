@@ -9,7 +9,7 @@
  */
 
 import { beginSampleDataRemovalCheck, removeProjectSampleDataOutcome, type SaveAsAnswer } from './edsResetDatapack';
-import { type PlainText, plainJoin } from '@/core/utils/plainText';
+import { type PlainText, plain, plainJoin, plainLine } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -79,16 +79,16 @@ export async function removeAnsweredDatapack(
 }
 
 /** A reset row's line for what its datapack step did to the store. */
-export function datapackStepLine(removal: DatapackRemoval): string {
+export function datapackStepLine(removal: DatapackRemoval): PlainText {
     // Part left in Commerce on purpose, named in the removal's plain words (review, 2026-11-14; DI-24).
     if (removal.leftInStore) {
-        const left = 'Part of its datapack was left in Commerce';
+        const left = plain('Part of its datapack was left in Commerce');
         const says = removalSays(removal);
-        return says ? `${left}: ${says}` : `${left}.`;
+        return says ? plainLine`${left}: ${says}` : plainLine`${left}.`;
     }
-    if (removal.kept === undefined) return 'Its datapack was uninstalled.';
-    if (removal.partly) return `Part of its datapack was uninstalled: ${removal.kept}`;
-    return `Its datapack was not uninstalled: ${removal.kept}`;
+    if (removal.kept === undefined) return plain('Its datapack was uninstalled.');
+    if (removal.partly) return plainLine`Part of its datapack was uninstalled: ${removal.kept}`;
+    return plainLine`Its datapack was not uninstalled: ${removal.kept}`;
 }
 
 /** A run row's line for a save into the SC's own pack first: "Saved to My Luma.". */

@@ -11,6 +11,7 @@
  */
 
 import type { EdsError, GitHubErrorCode, HelixErrorCode } from './types';
+import { plainOf, translated, type PlainText } from '@/core/utils/plainText';
 
 /** One row of a service's table: the messages it matches and what the SC is told. */
 interface ErrorTableEntry {
@@ -127,6 +128,22 @@ const GITHUB_ERROR_PATTERNS: Record<GitHubErrorCode, ErrorTableEntry> = {
  */
 export function formatGitHubError(error: Error): EdsError {
     return formatByTable(error, GITHUB_ERROR_PATTERNS);
+}
+
+/**
+ * The GitHub translator (PL-124 slice 2b, owner decision 4): Demo Builder's own sentence when the
+ * failure carries one, else the table's plain words when the table knows the failure. Undefined
+ * when it does not: the door keeps what it said before until slice 5 decides unknown text.
+ *
+ * @param error - whatever a GitHub call threw
+ * @returns the plain sentence, or undefined when nothing here knows what it means
+ */
+export function knownGitHubPlain(error: unknown): PlainText | undefined {
+    const ours = plainOf(error);
+    if (ours) return ours;
+    if (!(error instanceof Error)) return undefined;
+    const formatted = formatGitHubError(error);
+    return formatted.code === 'UNKNOWN' ? undefined : translated(formatted.userMessage);
 }
 
 // ==========================================================

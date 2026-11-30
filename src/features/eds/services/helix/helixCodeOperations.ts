@@ -15,6 +15,7 @@
 import type { HelixAdminAuth } from './helixAdminAuth';
 import { ADMIN_API_401_MESSAGE, getXError, throwCredentialRefused } from './helixAdminErrors';
 import { buildPartitionUrl, normalizeWebPath as normalizeHelixPath } from './helixApiClient';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -91,11 +92,14 @@ export async function purgeCacheAll(
     // 403 is a refused credential, as on preview and publish — an expired admin
     // Bearer is refused with the same x-error as a missing role.
     if (response.status === 403) {
-        await throwCredentialRefused(response, 'purge this site cache');
+        await throwCredentialRefused(response, plain('purge this site cache'));
     }
 
     if (!response.ok) {
-        throw new Error(`Failed to purge cache: ${response.status} ${response.statusText}`);
+        throw new PlainError(
+            plain('Failed to purge cache'),
+            `Failed to purge cache: ${response.status} ${response.statusText}`,
+        );
     }
 
     logger.debug('[Helix] Successfully purged all cached content');
@@ -155,7 +159,7 @@ export async function previewCode(
         }
 
         if (response.status === 403) {
-            await throwCredentialRefused(response, 'preview this code');
+            await throwCredentialRefused(response, plain('preview this code'));
         }
 
         // Helix's code mirror hasn't caught up with the just-pushed commit
@@ -178,7 +182,8 @@ export async function previewCode(
         }
 
         if (!response.ok) {
-            throw new Error(
+            throw new PlainError(
+                plain('Failed to preview code'),
                 `Failed to preview code: ${response.status} ${response.statusText}` +
                     (reason ? ` — ${reason}` : ''),
             );
@@ -235,7 +240,8 @@ export async function deleteCode(
     }
     if (!response.ok) {
         const reason = getXError(response);
-        throw new Error(
+        throw new PlainError(
+            plainLine`Failed to delete code ${plainName(cleanPath)}`,
             `Failed to delete code ${cleanPath}: ${response.status} ${response.statusText}` +
                 (reason ? ` — ${reason}` : ''),
         );

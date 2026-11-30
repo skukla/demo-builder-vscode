@@ -21,6 +21,7 @@ import {
 } from '../../services/storefront/zipStorefrontImport';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { DaLiveContentSource } from '@/types/demoPackages';
 import type { HandlerContext } from '@/types/handlers';
@@ -89,7 +90,7 @@ export async function readSetupBundle(
         return { error: `The imported demo's file could not be read: ${(error as Error).message}` };
     }
     if ((await classifyZipStorefront(unpacked.files, logger)).kind !== 'storefront') {
-        return { error: "The imported demo's file holds no storefront." };
+        return { error: plain("The imported demo's file holds no storefront.") };
     }
     const contentSource = contentSourceOfZip(unpacked.files);
     const kept: EdsConfig = { ...edsConfig };
@@ -138,8 +139,8 @@ export async function executePhaseBundleRepo(
     bundle: SetupBundle,
 ): Promise<StorefrontSetupResult | null> {
     if (edsConfig.repoMode === 'existing' || edsConfig.createdRepo) {
-        throw new Error(
-            'An imported project makes its own new repository. Choose a new repository name.',
+        throw new PlainError(
+            plain('An imported project makes its own new repository. Choose a new repository name.'),
         );
     }
     // One push for every line of the step; the last carries the repository it made.

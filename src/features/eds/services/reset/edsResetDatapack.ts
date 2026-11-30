@@ -143,7 +143,7 @@ async function settleBeforeReset(
         settled = await settleChangesBeforeRemoval(forProject, { ...request, ...answer }, (stage) => report(stage));
     }
     if ('response' in settled) {
-        const reason = settled.response.error ?? 'Its changes could not be saved.';
+        const reason = settled.response.error ?? plain('Its changes could not be saved.');
         context.logger.error(`[EdsReset] Sample data was NOT removed: ${reason}`);
         return { kept: plainFailure(reason) };
     }

@@ -17,6 +17,7 @@
 import type { HelixAdminAuth } from './helixAdminAuth';
 import { captureErrorDetail } from './helixAdminErrors';
 import { buildPartitionUrl, normalizeWebPath as normalizeHelixPath } from './helixApiClient';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -70,7 +71,8 @@ export async function deleteResource(
     const url = buildPartitionUrl(partition, org, site, branch, cleanPath);
     const action = partition === 'live' ? 'Unpublishing' : 'Deleting preview';
     const successLog = partition === 'live' ? 'Unpublished' : 'Preview deleted';
-    const errorPrefix = partition === 'live' ? 'unpublish' : 'delete preview';
+    const errorPrefix = partition === 'live' ? plain('unpublish') : plain('delete preview');
+    const partitionWord = partition === 'live' ? plain('live') : plain('preview');
 
     logger.debug(`[Helix] ${action}: ${url}`);
 
@@ -88,7 +90,9 @@ export async function deleteResource(
     }
     if (response.status === 429) {
         if (retryCount >= HELIX_RATE_LIMIT_MAX_RETRIES) {
-            throw new Error(`Rate limited after ${retryCount} retries: ${partition} ${cleanPath}`);
+            throw new PlainError(
+                plainLine`Rate limited after ${retryCount} retries: ${partitionWord} ${plainName(cleanPath)}`,
+            );
         }
         const retryAfter = parseInt(response.headers.get('retry-after') || '1', 10);
         const waitMs = Math.min(retryAfter * 1000, 30000);
@@ -104,7 +108,10 @@ export async function deleteResource(
         return { success: true };
     }
     if (!response.ok) {
-        throw new Error(`Failed to ${errorPrefix}: ${response.status} ${response.statusText}`);
+        throw new PlainError(
+            plainLine`Failed to ${errorPrefix}`,
+            `Failed to ${errorPrefix}: ${response.status} ${response.statusText}`,
+        );
     }
     return { success: true };
 }

@@ -13,6 +13,7 @@ import { updateStorefrontState } from '../storefront/storefrontStalenessDetector
 import { redeployApiMesh, type MeshRedeployDeps } from './edsResetMeshHelper';
 import type { EdsResetParams, EdsResetResult } from './edsResetParams';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import { writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import { recordPatchesReleaseOn } from '@/features/updates/services/templateSyncRelease';
@@ -59,9 +60,9 @@ export function recordBoilerplate(project: Project, boilerplate: StorefrontBoile
 }
 
 /** What the SC reads when step 7 could not write the site configuration. */
-const CONFIG_NOT_WRITTEN =
-    'The site configuration could not be written, so product detail pages ' +
-    'will not load. Run "Demo Builder: Repair Site Configuration" to finish it.';
+const CONFIG_NOT_WRITTEN = plain(
+    'The site configuration could not be written, so product detail pages will not load. Run "Demo Builder: Repair Site Configuration" to finish it.',
+);
 
 /**
  * Final steps: optional CDN verification, optional mesh redeploy, and state persistence.

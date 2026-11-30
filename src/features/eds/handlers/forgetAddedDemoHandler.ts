@@ -21,6 +21,7 @@
 import * as vscode from 'vscode';
 import { getGitHubServices } from './edsHelpers';
 import { gitHubSourceProblem } from '@/core/utils/githubUrlParser';
+import { plain } from '@/core/utils/plainText';
 import { ZIP_COMMIT_MESSAGE } from '@/features/eds/services/storefront/zipImportCommit';
 import {
     addedDemoKey,
@@ -146,7 +147,7 @@ export async function handleForgetAddedDemo(
     data: unknown,
 ): Promise<HandlerResponse & { result?: ForgetAddedDemoResult }> {
     if (!isRequest(data)) {
-        return { success: false, error: 'A demo name and source are required' };
+        return { success: false, error: plain('A demo name and source are required') };
     }
     const { name, source } = data;
     const nameProblem = gitHubSourceProblem(source.owner, source.repo);

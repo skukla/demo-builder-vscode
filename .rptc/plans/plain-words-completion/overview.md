@@ -357,6 +357,31 @@ they are converted with slice 3's agent field.
 counted as handed-on gaps. Known imperfection: a const holding another const is followed one level
 only (`importJobWatch.ts`'s `failed`), so it counts one false gap.
 
+**Slice 2b results (2026-11-30, `feature/pl-124-slice-2b`):** the storefront (EDS) code's own
+sentences, about 390, are marked plain except 101, pinned by `own-sentences.test.ts`
+(`AREA_UNMARKED_CEILINGS.eds`, may only fall). The 101 are left for 2a's reasons: raw text inside a
+string field (slice 3's `detail`), words only an agent reads (field names, `owner and repo are
+required`), codes compared by the code (`'shared'`, `'no-token'`), developer-only guards, and
+classes that carry a service's raw answer.
+- **Classes now `PlainError`:** `DaLiveError` and its two subclasses, `EdsProjectError` and
+  `GitHubAppNotInstalledError`, `ToolManagerError`, `PushRejectedError`, `GitOperationError`,
+  `NoMenuCategoriesError`. **Left as plain `Error`:** `HelixApiError` and `PublicReadError` (Helix's
+  and GitHub's raw status), `CodePatchCriticalError` and `FailedAfterDatapack` (they wrap another
+  failure), as owner-agreed for 2a's raw-text classes.
+- **The GitHub translator** (owner decision 4): `knownGitHubPlain` in `errorFormatters.ts`, a
+  translator module, answers our own sentence, else the table's plain words when the table knows the
+  failure (expired session, name taken, rate limit, no connection, cancelled sign-in), else nothing,
+  so a door keeps today's words for an unknown failure until slice 5. Wired into the six GitHub doors
+  in `edsGitHubHandlers.ts` (`gitHubSays`).
+- **Words that changed:** sentences that embedded a status, a server's or git's own words drop that
+  part (it stays as the raw message, in Debug Logs). Git's failures read "Git couldn't finish
+  updating the storefront's code." Long sentences joined from pieces are one literal, word for word.
+- "Copy failed", written four times in the DA.live copy files, is one constant (`COPY_FAILED`,
+  `daLiveFileCopy.ts`); one sentence stayed unmarked because the mutation ledger quotes its line
+  (`configServiceAccess.ts`'s empty admin list refusal).
+- **Proven by:** `tests/features/eds/plainWordsSurvive.test.ts` (each converted class survives the
+  door word for word, never `COULDNT_TELL`) and `errorFormatters-plain.test.ts` (the translator).
+
 **Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
 that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never
 `COULDNT_TELL`. For 2a, DI-26's first test: "an engine refusal of Demo Builder's own shows word for

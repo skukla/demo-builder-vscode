@@ -23,6 +23,7 @@ import { prepareSmart404Handler, type Pdp404InstallResult } from '../pdp/pdp404H
 import { type BlockOutcome, withEagerRedirect, withRecoveryHandler } from '../pdp/pdp404Page';
 import { cleanDelayedJs, writeHeadBlocks } from './storefrontCodeBlocks';
 import { runStorefrontRepairs, type StorefrontRepair, type StorefrontRepairFiles } from './storefrontRepairs';
+import { plain } from '@/core/utils/plainText';
 import type { GitHubFileOperations, RepoFileAccess } from '@/features/eds/services/github/githubFileOperations';
 import type { Logger } from '@/types/logger';
 
@@ -97,7 +98,7 @@ async function planSmart404Page(
     logger: Logger,
 ): Promise<BlockOutcome> {
     const page = changed.get('404.html') ?? (await read('404.html'));
-    if (page === undefined) return { kind: 'skipped', reason: '404.html missing' };
+    if (page === undefined) return { kind: 'skipped', reason: plain('404.html missing') };
     const withEager = withEagerRedirect(page, logger) ?? page;
     const outcome = withRecoveryHandler(withEager, handler);
     const next = outcome.kind === 'changed' ? outcome.html : withEager;
@@ -132,10 +133,10 @@ async function writeGuarded(
 
 /** Whether the recovery script is in 404.html once the plan's writes are done. */
 function smart404After(outcome: BlockOutcome | undefined, failed: Set<string>): Pdp404InstallResult {
-    if (!outcome) return { installed: false, reason: '404.html missing' };
+    if (!outcome) return { installed: false, reason: plain('404.html missing') };
     if (outcome.kind === 'skipped') return { installed: false, reason: outcome.reason };
     if (outcome.kind === 'changed' && failed.has('404.html')) {
-        return { installed: false, reason: '404.html was not written' };
+        return { installed: false, reason: plain('404.html was not written') };
     }
     return { installed: true };
 }
@@ -199,7 +200,7 @@ export async function bringStorefrontUpToDate(
         return { smart404, current: head.written && failed.size === 0 && complete && cleaned };
     } catch (error) {
         logger.warn(`[Storefront Repair] The storefront was not checked: ${(error as Error).message ?? 'unknown'}`);
-        const smart404 = skipped ?? { installed: false, reason: 'the storefront could not be read' };
+        const smart404 = skipped ?? { installed: false, reason: plain('the storefront could not be read') };
         return { smart404, current: false };
     }
 }

@@ -47,6 +47,7 @@ import {
     getGitHubServices,
 } from '@/features/eds/handlers/edsHelpers';
 import { DaLiveAuthError, GitHubAppNotInstalledError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { createMockPipelineResult } from '../../../../helpers/pipelineResultFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 import type { LeftoverPagesResult } from '@/features/eds/services/storefront/leftoverPages';
@@ -100,7 +101,7 @@ describe('executeEdsReset - storefront name migration', () => {
         expect(progress[0]).toStrictEqual({
             step: 0,
             totalSteps: 11,
-            message: `⚠️ ${lostGrantsMessage(['a***@example.com'], 'Storefront name migration completed')}`,
+            message: `⚠️ ${lostGrantsMessage(['a***@example.com'], plain('Storefront name migration completed'))}`,
         });
         expect(result.success).toBe(true);
     });
@@ -360,7 +361,7 @@ describe('executeEdsReset - content pipeline', () => {
 
     it('reports the session expiry and the resume on the content-copy step around a DA.live re-auth', async () => {
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 3, libraryPaths: [] })
             );
@@ -374,7 +375,7 @@ describe('executeEdsReset - content pipeline', () => {
     });
 
     it('names the operation in the cancellation error', async () => {
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('expired'));
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, cancelled: true });
 
         const { result } = await runReset();

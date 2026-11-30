@@ -24,6 +24,7 @@
  */
 
 import { HELIX_ADMIN_URL } from './helixApiClient';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -237,7 +238,8 @@ export async function pollJobCompletion(
                     await sleep(JOB_POLL_INTERVAL_MS);
                     continue;
                 }
-                throw new Error(
+                throw new PlainError(
+                    plain("Couldn't find out whether the pages finished publishing."),
                     `Job status check failed: ${response.status} ${response.statusText}`,
                 );
             }

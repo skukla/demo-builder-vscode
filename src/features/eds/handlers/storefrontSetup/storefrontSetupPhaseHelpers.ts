@@ -17,6 +17,7 @@ import {
 } from '../../services/appInstallationResolver';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontGitHubAppRequiredPayload, StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
@@ -234,14 +235,12 @@ export async function pauseForGitHubApp(
         context.logger,
         { signal: options.signal, probe: options.probe },
     );
-    if (verdict === 'aborted') throw new Error('Operation cancelled');
+    if (verdict === 'aborted') throw new PlainError(plain('Operation cancelled'));
     if (verdict === 'timed-out') {
         const minutes = Math.round(TIMEOUTS.EDS_CODE_SYNC_INSTALL_WAIT / (60 * 1000));
         return {
             success: false,
-            error:
-                `Waited ${minutes} minutes for the AEM Code Sync GitHub App on ${repo} and did ` +
-                'not see it installed. Install the App, then select Retry.',
+            error: plainLine`Waited ${minutes} minutes for the AEM Code Sync GitHub App on ${plainName(repo)} and did not see it installed. Install the App, then select Retry.`,
             ...repoInfo,
         };
     }

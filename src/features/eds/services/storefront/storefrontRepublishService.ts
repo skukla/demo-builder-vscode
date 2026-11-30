@@ -16,6 +16,7 @@ import type { PhaseProgressCallback } from '../types';
 import { updateStorefrontState } from './storefrontStalenessDetector';
 import { catalogPagesPendingAfter } from './storeScopeChange';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -140,7 +141,7 @@ export function extractRepublishParams(project: Project):
     if (!repoFullName) {
         return {
             success: false,
-            error: 'EDS metadata missing - no GitHub repository configured',
+            error: plain('EDS metadata missing - no GitHub repository configured'),
         };
     }
 
@@ -148,21 +149,21 @@ export function extractRepublishParams(project: Project):
     if (!repoOwner || !repoName) {
         return {
             success: false,
-            error: 'Invalid repository format',
+            error: plain('Invalid repository format'),
         };
     }
 
     if (!daLiveOrg || !daLiveSite) {
         return {
             success: false,
-            error: 'DA.live configuration missing',
+            error: plain('DA.live configuration missing'),
         };
     }
 
     if (!componentPath) {
         return {
             success: false,
-            error: 'EDS component path not found',
+            error: plain('EDS component path not found'),
         };
     }
 
@@ -258,7 +259,7 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
         if (!configResult.success || !configResult.content) {
             return {
                 success: false,
-                error: configResult.error || 'Failed to generate config.json',
+                error: configResult.error || plain('Failed to generate config.json'),
             };
         }
 
@@ -312,7 +313,7 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
         if (!syncResult.success) {
             return {
                 success: false,
-                error: syncResult.error || 'Failed to sync config.json to remote',
+                error: syncResult.error || plain('Failed to sync config.json to remote'),
                 githubPushed: syncResult.githubPushed,
                 cdnPublished: syncResult.cdnPublished,
                 cdnVerified: syncResult.cdnVerified,

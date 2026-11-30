@@ -30,6 +30,7 @@ import { DaLiveAuthError } from '../types';
 import type { HelixAdminAuth } from './helixAdminAuth';
 import { HELIX_ADMIN_URL } from './helixApiClient';
 import { parseBulkJobResponse } from './helixBulkJobs';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -54,9 +55,11 @@ const STATUS_TOPIC = 'status';
  * sign-in cancelled the DA.live token, this listing answered 403 and a delete went on to
  * remove the DA.live content and config.
  */
-function refusedOr(response: Response, error: string): Error {
+function refusedOr(response: Response, error: PlainText): Error {
     const message = `${error} (HTTP ${response.status})`;
-    return response.status === 401 || response.status === 403 ? new DaLiveAuthError(message) : new Error(message);
+    return response.status === 401 || response.status === 403
+        ? new DaLiveAuthError(error, message)
+        : new PlainError(error, message);
 }
 
 /**
@@ -79,12 +82,16 @@ async function readStoppedJob(url: string, headers: Record<string, string>): Pro
     const response = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(TIMEOUTS.NORMAL) });
     // The job endpoint can lag the 202 that announced it.
     if (response.status === 404) return undefined;
-    if (!response.ok) throw refusedOr(response, "Helix refused the status job's results");
+    if (!response.ok) throw refusedOr(response, plain("Helix refused the status job's results"));
     const details = (await response.json()) as StatusJobDetails;
     if (details.state !== 'stopped') return undefined;
-    if (details.error) throw new Error(`Helix's status job failed: ${details.error}`);
+    if (details.error) {
+        throw new PlainError(plain("Helix's status job failed"), `Helix's status job failed: ${details.error}`);
+    }
     const resources = details.data?.resources;
-    if (!Array.isArray(resources)) throw new Error('Helix finished the status job without a page list');
+    if (!Array.isArray(resources)) {
+        throw new PlainError(plain('Helix finished the status job without a page list'));
+    }
     return resources.map((r) => r.path).filter((path): path is string => typeof path === 'string');
 }
 
@@ -115,10 +122,10 @@ export async function listPublishedPaths(
         signal: AbortSignal.timeout(TIMEOUTS.NORMAL),
     });
     if (response.status !== 202) {
-        throw refusedOr(response, 'Helix refused to list the published pages');
+        throw refusedOr(response, plain('Helix refused to list the published pages'));
     }
     const { jobName } = await parseBulkJobResponse(response, STATUS_TOPIC, deps.logger);
-    if (!jobName) throw new Error('Helix accepted the status request but named no job');
+    if (!jobName) throw new PlainError(plain('Helix accepted the status request but named no job'));
 
     const url = `${HELIX_ADMIN_URL}/job/${org}/${site}/${branch}/${STATUS_TOPIC}/${jobName}/details`;
     const deadline = Date.now() + TIMEOUTS.HELIX_STATUS_JOB_MAX;
@@ -130,5 +137,5 @@ export async function listPublishedPaths(
         }
         await sleep(TIMEOUTS.POLL.INTERVAL);
     }
-    throw new Error('Helix did not finish listing the published pages in time');
+    throw new PlainError(plain('Helix did not finish listing the published pages in time'));
 }

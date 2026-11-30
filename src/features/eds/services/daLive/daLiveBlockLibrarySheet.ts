@@ -20,6 +20,7 @@ import { DaLiveApiClient } from './daLiveApiClient';
 import { DaLiveConfigOperations } from './daLiveConfigOperations';
 import { DA_LIVE_BASE_URL, normalizePath } from './daLiveConstants';
 import { buildSheetDocument } from './daLiveSpreadsheetUtils';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** What appending one block did to the sheet. */
@@ -113,7 +114,7 @@ export class DaLiveBlockLibrarySheet {
             return {
                 success: false,
                 path: resultPath,
-                error: 'Document already exists. Use overwrite option to replace.',
+                error: plain('Document already exists. Use overwrite option to replace.'),
             };
         }
         return {
@@ -187,7 +188,8 @@ export class DaLiveBlockLibrarySheet {
             { overwrite: true },
         );
         if (!writeResult.success) {
-            throw new Error(
+            throw new PlainError(
+                plain('Failed to write block library sheet'),
                 `Failed to write block library sheet: ${writeResult.error ?? 'unknown error'}`,
             );
         }
@@ -235,7 +237,8 @@ export class DaLiveBlockLibrarySheet {
             { overwrite: true },
         );
         if (!writeResult.success) {
-            throw new Error(
+            throw new PlainError(
+                plain('Failed to rewrite block library sheet'),
                 `Failed to rewrite block library sheet: ${writeResult.error ?? 'unknown error'}`,
             );
         }
@@ -282,7 +285,7 @@ export class DaLiveBlockLibrarySheet {
         });
         if (response.status === 404) return null;
         if (!response.ok) {
-            throw this.apiClient.createErrorFromResponse(response, 'read block library sheet');
+            throw this.apiClient.createErrorFromResponse(response, plain('read block library sheet'));
         }
         const sheet = (await response.json()) as {
             data?: { data?: Array<Record<string, string>> };

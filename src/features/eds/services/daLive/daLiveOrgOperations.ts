@@ -13,6 +13,7 @@
 import { DaLiveError, DaLiveAuthError, type DaLiveEntry, type DaLiveOrgAccess } from '../types';
 import { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL } from './daLiveConstants';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -73,7 +74,7 @@ export class DaLiveOrgOperations {
                     this.logger.warn(`[DA.live] Access denied to organization: ${orgName} (403)`);
                     return [];
                 }
-                throw this.createErrorFromResponse(response, 'list organization sites');
+                throw this.createErrorFromResponse(response, plain('list organization sites'));
             }
 
             const entries: DaLiveEntry[] = await response.json();
@@ -141,7 +142,7 @@ export class DaLiveOrgOperations {
             if (response.status === 403) {
                 return {
                     hasAccess: false,
-                    reason: 'Access denied. You may not have permission to access this organization.',
+                    reason: plain('Access denied. You may not have permission to access this organization.'),
                     orgName,
                 };
             }
@@ -149,7 +150,7 @@ export class DaLiveOrgOperations {
             if (response.status === 404) {
                 return {
                     hasAccess: false,
-                    reason: 'Organization not found. Please verify the organization name.',
+                    reason: plain('Organization not found. Please verify the organization name.'),
                     orgName,
                 };
             }
@@ -216,14 +217,14 @@ export class DaLiveOrgOperations {
         // 403 is access denied
         if (response.status === 403) {
             throw new DaLiveError(
-                'Access denied to organization. Check your permissions.',
+                plain('Access denied to organization. Check your permissions.'),
                 'ACCESS_DENIED',
                 403,
             );
         }
 
         if (!response.ok) {
-            throw this.createErrorFromResponse(response, 'delete site');
+            throw this.createErrorFromResponse(response, plain('delete site'));
         }
 
         this.logger.debug('[DA.live] Site deleted successfully');
@@ -240,7 +241,7 @@ export class DaLiveOrgOperations {
         // so callers can trigger re-auth.
         const response = await this.apiClient.fetchWithRetry(url, options);
         if (response.status === 401) {
-            throw new DaLiveAuthError('DA.live token expired during operation');
+            throw new DaLiveAuthError(plain('DA.live token expired during operation'));
         }
         return response;
     }
@@ -250,7 +251,7 @@ export class DaLiveOrgOperations {
      * client. Its 401 branch never fires from here: every response this class
      * maps came through `fetchWithRetry` above, which throws on a 401 first.
      */
-    private createErrorFromResponse(response: Response, operation: string): DaLiveError {
+    private createErrorFromResponse(response: Response, operation: PlainText): DaLiveError {
         return this.apiClient.createErrorFromResponse(response, operation);
     }
 }

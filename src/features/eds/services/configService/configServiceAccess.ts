@@ -51,6 +51,7 @@
 import type { TokenProvider } from '../daLive/daLiveApiClient';
 import { HELIX_ADMIN_URL } from '../helix/helixApiClient';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -152,7 +153,7 @@ async function call(
     // Flagged, not spelled: `classify` used to detect this by substring-matching
     // the message, so any fetch rejection mentioning "credential" was misread as
     // a missing session.
-    if (!token) return { status: 0, error: 'no DA.live credential', noCredential: true };
+    if (!token) return { status: 0, error: plain('no DA.live credential'), noCredential: true };
 
     try {
         const response = await fetch(`${HELIX_ADMIN_URL}${path}`, {
@@ -279,7 +280,7 @@ export async function readSiteAccess(
             `[ConfigAccess] ${org}/${site}: site access response had no role map — ` +
                 'treating as unreadable rather than empty',
         );
-        return { status: 'failed', error: 'site access response had no role map' };
+        return { status: 'failed', error: plain('site access response had no role map') };
     }
     return { status: 'ok', roles: role };
 }
@@ -442,7 +443,7 @@ export async function revokeSiteAdmin(
             `[ConfigAccess] ${org}/${site}: refusing to remove the last admin — ` +
                 'the site would have no one able to grant access back',
         );
-        return { status: 'invalid', error: 'cannot remove the last admin' };
+        return { status: 'invalid', error: plain('cannot remove the last admin') };
     }
 
     const result = await grantSiteAdmin(tokenProvider, org, site, remaining, logger);

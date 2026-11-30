@@ -11,6 +11,7 @@ import {
     PlainError,
     plainFailure,
     plainLine,
+    plainList,
     plainName,
     plainOf,
 } from '@/core/utils/plainText';
@@ -54,6 +55,12 @@ describe('notYetPlain (the debt)', () => {
 describe('building plain sentences', () => {
     it('puts plain pieces into a written sentence', () => {
         expect(plainLine`Couldn't open ${plainName('Scratch 1028')}.`).toBe("Couldn't open Scratch 1028.");
+    });
+
+    it('joins plain pieces with commas', () => {
+        expect(plainList([plainName('site-a'), plainName('site-b'), plainName('site-c')])).toBe('site-a, site-b, site-c');
+        expect(plainList([plainName('site-a')])).toBe('site-a');
+        expect(plainList([])).toBe('');
     });
 
     it('knows nothing it was not taught', () => {

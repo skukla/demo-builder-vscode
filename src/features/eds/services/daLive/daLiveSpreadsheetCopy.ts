@@ -41,6 +41,7 @@ import {
     type ServedSheet,
     type SheetRow,
 } from './daLiveSpreadsheetUtils';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -215,7 +216,7 @@ export async function copySpreadsheetFile(
 
         // Token expired — throw so caller can pause-and-prompt for re-auth
         if (response.status === 401) {
-            throw new DaLiveAuthError('DA.live token expired during spreadsheet copy');
+            throw new DaLiveAuthError(plain('DA.live token expired during spreadsheet copy'));
         }
 
         logger.warn(`[DA.live] Failed to upload spreadsheet ${destPath}: ${response.status}`);

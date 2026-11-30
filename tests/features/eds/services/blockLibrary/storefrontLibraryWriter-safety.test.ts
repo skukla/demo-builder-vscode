@@ -19,6 +19,7 @@ import type {
     StorefrontLibraryInput,
 } from '@/features/eds/services/blockLibrary/storefrontLibraryWriter';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 
 const org = 'user-org';
 const site = 'user-site';
@@ -146,7 +147,7 @@ describe('writeStorefrontBlockLibrary: what it must not do', () => {
             answer({ '.da/library/blocks.json': 401 });
             h.createErrorFromResponse.mockImplementation(() => {
                 // What the real `DaLiveApiClient.createErrorFromResponse` does on a 401.
-                throw new DaLiveAuthError('Authentication expired. Please log in again.');
+                throw new DaLiveAuthError(plain('Authentication expired. Please log in again.'));
             });
 
             await expect(run()).rejects.toBeInstanceOf(DaLiveAuthError);
@@ -155,14 +156,14 @@ describe('writeStorefrontBlockLibrary: what it must not do', () => {
 
         it('while copying a block page', async () => {
             h.copySingleFile.mockRejectedValue(
-                new DaLiveAuthError('DA.live token expired during content copy'),
+                new DaLiveAuthError(plain('DA.live token expired during content copy')),
             );
 
             await expect(run({ blocks: [hero] })).rejects.toBeInstanceOf(DaLiveAuthError);
         });
 
         it('while writing a block page', async () => {
-            h.createSource.mockRejectedValue(new DaLiveAuthError('Not authenticated.'));
+            h.createSource.mockRejectedValue(new DaLiveAuthError(plain('Not authenticated.')));
 
             await expect(run({ blocks: [widget] })).rejects.toBeInstanceOf(DaLiveAuthError);
         });

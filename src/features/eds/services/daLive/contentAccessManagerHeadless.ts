@@ -36,6 +36,7 @@ import type * as vscode from 'vscode';
 import { DaLiveConfigService, type ContentReader } from './daLiveConfigService';
 import { createDaLiveServiceTokenProvider } from './daLiveTokenProviders';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain } from '@/core/utils/plainText';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsHelpers';
 import type { Logger } from '@/types/logger';
 
@@ -87,6 +88,9 @@ async function serviceFor(
     return { service: new DaLiveConfigService(tokenProvider, logger), ownerEmail: await auth.getUserEmail() };
 }
 
+/** No DA.live sign-in is stored for this host. */
+const NO_CREDENTIAL = plain('no DA.live credential stored');
+
 /** Who may read (or write) this site's authored content, from the org's permissions sheet. */
 export async function listContentReaders(
     target: DaSiteTarget,
@@ -94,7 +98,7 @@ export async function listContentReaders(
     logger: Logger,
 ): Promise<ContentAccessListing> {
     const resolved = await serviceFor(context, logger);
-    if (!resolved) return { status: 'no_credential', ...target, error: 'no DA.live credential stored' };
+    if (!resolved) return { status: 'no_credential', ...target, error: NO_CREDENTIAL };
     try {
         return { status: 'ok', ...target, readers: await resolved.service.listContentReaders(target.org, target.site) };
     } catch (error) {
@@ -129,10 +133,10 @@ export async function addContentReader(
     logger: Logger,
 ): Promise<ContentAccessMutation> {
     if (!looksLikeEmail(email)) {
-        return { status: 'invalid', ...target, verified: false, error: 'not an email address' };
+        return { status: 'invalid', ...target, verified: false, error: plain('not an email address') };
     }
     const resolved = await serviceFor(context, logger);
-    if (!resolved) return { status: 'no_credential', ...target, verified: false, error: 'no DA.live credential stored' };
+    if (!resolved) return { status: 'no_credential', ...target, verified: false, error: NO_CREDENTIAL };
     const { service, ownerEmail } = resolved;
     const result = await service.grantContentRead(target.org, target.site, email.trim(), ownerEmail ?? undefined);
     if (!result.success) {
@@ -155,7 +159,7 @@ export async function removeContentReader(
     logger: Logger,
 ): Promise<ContentAccessMutation> {
     const resolved = await serviceFor(context, logger);
-    if (!resolved) return { status: 'no_credential', ...target, verified: false, error: 'no DA.live credential stored' };
+    if (!resolved) return { status: 'no_credential', ...target, verified: false, error: NO_CREDENTIAL };
     const { service } = resolved;
     const result = await service.revokeContentRead(target.org, target.site, email.trim());
     if (!result.success) {

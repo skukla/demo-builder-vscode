@@ -26,6 +26,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/daLive/daLiveAuthGuard';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
@@ -52,7 +53,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // and reporting only "refused the write" buried the unrecoverable half.
         if (result.lostGrants?.length) {
             await this.showWarning(
-                lostGrantsMessage(result.lostGrants, 'The site configuration was updated'),
+                lostGrantsMessage(result.lostGrants, plain('The site configuration was updated')),
             );
         }
 

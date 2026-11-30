@@ -48,7 +48,7 @@ import {
 import type { DaLiveContentDiscovery } from './daLiveContentDiscovery';
 import { auditUncopiedReferences } from './daLiveContentReferences';
 import { backfillMissingPaths, enumerateAndFilterContentPaths } from './daLiveCopyPaths';
-import { copySingleFile as copySingleFileImpl, type CopySingleFile } from './daLiveFileCopy';
+import { COPY_FAILED, copySingleFile as copySingleFileImpl, type CopySingleFile } from './daLiveFileCopy';
 import { copyDaLiveSite as copyDaLiveSiteImpl, type SiteCopyResult } from './daLiveSiteCopy';
 import type { DaLiveSourceOperations } from './daLiveSourceOperations';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
@@ -125,7 +125,7 @@ export class DaLiveContentCopy {
                     if (success) {
                         copiedFiles.push(destPath);
                     } else {
-                        failedFiles.push({ path: destPath, error: 'Copy failed' });
+                        failedFiles.push({ path: destPath, error: COPY_FAILED });
                     }
                 }
             }
@@ -141,7 +141,7 @@ export class DaLiveContentCopy {
             if (success) {
                 copiedFiles.push(destination.path);
             } else {
-                failedFiles.push({ path: destination.path, error: 'Copy failed' });
+                failedFiles.push({ path: destination.path, error: COPY_FAILED });
             }
         }
 

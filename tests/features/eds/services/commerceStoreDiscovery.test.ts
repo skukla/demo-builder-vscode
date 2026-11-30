@@ -11,6 +11,12 @@ import {
     discoverStoreStructure,
 } from './commerceStoreDiscovery.testUtils';
 import { assertNotOk, assertOk } from '../../../helpers/resultAssertions';
+import { getLogger } from '@/core/logging/debugLogger';
+
+const READ_STORES_FAILED = "Couldn't read the websites and store views from Commerce.";
+
+/** Every line the discovery wrote to the shared mock logger's warn channel. */
+const warnedLines = (): string[] => (getLogger().warn as jest.Mock).mock.calls.map(([line]) => String(line));
 
 // ==========================================================
 // Test Fixtures
@@ -379,10 +385,10 @@ describe('commerceStoreDiscovery', () => {
                 discoveryServiceUrl: 'https://actions.adobeioruntime.net/api/v1/web/discovery',
             });
 
+            // The SC reads the plain sentence; the status and body go to the log.
             assertNotOk(result);
-            expect(result.error).toContain('401');
-            expect(result.error).toContain('Unauthorized');
-            expect(result.error).toContain('Token is invalid or expired');
+            expect(result.error).toBe(READ_STORES_FAILED);
+            expect(warnedLines()).toContain('[Store Discovery] 401 Unauthorized — Token is invalid or expired');
         });
 
         it('should surface raw body when discovery service returns non-JSON error', async () => {
@@ -407,18 +413,19 @@ describe('commerceStoreDiscovery', () => {
             });
 
             assertNotOk(result);
-            expect(result.error).toContain('502');
-            expect(result.error).toContain('Bad Gateway');
-            expect(result.error).toContain('upstream unavailable');
+            expect(result.error).toBe(READ_STORES_FAILED);
+            expect(warnedLines()).toContain('[Store Discovery] 502 Bad Gateway — <html>upstream unavailable</html>');
         });
 
-        it('should return friendly error when the request actually aborts (AbortSignal.timeout fires)', async () => {
-            // The classifier keys on error.name === 'AbortError' now, not on
-            // substring matches. Mock the real shape that AbortSignal.timeout
-            // produces — `new Error()` with name reassigned to AbortError.
-            const abortError = new Error('The operation was aborted due to timeout');
-            abortError.name = 'AbortError';
-            fetchSpy.mockRejectedValueOnce(abortError);
+        it.each([
+            // The name AbortSignal.timeout() really gives, measured on Node's fetch.
+            ['TimeoutError', 'The operation was aborted due to timeout'],
+            // A caller's own abort.
+            ['AbortError', 'This operation was aborted'],
+        ])('should return friendly error when the request stops with %s', async (name, message) => {
+            const stopped = new Error(message);
+            stopped.name = name;
+            fetchSpy.mockRejectedValueOnce(stopped);
 
             const result = await discoverStoreStructure({
                 backendType: 'paas',
@@ -428,7 +435,7 @@ describe('commerceStoreDiscovery', () => {
             });
 
             assertNotOk(result);
-            expect(result.error).toContain('timed out');
+            expect(result.error).toBe('Connection timed out. Check the Commerce URL and try again.');
         });
 
         it('should return friendly error on actual network failure (TypeError("fetch failed") from Node fetch)', async () => {
@@ -473,10 +480,10 @@ describe('commerceStoreDiscovery', () => {
             });
 
             assertNotOk(result);
-            // Status code survives — this is the regression check.
-            expect(result.error).toContain('504');
-            expect(result.error).toContain('Gateway Timeout');
+            // Status code survives in the log — this is the regression check.
+            expect(warnedLines().some((line) => line.includes('504 Gateway Timeout'))).toBe(true);
             // And the rewrite-to-friendly-timeout did NOT fire.
+            expect(result.error).toBe(READ_STORES_FAILED);
             expect(result.error).not.toBe(
                 'Connection timed out. Check the Commerce URL and try again.'
             );

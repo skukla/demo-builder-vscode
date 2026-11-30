@@ -19,6 +19,7 @@ import {
     type ProductPageRemovalDeps,
 } from '@/features/eds/services/storefront/productPageRemoval';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
 const TARGET = { repoOwner: 'skukla', repoName: 'kukla-tailspin' };
@@ -208,7 +209,7 @@ describe('removeProductPages', () => {
     it('flags a listing AEM refused the sign-in for (401/403)', async () => {
         const { deps } = setUp();
         (deps.helix.listPublishedPaths as jest.Mock).mockRejectedValue(
-            new DaLiveAuthError('Helix refused to list the published pages (HTTP 403)'),
+            new DaLiveAuthError(plain('Helix refused to list the published pages (HTTP 403)')),
         );
 
         expect(await removeProductPages(TARGET, deps)).toMatchObject({ status: 'failed', signInRefused: true });

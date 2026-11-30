@@ -47,6 +47,7 @@ import {
 } from './storefrontSetupProgress';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { projectTargetsStorefront } from '@/features/eds/services/storefrontIdentityGuard';
@@ -108,7 +109,7 @@ async function runConfigCodeSyncPhases(
         async () => {
             await executePhaseHelixConfig(context, edsConfig, services, repoInfo, signal, options);
             // A step boundary (F275): a stop during the code step registers no site.
-            if (signal.aborted) throw new Error('Operation cancelled');
+            if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
             // From here the run writes the site; one it was handed is never its to remove.
             if (!edsConfig.selectedSite) repoInfo.siteWritten = true;
             const phase3Result =
@@ -118,7 +119,7 @@ async function runConfigCodeSyncPhases(
         {
             maxAttempts: MAX_REAUTH_ATTEMPTS,
             logPrefix: '[Storefront Setup]',
-            operationLabel: 'Setup',
+            operationLabel: plain('Setup'),
             onExpired: () => sendSessionExpired(context),
             onBeforeRetry: async () => {
                 context.logger.info(
@@ -272,7 +273,7 @@ async function runEdsPipelineWithRecovery(
         {
             maxAttempts: MAX_REAUTH_ATTEMPTS,
             logPrefix: '[Storefront Setup]',
-            operationLabel: 'Setup',
+            operationLabel: plain('Setup'),
             onExpired: () => sendSessionExpired(context),
             onBeforeRetry: async () => {
                 logger.info('[Storefront Setup] DA.live re-authenticated, resuming pipeline');
@@ -361,7 +362,7 @@ export async function executeStorefrontSetupPhases(
         );
         return {
             success: false,
-            error: 'GitHub owner not configured. Please complete GitHub authentication.',
+            error: plain('GitHub owner not configured. Please complete GitHub authentication.'),
         };
     }
     // Log the authenticated identity alongside the target namespace. When these
@@ -386,7 +387,7 @@ export async function executeStorefrontSetupPhases(
         );
         return {
             success: false,
-            error: 'GitHub template not configured. Please check your stack configuration.',
+            error: plain('GitHub template not configured. Please check your stack configuration.'),
         };
     }
 
@@ -406,7 +407,7 @@ export async function executeStorefrontSetupPhases(
     const patchReport = createPatchReport();
 
     try {
-        if (signal.aborted) throw new Error('Operation cancelled'); // stopped before it began
+        if (signal.aborted) throw new PlainError(plain('Operation cancelled')); // stopped before it began
         const phase1Result = bundle
             ? await executePhaseBundleRepo(context, edsConfig, services, repoInfo, bundle)
             : await executePhaseGitHubRepo(
@@ -430,7 +431,7 @@ export async function executeStorefrontSetupPhases(
             phaseOptions,
         );
         if (earlyReturn) return earlyReturn;
-        if (signal.aborted) throw new Error('Operation cancelled');
+        if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
 
         const pipelineResult = await runEdsPipelineWithRecovery(
             context,
@@ -444,7 +445,7 @@ export async function executeStorefrontSetupPhases(
             buildPipelineProgressCallback(context),
             patchReport,
         );
-        if (signal.aborted) throw new Error('Operation cancelled');
+        if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
 
         // Single toast covering canonical + block + content patches.
         await reportUnapplied(patchReport, logger, vscode.window.showWarningMessage);

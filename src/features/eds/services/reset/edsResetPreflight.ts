@@ -15,6 +15,7 @@
 
 import type { GitHubAppService } from '../github/githubAppService';
 import type { EdsResetResult } from './edsResetParams';
+import { plain } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -42,7 +43,7 @@ export async function checkDaLiveAuth(
     await context.stateManager.saveProject(project);
     return {
         success: false,
-        error: result.error || 'DA.live authentication required',
+        error: result.error || plain('DA.live authentication required'),
         errorType: 'DALIVE_AUTH_REQUIRED',
         cancelled: result.cancelled,
     };
@@ -79,7 +80,7 @@ export async function checkAdobeAuth(
     await context.stateManager.saveProject(project);
     return {
         success: false,
-        error: 'Adobe sign-in required',
+        error: plain('Adobe sign-in required'),
         errorType: 'ADOBE_AUTH_REQUIRED',
         cancelled: result.cancelled,
     };
@@ -148,7 +149,7 @@ export async function checkOrgContext(
     await context.stateManager.saveProject(project);
     return {
         success: false,
-        error: 'Adobe organization mismatch',
+        error: plain('Adobe organization mismatch'),
         errorType: 'ORG_MISMATCH',
         cancelled: result.cancelled,
     };

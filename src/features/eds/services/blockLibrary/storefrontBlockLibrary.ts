@@ -31,6 +31,7 @@ import { siteReader, type SiteReader } from './siteReads';
 import type { SiteRef } from './siteRef';
 import { buildStorefrontBlockList, type InstalledLibrary } from './storefrontBlockList';
 import type { BlockLibraryResult } from './storefrontLibraryWriter';
+import { plain } from '@/core/utils/plainText';
 import type { UnresolvedContentSource } from '@/features/eds/services/contentIndex';
 import type { DaLiveBlockLibraryOperations } from '@/features/eds/services/daLive/daLiveBlockLibraryOperations';
 import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
@@ -72,8 +73,9 @@ export interface StorefrontBlockLibraryParams {
 
 /** The storefront's code is read at its default branch, as the block install writes it. */
 const STOREFRONT_BRANCH = 'main';
-const REPO_UNREADABLE = 'The storefront\'s blocks could not be read from GitHub, so the block '
-    + 'list in DA.live was left unchanged.';
+const REPO_UNREADABLE = plain(
+    'The storefront\'s blocks could not be read from GitHub, so the block list in DA.live was left unchanged.',
+);
 
 /** Builds and writes the library. Never throws but for an expired DA.live sign-in. */
 export async function buildStorefrontBlockLibrary(

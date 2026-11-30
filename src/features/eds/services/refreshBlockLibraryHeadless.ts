@@ -22,6 +22,7 @@
 
 import type * as vscode from 'vscode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import {
     ensureDaLiveAuth,
@@ -178,7 +179,7 @@ export async function refreshBlockLibraryHeadless(
             );
 
             if (!result.success) {
-                return { success: false, error: result.error || 'Block library refresh failed' };
+                return { success: false, error: result.error || plain('Block library refresh failed') };
             }
             await recordBlocksNeedingExamples(deps, result.blocksNeedingExamples);
             return { success: true, libraryPaths: result.libraryPaths };
@@ -195,7 +196,7 @@ export async function refreshBlockLibraryHeadless(
                         ? {
                               success: false,
                               cancelled: true,
-                              error: 'Refresh cancelled — DA.live re-authentication required',
+                              error: plain('Refresh cancelled — DA.live re-authentication required'),
                           }
                         : {
                               success: false,

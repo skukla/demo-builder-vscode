@@ -14,6 +14,7 @@
 
 import { DaLiveError, type DaLiveContentSource } from '../types';
 import { DaLiveSourceOperations } from './daLiveSourceOperations';
+import { plainLine, plainName } from '@/core/utils/plainText';
 
 /** Enumerate content paths on a source DA.live site. */
 export class DaLiveContentDiscovery {
@@ -80,7 +81,7 @@ export class DaLiveContentDiscovery {
         const indexResponse = await fetch(source.indexUrl);
         if (!indexResponse.ok) {
             throw new DaLiveError(
-                `Failed to fetch content index from ${source.org}/${source.site}`,
+                plainLine`Failed to fetch content index from ${plainName(source.org)}/${plainName(source.site)}`,
                 'INDEX_FETCH_ERROR',
                 indexResponse.status,
             );

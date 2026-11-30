@@ -60,6 +60,7 @@ global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 });
 // =============================================================================
 
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import {
     createSetupContext,
     executeStorefrontSetupPhases,
@@ -125,7 +126,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
     it('should trigger ensureDaLiveAuth when DaLiveAuthError is thrown', async () => {
         // Given: Pipeline throws DaLiveAuthError on first attempt, succeeds on second
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('DA.live token expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live token expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 0, libraryPaths: [] })
             );
@@ -163,7 +164,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
     it('should resume pipeline after successful re-auth', async () => {
         // Given: First pipeline call fails with auth error
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('Token expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('Token expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 0, libraryPaths: ['nav'] })
             );
@@ -190,7 +191,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
 
     it('should throw descriptive error when re-auth is cancelled', async () => {
         // Given: Pipeline fails with auth error
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, cancelled: true });
 
         // When
@@ -213,7 +214,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
 
     it('should throw descriptive error when re-auth fails', async () => {
         // Given: Pipeline fails, re-auth fails
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({
             authenticated: false,
             error: 'Token validation failed',
@@ -239,7 +240,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
 
     it('should throw after max re-auth attempts (2) are exceeded', async () => {
         // Given: Pipeline always fails with auth error
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         // Re-auth always succeeds but token keeps expiring
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: true });
 
@@ -292,7 +293,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
     it('should send auth-recovery progress message during recovery', async () => {
         // Given: Pipeline throws auth error
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('Token expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('Token expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 0, libraryPaths: [] })
             );
@@ -370,7 +371,7 @@ describe('executeStorefrontSetupPhases - Phase 2-3 Configuration Recovery', () =
     it('should recover when configureDaLivePermissions throws DaLiveAuthError', async () => {
         // Given: configureDaLivePermissions throws DaLiveAuthError on first call
         mockConfigurePerms
-            .mockRejectedValueOnce(new DaLiveAuthError('DA.live token expired during operation'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live token expired during operation')))
             .mockResolvedValueOnce({ success: true });
 
         // And: Re-auth succeeds
@@ -404,7 +405,7 @@ describe('executeStorefrontSetupPhases - Phase 2-3 Configuration Recovery', () =
     it('should send auth-recovery progress during phase 2-3 recovery', async () => {
         // Given: Phase 3 throws DaLiveAuthError
         mockConfigurePerms
-            .mockRejectedValueOnce(new DaLiveAuthError('Token expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('Token expired')))
             .mockResolvedValueOnce({ success: true });
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: true });
 
@@ -437,7 +438,7 @@ describe('executeStorefrontSetupPhases - Phase 2-3 Configuration Recovery', () =
 
     it('should fail when phase 2-3 re-auth is cancelled', async () => {
         // Given: Phase 3 throws DaLiveAuthError
-        mockConfigurePerms.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockConfigurePerms.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, cancelled: true });
 
         // When
@@ -456,7 +457,7 @@ describe('executeStorefrontSetupPhases - Phase 2-3 Configuration Recovery', () =
 
     it('should fail after max re-auth attempts in phases 2-3', async () => {
         // Given: configureDaLivePermissions always throws DaLiveAuthError
-        mockConfigurePerms.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockConfigurePerms.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         // Re-auth always succeeds but token keeps expiring
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: true });
 

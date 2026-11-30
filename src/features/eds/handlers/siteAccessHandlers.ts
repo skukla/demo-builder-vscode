@@ -17,6 +17,7 @@
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { openUrl } from '@/core/utils/browserUtils';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain } from '@/core/utils/plainText';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsServiceCache';
 import { waitForConfigAccess } from '@/features/eds/services/configService/configAccessRecovery';
@@ -134,7 +135,7 @@ async function change(
     run: (email: string, project: Project | undefined) => Promise<SiteAccessNotice | string>,
 ): Promise<HandlerResponse> {
     const email = cleanEmail(payload);
-    if (!email) return refuse('That is not an email address.');
+    if (!email) return refuse(plain('That is not an email address.'));
     const project = await storefrontProject(context);
     const outcome = await run(email, project);
     if (typeof outcome === 'string') return refuse(outcome);
@@ -146,7 +147,7 @@ function logChange(context: HandlerContext, notice: SiteAccessNotice, loggable: 
     if (notice.tone === 'success') context.logger.info(`[Site Access] ${loggable}`);
 }
 
-const NO_STOREFRONT = 'This project has no Edge Delivery storefront to manage.';
+const NO_STOREFRONT = plain('This project has no Edge Delivery storefront to manage.');
 const NO_TARGET = 'Name the DA.live organization and site first.';
 
 export const siteAccessHandlers = defineHandlers({
@@ -224,7 +225,7 @@ export const siteAccessHandlers = defineHandlers({
         payload?: { id?: SiteAccessLink['id'] },
     ): Promise<HandlerResponse> => {
         const id = payload?.id;
-        if (!id || !Object.prototype.hasOwnProperty.call(LINK_URLS, id)) return refuse('Unknown link.');
+        if (!id || !Object.prototype.hasOwnProperty.call(LINK_URLS, id)) return refuse(plain('Unknown link.'));
         await openUrl(LINK_URLS[id]);
         return { success: true };
     },

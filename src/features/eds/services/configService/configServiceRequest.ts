@@ -17,6 +17,7 @@
  */
 
 import type { TokenProvider } from '../daLive/daLiveApiClient';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -142,7 +143,7 @@ async function handleErrorResponse(
 export async function getImsToken(tokenProvider: TokenProvider): Promise<string> {
     const token = await tokenProvider.getAccessToken();
     if (!token) {
-        throw new Error('DA.live authentication required. Please sign in to DA.live first.');
+        throw new PlainError(plain('DA.live authentication required. Please sign in to DA.live first.'));
     }
     return token;
 }
@@ -153,16 +154,16 @@ export async function getImsToken(tokenProvider: TokenProvider): Promise<string>
 function formatError(status: number, body: string): string {
     switch (status) {
         case 401:
-            return 'Configuration Service auth failed. Your DA.live token may have expired — try re-authenticating with DA.live.';
+            return plain('Configuration Service auth failed. Your DA.live token may have expired — try re-authenticating with DA.live.');
         case 403:
             // Deliberately does NOT name AEM Code Sync. This 403 has been
             // observed on runs where code sync was verified and publishing
             // in the same session, so pointing at it sends people to
             // reinstall a working app instead of seeking the access they
             // actually lack.
-            return 'Not authorized for Configuration Service (403). Your Adobe account lacks admin access to the site configuration for this GitHub namespace — ask an Adobe admin to grant it.';
+            return plain('Not authorized for Configuration Service (403). Your Adobe account lacks admin access to the site configuration for this GitHub namespace — ask an Adobe admin to grant it.');
         case 409:
-            return 'Site configuration already exists. It may have been created by another process.';
+            return plain('Site configuration already exists. It may have been created by another process.');
         default:
             return `Configuration Service error (${status}): ${body || 'Unknown error'}`;
     }

@@ -21,6 +21,7 @@ import { ERROR_MESSAGES } from './githubHelpers';
 import type { GitHubTokenService } from './githubTokenService';
 import { batchTreeEntries, type GitHubTreeCommits } from './githubTreeCommits';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -99,7 +100,10 @@ export class GitHubRepoArchive {
         });
 
         if (!response.ok) {
-            throw new Error(`Failed to download archive: HTTP ${response.status}`);
+            throw new PlainError(
+                plain('Failed to download archive'),
+                `Failed to download archive: HTTP ${response.status}`,
+            );
         }
 
         const buffer = Buffer.from(await response.arrayBuffer());
@@ -293,7 +297,7 @@ export class GitHubRepoArchive {
             }
         }
         if (!newTreeSha) {
-            throw new Error('Template produced no files to commit');
+            throw new PlainError(plain('Template produced no files to commit'));
         }
         this.logger.info(`[GitHub] Created tree: ${newTreeSha.substring(0, 7)}`);
 

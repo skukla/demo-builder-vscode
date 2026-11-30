@@ -23,6 +23,7 @@ import {
 } from './edsPipeline.testUtils';
 import { installSiteFetch } from '../../../helpers/siteFetchFake';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 
 // Mock edsHelpers
 const mockApplyDaLiveOrgConfigSettings = jest.fn().mockResolvedValue(undefined);
@@ -494,7 +495,7 @@ describe('executeEdsPipeline - operations', () => {
         it('should re-throw DaLiveAuthError instead of swallowing it', async () => {
             // Given: Content copy throws DaLiveAuthError (token expired mid-pipeline)
             (mockDaLiveContentOps.copyOps.copyContentFromSource as jest.Mock).mockRejectedValue(
-                new DaLiveAuthError('DA.live token expired during content copy'),
+                new DaLiveAuthError(plain('DA.live token expired during content copy')),
             );
 
             // When/Then: Pipeline should re-throw DaLiveAuthError, not return { success: false }

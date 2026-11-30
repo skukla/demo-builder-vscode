@@ -4,9 +4,9 @@
  * The discovery service's rejections are the field-diagnosis surface: the same
  * "Token is invalid or expired" body comes back for several unrelated causes, so
  * the status, the statusText and the body's own `error` all have to survive into
- * the message. The sibling suite pins that they APPEAR; this one pins the whole
- * message, because a raw body that happens to contain the parsed error reads
- * identically to a parsed one.
+ * the log (the SC reads a plain sentence instead, PL-124). The sibling suite pins
+ * that they APPEAR; this one pins the whole logged line, because a raw body that
+ * happens to contain the parsed error reads identically to a parsed one.
  *
  * The rest is the guard chain around it: which half of a missing pair is
  * enough, which endpoint the service is asked about, and the two structural
@@ -20,7 +20,10 @@ import {
     fetchStoreStructurePaas,
     spyOnFetch,
 } from './commerceStoreDiscovery.testUtils';
+import { getLogger } from '@/core/logging/debugLogger';
 import type { CommerceStoreStructure, StoreDiscoveryParams } from '@/types/commerceStore';
+
+const LOG_TAG = '[Store Discovery] ';
 
 const SERVICE_URL = 'https://actions.adobeioruntime.net/api/v1/web/discovery/discover-stores';
 
@@ -119,6 +122,16 @@ describe('the discovery service request', () => {
 });
 
 describe('what the discovery service said when it refused', () => {
+    /** The SC reads the plain sentence; the status and body behind it are what the log gets. */
+    const loggedRefusal = async (): Promise<string | undefined> => {
+        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe(
+            "Couldn't read the websites and store views from Commerce.",
+        );
+        // The shared logger keeps earlier tests' lines, so this run's line is the last one.
+        const lines = (getLogger().warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        return lines.filter((line) => line.startsWith(LOG_TAG)).pop()?.slice(LOG_TAG.length);
+    };
+
     const refuseWith = (body: string, textThrows = false): void => {
         fetchSpy.mockResolvedValue({
             ok: false,
@@ -135,35 +148,31 @@ describe('what the discovery service said when it refused', () => {
         // Whole message, not a substring: a raw body containing the same words
         // reads identically to a parsed one, which is how the parse block could
         // stop working without any test noticing.
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe(
-            '401 Unauthorized — Token is invalid or expired',
-        );
+        await expect(loggedRefusal()).resolves.toBe('401 Unauthorized — Token is invalid or expired');
     });
 
     it('falls back to the raw body when it is not JSON at all', async () => {
         refuseWith('<html>Bad Gateway</html>');
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe(
-            '401 Unauthorized — <html>Bad Gateway</html>',
-        );
+        await expect(loggedRefusal()).resolves.toBe('401 Unauthorized — <html>Bad Gateway</html>');
     });
 
     it('falls back to the raw body when the JSON carries no error field', async () => {
         refuseWith('{"detail":"nope"}');
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('401 Unauthorized — {"detail":"nope"}');
+        await expect(loggedRefusal()).resolves.toBe('401 Unauthorized — {"detail":"nope"}');
     });
 
     it('says so plainly when there was no body to read', async () => {
         refuseWith('');
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('401 Unauthorized — (empty body)');
+        await expect(loggedRefusal()).resolves.toBe('401 Unauthorized — (empty body)');
     });
 
     it('says so plainly when the body could not be read at all', async () => {
         refuseWith('', true);
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('401 Unauthorized — (empty body)');
+        await expect(loggedRefusal()).resolves.toBe('401 Unauthorized — (empty body)');
     });
 });
 

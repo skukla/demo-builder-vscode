@@ -29,12 +29,14 @@
  * @module features/eds/services/patches/patchTargetPolicy
  */
 
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
+
 /** Directory prefixes a patch may write into. Trailing slash is load-bearing:
  *  it stops `blocksy/…` from matching `blocks`. */
 const ALLOWED_PREFIXES = ['blocks/', 'scripts/'] as const;
 
 /** Only JavaScript is patched today. */
-const ALLOWED_EXTENSION = '.js';
+const ALLOWED_EXTENSION = plain('.js');
 
 export interface PatchTargetVerdict {
     allowed: boolean;
@@ -56,16 +58,16 @@ function refuse(reason: string): PatchTargetVerdict {
  */
 export function checkPatchTarget(target: string): PatchTargetVerdict {
     if (!target || target.trim().length === 0) {
-        return refuse('Patch target is empty');
+        return refuse(plain('Patch target is empty'));
     }
 
     // Checked before anything else: a leading slash or a traversal segment can
     // carry a path out of the repo entirely, so neither is worth normalizing.
     if (target.startsWith('/')) {
-        return refuse(`Patch target '${target}' is an absolute path`);
+        return refuse(plainLine`Patch target '${plainName(target)}' is an absolute path`);
     }
     if (target.includes('..') || target.includes('\\')) {
-        return refuse(`Patch target '${target}' contains a path escape`);
+        return refuse(plainLine`Patch target '${plainName(target)}' contains a path escape`);
     }
 
     if (!ALLOWED_PREFIXES.some((prefix) => target.startsWith(prefix))) {
@@ -76,7 +78,7 @@ export function checkPatchTarget(target: string): PatchTargetVerdict {
     }
 
     if (!target.endsWith(ALLOWED_EXTENSION)) {
-        return refuse(`Patch target '${target}' is not a ${ALLOWED_EXTENSION} file`);
+        return refuse(plainLine`Patch target '${plainName(target)}' is not a ${ALLOWED_EXTENSION} file`);
     }
 
     return ALLOW;

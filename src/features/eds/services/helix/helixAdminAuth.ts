@@ -15,6 +15,7 @@
 
 import type { GitHubTokenService } from '../github/githubTokenService';
 import { buildDeleteHeaders } from './helixApiClient';
+import { plain, PlainError } from '@/core/utils/plainText';
 
 /** Token provider interface for DA.live authentication (same shape the service exposes). */
 export interface DaLiveTokenSource {
@@ -57,7 +58,7 @@ export class HelixAdminAuth {
 
         const token = await provider.getAccessToken();
         if (!token) {
-            throw new Error('DA.live session expired. Please sign in to DA.live.');
+            throw new PlainError(plain('DA.live session expired. Please sign in to DA.live.'));
         }
         return token;
     }
@@ -69,14 +70,14 @@ export class HelixAdminAuth {
      */
     async getGitHubToken(): Promise<string> {
         if (!this.githubTokenService) {
-            throw new Error(
-                'GitHub authentication required for Helix Admin API. Please log in to GitHub.',
+            throw new PlainError(
+                plain('GitHub authentication required for Helix Admin API. Please log in to GitHub.'),
             );
         }
 
         const tokenData = await this.githubTokenService.getToken();
         if (!tokenData) {
-            throw new Error('GitHub token not found. Please log in to GitHub.');
+            throw new PlainError(plain('GitHub token not found. Please log in to GitHub.'));
         }
 
         return tokenData.token;

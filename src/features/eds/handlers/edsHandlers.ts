@@ -33,6 +33,7 @@ import { handleRefreshBlockLibraryHeadless } from './refreshBlockLibraryHandler'
 import { handleStartStorefrontSetup, handleCancelStorefrontSetup } from './storefrontSetup/storefrontSetupHandlers';
 import { handleGetStoreStructure } from './storeStructureHandler';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
+import { plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { resolvePaasAdminPair } from '@/features/components/services/commerceCredentialStore';
 import type { StoreDiscoveryParams } from '@/types/commerceStore';
@@ -115,7 +116,7 @@ export async function handleDiscoverStoreStructure(
             success: false,
             error: 'Missing required parameters (baseUrl, backendType)',
         });
-        return { success: false, error: 'Missing required parameters' };
+        return { success: false, error: plain('Missing required parameters') };
     }
 
     context.logger.info(
@@ -127,9 +128,9 @@ export async function handleDiscoverStoreStructure(
     } catch {
         await context.sendMessage('store-discovery-result', {
             success: false,
-            error: 'Commerce base URL must be a valid HTTPS URL.',
+            error: plain('Commerce base URL must be a valid HTTPS URL.'),
         });
-        return { success: false, error: 'Invalid base URL' };
+        return { success: false, error: plain('Invalid base URL') };
     }
 
     try {
@@ -179,7 +180,7 @@ export async function handleDiscoverStoreStructure(
         context.logger.error('[EDS] Store discovery error:', error as Error);
         await context.sendMessage('store-discovery-result', {
             success: false,
-            error: 'Store discovery failed. Please try again.',
+            error: plain('Store discovery failed. Please try again.'),
         });
         return { success: true }; // Handler succeeded, discovery failed
     }
@@ -206,21 +207,21 @@ async function buildAccsDiscoveryParams(
         if (selection.reason === 'none-configured') {
             await context.sendMessage('store-discovery-result', {
                 success: false,
-                error: 'No discovery service configured. Enter store codes manually.',
+                error: plain('No discovery service configured. Enter store codes manually.'),
             });
             return { success: true };
         }
         await context.sendMessage('store-discovery-result', {
             success: false,
-            error: 'Discovery service URL must be a valid HTTPS URL.',
+            error: plain('Discovery service URL must be a valid HTTPS URL.'),
         });
-        return { success: false, error: 'Invalid discovery service URL' };
+        return { success: false, error: plain('Invalid discovery service URL') };
     }
 
     if (!context.authManager) {
         await context.sendMessage('store-discovery-result', {
             success: false,
-            error: 'Authentication not available.',
+            error: plain('Authentication not available.'),
         });
         return { success: false, error: 'AuthManager not available' };
     }
@@ -235,10 +236,10 @@ async function buildAccsDiscoveryParams(
         await context.sendMessage('store-discovery-result', {
             success: false,
             error: authResult.cancelled
-                ? 'Adobe sign-in was cancelled.'
-                : 'Adobe sign-in failed. Please try again.',
+                ? plain('Adobe sign-in was cancelled.')
+                : plain('Adobe sign-in failed. Please try again.'),
         });
-        return { success: false, error: 'Adobe authentication required' };
+        return { success: false, error: plain('Adobe authentication required') };
     }
 
     const inspection = await context.authManager.getTokenManager().inspectToken();
@@ -251,9 +252,9 @@ async function buildAccsDiscoveryParams(
     if (!imsToken) {
         await context.sendMessage('store-discovery-result', {
             success: false,
-            error: 'Failed to retrieve IMS token after sign-in.',
+            error: plain('Failed to retrieve IMS token after sign-in.'),
         });
-        return { success: false, error: 'IMS token not available' };
+        return { success: false, error: plain('IMS token not available') };
     }
 
     params.imsToken = imsToken;
@@ -266,9 +267,9 @@ async function buildAccsDiscoveryParams(
         } catch {
             await context.sendMessage('store-discovery-result', {
                 success: false,
-                error: 'ACCS GraphQL endpoint must be a valid HTTPS URL.',
+                error: plain('ACCS GraphQL endpoint must be a valid HTTPS URL.'),
             });
-            return { success: false, error: 'Invalid ACCS GraphQL endpoint URL' };
+            return { success: false, error: plain('Invalid ACCS GraphQL endpoint URL') };
         }
     }
     params.accsGraphqlEndpoint = payload.accsGraphqlEndpoint;

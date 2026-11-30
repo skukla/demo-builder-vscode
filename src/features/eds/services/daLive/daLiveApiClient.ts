@@ -14,9 +14,16 @@
 
 import { DaLiveError, DaLiveAuthError, DaLiveNetworkError } from '../types';
 import { MAX_RETRY_ATTEMPTS, RETRYABLE_STATUS_CODES, getRetryDelay } from './daLiveConstants';
+import { NO_ANSWER_IN_TIME, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
+
+/** A request our per-attempt timeout cut off, or one that timed out on the way, rather than one refused. */
+function noAnswerCame(error: unknown): boolean {
+    const { name, message = '' } = error as Error;
+    return name === 'AbortError' || name === 'TimeoutError' || /abort|timed? ?out|ETIMEDOUT/iu.test(message);
+}
 
 /** Token provider interface for dependency injection. */
 /** A RequestInit, or a factory yielding a fresh one per retry attempt. */
@@ -49,7 +56,7 @@ export class DaLiveApiClient {
         const token = await this.tokenProvider.getAccessToken();
 
         if (!token) {
-            throw new DaLiveAuthError('Not authenticated. Please log in to Adobe.');
+            throw new DaLiveAuthError(plain('Not authenticated. Please log in to Adobe.'));
         }
 
         return token;
@@ -80,7 +87,7 @@ export class DaLiveApiClient {
                     }
                     const retryAfter = parseInt(response.headers.get('Retry-After') || '60', 10);
                     throw new DaLiveNetworkError(
-                        'Rate limited. Please wait before making more requests.',
+                        plain('Rate limited. Please wait before making more requests.'),
                         retryAfter,
                     );
                 }
@@ -108,36 +115,49 @@ export class DaLiveApiClient {
                     continue;
                 }
 
-                throw new DaLiveNetworkError(`Network error: ${errorMessage}`);
+                throw new DaLiveNetworkError(
+                    noAnswerCame(error) ? NO_ANSWER_IN_TIME : plain("Couldn't reach DA.live."),
+                    undefined,
+                    `Network error: ${errorMessage}`,
+                );
             }
         }
-        throw new DaLiveNetworkError('Max retry attempts exceeded');
+        throw new DaLiveNetworkError(
+            plain("DA.live didn't answer after several tries."),
+            undefined,
+            'Max retry attempts exceeded',
+        );
     }
 
-    /** Map an HTTP response to a user-friendly DaLiveError (throws DaLiveAuthError on 401). */
-    createErrorFromResponse(response: Response, operation: string): DaLiveError {
+    /**
+     * Map an HTTP response to a user-friendly DaLiveError (throws DaLiveAuthError on 401).
+     * An unexpected status is left out of the sentence and kept in the raw text for the log.
+     */
+    createErrorFromResponse(response: Response, operation: PlainText): DaLiveError {
         const status = response.status;
-        let message: string;
+        let said: PlainText;
+        let raw: string | undefined;
 
         switch (status) {
             case 401:
-                throw new DaLiveAuthError('Authentication expired. Please log in again.');
+                throw new DaLiveAuthError(plain('Authentication expired. Please log in again.'));
             case 403:
-                message = `Access denied when trying to ${operation}. Check your permissions.`;
+                said = plainLine`Access denied when trying to ${operation}. Check your permissions.`;
                 break;
             case 404:
-                message = `Resource not found when trying to ${operation}.`;
+                said = plainLine`Resource not found when trying to ${operation}.`;
                 break;
             case 500:
             case 502:
             case 503:
             case 504:
-                message = `Server error occurred while trying to ${operation}. Please try again later.`;
+                said = plainLine`Server error occurred while trying to ${operation}. Please try again later.`;
                 break;
             default:
-                message = `Unexpected error (${status}) while trying to ${operation}.`;
+                said = plainLine`Unexpected error while trying to ${operation}.`;
+                raw = `Unexpected error (${status}) while trying to ${operation}.`;
         }
 
-        return new DaLiveError(message, `HTTP_${status}`, status);
+        return new DaLiveError(said, `HTTP_${status}`, status, raw);
     }
 }

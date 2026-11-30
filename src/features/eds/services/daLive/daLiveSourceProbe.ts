@@ -13,6 +13,7 @@
 import { DaLiveAuthError } from '../types';
 import type { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL } from './daLiveConstants';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** What the probe needs: the client that sends the HEAD and a logger for an unknown answer. */
@@ -37,7 +38,7 @@ export async function sourcePresent(
             { method: 'HEAD', headers: { Authorization: `Bearer ${token}` } },
         );
         if (response.status === 401) {
-            throw new DaLiveAuthError('Authentication expired. Please log in again.');
+            throw new DaLiveAuthError(plain('Authentication expired. Please log in again.'));
         }
         if (response.ok || response.status === 404) return response.ok;
         deps.logger.warn(`[DA.live] ${sourcePath} not checked (${response.status}); kept`);

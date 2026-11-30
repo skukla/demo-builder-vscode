@@ -11,6 +11,7 @@
 import type { EdsResetResult } from './edsResetParams';
 import { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { updateMeshState } from '@/features/mesh/services/meshDeployBaseline';
@@ -124,15 +125,15 @@ export async function redeployApiMesh(
     if (!preflight.ready) {
         const reason =
             preflight.blockedBy === 'org'
-                ? "the project's Adobe organization is not the one you're signed into"
-                : 'Adobe sign-in required';
+                ? plain("the project's Adobe organization is not the one you're signed into")
+                : plain('Adobe sign-in required');
         context.logger.warn(`[EdsReset] Mesh redeployment skipped before deploy: ${reason}`);
         return {
             success: true,
             filesReset,
             contentCopied,
             meshRedeployed: false,
-            error: `Reset completed but mesh redeployment skipped: ${reason}`,
+            error: plainLine`Reset completed but mesh redeployment skipped: ${reason}`,
             errorType: 'MESH_REDEPLOY_FAILED',
         };
     }

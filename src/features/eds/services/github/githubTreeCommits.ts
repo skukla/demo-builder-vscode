@@ -22,6 +22,7 @@ import {
     isRulesetRejection,
 } from './githubWriteRejection';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -262,7 +263,8 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
             }
         }
 
-        throw new Error(
+        throw new PlainError(
+            plainLine`Could not commit to ${plainName(branch)}: it moved during every attempt (${COMMIT_REBASE_ATTEMPTS}). Nothing was overwritten.`,
             `Could not commit to ${branch}: it moved during every attempt ` +
                 `(${COMMIT_REBASE_ATTEMPTS}). Nothing was overwritten. ` +
                 `Last rejection: ${lastError?.message ?? 'not a fast forward'}`,

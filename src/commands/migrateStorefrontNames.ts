@@ -28,6 +28,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import {
@@ -188,7 +189,7 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
                             vscode.window.showWarningMessage(
                                 lostGrantsMessage(
                                     result.lostGrants,
-                                    `${candidate.projectName}: the storefront was migrated`,
+                                    plainLine`${plainName(candidate.projectName)}: the storefront was migrated`,
                                 ),
                             );
                         }

@@ -10,6 +10,7 @@
 
 import { getDaLiveAuthService } from '../edsServiceCache';
 import { showDaLiveAuthQuickPick, type DaLiveAuthContext } from './daLiveAuthPrompt';
+import { plain } from '@/core/utils/plainText';
 import { SingleFlight } from '@/core/utils/singleFlight';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 
@@ -99,6 +100,6 @@ async function promptAndSignIn(
     return {
         authenticated: false,
         cancelled: authResult.cancelled,
-        error: authResult.error || 'DA.live authentication required',
+        error: authResult.error || plain('DA.live authentication required'),
     };
 }
