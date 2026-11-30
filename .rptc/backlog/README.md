@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (59)
+### ai  (62)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -247,10 +247,13 @@ each item's own file; what has already landed against an item is in its
 | `AI-82` | feature | [An agent can check whether a project without a storefront can be shared](2026-11-23-share-check-tool-for-projects-without-storefront.md) | — | med | backlog |
 | `AI-83` | feature | [An agent can check a settings file's datapack before creating from it](2026-11-23-recorded-datapack-check-tool.md) | — | low | backlog |
 | `AI-84` | fix | [Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register](2026-11-24-copilot-chat-finds-demo-builder-in-any-window.md) | — | high | backlog |
+| `AI-85` | fix | [The prompt library opens without a project, and prompts are not tied to one](2026-11-30-prompt-library-needs-no-project.md) | — | high | backlog |
+| `AI-86` | fix | [Agents can name a project the way the wizard does, spaces included](2026-11-30-create-project-takes-a-display-name.md) | — | high | backlog |
+| `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (88)
+### eds  (89)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -329,18 +332,19 @@ each item's own file; what has already landed against an item is in its
 | `EDS-68` | fix | [The DA.live status still says signed in when IMS has cancelled the sign-in](2026-10-28-dalive-status-says-yes-for-a-cancelled-sign-in.md) | — | high | shipped |
 | `EDS-69` | fix | [A storefront delete carries on when AEM refuses the sign-in](2026-10-28-delete-carries-on-when-aem-refuses-the-sign-in.md) | — | high | shipped |
 | `EDS-70` | question | [Could one Adobe credential replace our separate DA.live and publishing sign-ins?](2026-11-03-eds-service-credential-question.md) | — | med | backlog |
-| `EDS-71` | feature | [The DA.live block library without Universal Editor's `component-definition.json`](2026-11-08-block-library-without-universal-editor.md) | — | high | planned |
+| `EDS-71` | feature | [The DA.live block library without Universal Editor's `component-definition.json`](2026-11-08-block-library-without-universal-editor.md) | — | high | active |
 | `EDS-72` | fix | [Importing a demo file gives the SC the project, not a template to build one from](2026-11-18-import-file-creates-the-project.md) | _the owner's live check: reset an imported project and see its own code come back_ | high | gated |
 | `EDS-73` | fix | [Deleting a storefront leaves its AEM Configuration Service site behind](2026-11-18-delete-leaves-config-service-site.md) | — | med | backlog |
 | `EDS-74` | fix | [Deleting a storefront leaves its publish key registered with the shared PDP action](2026-11-18-delete-leaves-publish-key-registration.md) | — | low | backlog |
 | `EDS-75` | fix | [A created storefront's sitemap is the template's, unchanged](2026-11-18-created-site-keeps-template-sitemap.md) | — | med | backlog |
 | `EDS-76` | fix | [Reset and creation record the storefront's state from what they published](2026-11-22-storefront-state-from-the-published-snapshot.md) | — | low | backlog |
-| `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | backlog |
+| `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | built |
 | `EDS-80` | fix | [Bodea's Circle Carousel hides its images](2026-11-24-bodea-circle-carousel-hides-images.md) | — | low | backlog |
 | `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | backlog |
 | `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | backlog |
 | `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | backlog |
 | `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | backlog |
+| `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (138)
@@ -486,7 +490,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-87` | fix | [Deleting a project leaves its mesh and App Builder integrations deployed](2026-11-18-delete-leaves-adobe-deployments.md) | — | med | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
-### data-installer  (23)
+### data-installer  (26)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -505,13 +509,13 @@ each item's own file; what has already landed against an item is in its
 | `DI-14` | feature | [A reinstall misreads a pack that holds one thing in two forms](2026-11-06-datapack-reinstall-both-product-forms.md) | — | med | backlog |
 | `DI-17` | feature | [Update's Review Records: what Commerce holds now, and what each changed record was](2026-11-17-update-review-records-now-and-was.md) | — | low | backlog |
 | `DI-18` | feature | [Datapack installs: the smaller kinds through Commerce's bulk API](2026-11-22-datapack-bulk-for-the-small-kinds.md) | — | low | backlog |
-| `DI-19` | fix | [Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set](2026-11-24-datapack-verify-differ-says-nothing-actionable.md) | — | high | backlog |
-| `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | backlog |
-| `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | backlog |
+| `DI-19` | fix | [Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set](2026-11-24-datapack-verify-differ-says-nothing-actionable.md) | — | high | built |
+| `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | built |
+| `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | built |
 | `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | backlog |
 | `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | backlog |
 | `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | active |
-| `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | active |
+| `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | backlog |
 | `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | backlog |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
@@ -526,7 +530,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (126)
+### platform  (128)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -806,7 +810,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*395 item(s) sit outside the A–G chain.*
+*410 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
