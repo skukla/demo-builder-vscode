@@ -239,7 +239,7 @@ server IS — transport, lifecycle, scoping, security — is in
 | `uninstall_datapack` | **confirm** | Uninstall a datapack: take its data out of the Commerce instance so the project can be reused (the screen's Uninstall). |
 | `update_datapack` | **confirm** | Update the project's datapack: apply what a newer version of it changed, keeping every record the user |
 | `validate_datapack_import` | read | Dry run: try an install with the same guard, same credentials, same request body as the real thing, |
-| `verify_datapack_install` | read | Check that the store holds what a datapack says, after installing it: for each product the pack |
+| `verify_datapack_install` | read | Check that the store holds what a datapack says, after installing it: for each product the install |
 
 ## `src/features/ai/server/deleteProjectTool.ts`
 

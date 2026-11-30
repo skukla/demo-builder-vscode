@@ -343,7 +343,14 @@ async function clearIn(
         // Before the wipe began, only removals have run: Retry skips the packs already out.
         if (!wiping || !claimed.run.writing()) release();
         if (ran) await noteStopped(deps, context, opened, shown.plan);
-        if (error instanceof WipeChangedError) return { success: false, error: error.message };
+        if (error instanceof WipeChangedError) {
+            // The refusal first, then what had already come out, as the project's Clear says it (DI-21).
+            const out = uninstalled.filter((u) => !u.skipped);
+            const after = out.length > 0
+                ? ` ${uninstalledEachFirst(out.map((u) => u.name), out.filter((u) => u.leftInStore).map((u) => u.name))} ${INSTANCE_REINSTALL}`
+                : '';
+            return { success: false, error: `${error.message}${after}` };
+        }
         return failure(context, error, FAILED);
     }
 }

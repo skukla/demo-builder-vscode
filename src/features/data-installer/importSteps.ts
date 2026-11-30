@@ -22,7 +22,8 @@ import { REPLACING, SAVING, FINISHING, runRows, type RunSource } from './runRows
 import { STORE_CONFIG_KIND } from './services/datapackCatalog';
 import { ENGINE_PHASES, FINISHING_STOP, type InstallCheck, type JobStanding, LINKING_OPTIONS, PREPARING_UNINSTALL, REPLACE_STOP, SAVE_STOP } from './types';
 import { dataTypeLabel } from './ui/dataTypeLabel';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { andList } from '@/core/utils/andList';
+import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { OperationRow } from '@/types/webviewPayloads';
 
 /** One step: a row, and Install's data types under it (`OperationRow.types`). */
@@ -206,16 +207,50 @@ function checkedLine(
 ): Pick<OperationRow, 'status' | 'line' | 'problem'> {
     if (!check) return { status: 'success', line: 'Done' };
     const count = check.checked.toLocaleString('en-US');
+    // DI-19: what the store had before is said apart, never as a difference.
+    const unchecked = uncheckedNote(check.alreadyThere ?? 0);
+    // Nothing checked because the store had every product: that alone, never "0 products match".
+    const there = check.alreadyThere ?? 0;
+    if (check.verdict === 'matches' && check.checked === 0 && there > 0)
+        return { status: 'success', line: `${there.toLocaleString('en-US')} ${there === 1 ? "product already in your store wasn't" : "products already in your store weren't"} checked` };
     if (check.verdict === 'matches')
         return {
             status: 'success',
-            line: `${count} products match the datapack`,
+            line: unchecked ? `${count} products match the datapack. ${unchecked}` : `${count} products match the datapack`,
         };
     const differ = check.productsDiffer ?? plain('some');
-    return {
-        status: 'warning',
-        problem: { text: plainLine`${differ} of ${check.checked} products differ from the datapack`, failed: false },
+    const names = differingNames(check);
+    const text = names
+        ? plainLine`${differ} of ${check.checked} products differ from the datapack: ${names}. Check them in the Commerce Admin.`
+        : plainLine`${differ} of ${check.checked} products differ from the datapack`;
+    return { status: 'warning', problem: { text: unchecked ? plainJoin([text, plainLine`${unchecked}.`]) : text, failed: false } };
+}
+
+/** "3 already in your store weren't checked": what the check left out because the store had it first (DI-19). */
+function uncheckedNote(n: number): PlainText | undefined {
+    if (n === 0) return undefined;
+    return n === 1 ? plainLine`${n} already in your store wasn't checked` : plainLine`${n} already in your store weren't checked`;
+}
+
+/**
+ * Which products differ and how, each once, in the check's order: the first three, then how many
+ * more. "GONE (missing), RACK (size, price) and 2 more" (DI-19: the SC asked which, and how).
+ */
+function differingNames(check: InstallCheck): PlainText | undefined {
+    const how = new Map<string, string[]>();
+    const add = (sku: string, why: string): void => {
+        const said = how.get(sku) ?? [];
+        if (!said.includes(why)) how.set(sku, [...said, why]);
     };
+    check.missing.examples.forEach((sku) => add(sku, 'missing'));
+    check.configurablesWithoutOptions.examples.forEach((sku) => add(sku, 'no options'));
+    check.configurablesDiffer.examples.forEach((d) => add(d.sku, 'options'));
+    check.valuesDiffer.examples.forEach((d) => add(d.sku, d.attribute));
+    check.pricesDiffer.examples.forEach((d) => add(d.sku, 'price'));
+    if (how.size === 0) return undefined;
+    const shown = [...how].slice(0, 3).map(([sku, whys]) => `${sku} (${whys.join(', ')})`);
+    const more = (check.productsDiffer ?? how.size) - shown.length;
+    return plainName(more > 0 ? `${shown.join(', ')} and ${more} more` : andList(shown));
 }
 
 /** Verify the Import: recording what went in, then the check. */

@@ -138,11 +138,14 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
     return { response: { ...response, rows: run.stopped(response.error ?? removal.kept) } };
 }
 
-/** The store would now clear more than was shown: the new list is offered, never acted on. */
+/**
+ * The store would now clear more than was shown: the new list is offered, never acted on. The refusal
+ * leads, so the SC reads "nothing was cleared" first; the uninstall that ran before it follows (DI-21).
+ */
 async function offerAgain(plans: ShownPlans, opened: Opened, claims: WipeClaims, context: HandlerContext, error: WipeChangedError, lead: string): Promise<HandlerResponse> {
     const fresh = await checkPlan(opened, claims, context);
     keep(plans, { plan: fresh });
-    return { success: false, error: `${lead}${error.message}`, data: answerOf(fresh, claims, opened.project) };
+    return { success: false, error: `${error.message} ${lead}`.trim(), data: answerOf(fresh, claims, opened.project) };
 }
 
 /** The window's line when something is left to do, else nothing: the rows say what. */

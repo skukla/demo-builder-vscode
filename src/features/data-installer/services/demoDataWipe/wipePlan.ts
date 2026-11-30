@@ -53,7 +53,7 @@ import { type CategoryDecision, categoryOrder, decideCategories } from './wipeCa
 import type { WipeRespects } from './wipeClaims';
 import { type CompanyDecision, decideCompanies } from './wipeCompanies';
 import { type CustomerDecision, decideCustomers } from './wipeCustomers';
-import { type WipeErp, type WipeErpPlan, type WipeErpRoute, erpPartOf, erpPlanOf, erpStoresAsked, websiteCodesOf } from './wipeErp';
+import { type WipeErp, type WipeErpPlan, type WipeErpRoute, erpPartOf, erpPlanOf, websiteCodesOf } from './wipeErp';
 import { type Failures, attempt, noteDecisionFailures, noteFailed } from './wipeFailures';
 import { type OrderReturn, type OrderStep, openReturns, orderStepOf } from './wipeOrders';
 import { type ProductDecision, decideProducts } from './wipeProducts';
@@ -186,7 +186,7 @@ async function decideAllOrders(get: CommerceGet, scope: WipeScope, route: WipeEr
 }
 
 /** Every return the plan's orders close, by id and number. */
-const returnsOf = (orders: readonly OrderStep[]): OrderReturn[] => orders.flatMap((o) => o.returns);
+export const returnsOf = (orders: readonly OrderStep[]): OrderReturn[] => orders.flatMap((o) => o.returns);
 
 /** What deciding is handed: the records, read as ids by kind, and the rest of what a plan respects. */
 interface Respecting {
@@ -353,41 +353,4 @@ export async function planWipe(get: CommerceGet, scope: WipeScope, inputs: WipeI
 export async function planWipeFor(get: CommerceGet, websiteCodes: readonly string[], inputs: WipeInputs): Promise<WipePlan> {
     const structure: CommerceStoreStructure = await readWipeStructure(get);
     return planWipe(get, resolveWipeScope(structure, websiteCodes), inputs);
-}
-
-const orderIds = (plan: WipePlan, step: (o: OrderStep) => boolean) => plan.orders.filter(step).map((o) => o.id);
-
-/** Every id a plan would write to, a list per kind: what `withinPlan` compares. */
-const WRITES: Array<(plan: WipePlan) => readonly string[]> = [
-    (p) => p.deleteSkus,
-    (p) => p.takeOff.map((t) => `${t.sku}@${t.websiteId}`),
-    (p) => p.categoryIds,
-    (p) => p.customerIds,
-    (p) => p.companyIds,
-    (p) => p.groups.map((g) => String(g.groupId)),
-    (p) => p.groups.flatMap((g) => (g.catalog ? [String(g.catalog.id)] : [])),
-    (p) => p.attributeSets.map((s) => String(s.id)),
-    (p) => p.attributes.map((a) => a.code),
-    (p) => [...p.settings.map((s) => `${s.websiteCode}/${s.path}`), ...(p.setBack ?? [])],
-    (p) => p.ruleIds,
-    (p) => p.ruleTakeOff.map((t) => `${t.id}@${t.websiteIds.join(',')}`),
-    (p) => orderIds(p, (o) => o.action === 'cancel'),
-    (p) => orderIds(p, (o) => o.action === 'refund'),
-    (p) => orderIds(p, (o) => o.invoice),
-    (p) => orderIds(p, (o) => o.unhold),
-    (p) => returnsOf(p.orders).map((r) => r.id),
-    (p) => erpStoresAsked(p.erp),
-];
-
-/**
- * Whether a plan made now takes nothing the plan the SC saw did not: the same websites, and every id
- * it would delete, take off, clear, set back, cancel, invoice, refund, release or close was in the
- * one shown, and the ERP integration is asked about no store the list said it would not be (it was
- * held then). Things gone or closed since are fine. So is a website setting the datapack's removal
- * put back (`setBack`): the removal changes settings only that way (`putBackSettings`, by the record's
- * `previous`), so a value the list saw as the default's may differ from it again; everything else
- * the removal deletes, or keeps on its record, which the re-plan respects.
- */
-export function withinPlan(shown: WipePlan, now: WipePlan): boolean {
-    return now.scopeKey === shown.scopeKey && WRITES.every((ids) => ids(now).every((id) => ids(shown).includes(id)));
 }

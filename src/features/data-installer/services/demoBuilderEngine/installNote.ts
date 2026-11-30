@@ -10,6 +10,8 @@
 import { plainFailure } from '../../plainFailure';
 import { type PlainText } from '@/core/utils/plainText';
 import { plainRowNote } from '../../plainRows';
+import { adoptedCounts, alreadyInStoreLine } from './adoptedObjects';
+import type { CreatedObject } from './installRecord';
 import type { SkippedRow } from './kindContext';
 
 /**
@@ -33,6 +35,14 @@ export function rowNotesOf(skipped: readonly SkippedRow[] | undefined): Record<s
     const notes: Record<string, PlainText> = {};
     for (const [kind, n] of refused) notes[kind] = plainRowNote(kind, n);
     return notes;
+}
+
+/**
+ * What the store already had, from the install's record (DI-20): left as it is, and an uninstall
+ * leaves it there. Absent when the install found nothing already there.
+ */
+export function alreadyInStoreNote(created: readonly CreatedObject[]): string | undefined {
+    return alreadyInStoreLine(adoptedCounts(created));
 }
 
 /** One line of an install's note, and whether the SC needs to read it in the window. */

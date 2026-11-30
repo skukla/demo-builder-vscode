@@ -330,7 +330,8 @@ describe('clear-demo-data', () => {
         const res = await handlers['clear-demo-data'](context, { token, confirm: true });
 
         expect(res.success).toBe(false);
-        expect(res.error).toMatch(/Commerce changed since the list was made/);
+        // DI-21: the state first, then what was new.
+        expect(res.error).toMatch(/^Nothing was cleared: the list no longer matches Commerce \(1 customer not on it\)\./);
         expect(checked(res.data).records.customers.removed).toContain('new@example.com');
         expect(store.sent).toStrictEqual([]);
     });

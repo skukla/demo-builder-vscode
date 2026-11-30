@@ -7,7 +7,8 @@
  * exists before its parent is made whatever order the pack holds them in.
  *
  * Where this deliberately differs from the service: a SKU the store already has is left alone
- * and never recorded, so removal cannot delete it. The service posts every row, which
+ * and recorded as the store's own (`adoptedObjects.ts`, since walk F187), so removal never deletes
+ * it. Records written before that do not list it at all. The service posts every row, which
  * overwrites a product the store had, and its removal deletes every SKU the pack names.
  *
  * Not handled here: images. A row names image files by path, and nothing in a pack carries

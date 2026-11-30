@@ -32,7 +32,7 @@ import { deriveImportInstance } from '../importInstance';
 import { onAnotherInstance } from '../instanceKey';
 import { isPack, projectWebsites, websiteOf } from './recordWebsites';
 import type { WipeClaims, WipeRespects } from './wipeClaims';
-import { recordedSettings, settingsKeptBy } from './wipeRecorded';
+import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
 import type { WipeScope } from './wipeScope';
 import { readWipeUnfinished } from './wipeUnfinished';
 import type { Project } from '@/types/base';
@@ -104,7 +104,8 @@ async function readOwner(files: RecordFiles, owner: Project, chosen: ReadonlySet
         // On a chosen website, or on none anyone can name: what products, customers and the like go by.
         here: kept.filter((r) => websiteOf(r, owner) === undefined || onChosen(r)),
         settingsKept: settingsKeptBy(owner, kept),
-        setBack: recordedSettings(owner, dropped),
+        // A store-wide value put back reaches every chosen website, the project's or not (DI-21).
+        setBack: settingsPutBack(owner, dropped, [...chosen]),
         ...(decided ? { user: { project: owner, websites, ...decided, ...(older.length > 0 ? { olderPacks: older } : {}) } } : {}),
     };
 }

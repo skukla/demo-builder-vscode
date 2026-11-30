@@ -6,7 +6,8 @@
  */
 
 import { filterBy, filterIn } from '@/features/data-installer/services/demoBuilderEngine/b2bReads';
-import { planWipeFor, withinPlan } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { planWipeFor } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { withinPlan } from '@/features/data-installer/services/demoDataWipe/wipePlanCompare';
 import { WipeScopeError } from '@/features/data-installer/services/demoDataWipe/wipeReads';
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceGet, CommerceOrder } from '@/types/commerceWire';

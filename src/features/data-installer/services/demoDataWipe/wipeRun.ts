@@ -62,7 +62,8 @@ import { deleteRule, takeRuleOff } from './wipeCartRules';
 import { removeEmptyGroup } from './wipeCatalogs';
 import { type ErpClosed, type ErpRefreshed, closeErpOrders, erpProblemOf, erpSentence, refreshErp } from './wipeErp';
 import { type OrderOutcome, closeOrder } from './wipeOrderRun';
-import { type WipeInputs, type WipePlan, planWipeFor, withinPlan } from './wipePlan';
+import { type WipeInputs, type WipePlan, planWipeFor } from './wipePlan';
+import { newSince, withinPlan } from './wipePlanCompare';
 import { putBackSettings } from './wipeSettings';
 import { stepLine } from './wipeStepLine';
 import type { WipeUnfinished } from './wipeUnfinished';
@@ -71,10 +72,10 @@ import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { errorText } from '@/features/app-builder/services/storePreparation/setupContract';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
-/** The store would now clear something the SC was not shown: nothing was written. */
+/** The store would now clear something the SC was not shown: nothing was written (state first, DI-21). */
 export class WipeChangedError extends Error {
-    constructor(readonly check: Pick<ClearCheck, 'total'>) {
-        super(`Commerce changed since the list was made, so nothing was cleared. Check what would be removed again (${check.total} things now).`);
+    constructor(readonly check: Pick<ClearCheck, 'total'>, what: string) {
+        super(`Nothing was cleared: the list no longer matches Commerce${what ? ` (${what} not on it)` : ''}. Check what would be removed again (${check.total} things now).`);
         this.name = 'WipeChangedError';
     }
 }
@@ -388,7 +389,7 @@ function withErp(outcome: WipeOutcome, plan: WipePlan, closed: ErpClosed | undef
 export async function clearShown(commerce: RemovalAccess, shown: WipePlan, inputs: WipeInputs, report: (stage: string, step?: string) => void = () => undefined): Promise<WipeOutcome> {
     const { erp } = inputs;
     const now = await planWipeFor(commerce.get, shown.websiteCodes, inputs);
-    if (!withinPlan(shown, now)) throw new WipeChangedError(now.check);
+    if (!withinPlan(shown, now)) throw new WipeChangedError(now.check, newSince(shown, now));
     const outcome = await runWipe(commerce, now, report);
     await inputs.onWiped?.(outcome, now);
     const closed = await closeErpOrders(erp, now.erp, report);

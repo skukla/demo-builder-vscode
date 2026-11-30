@@ -341,8 +341,10 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         // Reads the pack and the project's store; opens the store with no recorder, so writes nothing.
         readOnly: true,
         description:
-            'Check that the store holds what a datapack says, after installing it: for each product the pack ' +
-            'made (all it holds when Demo Builder has no record of installing it), that it is in the store, that a ' +
+            'Check that the store holds what a datapack says, after installing it: for each product the install ' +
+            'record lists (all the pack holds when Demo Builder has no record of installing it), but those the store ' +
+            'already had before the install (left as they were and counted in alreadyThere, never a difference), ' +
+            'that it is in the store (the check at the end of an install also counts a row it skipped as missing), that a ' +
             'configurable has its options and children, that each select value is the option the pack names, and ' +
             'that its price matches. Answers verdict (matches or differs), checked, compared (how many values, prices ' +
             'and configurables it actually compared: a match that compared nothing is no proof), and per finding a count and up ' +

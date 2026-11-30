@@ -27,7 +27,7 @@ import type { CredentialCheck, ImportRequest } from '../importRequest';
 import { addedKindsLine, askedRows, missingKinds } from './askedKinds';
 import { elsewhere } from './engineElsewhere';
 import { removeRecordedPack, removeReplacedPack } from './engineRemoval';
-import { AFTER_PRODUCTS_LINES, type NoteLine, noteOf, rowNotesOf } from './installNote';
+import { AFTER_PRODUCTS_LINES, alreadyInStoreNote, type NoteLine, noteOf, rowNotesOf } from './installNote';
 import { type RecordFiles, nodeRecordFiles, openInstallRecord } from './installRecord';
 import { carryInstallRecord } from './installRecordUpdate';
 import { resolveEngineTarget, sessionFor } from './installTarget';
@@ -261,6 +261,7 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
         [tookOutLine(outcome.tookOut), true],
         [refusedRemovalsLine(outcome.notTakenOut, 'Installing'), false],
         [keptLine([...outcome.kept, ...layerKept(lookup, ctx)]), true],
+        [alreadyInStoreNote(recorder.created), true],
         [containersLine(outcome.containers), true],
         [settingsDoneLine(lookup, ctx), false],
         [layerTroubleLine(lookup, layerStopped), true],

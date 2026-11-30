@@ -206,6 +206,21 @@ it('sets back what the dropped records wrote, and keeps only the settings writte
     expect([...answer.respects.settingsKept]).toEqual(['bodea/catalog/frontend/list_mode']);
 });
 
+// DI-21: putting a store-wide setting back changes what every chosen website inherits, the project's or
+// not (review F6: the project's websites alone left the refusal possible on the others).
+it('sets back, on every website it clears, what a dropped record wrote store-wide', async () => {
+    const path = 'btob/website_configuration/company_active';
+    const layer: InstallRecord = {
+        ...PROJECT_RECORDS[0],
+        created: [{ kind: 'store_config', id: `${path}@default`, key: `${path}@default` }],
+    };
+    const files = filesWith([[OPEN, layer]]);
+
+    const answer = await claims(files, [], [SITE, 'bodea']);
+
+    expect([...(answer.removing?.setBack ?? [])].sort()).toEqual([`bodea/${path}`, `tailspin_test_website/${path}`]);
+});
+
 // D6 review S3: a record says which Commerce instance its pack went into; that, not the project's
 // connection now, decides whether it belongs to the instance being cleared.
 describe('records that note their Commerce instance', () => {

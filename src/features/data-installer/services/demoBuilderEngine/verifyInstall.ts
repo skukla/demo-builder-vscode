@@ -5,8 +5,10 @@
  * about 500 products got the wrong size; and 80 of 147 configurables made with their children linked
  * but no options, so no size or colour could be chosen. Both were found by hand.
  *
- * For each product the pack made (the install record's, or every product the pack holds when there is
- * no record), in either pack form (`products` records or `product_export` rows):
+ * For each product the install was asked to put in (at the end of an install) or the record lists (a
+ * later check; every product the pack holds when there is no record), but those the store had before
+ * the install (the record marks them adopted: left as they were, counted apart, DI-19), in either pack
+ * form (`products` records or `product_export` rows):
  * - it is in the store;
  * - a configurable has options, on the attributes the pack names, and the children the pack names;
  * - each select or multi-select value the pack names is the option the store holds (by label; a pack
@@ -18,6 +20,7 @@
 
 import type { CheckFinding, InstallCheck } from '../../types';
 import { pairs } from '../exportPack/exportRows';
+import { isAdopted } from './adoptedObjects';
 import { sameText } from './b2bReads';
 import { type InstallRecord, type InstallRecorder, nodeRecordFiles, readInstallRecord } from './installRecord';
 import { eachFewAtOnce, type KindContext, REQUESTS_AT_ONCE } from './kindContext';
@@ -28,7 +31,7 @@ import { isNumeric, type ProductLookups, productLookups } from './productLookups
 import { parseProductRows } from './productsKind';
 import { openStore, type StoreChangesDeps } from './storeAccess';
 import { knowingSkus, productsOf } from './storeCopies';
-import { andList } from '@/core/utils/andList';
+import { checkLine } from './verifyWords';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import type { CommerceProduct } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -224,11 +227,14 @@ async function primeAttributes(lk: ProductLookups, wanted: readonly PackProduct[
 /**
  * Check the store against the pack, for the products the pack made.
  *
- * @param record - the install record, when this engine installed the pack; without one every product
- *   the pack holds is checked
+ * @param record - the install record, when this engine installed the pack: the products it marks as
+ *   the store's own before the install are left out; without one every product the pack holds is checked
  * @param kept - SKUs (lowercased) a reinstall kept because the SC changed them in the Admin, or left
  *   out because they deleted them: left out, since their difference from the pack is the SC's own
  * @param known - products already read as the store holds them now; only the rest are read
+ * @param asked - `items` are the rows the install was just asked to put in: every product in them is
+ *   checked, so a row it skipped counts as missing. Otherwise (a later check of the whole pack) only
+ *   the products on the record are, since a record cannot say what was asked
  */
 export async function verifyInstall(
     ctx: KindContext,
@@ -236,15 +242,16 @@ export async function verifyInstall(
     record: MadeObjects | undefined,
     kept: ReadonlyMap<string, KeptAs> = new Map(),
     known: readonly CommerceProduct[] = [],
+    asked = false,
 ): Promise<InstallCheck> {
-    const made = record
-        ? new Set(
-              record.created
-                  .filter((o) => PRODUCT_KINDS.includes(o.kind))
-                  .map((o) => o.id.toLowerCase()),
-          )
-        : undefined;
-    const ours = packProducts(items).filter((p) => !made || made.has(p.sku.toLowerCase()));
+    // DI-19: what the store had before is left out and counted apart, never graded against the pack.
+    const products = (record?.created ?? []).filter((o) => PRODUCT_KINDS.includes(o.kind));
+    const hadBefore = new Set(products.filter(isAdopted).map((o) => o.id.toLowerCase()));
+    const onRecord = new Set(products.map((o) => o.id.toLowerCase()));
+    const recordedOnly = record !== undefined && !asked;
+    const all = packProducts(items).filter((p) => !recordedOnly || onRecord.has(p.sku.toLowerCase()));
+    const ours = all.filter((p) => !hadBefore.has(p.sku.toLowerCase()));
+    const alreadyThere = all.length - ours.length;
     const wanted = ours.filter((p) => !kept.has(p.sku.toLowerCase()));
     const leftOutDeleted = ours.filter((p) => kept.get(p.sku.toLowerCase()) === 'deleted').length;
     const leftOut = ours.length - wanted.length - leftOutDeleted;
@@ -295,6 +302,7 @@ export async function verifyInstall(
         productsDiffer: differing.size,
         ...(leftOut > 0 ? { leftOut } : {}),
         ...(leftOutDeleted > 0 ? { leftOutDeleted } : {}),
+        ...(alreadyThere > 0 ? { alreadyThere } : {}),
         compared,
         missing: finding(missing.sort()),
         configurablesWithoutOptions: finding(bare.sort()),
@@ -333,41 +341,6 @@ export const holdsProductRows = (items: Record<string, unknown>): boolean => pac
 export const holdsProducts = (items: Record<string, unknown>): boolean =>
     [PRODUCT_KIND, GIFT_CARD_KIND, PRODUCT_EXPORT_KIND].some((kind) => items[kind] !== undefined);
 
-/** The check in one sentence, for the end of an install's note. */
-export function checkLine(check: InstallCheck): string {
-    const checked = `Checked ${check.checked.toLocaleString('en-US')} ${check.checked === 1 ? 'product' : 'products'} against the datapack`;
-    return `${checked}: ${findingsOf(check)}.${leftOutOf(check)}`;
-}
-
-const productCount = (n: number): string => (n === 1 ? '1 product' : `${n.toLocaleString('en-US')} products`);
-
-/**
- * The products a reinstall kept, said beside the verdict. "All match" over 1,948 products once hid
- * 100 left out (2026-11-06): their values were blanked by the install itself, which reads the same
- * as an SC's edit, so only a check of every product shows them. Ones the SC deleted are said as
- * deleted, as the install note's "Left out 1 item deleted in the Admin." (`keptLine`).
- */
-function leftOutOf(check: InstallCheck): string {
-    const { leftOut: changed = 0, leftOutDeleted: deleted = 0 } = check;
-    const parts = [[changed, 'kept as changed'], [deleted, 'deleted']] as const;
-    const said = parts.filter(([n]) => n > 0).map(([n, how]) => `${productCount(n)} ${how} in the Admin`);
-    if (said.length === 0) return '';
-    return ` It left out ${said.join(' and ')}; verify_datapack_install checks every product.`;
-}
-
-export function findingsOf(check: InstallCheck): string {
-    if (check.verdict === 'matches') return 'all match';
-    const counted = (count: number, one: string, many: string, rest: string) =>
-        `${count.toLocaleString('en-US')} ${count === 1 ? one : many} ${rest}`;
-    const rows: Array<[count: number, one: string, many: string, rest: string]> = [
-        [check.missing.count, 'product', 'products', 'missing from Commerce'],
-        [check.configurablesWithoutOptions.count, 'configurable product', 'configurable products', 'with no options'],
-        [check.configurablesDiffer.count, 'configurable product', 'configurable products', 'with other options or children'],
-        [check.valuesDiffer.count, 'attribute value', 'attribute values', 'not as in the datapack'],
-        [check.pricesDiffer.count, 'price', 'prices', 'not as in the datapack'],
-    ];
-    return andList(rows.filter(([count]) => count > 0).map((row) => counted(...row)));
-}
 
 /**
  * The check at the end of an install: the store against the rows just installed, for what the record
@@ -389,7 +362,8 @@ export async function checkAfterInstall(
     const products = kept.filter((k) => [...PRODUCT_KINDS, PRODUCT_EXPORT_KIND].includes(k.kind));
     const keptSkus = new Map(products.map((k): [string, KeptAs] => [k.key.toLowerCase(), k.deleted ? 'deleted' : 'changed']));
     try {
-        const check = await verifyInstall(ctx, items, ctx.recorder, keptSkus, productsRead);
+        // The rows just asked for: every product in them is checked, skipped rows as missing (DI-19).
+        const check = await verifyInstall(ctx, items, ctx.recorder, keptSkus, productsRead, true);
         // Nothing the pack made to compare (an empty product list): nothing worth a line.
         return { check, ...(check.checked > 0 ? { line: checkLine(check) } : {}) };
     } catch (error) {

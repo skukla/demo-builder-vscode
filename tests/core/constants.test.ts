@@ -165,8 +165,9 @@ describe('AI_CONTEXT_VERSION', () => {
     // 67: the block skills follow the code: register gives an example, remove deletes code (EDS-71 step 5).
     // 68: storefront projects gain draft-block-examples (EDS-71 step 4c).
     // 69: draft-block-examples leaves a Commerce page's blocks and the plumbing alone (EDS-71 step 4d).
-    it('is 69 (draft-block-examples leaves a Commerce page\'s blocks alone, EDS-71 step 4d)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(69);
+    // 70: the datapacks skill names check.alreadyThere (DI-19).
+    it('is 70 (the datapacks skill names check.alreadyThere, DI-19)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(70);
     });
 });
 

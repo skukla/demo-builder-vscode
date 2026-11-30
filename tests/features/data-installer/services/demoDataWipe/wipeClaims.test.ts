@@ -140,6 +140,22 @@ describe('readWipeClaims, project scope', () => {
         expect(answer.removing).toEqual({ setBack: ['tailspin_test_website/catalog/frontend/grid_per_page'] });
     });
 
+    // DI-21 (field report 2026-11-24): Clear uninstalled Bodea, then refused, "Commerce changed since the
+    // list was made". Putting a store-wide setting back can leave each cleared website's own value
+    // differing from the default again, so that website setting is one the removal may change too.
+    it('counts a store-wide setting the datapack wrote as set back on every website the clearing covers', async () => {
+        const path = 'btob/website_configuration/company_active';
+        const layer: InstallRecord = {
+            ...record('own-pack', 'tailspin_test_website', 'OWN'),
+            created: [{ kind: 'store_config', id: `${path}@default`, key: `${path}@default` }],
+        };
+        const files = filesWith([[TESTER, layer]]);
+
+        const answer = await readWipeClaims(files, TESTER, [], STRUCTURE, { asIfRemoved: { name: 'own-pack', version: '1' } });
+
+        expect(answer.removing).toEqual({ setBack: [`tailspin_test_website/${path}`] });
+    });
+
     it('drops nothing, and names no removal, when the datapack named has no record here (a pack the service installed)', async () => {
         const files = filesWith([[TESTER, PROJECT_RECORDS[0]]]);
 
