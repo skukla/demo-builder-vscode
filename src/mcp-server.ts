@@ -15,9 +15,12 @@
  * │                                config-path allowlist, storefront lookup
  * ├── mcp/projectToolHandlers    — list/get project, config read/write
  * ├── mcp/storefrontSyncHandler  — sync_storefront (+ rebase-and-retry)
- * ├── mcp/blockAuthoring         — registry/definition helpers + HTML sanitizer
+ * ├── mcp/blockAuthoring         — manifest reads + HTML sanitizer
+ * ├── mcp/blockAuthoringShape    — get_block_authoring_shape's index and detail
+ * ├── mcp/blockRemoval           — deleting a block's code folder
  * ├── mcp/blockLibraryPublish    — the promote/remove publish tails
- * ├── mcp/blockToolHandlers      — the five block tools
+ * ├── mcp/blocksNeedingExamples  — list_blocks_needing_examples (EDS-71 step 4c)
+ * ├── mcp/blockToolHandlers      — the block tools
  * └── mcp/credentials            — the credential provider types
  *
  * This module is NOT a server process. The in-extension MCP server
@@ -36,15 +39,21 @@
 
 import { z } from 'zod';
 import { DEFAULT_LIST_LIMIT } from './mcp/blockAuthoring';
+import { DEFAULT_NEEDS_EXAMPLE_LIMIT, MAX_NEEDS_EXAMPLE_LIMIT } from './mcp/blocksNeedingExamples';
 import { blockToolHandlers } from './mcp/blockToolHandlers';
-import type { McpCredentialProvider, McpToolCredentials } from './mcp/credentials';
+import type {
+    McpCredentialProvider,
+    McpToolCredentials,
+    ProjectFileHooks,
+} from './mcp/credentials';
 import { projectToolHandlers } from './mcp/projectToolHandlers';
 import { storefrontSyncHandler } from './mcp/storefrontSyncHandler';
 import { asRawText, asText } from '@/features/ai/server/mcpToolResult';
 import type { McpToolServer } from '@/features/ai/server/mcpToolServer';
+import { BLOCK_NAME_PATTERN as BLOCK_NAME } from '@/features/eds/services/blockLibrary/blockTable';
 
 // Re-exported so the public identity of this module is unchanged by the split.
-export type { McpCredentialProvider, McpToolCredentials } from './mcp/credentials';
+export type { McpCredentialProvider, McpToolCredentials, ProjectFileHooks } from './mcp/credentials';
 export { resolveProjectPath, validateEnvContent } from './mcp/projectSecurity';
 
 // ─── Tool handlers (exported for unit tests) ─────────────────────────────────
@@ -59,7 +68,7 @@ export const toolHandlers = {
 // ─── Tool registration (shared) ──────────────────────────────────────────────
 
 /**
- * Register the nine project tools on an MCP server instance. Consumed by the
+ * Register the project tools on an MCP server instance. Consumed by the
  * in-extension server (`@/features/ai/server/inExtensionMcpServer`) — the only
  * live path now that the standalone `dist/mcp-server.js` stdio process is
  * retired (see this file's header).
@@ -75,16 +84,19 @@ export const toolHandlers = {
  *   the in-extension server so the credential-needing tools use the live sign-in
  *   session rather than env vars. Omitted in vscode-free/file-only contexts.
  *
- *   There are THREE, not the two this line used to name: `sync_storefront`,
- *   `promote_block_to_library` and `remove_block_from_library`. The third was
- *   missing until the 2026-08-31 tool-auth review read every tool for whether it
- *   calls `resolveCredentials`.
+ *   `sync_storefront`, `promote_block_to_library` and `remove_block_from_library`
+ *   need them; `get_block_authoring_shape` and `list_blocks_needing_examples`
+ *   read DA.live with them when there are any, and answer from local files when not.
+ * @param projectFileHooks Told when a tool changed a project's `.demo-builder.json` itself
+ *   (promote and remove keep the "needs an example" record), so an open dashboard re-reads
+ *   it, and when that write failed, for the log; a state-manager save already does the first.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function registerProjectTools(
     server: McpToolServer,
     projectsDir: string,
     credentials?: McpCredentialProvider,
+    projectFileHooks?: ProjectFileHooks,
 ): void {
     // Resolve credentials fresh per call (token expiry); undefined when no
     // provider, so the handlers fall back to their env-var path.
@@ -259,16 +271,14 @@ export function registerProjectTools(
             annotations: { readOnlyHint: true, destructiveHint: false },
             title: 'Get Block Authoring Shape',
             description:
-                "Get the DA.live authoring markup for a block — the table structure an author fills in. Omit blockName to list the blocks registered in the authoring library. Use this instead of reading a block's JS to infer its shape.",
+                "Get how an author fills in a block in DA.live — the table's rows, columns and style variants. With blockName: the tables on the block's example page in this site's DA.live block list, or, when it has no real example, the shape its code reads, plus its README. Omit blockName to list the storefront's code blocks, as the block list takes them (block folders named in lowercase words joined by hyphens); metadata and section-metadata are in the block list with no code, so they are not listed. Use this instead of reading a block's JS to infer its shape.",
             inputSchema: {
                 projectName: projectNameSchema,
                 blockName: z
                     .string()
-                    .regex(/^[a-zA-Z0-9_-]+$/)
+                    .regex(BLOCK_NAME)
                     .optional()
-                    .describe(
-                        'Block id as registered in component-definition.json; omit to list registered blocks',
-                    ),
+                    .describe("The block's folder name under blocks/; omit to list the blocks"),
                 search: z
                     .string()
                     .optional()
@@ -282,6 +292,41 @@ export function registerProjectTools(
                     args.projectName,
                     args.blockName as string | undefined,
                     args.search as string | undefined,
+                    // The example page is read only for one block; the index is local.
+                    args.blockName ? await resolveCredentials() : undefined,
+                ),
+            ),
+    );
+
+    server.registerTool(
+        'list_blocks_needing_examples',
+        {
+            // Works signed out (the recorded list); DA.live only makes the answer fresh.
+            needsAuth: false,
+            annotations: { readOnlyHint: true, destructiveHint: false },
+            title: 'List Blocks Needing Examples',
+            description:
+                "List the storefront's blocks that have no example authors can use in DA.live's block library: their example page is still Demo Builder's placeholder or missing. Each comes with its title, the table shape its code reads (rows, columns, style variants) and a README excerpt, which is what drafting an example needs; write one with promote_block_to_library. Signed in to DA.live it reads each page; otherwise it answers the list the last block list build recorded (the dashboard's Draft Examples count) and says so in `note`.",
+            inputSchema: {
+                projectName: projectNameSchema,
+                offset: offsetSchema,
+                limit: z
+                    .number()
+                    .int()
+                    .min(1)
+                    .max(MAX_NEEDS_EXAMPLE_LIMIT)
+                    .default(DEFAULT_NEEDS_EXAMPLE_LIMIT)
+                    .describe(`Blocks per call (default ${DEFAULT_NEEDS_EXAMPLE_LIMIT}, at most ${MAX_NEEDS_EXAMPLE_LIMIT})`),
+            },
+        },
+        async (args: any) =>
+            asRawText(
+                await toolHandlers.listBlocksNeedingExamples(
+                    projectsDir,
+                    args.projectName,
+                    args.offset,
+                    args.limit,
+                    await resolveCredentials(),
                 ),
             ),
     );
@@ -297,13 +342,15 @@ export function registerProjectTools(
             // source library" until 2026-10-13, which read as saving the block for
             // reuse across demos; it never did.
             description:
-                "Add a block from blocks/ to this site's own DA.live block library (the Insert Block list authors use) — updates component-definition.json, writes the doc page, appends the sheet row, and commits/pushes/publishes the storefront. It does not save the block for other projects, and a reset removes it with the rest of the code. Requires confirm:true.",
+                "Give a block in blocks/ its example and title in this site's own DA.live block library (the Insert Block list authors use): writes the block's example page, adds or renames its row, and commits/pushes/publishes the storefront. The page may hold several named examples, one per way of using the block, each a heading over the block's table (DA.live lists each as its own item, named by the heading); `description` adds the one-line text DA.live shows behind each example's info button. Every block in the code is listed after Refresh Blocks; this sets what authors see for it, and takes the block off the dashboard's Draft Examples count. It does not save the block for other projects, and a reset removes it with the rest of the code. Requires confirm:true.",
             inputSchema: {
                 projectName: projectNameSchema,
                 blockId: z
                     .string()
-                    .regex(/^[a-zA-Z0-9_-]+$/)
-                    .describe('Block directory name inside storefront blocks/'),
+                    .regex(BLOCK_NAME)
+                    .describe(
+                        "The block's folder name under blocks/: lowercase words joined by hyphens",
+                    ),
                 title: z
                     .string()
                     .min(1)
@@ -312,12 +359,16 @@ export function registerProjectTools(
                 unsafeHTML: z
                     .string()
                     .max(100_000)
-                    .describe('Example HTML for the block, embedded as plugins.da.unsafeHTML'),
+                    .describe(
+                        "The block's example page: one or more examples, each an <h2> naming it over the block's table (<div class=\"<blockId> [variant]\"> with one <div> per row, one <div> per cell)",
+                    ),
                 description: z
                     .string()
-                    .max(1_000)
+                    .max(500)
                     .optional()
-                    .describe('Optional human-readable description'),
+                    .describe(
+                        "One line saying what the block is for and how to fill it in; written after each example as a library-metadata table, which DA.live shows behind an info button",
+                    ),
                 confirm: z
                     .boolean()
                     .optional()
@@ -344,8 +395,9 @@ export function registerProjectTools(
                     args.blockId as string,
                     args.title as string,
                     args.unsafeHTML as string,
-                    args.description as string | undefined,
                     await resolveCredentials(),
+                    args.description as string | undefined,
+                    projectFileHooks,
                 ),
             );
         },
@@ -356,27 +408,29 @@ export function registerProjectTools(
         {
             needsAuth: ['dalive'],
             annotations: { readOnlyHint: false, destructiveHint: true },
-            title: 'Remove Block from Library',
+            title: 'Remove Block',
             description:
-                'Remove (delete) a block from the DA.live authoring library — the inverse of promote_block_to_library. Removes the component-definition.json entry, deletes the doc page, drops the sheet row, commits/pushes the removal, and unpublishes the doc page. Does NOT delete the block source files in blocks/. Destructive: requires confirm:true.',
+                "Remove a block from the storefront: deletes its code (blocks/<blockId>/) and takes it out of this site's DA.live block library (its example page and row), then commits/pushes the deletion and unpublishes the page. The block list follows the code, so this is how a block leaves it. Undo by restoring the block's code and running Refresh Blocks. Destructive: requires confirm:true.",
             inputSchema: {
                 projectName: projectNameSchema,
                 blockId: z
                     .string()
-                    .regex(/^[a-zA-Z0-9_-]+$/)
-                    .describe('Block directory name inside storefront blocks/'),
+                    .regex(BLOCK_NAME)
+                    .describe(
+                        "The block's folder name under blocks/: lowercase words joined by hyphens",
+                    ),
                 confirm: z
                     .boolean()
                     .optional()
                     .describe(
-                        'Must be true — this unpublishes the live doc page and pushes a removal commit',
+                        "Must be true — this deletes the block's code, pushes the deletion and unpublishes its page",
                     ),
             },
         },
         async (args: any) => {
             if (args?.confirm !== true) {
                 return asText({
-                    error: 'remove_block_from_library unpublishes the live doc page and pushes a removal commit. Call again with confirm:true.',
+                    error: "remove_block_from_library deletes the block's code from the storefront, pushes the deletion and unpublishes its live page. Call again with confirm:true.",
                     destructive: true,
                 });
             }
@@ -386,6 +440,7 @@ export function registerProjectTools(
                     args.projectName,
                     args.blockId as string,
                     await resolveCredentials(),
+                    projectFileHooks,
                 ),
             );
         },

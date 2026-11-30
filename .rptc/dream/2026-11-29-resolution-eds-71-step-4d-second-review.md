@@ -1,0 +1,15 @@
+# Resolution of review eds-71-step-4d-second-review
+
+Date: 2026-11-29
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: src/features/eds/config/block-examples/block-examples.schema.json, src/features/eds/config/block-examples/bodea-blocks.json, src/features/eds/config/block-examples/buildright-blocks.json, src/features/eds/config/block-examples/demo-builder-blocks.json, src/features/eds/config/block-examples/demo-team-blocks.json, src/features/eds/config/block-examples/isle5.json, src/features/eds/config/block-examples/template.json, src/features/eds/config/commerce-pages.json, src/features/eds/config/commerce-pages.schema.json, src/features/eds/services/blockLibrary/commercePages.ts, src/features/eds/services/blockLibrary/exampleDescription.ts, src/features/eds/services/blockLibrary/shippedBlockExamples.ts, src/features/eds/services/blockLibrary/storefrontBlockLibrary.ts, src/features/eds/services/blockLibrary/storefrontBlockList.ts, src/mcp/blockToolHandlers.ts, tests/features/ai/mcpServer-promoteBlock.test.ts, tests/features/eds/services/blockLibrary/commercePages.test.ts, tests/features/eds/services/blockLibrary/shippedBlockExamples.test.ts, tests/features/eds/services/blockLibrary/shippedExampleStructure.test.ts, tests/features/eds/services/blockLibrary/storefrontBlockLibrary-pages.test.ts, tests/features/eds/services/blockLibrary/storefrontBlockLibrary.test.ts, tests/features/eds/services/blockLibrary/storefrontBlockLibrary.testUtils.ts, tests/features/eds/services/blockLibrary/storefrontBlockList.test.ts, tests/fixtures/eds/block-library/shipped-block-code.json
+
+4 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| R4 | low | Request: the plan records 17 authorable blocks carrying a howToUse note, but the data has 16 notes over 12 distinct blocks. | PROPOSE FIX | Plan text now says 12 blocks carry a note (16 notes: four blocks ship in two libraries). |
+| C1 | medium | Correctness: list_blocks_needing_examples (signed in to DA.live) lists every left-out block as needing an example, and promote_block_to_library now refuses each one. | PROPOSE FIX | listBlocksNeedingExamples drops blocksNotInPalette() before both paths; new test drives commerce-cart, header and tabs and expects only tabs. |
+| C2 | medium | Correctness: the shipped draft-block-examples skill still says every block in the code is in the block list and tells the agent to draft examples for account, cart, checkout and order blocks; no AI_CONTEXT_VERSION bump. | PROPOSE FIX | Skill lines 8 and 17 rewritten (left-out blocks are not in the list and never come up; Commerce blocks an author places still get settings-row examples); AI_CONTEXT_VERSION 69 with its note and pinned test; skillsWriter test asserts the new wording. |
+| C3 | low | Correctness: left-out storefront blocks are still in allIds and wanted, so every build checks them for existing pages and probes library sites for them. | PROPOSE FIX | The build filters left-out ids once at repoBlockIds and once on Adobe's ids; the build test now fails if the repoBlockIds filter is removed (control run: 1 failed with it removed). |

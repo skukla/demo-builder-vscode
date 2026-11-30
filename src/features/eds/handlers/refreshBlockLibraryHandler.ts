@@ -17,7 +17,7 @@ import { isEdsProject } from '@/types/typeGuards';
 
 /**
  * Handle 'refresh-block-library' — rebuild the current EDS project's DA.live
- * authoring library from its component-definition.json.
+ * block list from the storefront's code and pages (`buildStorefrontBlockLibrary`).
  */
 export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
@@ -36,6 +36,7 @@ export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context)
         project,
         context: context.context,
         logger: context.logger,
+        stateManager: context.stateManager,
         // Each step by its table name, for an agent's notification and chat
         // (a no-op outside an agent call), as every other flow names it.
         onStep: stepPhaseReporter(),

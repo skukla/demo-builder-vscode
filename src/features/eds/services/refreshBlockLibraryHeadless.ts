@@ -1,9 +1,8 @@
 /**
  * Refresh Block Library — shared, UI-free core.
  *
- * Re-syncs the DA.live authoring library with the project's current
- * `component-definition.json` (the destructive full-rebuild path, for users who
- * hand-edit `component-definition.json` outside the AI promote flow). Runs
+ * Rebuilds the DA.live authoring library from the storefront's code and pages
+ * (`buildStorefrontBlockLibrary`, the pipeline's block-library step). Runs
  * `executeEdsPipeline` with `includeBlockLibrary: true` / `skipContent: true` /
  * `skipPublish: true`, retrying once on a mid-pipeline DA.live token expiry.
  *
@@ -23,11 +22,13 @@
 
 import type * as vscode from 'vscode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import {
     ensureDaLiveAuth,
     getDaLiveAuthService,
     getGitHubServices,
 } from '@/features/eds/handlers/edsHelpers';
+import { writeBlocksNeedingExamples } from '@/features/eds/services/blockLibrary/examplesNeededRecord';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
 import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive/daLiveTokenProviders';
 import { executeEdsPipeline } from '@/features/eds/services/edsPipeline';
@@ -36,6 +37,7 @@ import { extractResetParams } from '@/features/eds/services/reset/edsResetParams
 import { DaLiveAuthError } from '@/features/eds/services/types';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
+import type { StateManager } from '@/types/state';
 
 const LOG_PREFIX = '[RefreshBlockLibrary]';
 const MAX_RETRIES = 1;
@@ -68,6 +70,11 @@ export interface RefreshBlockLibraryHeadlessDeps {
     /** Extension context — needed to resolve DA.live/GitHub services. */
     context: vscode.ExtensionContext;
     logger: Logger;
+    /**
+     * Saves the project once the rebuilt list says which blocks still need an example
+     * (EDS-71 step 4c, `examplesNeededRecord.ts`): the dashboard's Draft Examples tile reads it.
+     */
+    stateManager: Pick<StateManager, 'saveProject'>;
     /** Progress messages, plain (Configure's Republish shows them under its own step). */
     onProgress?: (message: string) => void;
     /**
@@ -153,19 +160,18 @@ export async function refreshBlockLibraryHeadless(
                     repoName: params.repoName,
                     daLiveOrg: params.daLiveOrg,
                     daLiveSite: params.daLiveSite,
-                    templateOwner: params.templateOwner,
-                    templateRepo: params.templateRepo,
                     includeBlockLibrary: true,
                     skipContent: true,
                     skipPublish: true,
                     ...(deps.publishOnlyBlocks ? { publishLibraryBlocksOnly: deps.publishOnlyBlocks } : {}),
-                    // Load-bearing: pass an empty array (truthy in JS) so
-                    // executeEdsPipeline rebuilds from the USER's repo's
-                    // component-definition.json — not the template's. Blocks
-                    // promoted via the MCP tool live there. Without this flag,
-                    // the rebuild reads the template comp-def and silently
-                    // drops every promoted block from the library.
-                    blockCollectionIds: [],
+                    // Where the block library looks for Adobe's library and real uses;
+                    // with skipContent no page is copied from them.
+                    contentSource: params.contentSource,
+                    accountContentSource: params.accountContentSource,
+                    blockLibraries: withAlwaysIncludedBlockLibraries(
+                        project.selectedBlockLibraries, project.selectedPackage ?? '',
+                    ),
+                    demoContentSource: project.demo?.contentSource,
                 },
                 { daLiveContentOps, githubFileOps, helixService, logger },
                 reportProgress,
@@ -174,6 +180,7 @@ export async function refreshBlockLibraryHeadless(
             if (!result.success) {
                 return { success: false, error: result.error || 'Block library refresh failed' };
             }
+            await recordBlocksNeedingExamples(deps, result.blocksNeedingExamples);
             return { success: true, libraryPaths: result.libraryPaths };
         } catch (error) {
             if (error instanceof DaLiveAuthError && attempt < MAX_RETRIES) {
@@ -206,5 +213,22 @@ export async function refreshBlockLibraryHeadless(
                 error: error instanceof Error ? error.message : 'Unknown error',
             };
         }
+    }
+}
+
+/**
+ * Keep the blocks the rebuilt list left on a placeholder on the project, and save it. The list
+ * is already rebuilt, so a save that fails is logged and the refresh still succeeds.
+ */
+async function recordBlocksNeedingExamples(
+    { project, stateManager, logger }: RefreshBlockLibraryHeadlessDeps,
+    ids: string[] | undefined,
+): Promise<void> {
+    if (ids === undefined) return;
+    writeBlocksNeedingExamples(project, ids);
+    try {
+        await stateManager.saveProject(project);
+    } catch (error) {
+        logger.warn(`${LOG_PREFIX} blocks needing an example not saved: ${(error as Error).message}`);
     }
 }

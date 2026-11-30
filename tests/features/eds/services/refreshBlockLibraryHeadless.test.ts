@@ -61,6 +61,8 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { createMockPipelineResult } from '../../../helpers/pipelineResultFake';
+import { makeAddedDemo } from '../../../helpers/demoPackageFixtures';
+import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 
 const pipelineMock = executeEdsPipeline as jest.Mock;
 const ensureAuthMock = ensureDaLiveAuth as jest.Mock;
@@ -88,6 +90,7 @@ function deps(overrides: Record<string, unknown> = {}) {
         context: createMockExtensionContext(),
         logger: makeLogger(),
         helixService: fakeHelix,
+        stateManager: { saveProject: jest.fn().mockResolvedValue(undefined) },
         ...overrides,
     };
 }
@@ -128,7 +131,6 @@ describe('refreshBlockLibraryHeadless', () => {
         // The site's pages are untouched by a block list change; the library's own
         // pages publish whatever this says (2026-10-15).
         expect(params.skipPublish).toBe(true);
-        expect(params.blockCollectionIds).toStrictEqual([]);
         // The full rebuild: every doc page, unless a caller names the blocks it added.
         expect(params).not.toHaveProperty('publishLibraryBlocksOnly');
 
@@ -136,6 +138,69 @@ describe('refreshBlockLibraryHeadless', () => {
             success: true,
             libraryPaths: ['/.da/library/blocks/hero'],
         });
+    });
+
+    // EDS-71 step 4c: the Draft Examples tile counts what the rebuilt list left on a placeholder.
+    it('records and saves the blocks the rebuilt list left on a placeholder', async () => {
+        const project = createMockProject({
+            name: 'Demo', path: '/p',
+            componentInstances: {
+                'eds-storefront': { id: 'eds-storefront', name: 'Storefront', status: 'ready', metadata: {} },
+            },
+        });
+        const saveProject = jest.fn().mockResolvedValue(undefined);
+        pipelineMock.mockResolvedValue(createMockPipelineResult({ blocksNeedingExamples: ['tabs'] }));
+
+        await refreshBlockLibraryHeadless(deps({ project, stateManager: { saveProject } }));
+
+        expect(project.componentInstances?.['eds-storefront']?.metadata?.blocksNeedingExamples)
+            .toStrictEqual(['tabs']);
+        expect(saveProject).toHaveBeenCalledWith(project);
+    });
+
+    it('saves nothing when the pipeline did not say which blocks need an example', async () => {
+        const saveProject = jest.fn().mockResolvedValue(undefined);
+
+        await refreshBlockLibraryHeadless(deps({ stateManager: { saveProject } }));
+
+        expect(saveProject).not.toHaveBeenCalled();
+    });
+
+    it('still answers success when the record cannot be saved', async () => {
+        pipelineMock.mockResolvedValue(createMockPipelineResult({ blocksNeedingExamples: ['tabs'] }));
+        const saveProject = jest.fn().mockRejectedValue(new Error('disk full'));
+
+        const result = await refreshBlockLibraryHeadless(deps({ stateManager: { saveProject } }));
+
+        expect(result.success).toBe(true);
+    });
+
+    it("hands the library the project's content sources, its libraries and its demo's site", async () => {
+        const contentSource = { org: 'brand', site: 'brand-content', indexPath: '/full-index.json' };
+        const accountContentSource = { org: 'adobe-commerce', site: 'boilerplate-b2b' };
+        extractParamsMock.mockReturnValue({
+            success: true,
+            params: {
+                repoOwner: 'demo-org', repoName: 'demo-repo',
+                daLiveOrg: 'demo-org', daLiveSite: 'demo-site',
+                contentSource, accountContentSource,
+            },
+        });
+        const demoSource = { org: 'org-e', site: 'tailspin', indexPath: '/query-index.json' };
+        const project = createMockProject({
+            name: 'Demo', path: '/p', selectedPackage: 'citisignal',
+            selectedBlockLibraries: ['isle5'],
+            demo: makeAddedDemo({ contentSource: demoSource }),
+        });
+
+        await refreshBlockLibraryHeadless(deps({ project }));
+
+        expect(pipelineMock.mock.calls[0][0]).toEqual(expect.objectContaining({
+            contentSource,
+            accountContentSource,
+            blockLibraries: withAlwaysIncludedBlockLibraries(['isle5'], 'citisignal'),
+            demoContentSource: demoSource,
+        }));
     });
 
     it('publishes only the blocks a caller names, when it names them', async () => {

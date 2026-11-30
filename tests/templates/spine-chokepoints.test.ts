@@ -260,15 +260,14 @@ describe('spine choke-points', () => {
         //
         // 2026-08-23: the MCP door moved with the mcp-server.ts decomposition —
         // the update_project_config handler now lives in mcp/projectToolHandlers.
-        // mcp/blockAuthoring trips the mention+write heuristic without being a
-        // manifest door: it READS the manifest (installed libraries, promote
-        // context) and its writeFile targets component-definition.json only.
+        // mcp/blockAuthoring tripped the mention+write heuristic without being a
+        // manifest door (it reads the manifest; its writeFile targeted
+        // component-definition.json) until EDS-71 step 5 deleted that write.
         const namesManifest = /\.demo-builder\.json/;
         const writes = /writeFileAtomic\(|writeFile\(/;
         const spine = [
             'core/state/projectConfigWriter.ts',
             'mcp/projectToolHandlers.ts',
-            'mcp/blockAuthoring.ts',
         ];
 
         const hits = filesTouchingBoth(namesManifest, writes);
@@ -617,6 +616,26 @@ describe('spine choke-points', () => {
         expect(sorted(/\bunpublishLeftoverPages\(/)).toStrictEqual([
             'features/eds/services/edsPipeline.ts',
             'features/eds/services/storefront/leftoverPages.ts',
+        ]);
+    });
+
+    it('block library BUILD: one entry point gathers the list and writes it (step-02)', () => {
+        // Audited 2026-11-23. The library is built from the storefront's code and the
+        // package's content by ONE function, `buildStorefrontBlockLibrary`; it is the only
+        // caller of the writer through the DA.live ops. Its doors: the shared pipeline's
+        // block-library step (creation, reset, Refresh Blocks and Configure all run it) and
+        // the import path's content setup (`ensureEdsContent`). The old
+        // `component-definition.json` build and its repo-or-template switch were removed;
+        // a second builder, or a door calling the writer directly, fails here.
+        const sorted = (pattern: RegExp): string[] => filesTouchingPrimitive(pattern).sort();
+
+        expect(sorted(/\bbuildStorefrontBlockLibrary\(/)).toStrictEqual([
+            'features/eds/services/blockLibrary/storefrontBlockLibrary.ts',
+            'features/eds/services/edsPipeline.ts',
+            'features/project-creation/services/edsContentSetup.ts',
+        ]);
+        expect(sorted(/\.writeStorefrontBlockLibrary\(/)).toStrictEqual([
+            'features/eds/services/blockLibrary/storefrontBlockLibrary.ts',
         ]);
     });
 

@@ -59,7 +59,7 @@ async function daLiveBlockList(
 }
 
 /**
- * Rebuild the DA.live block list from the storefront's `component-definition.json`
+ * Rebuild the DA.live block list from the storefront's code and pages
  * and publish it — the dashboard's Refresh Block Library, not a second one. An
  * install needs it (nothing else puts the new blocks in the DA.live picker); a
  * removal needs it to republish the list its rows were just taken out of. Only the
@@ -69,7 +69,7 @@ async function daLiveBlockList(
  */
 async function refreshDaLiveBlockList(
     project: Project,
-    { context, logger }: BlockLibraryWorkParts,
+    { context, logger, stateManager }: BlockLibraryWorkParts,
     report: ReportStage,
     addedBlockIds: string[],
 ): Promise<BlockLibraryWorkLine | undefined> {
@@ -81,6 +81,7 @@ async function refreshDaLiveBlockList(
             project,
             context,
             logger,
+            stateManager,
             onProgress: (message) => report(stage, message),
             // The other doc pages are live already; publishing them all again was
             // the slow half of the refresh (2026-10-15, 37s for 49 pages).

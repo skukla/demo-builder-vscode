@@ -3987,7 +3987,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 162,
+            "line": 171,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is one logger.debug call. Emptying it still swallows the probe failure and still returns false, so the copy runs anyway \u2014 pinned by 'copies content anyway when the probe itself fails'. Only the debug line differs. Re-anchored 2026-09-10 (142 -> 128): the probe moved into contentExistsInDaLive when ensureEdsContent was decomposed. Same code, new line. Re-anchored 2026-10-16 (135 -> 137): unchanged code; the progress lines above it now import the vocabulary (progress vocabulary slice 4). Re-anchored 2026-10-19 (137 -> 154): unchanged code; the copy now reads the storefront's code paths first (EDS-40). Re-anchored 2026-10-19 (154 -> 157): unchanged code, moved when an expired sign-in stopped the access grant (EDS-54). Re-anchored 2026-10-22 (157 -> 162): unchanged code; the beforeContentPublish dep was added or changed above it (EDS-61).",
@@ -4012,7 +4012,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 257,
+            "line": 266,
             "mutants": 1,
             "category": "block",
             "reason": "The else body is one logger.info reporting the copied file count. Emptying it removes that line and changes nothing else \u2014 same reasoning as the condition above. Re-anchored 2026-09-10 (177 -> 207): unchanged code, shifted by the decomposition of ensureEdsContent. Re-anchored 2026-10-16 (218 -> 225): unchanged code; the copy now reports in the vocabulary (progress vocabulary slice 4). Re-anchored 2026-10-19 (225 -> 249): unchanged code; the copy now reads the storefront's code paths first (EDS-40). Re-anchored 2026-10-19 (249 -> 252): unchanged code, moved when an expired sign-in stopped the access grant (EDS-54). Re-anchored 2026-10-22 (252 -> 257): unchanged code; the beforeContentPublish dep was added or changed above it (EDS-61).",
@@ -4818,23 +4818,11 @@
             "source": "PL-22 batch MUT-04"
         },
         {
-            "module": "src/features/eds/handlers/storefrontSetup/storefrontSetupPhases.ts",
-            "anchors": [
-                "if (phase3Result) {"
-            ],
-            "mutants": 1,
-            "category": "branch",
-            "reason": "The surviving variant forces this guard true, so the wrapper always returns { blockCollectionIds, earlyReturn: phase3Result }. When phase 3 has no verdict that field is null, and the orchestrator's own 'if (earlyReturn) return earlyReturn' treats null exactly as it treats an absent field \u2014 the run continues with the same block collection ids either way. The two forms differ only in whether an explicitly-null property is present on an object nothing else reads. Forcing it FALSE is a real change and IS killed, by the test that proves a code-sync verdict stops the run.",
-            "decision": "none - the true-variant produces an object the caller cannot distinguish",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-04"
-        },
-        {
             "module": "src/features/eds/services/edsPipeline.ts",
             "anchors": [
                 "if (!result.success) {"
             ],
-            "line": 246,
+            "line": 255,
             "mutants": 4,
             "category": "branch",
             "reason": "publishBrandAssets never throws \u2014 fetch and write failures come back as a partly-successful result \u2014 and this guard's whole body is a logger.warn naming the targets that did not land. Nothing downstream reads result: the pipeline proceeds to the next step either way, deliberately, because an incomplete brand set degrades to an unbranded storefront rather than a failed run (proceed-and-warn, ADR-006 D1). Forcing the guard either way, or emptying it, changes only whether that warn prints. Re-anchored 2026-10-19 (235 -> 237): unchanged code, moved when the pipeline's warnings became one list (EDS-55). Re-anchored 2026-10-22 (237 -> 246): unchanged code; the beforeContentPublish hook's parameter and call were added above it (EDS-61).",
@@ -4862,18 +4850,6 @@
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this branch's body removes a logger.info and nothing else \u2014 the branch's PURPOSE is to not re-throw, and the else that does re-throw is untouched. Both sides of the decision are tested (a 'No publishable pages' failure finishes the run, any other publish error fails it); only the explanatory log inside the tolerated side is unobservable.",
-            "decision": "none - the tolerated branch's body is a single info log",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-04"
-        },
-        {
-            "module": "src/features/eds/services/edsPipeline.ts",
-            "anchors": [
-                "if (error instanceof DaLiveError && error.statusCode === 403) {"
-            ],
-            "mutants": 1,
-            "category": "block",
-            "reason": "Same shape: the 403 branch's body is one logger.info saying the CDN fallback will handle this source. Emptying it keeps the swallow, which is the behaviour \u2014 and the swallow is tested on both sides (a 403 lets the run finish, a 504 and a plain Error both fail it).",
             "decision": "none - the tolerated branch's body is a single info log",
             "recorded": "2026-09-05",
             "source": "PL-22 batch MUT-04"
@@ -4959,7 +4935,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 138,
+            "line": 135,
             "mutants": 3,
             "category": "branch",
             "reason": "The body of this guard is a single logger.debug; the result is returned unchanged on the next line whichever way the guard goes. Forcing it either way, or emptying it, changes only whether one debug line prints. Both outcomes of the write ARE tested \u2014 a refused POST comes back as { success: false } with the status and body in the error.",
@@ -4972,7 +4948,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 272,
+            "line": 268,
             "mutants": 3,
             "category": "branch",
             "reason": "The merged-data twin of the guard above, and the same shape: its body is a single logger.info naming the keys applied, and the return on the next line is built from result regardless. The removed-key reporting that DOES depend on success is a separate expression and is tested on both sides.",
@@ -4985,7 +4961,7 @@
             "anchors": [
                 "removeKeys: string[] = [],"
             ],
-            "line": 174,
+            "line": 170,
             "mutants": 1,
             "category": "other",
             "reason": "The mutant replaces the empty default with a one-element array holding a junk string. A caller that omits removeKeys therefore asks to remove a key no config has ever held: the filter that computes 'removed' finds nothing, so removedAnything stays false, the map delete is a no-op, and both the POSTed document and the returned result are identical. Only a config containing a key of that exact literal name could tell them apart.",
@@ -4998,7 +4974,7 @@
             "anchors": [
                 "removeKeys: string[] = [],"
             ],
-            "line": 207,
+            "line": 203,
             "mutants": 1,
             "category": "other",
             "reason": "The private twin of the default above, reached only when applySiteConfig itself omits the argument, and unkillable for the same reason: a removal request for a key no config holds changes neither the document written nor the removed list reported.",
@@ -5011,7 +4987,7 @@
             "anchors": [
                 "const existingRows = dataSheet?.data || [];"
             ],
-            "line": 219,
+            "line": 215,
             "mutants": 1,
             "category": "other",
             "reason": "The mutant seeds the fallback with a junk STRING rather than an empty list, for the case where the site config has no data sheet. The loop that follows reads row.key off each entry and skips anything falsy, and a string has no key property \u2014 so the junk entry contributes nothing to the map and the written sheet is identical. The fallback's real job (not iterating undefined) is unchanged.",
@@ -5024,7 +5000,7 @@
             "anchors": [
                 "const errorText = await response.text().catch(() => '');"
             ],
-            "line": 381,
+            "line": 377,
             "mutants": 1,
             "category": "other",
             "reason": "The mutant makes the catch answer undefined instead of an empty string. The only reader is the ternary on the next line, which appends the body to the error message when it is TRUTHY \u2014 and both an empty string and undefined are falsy, so the message is byte-identical either way. A response whose text() rejects and one that returns an empty body already produce the same message, which is tested.",
@@ -5292,42 +5268,6 @@
             "source": "mutationLedger add"
         },
         {
-            "module": "src/features/eds/services/blockLibraryComponentMerge.ts",
-            "anchors": [
-                "destDef.groups.flatMap((g) => g.components?.map((c: { id: string }) => c.id) ?? []),"
-            ],
-            "mutants": 1,
-            "category": "other",
-            "reason": "The `?? []` fallback builds the set of ids already anywhere in the destination file. Substituting ['Stryker was here'] adds an id no component can have, so the filter that reads the set keeps exactly the same entries. Re-anchored 2026-10-09 (EDS-36), when the set widened from one group to every group.",
-            "decision": "Equivalent: the substituted id matches no component.",
-            "recorded": "2026-09-05",
-            "source": "mutationLedger add"
-        },
-        {
-            "module": "src/features/eds/services/blockLibraryComponentMerge.ts",
-            "anchors": [
-                "addedCount += newEntries.length;"
-            ],
-            "mutants": 1,
-            "category": "other",
-            "reason": "addedCount has one reader: the `addedCount === 0 && enrichedCount === 0` early return. It starts at 0 and every increment is a positive length, so the `-=` mutant makes it negative in exactly the cases the real one makes it positive \u2014 and both are non-zero. The count is never returned, logged or compared to anything else.",
-            "decision": "Equivalent: only its zero-ness is read, and that is unchanged.",
-            "recorded": "2026-09-05",
-            "source": "mutationLedger add"
-        },
-        {
-            "module": "src/features/eds/services/blockLibraryComponentMerge.ts",
-            "anchors": [
-                "enrichedCount++;"
-            ],
-            "mutants": 1,
-            "category": "other",
-            "reason": "Same shape as addedCount: enrichedCount is read only by the `addedCount === 0 && enrichedCount === 0` early return, and decrementing instead of incrementing keeps it non-zero in precisely the cases incrementing does. Nothing reads the magnitude or the sign.",
-            "decision": "Equivalent: only its zero-ness is read, and that is unchanged.",
-            "recorded": "2026-09-05",
-            "source": "mutationLedger add"
-        },
-        {
             "module": "src/features/eds/services/blockCollectionHelpers.ts",
             "anchors": [
                 "return parts.length >= 3 && parts[0] === 'blocks' && uniqueBlockIdSet.has(parts[1]);"
@@ -5443,7 +5383,7 @@
             "anchors": [
                 "if (response.ok || response.status === 404) {"
             ],
-            "line": 180,
+            "line": 186,
             "mutants": 6,
             "category": "branch",
             "reason": "Both arms of this if/else hold exactly one statement, a this.logger.debug, and deleteSiteRoot returns void with nothing after them - so whichever arm runs, the caller sees the same undefined and the same set of requests already sent. Forcing the condition either way, swapping its || for &&, flipping the === 404 to !== or emptying the block changes only which debug line prints, and the only test that could separate them is one asserting a logger call's arguments. That pins wording rather than behaviour. The request this method sends IS constrained, by a test asserting the DELETE verb, the bearer header and the site-root URL. Re-anchored 2026-10-22 (179 -> 180): unchanged code; createSource's doc gained a line for its contentType option (EDS-61).",
@@ -5456,7 +5396,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 184,
+            "line": 190,
             "mutants": 1,
             "category": "block",
             "reason": "The else half of the log-only branch described in the entry for line 179: its body is one this.logger.debug and deleteSiteRoot returns void, so emptying it removes a debug line and nothing else. Recorded separately because the ledger keys an entry by module, line and anchor, and this block sits on its own line four lines below the condition that selects it. Re-anchored 2026-10-22 (183 -> 184): unchanged code; createSource's doc gained a line for its contentType option (EDS-61).",
@@ -5469,7 +5409,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 189,
+            "line": 195,
             "mutants": 1,
             "category": "block",
             "reason": "deleteSiteRoot is documented best-effort and returns void: it swallows a transport failure on purpose, so its catch body is one this.logger.debug and nothing more. Emptying that body still swallows the error and still returns undefined, which is exactly what the caller sees today - the test that drives fetchWithRetry to reject asserts the method resolves rather than throws, and it passes either way. Separating the two would need an assertion on the debug line's wording. Re-anchored 2026-10-22 (188 -> 189): unchanged code; createSource's doc gained a line for its contentType option (EDS-61).",
@@ -6089,7 +6029,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 266,
+            "line": 264,
             "mutants": 1,
             "category": "block",
             "reason": "This else block holds one statement, a logger.warn saying a selected block library has no source configured. The library is skipped either way \u2014 the skip is the absent push, not anything this block does \u2014 so emptying it removes a log line and changes neither the list handed to installBlockCollections nor any progress payload. Re-anchored 2026-10-16 (234 -> 237): unchanged code; the progress line above it now names the libraries in the vocabulary (progress vocabulary slice 4). Re-anchored 2026-10-18 (237 -> 249): unchanged code; EDS-53 added the template-label-file removal after the stub commit above it. Re-anchored 2026-10-22 (249 -> 256): unchanged code; the template's own label files are now read before the stub commit above it, so their labels are kept. Re-anchored 2026-10-23 (256 -> 257): unchanged code; the comment above the smart 404 install now says it is followed by bringing the storefront up to Demo Builder's current fixes (EDS-62). Re-anchored 2026-10-29 (260 -> 259): unchanged code; the comment above the storefront-current step lost a line when the smart 404 script moved from delayed.js to 404.html (EDS-61). Re-anchored 2026-10-29 (259 -> 261): unchanged code; the call that brings the storefront current now says creation has just installed inspector tagging, so its loader goes in head.html (EDS-61).",
@@ -6102,7 +6042,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 426,
+            "line": 422,
             "mutants": 1,
             "category": "block",
             "reason": "The same shape at the end of applyStandaloneInspectorTagging: the else holds one logger.warn naming why standalone inspector tagging was skipped. The function returns void, sends no progress push on this arm and the caller ignores it, so emptying the block is invisible to everything except the log. Re-anchored 2026-10-16 (355 -> 361): unchanged code; the progress lines above it are reworded (progress vocabulary slice 4). Re-anchored 2026-10-18 (398 -> 410): unchanged code; EDS-53 added the template-label-file removal after the stub commit above it. Re-anchored 2026-10-22 (410 -> 417): unchanged code; the template's own label files are now read before the stub commit above it, so their labels are kept. Re-anchored 2026-10-23 (417 -> 418): unchanged code; the comment above the smart 404 install now says it is followed by bringing the storefront up to Demo Builder's current fixes (EDS-62). Re-anchored 2026-10-29 (421 -> 420): unchanged code; the comment above the storefront-current step lost a line when the smart 404 script moved from delayed.js to 404.html (EDS-61). Re-anchored 2026-10-29 (420 -> 422): unchanged code; the call that brings the storefront current now says creation has just installed inspector tagging, so its loader goes in head.html (EDS-61).",
@@ -6711,7 +6651,7 @@
             "anchors": [
                 "const panel = BaseWebviewCommand.getActivePanel('demoBuilder.configureProject');"
             ],
-            "line": 105,
+            "line": 106,
             "mutants": 1,
             "category": "branch",
             "reason": "Stryker forces the following 'if (panel)' true. With no panel open the body then calls panel.dispose() on undefined, and the TypeError lands in the try/catch that already exists for the already-disposed case \u2014 so the mutant takes the same path to the same no-op. The false variant IS killed (a test asserts the open panel is disposed); only the always-true one is unobservable.",
@@ -7329,7 +7269,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 859,
+            "line": 865,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call. That the catch EXISTS is tested \u2014 activation must survive this step failing, and a test drives the failure and asserts activation still completes \u2014 so emptying the body changes only which line reaches a log channel. Here the step is starting the in-extension MCP server, whose failure must never abort activation. Re-anchored 2026-10-19 (840 -> 841): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (841 -> 846): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (846 -> 848): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (850 -> 832): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (832 -> 837): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (837 -> 835): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -7367,7 +7307,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 963,
+            "line": 969,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call. That the catch EXISTS is tested \u2014 activation must survive this step failing, and a test drives the failure and asserts activation still completes \u2014 so emptying the body changes only which line reaches a log channel. Here it is the manifest-format sweep. Re-anchored 2026-10-19 (947 -> 948): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (948 -> 953): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (953 -> 955): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (957 -> 939): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (939 -> 944): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (944 -> 942): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -9362,7 +9302,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 129,
+            "line": 135,
             "mutants": 9,
             "category": "other",
             "reason": "Twelve handlers in this hook are memoised with an EMPTY dependency list (handleSyncStorefront, handleRefreshBlockLibrary, handleOpenAdminPanel, handleConfigure, handleEditProject, handleOpenDevConsole, handleDeleteProject, handleRepublishContent, handleResetProject, handleNavigateBack, handleReAuthenticate, handleSwitchOrg), and their closing lines are textually identical so they cannot be anchored apart \u2014 this row covers the one mutant on each. Stryker does not empty these lists; it replaces the empty array with a one-element array holding a constant string. React compares dependency lists element by element with Object.is, and that constant is identical on every render, so the callback is created once and never recreated \u2014 exactly as with the empty list. Each of these handlers also closes over nothing but the imported webviewClient, so there is no captured value that could go stale even if the memo did invalidate. No sequence of renders, messages or payloads can distinguish the two. (2026-09-24, develop merged: three of the twelve \u2014 delete, republish, reset \u2014 left this hook for the Export dialog and the reset flow; nine remain. 2026-09-30, EDS-21: handleOpenAemAssets joins them, same shape; ten. 2026-10-06: handleOpenDevConsole left with the dashboard's Dev Console tile; nine. 2026-10-10, PL-70 MUT-07: the count had drifted \u2014 handleOpenSiteAccess, handleOpenStorefrontReport and handleVerifyOrg were added uncovered, so their lists read as uncovered rather than surviving; with each now driven by a test the hook has ten such lists (open admin panel, configure, edit project, AEM assets, site access, storefront report, navigate back, re-authenticate, verify org, switch org). Re-verified by planting ['Stryker was here'] on all ten at once: 32 tests green, against a control that emptied the live-site handler's real dependency list, which the suite fails 2026-10-23, EDS-64: handleOpenStorefrontReport left with the report's move to a window the dashboard opens itself; nine. 2026-10-31: handleOpenAdminPanel now depends on the tile that is opening, and openFromTile joins with an empty list, closing over only the stable state setter and webviewClient; nine still, the first now openFromTile's.)",
@@ -14174,7 +14114,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 904,
+            "line": 910,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the secret sweep was skipped). That the catch EXISTS is tested: extension-activationSweeps 'does not let a failed secret sweep stop the sweeps after it' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (886 -> 887): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (887 -> 892): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (892 -> 894): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (896 -> 878): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (878 -> 883): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (883 -> 881): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14187,7 +14127,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 919,
+            "line": 925,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the DA.live token move was skipped). That the catch EXISTS is tested: extension-activationSweeps 'does not let a failed DA.live token move take activation down' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (901 -> 902): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (902 -> 907): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (907 -> 909): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (911 -> 893): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (893 -> 898): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (898 -> 896): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14200,7 +14140,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 941,
+            "line": 947,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the publish-key renewal sweep was skipped). That the catch EXISTS is tested: extension-activationSweeps 'does not let a failing sweep take activation down with it' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (923 -> 924): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (924 -> 929): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (929 -> 931): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (933 -> 915): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (915 -> 920): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (920 -> 918): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14213,7 +14153,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 1013,
+            "line": 1019,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the Node sweep was skipped). That the catch EXISTS is tested: extension-nodeSweep 'shows nothing, and does not fail activation, when the sweep throws' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (997 -> 998): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (998 -> 1003): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (1003 -> 1005): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (1007 -> 989): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (989 -> 994): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (994 -> 992): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14526,18 +14466,6 @@
             "decision": "none \u2014 the body is narration; the swallow is what is tested",
             "recorded": "2026-10-10",
             "source": "PL-70 MUT-02, 2026-10-10"
-        },
-        {
-            "module": "src/features/eds/services/daLive/daLiveBlockLibraryOperations.ts",
-            "anchors": [
-                "const blocks = (parsed.groups ?? []).flatMap("
-            ],
-            "mutants": 1,
-            "category": "other",
-            "reason": "The mutant replaces the empty-array fallback with ['Stryker was here']. flatMap then visits one string, reads .components off it, gets undefined, and the inner '?? []' yields no blocks - the same empty list the real fallback produces. That the fallback EXISTS is tested: 'tolerates a definition with no groups key at all' would get a TypeError from undefined.flatMap without it. What the fallback array holds cannot matter unless an element has a components array, and no array literal can stand in for parsed JSON there. Planted by hand on 2026-10-10 against all eleven suites of the module, including 'asks DA.live for nothing when the definition has no groups key at all': 139 tests green.",
-            "decision": "none - any array of non-group values flattens to no blocks",
-            "recorded": "2026-10-10",
-            "source": "PL-70 MUT-04, 2026-10-10"
         },
         {
             "module": "src/features/dashboard/handlers/dashboardHandlers.ts",

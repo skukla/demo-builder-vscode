@@ -359,6 +359,23 @@ check says so and names the file.
 > failed run emails the owner) and in the periodic sweep. It fails when the gate is switched off,
 > has not run for two days, or holds verified work two days older than any release.
 
+> **Convention.** A block's example in the DA.live block list is the first that exists:
+> Adobe's example page, its block library's example page, a real use on the storefront's own
+> content source pages, the example Demo Builder ships for the block
+> (`src/features/eds/config/block-examples/`, its image cells given photos from the storefront's
+> own pages), a real use on the library's site, else a placeholder shaped by the block's code. A page someone wrote is
+> never replaced.
+> *Why:* an author placing a block gets the table the block really uses, settings included.
+> The invented placeholders it replaced put the words "Commerce Checkout" in a checkout table
+> that is empty on Adobe's own page, and dropped the cart's settings rows (2026-11-23). A real
+> use from another brand's site is a poor example, and the owner would not have examples depend
+> on him collecting them (2026-11-24), so Demo Builder ships one, written to Adobe's pattern:
+> neutral sample content, one named example per way of using the block, a description.
+> Stated in `.rptc/plans/block-library-without-universal-editor/step-02.md`; enforced by
+> `tests/features/eds/services/blockLibrary/blockExampleConvention.test.ts`. Each shipped
+> example is checked for structure by `shippedExampleStructure.test.ts` and rendered with
+> the block's real code by `npm run block-examples:render`.
+
 ## 5. What survives between calls
 
 **Position.** Anything cached exists once per session, is built on first use, and can be
@@ -1517,12 +1534,12 @@ promising an agent that every response parses.
 > rule asks tools not to do, and an MCP error is not a result a caller can branch on.
 > Both now answer with `needsAuth: 'dalive'`.
 >
-> Promote carried a second defect the throw hid: the token check ran AFTER
-> `applyComponentDefinitionEntry` had rewritten `component-definition.json`, so a
-> signed-out caller got the error with a half-done promotion left on disk. The check
-> runs first now. Its test asserts `writeFile` was never called — the old test could not
-> have caught this, because a rejected promise says nothing about what happened before
-> it. Restoring the old order fails that assertion, and only that one.
+> Promote carried a second defect the throw hid: the token check ran AFTER promote had
+> rewritten `component-definition.json` (a write EDS-71 later removed with the file),
+> so a signed-out caller got the error with a half-done promotion left on disk. The
+> check runs first now. Its test asserts nothing was written before it — the old test
+> could not have caught this, because a rejected promise says nothing about what
+> happened before it.
 >
 > **All 114 tools now satisfy this rule.** It went from a scan finding to a fact about
 > the surface in one day; what made that possible was reading every tool rather than
@@ -2091,7 +2108,7 @@ Conventions decay unless something checks them. Four layers do:
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 
-**This handbook states 149 conventions. 146 of them are enforced; 3 are not.**
+**This handbook states 150 conventions. 147 of them are enforced; 3 are not.**
 
 The last one to get there was "vendor CSS sits in the lowest cascade layer", and it was
 outstanding because it was **not yet true**: `@layer vendor` existed in no bundle, so a
