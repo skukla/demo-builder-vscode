@@ -17,6 +17,9 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { workingTreeFiles } from './architectureScan';
+// Each use of `notYetPlain`: a call, or the function handed on (`.map(notYetPlain)`). Shared with
+// the plain-words tool (`npm run plain:words`), so the two counts cannot disagree.
+import { debtUses } from '../../scripts/lib/plainSentences';
 import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 
@@ -61,13 +64,6 @@ const ROOT = join(__dirname, '..', '..');
 /** Measured 2026-11-19, at the end of slice 2. */
 const CEILING = 15;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
-
-/** Each use of `notYetPlain` in a source: a call, or the function handed on (`.map(notYetPlain)`). */
-export function debtUses(source: string): number {
-    const calls = source.match(/\bnotYetPlain\(/gu) ?? [];
-    const handedOn = source.match(/\(notYetPlain\)/gu) ?? [];
-    return calls.length + handedOn.length;
-}
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';
@@ -114,7 +110,15 @@ describe("a datapack removal's outcome reaches a screen only as plain lines", ()
             plainNested?: { why: PlainText; count: number };
             flag?: true;
         };
-        const found: Array<RawTextKeys<Shape>> = ['raw', 'notes', 'nested', 'orCount', 'orList', 'orObject', 'anything'];
+        const found: Array<RawTextKeys<Shape>> = [
+            'raw',
+            'notes',
+            'nested',
+            'orCount',
+            'orList',
+            'orObject',
+            'anything',
+        ];
         // @ts-expect-error a PlainText field is not raw text
         const plainField: RawTextKeys<Shape> = 'line';
         // @ts-expect-error nor are plain lines
