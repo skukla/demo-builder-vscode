@@ -1,0 +1,34 @@
+---
+id: PL-124
+kind: feature
+area: platform
+needs: []
+value: high
+status: backlog
+---
+
+# Plain words everywhere: finish PL-102 in the safe order
+
+The plan, with the owner's decisions of 2026-11-30, is
+[`.rptc/plans/plain-words-completion/overview.md`](../plans/plain-words-completion/overview.md).
+
+## Why (2026-11-30)
+
+The plain-words door exists (`src/core/utils/plainText.ts`), but almost none of Demo Builder's own
+sentences are marked plain at their source (zero `new PlainError(` in `src/` when measured). They reach
+people only because the data installer's translator passes through any text that does not look like
+Commerce's. Switching unknown text to "Demo Builder couldn't tell what went wrong." therefore hides our
+own sentences: the DI-24 follow-ups tried it on the removal and engine paths and pulled it back after
+five reviews kept finding more.
+
+## The order
+
+1. A tool for managing plain sentences (owner, 2026-11-30) and the inventory it keeps.
+2. Every own sentence marked plain where it is written; ones carrying library text rewritten.
+3. An agent-only `detail` field for raw text and instructions.
+4. Every screen and field a failure is drawn from typed plain.
+5. Stored failure text brought onto the convention on load (no one-off migration).
+6. Only then: unknown text becomes the fixed sentence, enforced in both directions.
+
+Folds in DI-26 (engine job errors) and DI-27 (creation install failure stored raw). No Show Details
+control (owner, 2026-11-30).

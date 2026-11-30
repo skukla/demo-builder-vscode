@@ -97,7 +97,7 @@ slice that names them.
    projects follow without a one-off migration script.
 6. **Show Details.** Owner decision 3 (2026-11-19) allows a Show Details control for raw text,
    mockup first. **Recommend: not in this plan.** It is a new UI affordance; file it after slice 5.
-   (Explained to the owner 2026-11-30; answer pending.)
+   **Owner, 2026-11-30: leave it out.** The Open Debug Logs button covers raw text for people.
 7. **A tool for managing plain sentences (owner, 2026-11-30: "There should be a tool for managing
    plain English sentences").** A toolbox tool (registered in `tests/sop/toolingRegistry.ts`) that:
    lists every plain sentence and where it is shown; finds own sentences not yet marked plain (the
