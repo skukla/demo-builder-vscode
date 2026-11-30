@@ -17,6 +17,7 @@ jest.mock('@/features/data-installer/handlers/libraryWriter', () => ({
     heldDisplayName: jest.fn(async (_context: unknown, held: { name: string }) => held.name),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import * as vscode from 'vscode';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -390,7 +391,7 @@ describe('runResetBatch', () => {
     it('ends a reset that threw after its datapack step failed, with what the step did under it', async () => {
         const one = storefront('one');
         const told: ProjectsBatchRowStatus[] = [];
-        const runReset = jest.fn().mockRejectedValue(new FailedAfterDatapack(new Error('git clone failed'), { kept: 'Categories could not be removed.', partly: true }));
+        const runReset = jest.fn().mockRejectedValue(new FailedAfterDatapack(new Error('git clone failed'), { kept: plain('Categories could not be removed.'), partly: true }));
 
         await runResetBatch(contextWith(one), [{ path: one.path, removeDatapack: true }], { tell: (s) => told.push(s), report: jest.fn(), runReset });
 

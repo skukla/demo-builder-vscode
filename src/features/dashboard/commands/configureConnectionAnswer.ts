@@ -26,7 +26,7 @@ import {
     askSaveAsNameWith,
     removeProjectSampleDataOutcome,
 } from '@/features/eds/services/reset/edsResetDatapack';
-import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+import { type DatapackRemoval, removalSays } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { HandlerContext } from '@/types/handlers';
@@ -42,7 +42,8 @@ export interface ConnectionAnswerDeps {
 /** Why Uninstall First changed nothing, or undefined when the datapack all came out. */
 function notUninstalled(name: string, removal: DatapackRemoval): string | undefined {
     if (removal.leftInStore) {
-        const why = removal.note ? `: ${removal.note}` : '.';
+        const says = removalSays(removal);
+        const why = says ? `: ${says}` : '.';
         return `Part of ${name} was left in Commerce, so the Commerce connection was not changed${why}`;
     }
     if (removal.kept === undefined) return undefined;

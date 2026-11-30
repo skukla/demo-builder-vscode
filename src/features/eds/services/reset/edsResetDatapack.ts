@@ -13,11 +13,13 @@ import type { DatapackRemoval } from './resetDatapackStep';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
+import { plain, plainName } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { saveFirstLabel, withoutSavingLabel } from '@/features/data-installer/datapackWords';
 import { knownPackName } from '@/features/data-installer/handlers/libraryWriter';
 import { removalLine } from '@/features/data-installer/importSteps';
+import { plainFailure } from '@/features/data-installer/plainFailure';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
@@ -131,7 +133,10 @@ async function settleBeforeReset(
         const chosen = await askName(asked?.sentence ? { sentence: asked.sentence } : {});
         if (chosen === undefined) {
             context.logger.info('[EdsReset] Sample data kept: the changes in it were not answered.');
-            const kept = asked?.sentence ? `${asked.sentence} They were not answered.` : 'The changes in it were not answered.';
+            // The changes sentence is Demo Builder's own (`removalChanges`): the translator keeps it.
+            const kept = asked?.sentence
+                ? plainFailure(`${asked.sentence} They were not answered.`)
+                : plain('The changes in it were not answered.');
             return { kept, unanswered: true };
         }
         const answer = chosen === 'drop' ? { answer: 'drop' as const } : { answer: 'keep' as const, saveAs: { displayName: chosen.saveAs } };
@@ -140,11 +145,12 @@ async function settleBeforeReset(
     if ('response' in settled) {
         const reason = settled.response.error ?? 'Its changes could not be saved.';
         context.logger.error(`[EdsReset] Sample data was NOT removed: ${reason}`);
-        return { kept: reason };
+        return { kept: plainFailure(reason) };
     }
     // Into the SC's own pack: the run's row names it (owner, 2026-11-14).
     const saved = settled.saved;
-    return saved?.displayName && saved.id.name === datapack.name ? { savedInto: saved.displayName } : {};
+    const into = saved?.id.name === datapack.name ? saved.displayName : undefined;
+    return into ? { savedInto: plainName(into) } : {};
 }
 
 /** Whether any data type came out of the store before a removal stopped. */
@@ -210,7 +216,9 @@ export async function removeProjectSampleDataOutcome(
             context.logger.error(
                 `[EdsReset] Sample data was NOT removed: ${result.reason ?? 'no reason given'}`,
             );
-            const kept = result.reason ?? 'The datapack was not all uninstalled.';
+            // The job's reason as the Datapacks screen words it (`importJobWatch`): Commerce's words
+            // translated; the raw line is logged above (DI-24).
+            const kept = result.reason ? plainFailure(result.reason) : plain('The datapack was not all uninstalled.');
             return anyRemoved(result.perType) ? { kept, partly: true, ...saved } : { kept, ...saved };
         }
         if (!result.ran) {
@@ -221,18 +229,23 @@ export async function removeProjectSampleDataOutcome(
             // nothing to remove, and no door stops or says a line for it (owner, 2026-11-14). A pack
             // with a record is removed where the record says (`removeSampleData`).
             if (result.noTarget) return { noTarget: true, ...saved };
-            return { kept: result.reason ?? 'The datapack was not uninstalled.', ...saved };
+            // Demo Builder's own sentence when it said one (`said`); else the reason, Commerce's words
+            // translated (`plainFailure`).
+            const kept = result.said ?? (result.reason ? plainFailure(result.reason) : plain('The datapack was not uninstalled.'));
+            return { kept, ...saved };
         }
-        // Part left in the store on purpose: the record still describes what Commerce holds.
+        // Part left in the store on purpose: the record still describes what Commerce holds. The
+        // engine's raw note is for the Debug Logs; the doors show only its plain lines (DI-24).
         if (result.leftInStore) {
-            return { leftInStore: true, ...(result.note ? { note: result.note } : {}), ...(result.scLines ? { scLines: result.scLines } : {}), ...saved };
+            if (result.note) context.logger.info(`[EdsReset] Part of the datapack was left in Commerce: ${result.note}`);
+            return { leftInStore: true, ...(result.scLines ? { scLines: result.scLines } : {}), ...saved };
         }
         await forgetRemovedPack(project, context);
         return saved;
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         context.logger.warn(`[EdsReset] Sample data removal failed, reset stands: ${reason}`);
-        return { kept: reason };
+        return { kept: plainFailure(error) };
     }
 }
 

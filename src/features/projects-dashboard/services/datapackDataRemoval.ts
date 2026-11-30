@@ -18,7 +18,7 @@ import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { removeProjectSampleDataOutcome, type SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
-import { savedIntoLine, type DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+import { removalSays, savedIntoLine, type DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -52,7 +52,7 @@ export interface DeleteDataRemoval {
  * @returns `stopped`, why the data was not all removed, so the delete stops; `saved`, the line for a
  *   save into the SC's own pack first, for the batch row (owner, 2026-11-14). A removal that stopped
  *   partway says part of it came out (step-05 S7), never "was not uninstalled"; one that left part
- *   in Commerce on purpose names what, in the engine's note; `nothingInstalled` when nothing ran,
+ *   in Commerce on purpose names what, in its plain words; `nothingInstalled` when nothing ran,
  *   since nothing of the pack was ever installed (an agent must not read it as removed).
  */
 export async function removeDataBeforeDelete(context: HandlerContext, project: Project, report: ReportStage, askName?: SaveAsAnswering): Promise<DeleteDataRemoval> {
@@ -65,9 +65,13 @@ export async function removeDataBeforeDelete(context: HandlerContext, project: P
 }
 
 /** Why the delete stops, or undefined when the data all came out. */
-function stopOf({ kept, partly, leftInStore, note }: DatapackRemoval): string | undefined {
+function stopOf(removal: DatapackRemoval): string | undefined {
+    const { kept, partly, leftInStore } = removal;
     // Part left in Commerce on purpose: deleting the files would leave it with no project naming it (step-07 D1).
-    if (leftInStore) return note ? `${LEFT_IN_COMMERCE}: ${note}` : `${LEFT_IN_COMMERCE}.`;
+    if (leftInStore) {
+        const says = removalSays(removal);
+        return says ? `${LEFT_IN_COMMERCE}: ${says}` : `${LEFT_IN_COMMERCE}.`;
+    }
     if (kept === undefined) return undefined;
     return partly ? `Part of its datapack was uninstalled, so the project was kept: ${kept}` : `Its datapack was not uninstalled, so the project was kept: ${kept}`;
 }

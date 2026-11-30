@@ -29,8 +29,8 @@
 import type { DataTypeStatus } from '../types';
 import { deriveImportInstance } from './importInstance';
 import type { ImportRequest } from './importRequest';
+import { type PlainText, plain, plainOf } from '@/core/utils/plainText';
 import { type InstallTarget, resolveInstallTarget } from '@/features/data-installer/installTarget';
-import type { PlainText } from '@/core/utils/plainText';
 import type { ComponentConfigs } from '@/types/components';
 import type { DatapackLocation, ProjectDatapack } from '@/types/datapack';
 
@@ -44,11 +44,16 @@ export interface SampleDataResult {
     perType?: Record<string, DataTypeStatus>;
     /** Why it did not run, or did not finish cleanly. Never a credential. */
     reason?: string;
+    /**
+     * Why it did not run, when Demo Builder said it in its own sentence (`refusedBecause`, or a
+     * `PlainError` it threw before the job started): plain words a screen shows as they are.
+     */
+    said?: PlainText;
     /** A removal left part of the pack in the store on purpose (`ImportJobResult.leftInStore`). */
     leftInStore?: boolean;
-    /** What the engine kept and why, in one line (`ImportJobResult.note`): a delete names it. */
+    /** What the engine kept and why, in one line, in Commerce's words (`ImportJobResult.note`): for the Debug Logs only. */
     note?: string;
-    /** The same for the SC, a line each, in plain words (`ImportJobResult.scLines`): a clearing shows these (DI-24). */
+    /** The same for the SC, a line each, in plain words (`ImportJobResult.scLines`): every door shows these (DI-24). */
     scLines?: PlainText[];
     /**
      * Skipped for want of a website and store view, with no install record of the pack either:
@@ -134,7 +139,14 @@ export interface SampleDataDeps {
 }
 
 /** A removal whose project names no target now and whose record names none either: never guessed. */
-const NO_RECORDED_TARGET = 'No website and store view are set for this project, and its install record names none, so its datapack cannot be uninstalled.';
+const NO_RECORDED_TARGET = plain(
+    'No website and store view are set for this project, and its install record names none, so its datapack cannot be uninstalled.',
+);
+
+/** A job that did not run, in Demo Builder's own sentence: the reason, and the same as plain words. */
+function refusedBecause(said: PlainText, skipped = true): SampleDataResult {
+    return { ran: false, ...(skipped ? { skipped: true } : {}), reason: said, said };
+}
 
 /**
  * Where a job writes, or why it does not. An install goes where the project says now. A removal
@@ -147,7 +159,7 @@ async function targetOf(project: ProjectLike, deps: SampleDataDeps, mode: 'insta
     if (record?.target) return record.target;
     const now = resolveInstallTarget(project);
     if (now) return now;
-    if (record) return { ran: false, skipped: true, reason: NO_RECORDED_TARGET };
+    if (record) return refusedBecause(NO_RECORDED_TARGET);
     return { ran: false, skipped: true, noTarget: true, reason: 'No website and store view were recorded for this project.' };
 }
 
@@ -186,9 +198,7 @@ async function runSampleDataJob(
     options: Pick<ImportRequest, 'alsoLeaving'> = {},
 ): Promise<SampleDataResult> {
     const recorded = project.datapack;
-    if (!recorded) {
-        return { ran: false, skipped: true, reason: 'This project chose no sample data.' };
-    }
+    if (!recorded) return refusedBecause(plain('This project chose no sample data.'));
 
     const id = { name: recorded.name, version: recorded.version };
     const target = await targetOf(project, deps, mode, id);
@@ -197,13 +207,7 @@ async function runSampleDataJob(
     // Shared with `get-datapack-import-target`, so the build and the modal
     // cannot resolve the same project to different instances.
     const commerceInstance = deriveImportInstance(project.componentConfigs);
-    if (!commerceInstance) {
-        return {
-            ran: false,
-            skipped: true,
-            reason: 'This project names no Commerce instance to act on.',
-        };
-    }
+    if (!commerceInstance) return refusedBecause(plain('This project names no Commerce instance to act on.'));
 
     // The identity alone (`id`, above), and the store beside it: the request's `id` is a pair, and
     // a recorded pack may also name the pack it was made from, which is not the one to install.
@@ -211,13 +215,7 @@ async function runSampleDataJob(
     try {
         const stored = await deps.inventory({ ...id, ...(source ? { store: source } : {}) });
         const dataTypes = typesToInstall(stored, stored);
-        if (dataTypes.length === 0) {
-            return {
-                ran: false,
-                skipped: true,
-                reason: 'The service holds no data for this datapack.',
-            };
-        }
+        if (dataTypes.length === 0) return refusedBecause(plain('The service holds no data for this datapack.'));
 
         // The REAL request shape: `target` is nested. An earlier version flattened
         // websiteCode/storeCode to the top level — a shape the client does not
@@ -233,9 +231,7 @@ async function runSampleDataJob(
             ...(options.alsoLeaving ? { alsoLeaving: options.alsoLeaving } : {}),
         };
         const start = mode === 'remove' ? deps.startDelete : deps.startImport;
-        if (!start) {
-            return { ran: false, reason: 'This caller cannot uninstall a datapack.' };
-        }
+        if (!start) return refusedBecause(plain('This caller cannot uninstall a datapack.'), false);
         const started = await start(request);
         const watched = await deps.watch({
             activationId: started.activationId,
@@ -254,15 +250,18 @@ async function runSampleDataJob(
         const left = watched.leftInStore ? { leftInStore: true } : {};
         // What it left and why: a delete that stops names it (step-07 D1).
         const note = watched.note ? { note: watched.note } : {};
-        const plain = watched.scLines?.length ? { scLines: watched.scLines } : {};
-        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...plain };
+        const lines = watched.scLines?.length ? { scLines: watched.scLines } : {};
+        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...lines };
     } catch (error) {
         // Swallowed on purpose — see the module docstring. A build must not fail
         // over optional content, least of all after the instance is already
         // partly written.
+        // A refusal Demo Builder threw in its own words (`PlainError`) keeps them as `said`.
+        const said = plainOf(error);
         return {
             ran: false,
             reason: error instanceof Error ? error.message : String(error),
+            ...(said ? { said } : {}),
         };
     }
 }

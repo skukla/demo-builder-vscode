@@ -66,8 +66,8 @@ export function packRemoval(store: Store, files: Files, seen: RemovalSeen, how: 
         how.settings?.(store);
         if (kept.length > 0) {
             files.data.set(path, JSON.stringify({ ...record, created: kept }));
-            // The engine's raw note rides along; Clear must show only the plain lines.
-            return { leftInStore: true, note: 'Commerce refused: raw words, each still on the record.', ...(how.keptNote ? { scLines: [how.keptNote] } : {}) };
+            // Only the plain lines travel: the engine's raw note stays in the Debug Logs (DI-24).
+            return { leftInStore: true, ...(how.keptNote ? { scLines: [how.keptNote] } : {}) };
         }
         files.data.delete(path);
         project.datapack = undefined;

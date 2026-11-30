@@ -8,6 +8,7 @@
  */
 
 import { andList } from '@/core/utils/andList';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
 /** A count as the SC reads it: 1,284. */
@@ -33,7 +34,7 @@ export function clearLead(check: Pick<ClearCheck, 'websites'>): string {
  * sentence. A removal that kept part of the pack follows it with its own line saying what stayed and
  * why (`partKeptLine`), since the SC has nothing to do about it (owner, 2026-11-30).
  */
-export function uninstalledFirst(name: string, leftInStore: boolean, kept?: string): string {
+export function uninstalledFirst(name: string, leftInStore: boolean, kept?: PlainText): string {
     const first = `Uninstalled the datapack ${name} first.`;
     return leftInStore ? `${first} ${partKeptLine(kept)}` : first;
 }
@@ -42,7 +43,7 @@ export function uninstalledFirst(name: string, leftInStore: boolean, kept?: stri
  * What a removal that kept part of its pack says: its own line, which names what stayed and why, else
  * that part of the pack (`name`, or "it") stayed.
  */
-export function partKeptLine(kept: string | undefined, name?: string): string {
+export function partKeptLine(kept: PlainText | undefined, name?: string): string {
     return kept?.trim() || `Part of ${name ?? 'it'} stayed in Commerce.`;
 }
 
@@ -133,9 +134,9 @@ export const INSTANCE_REINSTALL = 'Each datapack can be installed again from the
  * The result's first sentence: the datapacks uninstalled first, then what each one that kept part
  * says. With several uninstalled, each line names its pack: "Of nb-pack, kept the customer group …".
  */
-export function uninstalledEachFirst(names: readonly string[], leftInPart: ReadonlyArray<{ name: string; kept?: string }>): string {
+export function uninstalledEachFirst(names: readonly string[], leftInPart: ReadonlyArray<{ name: string; kept?: PlainText }>): string {
     const first = `Uninstalled the ${names.length === 1 ? 'datapack' : 'datapacks'} ${andList(names)} first.`;
-    const lineOf = (u: { name: string; kept?: string }): string => {
+    const lineOf = (u: { name: string; kept?: PlainText }): string => {
         const line = partKeptLine(u.kept, u.name);
         // Only the verb is lowered: a line opening with a row's name keeps its capital (review 3 F3).
         if (names.length > 1 && line.startsWith('Kept ')) return `Of ${u.name}, k${line.slice(1)}`;

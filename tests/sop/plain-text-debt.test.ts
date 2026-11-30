@@ -5,11 +5,57 @@
  *
  * A new use fails here: type the text at its source instead (`plain`, `plainLine`, `plainFailure`,
  * a `PlainError`). A use removed lowers the ceiling in the same change, so it cannot grow back.
+ *
+ * A datapack removal's outcome (`DatapackRemoval`) is what Reset, Delete, Edit, Configure and Clear
+ * draw their row, stop or result from. Every word in it is plain: what it kept (`scLines`), why it
+ * stopped (`kept`) and the pack it saved into (`savedInto`); the raw note and reason go to the Debug
+ * Logs where the removal is read (DI-24 follow-up, 2026-11-30: Reset and Delete had shown Commerce's
+ * own refusal words). Its raw text fields are listed below (none), and `npm run typecheck:tests`
+ * fails when one is added.
  */
 
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { workingTreeFiles } from './architectureScan';
+import type { PlainText } from '@/core/utils/plainText';
+import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+
+/** `any` could be anything, raw text included. */
+type IsAny<V> = 0 extends 1 & V ? true : false;
+
+/**
+ * Whether a value can hold text that is not {@link PlainText}: a string, a list of them, or an object
+ * with such a field at any depth, or `any`. Spread over a union, so `string | number` counts: one
+ * member that can be raw is enough (`true extends …` in `RawTextKeys`). Plain words, lists of them,
+ * objects holding only those, and flags do not.
+ */
+type HoldsRawText<V> =
+    IsAny<V> extends true
+        ? true
+        : V extends PlainText
+          ? false
+          : V extends string
+            ? true
+            : V extends ReadonlyArray<infer E>
+              ? HoldsRawText<E>
+              : V extends object
+                ? [RawTextKeys<V>] extends [never]
+                    ? false
+                    : true
+                : false;
+
+/** The keys of `T` whose value can hold raw text (`HoldsRawText`). */
+type RawTextKeys<T> = {
+    [K in keyof T]-?: true extends HoldsRawText<NonNullable<T[K]>> ? K : never;
+}[keyof T];
+
+/**
+ * Every raw text field of a removal's outcome, and why it may be raw: none. A new one is a compile
+ * error here (missing key); type it `PlainText` instead (`plainFailure` for why something stopped,
+ * `plainName` for a name), or log it where the removal is read. `kept` and `savedInto` left this list
+ * on 2026-11-30 (owner).
+ */
+const REMOVAL_RAW_TEXT: Record<RawTextKeys<DatapackRemoval>, string> = {};
 
 const ROOT = join(__dirname, '..', '..');
 /** Measured 2026-11-19, at the end of slice 2. */
@@ -46,5 +92,37 @@ describe('the plain-words debt', () => {
             'const b = lines.map(notYetPlain);',
         ].join('\n');
         expect(debtUses(source)).toBe(2);
+    });
+});
+
+describe("a datapack removal's outcome reaches a screen only as plain lines", () => {
+    it('carries no raw text field at all', () => {
+        expect(Object.keys(REMOVAL_RAW_TEXT)).toStrictEqual([]);
+    });
+
+    it('CONTROL: finds raw text alone, in a list or nested, and passes plain words in each shape', () => {
+        type Shape = {
+            raw?: string;
+            notes?: string[];
+            nested?: { why: string };
+            orCount?: string | number;
+            orList?: string | string[];
+            orObject?: string | { text: string };
+            anything?: any;
+            line?: PlainText;
+            lines?: readonly PlainText[];
+            plainNested?: { why: PlainText; count: number };
+            flag?: true;
+        };
+        const found: Array<RawTextKeys<Shape>> = ['raw', 'notes', 'nested', 'orCount', 'orList', 'orObject', 'anything'];
+        // @ts-expect-error a PlainText field is not raw text
+        const plainField: RawTextKeys<Shape> = 'line';
+        // @ts-expect-error nor are plain lines
+        const plainLines: RawTextKeys<Shape> = 'lines';
+        // @ts-expect-error nor an object holding only plain words
+        const plainNested: RawTextKeys<Shape> = 'plainNested';
+        // @ts-expect-error nor a flag
+        const flag: RawTextKeys<Shape> = 'flag';
+        expect([...found, plainField, plainLines, plainNested, flag]).toHaveLength(11);
     });
 });

@@ -393,7 +393,9 @@ describe('removeSampleData', () => {
         const result = await removeSampleData(project({ componentConfigs: { [ACCS]: { ACCS_GRAPHQL_ENDPOINT: 'https://na1-sandbox.api.commerce.adobe.com/TENANT123/graphql' } } }), d);
 
         expect(d.startDelete).not.toHaveBeenCalled();
-        expect(result).toStrictEqual({ ran: false, skipped: true, reason: 'No website and store view are set for this project, and its install record names none, so its datapack cannot be uninstalled.' });
+        // Demo Builder's own sentence, so it carries the same as plain words a screen may show (third review F1).
+        const why = 'No website and store view are set for this project, and its install record names none, so its datapack cannot be uninstalled.';
+        expect(result).toStrictEqual({ ran: false, skipped: true, reason: why, said: why });
     });
 
     // Nothing can have been installed with no record and no target: nothing to remove (owner, 2026-11-14).

@@ -25,7 +25,7 @@ import {
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
 import { resetCaveats } from '@/features/eds/services/reset/edsResetParams';
-import { LEFT_NOTE, RESULT_LEFT_IN_STORE } from '../../../../helpers/datapackRemovalFixtures';
+import { LEFT_LINE, RESULT_LEFT_IN_STORE } from '../../../../helpers/datapackRemovalFixtures';
 import type { SampleDataProgress } from '@/features/data-installer/services/projectDatapackInstallDeps';
 import type { Project, ProjectStatus } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -222,7 +222,7 @@ describe('the removal report', () => {
 
         const result = await run();
 
-        expect(resetCaveats(result)).toStrictEqual([`Part of its datapack was left in Commerce: ${LEFT_NOTE}`]);
+        expect(resetCaveats(result)).toStrictEqual([`Part of its datapack was left in Commerce: ${LEFT_LINE}`]);
     });
 
     it('CONTROL: tells the row none of it came out when no type was removed', async () => {

@@ -13,8 +13,8 @@
  */
 
 import { knownMessage, nounOf, plainFailure, sentence, statusMeaning } from './plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import type { SkipCause, SkippedRowRecord } from './types';
+import { type PlainText } from '@/core/utils/plainText';
 
 /** What happened to the rows: not added by an install, or not deleted by an uninstall. */
 type RowVerb = 'added' | 'removed';
@@ -108,15 +108,14 @@ export function plainRowNote(kind: string, count: number): PlainText {
  * What Commerce would not delete, one line per reason, then what tries again: "2 categories weren't
  * removed: Commerce wouldn't delete them." and "Uninstalling the datapack again tries again."
  *
- * @param again - what tries it again: installing the datapack again, or uninstalling it again
+ * @param again - what tries it again: installing the datapack again, uninstalling it again, or, inside
+ *   Clear Demo Data and Clear Commerce Instance, clearing again (DI-24)
  */
 export function plainRefusedRemovals(
     refused: readonly SkippedRowRecord[],
-    again: 'Installing' | 'Uninstalling',
+    again: 'Installing' | 'Uninstalling' | 'Clearing',
 ): PlainText[] {
     if (refused.length === 0) return [];
-    return [
-        ...plainSkipped(refused, 'removed'),
-        plainFailure(`${again} the datapack again tries again.`),
-    ];
+    const retry = again === 'Clearing' ? 'Clearing again tries again.' : `${again} the datapack again tries again.`;
+    return [...plainSkipped(refused, 'removed'), plainFailure(retry)];
 }

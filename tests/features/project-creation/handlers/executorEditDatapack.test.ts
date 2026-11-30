@@ -25,6 +25,7 @@ jest.mock('@/features/project-creation/services/catalogMenuPhase', () => ({
     rewriteCatalogMenuPhase: jest.fn().mockResolvedValue(undefined),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import {
     beginSampleDataRemovalCheck,
     removeProjectSampleDataOutcome,
@@ -49,7 +50,7 @@ import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
 import { REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
-import { LEFT_NOTE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
+import { LEFT_LINE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
@@ -294,10 +295,10 @@ describe('applyDatapackChange', () => {
     // stops; the rest of the Edit stands and the line goes into its warnings.
     // Owner 2026-11-14: short, cause first, naming the datapack as the SC knows it.
     it.each<[string, DatapackRemoval, string]>([
-        ['failed', { kept: 'Commerce refused 2 products.' }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: Commerce refused 2 products."],
-        ['stopped partway', { kept: 'Categories could not be removed.', partly: true }, 'Part of CitiSignal was uninstalled, so the datapack is still CitiSignal: Categories could not be removed.'],
-        ['went unanswered', { kept: 'You changed 2 things since it was installed. They were not answered.', unanswered: true }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: You changed 2 things since it was installed. They were not answered."],
-        ['left part in Commerce', REMOVAL_LEFT_IN_STORE, `Part of CitiSignal was left in Commerce, so the datapack is still CitiSignal: ${LEFT_NOTE}`],
+        ['failed', { kept: plain('Commerce refused 2 products.') }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: Commerce refused 2 products."],
+        ['stopped partway', { kept: plain('Categories could not be removed.'), partly: true }, 'Part of CitiSignal was uninstalled, so the datapack is still CitiSignal: Categories could not be removed.'],
+        ['went unanswered', { kept: plain('You changed 2 things since it was installed. They were not answered.'), unanswered: true }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: You changed 2 things since it was installed. They were not answered."],
+        ['left part in Commerce', REMOVAL_LEFT_IN_STORE, `Part of CitiSignal was left in Commerce, so the datapack is still CitiSignal: ${LEFT_LINE}`],
         ['left part in Commerce with no note', { leftInStore: true }, 'Part of CitiSignal was left in Commerce, so the datapack is still CitiSignal.'],
     ])('keeps the old pack recorded and installs nothing when the removal %s', async (_case, removal, line) => {
         const { context, project, progress, stateManager } = setup();
@@ -317,7 +318,7 @@ describe('applyDatapackChange', () => {
 
     it("names the old pack by its id when its name was never read", async () => {
         const { context, project, progress } = setup();
-        mockedRemove.mockResolvedValueOnce({ kept: 'Commerce refused 2 products.' });
+        mockedRemove.mockResolvedValueOnce({ kept: plain('Commerce refused 2 products.') });
 
         const warning = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
 

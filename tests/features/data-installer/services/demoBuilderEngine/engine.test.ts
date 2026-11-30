@@ -413,6 +413,39 @@ describe('demoBuilderEngine removal', () => {
         expect('leftInStore' in status).toBe(false);
     });
 
+    // DI-24 follow-up (review F1, review 3 F2): inside a clearing, the Uninstall screen's retry and its
+    // "Clear Demo Data can remove them" are the wrong next step, and the clearing says its own settings line.
+    describe('a refused removal, in each door\'s words', () => {
+        async function refusedRemoval(more: Partial<ImportRequest>) {
+            const refuse = (call: SentCall) => {
+                if (call.method === 'DELETE' && call.path === 'categories/40') throw new CommerceReadError('Commerce answered 400 for categories/40: {"message":"Cannot delete"}', 400);
+                return true;
+            };
+            const { engine, files } = await engineWith({}, refuse);
+            const recorder = await openInstallRecord(files, PROJECT, PACK, () => 'then');
+            await recorder.record({ kind: 'categories', id: '41', key: 'Racks', adopted: true });
+            await recorder.record({ kind: 'categories', id: '40', key: 'Default Category/Gear' });
+            const { activationId } = await engine.startDelete({ ...request(), ...more });
+            return settle(engine, activationId);
+        }
+
+        it("Uninstall says uninstalling again tries again, and that Clear Demo Data removes what the store had first", async () => {
+            const status = await refusedRemoval({});
+
+            expect(status.scLines).toContain('Uninstalling the datapack again tries again.');
+            expect(status.scLines).toContain('Left 1 category your store had before the datapack. Clear Demo Data can remove it.');
+        });
+
+        it('a clearing says clearing again tries again, and leaves the rest to its own result', async () => {
+            const status = await refusedRemoval({ alsoLeaving: {} });
+
+            expect(status.leftInStore).toBe(true);
+            expect(status.scLines?.[0]).toMatch(/wasn't removed/);
+            expect(status.scLines?.at(-1)).toBe('Clearing again tries again.');
+            expect(status.scLines?.join(' ')).not.toMatch(/Uninstalling the datapack again|Clear Demo Data can remove/);
+        });
+    });
+
     it('says nothing is left in the store when it took everything out', async () => {
         const { engine, files } = await engineWith({}, () => true);
         await (await openInstallRecord(files, PROJECT, PACK, () => 'then')).record({ kind: 'categories', id: '40' });

@@ -5,6 +5,7 @@
  * @module tests/helpers/datapackRemovalFixtures
  */
 
+import { plain } from '@/core/utils/plainText';
 import type {
     SampleDataDeps,
     SampleDataResult,
@@ -14,15 +15,19 @@ import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapac
 /** What the watcher hands back for a finished job (`SampleDataDeps.watch`). */
 export type WatchedJob = Awaited<ReturnType<SampleDataDeps['watch']>>;
 
-/** The engine's note on a removal that left part of the pack in Commerce on purpose. */
-export const LEFT_NOTE = 'Kept 2 categories: products you added are in them.';
+/** The engine's raw note on a removal that left part of the pack in Commerce: for the Debug Logs only. */
+const LEFT_NOTE = 'Kept categories 40, 41: Commerce answered 400 for categories/40.';
 
-/** A watched removal that ran clean but left part of the pack in the store, with its note. */
+/** The same, in the plain words every screen shows (`scLines`, DI-24). */
+export const LEFT_LINE = plain('Kept 2 categories: products you added are in them.');
+
+/** A watched removal that ran clean but left part of the pack in the store, with its note and plain line. */
 export const WATCHED_LEFT_IN_STORE: WatchedJob = {
     outcome: 'success',
     perType: { categories: 'success' },
     leftInStore: true,
     note: LEFT_NOTE,
+    scLines: [LEFT_LINE],
 };
 
 /** The removal phase's result for the same job (`removeSampleData`). */
@@ -32,10 +37,11 @@ export const RESULT_LEFT_IN_STORE: SampleDataResult = {
     perType: { categories: 'success' },
     leftInStore: true,
     note: LEFT_NOTE,
+    scLines: [LEFT_LINE],
 };
 
-/** What the reset's removal says of it (`removeProjectSampleDataOutcome`). */
-export const REMOVAL_LEFT_IN_STORE: DatapackRemoval = { leftInStore: true, note: LEFT_NOTE };
+/** What the reset's removal says of it (`removeProjectSampleDataOutcome`): the plain line, never the note. */
+export const REMOVAL_LEFT_IN_STORE: DatapackRemoval = { leftInStore: true, scLines: [LEFT_LINE] };
 
 /** The removal phase's result when no website and store view was ever recorded (`removeSampleData`). */
 export const RESULT_NO_TARGET: SampleDataResult = {
