@@ -64,7 +64,7 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
 
     it('stops before any wipe write when the removal fails, says why, keeps the pack named, and Retry runs it again', async () => {
         const made = setUp();
-        const outcome: DatapackRemoval = { kept: 'Commerce refused the product delete.' };
+        const outcome: DatapackRemoval = { kept: plain('Commerce refused the product delete.') };
         made.deps.remove = packRemoval(made.store, made.files, made.seen, { outcome });
         const handlers = createDemoDataHandlers(made.deps);
         const { token } = await shownWith({ ...made, handlers });
@@ -80,7 +80,7 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
 
     it('says part of it came out when a removal stopped part-way, and still writes nothing', async () => {
         const made = setUp();
-        made.deps.remove = packRemoval(made.store, made.files, made.seen, { outcome: { kept: 'The job stopped.', partly: true } });
+        made.deps.remove = packRemoval(made.store, made.files, made.seen, { outcome: { kept: plain('The job stopped.'), partly: true } });
         const handlers = createDemoDataHandlers(made.deps);
         const { token } = await shownWith({ ...made, handlers });
 
@@ -92,7 +92,7 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
 
     it('refuses with CHANGES_NEED_ANSWER, clearing nothing, when the changes in a pack not the user\'s had no answer', async () => {
         const made = setUp();
-        made.deps.remove = packRemoval(made.store, made.files, made.seen, { outcome: { kept: 'You changed 2 things since it was installed. They were not answered.', unanswered: true } });
+        made.deps.remove = packRemoval(made.store, made.files, made.seen, { outcome: { kept: plain('You changed 2 things since it was installed. They were not answered.'), unanswered: true } });
         const handlers = createDemoDataHandlers(made.deps);
         const { token } = await shownWith({ ...made, handlers });
 

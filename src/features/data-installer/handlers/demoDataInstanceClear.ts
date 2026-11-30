@@ -12,7 +12,9 @@
  *    another's manifest read from disk right before its step, with its own answer, its manifest saved
  *    without making it the open project (`forgetRemovedPack`: re-read, only the pack cleared). A save
  *    or removal that fails stops HERE, before any wipe write, and the token is given back: Retry
- *    skips a project whose pack is already out;
+ *    skips a project whose pack is already out; then removes each pack that kept part again, handed
+ *    "drop" so nothing is asked or saved again, round by round while a round frees something, since a
+ *    container it kept for something another pack's removal took may be empty now (`takeWhatIsFree`, DI-24);
  * 4. re-plans with the records as the removals left them (a pack left in part on purpose keeps its
  *    project's records respected), held to the shown list, and wipes; notes what it could not finish
  *    (`rememberWipeUnfinished`); and, after a full clearing, has each project whose pack the service
@@ -24,16 +26,15 @@
  * @module features/data-installer/handlers/demoDataInstanceClear
  */
 
-import { type InstallRecord, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
-import type { AlsoLeaving } from '../services/importRequest';
 import { type ClearRun, clearRun, needsAdmin } from '../services/demoDataWipe/clearRunRows';
 import type { WipeClaims } from '../services/demoDataWipe/wipeClaims';
-import { type WipePlan, alsoLeavingOf } from '../services/demoDataWipe/wipePlan';
+import type { WipePlan } from '../services/demoDataWipe/wipePlan';
 import {
     WipeChangedError,
     type WipeOutcome,
     websitesInWords,
 } from '../services/demoDataWipe/wipeRun';
+import { deriveImportInstance } from '../services/importInstance';
 import {
     INSTANCE_REINSTALL,
     clearAgainLine,
@@ -46,6 +47,13 @@ import {
 import { keptSays, noteStopped, runShownWipe, slowTypes, tookItAll, warningOf } from './demoDataClear';
 import { instanceClaimsOf } from './demoDataInstanceCheck';
 import {
+    type RemovalRun,
+    type Removals,
+    type Uninstalled,
+    removeAt,
+    takeWhatIsFree,
+} from './demoDataInstanceRounds';
+import {
     type DemoDataDeps,
     type InstanceRemoval,
     LOG_PREFIX,
@@ -56,7 +64,6 @@ import {
     keep,
     openStore,
 } from './demoDataStore';
-import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { andList } from '@/core/utils/andList';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
@@ -67,8 +74,6 @@ import type { ClearInstanceRequest } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
-type Removals = NonNullable<ShownPlan['instance']>['removals'];
-
 /** The token is claimed for one run; `release` gives it back when the run stopped before any wipe write. */
 interface Claimed {
     shown: ShownPlan;
@@ -76,16 +81,6 @@ interface Claimed {
     payload: ClearInstanceRequest;
     run: ClearRun;
     release: () => void;
-}
-
-/** How each removal went, in the list's order: skipped when the project no longer named its pack. */
-interface Uninstalled {
-    path: string;
-    name: string;
-    leftInStore: boolean;
-    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`). */
-    kept?: string;
-    skipped?: true;
 }
 
 const FAILED = "The Commerce instance's websites could not be cleared.";
@@ -173,21 +168,15 @@ function stoppedAt(
     return { response: { ...response, rows: run.stopped(response.error ?? '', at) } };
 }
 
-/**
- * What this removal is told the clearing deletes next: the shown list, less what the other listed
- * packs' records list now, since their removals may keep it (DI-24 review 3 F1). A record that cannot
- * be read could list anything, so then nothing is said to be leaving and this removal keeps as a
- * plain uninstall would (review 4 F1: a read that fails keeps, never takes).
- */
-async function leavingFor(deps: DemoDataDeps, shown: ShownPlan, removals: Removals, at: number): Promise<AlsoLeaving> {
-    const others = removals.filter((_, i) => i !== at);
-    try {
-        const read = await Promise.all(others.map((r) => readInstallRecord(deps.files, r.path, r.pack)));
-        return alsoLeavingOf(shown.plan, read.filter((r): r is InstallRecord => r !== undefined));
-    } catch {
-        return {};
-    }
-}
+/** What every removal of this clearing shares (`demoDataInstanceRounds`). */
+const removalRun = (deps: DemoDataDeps, context: HandlerContext, opened: Opened, claimed: Claimed): RemovalRun => ({
+    deps,
+    context,
+    shown: claimed.shown,
+    removals: claimed.removals,
+    run: claimed.run,
+    instance: deriveImportInstance(opened.project.componentConfigs),
+});
 
 /** One removal, on its project as loaded now; a project no longer naming its pack is skipped (a Retry after part ran). */
 async function uninstallOne(
@@ -197,7 +186,7 @@ async function uninstallOne(
     claimed: Claimed,
     at: number,
 ): Promise<Uninstalled | { response: HandlerResponse }> {
-    const { removals, payload, run, shown } = claimed;
+    const { removals, payload, run } = claimed;
     const removal = removals[at];
     const project = await projectNow(context, opened, removal.path);
     const held = project?.datapack;
@@ -208,19 +197,8 @@ async function uninstallOne(
             error: `The datapack ${removal.name} uses changed since the list was made. Check again.`,
         });
     }
-    const runContext: HandlerContext = {
-        ...context,
-        stateManager: createNonSwitchingStateManager(context.stateManager),
-    };
-    run.uninstalling(true, at);
-    const outcome = await deps.remove(
-        project,
-        runContext,
-        run.report,
-        payload.changes?.[removal.path],
-        await leavingFor(deps, shown, removals, at),
-    );
-    run.uninstalling(false, at);
+    const given = payload.changes?.[removal.path];
+    const outcome = await removeAt(removalRun(deps, context, opened, claimed), project, at, given);
     if (outcome.kept === undefined)
         return { path: removal.path, name: removal.name, leftInStore: outcome.leftInStore === true, ...keptSays(outcome) };
     const response = outcome.unanswered
@@ -238,14 +216,44 @@ async function uninstallEach(
     context: HandlerContext,
     opened: Opened,
     claimed: Claimed,
-): Promise<Uninstalled[] | { response: HandlerResponse }> {
+): Promise<Uninstalled[] | { response: HandlerResponse } | Interrupted> {
     const done: Uninstalled[] = [];
     for (let at = 0; at < claimed.removals.length; at += 1) {
-        const one = await uninstallOne(deps, context, opened, claimed, at);
-        if ('response' in one) return one;
-        done.push(one);
+        try {
+            const one = await uninstallOne(deps, context, opened, claimed, at);
+            if ('response' in one) return one;
+            done.push(one);
+        } catch (error) {
+            // An install record turned unreadable between removals (`leavingFor`): what came out so far.
+            return { interrupted: error, done };
+        }
     }
     return done;
+}
+
+/** The removals stopped part way, before any wipe write: why, and what had come out. */
+interface Interrupted {
+    interrupted: unknown;
+    done: Uninstalled[];
+}
+
+/**
+ * Removals that stopped part way, before any wipe write (fifth review F7): stopped as a changed store
+ * stops the clearing, naming what came out, with Clear Again, the stop noted so the next clearing
+ * finishes the job; why goes to the logs. The token is given back: Retry skips the packs already out.
+ */
+async function stoppedBetweenRemovals(
+    deps: DemoDataDeps,
+    context: HandlerContext,
+    opened: Opened,
+    claimed: Claimed,
+    stop: Interrupted,
+): Promise<HandlerResponse> {
+    claimed.release();
+    const out = stop.done.filter((u) => !u.skipped).map((u) => u.name);
+    if (out.length > 0) await noteStopped(deps, context, opened, claimed.shown.plan);
+    context.logger.warn(`${LOG_PREFIX} The clearing stopped between removals: ${String(stop.interrupted)}`);
+    return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
 }
 
 /** The result's sentence: the datapacks first, the wipe, the settings their removals had put back, and the way back. */
@@ -351,8 +359,16 @@ async function clearIn(
         release();
         return { success: false, error: `The datapacks of these projects changed since the list was made, so nothing was cleared: ${andList(stale)}. Check again.` };
     }
-    const uninstalled = await uninstallEach(deps, context, opened, claimed);
-    if ('response' in uninstalled) return (release(), uninstalled.response);
+    const first = await uninstallEach(deps, context, opened, claimed);
+    if ('response' in first) return (release(), first.response);
+    if ('interrupted' in first) return stoppedBetweenRemovals(deps, context, opened, claimed, first);
+    const load = (path: string): Promise<Project | undefined> => projectNow(context, opened, path);
+    let uninstalled: Uninstalled[];
+    try {
+        uninstalled = await takeWhatIsFree(removalRun(deps, context, opened, claimed), load, first);
+    } catch (error) {
+        return stoppedBetweenRemovals(deps, context, opened, claimed, { interrupted: error, done: first });
+    }
     const ran = uninstalled.some((u) => !u.skipped);
     let wiping = false;
     try {

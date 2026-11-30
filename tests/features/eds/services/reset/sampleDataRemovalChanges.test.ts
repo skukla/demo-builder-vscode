@@ -15,6 +15,7 @@ jest.mock('@/features/data-installer/services/projectDatapackInstallDeps', () =>
     buildSampleDataDeps: jest.fn(() => ({})),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET, RESULT_LEFT_IN_STORE, RESULT_NO_TARGET } from '../../../../helpers/datapackRemovalFixtures';
 import { createMockHandlerContext } from '../../../../helpers/handlerContextTestHelpers';
 import { createMockLogger } from '../../../../helpers/loggerFake';
@@ -24,6 +25,8 @@ import { contextForProject, settleChangesBeforeRemoval } from '@/features/data-i
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import { removeSampleData } from '@/features/data-installer/services/projectDatapackInstall';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
+import { datapackStepLine } from '@/features/eds/services/reset/resetDatapackStep';
+import { removeDataBeforeDelete } from '@/features/projects-dashboard/services/datapackDataRemoval';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 
@@ -234,8 +237,9 @@ describe('removeProjectSampleDataOutcome: what stays and what goes', () => {
         mockedRemove.mockResolvedValueOnce({ ran: false });
         await expect(keptReason(project(), context, jest.fn())).resolves.toBe('The datapack was not uninstalled.');
 
+        // A library's own words are translated (DI-24 follow-up, owner 2026-11-30); the raw text is logged.
         mockedRemove.mockRejectedValueOnce(new Error('socket hang up'));
-        await expect(keptReason(project(), context, jest.fn())).resolves.toBe('socket hang up');
+        await expect(keptReason(project(), context, jest.fn())).resolves.toBe('No answer came in time.');
     });
 
     it('passes the save\'s stages on', async () => {
@@ -317,5 +321,44 @@ describe('the project record after the removal', () => {
         await expect(keptReason(held(), context, jest.fn())).resolves.toBeUndefined();
 
         expect(logger.warn).toHaveBeenCalledTimes(1);
+    });
+});
+
+/**
+ * DI-24 follow-up (owner, 2026-11-30): why a removal stopped (`kept`) reaches Reset's row and Delete's
+ * stop in plain words, never Commerce's own; the raw reason goes to the Debug Logs.
+ */
+describe("why a removal stopped, on Reset's row and Delete's stop", () => {
+    const RAW_503 = 'Commerce answered 503 for products/ZZ-1: {"message":"Service Unavailable"}';
+    const logged = (logger: ReturnType<typeof createMockLogger>): string[] =>
+        [...logger.error.mock.calls, ...logger.warn.mock.calls].map(([line]) => String(line));
+
+    it("Reset's row says Commerce ran into a problem, and the raw reason is logged", async () => {
+        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'partial', perType: { categories: 'success' }, reason: RAW_503 });
+        const logger = createMockLogger();
+
+        const removal = await removeProjectSampleDataOutcome(project(), createMockHandlerContext({ logger }), jest.fn());
+
+        expect(datapackStepLine(removal)).toBe('Part of its datapack was uninstalled: Commerce ran into a problem.');
+        expect(logged(logger).some((line) => line.includes(RAW_503))).toBe(true);
+    });
+
+    it("Delete's stop says the same when the removal throws, and the raw reason is logged", async () => {
+        mockedRemove.mockRejectedValueOnce(new Error(RAW_503));
+        const logger = createMockLogger();
+
+        const said = await removeDataBeforeDelete(createMockHandlerContext({ logger }), project(), jest.fn());
+
+        expect(said).toStrictEqual({ stopped: 'Its datapack was not uninstalled, so the project was kept: Commerce ran into a problem.' });
+        expect(logged(logger).some((line) => line.includes(RAW_503))).toBe(true);
+    });
+
+    it('CONTROL: a sentence Demo Builder wrote itself is kept as it is', async () => {
+        const own = plain('This project names no Commerce instance to act on.');
+        mockedRemove.mockResolvedValueOnce({ ran: false, reason: own, said: own });
+
+        await expect(keptReason(project(), createMockHandlerContext({ logger: createMockLogger() }), jest.fn())).resolves.toBe(
+            'This project names no Commerce instance to act on.'
+        );
     });
 });

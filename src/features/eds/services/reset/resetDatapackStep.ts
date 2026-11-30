@@ -9,7 +9,7 @@
  */
 
 import { beginSampleDataRemovalCheck, removeProjectSampleDataOutcome, type SaveAsAnswer } from './edsResetDatapack';
-import type { PlainText } from '@/core/utils/plainText';
+import { type PlainText, plainJoin } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -29,7 +29,7 @@ export interface AnsweredDatapack {
  * because the changes in a pack that is not the SC's had no answer (the agent's reset refuses on
  * it, step-05 S7), `leftInStore` that it all ran but left part in the store on purpose (still on the
  * install record, so the project keeps naming the pack; Clear's result says it, step-06 C3), and
- * `note` the engine's line on what it left and why, which a delete that stops names (step-07 D1), and
+ * `scLines` what it left and why in plain words, which every door shows (`removalSays`), and
  * `noTarget` that nothing was removed because the pack has no install record and the project names
  * no website and store view, so nothing can have been installed: nothing to remove, with no `kept`, so Delete, Reset and Edit all
  * carry on with no stop and no line (owner, 2026-11-14), and
@@ -37,15 +37,25 @@ export interface AnsweredDatapack {
  * row says (owner, 2026-11-14: with the setting on and no save window, nothing else does).
  */
 export interface DatapackRemoval {
-    kept?: string;
+    /** In plain words (`plainFailure`); the raw reason goes to the Debug Logs where it arose (DI-24). */
+    kept?: PlainText;
     partly?: boolean;
     unanswered?: true;
     leftInStore?: true;
-    note?: string;
-    /** What it kept and why for the SC, a line each, in plain words: Clear shows these, never `note` (DI-24). */
+    /**
+     * What it kept and why for the SC, a line each, in plain words. The engine's raw note (Commerce's
+     * own words, record bookkeeping) is not carried here: it goes to the Debug Logs where the removal
+     * is read, so no door can put it on screen (DI-24; `tests/sop/plain-text-debt.test.ts`).
+     */
     scLines?: PlainText[];
     noTarget?: true;
-    savedInto?: string;
+    /** A datapack's name as the SC knows it (`plainName`). */
+    savedInto?: PlainText;
+}
+
+/** What a removal that kept part says, as one line for a row, a stop or a result; none when it said nothing. */
+export function removalSays(removal: Pick<DatapackRemoval, 'scLines'>): PlainText | undefined {
+    return removal.scLines?.length ? plainJoin(removal.scLines) : undefined;
 }
 
 /**
@@ -70,10 +80,11 @@ export async function removeAnsweredDatapack(
 
 /** A reset row's line for what its datapack step did to the store. */
 export function datapackStepLine(removal: DatapackRemoval): string {
-    // Part left in Commerce on purpose, named in the engine's note (review, 2026-11-14).
+    // Part left in Commerce on purpose, named in the removal's plain words (review, 2026-11-14; DI-24).
     if (removal.leftInStore) {
         const left = 'Part of its datapack was left in Commerce';
-        return removal.note ? `${left}: ${removal.note}` : `${left}.`;
+        const says = removalSays(removal);
+        return says ? `${left}: ${says}` : `${left}.`;
     }
     if (removal.kept === undefined) return 'Its datapack was uninstalled.';
     if (removal.partly) return `Part of its datapack was uninstalled: ${removal.kept}`;

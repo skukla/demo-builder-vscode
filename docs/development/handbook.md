@@ -516,12 +516,25 @@ meant.
 >
 > 67 sites predate the rule and are ledgered; the list may only shrink, because a rule
 > arriving as 67 build failures is a rule people switch off.
+>
+> **A result that crosses into several screens carries only the plain words, never the raw
+> line beside them.** A datapack removal's outcome (`DatapackRemoval`) feeds Reset's row,
+> Delete's stop, Edit's and Configure's refusal and Clear's result. It once carried the
+> engine's `note` (Commerce's own refusal words, record bookkeeping) next to its plain
+> `scLines`, and Clear was fixed to read the plain lines while Reset, Delete, Edit and
+> Configure kept showing the note (DI-24, 2026-11-30). Leaving a raw field on a shared result
+> invites the next screen to read it. So the raw note is logged where the removal is read and
+> is not carried; every door words the plain lines through `removalSays`. Why a removal stopped
+> (`kept`) is typed plain too: Commerce's words are translated (`plainFailure`), and the refusals
+> Demo Builder throws before a job starts carry their sentence as a `PlainError`. Other text still
+> passes through as it is until PL-102's remaining stages.
 > [ADR-023](../architecture/adr/023-error-handling.md) · Enforced by
 > `tests/sop/user-facing-errors.test.ts` against a shrink-only ledger, and by
 > `tests/sop/no-debug-logs-sentence.test.ts`, which fails on any on-screen sentence naming Debug
 > Logs (the Open Debug Logs button and the channel's name excepted), and by
 > `tests/sop/plain-text-debt.test.ts`: `notYetPlain`, which still lets untyped text reach a person,
-> has a ceiling that only falls (PL-102 slices 3 to 6 take it to zero).
+> has a ceiling that only falls (PL-102 slices 3 to 6 take it to zero), and a removal outcome's
+> raw text fields are listed there by type, so `npm run typecheck:tests` fails when one is added.
 
 > **Convention.** A progress notification's title is an "-ing" verb and its object, and
 > says nothing else: "Deploying API Mesh", never "Demo Builder", never "Loading…", never

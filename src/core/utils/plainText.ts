@@ -7,8 +7,9 @@
  * {@link plainName} for a name the SC sees, {@link plainFailure} to translate whatever arrived, and a
  * translator module's own words through {@link translated}. eslint bans `as PlainText` outside this
  * module, and limits `translated` to the translator modules, so the compiler refuses raw text at
- * every such field. The raw text is not lost: it goes to the log and, for an agent, to a separate
- * `detail` field.
+ * every such field. The raw text is not lost: it goes to the log and, where a door has one, to a
+ * separate `detail` field for an agent. A datapack removal's outcome has none: it carries only plain
+ * words (`tests/sop/plain-text-debt.test.ts`), and its raw reason is in the Debug Logs alone.
  *
  * Moved to core from the data installer (release walk F221, where it began) when the rule became
  * the whole extension's. The data installer's Commerce translations sit on top of it.

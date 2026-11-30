@@ -12,6 +12,7 @@
 
 import { resolveDataInstallerAccess, resolveDatapackAccess } from '../handlers/dataInstallerHandlers';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from '../handlers/libraryReads';
+import { plainFailure } from '../plainFailure';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { buildDatapackEngine, installedByDemoBuilder } from './buildDatapackEngine';
 import type { DatapackEngine } from './datapackEngine';
@@ -20,6 +21,7 @@ import { watchImportJob } from './importJobRunner';
 import type { ImportRequest } from './importRequest';
 import type { SampleDataDeps } from './projectDatapackInstall';
 import { PollingService } from '@/core/shell/pollingService';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import type { DatapackStoreName } from '@/types/datapack';
@@ -167,7 +169,9 @@ async function startChecked(
         ? await engine.validateRemoval(request)
         : await engine.validateImport(request);
     if (!verdict.valid) {
-        throw new Error(verdict.reason ?? REFUSED[mode]);
+        // The engine's own refusal, in the words the Datapacks screen gives it (Commerce's translated).
+        const reason = verdict.reason ?? REFUSED[mode];
+        throw new PlainError(plainFailure(reason), reason);
     }
     return mode === 'remove' ? engine.startDelete(request) : engine.startImport(request);
 }
@@ -175,18 +179,20 @@ async function startChecked(
 /** The engine, built the way the import handlers build it (`buildDatapackEngine`). */
 async function engine(context: HandlerContext, project: Project, mode: SampleDataMode): Promise<DatapackEngine> {
     const access = await resolveDatapackAccess(context);
+    // Demo Builder's own refusals are thrown as plain words, so every screen says them as they are
+    // (`PlainError`; fourth review F1).
     if (!access.ok) {
-        throw new Error('Datapacks are not available for this project.');
+        throw new PlainError(plain('Datapacks are not available for this project.'));
     }
     // A pack the Data Installer service installed has no record here: only Clear Demo Data clears it.
     if (mode === 'remove' && project.datapack && !(await installedByDemoBuilder(project.path, project.datapack))) {
-        throw new Error(SERVICE_REMOVAL_UNAVAILABLE);
+        throw new PlainError(plain(SERVICE_REMOVAL_UNAVAILABLE));
     }
     // The org that owns the store is the org the sign-in must be in, as the screen's import
-    // checks (`importHandlers`, `orgGuard`).
+    // checks (`importHandlers`, `orgGuard`). The guard's refusal is its own sentence.
     if (context.authManager) {
         const orgFailure = await orgGuard(context, project, context.authManager);
-        if (orgFailure) throw new Error(orgFailure.error);
+        if (orgFailure) throw new PlainError(plainFailure(orgFailure.error), orgFailure.error);
     }
     return buildDatapackEngine(
         {

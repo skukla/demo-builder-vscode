@@ -54,11 +54,11 @@ import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { plainJoin } from '@/core/utils/plainText';
+import type { PlainText } from '@/core/utils/plainText';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { changesAnswer, changesNeedAnswer } from '@/features/ai/server/datapackAnswerArgs';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
-import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+import { type DatapackRemoval, removalSays } from '@/features/eds/services/reset/resetDatapackStep';
 import type { DemoDataRequest } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -91,16 +91,17 @@ function clearRefusal(payload: DemoDataRequest | undefined, shown: ShownPlan): s
 interface Uninstalled {
     name: string;
     leftInStore: boolean;
-    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`); never its raw `note`. */
-    kept?: string;
+    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`). */
+    kept?: PlainText;
 }
 
 /**
- * What a removal that kept part says on Clear's result and row: its plain lines (`scLines`), never
- * its `note`, which carries Commerce's own refusal words for the Debug Logs (DI-24 review F1).
+ * What a removal that kept part says on Clear's result and row: its plain lines (`removalSays`), worded
+ * for a clearing by the engine (DI-24 review F1).
  */
-export function keptSays(removal: Pick<DatapackRemoval, 'scLines'>): { kept?: string } {
-    return removal.scLines?.length ? { kept: plainJoin(removal.scLines) } : {};
+export function keptSays(removal: Pick<DatapackRemoval, 'scLines'>): { kept?: PlainText } {
+    const says = removalSays(removal);
+    return says ? { kept: says } : {};
 }
 
 /** The token is claimed for one run; `release` gives it back when the run stopped before any wipe write, so Retry works. */

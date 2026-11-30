@@ -76,11 +76,15 @@ export async function removeRecordedPack(
     const putBack = settingsLine(result.settings, 'Put back');
     const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
     const lines = [kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
+    // A clearing (only a clearing hands over `alsoLeaving`) words its own next step: its retry is Clear
+    // again, its wipe deletes what the store had first, and its result says what became of the
+    // settings put back (`settingsSetBack`). Uninstall, Reset and Delete say all of it (DI-24).
+    const clearing = target.alsoLeaving !== undefined;
     const scLines = [
         ...(kept ? [plainFailure(kept)] : []),
-        ...plainRefusedRemovals(result.refused, 'Uninstalling'),
-        ...(putBack ? [plainFailure(putBack)] : []),
-        ...(asFound ? [plainFailure(asFound)] : []),
+        ...plainRefusedRemovals(result.refused, clearing ? 'Clearing' : 'Uninstalling'),
+        ...(putBack && !clearing ? [plainFailure(putBack)] : []),
+        ...(asFound && !clearing ? [plainFailure(asFound)] : []),
     ];
     return {
         note: lines.filter(Boolean).join(' ') || undefined,

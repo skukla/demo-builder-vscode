@@ -24,7 +24,7 @@ import {
     askSaveAsNameWith,
     removeProjectSampleDataOutcome,
 } from '@/features/eds/services/reset/edsResetDatapack';
-import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+import { type DatapackRemoval, removalSays } from '@/features/eds/services/reset/resetDatapackStep';
 import {
     executeCatalogMenuPhase,
     rewriteCatalogMenuPhase,
@@ -117,7 +117,7 @@ export async function planDatapackChange(
 function datapackNotChanged(removal: DatapackRemoval, name: string): string | undefined {
     const still = `so the datapack is still ${name}`;
     const withWhy = (line: string, why: string | undefined): string => (why ? `${line}: ${why}` : `${line}.`);
-    if (removal.leftInStore) return withWhy(`Part of ${name} was left in Commerce, ${still}`, removal.note);
+    if (removal.leftInStore) return withWhy(`Part of ${name} was left in Commerce, ${still}`, removalSays(removal));
     if (removal.kept === undefined) return undefined;
     if (removal.partly) return withWhy(`Part of ${name} was uninstalled, ${still}`, removal.kept);
     return withWhy(`${name} couldn't be uninstalled, ${still}`, removal.kept);

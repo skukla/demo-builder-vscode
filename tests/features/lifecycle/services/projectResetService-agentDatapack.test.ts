@@ -13,6 +13,7 @@ jest.mock('@/features/eds/services/reset/edsResetDatapack', () => ({
     removeProjectSampleDataOutcome: jest.fn(),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import {
     authManager,
     commandManager,
@@ -78,7 +79,7 @@ describe("the agent's headless reset with Uninstall Datapack", () => {
     });
 
     it('stops before anything is removed when the changes were not answered', async () => {
-        const kept = 'You changed 2 things since it was installed. They were not answered.';
+        const kept = plain('You changed 2 things since it was installed. They were not answered.');
         mockedRemove.mockResolvedValue({ kept, unanswered: true });
 
         await expect(run(withPack(), { removeDatapack: true }).outcome).resolves.toEqual({
@@ -91,7 +92,7 @@ describe("the agent's headless reset with Uninstall Datapack", () => {
     });
 
     it('goes on when the data stayed for another reason, saying so', async () => {
-        mockedRemove.mockResolvedValue({ kept: 'Categories could not be removed.', partly: true });
+        mockedRemove.mockResolvedValue({ kept: plain('Categories could not be removed.'), partly: true });
 
         await expect(
             run(withPack(), { removeDatapack: true, changes: 'drop' }).outcome
