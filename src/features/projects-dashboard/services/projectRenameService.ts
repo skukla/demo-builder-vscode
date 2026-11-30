@@ -14,6 +14,7 @@
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { normalizeProjectName } from '@/core/validation/normalizers';
 import { validateProjectNameSecurity } from '@/core/validation/validators/ProjectNameValidator';
 import { moveProjectSecrets } from '@/features/projects-dashboard/services/projectSecretCleanup';
@@ -53,14 +54,14 @@ export async function renameProjectCore(
         // worse than not offering titles at all.
         const newTitle = rawName.trim();
         if (!newTitle) {
-            return { success: false, error: 'Project name cannot be empty' };
+            return { success: false, error: plain('Project name cannot be empty') };
         }
 
         const newName = normalizeProjectName(newTitle);
         if (!newName) {
             return {
                 success: false,
-                error: `"${newTitle}" has no letters or numbers to build a folder name from`,
+                error: plainLine`"${plainName(newTitle)}" has no letters or numbers to build a folder name from`,
             };
         }
 
@@ -68,7 +69,7 @@ export async function renameProjectCore(
         if (project.status === 'running') {
             return {
                 success: false,
-                error: 'Cannot rename project while demo is running. Stop the demo first.',
+                error: plain('Cannot rename project while demo is running. Stop the demo first.'),
             };
         }
 
@@ -225,7 +226,7 @@ export async function renameProjectCore(
         );
         return {
             success: false,
-            error: 'Failed to rename project',
+            error: plain('Failed to rename project'),
         };
     }
 }

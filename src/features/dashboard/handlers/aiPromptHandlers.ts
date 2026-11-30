@@ -12,6 +12,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { DRAFT_BLOCK_EXAMPLES_PROMPT } from '@/features/dashboard/services/draftBlockExamplesPrompt';
 import type { AiPrompt, Project } from '@/types/base';
@@ -180,7 +181,7 @@ export async function handleSaveAiPrompt(
     }
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const incoming = payload.prompt;
@@ -251,7 +252,7 @@ export async function handleDeleteAiPrompt(
     }
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const aiPrompts = await deleteAiPromptById(context, project, payload.promptId);
@@ -265,7 +266,7 @@ export async function handleDeleteAiPrompt(
 export async function handleListAiPrompts(context: HandlerContext): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const globalPrompts = readGlobalPrompts(context);
     const projectPrompts = project.aiPrompts ?? [];

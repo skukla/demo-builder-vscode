@@ -12,6 +12,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager, makeStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { ProjectConfigWriter } from '@/core/state/projectConfigWriter';
 import { ProjectFileLoader } from '@/core/state/projectFileLoader';
 import type { AppBuilderComponentState, Project } from '@/types/base';
@@ -226,6 +227,25 @@ describe('prepareCommerceStore', () => {
         const result = await handlePrepareCommerceStore(signedOut, { id: 'erp-integration' });
         expect(result).toMatchObject({ success: false, code: ErrorCode.AUTH_REQUIRED });
     });
+
+    it('a preview that fails is said in plain words, and the reason reaches the log (PL-124)', async () => {
+        mockPreview.mockRejectedValue(new Error('Commerce answered 500 for store/storeConfigs'));
+        const { context } = setup();
+        const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
+        expect(result).toEqual({ success: false, error: 'Could not read what the store needs.' });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 500 for store/storeConfigs'))).toBe(true);
+    });
+
+    it("a sentence of ours thrown as a PlainError reaches the answer after our stem (PL-124)", async () => {
+        const ours = plain('Commerce has no website with the code acme.');
+        mockPreview.mockRejectedValue(new PlainError(ours, 'Commerce answered 404 for store/websites'));
+        const { context } = setup();
+        const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
+        expect(result).toEqual({ success: false, error: `Could not read what the store needs: ${ours}` });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 404 for store/websites'))).toBe(true);
+    });
 });
 
 describe('undoCommerceStorePreparation', () => {
@@ -300,6 +320,13 @@ describe('setCommerceConfig', () => {
         mockConfigFix.preview.mockResolvedValue({ changes: ['catalog/price/scope at the default scope: 0 → 1'] });
         mockConfigFix.apply.mockResolvedValue({ changes: ['catalog/price/scope at the default scope: 0 → 1'], rejected: [], record: { kind: 'config', previous: PREVIOUS } });
         mockConfigFix.undo.mockResolvedValue({ changes: ['catalog/price/scope at the default scope: 1 → 0 (restored)'], rejected: [] });
+    });
+
+    it("a write that throws keeps Commerce's own words: only an agent reads this answer", async () => {
+        mockConfigFix.apply.mockRejectedValueOnce(new Error('Commerce answered 400: path not allowed'));
+        const { context } = setup();
+        const result = await handleSetCommerceConfig(context, { items: ITEMS, confirm: true });
+        expect(result).toEqual({ success: false, error: 'Could not change the settings: Commerce answered 400: path not allowed' });
     });
 
     it('validates the items', async () => {

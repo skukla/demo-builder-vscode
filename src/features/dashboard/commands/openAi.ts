@@ -4,6 +4,7 @@ import { BundledPanelCommand } from '@/commands/bundledPanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
+import { plain } from '@/core/utils/plainText';
 import type { AiOverviewInitialData } from '@/types/webviewPayloads';
 
 /**
@@ -50,7 +51,7 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
         try {
             const project = await this.openForCurrentProject();
             if (!project) {
-                await this.showWarning('No project found. Open a Demo Builder project to use AI.');
+                await this.showWarning(plain('No project found. Open a Demo Builder project to use AI.'));
                 return;
             }
 
@@ -62,7 +63,7 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
 
             this.logger.debug(`[AI] Opened prompt library for project: ${project.name}`);
         } catch (error) {
-            await this.showError('Failed to open prompts', error as Error);
+            await this.showError(plain('Failed to open prompts'), error as Error);
         }
     }
 

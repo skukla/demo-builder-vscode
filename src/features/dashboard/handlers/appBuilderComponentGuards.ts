@@ -14,6 +14,7 @@ import { withComponentProgress, type GuardableResult } from './appBuilderCompone
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -94,7 +95,7 @@ export async function runGuards(
     });
     if (!authResult.authenticated) {
         // TYPED so UI surfaces can offer a SIGN-IN action; a Retry cannot fix this.
-        return { error: 'Adobe sign-in required.', code: ErrorCode.AUTH_REQUIRED };
+        return { error: plain('Adobe sign-in required.'), code: ErrorCode.AUTH_REQUIRED };
     }
 
     context.logger.debug('[Guards] 2/3 org-mismatch check');

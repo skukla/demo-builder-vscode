@@ -300,16 +300,18 @@ describe('ConfigureProjectWebviewCommand - env file reads and writes', () => {
             expect(mockRefreshStatus).not.toHaveBeenCalled();
         });
 
-        it('reports a thrown error instead of propagating it', async () => {
+        it('reports a thrown error in plain words instead of propagating it, its own words logged', async () => {
             mockRepublishStorefrontConfig.mockRejectedValue(new Error('network down'));
 
             await expect(
                 files(command).republishStorefront(projectWith({}))
             ).resolves.toBeUndefined();
 
-            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-                'Failed to republish storefront: network down'
-            );
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to republish storefront.');
+            const logged = (logger.error as jest.Mock).mock.calls
+                .flat()
+                .map((part: unknown) => (part instanceof Error ? part.message : String(part)));
+            expect(logged.some((line) => line.includes('network down'))).toBe(true);
         });
 
         // EDS-44: the toast shows one STAGE per step (the house progress, R2). The

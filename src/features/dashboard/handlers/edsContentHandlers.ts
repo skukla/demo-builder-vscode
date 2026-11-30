@@ -8,6 +8,7 @@
  */
 
 import * as vscode from 'vscode';
+import { failureSentence } from './failedInWords';
 import { handleRequestStatus } from './statusHandlers';
 import { COMPONENT_IDS } from '@/core/constants';
 import { numberedSteps } from '@/core/utils/numberedSteps';
@@ -17,6 +18,7 @@ import {
     SYNC_OPERATION_ID,
 } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
@@ -83,7 +85,7 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
             if (!project) {
                 return {
                     success: false,
-                    error: 'No project loaded',
+                    error: plain('No project loaded'),
                     code: ErrorCode.PROJECT_NOT_FOUND,
                 };
             }
@@ -91,7 +93,7 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
             if (!isEdsProject(project)) {
                 return {
                     success: false,
-                    error: 'Block library refresh applies to EDS projects only',
+                    error: plain('Block library refresh applies to EDS projects only'),
                     code: ErrorCode.INVALID_OPERATION,
                 };
             }
@@ -117,6 +119,17 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
     );
 
 /**
+ * A republish that threw, in our words (the shared `failureSentence`): a PlainError's own sentence
+ * after ours; other words stay in the log. The notification and the progress window say the same.
+ */
+function republishFailed(error: unknown): PlainText {
+    return failureSentence(plain('Failed to republish content'), error);
+}
+
+const NO_REPOSITORY = plain('Repository information not found. Republish is only available for EDS projects.');
+const BAD_REPOSITORY = plain('Invalid repository format');
+
+/**
  * Handle 'republishContent' message - Republish DA.live content to CDN (EDS only)
  *
  * Mirrors the kebab's handleRepublishContent but resolves the project via
@@ -127,7 +140,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
     narrateOutcomeToModal(async (context, payload) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     // Read EDS metadata from the storefront component instance
@@ -137,19 +150,14 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
     const daLiveSite = edsInstance?.metadata?.daLiveSite as string | undefined;
 
     if (!repoFullName) {
-        vscode.window.showErrorMessage(
-            'Repository information not found. Republish is only available for EDS projects.',
-        );
-        return {
-            success: false,
-            error: 'Repository information not found. Republish is only available for EDS projects.',
-        };
+        vscode.window.showErrorMessage(NO_REPOSITORY);
+        return { success: false, error: NO_REPOSITORY };
     }
 
     const [repoOwner, repoName] = repoFullName.split('/');
     if (!repoOwner || !repoName) {
-        vscode.window.showErrorMessage('Invalid repository format');
-        return { success: false, error: 'Invalid repository format' };
+        vscode.window.showErrorMessage(BAD_REPOSITORY);
+        return { success: false, error: BAD_REPOSITORY };
     }
 
     const effectiveDaLiveOrg = daLiveOrg || repoOwner;
@@ -237,13 +245,12 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                     ? { success: true, details: contentResult.storePageLines }
                     : { success: true };
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : String(error);
                 context.logger.error('[Dashboard] Republish failed', error as Error);
                 // A modal shows the reason itself, with Debug Logs beside it.
                 if (progressSurfaceOf(payload) !== 'modal') {
-                    vscode.window.showErrorMessage(`Failed to republish content: ${errorMessage}`);
+                    vscode.window.showErrorMessage(republishFailed(error));
                 }
-                return { success: false, error: errorMessage };
+                return { success: false, error: republishFailed(error) };
             }
         },
     );

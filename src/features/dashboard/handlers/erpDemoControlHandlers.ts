@@ -17,6 +17,7 @@
  */
 
 import { callOwnErp, shapeErpRow, type ErpRouteRequest } from './erpCall';
+import { plain } from '@/core/utils/plainText';
 import {
     ERP_DOWNTIME_MINUTES,
     ERP_PALETTE_IDS,
@@ -43,7 +44,7 @@ async function demoControl(
     request: ErpRouteRequest,
     pick: (answer: ErpDemoAnswer) => Record<string, unknown>,
 ): Promise<HandlerResponse> {
-    const reached = await callOwnErp(context, payload, request, "use the ERP's demo controls");
+    const reached = await callOwnErp(context, payload, request, plain("use the ERP's demo controls"));
     if ('error' in reached) return reached.error;
     return {
         success: true,

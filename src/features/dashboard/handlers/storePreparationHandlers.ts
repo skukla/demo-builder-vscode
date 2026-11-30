@@ -13,9 +13,11 @@
  */
 
 import { guardOrBlock, postComponentsSnapshot, type GuardableResult } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { openChecklist, type OpenedChecklist } from './setupChecklistHandlers';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES, type OperationStage } from '@/core/utils/operationStages';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
@@ -50,12 +52,12 @@ interface Opened extends OpenedChecklist {
 }
 
 /** The integration, its steps, Commerce and the check reader; or the refusal. */
-async function openPreparation(context: HandlerContext, idArg: unknown, verb: string): Promise<Opened | { error: HandlerResponse }> {
+async function openPreparation(context: HandlerContext, idArg: unknown, verb: PlainText): Promise<Opened | { error: HandlerResponse }> {
     const checklist = await openChecklist(context, idArg);
     if ('error' in checklist) return checklist;
     const { id, project } = checklist;
     if (!context.authManager) {
-        return { error: { success: false, error: `Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
+        return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
     }
     const commerce = await openCommerce(project, context.authManager, context.context?.secrets);
     if ('refusal' in commerce) return { error: { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
@@ -70,7 +72,15 @@ async function openPreparation(context: HandlerContext, idArg: unknown, verb: st
     return { ...checklist, commerce, deps };
 }
 
-const failed = (verb: string, error: unknown): HandlerResponse => ({
+/** A step that threw, in our words; the raw reason goes to the log (PL-124). */
+const failed = (context: HandlerContext, verb: PlainText, error: unknown): HandlerResponse =>
+    failedInWords(context, plainLine`Could not ${verb}`, error);
+
+/**
+ * `set_commerce_config`'s failure, which only an agent reaches (actionDescriptors): Commerce's own
+ * words stay in the answer, as before PL-124.
+ */
+const failedAsGiven = (verb: string, error: unknown): HandlerResponse => ({
     success: false,
     error: `Could not ${verb}: ${error instanceof Error ? error.message : String(error)}`,
 });
@@ -196,7 +206,7 @@ async function runInProgress(
                     ...(warning ? { warning } : {}),
                 };
             } catch (error) {
-                return failed('apply the demo setup', error);
+                return failed(context, plain('apply the demo setup'), error);
             }
         },
     );
@@ -219,7 +229,7 @@ function answerOf(outcome: RunOutcome, extra: Record<string, unknown> = {}): Han
  */
 export const handlePrepareCommerceStore: MessageHandler<PrepareStoreRequestPayload> = narrateOutcomeToModal(
     async (context, payload): Promise<HandlerResponse> => {
-        const opened = await openPreparation(context, payload?.id, 'prepare the store');
+        const opened = await openPreparation(context, payload?.id, plain('prepare the store'));
         if ('error' in opened) return opened.error;
         const stepIds = Array.isArray(payload?.stepIds) ? payload.stepIds.filter((id): id is string => typeof id === 'string') : undefined;
         if (payload?.confirm !== true) {
@@ -228,7 +238,7 @@ export const handlePrepareCommerceStore: MessageHandler<PrepareStoreRequestPaylo
                 await savePreviewChecks(context, opened, preview.checks);
                 return { success: true, data: { confirmed: false, steps: preview.reports } };
             } catch (error) {
-                return failed('read what the store needs', error);
+                return failed(context, plain('read what the store needs'), error);
             }
         }
         const outcome = await runInProgress(context, opened, payload, APPLY_WORDS, (deps) => applyPreparation(opened.steps, opened.state, deps, stepIds));
@@ -243,13 +253,15 @@ export const handlePrepareCommerceStore: MessageHandler<PrepareStoreRequestPaylo
  */
 export const handleUndoCommerceStorePreparation: MessageHandler<UndoStorePreparationRequestPayload> = narrateOutcomeToModal(
     async (context, payload): Promise<HandlerResponse> => {
-        const opened = await openPreparation(context, payload?.id, 'undo the preparation');
+        const opened = await openPreparation(context, payload?.id, plain('undo the preparation'));
         if ('error' in opened) return opened.error;
         const record = opened.state.storePreparation;
         const stepId = typeof payload?.stepId === 'string' ? payload.stepId : undefined;
         if (!record || (stepId && !record.steps[stepId])) {
-            const what = stepId ? `the step "${stepId}"` : 'this store';
-            return { success: false, error: `Demo Builder has no preparation of ${what} to undo.`, code: ErrorCode.INVALID_OPERATION };
+            // The guide screen always names a step (by its id, a code nobody chose); the store-wide
+            // refusal is reached only by an agent that names none. Both stay unmarked (PL-124 review).
+            const error = stepId ? `Demo Builder has no preparation of the step "${stepId}" to undo.` : NOTHING_TO_UNDO;
+            return { success: false, error, code: ErrorCode.INVALID_OPERATION };
         }
         if (payload?.confirm !== true) {
             const steps = Object.entries(record.steps)
@@ -262,6 +274,8 @@ export const handleUndoCommerceStorePreparation: MessageHandler<UndoStorePrepara
     },
     (payload) => payload?.id ?? '',
 );
+
+const NOTHING_TO_UNDO = 'Demo Builder has no preparation of this store to undo.';
 
 /** The items as the tool must send them, or why not. */
 function validItems(items: unknown): ConfigSetupItem[] | string {
@@ -292,7 +306,7 @@ async function undoCommerceConfig(context: HandlerContext, project: Project, dep
         if (undone.rejected.length === 0) await context.stateManager.saveProject(rest);
         return { success: true, data: { confirmed: true, undone: true, ...undone } };
     } catch (error) {
-        return failed('change the settings', error);
+        return failedAsGiven('change the settings', error);
     }
 }
 
@@ -326,6 +340,6 @@ export const handleSetCommerceConfig: MessageHandler<SetCommerceConfigRequestPay
         }
         return { success: true, data: { confirmed: true, changes: applied.changes, rejected: applied.rejected, previous: applied.record?.kind === 'config' ? applied.record.previous : [] } };
     } catch (error) {
-        return failed('change the settings', error);
+        return failedAsGiven('change the settings', error);
     }
 };

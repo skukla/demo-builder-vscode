@@ -28,6 +28,7 @@ import { createMockExtensionContext } from '../../../helpers/extensionContextFak
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 const ADDED = { level: 'info', text: 'Added 9 blocks from Demo Team Block Collection to shop.' };
 
@@ -83,8 +84,27 @@ describe('runConfigureRepublish — with the Configure screen open', () => {
         expect(showSuccess).not.toHaveBeenCalled();
     });
 
-    it('ends the modal with the reason when the republish throws', async () => {
+    it('ends the modal in plain words when the republish throws, its own words logged', async () => {
         mockRepublishFromConfigure.mockRejectedValue(new Error('network down'));
+        const sendToScreen = jest.fn().mockResolvedValue(undefined);
+        const p = parts();
+
+        await runConfigureRepublish(project(), { parts: p, sendToScreen, showSuccess: jest.fn() });
+
+        expect(sendToScreen).toHaveBeenLastCalledWith('operationProgress', {
+            id: CONFIGURE_REPUBLISH_OPERATION_ID,
+            state: 'failed',
+            error: 'Failed to republish storefront.',
+        });
+        const logged = p.logger.error.mock.calls
+            .flat()
+            .map((part: unknown) => (part instanceof Error ? part.message : String(part)));
+        expect(logged.some((line: string) => line.includes('network down'))).toBe(true);
+    });
+
+    it("ends the modal with our own sentence after the colon when the republish throws one", async () => {
+        const said = plain('The storefront has no GitHub repository.');
+        mockRepublishFromConfigure.mockRejectedValue(new PlainError(said, 'raw: repo missing'));
         const sendToScreen = jest.fn().mockResolvedValue(undefined);
 
         await runConfigureRepublish(project(), { parts: parts(), sendToScreen, showSuccess: jest.fn() });
@@ -92,7 +112,7 @@ describe('runConfigureRepublish — with the Configure screen open', () => {
         expect(sendToScreen).toHaveBeenLastCalledWith('operationProgress', {
             id: CONFIGURE_REPUBLISH_OPERATION_ID,
             state: 'failed',
-            error: 'Failed to republish storefront: network down',
+            error: `Failed to republish storefront: ${said}`,
         });
     });
 

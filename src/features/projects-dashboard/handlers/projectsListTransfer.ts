@@ -7,6 +7,8 @@
  * @module features/projects-dashboard/handlers/projectsListTransfer
  */
 
+import { PROJECT_NOT_FOUND } from './projectFromPath';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { narrateOutcomeToModal, progressSurfaceOf, pushOperationProgress } from '@/core/vscode/operationProgress';
 import { withModalAsking } from '@/core/vscode/operationPrompt';
@@ -46,7 +48,7 @@ export const handleImportFromFile: MessageHandler<ImportFromFilePayload> = narra
             ? await importDemoBundle(context, picked.fsPath, report)
             : await importSettingsFromUri(context, picked);
         const answer = result.data as { success?: boolean; error?: string } | undefined;
-        if (id && answer?.success === false) return { success: false, error: answer.error ?? 'The file could not be imported.' };
+        if (id && answer?.success === false) return { success: false, error: answer.error ?? plain('The file could not be imported.') };
         return result;
     },
     (payload) => payload?.id,
@@ -105,7 +107,7 @@ export const handleExportProject: MessageHandler<{ projectPath: string }> = asyn
     if (!project) {
         return {
             success: false,
-            error: 'Project not found',
+            error: PROJECT_NOT_FOUND,
         };
     }
 

@@ -447,6 +447,37 @@ code compares, and developer guards.
   step number, and the Edit's "<name>: nothing was changed." (its name can fall back to an id). A
   `PlainError` raised outside these folders reaches the updates list in our words.
 
+**Slice 2e results, part 1 (2026-11-30, `feature/pl-124-slice-2e`):** 2e is built in two parts, as
+its sizing note expected: the dashboard and the projects list first, then authentication, the AI
+tools, core and the folders no sub-slice named yet (lifecycle, mcp, components, commands). Part 1:
+the dashboard's own sentences are marked plain except 115 of 206, the projects list's except 21 of
+59, pinned by `own-sentences.test.ts`. Left for 2a to 2d's reasons, and one more this area adds:
+**a handler answer only an agent can reach stays unmarked.** A handler's `{ success: false, error }`
+goes to a screen and, through the MCP tools, to an agent; it is marked where a webview reads it, and
+left for slice 3 where no webview sends that message (the ERP reads and writes, runtime activations,
+`getProjectUrls`, `exportProjectSettings`, `setCommerceConfig` and the rest named in the record).
+- **Doors:** `failedInWords` (`dashboard/handlers/failedInWords.ts`) answers "<stem>." for raw text
+  and develop's own "<stem>: <sentence>" when the failure carries a sentence of ours (review F1: an
+  early version dropped it), logging the raw text; the ERP screens, store preparation, promote and
+  republish use it, so a progress window and its notification say the same thing. The Console API
+  subscribe answers the subscription list's own sentence when there is one. The projects batch shows
+  a `PlainError` row's sentence; the reset's catch logs `rawBehind`.
+- **Shared sentences:** "Project not found" (`PROJECT_NOT_FOUND`), the delete sign-in refusals
+  (`AUTH_REQUIRED`, `AUTH_FAILED`), "This project is no longer on this computer." and the dashboard's
+  export and EDS-only refusals are one constant each, in place of copies.
+- **Words that changed:** only sentences that embedded raw text: the AI packages install, the Adobe
+  API list and the Manage APIs subscribe, save to GitHub, delete, republish when it throws, the ERP
+  reach on the demo controls, assign, attribute-set and ownership reads, the reset's wipe, the
+  Configure save and its republish when it throws, and the project folder delete. Each keeps a
+  sentence of ours after its colon.
+- **Left as they read today:** answers only agents reach (slice 3): the ERP REST read and write,
+  including a network failure's raw reason, `setCommerceConfig`'s two catches, and the agent-only
+  `addConsoleApis`, which keeps Adobe's reason. Answers whose reason mixes our sentences with raw
+  text and cannot be told apart yet: the redeploy after saving settings, the Configure republish
+  notification, republish's usual (returned) failure, the ERP's own error answer on the demo
+  controls, and Commerce's attribute-set refusal (it names the set). Also the rename refusal naming
+  a folder built from the title, and the undo-preparation refusals (the step is named by its id).
+
 **Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
 that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never
 `COULDNT_TELL`. For 2a, DI-26's first test: "an engine refusal of Demo Builder's own shows word for

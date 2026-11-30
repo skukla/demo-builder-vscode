@@ -57,6 +57,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { createMockProject } from '../../../helpers/projectFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 // =============================================================================
 // Utilities
@@ -185,6 +186,32 @@ describe('handleRepublishContent', () => {
 
         expect(result.success).toBe(false);
         expect(result.error).toBe('pipeline failed');
+    });
+
+    it('a republish that throws is said in plain words in the notification, the reason in the log (PL-124)', async () => {
+        const context = createMockContext(createMockEdsProject());
+        mockRepublishStorefrontContent.mockRejectedValue(new Error('admin.hlx.page answered 502'));
+
+        const result = await handleRepublishContent(context);
+
+        const shown = (vscode.window.showErrorMessage as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(shown).toContain('Failed to republish content.');
+        expect(shown.some((line) => line.includes('502'))).toBe(false);
+        const logged = (context.logger.error as jest.Mock).mock.calls.flat().map((part) => String(part instanceof Error ? part.message : part));
+        expect(logged.some((line) => line.includes('admin.hlx.page answered 502'))).toBe(true);
+        // The answer a progress window shows says the same sentence as the notification.
+        expect(result).toMatchObject({ success: false, error: 'Failed to republish content.' });
+    });
+
+    it('a sentence of ours thrown as a PlainError reaches the answer after our stem (PL-124)', async () => {
+        const context = createMockContext(createMockEdsProject());
+        mockRepublishStorefrontContent.mockRejectedValue(
+            new PlainError(plain('Sign in to DA.live again.'), 'DA.live answered 401'),
+        );
+
+        const result = await handleRepublishContent(context, { progress: 'modal' });
+
+        expect(result).toMatchObject({ success: false, error: 'Failed to republish content: Sign in to DA.live again.' });
     });
 
     /**

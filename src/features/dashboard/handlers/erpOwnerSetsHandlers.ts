@@ -16,8 +16,10 @@
 
 import { guardOrBlock, postComponentsSnapshot, type GuardableResult } from './appBuilderComponentHandlers';
 import { openErpCall, type ErpCall } from './erpCall';
+import { failedInWords } from './failedInWords';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { listAssignableProducts } from '@/features/app-builder/services/erpAssignSelection';
@@ -43,15 +45,24 @@ interface Opened {
 }
 
 /** The ERP integration and Commerce, or the refusal. */
-async function openSets(context: HandlerContext, payload: ErpOwnerSetsRequestPayload | undefined, verb: string): Promise<Opened | { error: HandlerResponse }> {
+async function openSets(context: HandlerContext, payload: ErpOwnerSetsRequestPayload | undefined, verb: PlainText): Promise<Opened | { error: HandlerResponse }> {
     const call = await openErpCall(context, { id: payload?.id }, verb);
     if ('error' in call) return call;
     if (!context.authManager) {
-        return { error: { success: false, error: `Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
+        return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
     }
     const commerce = await openCommerce(call.project, context.authManager, context.context?.secrets);
     if ('refusal' in commerce) return { error: { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
     return { call, commerce };
+}
+
+const CHANGE_THE_SETS = plain('change the attribute sets');
+/**
+ * Commerce refused every set. Its answer names the set the SC sees in Commerce Admin
+ * (`<set name>: <reason>`), so it reads as on develop until slice 3 splits it (PL-124 review).
+ */
+function refusedBy(said: string): SetsOutcome {
+    return { success: false, error: `Commerce refused: ${said}` };
 }
 
 /** Save the integration's record, or remove it when no set is left in it. */
@@ -101,13 +112,13 @@ function answerOf(outcome: SetsOutcome, verb: 'added' | 'removed'): HandlerRespo
  */
 export const handleAddErpOwnerToAttributeSets: MessageHandler<ErpOwnerSetsRequestPayload> = narrateOutcomeToModal(
     async (context, payload): Promise<HandlerResponse> => {
-        const opened = await openSets(context, payload, 'change the attribute sets');
+        const opened = await openSets(context, payload, CHANGE_THE_SETS);
         if ('error' in opened) return opened.error;
         let missing;
         try {
             missing = await setsWithoutOwner(opened.commerce.get, await readProductSets(opened.commerce.get));
         } catch (error) {
-            return { success: false, error: `Could not read the attribute sets: ${error instanceof Error ? error.message : String(error)}` };
+            return failedInWords(context, plain('Could not read the attribute sets'), error);
         }
         if (payload?.confirm !== true || missing.length === 0) {
             return { success: true, data: { confirmed: false, setsWithoutOwner: missing } };
@@ -116,7 +127,7 @@ export const handleAddErpOwnerToAttributeSets: MessageHandler<ErpOwnerSetsReques
             report(OPERATION_STAGES.changingAttributeSets.label, `Adding erp_owner to ${missing.length} sets`);
             const result = await addOwnerToSets(opened.commerce.get, opened.commerce.send, missing);
             if (result.changed.length > 0) await saveRecord(context, opened.call, merged(opened.call.integration.erpOwnerSets, result.changed));
-            if (result.error && result.changed.length === 0) return { success: false, error: `Commerce refused: ${result.error}` };
+            if (result.error && result.changed.length === 0) return refusedBy(result.error);
             return { success: true, changed: result.changed, ...(result.error ? { warning: `Stopped at ${result.error}` } : {}) };
         });
         await postComponentsSnapshot(context);
@@ -137,15 +148,15 @@ async function taggedInSets(commerce: CommerceClient, record: ErpOwnerSetsRecord
  */
 export const handleRemoveErpOwnerFromAttributeSets: MessageHandler<ErpOwnerSetsRequestPayload> = narrateOutcomeToModal(
     async (context, payload): Promise<HandlerResponse> => {
-        const opened = await openSets(context, payload, 'change the attribute sets');
+        const opened = await openSets(context, payload, CHANGE_THE_SETS);
         if ('error' in opened) return opened.error;
         const record = opened.call.integration.erpOwnerSets;
-        if (!record) return { success: false, error: 'Demo Builder has added erp_owner to no attribute set.', code: ErrorCode.INVALID_OPERATION };
+        if (!record) return { success: false, error: plain('Demo Builder has added erp_owner to no attribute set.'), code: ErrorCode.INVALID_OPERATION };
         let tagged: string[];
         try {
             tagged = await taggedInSets(opened.commerce, record);
         } catch (error) {
-            return { success: false, error: `Could not read the products: ${error instanceof Error ? error.message : String(error)}` };
+            return failedInWords(context, plain('Could not read the products'), error);
         }
         if (tagged.length > 0) {
             const error = taggedRefusal(tagged, erpNamesOf(opened.call.project, opened.call.id));
@@ -156,7 +167,7 @@ export const handleRemoveErpOwnerFromAttributeSets: MessageHandler<ErpOwnerSetsR
             const result = await removeOwnerFromSets(opened.commerce.send, record.sets);
             const left = record.sets.filter((set) => !result.changed.some((done) => done.id === set.id));
             await saveRecord(context, opened.call, { ...record, sets: left });
-            if (result.error && result.changed.length === 0) return { success: false, error: `Commerce refused: ${result.error}` };
+            if (result.error && result.changed.length === 0) return refusedBy(result.error);
             return { success: true, changed: result.changed, ...(result.error ? { warning: `Stopped at ${result.error}` } : {}) };
         });
         await postComponentsSnapshot(context);

@@ -11,6 +11,7 @@
 
 import { swapWebviewSurface } from '@/core/base/swapWebviewSurface';
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
+import { plain } from '@/core/utils/plainText';
 import { MessageHandler } from '@/types/handlers';
 
 /**
@@ -42,7 +43,7 @@ export const handleNavigateBack: MessageHandler = async (context) => {
         context.logger.error('Failed to navigate back', error as Error);
         return {
             success: false,
-            error: 'Failed to navigate back to projects list',
+            error: plain('Failed to navigate back to projects list'),
         };
     }
 };
@@ -65,7 +66,7 @@ export const handleOpenIntegrations: MessageHandler = async (context) => {
         context.logger.error('Failed to open integrations surface', error as Error);
         return {
             success: false,
-            error: 'Failed to open the integrations surface',
+            error: plain('Failed to open the integrations surface'),
         };
     }
 };
@@ -89,7 +90,7 @@ export const handleShowProjectDashboard: MessageHandler = async (context) => {
         context.logger.error('Failed to return to the project dashboard', error as Error);
         return {
             success: false,
-            error: 'Failed to return to the project dashboard',
+            error: plain('Failed to return to the project dashboard'),
         };
     }
 };

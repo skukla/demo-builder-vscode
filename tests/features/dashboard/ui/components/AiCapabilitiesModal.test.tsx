@@ -321,12 +321,12 @@ describe('AiCapabilitiesModal', () => {
         renderModal({
             skills: SKILLS,
             mcps: MCPS,
-            errorMessage: 'Failed to install AI tooling dependencies: npm exploded',
+            errorMessage: "Couldn't install the AI tool packages.",
         });
         expect(screen.getByText("Couldn't Regenerate AI Files")).toBeInTheDocument();
         expect(document.querySelector('.modal-status-icon')).not.toBeNull();
         expect(screen.getByTestId('ai-regen-error')).toHaveTextContent(
-            'Failed to install AI tooling dependencies: npm exploded'
+            "Couldn't install the AI tool packages."
         );
     });
 

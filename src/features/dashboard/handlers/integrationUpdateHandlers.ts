@@ -35,6 +35,7 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import {
     componentNameOf,
@@ -134,11 +135,11 @@ export function integrationUpdateProbe(context: HandlerContext): IntegrationUpda
 export const handleCheckIntegrationUpdates: MessageHandler = async (context): Promise<HandlerResponse> => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const checked = await checkProjectIntegrationUpdates(context, project);
     if (!checked) {
-        return { success: false, error: 'Checking for updates is not available here.' };
+        return { success: false, error: plain('Checking for updates is not available here.') };
     }
     if (checked.changed) {
         await postComponentsSnapshot(context);

@@ -22,6 +22,7 @@ import {
     subscribeRequiredApis,
     withOrgContext,
 } from './consoleApiHandlers.testUtils';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 describe('handleListConsoleApis', () => {
     beforeEach(() => jest.clearAllMocks());
@@ -163,11 +164,24 @@ describe('handleAddConsoleApis', () => {
         const result = await handleAddConsoleApis(context, { apis: ['NopeSDK'] });
 
         expect(result.success).toBe(false);
+        // Only an agent sends add: it keeps Adobe's own words until slice 3 (PL-124).
         expect(result.error).toMatch(/not entitled/);
         expect(result.error).toMatch(/Developer Console/);
         expect(project.additionalConsoleApis).toBeUndefined();
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
         expect(context.logger.info).not.toHaveBeenCalled();
+    });
+
+    it("a sentence of ours from the subscription list reaches the Manage APIs screen as it is (PL-124)", async () => {
+        const ours = plain('There is no product profile for Firefly API. Try again.');
+        (subscribeRequiredApis as jest.Mock).mockRejectedValueOnce(new PlainError(ours, 'Console answered 400'));
+        const context = consoleApiContext(consoleApiProject());
+
+        const result = await handleSetConsoleApis(context, { apis: ['FireflyAPISDK'] });
+
+        expect(result).toMatchObject({ success: false, error: ours });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Console answered 400'))).toBe(true);
     });
 
     it('a code Adobe did not subscribe is neither reported as added nor kept', async () => {
@@ -600,10 +614,14 @@ describe('missing inputs and failed reads', () => {
                 throw new Error('catalog exploded');
             });
 
-            const result = await handleListConsoleApis(consoleApiContext(consoleApiProject()), undefined);
+            const context = consoleApiContext(consoleApiProject());
+            const result = await handleListConsoleApis(context, undefined);
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('catalog exploded');
+            // Our sentence on the screen, the reason in the log (PL-124).
+            expect(result.error).toBe('Could not list Adobe APIs.');
+            const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(warned.some((line) => line.includes('catalog exploded'))).toBe(true);
         });
     });
 

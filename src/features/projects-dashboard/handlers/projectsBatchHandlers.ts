@@ -15,6 +15,7 @@ import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { PROJECTS_BATCH_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { ErrorCode } from '@/types/errorCodes';
@@ -24,9 +25,9 @@ import type { PrepareProjectsBatchRequest, PrepareProjectsBatchResponse, Project
 /** Whether a batch is running: a second would run beside it, which the batch exists to avoid. */
 let running = false;
 
-const ALREADY_RUNNING = 'Projects are already being reset or deleted.';
+const ALREADY_RUNNING = plain('Projects are already being reset or deleted.');
 /** A datapack's changes could not be read because Adobe refused the sign-in (walk F246). */
-export const SIGN_IN_TO_CHECK = 'Your Adobe sign-in has expired. Sign in to check the datapack for changes.';
+export const SIGN_IN_TO_CHECK = plain('Your Adobe sign-in has expired. Sign in to check the datapack for changes.');
 
 type Rows = ReadonlyArray<{ datapack?: { changes?: string } }>;
 
@@ -57,7 +58,7 @@ async function readRows<R extends Rows[number]>(context: HandlerContext, read: (
 }
 
 const SIGN_IN_REFUSED = { success: false, error: SIGN_IN_TO_CHECK, code: ErrorCode.AUTH_REQUIRED } as const;
-const NO_PROJECTS = 'Select at least one project.';
+const NO_PROJECTS = plain('Select at least one project.');
 
 const isAction = (value: unknown): value is ProjectsBatchAction => value === 'reset' || value === 'delete';
 const isPathList = (value: unknown): value is string[] =>

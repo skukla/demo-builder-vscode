@@ -8,11 +8,13 @@
  */
 
 import * as vscode from 'vscode';
+import { PROJECT_NOT_FOUND } from './projectFromPath';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { hasMeshDeploymentRecord } from '@/core/state/appBuilderComponentState';
 import { resolveViewMode } from '@/core/state/viewModePreference';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { determineMeshStatus } from '@/features/mesh/services/meshStatusResolver';
 import { detectMeshChanges } from '@/features/mesh/services/stalenessDetector';
@@ -90,7 +92,7 @@ export const handleGetProjects: MessageHandler = async (
         context.logger.error('Failed to load projects', error instanceof Error ? error : undefined);
         return {
             success: false,
-            error: 'Failed to load projects',
+            error: plain('Failed to load projects'),
         };
     }
 };
@@ -153,7 +155,7 @@ export const handleSelectProject: MessageHandler<{
         if (!project) {
             return {
                 success: false,
-                error: 'Project not found',
+                error: PROJECT_NOT_FOUND,
             };
         }
         context.logger.info(`Selected project: ${project.name}`);
@@ -217,7 +219,7 @@ export const handleSelectProject: MessageHandler<{
         );
         return {
             success: false,
-            error: 'Failed to select project',
+            error: plain('Failed to select project'),
         };
     }
 };
@@ -241,7 +243,7 @@ export const handleCreateProject: MessageHandler = async (
         );
         return {
             success: false,
-            error: 'Failed to start project creation',
+            error: plain('Failed to start project creation'),
         };
     }
 };
@@ -260,7 +262,7 @@ export const handleOpenHelp: MessageHandler = async (
         context.logger.error('Failed to open help', error instanceof Error ? error : undefined);
         return {
             success: false,
-            error: 'Failed to open help',
+            error: plain('Failed to open help'),
         };
     }
 };
@@ -281,7 +283,7 @@ export const handleOpenSettings: MessageHandler = async (
         context.logger.error('Failed to open settings', error instanceof Error ? error : undefined);
         return {
             success: false,
-            error: 'Failed to open settings',
+            error: plain('Failed to open settings'),
         };
     }
 };

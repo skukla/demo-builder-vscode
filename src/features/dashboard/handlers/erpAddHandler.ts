@@ -41,6 +41,7 @@ import { sentence } from './erpCall';
 import { replaceDeployedElsewhere } from './replaceDeployedElsewhere';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
@@ -170,11 +171,11 @@ function servingIntegration(
     }
     const system = listedSystemOf(integration.catalogId ?? integrationId, catalog);
     if (integration.kind !== 'integration' || !system) {
-        const error = `"${integration.name ?? integrationId}" does not serve several ERPs.`;
+        const error = plainLine`"${plainName(integration.name ?? integrationId)}" does not serve several ERPs.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     if (integration.status !== 'deployed') {
-        const error = `"${integration.name ?? integrationId}" must be deployed before another ERP is added to it.`;
+        const error = plainLine`"${plainName(integration.name ?? integrationId)}" must be deployed before another ERP is added to it.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     return { system };

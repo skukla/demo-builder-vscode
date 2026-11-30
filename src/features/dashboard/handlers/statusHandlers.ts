@@ -18,6 +18,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { getMeshEndpoint } from '@/core/state/appBuilderComponentState';
 import { detectFrontendChanges } from '@/core/state/frontendEnvDrift';
+import { plain } from '@/core/utils/plainText';
 import { verifyAiSetup } from '@/features/ai/aiSetupVerifier';
 import { agentCliStatus } from '@/features/ai/engine/activeEngine';
 import { detectMcpDrift } from '@/features/ai/mcpDriftDetector';
@@ -157,7 +158,7 @@ export const handleRequestStatus: MessageHandler = async (context) => {
 
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project available', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project available'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { statusData, shouldVerifyMesh } = await postStatusUpdate(
@@ -292,7 +293,7 @@ export const handleSwitchOrg: MessageHandler = async (context) => {
 
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project available', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project available'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const result = await handleForcedOrgSwitch(context);

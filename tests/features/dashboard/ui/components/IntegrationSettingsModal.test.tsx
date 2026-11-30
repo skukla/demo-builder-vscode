@@ -116,7 +116,7 @@ describe('IntegrationSettingsModal', () => {
         getClient().request.mockResolvedValue({
             success: false,
             saved: true,
-            error: 'Settings saved, but redeploying ERP failed: aio said no',
+            error: 'Settings saved, but redeploying ERP failed.',
             settings: SETTINGS,
         });
         const { onClose, onSaved } = renderModal();
@@ -128,7 +128,7 @@ describe('IntegrationSettingsModal', () => {
         // The values went in; it is the redeploy that did not go through, and the title says so.
         expect(screen.getByText("Couldn't Redeploy ERP integration")).toBeInTheDocument();
         expect(document.querySelector('.modal-status-icon')).not.toBeNull();
-        expect(screen.getByText('Settings saved, but redeploying ERP failed: aio said no')).not.toHaveClass('text-negative');
+        expect(screen.getByText('Settings saved, but redeploying ERP failed.')).not.toHaveClass('text-negative');
         expect(onSaved).toHaveBeenCalledWith('erp-integration', SETTINGS);
         expect(onClose).not.toHaveBeenCalled();
     });

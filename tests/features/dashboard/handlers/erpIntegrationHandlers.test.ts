@@ -578,4 +578,16 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
             data: { answer: { truncated: true, chars: expect.any(Number) } },
         });
     });
+
+    it("an ERP that cannot be reached is answered with the network's own words: only an agent reads it", async () => {
+        mockCallErpApi.mockRejectedValue(new Error('getaddrinfo ENOTFOUND ns.adobeioruntime.net'));
+        const { mockContext } = setupMocks(pairProject());
+
+        const result = await handleReadErpApi(mockContext, { id: 'erp-integration', path: 'partners' });
+
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not reach the ERP: getaddrinfo ENOTFOUND ns.adobeioruntime.net',
+        });
+    });
 });

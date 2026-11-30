@@ -14,6 +14,7 @@
 
 import * as vscode from 'vscode';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import {
     datapackLeftByChange,
@@ -40,14 +41,15 @@ export interface ConnectionAnswerDeps {
 }
 
 /** Why Uninstall First changed nothing, or undefined when the datapack all came out. */
-function notUninstalled(name: string, removal: DatapackRemoval): string | undefined {
+function notUninstalled(name: string, removal: DatapackRemoval): PlainText | undefined {
+    const pack = plainName(name);
     if (removal.leftInStore) {
         const says = removalSays(removal);
-        const why = says ? `: ${says}` : '.';
-        return `Part of ${name} was left in Commerce, so the Commerce connection was not changed${why}`;
+        if (says) return plainLine`Part of ${pack} was left in Commerce, so the Commerce connection was not changed: ${says}`;
+        return plainLine`Part of ${pack} was left in Commerce, so the Commerce connection was not changed.`;
     }
     if (removal.kept === undefined) return undefined;
-    return `${name} was not uninstalled, so the Commerce connection was not changed: ${removal.kept}`;
+    return plainLine`${pack} was not uninstalled, so the Commerce connection was not changed: ${removal.kept}`;
 }
 
 /**
@@ -57,7 +59,7 @@ function notUninstalled(name: string, removal: DatapackRemoval): string | undefi
  * @param changes - only the values being saved
  * @param answer - what the SC chose in the confirm; absent before it was shown
  * @returns the question to answer the save with instead of saving, or undefined to go on
- * @throws Error when Uninstall First did not take the datapack out: nothing is changed
+ * @throws PlainError when Uninstall First did not take the datapack out: nothing is changed
  */
 export async function answerConnectionChange(
     project: Project,
@@ -70,7 +72,7 @@ export async function answerConnectionChange(
     const name = await deps.displayName(left);
     if (answer !== 'uninstall') return { success: false, data: { installedDatapack: name } };
     const stopped = notUninstalled(name, await deps.uninstall(project, name));
-    if (stopped) throw new Error(stopped);
+    if (stopped) throw new PlainError(stopped);
     return undefined;
 }
 

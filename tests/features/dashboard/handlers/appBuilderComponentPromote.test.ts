@@ -25,6 +25,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 const validateToken = jest.fn();
 const getUserOrgs = jest.fn();
@@ -193,6 +194,38 @@ describe('handlePromoteAppBuilderComponent', () => {
             error: expect.stringMatching(/was created but the files did not reach it/),
         });
         expect(stateManager.saveProject).not.toHaveBeenCalled();
+    });
+
+    it("says a failure in plain words in the notification, GitHub's words only in the log (PL-124)", async () => {
+        const { context } = setup();
+        warn.mockResolvedValueOnce(CREATE_REPOSITORY);
+        createEmptyRepository.mockRejectedValueOnce(new Error('HTTP 422: name already exists on this account'));
+
+        const result = await handlePromoteAppBuilderComponent(context, { id: 'my-app' });
+
+        const shown = (vscode.window.showErrorMessage as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(shown).toContain('Could not save "Order Sync" to GitHub.');
+        expect(shown.some((line) => line.includes('HTTP 422'))).toBe(false);
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('HTTP 422: name already exists on this account'))).toBe(true);
+        // The answer a progress window shows says the same sentence as the notification.
+        expect(result).toMatchObject({ success: false, error: 'Could not save "Order Sync" to GitHub.' });
+    });
+
+    it("a sentence of ours thrown as a PlainError reaches the answer and the notification after our stem", async () => {
+        const { context } = setup();
+        warn.mockResolvedValueOnce(CREATE_REPOSITORY);
+        createEmptyRepository.mockRejectedValueOnce(
+            new PlainError(plain('Sign in to GitHub again.'), 'HTTP 401: Bad credentials'),
+        );
+
+        const result = await handlePromoteAppBuilderComponent(context, { id: 'my-app' });
+
+        const said = 'Could not save "Order Sync" to GitHub: Sign in to GitHub again.';
+        expect(result).toMatchObject({ success: false, error: said });
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(said);
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('HTTP 401: Bad credentials'))).toBe(true);
     });
 });
 

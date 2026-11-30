@@ -29,6 +29,7 @@ import {
     type ErpCallPayload,
 } from './erpCall';
 import { openPrivateBrowser } from '@/core/utils/browserUtils';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { catalogEntryFor } from '@/features/app-builder/services/componentEntry';
 import {
@@ -53,7 +54,7 @@ export const handleGetErpStatus: MessageHandler<ErpCallPayload> = async (
     context,
     payload,
 ): Promise<HandlerResponse> => {
-    const call = await openErpCall(context, payload, 'read the ERP status');
+    const call = await openErpCall(context, payload, plain('read the ERP status'));
     if ('error' in call) return call.error;
     const listId =
         payload?.erp && call.erp
@@ -109,15 +110,15 @@ export const handleOpenErpScreen: MessageHandler<ErpCallPayload> = async (
             code: ErrorCode.INVALID_OPERATION,
         };
     }
-    const name = erp.name ?? systemEntry.name;
+    const name = plainName(erp.name ?? systemEntry.name);
     const screenUrl = deriveScreenUrl(systemEntry, erp.deployedUrls);
     if (!screenUrl) {
-        const error = `${name} has no screen deployed. Redeploy it to add one.`;
+        const error = plainLine`${name} has no screen deployed. Redeploy it to add one.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const key = await readScreenKey(context.context.secrets, project.path, systemEntry);
     if (!key) {
-        const error = `${name} was deployed without a screen key from this machine. Redeploy it to open its screen.`;
+        const error = plainLine`${name} was deployed without a screen key from this machine. Redeploy it to open its screen.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const link = screenLink(screenUrl, key);
@@ -126,7 +127,7 @@ export const handleOpenErpScreen: MessageHandler<ErpCallPayload> = async (
     } catch {
         return {
             success: false,
-            error: `${name}'s screen address is not a valid URL.`,
+            error: plainLine`${name}'s screen address is not a valid URL.`,
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -186,7 +187,7 @@ export const handleLookupErpRecord: MessageHandler<LookupErpRecordPayload> = asy
             code: ErrorCode.CONFIG_INVALID,
         };
     }
-    const call = await openErpCall(context, payload, 'look up a record');
+    const call = await openErpCall(context, payload, plain('look up a record'));
     if ('error' in call) return call.error;
     try {
         const client = new ErpIntegrationClient(call.integration.deployedUrls, call.auth);
@@ -216,7 +217,7 @@ export const handleFollowErpOrder: MessageHandler<{ id?: string; orderNumber?: s
             code: ErrorCode.CONFIG_INVALID,
         };
     }
-    const call = await openErpCall(context, payload, 'follow an order');
+    const call = await openErpCall(context, payload, plain('follow an order'));
     if ('error' in call) return call.error;
     try {
         const trace = await new ErpIntegrationClient(
@@ -253,7 +254,7 @@ async function callErpRoute(
     context: HandlerContext,
     payload: (ErpCallPayload & { path?: string; body?: unknown }) | undefined,
     method: ImsCallMethod,
-    verb: string,
+    verb: PlainText,
 ): Promise<HandlerResponse> {
     const route = payload?.path?.trim();
     if (!route) {
@@ -266,7 +267,7 @@ async function callErpRoute(
     const reached = await callOwnErp(
         context,
         payload,
-        { method, route, body: payload?.body },
+        { method, route, body: payload?.body, reasonAsGiven: true },
         verb,
     );
     if ('error' in reached) return reached.error;
@@ -289,7 +290,7 @@ async function callErpRoute(
 export const handleReadErpApi: MessageHandler<ErpCallPayload & { path?: string }> = (
     context,
     payload,
-) => callErpRoute(context, payload, 'GET', 'read the ERP');
+) => callErpRoute(context, payload, 'GET', plain('read the ERP'));
 
 /**
  * Handle 'writeErpApi' — POST, PUT, PATCH or DELETE one of the ERP's own routes: the
@@ -309,5 +310,5 @@ export const handleWriteErpApi: MessageHandler<
             code: ErrorCode.CONFIG_INVALID,
         });
     }
-    return callErpRoute(context, payload, method, 'change the ERP');
+    return callErpRoute(context, payload, method, plain('change the ERP'));
 };

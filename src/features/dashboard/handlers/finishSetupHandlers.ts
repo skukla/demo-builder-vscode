@@ -15,6 +15,7 @@
  * @module features/dashboard/handlers/finishSetupHandlers
  */
 
+import { plain } from '@/core/utils/plainText';
 import { postStatusUpdate } from '@/features/dashboard/handlers/statusHandlers';
 import { finishSetupOf } from '@/features/dashboard/services/finishSetup';
 import { type CodeStepReads, checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
@@ -47,7 +48,7 @@ type Refusal = { error: HandlerResponse };
 
 const NO_PROJECT: HandlerResponse = {
     success: false,
-    error: 'No project is open.',
+    error: plain('No project is open.'),
     code: ErrorCode.PROJECT_NOT_FOUND,
 };
 
@@ -147,7 +148,7 @@ async function checkRoot(context: HandlerContext, opened: Opened): Promise<Opene
         const { state: _given, ...kept } = given;
         return await saveRecord(context, next, PACK_ROOT_STEP_ID, kept);
     } catch (error) {
-        return { error: failure(context, error, 'The step could not be checked.') };
+        return { error: failure(context, error, plain('The step could not be checked.')) };
     }
 }
 

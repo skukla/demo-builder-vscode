@@ -166,6 +166,15 @@ describe('getErpAssignOptions', () => {
         const result = await handleGetErpAssignOptions(context, { id: 'erp-integration', erp: 'demo-erp-2' });
         expect(result).toStrictEqual({ success: true, data: { erp: PREVIEW.erp, ownerValue: 'accuform' } });
     });
+
+    it('a read that fails answers in plain words, and the reason reaches the log (PL-124)', async () => {
+        mockReadOptions.mockRejectedValue(new Error('Commerce answered 503 for products/search'));
+        const { context } = setup();
+        const result = await handleGetErpAssignOptions(context, { id: 'erp-integration', erp: 'demo-erp-2' });
+        expect(result).toEqual({ success: false, error: 'Could not read the products.' });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 503 for products/search'))).toBe(true);
+    });
 });
 
 describe('undoErpAssignment', () => {

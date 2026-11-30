@@ -21,6 +21,7 @@ import {
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { AI_FILES_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
@@ -71,7 +72,7 @@ export const EXTENSION_COMMAND_PROBE: CommandProbe = {
 export async function handleVerifyAiSetup(context: HandlerContext): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     // extensionDistPath is always server-side (prevent webview-supplied path traversal)
     const extensionDistPath = path.join(context.context.extensionPath, 'dist');
@@ -195,7 +196,7 @@ export async function handleOpenInClaude(
 export async function handleRegenerateAiFiles(context: HandlerContext): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     context.logger.info('[AI Verify] Regenerating AI files');
@@ -258,10 +259,9 @@ export async function handleRegenerateAiFiles(context: HandlerContext): Promise<
             },
         );
         if (!installResult.success) {
-            return {
-                success: false,
-                error: `Failed to install AI tooling dependencies: ${installResult.error ?? 'unknown error'}`,
-            };
+            // The screen gets the sentence; the installer's own words go to the log (PL-124).
+            context.logger.warn(`[AI Verify] AI tool install failed: ${installResult.error ?? 'unknown error'}`);
+            return { success: false, error: plain("Couldn't install the AI tool packages.") };
         }
     }
 

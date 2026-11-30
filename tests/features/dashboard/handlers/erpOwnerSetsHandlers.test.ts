@@ -84,11 +84,13 @@ describe('addErpOwnerToAttributeSets', () => {
         expect(result).toStrictEqual({ success: true, data: { confirmed: true, added: [{ id: 4, name: 'Default' }] } });
     });
 
-    it('a refusal before any set changed is a failure in Commerce\'s words, and nothing is recorded', async () => {
-        mockAdd.mockResolvedValue({ changed: [], error: 'Default: The attribute with "erp_owner" attributeCode does not exist.' });
+    it('a refusal before any set changed names the refused set, and nothing is recorded', async () => {
+        const said = 'Default: The attribute with "erp_owner" attributeCode does not exist.';
+        mockAdd.mockResolvedValue({ changed: [], error: said });
         const { context } = setup();
         const result = await handleAddErpOwnerToAttributeSets(context, { id: 'erp-integration', confirm: true });
-        expect(result).toMatchObject({ success: false, error: 'Commerce refused: Default: The attribute with "erp_owner" attributeCode does not exist.' });
+        // The set's name is one the SC sees in Commerce Admin, so Commerce's answer reads as it is (PL-124).
+        expect(result).toMatchObject({ success: false, error: `Commerce refused: ${said}` });
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
     });
 });

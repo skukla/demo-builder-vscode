@@ -13,6 +13,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { resolveAdminExperience } from '@/core/utils/commerceAdmin';
+import { PlainError, plain, plainLine, plainOf } from '@/core/utils/plainText';
 import { getComponentRegistryManager } from '@/features/components/services/componentRegistryInstance';
 import { withEnvVarKeys } from '@/features/components/services/componentTransforms';
 import { loadDeclaredSecretFlags } from '@/features/components/services/declaredSecretStore';
@@ -146,7 +147,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             // The project this screen is for, kept after the current project moves (AI-15)
             const project = await this.openForCurrentProject(projectPath);
             if (!project) {
-                await this.showWarning('No project found to configure.');
+                await this.showWarning(plain('No project found to configure.'));
                 return;
             }
             this.loadingProjectName = project.name;
@@ -161,7 +162,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
 
             this.logger.debug(`[Configure] Opened configuration for project: ${project.name}`);
         } catch (error) {
-            await this.showError('Failed to open configuration', error as Error);
+            await this.showError(plain('Failed to open configuration'), error as Error);
         }
     }
 
@@ -266,7 +267,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         try {
             const project = await this.stateManager.getCurrentProject();
             if (!project) {
-                throw new Error('No project found');
+                throw new PlainError(plain('No project found'));
             }
             // A datapack in the instance this moves away from: asked first, nothing saved (step-07 D6).
             const asked = await answerConnectionChange(project, data.configChanges ?? {}, data.installedDatapack, connectionAnswerDeps(this.createHandlerContext()));
@@ -393,8 +394,10 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             return result;
         } catch (error) {
             this.logger.error('[Configure] Failed to save configuration:', error as Error);
+            // Our own sentence after the colon; another failure's words are in the log above.
+            const said = plainOf(error);
             await vscode.window.showErrorMessage(
-                `Failed to save configuration: ${(error as Error).message}`,
+                said ? plainLine`Failed to save configuration: ${said}` : plain('Failed to save configuration.'),
             );
             return {
                 success: false,
@@ -710,8 +713,8 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         const isRunning = project.status === 'running';
         const apply = isRunning ? 'Redeploy and Restart' : 'Redeploy Mesh';
         const message = isRunning
-            ? 'Configuration saved. Redeploy mesh and restart demo to apply changes.'
-            : 'Configuration saved. Redeploy mesh to apply changes.';
+            ? plain('Configuration saved. Redeploy mesh and restart demo to apply changes.')
+            : plain('Configuration saved. Redeploy mesh to apply changes.');
 
         const selection = await (isRunning
             ? vscode.window.showWarningMessage(message, apply, 'Later')
@@ -811,7 +814,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         if (!authResult.authenticated) {
             if (!authResult.cancelled) {
                 vscode.window.showErrorMessage(
-                    'Sign-in failed or was cancelled. Please try again.',
+                    plain('Sign-in failed or was cancelled. Please try again.'),
                 );
             }
             return false;

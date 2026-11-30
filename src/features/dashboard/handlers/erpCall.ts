@@ -12,8 +12,10 @@
  */
 
 import { resolveComponentTarget } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import {
     callErpApi,
@@ -59,7 +61,7 @@ export interface ErpCallPayload {
 export async function openErpCall(
     context: HandlerContext,
     payload: ErpCallPayload | undefined,
-    needsAuthFor: string,
+    needsAuthFor: PlainText,
 ): Promise<ErpCall | { error: HandlerResponse }> {
     const target = await resolveComponentTarget(context, payload?.id);
     if (!target.ok) return { error: target.error };
@@ -75,7 +77,7 @@ export async function openErpCall(
         };
     }
     if (!deriveErpActionUrl(integration.deployedUrls, 'status')) {
-        const error = `"${integration.name ?? id}" has no ERP (it deploys no erp actions).`;
+        const error = plainLine`"${plainName(integration.name ?? id)}" has no ERP (it deploys no erp actions).`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     const auth = await resolveAppManagementAuth(project, ServiceLocator.getAuthenticationService());
@@ -83,7 +85,7 @@ export async function openErpCall(
         return {
             error: {
                 success: false,
-                error: `Adobe sign-in required to ${needsAuthFor}.`,
+                error: plainLine`Adobe sign-in required to ${needsAuthFor}.`,
                 code: ErrorCode.AUTH_REQUIRED,
             },
         };
@@ -109,6 +111,11 @@ export interface ErpRouteRequest {
     method: ImsCallMethod;
     route: string;
     body?: unknown;
+    /**
+     * An agent-only door (readErpApi, writeErpApi): a network failure answers with its own words,
+     * as before PL-124. A screen's door leaves this out and gets our sentence.
+     */
+    reasonAsGiven?: true;
 }
 
 /**
@@ -122,7 +129,7 @@ export async function callOwnErp(
     context: HandlerContext,
     payload: ErpCallPayload | undefined,
     request: ErpRouteRequest,
-    verb: string,
+    verb: PlainText,
 ): Promise<{ call: ErpCall; erp: ErpRow; body: unknown } | { error: HandlerResponse }> {
     const call = await openErpCall(context, payload, verb);
     if ('error' in call) return call;
@@ -145,9 +152,10 @@ export async function callOwnErp(
         }
         return { call, erp, body: answer.body };
     } catch (error) {
-        return {
-            error: { success: false, error: `Could not reach the ERP: ${errorText(error)}` },
-        };
+        if (request.reasonAsGiven) {
+            return { error: { success: false, error: `Could not reach the ERP: ${errorText(error)}` } };
+        }
+        return { error: failedInWords(context, plain('Could not reach the ERP'), error) };
     }
 }
 
