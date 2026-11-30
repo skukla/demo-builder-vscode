@@ -34,6 +34,7 @@ import {
 } from '../services/demoDataWipe/wipeRun';
 import {
     INSTANCE_REINSTALL,
+    clearAgainLine,
     forgottenPacks,
     notUninstalled,
     settingsSetBack,
@@ -344,12 +345,10 @@ async function clearIn(
         if (!wiping || !claimed.run.writing()) release();
         if (ran) await noteStopped(deps, context, opened, shown.plan);
         if (error instanceof WipeChangedError) {
-            // The refusal first, then what had already come out, as the project's Clear says it (DI-21).
-            const out = uninstalled.filter((u) => !u.skipped);
-            const after = out.length > 0
-                ? ` ${uninstalledEachFirst(out.map((u) => u.name), out.filter((u) => u.leftInStore).map((u) => u.name))} ${INSTANCE_REINSTALL}`
-                : '';
-            return { success: false, error: `${error.message}${after}` };
+            // What had already come out and Clear Again, as the project's Clear says it; why goes to the logs.
+            context.logger.warn(`${LOG_PREFIX} ${error.message}`);
+            const out = uninstalled.filter((u) => !u.skipped).map((u) => u.name);
+            return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
         }
         return failure(context, error, FAILED);
     }

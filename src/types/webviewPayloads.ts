@@ -528,8 +528,18 @@ export interface OperationProgressPayload {
  * A next step offered when a run succeeds: "Add another ERP" whose new ERP owns nothing yet
  * offers "Assign products" for it (AB-74); a Clear that left payment-review orders or list settings
  * offers Open Commerce Admin (step 06 C3). The screen turns it into the modal's button.
+ *
+ * A failed run can offer one too, in place of Retry: a Clear that stopped because the store changed
+ * offers Clear Again, which opens its Clear window afresh rather than resending a list the store
+ * refused (owner, 2026-11-29).
  */
-export type OperationOffer = AssignErpProductsOffer | { action: 'open-commerce-admin' };
+export type OperationOffer = AssignErpProductsOffer | { action: 'open-commerce-admin' } | ClearAgainOffer;
+
+/** Clear Again: open the Clear window it came from, Clear Demo Data or Clear Commerce Instance. */
+export interface ClearAgainOffer {
+    action: 'clear-again';
+    window: 'clear' | 'instance';
+}
 
 /** "Assign products" for an ERP that owns nothing yet (AB-74). */
 export interface AssignErpProductsOffer {

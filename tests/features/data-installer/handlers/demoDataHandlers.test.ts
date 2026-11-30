@@ -330,8 +330,9 @@ describe('clear-demo-data', () => {
         const res = await handlers['clear-demo-data'](context, { token, confirm: true });
 
         expect(res.success).toBe(false);
-        // DI-21: the state first, then what was new.
-        expect(res.error).toMatch(/^Nothing was cleared: the list no longer matches Commerce \(1 customer not on it\)\./);
+        // What the SC can act on, with Clear Again in place of Retry; why goes to the logs (owner, 2026-11-29).
+        expect(res.error).toBe("zz-test was uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.");
+        expect(res.offer).toStrictEqual({ action: 'clear-again', window: 'clear' });
         expect(checked(res.data).records.customers.removed).toContain('new@example.com');
         expect(store.sent).toStrictEqual([]);
     });

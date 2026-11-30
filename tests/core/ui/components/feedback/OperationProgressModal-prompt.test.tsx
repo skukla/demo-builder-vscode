@@ -511,6 +511,34 @@ describe('a next step the run offered', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(onPress).toHaveBeenCalledTimes(1);
     });
+
+    // A Clear the store refused offers Clear Again: running it again unchanged would only be
+    // refused again, so the offer takes Retry's place (owner, 2026-11-29).
+    it("puts a failed run's offer in place of Retry, starting it after closing", async () => {
+        const clearAgain = { action: 'clear-again' as const, window: 'clear' as const };
+        progress = { id: OPERATION.id, state: 'failed', error: plain("The demo data wasn't cleared. Clear it again to finish."), offer: clearAgain };
+        const onClose = jest.fn();
+        const onRetry = jest.fn();
+        const onPress = jest.fn();
+        const offerStep = jest.fn(() => ({ action: 'Clear Again', onPress }));
+        render(<OperationProgressModal operation={OPERATION} onRetry={onRetry} onClose={onClose} offerStep={offerStep} />);
+
+        expect(offerStep).toHaveBeenCalledWith(clearAgain);
+        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Open Debug Logs' })).toBeInTheDocument();
+        await user().click(screen.getByRole('button', { name: 'Clear Again' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(onRetry).not.toHaveBeenCalled();
+    });
+
+    it('CONTROL: keeps Retry on a failure that offered nothing', () => {
+        progress = { id: OPERATION.id, state: 'failed', error: plain('The publish failed.') };
+
+        renderModal();
+
+        expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    });
 });
 
 // Owner, 2026-11-20, over walk F222's "a result keeps the run's size": a clean success, with no rows

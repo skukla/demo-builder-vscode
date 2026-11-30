@@ -38,6 +38,19 @@ export function uninstalledFirst(name: string, leftInStore: boolean): string {
     return `Uninstalled the datapack ${name} first.`;
 }
 
+/**
+ * A clearing that stopped because the store changed once its datapacks were out: what happened and
+ * what to do, as the SC reads it (owner, 2026-11-29). Why it stopped is for the Debug Logs; the
+ * window's Clear Again opens the Clear window afresh.
+ *
+ * @param uninstalled - the datapacks it uninstalled first, by name, or none
+ */
+export function clearAgainLine(uninstalled: readonly string[]): string {
+    if (uninstalled.length === 0) return "The demo data wasn't cleared. Clear it again to finish.";
+    const were = uninstalled.length === 1 ? 'was' : 'were';
+    return `${andList(uninstalled)} ${were} uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.`;
+}
+
 /** Website settings the datapack's removal put back, then set to the default's value by the clearing. */
 export function settingsSetBack(count: number): string {
     return count === 1

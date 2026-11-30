@@ -35,7 +35,7 @@ import {
     websitesInWords,
 } from '../services/demoDataWipe/wipeRun';
 import { type WipeUnfinished, readWipeUnfinished, rememberWipeUnfinished } from '../services/demoDataWipe/wipeUnfinished';
-import { notUninstalled, packForgotten, settingsSetBack, uninstalledFirst } from '../ui/clearDemoDataWords';
+import { clearAgainLine, notUninstalled, packForgotten, settingsSetBack, uninstalledFirst } from '../ui/clearDemoDataWords';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { answerOf, checkPlan } from './demoDataCheck';
 import {
@@ -139,13 +139,19 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
 }
 
 /**
- * The store would now clear more than was shown: the new list is offered, never acted on. The refusal
- * leads, so the SC reads "nothing was cleared" first; the uninstall that ran before it follows (DI-21).
+ * The store would now clear more than was shown: nothing more is removed, and the new list is offered,
+ * never acted on. The SC reads what came out and Clear Again; why goes to the logs (owner, 2026-11-29).
  */
-async function offerAgain(plans: ShownPlans, opened: Opened, claims: WipeClaims, context: HandlerContext, error: WipeChangedError, lead: string): Promise<HandlerResponse> {
+async function offerAgain(plans: ShownPlans, opened: Opened, claims: WipeClaims, context: HandlerContext, error: WipeChangedError, uninstalled: readonly string[]): Promise<HandlerResponse> {
+    context.logger.warn(`${LOG_PREFIX} ${error.message}`);
     const fresh = await checkPlan(opened, claims, context);
     keep(plans, { plan: fresh });
-    return { success: false, error: `${error.message} ${lead}`.trim(), data: answerOf(fresh, claims, opened.project) };
+    return {
+        success: false,
+        error: clearAgainLine(uninstalled),
+        offer: { action: 'clear-again', window: 'clear' },
+        data: answerOf(fresh, claims, opened.project),
+    };
 }
 
 /** The window's line when something is left to do, else nothing: the rows say what. */
@@ -264,7 +270,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
         try {
             return await wipe(deps, context, opened, now, claimed, uninstalled);
         } catch (error) {
-            if (error instanceof WipeChangedError) return await offerAgain(plans, opened, now, context, error, lead);
+            if (error instanceof WipeChangedError) return await offerAgain(plans, opened, now, context, error, uninstalled ? [uninstalled.name] : []);
             throw error;
         }
     } catch (error) {

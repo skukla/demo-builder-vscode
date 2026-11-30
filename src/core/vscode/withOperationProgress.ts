@@ -51,7 +51,7 @@ export interface OperationOutcome {
     details?: string[];
     /** The parts of a run that succeeded that changed something; the success view shows a row each. */
     changes?: OperationChange[];
-    /** A next step its success view offers (AB-74). */
+    /** A next step its success view offers (AB-74); on a failure, the step offered in place of Retry. */
     offer?: OperationOffer;
     /** Its parts' rows as it ended, either way, when it reported rows (`ReportStage`). */
     rows?: OperationRow[];
@@ -101,7 +101,8 @@ export async function withOperationProgress<T extends OperationOutcome>(
 function endOf(id: string, result: OperationOutcome): OperationProgressPayload {
     const rows = result.rows?.length ? { rows: result.rows } : {};
     if (!result.success) {
-        return { id, state: 'failed', error: result.error ? notYetPlain(result.error) : COULDNT_TELL, ...rows };
+        const offer = result.offer ? { offer: result.offer } : {};
+        return { id, state: 'failed', error: result.error ? notYetPlain(result.error) : COULDNT_TELL, ...rows, ...offer };
     }
     return {
         id,

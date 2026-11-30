@@ -19,7 +19,7 @@ import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import type { ClearInstanceRequest, DemoDataRequest } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
-import type { OperationOffer } from '@/types/webviewPayloads';
+import type { ClearAgainOffer, OperationOffer } from '@/types/webviewPayloads';
 
 export interface ClearDemoData {
     /**
@@ -41,8 +41,15 @@ export interface ClearDemoData {
     progressWindow: React.JSX.Element;
 }
 
-/** The run's Open Commerce Admin offer as the window's button: the Admin opens through `open-commerce-admin`. */
-export function clearOfferStep(offer: OperationOffer): ProgressModalNextStep | undefined {
+/** Open a Clear window afresh: Clear Demo Data or Clear Commerce Instance. */
+export type ClearAgain = (window: ClearAgainOffer['window']) => void;
+
+/**
+ * The run's offer as the window's button: Open Commerce Admin, through `open-commerce-admin`; and on a
+ * Clear the store refused, Clear Again, which opens the Clear window it came from (owner, 2026-11-29).
+ */
+export function clearOfferStep(offer: OperationOffer, clearAgain?: ClearAgain): ProgressModalNextStep | undefined {
+    if (offer.action === 'clear-again') return clearAgain ? { action: 'Clear Again', onPress: () => clearAgain(offer.window) } : undefined;
     if (offer.action !== 'open-commerce-admin') return undefined;
     return { action: 'Open Commerce Admin', onPress: () => void webviewClient.request('open-commerce-admin').catch(() => undefined) };
 }
@@ -52,8 +59,9 @@ const needsAnswer = (response: unknown): boolean => (response as { code?: string
 
 /**
  * @param onClosed - called when the window closes. Must be stable.
+ * @param clearAgain - opens a Clear window afresh, for a Clear the store refused. Must be stable.
  */
-export function useClearDemoData(onClosed: () => void): ClearDemoData {
+export function useClearDemoData(onClosed: () => void, clearAgain?: ClearAgain): ClearDemoData {
     const { startWhenItBegins, open, retry, close } = useOperationRunner();
 
     // Sent as a request, the window open until the run begins: a refusal for an answer about the
@@ -100,10 +108,12 @@ export function useClearDemoData(onClosed: () => void): ClearDemoData {
         onClosed();
     }, [close, onClosed]);
 
+    const offerStep = useCallback((offer: OperationOffer) => clearOfferStep(offer, clearAgain), [clearAgain]);
+
     return {
         clear,
         clearInstance,
         running: open !== null,
-        progressWindow: <OperationProgressModal operation={open} onRetry={retry} onClose={closeWindow} offerStep={clearOfferStep} />,
+        progressWindow: <OperationProgressModal operation={open} onRetry={retry} onClose={closeWindow} offerStep={offerStep} />,
     };
 }

@@ -159,6 +159,22 @@ describe('started from a button on a screen (R1)', () => {
         expect(modalPayloads().at(-1)).toEqual({ id: ID, state: 'failed', error: 'Adobe refused this.' });
     });
 
+    // The step offered in place of Retry (a Clear the store refused offers Clear Again, 2026-11-29).
+    it("ends a failed run's modal with the next step it offered", async () => {
+        await withOperationProgress({ id: ID, title: 'Clearing Demo Data', inModal: true }, async () => ({
+            success: false,
+            error: "The demo data wasn't cleared. Clear it again to finish.",
+            offer: { action: 'clear-again' as const, window: 'clear' as const },
+        }));
+
+        expect(modalPayloads().at(-1)).toEqual({
+            id: ID,
+            state: 'failed',
+            error: "The demo data wasn't cleared. Clear it again to finish.",
+            offer: { action: 'clear-again', window: 'clear' },
+        });
+    });
+
     // R7: a reset stops the demo through a command that opens its own notification,
     // and a headless reset redeploys the mesh through withProgressRegister. With the
     // modal up, both must report into it instead (owner, 2026-09-19).

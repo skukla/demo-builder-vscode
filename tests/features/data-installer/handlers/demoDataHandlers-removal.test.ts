@@ -191,14 +191,17 @@ describe('Clear Commerce Instance through the real removal (step 06 C4)', () => 
         expect(stateManager.saveProjectConfigOnly.mock.calls.map(([p]) => [p.path, p.datapack])).toEqual([[OTHER.path, undefined]]);
     });
 
-    // DI-21 third review F2: a refusal after the uninstalls ran says what already came out.
-    it('says nothing was cleared, then which datapacks it had already uninstalled, when the store changed meanwhile', async () => {
+    // A refusal after the uninstalls ran says what already came out, then what to do (owner, 2026-11-29).
+    it('says which datapacks were uninstalled but that the rest was not cleared, when the store changed meanwhile', async () => {
         const appears = (store: ReturnType<typeof sandbox>): void =>
             void store.data.customers.push({ id: 99, email: 'new@example.com', firstname: 'N', lastname: 'W', website_id: 5 });
 
         const { res } = await instanceRun(appears);
 
         expect(res.success).toBe(false);
-        expect(res.error).toMatch(/^Nothing was cleared: the list no longer matches Commerce \(.*not on it\)\. .* Uninstalled the datapacks zz-test \(zz-tester\) and nb-pack \(neighbour\) first\. Each datapack can be installed again from the library\.$/);
+        expect(res.error).toBe(
+            "zz-test (zz-tester) and nb-pack (neighbour) were uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.",
+        );
+        expect(res.offer).toStrictEqual({ action: 'clear-again', window: 'instance' });
     });
 });

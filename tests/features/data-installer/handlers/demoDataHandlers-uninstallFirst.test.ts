@@ -167,8 +167,9 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         expect(settingWrites).toContainEqual(expect.objectContaining({ path, value: '0' }));
     });
 
-    // DI-21 review F8: the refusal leads ("Nothing was cleared"), the uninstall that ran before it follows.
-    it('says nothing was cleared first, then that the datapack was uninstalled, when the store changed meanwhile', async () => {
+    // What happened and what to do, as the SC reads it (owner, 2026-11-29): the datapack is out, the rest
+    // is not, and Clear Again opens the window afresh.
+    it('says the datapack was uninstalled but the rest was not cleared, when the store changed meanwhile', async () => {
         const made = setUp();
         const appears = (s: Store): void => void s.data.customers.push({ id: 99, email: 'new@example.com', firstname: 'N', lastname: 'W', website_id: 5 });
         made.deps.remove = packRemoval(made.store, made.files, made.seen, { settings: appears });
@@ -178,7 +179,8 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         const res = await handlers['clear-demo-data'](made.context, { token, confirm: true });
 
         expect(res.success).toBe(false);
-        expect(res.error).toMatch(/^Nothing was cleared: the list no longer matches Commerce \(1 customer not on it\)\. .* Uninstalled the datapack zz-test first\.$/);
+        expect(res.error).toBe("zz-test was uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.");
+        expect(res.offer).toStrictEqual({ action: 'clear-again', window: 'clear' });
     });
 
     it('a stopped run: the removal done, what the wipe could not finish noted after it, and a second Clear picks it up without uninstalling again', async () => {
