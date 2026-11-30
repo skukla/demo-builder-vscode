@@ -229,7 +229,7 @@ async function runAdd(
         );
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] add failed', error as Error);
-        return { success: false, error: readableFailure(toError(error).message, deps.logger) };
+        return { success: false, error: readableFailure(toError(error), deps.logger) };
     }
 }
 

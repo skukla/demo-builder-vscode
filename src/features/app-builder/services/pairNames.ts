@@ -15,6 +15,7 @@
  * @module features/app-builder/services/pairNames
  */
 
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 
@@ -82,11 +83,11 @@ export const MAX_ERP_NAME = 40;
  */
 export function erpNameProblem(name: string | undefined, takenNames: readonly string[]): string | undefined {
     const trimmed = name?.trim() ?? '';
-    if (!trimmed) return 'Name the ERP, e.g. "Brand B ERP".';
-    if (trimmed.length > MAX_ERP_NAME) return `An ERP name is at most ${MAX_ERP_NAME} characters.`;
+    if (!trimmed) return plain('Name the ERP, e.g. "Brand B ERP".');
+    if (trimmed.length > MAX_ERP_NAME) return plainLine`An ERP name is at most ${MAX_ERP_NAME} characters.`;
     const lower = trimmed.toLowerCase();
     return takenNames.some((taken) => taken.trim().toLowerCase() === lower)
-        ? `An ERP named "${trimmed}" is already in this project. Enter a different name.`
+        ? plainLine`An ERP named "${plainName(trimmed)}" is already in this project. Enter a different name.`
         : undefined;
 }
 

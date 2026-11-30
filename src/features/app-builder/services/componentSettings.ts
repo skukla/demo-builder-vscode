@@ -17,6 +17,7 @@
  */
 
 import { getProvidedEnvVars } from '@/core/state/appBuilderComponentState';
+import { plain } from '@/core/utils/plainText';
 import { pairedInstanceId, systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import { classifyEnvSchema } from '@/features/project-creation/services/envVarClassifier';
 import type {
@@ -160,11 +161,11 @@ export function validateSettingsChange(
 ): string | undefined {
     const editable = new Map(editableSettingsOf(entry, catalog).map((envVar) => [envVar.name, envVar]));
     const pairs = [...entriesOfType(change.values, 'text'), ...entriesOfType(change.secrets, 'secret')];
-    if (pairs.length === 0) return 'Nothing to save.';
+    if (pairs.length === 0) return plain('Nothing to save.');
     const fixedName = pairNameSetting(entry, catalog);
     for (const [name, value, type] of pairs) {
         if (name === fixedName) {
-            return 'The name is fixed when the pair is added. To use a different name, remove it and add it again.';
+            return plain('The name is fixed when the pair is added. To use a different name, remove it and add it again.');
         }
         if (name === ownNameSetting(entry)) {
             return "The integration's name changes by renaming it (the pencil beside its name, or rename_integration).";

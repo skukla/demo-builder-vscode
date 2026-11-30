@@ -19,7 +19,7 @@ import {
     type MeshSubscribeTarget,
 } from '@/features/app-builder/services/ensureMeshApiSubscribed';
 import { ensureAuthenticated } from '@/features/mesh/handlers/shared';
-import { formatApiAccessError } from '@/features/mesh/utils/errorFormatter';
+import { formatApiAccessError, knownApiAccessFailure } from '@/features/mesh/utils/errorFormatter';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
@@ -39,6 +39,14 @@ type EnsureMeshApiSubscribedPayload = {
     backendId?: string;
     frontendId?: string;
 };
+
+/**
+ * A refusal with a known status in plain words (PL-124 slice 2c); any other failure's first line,
+ * as before. The caller has already logged the whole error.
+ */
+function subscribeFailure(error: Error): string {
+    return knownApiAccessFailure(error) ?? formatApiAccessError(error);
+}
 
 /**
  * Handler: ensure-mesh-api-subscribed
@@ -103,7 +111,7 @@ export async function handleEnsureMeshApiSubscribed(
         context.logger.error('[API Mesh] Subscribe failed', error as Error);
         return {
             success: false,
-            error: formatApiAccessError(toError(error)),
+            error: subscribeFailure(toError(error)),
             code: ErrorCode.UNKNOWN,
         };
     }

@@ -53,8 +53,8 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 182,
-    handedOn: 357,
-    callsNotFollowed: 49,
+    handedOn: 356,
+    callsNotFollowed: 48,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -66,9 +66,16 @@ const INVARIANT_CEILING = 52;
  * words only an agent reads (field names, tool names, `confirm:true`, raw input repeated back),
  * raw text inside a string field (slice 3's `detail`), classes that carry raw text, or an
  * internal signal no one sees. Slice 2b (2026-11-30): the storefront (EDS) code, 101 of about 390,
- * for the same reasons (the plan's slice 2b results). Each may only fall.
+ * for the same reasons (the plan's slice 2b results). Slice 2c (2026-11-30): App Builder, 59 of
+ * 113, and mesh, 12 of 28, for the same reasons (the plan's slice 2c results). Each may only
+ * fall.
  */
-const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = { 'data-installer': 78, eds: 101 };
+const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
+    'data-installer': 78,
+    eds: 101,
+    'app-builder': 59,
+    mesh: 12,
+};
 
 /** An area's own sentences not yet marked plain. */
 function unmarkedIn(area: string): number {
@@ -276,11 +283,12 @@ describe('every own failure sentence is listed', () => {
                 "new PackRowsError(problems, 'would be')"
             )
         ).toContain('passedOn thrown');
-        // The storefront classes became PlainError in slice 2b; these still take a message.
+        // The storefront and App Builder classes became PlainError in slices 2b and 2c; these
+        // still take a message.
         expect(
             readAt(
-                'src/features/app-builder/services/erpActionRun.ts',
-                'new ErpActionStillRunningError(words.stillRunningAtEnd)'
+                'src/features/lifecycle/services/projectResetService.ts',
+                'new FailedAfterDatapack(error, step.removal)'
             )
         ).toStrictEqual(['passedOn thrown']);
         expect(

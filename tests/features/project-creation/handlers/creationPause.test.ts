@@ -25,6 +25,7 @@ import type { HandlerContext } from '@/types/handlers';
 import type { CreationPause } from '@/types/webview';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockWebviewPanel } from '../../../helpers/webviewPanelFake';
+import { plain, PlainError } from '@/core/utils/plainText';
 
 const FAILED: StepFailure = {
     reason: 'A category already uses this web address.',
@@ -241,6 +242,39 @@ describe('caught — a step that throws, read as one that fails', () => {
             retryable: true,
             error,
         });
+    });
+
+    it('shows a plain sentence and logs the words behind it (PL-124)', async () => {
+        const { deps, shown } = wizardRun();
+        const error = new PlainError(
+            plain('Could not download the workspace configuration.'),
+            'Could not download workspace configuration: aio exited 1',
+        );
+        let first = true;
+        const step = caught(() => {
+            if (!first) return Promise.resolve();
+            first = false;
+            return Promise.reject(error);
+        });
+
+        const run = untilDone(deps, step);
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+
+        expect(shown[0]?.reason).toBe('Could not download the workspace configuration.');
+        // The raw words reach the log; the log line's own wording is not the behaviour.
+        const logged = (deps.context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('aio exited 1'))).toBe(true);
+    });
+
+    it('CONTROL: a failure with no words behind its sentence logs one line', async () => {
+        const { deps } = wizardRun();
+
+        const run = untilDone(deps, failingStep(1));
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+
+        expect(deps.context.logger.warn).toHaveBeenCalledTimes(1);
     });
 
     it('lets a stopped run end, rather than pausing it', async () => {

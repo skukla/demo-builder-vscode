@@ -21,6 +21,7 @@
 import { errorText, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { ConfigSetupSpec, ConfigSetupItem } from '@/types/appBuilderComponents';
 import type { CommerceSystemConfigList, CommerceSystemConfigPutAnswer, CommerceSystemConfigWrite, CommerceGet } from '@/types/commerceWire';
 import type { CommerceConfigPrevious, ConfigStepRecord, StorePreparationStepRecord } from '@/types/storePreparation';
@@ -154,7 +155,7 @@ export interface ConfigStepSetup extends StepSetup {
 export function configSetup(spec: ConfigSetupSpec): ConfigStepSetup {
     const scoped = (deps: SetupDeps): void => {
         if (spec.items.some((item) => item.scope === 'website') && !deps.websiteCode) {
-            throw new Error('The project names no Commerce website, and this step writes a website setting.');
+            throw new PlainError(plain('The project names no Commerce website, and this step writes a website setting.'));
         }
     };
     // A record holds the path and scope; the step's own item gives the Admin's words for it.

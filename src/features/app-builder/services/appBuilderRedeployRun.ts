@@ -29,6 +29,7 @@ import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { clearUpdateAvailable, runsOlderCode } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { toError } from '@/types/typeGuards';
 
@@ -116,7 +117,7 @@ export async function deployAppBuilderComponent(
         );
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] deploy failed', error as Error);
-        const reason = readableFailure(toError(error).message, deps.logger);
+        const reason = readableFailure(toError(error), deps.logger);
         // Record it, as the deploy-failure path above does. A failure before the
         // deploy (the API subscribe, most often) left the tile on an OLDER run's
         // error — Bodea's integration showed a two-day-old 403 over that day's
@@ -153,7 +154,7 @@ export async function updateAppBuilderComponent(
     if (!found) return notFound(id);
     const { existing, componentPath } = found;
     if (!deps.fetchComponentSource || !deps.installComponentDependencies) {
-        return { success: false, error: 'Updating integrations is not available here.' };
+        return { success: false, error: plain('Updating integrations is not available here.') };
     }
     const entry = catalogEntryFor(project, id, deps.catalog) ?? entryFromState(id, existing);
 

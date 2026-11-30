@@ -11,6 +11,7 @@ import { ProgressTracker } from '../handlers/shared';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { PlainError, plainOf } from '@/core/utils/plainText';
 import { jobLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
@@ -298,14 +299,17 @@ export async function deployNewMesh(
                 });
                 return; // Success, exit the retry loop
             } else {
-                throw new Error(meshDeployResult.error || 'Mesh deployment failed');
+                throw meshDeployResult.said ? new PlainError(meshDeployResult.said) : new Error(meshDeployResult.error || 'Mesh deployment failed');
             }
         } catch (meshError) {
             const errorElapsed = Math.floor((Date.now() - startTime) / 1000);
+            // Adobe's and the CLI's own words: the log keeps them, the SC reads the sentence (PL-124 2c).
             logger.error(`[Project Creation] Mesh deployment attempt ${attempt}/${MAX_MESH_ATTEMPTS} failed`, meshError as Error);
 
-            const { formatMeshDeploymentError } = await import('@/features/mesh/utils/errorFormatter');
-            const errorMessage = formatMeshDeploymentError(meshError as Error);
+            const { meshDeploymentFailure } = await import('@/features/mesh/utils/errorFormatter');
+            const failed = meshDeploymentFailure(meshError);
+            // A plain sentence, or an unreachable source's line as the dashboard shows it (unmarked).
+            const errorMessage = plainOf(failed) ?? failed.message;
 
             // If we have retry capability and haven't exhausted attempts, ask user
             if (waitForMeshDecision && attempt < MAX_MESH_ATTEMPTS) {
@@ -343,7 +347,7 @@ export async function deployNewMesh(
                     : 'Mesh deployment failed',
             });
 
-            throw new Error(errorMessage);
+            throw failed;
         }
     }
 

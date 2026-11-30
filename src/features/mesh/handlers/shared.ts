@@ -7,6 +7,7 @@
 import * as vscode from 'vscode';
 import { getEndpoint as getEndpointHelper } from '../services/meshEndpoint';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
@@ -110,7 +111,7 @@ export async function ensureAuthenticated(
 
     return {
         authenticated: false,
-        error: 'Adobe authentication required. Please sign in via the Project Dashboard.',
+        error: plain('Adobe authentication required. Please sign in via the Project Dashboard.'),
         code: ErrorCode.AUTH_REQUIRED,
     };
 }

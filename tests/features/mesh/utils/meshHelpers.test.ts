@@ -7,8 +7,6 @@
 import {
     getMeshStatusCategory,
     extractAndParseJSON,
-    pollForMeshDeployment,
-    PollConfig,
 } from '@/features/mesh/utils/meshHelpers';
 
 describe('meshHelpers', () => {
@@ -90,112 +88,6 @@ describe('meshHelpers', () => {
         it('should return null for empty string', () => {
             const result = extractAndParseJSON('');
             expect(result).toBeNull();
-        });
-    });
-
-    describe('pollForMeshDeployment', () => {
-        beforeEach(() => {
-            jest.useFakeTimers();
-        });
-
-        afterEach(() => {
-            jest.useRealTimers();
-        });
-
-        it('should return success when condition met immediately', async () => {
-            const config: PollConfig = {
-                checkFn: jest.fn().mockResolvedValue({ success: true, data: 'done' }),
-                maxAttempts: 5,
-                intervalMs: 100,
-            };
-
-            const resultPromise = pollForMeshDeployment(config);
-            await jest.runAllTimersAsync();
-            const result = await resultPromise;
-
-            expect(result.success).toBe(true);
-            expect(result.data).toBe('done');
-            expect(config.checkFn).toHaveBeenCalledTimes(1);
-        });
-
-        it('should return failure when max retries exceeded', async () => {
-            const config: PollConfig = {
-                checkFn: jest.fn().mockResolvedValue({ success: false }),
-                maxAttempts: 3,
-                intervalMs: 100,
-            };
-
-            const resultPromise = pollForMeshDeployment(config);
-            await jest.runAllTimersAsync();
-            const result = await resultPromise;
-
-            expect(result.success).toBe(false);
-            expect(config.checkFn).toHaveBeenCalledTimes(3);
-        });
-
-        it('should call onProgress callback with attempt info', async () => {
-            const onProgress = jest.fn();
-            const config: PollConfig = {
-                checkFn: jest.fn()
-                    .mockResolvedValueOnce({ success: false })
-                    .mockResolvedValueOnce({ success: true, data: 'done' }),
-                maxAttempts: 5,
-                intervalMs: 100,
-                onProgress,
-            };
-
-            const resultPromise = pollForMeshDeployment(config);
-            await jest.runAllTimersAsync();
-            await resultPromise;
-
-            expect(onProgress).toHaveBeenCalledWith(1, 5);
-            expect(onProgress).toHaveBeenCalledWith(2, 5);
-        });
-
-        it('should respect interval between attempts', async () => {
-            const checkFn = jest.fn()
-                .mockResolvedValueOnce({ success: false })
-                .mockResolvedValueOnce({ success: false })
-                .mockResolvedValueOnce({ success: true, data: 'done' });
-
-            const config: PollConfig = {
-                checkFn,
-                maxAttempts: 5,
-                intervalMs: 1000,
-            };
-
-            const resultPromise = pollForMeshDeployment(config);
-
-            // First call happens immediately
-            await Promise.resolve();
-            expect(checkFn).toHaveBeenCalledTimes(1);
-
-            // Advance time for second call
-            await jest.advanceTimersByTimeAsync(1000);
-            expect(checkFn).toHaveBeenCalledTimes(2);
-
-            // Advance time for third call
-            await jest.advanceTimersByTimeAsync(1000);
-            expect(checkFn).toHaveBeenCalledTimes(3);
-
-            await resultPromise;
-        });
-
-        it('should handle errors in check function gracefully', async () => {
-            const config: PollConfig = {
-                checkFn: jest.fn()
-                    .mockRejectedValueOnce(new Error('Network error'))
-                    .mockResolvedValueOnce({ success: true, data: 'recovered' }),
-                maxAttempts: 5,
-                intervalMs: 100,
-            };
-
-            const resultPromise = pollForMeshDeployment(config);
-            await jest.runAllTimersAsync();
-            const result = await resultPromise;
-
-            expect(result.success).toBe(true);
-            expect(result.data).toBe('recovered');
         });
     });
 });

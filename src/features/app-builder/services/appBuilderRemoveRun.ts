@@ -42,6 +42,7 @@ import type { RuntimeCleanupSummary } from './runtimeLeftoverCleanup';
 import type { DeclaredRuntime } from './runtimeNamespace';
 import { workspacesHeldBy, workspacesToRelease } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import {
     integrationUsing,
     isAddedSystem,
@@ -348,7 +349,7 @@ async function removeBoundSystemsAfter(
             deps.logger.warn(
                 `[AppBuilderComponent Runner] ${systemId} removal threw: ${toError(error).message}`,
             );
-            return { success: false, error: 'it stopped partway' };
+            return { success: false, error: plain('it stopped partway') };
         });
         if (!result.success) {
             deps.logger.warn(

@@ -17,6 +17,7 @@
  */
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import type { DeployMeshHeadlessResult, MeshDeployBlock } from '@/features/mesh/services/deployMeshHeadless';
@@ -76,7 +77,7 @@ function deployedData(result: DeployMeshHeadlessResult): Record<string, unknown>
 export const handleDeployApiMesh: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const result = await deployMeshWithFeedback(meshDeps(context, project));
@@ -87,7 +88,7 @@ export const handleDeployApiMesh: MessageHandler = async (context) => {
     if (result.blockedBy) {
         return { success: false, error: result.error || BLOCK_MESSAGE[result.blockedBy] };
     }
-    return { success: false, error: result.error || 'Mesh deployment failed' };
+    return { success: false, error: result.error || plain('Mesh deployment failed') };
 };
 
 /**
@@ -103,7 +104,7 @@ export async function deployMeshFromScreen(
 ): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const result = await deployMeshWithFeedback(meshDeps(context, project), {
         progress: 'modal',

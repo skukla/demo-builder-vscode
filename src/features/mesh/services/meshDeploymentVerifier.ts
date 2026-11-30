@@ -6,6 +6,7 @@
 import { answeringEndpoint } from './meshEndpoint';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validateMeshId } from '@/core/validation/validators/AdobeResourceValidator';
@@ -26,6 +27,11 @@ export interface MeshDeploymentVerificationResult {
     meshId?: string;
     endpoint?: string;
     error?: string;
+    /**
+     * The failure in plain words, when its cause is known (PL-124 slice 2c): `error` is a string the
+     * deploy hands on, so the sentence travels typed here and the deploy throws it as a PlainError.
+     */
+    said?: PlainText;
 }
 
 export interface VerificationOptions {
@@ -106,9 +112,12 @@ async function processMeshStatus(
 
     if (meshStatus === 'error' || meshStatus === 'failed') {
         logger?.trace('[Mesh Verification] Full API response:', stdout);
-        const { extractMeshErrorSummary } = await import('../utils/errorFormatter');
+        const { extractMeshErrorSummary, formatAdobeCliError, knownMeshFailure } = await import('../utils/errorFormatter');
         const fullError = meshData.error || stdout || 'Mesh deployment failed with error status';
-        return { deployed: false, error: extractMeshErrorSummary(fullError) };
+        const said = knownMeshFailure(fullError);
+        // The SC reads the known cause in plain words; Adobe's own words go to the log.
+        if (said) logger?.warn(`[Mesh Verification] The mesh failed: ${formatAdobeCliError(fullError)}`);
+        return { deployed: false, error: extractMeshErrorSummary(fullError), ...(said ? { said } : {}) };
     }
 
     // Pending/building - continue polling
@@ -174,9 +183,9 @@ export async function waitForMeshDeployment(
         }
     }
 
-    const error = 'Mesh deployment verification timed out. The mesh may still be deploying - check the Developer Console.';
+    const error = plain('Mesh deployment verification timed out. The mesh may still be deploying - check the Developer Console.');
     logger?.warn(`[Mesh Verification] ${error}`);
-    return { deployed: false, error };
+    return { deployed: false, error, said: error };
 }
 
 /**

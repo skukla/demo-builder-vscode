@@ -382,6 +382,44 @@ classes that carry a service's raw answer.
 - **Proven by:** `tests/features/eds/plainWordsSurvive.test.ts` (each converted class survives the
   door word for word, never `COULDNT_TELL`) and `errorFormatters-plain.test.ts` (the translator).
 
+**Slice 2c results (2026-11-30, `feature/pl-124-slice-2c`):** App Builder's own sentences are marked
+plain except 59 of 113, and mesh's except 12 of 28, pinned by `own-sentences.test.ts`
+(`AREA_UNMARKED_CEILINGS`, may only fall), for 2a's reasons: words only an agent reads, codes nobody
+chose that the SC needs (`Provider "${id}"`, an Adobe API code, a Node range, the Commerce tenant,
+attribute set ids, the mesh id), sentence fragments other sentences are built from (the ERP run's
+"ERP detach failed", the workspace-credential clause), raw text inside a string field (slice 3), a
+sentence only the log reads, two that send the SC to the logs (the handbook's rule, slice 5), a code
+the code parses (`setupConfigChecks.ts`'s `Error:` prefix) and one developer guard.
+- **Creation logs the words behind a sentence:** a paused creation step whose failure is a
+  `PlainError` now writes its raw text to Debug Logs (`creationPause.ts`, review F1), for every
+  step, so the 2a and 2b sentences that reach creation keep their raw words too.
+- **The Adobe explain functions** (`authenticationErrorFormatter.ts`) return `PlainText`: their
+  sentences were ours already. Their callers return strings today, so each shows what it showed;
+  `readableFailure` (the add and redeploy catch) answers a `PlainError`'s sentence and logs the raw
+  text.
+- **The mesh rewrite** (`mesh/utils/errorFormatter.ts`): `knownMeshFailure` words the four causes it
+  recognises (mesh.json shape, sign-in refused, rate limit, the truncated build). An unreachable
+  source and a refused connection stay unmarked, word for word: their address is the failure's own
+  text, and a mesh can carry a third-party source (`mesh/config/mesh-config.json`), so it is not
+  always one the SC set (second review R3). Project creation shows that line word for word too, as
+  the dashboard's deploy does (third review F2). The sign-in and rate-limit causes read a status only
+  as a whole number, so a request id holding 401 or 429 is no longer taken for one (third review F3,
+  there before this slice). `knownApiAccessFailure` words the two API-access statuses without their
+  codes, and
+  `meshDeploymentFailure` gives project creation the sentence (a known cause, else "Couldn't deploy
+  the API Mesh.") with the CLI text as the raw message. An API's label (its name, else its code) is
+  one function, `apiLabel`, shared by the API picker and the refusals that name an API (owner,
+  2026-11-30). The verifier and deploy results carry an
+  optional `said`, as 2a's `shown`, so the sentence reaches creation as ours. `formatAdobeError` and
+  `pollForMeshDeployment` had no caller and are deleted.
+- **Classes:** `ErpActionStillRunningError` is a `PlainError`; `AppManagementApiError`,
+  `ErpIntegrationApiError` and `CommerceReadError` carry a service's raw answer and stay `Error`.
+- **Words that changed:** only sentences that embedded raw text: the mesh.json sentence (no
+  validator text), the two API-access sentences (no status code), and project creation's mesh
+  failure, which no longer pastes the CLI's output (the full text goes to Debug Logs). The sign-in,
+  rate-limit and truncated-build sentences were ours alone and stay word for word, bullets
+  included, until slice 5 (review F2).
+
 **Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
 that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never
 `COULDNT_TELL`. For 2a, DI-26's first test: "an engine refusal of Demo Builder's own shows word for

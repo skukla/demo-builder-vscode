@@ -8,6 +8,7 @@ import {
     mockSuccessfulFileRead,
     VALID_MESH_CONFIG,
 } from './meshDeployment.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 /**
  * MeshDeployment Error Handling Test Suite
@@ -225,6 +226,18 @@ describe('MeshDeployment - Error Handling', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toContain('Verification timeout');
+            expect(result.said).toBeUndefined();
+        });
+
+        it('hands on a sentence the verifier said in our words, typed (PL-124 slice 2c)', async () => {
+            mockSuccessfulFileRead();
+            mockCommandManager.execute.mockResolvedValue({ code: 0, stdout: 'Mesh updated' });
+            const said = plain('Adobe API rate limit reached. Please wait a few minutes and try again.');
+            getMeshDeploymentVerifier().waitForMeshDeployment.mockResolvedValue({ deployed: false, error: said, said });
+
+            const result = await deployMeshComponent('/path/to/mesh', mockCommandManager, mockLogger);
+
+            expect(result).toMatchObject({ success: false, error: said, said });
         });
     });
 

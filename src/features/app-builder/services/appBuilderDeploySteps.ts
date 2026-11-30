@@ -17,13 +17,9 @@ import { buildOrgTargetFromProjectAdobe } from '@/core/shell/orgContextEnv';
 import { recordInstallation } from '@/core/state/appBuilderComponentState';
 import { reconcileComponentSelections } from '@/core/state/componentSelectionReconcile';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import {
-    explainAdobeAccessFailure,
-} from '@/features/authentication/services/authenticationErrorFormatter';
-import {
-    integrationUsing,
-    systemsUsedBy,
-} from '@/features/components/services/appBuilderComponentLinks';
+import { plain, PlainError, rawBehind } from '@/core/utils/plainText';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
+import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import type { TransformedComponentDefinition } from '@/types/components';
@@ -86,7 +82,7 @@ export async function cloneAndInstall(
         nodeVersion: nodeForAppBuilderEntry(entry),
     });
     if (!result.success || !result.component?.path) {
-        return { error: result.error || 'Component installation failed.' };
+        return { error: result.error || plain('Component installation failed.') };
     }
 
     // ATTACH the instance, don't just take its path. `installComponent` builds
@@ -222,14 +218,21 @@ export function withWarnings(...warnings: Array<string | undefined>): RunnerResu
 }
 
 /**
- * What the SC reads for a failure: Adobe's permission and outage refusals in plain words,
- * anything else as it was written. Adobe's own words still reach Debug Logs.
+ * What the SC reads for a failure: a sentence of ours as written (a PlainError's), Adobe's
+ * permission and outage refusals in plain words, anything else as it was written. The raw words
+ * behind a plain sentence still reach Debug Logs.
  */
-export function readableFailure(reason: string, logger: Logger): string {
-    const plain = explainAdobeAccessFailure(reason);
-    if (!plain) return reason;
+export function readableFailure(failure: Error | string, logger: Logger): string {
+    if (failure instanceof PlainError) {
+        const raw = rawBehind(failure);
+        if (raw) logger.warn(`[AppBuilderComponent Runner] ${raw}`);
+        return failure.plain;
+    }
+    const reason = typeof failure === 'string' ? failure : failure.message;
+    const said = explainAdobeAccessFailure(reason);
+    if (!said) return reason;
     logger.warn(`[AppBuilderComponent Runner] Adobe refused: ${reason}`);
-    return plain;
+    return said;
 }
 
 /** What a run answers for an id the project does not have. */

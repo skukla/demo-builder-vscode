@@ -27,6 +27,7 @@ import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import { plain, PlainError, plainOf } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -51,15 +52,17 @@ interface RuntimeNamespace {
 }
 
 /** Shown whenever the targeted workspace has no Runtime namespace (Runtime not enabled). */
-const NO_RUNTIME_MESSAGE =
-    'The targeted workspace has no Adobe I/O Runtime namespace. Enable Runtime ' +
-    'for the workspace in the Adobe Developer Console, then retry the deploy.';
+const NO_RUNTIME_MESSAGE = plain(
+    'The targeted workspace has no Adobe I/O Runtime namespace. Enable Runtime for the workspace in the Adobe Developer Console, then retry the deploy.',
+);
 
 /** Shown when auto-provisioning a Runtime namespace was attempted but did not take. */
-const RUNTIME_PROVISION_FAILED_MESSAGE =
-    'Could not provision an Adobe I/O Runtime namespace for the workspace. Confirm your ' +
-    'account has the Developer role, or enable Runtime for the workspace in the Adobe ' +
-    'Developer Console, then retry.';
+const RUNTIME_PROVISION_FAILED_MESSAGE = plain(
+    'Could not provision an Adobe I/O Runtime namespace for the workspace. Confirm your account has the Developer role, or enable Runtime for the workspace in the Adobe Developer Console, then retry.',
+);
+
+/** The workspace's settings did not come down from Adobe; the CLI's words are the raw message. */
+export const WORKSPACE_CONFIG_NOT_DOWNLOADED = plain('Could not download the workspace configuration.');
 
 /** How many times to re-check for the namespace after provisioning (it can lag). */
 const RUNTIME_PROVISION_ATTEMPTS = 3;
@@ -168,7 +171,10 @@ export async function fetchRuntimeCredentials(
     try {
         return credentialsIn(await downloadWorkspaceConfig(commandManager, nodeVersion), logger);
     } catch (error) {
-        throw new Error(`Runtime credential fetch failed: ${toError(error).message}`);
+        throw new PlainError(
+            plainOf(error) ?? plain("Couldn't read the workspace's Runtime details from Adobe."),
+            `Runtime credential fetch failed: ${toError(error).message}`,
+        );
     }
 }
 
@@ -189,7 +195,7 @@ export async function readRuntimeCredentials(filePath: string, logger: Logger): 
 function credentialsIn(config: WorkspaceJson | undefined, logger: Logger): RuntimeCredentials {
     const ns = firstNamespaceOf(config);
     if (!ns?.name || !ns?.auth) {
-        throw new Error(NO_RUNTIME_MESSAGE);
+        throw new PlainError(NO_RUNTIME_MESSAGE);
     }
     logger.debug(`[App Builder] Runtime namespace resolved: ${ns.name}`);
     const imsOAuthS2SEnv = imsOAuthS2SEnvOf(config);
@@ -264,7 +270,7 @@ export async function ensureWorkspaceRuntime(
             await sleep(pollDelayMs);
         }
     }
-    throw new Error(RUNTIME_PROVISION_FAILED_MESSAGE);
+    throw new PlainError(RUNTIME_PROVISION_FAILED_MESSAGE);
 }
 
 /** The workspace's first Runtime namespace, or undefined when it has none. */
@@ -298,7 +304,7 @@ async function downloadWorkspaceConfig(
         );
         if (result.code !== 0) {
             const detail = extractAioErrorDetail(result.stderr) || `exit code ${result.code}`;
-            throw new Error(`Could not download workspace configuration: ${detail}`);
+            throw new PlainError(WORKSPACE_CONFIG_NOT_DOWNLOADED, `Could not download workspace configuration: ${detail}`);
         }
 
         const raw = await fsPromises.readFile(filePath, 'utf-8');

@@ -8,6 +8,7 @@ import { buildComponent } from '@/core/shell/buildComponent';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, PlainError, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { MeshDeploymentResult } from '@/features/mesh/services/types';
 import type { Logger } from '@/types/logger';
@@ -65,7 +66,7 @@ async function validateMeshConfig(
     const meshConfigContent = await fsPromises.readFile(meshConfigPath, 'utf-8');
     const config = parseJSON<Record<string, unknown>>(meshConfigContent);
     if (!config) {
-        throw new Error('Invalid mesh.json file: Invalid JSON');
+        throw new PlainError(plain('Invalid mesh.json file: Invalid JSON'));
     }
 
     logger.debug(`[Mesh Deployment] Using config from: ${meshConfigPath}`);
@@ -247,6 +248,7 @@ export async function deployMeshComponent(
         });
 
         if (!verificationResult.deployed) {
+            if (verificationResult.said) throw new PlainError(verificationResult.said, verificationResult.error);
             throw new Error(verificationResult.error || 'Mesh deployment verification failed');
         }
 
@@ -265,9 +267,11 @@ export async function deployMeshComponent(
         };
     } catch (error) {
         logger.error('[Mesh Deployment] Deployment failed', error as Error);
+        const said = plainOf(error);
         return {
             success: false,
             error: toError(error).message,
+            ...(said ? { said } : {}),
         };
     }
 }

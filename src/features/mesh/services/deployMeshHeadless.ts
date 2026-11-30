@@ -21,6 +21,7 @@ import type { SecretStorageLike } from '@/core/di/serviceLocator';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import { ensureMeshApiSubscribed } from '@/features/app-builder/services/ensureMeshApiSubscribed';
@@ -122,7 +123,7 @@ export async function deployMeshHeadless(
                 blockedBy: 'permission',
                 error:
                     permission.error ||
-                    'Your account lacks Developer or System Admin role for this organization.',
+                    plain('Your account lacks Developer or System Admin role for this organization.'),
             };
         }
     }

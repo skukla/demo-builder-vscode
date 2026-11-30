@@ -28,6 +28,7 @@ import {
 } from './erpActionRun';
 import type { ErpKeyMapEntry, ResolvedErpSettings } from './erpFill';
 import type { ErpListEntry } from './erpList';
+import { plain } from '@/core/utils/plainText';
 import { noteStoreWrite } from '@/core/utils/storeWrites';
 import type {
     ErpDetachReport,
@@ -56,22 +57,21 @@ type RunFlag = 'detachRuns' | 'priceRuns' | 'closesOrdersByStore';
 /** The detach's words while a cut-off undo is followed (`erpActionRun`). */
 const DETACH_RUN_WORDS: ActionRunWords = {
     stillRunning: "Still undoing the ERP's changes in Commerce",
-    stillRunningAtEnd:
-        "The integration is still undoing the ERP's changes in Commerce. Try again in a few minutes.",
+    stillRunningAtEnd: plain("The integration is still undoing the ERP's changes in Commerce. Try again in a few minutes."),
     failed: 'ERP detach failed',
 };
 
 /** The store close's words while a cut-off close is followed. */
 const CLOSE_RUN_WORDS: ActionRunWords = {
     stillRunning: "Still closing the stores' orders",
-    stillRunningAtEnd: "The integration is still closing the stores' orders. Check again in a few minutes.",
+    stillRunningAtEnd: plain("The integration is still closing the stores' orders. Check again in a few minutes."),
     failed: 'Closing the orders failed',
 };
 
 /** The publish's words while a cut-off publish is followed: plain, nothing about Runtime. */
 const PRICES_RUN_WORDS: ActionRunWords = {
     stillRunning: 'Publishing prices, still running',
-    stillRunningAtEnd: 'The integration is still publishing the prices.',
+    stillRunningAtEnd: plain('The integration is still publishing the prices.'),
     failed: 'ERP prices failed',
 };
 

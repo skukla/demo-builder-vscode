@@ -37,6 +37,7 @@ import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner'
 import { deployAppBuilderComponent } from './appBuilderRedeployRun';
 import { ownWorkspaceGroups, relocateGroup, type WorkspaceGroup } from './componentRelocation';
 import type { ProjectAdobeRef } from '@/core/shell/orgContextEnv';
+import { plain } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
 import type { Project } from '@/types/base';
 
@@ -155,7 +156,7 @@ export async function moveAppBuilderComponentsToDestination(
         const deployed = await deployAppBuilderComponent(project, id, deps);
         if (!deployed.success) {
             await onRowStatus?.(id, 'error', deployed.error);
-            return rollBack({ id, error: deployed.error ?? 'Deploy to the new destination failed.' }, moved);
+            return rollBack({ id, error: deployed.error ?? plain('Deploy to the new destination failed.') }, moved);
         }
         // Settle this card as it lands rather than batching at the end — that
         // per-component sequencing IS the feedback a project-scoped notification

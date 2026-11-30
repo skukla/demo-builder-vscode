@@ -32,6 +32,7 @@ import {
     fetchRuntimeCredentials,
     readRuntimeCredentials,
     type RuntimeCredentials,
+    WORKSPACE_CONFIG_NOT_DOWNLOADED,
 } from './runtimeCredentials';
 import type { AppDeploymentResult } from './types';
 import { buildComponent } from '@/core/shell/buildComponent';
@@ -39,6 +40,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
@@ -78,7 +80,7 @@ async function importWorkspaceConfig(
         );
         if (download.code !== 0) {
             const detail = extractAioErrorDetail(download.stderr) || `exit code ${download.code}`;
-            throw new Error(`Could not download workspace configuration: ${detail}`);
+            throw new PlainError(WORKSPACE_CONFIG_NOT_DOWNLOADED, `Could not download workspace configuration: ${detail}`);
         }
         // The deploy's namespace and key are in this same file — read, not re-downloaded.
         const credentials = await readRuntimeCredentials(filePath, logger);
@@ -95,7 +97,10 @@ async function importWorkspaceConfig(
         );
         if (use.code !== 0) {
             const detail = extractAioErrorDetail(use.stderr) || `exit code ${use.code}`;
-            throw new Error(`Could not import workspace configuration: ${detail}`);
+            throw new PlainError(
+                plain('Could not import the workspace configuration into the app.'),
+                `Could not import workspace configuration: ${detail}`,
+            );
         }
         logger.debug('[App Builder] Workspace configuration imported for extension app');
         return credentials;
@@ -108,9 +113,9 @@ async function importWorkspaceConfig(
 }
 
 /** An app asks for the project credentials, and the workspace has none to give. */
-const NO_S2S_CREDENTIAL_MESSAGE =
-    "This app's actions ask Adobe for the project's credentials, but the workspace has no " +
-    'OAuth server-to-server credential. Add the app again so Demo Builder can create one.';
+const NO_S2S_CREDENTIAL_MESSAGE = plain(
+    "This app's actions ask Adobe for the project's credentials, but the workspace has no OAuth server-to-server credential. Add the app again so Demo Builder can create one.",
+);
 
 /** Per-deploy options for {@link deployAppComponent}. */
 export interface DeployAppOptions {
@@ -279,7 +284,7 @@ async function deployAppComponentOnce(
         // the .env this pipeline never keeps. Only an app that asks is handed the secret.
         const asksForIms = await declaresIncludeImsCredentials(componentPath);
         if (asksForIms && !runtimeCreds.imsOAuthS2SEnv) {
-            throw new Error(NO_S2S_CREDENTIAL_MESSAGE);
+            throw new PlainError(NO_S2S_CREDENTIAL_MESSAGE);
         }
         const runtimeEnv = {
             // Caller-supplied extra env FIRST so the Runtime pair, which this
@@ -320,7 +325,7 @@ async function deployAppComponentOnce(
                 deployResult.stderr?.trim() ||
                 deployResult.stdout?.trim() ||
                 `aio app deploy exited with code ${deployResult.code}`;
-            throw new Error(`App deployment failed: ${detail}`);
+            throw new PlainError(plain("The app didn't deploy."), `App deployment failed: ${detail}`);
         }
         await rememberDeployTarget(componentPath, runtimeCreds.namespace, logger);
 
