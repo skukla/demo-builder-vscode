@@ -28,16 +28,17 @@ import type { RowFixControls, RowStatuses } from '../hooks/useUpdatesModal';
 import { ICON_OF, RunQuestion } from './runWindowParts';
 import { groupsOf, type RowGroup } from './updateGroups';
 import { AI_HAS_IT, fixOf, UpdateRowFix } from './UpdateRowFix';
+import { partOf, stepProgressOf, waitOf } from './updateRunLines';
 import { StepProgressBar } from '@/core/ui/components/feedback/StepProgressBar';
 import { StepStatusIcon, type StepStatus } from '@/core/ui/components/feedback/StepStatusIcon';
 import { WorkRow } from '@/core/ui/components/feedback/WorkRow';
 import { useAutoScroll } from '@/core/ui/hooks/useAutoScroll';
+import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plainJoin } from '@/core/utils/plainText';
-import { stageLine } from '@/core/utils/stageLine';
 import { localCopyRowId, type PendingUpdateRow, type UpdateRowState, type UpdateRowStatus } from '@/types/pendingUpdates';
 import type { UnifiedProgress } from '@/types/webview';
-import type { OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
+import type { OperationPosition, OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
 
 /** One icon for a project: the worst that happened, else whether it is still going. */
 export function groupStatusOf(states: UpdateRowState[]): StepStatus {
@@ -78,6 +79,10 @@ interface Live {
     stage?: string;
     /** Which part of it is in flight, when it says: "Installing dependencies: Acme ERP". */
     part?: string;
+    /** Where that part is among the step's parts, so the bar moves while the step runs. */
+    within?: OperationPosition;
+    /** How long the step usually takes, with the run's time so far: "Usually 1–2 minutes each · 40 seconds". */
+    wait?: string;
     /** The run has ended: a local copy step it never reached is not drawn. */
     ended?: boolean;
     /** Once it has ended: the button on each update that did not apply. */
@@ -95,23 +100,15 @@ interface StepProps {
     onTyped?: Live['onTyped'];
     /** While it runs, where it is among its project's steps: the bar says it in place of the line. */
     progress?: UnifiedProgress;
+    /** Its last line while it runs: how long the step usually takes, with the run's time so far. */
+    wait?: string;
     /** Once the run has ended, at the row's right: Retry, Fix with AI or Check Again. */
     action?: React.ReactNode;
     /** In place of why it failed: the SC's AI has it, or why the AI did not open. */
     noteInstead?: string;
 }
 
-/**
- * Where a running step is among its project's steps, as Prerequisites says it ("Step 2/3:
- * Updating your local copy"), for a project with more than one step (owner, 2026-11-19).
- */
-export function stepProgressOf(index: number, total: number, stepName: string, part?: string): UnifiedProgress | undefined {
-    if (total < 2 || index < 0) return undefined;
-    const overall = { percent: Math.round((index / total) * 100), currentStep: index + 1, totalSteps: total, stepName };
-    return part ? { overall, command: { type: 'indeterminate', detail: part, confidence: 'synthetic' } } : { overall };
-}
-
-function Step({ label, detail, status, asking, onTyped, progress, action, noteInstead }: StepProps) {
+function Step({ label, detail, status, asking, onTyped, progress, wait, action, noteInstead }: StepProps) {
     const state = status?.state ?? 'waiting';
     // Red only for a failure: a row left alone carries its yellow icon, and says why in the
     // warning's orange (`WorkRow`; red until 2026-10-21, grey until decisions Phase 1b, J1-3d).
@@ -127,6 +124,7 @@ function Step({ label, detail, status, asking, onTyped, progress, action, noteIn
             action={action}
         >
             {progress && <StepProgressBar progress={progress} detailBelow />}
+            {wait && <div className="step-progress-detail">{wait}</div>}
             {asking && onTyped && <RunQuestion prompt={asking} onTyped={onTyped} />}
         </WorkRow>
     );
@@ -155,6 +153,11 @@ function withLocalCopy(own: UpdateRowStatus | undefined, copy: UpdateRowStatus |
     return { id, state: 'skipped', message: own?.message ? plainJoin([own.message, copy.message]) : copy.message };
 }
 
+/** The running row's bar: its place in the card, moved on by the part in flight when it has one. */
+function barOf(at: Place, stepLine: string, own: Pick<Live, 'part' | 'within'>): UnifiedProgress | undefined {
+    return stepProgressOf(at.index, at.total, stepLine, own.part, own.within);
+}
+
 function RunRow({ row, statuses, live, place, localCopy }: { row: PendingUpdateRow; statuses: RowStatuses; live: Live; place: Place; localCopy?: LocalCopyPart }) {
     const copyRunning = localCopy?.status.state === 'running';
     const status = withLocalCopy(statuses[row.id], localCopy?.status, row.id);
@@ -164,7 +167,7 @@ function RunRow({ row, statuses, live, place, localCopy }: { row: PendingUpdateR
     const stepLine = copyRunning ? OPERATION_STAGES.updatingLocalCopy.label : lineOf(row, state, stage);
     const running = state === 'running' && !asking;
     const at = copyRunning && localCopy ? localCopy.place : place;
-    const progress = running ? stepProgressOf(at.index, at.total, stepLine, copyRunning ? undefined : live.part) : undefined;
+    const progress = running ? barOf(at, stepLine, copyRunning ? {} : live) : undefined;
     // With no count to show, the part in flight says more than the step's name.
     const detail = running && live.part && !copyRunning ? live.part : stepLine;
     const fixable = live.ended && statuses[row.id]?.state === 'failed' && live.rowFix ? live.rowFix : undefined;
@@ -176,6 +179,7 @@ function RunRow({ row, statuses, live, place, localCopy }: { row: PendingUpdateR
             asking={asking}
             onTyped={live.onTyped}
             progress={progress}
+            wait={running ? live.wait : undefined}
             action={fixable && <UpdateRowFix id={row.id} controls={fixable} retryable={statuses[row.id]?.retryable === true} />}
             noteInstead={fixable && noteWhileFixing(fixOf(fixable, row.id))}
         />
@@ -281,13 +285,6 @@ export function UpdatesRunView({ rows, statuses, progress, onTyped, remaining, r
     );
 }
 
-/**
- * Which part of the step is in flight, in the house words for it (`stageLine`): only when the run
- * says which part, as an integration's redeploy does for each system it deploys.
- */
-function partOf(progress: OperationProgressPayload | null): string | undefined {
-    return progress?.position && progress.step ? stageLine(progress.step, progress.position) : undefined;
-}
 
 /**
  * The list while it runs. It follows the work, as the Prerequisites step does: each time
@@ -307,7 +304,17 @@ function RunningList({ rows, statuses, progress, onTyped, rowFix }: Omit<RunView
 
     const running = progress?.state !== 'failed' && progress?.state !== 'succeeded';
     const question = running ? progress?.prompt : undefined;
-    const live: Live = { stage: progress?.stage, part: partOf(progress), question, onTyped, ended: !running, rowFix };
+    const clock = useRunClock(running ? progress?.startedAt : undefined);
+    const live: Live = {
+        stage: progress?.stage,
+        part: partOf(progress),
+        within: progress?.position,
+        wait: waitOf(progress, clock),
+        question,
+        onTyped,
+        ended: !running,
+        rowFix,
+    };
     return (
         <div ref={containerRef} className="updates-group-list updates-run-list step-tiles scroll-fade scroll-fade--capped">
             {question && !now && <RunQuestion prompt={question} onTyped={onTyped} />}
