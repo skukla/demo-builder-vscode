@@ -141,6 +141,17 @@ describe('installProducts', () => {
         expect(ctx.recorder.created).toEqual([{ kind: PRODUCT_KIND, id: 'vrrack', key: 'vrrack' }]);
     });
 
+    // DI-22 (field report 2026-11-24): Bodea's row named "ALL GROUPS", which no group search finds;
+    // Commerce's tier price takes 32000 for every group (`Group::CUST_GROUP_ALL`).
+    it.each(['ALL GROUPS', 'All Groups'])('sends a tier price for %s as every group', async (name) => {
+        const ctx = await storeContext();
+        const tier = { ...VR_RACK.product.tier_prices[0], customer_group_id: name };
+
+        await installProducts(ctx, parseProductRows([{ product: { ...VR_RACK.product, tier_prices: [tier] } }]));
+
+        expect(posted(ctx)[0].tier_prices).toEqual([expect.objectContaining({ customer_group_id: 32000 })]);
+    });
+
     it("turns a configurable product's option labels and child SKUs into this store's ids", async () => {
         const ctx = await storeContext({
             'products/outdoorpatchcable-6foot': { id: 77, sku: 'outdoorpatchcable-6foot' },

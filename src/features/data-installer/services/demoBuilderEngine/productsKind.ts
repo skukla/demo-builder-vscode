@@ -173,6 +173,14 @@ async function extensionAttributes(lk: ProductLookups, row: ProductRow, websiteI
     return out;
 }
 
+/** Commerce's tier price group for every group (`Magento\Customer\Model\Group::CUST_GROUP_ALL`). */
+const ALL_GROUPS_ID = 32000;
+
+/** A tier price's group id; "ALL GROUPS", as Commerce's export and Admin name it, is every group (DI-22). */
+async function tierGroupId(lk: ProductLookups, group: unknown): Promise<number> {
+    const name = String(group);
+    return name.trim().toUpperCase() === 'ALL GROUPS' ? ALL_GROUPS_ID : lk.groupId(name);
+}
 
 /** The body Commerce is sent for one row. */
 export async function toCommerceProduct(
@@ -187,7 +195,7 @@ export async function toCommerceProduct(
     const tiers = await Promise.all(
         (row.tier_prices ?? []).map(async (tier) => ({
             ...tier,
-            customer_group_id: await lk.groupId(String(tier.customer_group_id)),
+            customer_group_id: await tierGroupId(lk, tier.customer_group_id),
             extension_attributes: { ...((tier.extension_attributes as object | undefined) ?? {}), website_id: 0 },
         })),
     );

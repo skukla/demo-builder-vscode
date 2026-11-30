@@ -188,7 +188,8 @@ describe('an install that ended with a problem, on its steps', () => {
             'dialog-problem',
             'text-notice'
         );
-        expect(rowOf(shown, 'Installed')).toHaveTextContent('Install ZZ Test Root DB12, 1');
+        // DI-22: not a plain "Installed" over rows that were not added.
+        expect(rowOf(shown, "Installed. Some rows weren't added.")).toHaveTextContent('Install ZZ Test Root DB12, 1');
         expect(rowOf(shown, 'Done')).toHaveTextContent('Verify Installation');
         expect(shown.getByText('Luma is in Tailspin Test Store.')).toBeInTheDocument();
         expect(shown.getByText('Kept 2 things you had changed in the Admin.')).toBeInTheDocument();

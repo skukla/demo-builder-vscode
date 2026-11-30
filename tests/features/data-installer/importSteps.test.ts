@@ -276,16 +276,32 @@ describe('Install’s lines', () => {
         expect(install(steps).types?.[1]?.line).toBe('Linking product options 2,044 of 2,046');
     });
 
-    it('says Installed once every type is in, a type with a note included', () => {
+    it('says Installed once every type is in', () => {
+        const steps = importSteps(
+            source({ running: false, perType: { categories: 'success', products: 'success' } })
+        );
+
+        expect(install(steps)).toMatchObject({ status: 'success', line: 'Installed' });
+    });
+
+    // DI-22 (field report 2026-11-24): a plain "Installed" over skipped rows read as all of it in.
+    // How many and which type stay on that type's own row.
+    it('ends orange, not a plain Installed, when a type has rows that were not added', () => {
         const steps = importSteps(
             source({
                 running: false,
                 perType: { categories: 'success', products: 'success' },
-                rowNotes: { products: plain('Commerce refused 3 rows.') },
+                rowNotes: { products: plain("3 products weren't added.") },
             })
         );
 
-        expect(install(steps)).toMatchObject({ status: 'success', line: 'Installed' });
+        expect(install(steps)).toMatchObject({
+            status: 'warning',
+            problem: { text: "Installed. Some rows weren't added.", failed: false },
+        });
+        expect(install(steps).types?.find((t) => t.kind === 'products')?.problem?.text).toBe(
+            "3 products weren't added."
+        );
     });
 });
 

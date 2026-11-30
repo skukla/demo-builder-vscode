@@ -170,6 +170,13 @@ function installStep(source: StepSource, types: OperationRow[]): ImportStep {
     if (types.some((t) => t.status === 'error' && t.kind !== STORE_CONFIG_KIND))
         return { ...row, status: 'error', line: 'Stopped' };
     const done = types.filter(isDone).length;
+    // DI-22: rows not added end it orange; how many, and of what, are on the data types' own rows.
+    if (types.length > 0 && done === types.length && types.some((t) => t.status === 'warning'))
+        return {
+            ...row,
+            status: 'warning',
+            problem: { text: plain("Installed. Some rows weren't added."), failed: false },
+        };
     if (types.length > 0 && done === types.length)
         return { ...row, status: 'success', line: 'Installed' };
     const replaced = !source.replaces || source.replacing === 'success';
@@ -216,11 +223,12 @@ function verifyStep(source: StepSource, install: ImportStep): ImportStep {
     const row = { kind: FINISHING, label: 'Verify Installation' };
     if (source.stoppedAt === FINISHING_STOP) return { ...row, ...failed(source.reason) };
     if (source.running) {
-        return install.status === 'success' && source.phase && VERIFY_PHASES.has(source.phase)
+        return isDone(install) && source.phase && VERIFY_PHASES.has(source.phase)
             ? { ...row, status: 'checking', line: STEP_LINES[source.phase] ?? source.phase }
             : { ...row, ...waiting(true) };
     }
-    return install.status === 'success'
+    // An install with rows not added (orange) is still in, so Verify ran (DI-22).
+    return isDone(install)
         ? { ...row, ...checkedLine(source.check) }
         : { ...row, ...waiting(false) };
 }

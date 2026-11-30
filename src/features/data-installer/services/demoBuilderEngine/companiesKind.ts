@@ -95,6 +95,9 @@ const companyRows = z.array(
 /** Active: a status an SC's demo buyer can sign in and buy under. */
 const ACTIVE = 1;
 
+/** Commerce's General customer group, id 1 in every store (its install data). */
+const GENERAL_GROUP_ID = 1;
+
 export type CompanyRows = z.infer<typeof companyRows>;
 type CompanyRow = CompanyRows[number];
 type Ext = NonNullable<CommerceCompany['extension_attributes']>;
@@ -148,15 +151,20 @@ async function regionIdOf(get: CommerceGet, address: Address, regions: Regions =
 
 /**
  * The admin's customer id: the website's own customer by that email, else one made through the Import
- * API and recorded (`customerImport.ts`: this store refuses `POST customers`).
+ * API and recorded (`customerImport.ts`: this store refuses `POST customers`). A made admin joins the
+ * company's group: Commerce refuses a customer with none (DI-22), and a pack's admin names none.
  *
  * @throws Error when Commerce did not make the admin, so the company is skipped with it
  */
-async function adminId(ctx: KindContext, admin: CompanyRow['variables']['input']['company_admin'], websiteId: number): Promise<number> {
+async function adminId(
+    ctx: KindContext,
+    admin: CompanyRow['variables']['input']['company_admin'],
+    { websiteId, groupId }: { websiteId: number; groupId: number },
+): Promise<number> {
     const existing = (await customerByEmail(ctx.get, admin.email, websiteId)) ?? (await customerByEmail(ctx.get, admin.email));
     if (existing?.id !== undefined) return existing.id;
     const key = customerKey(admin.email);
-    const made = (await makeCustomersByImport(ctx, [customerImportRows({ email: admin.email, firstname: admin.firstname, lastname: admin.lastname }, ctx)])).get(key);
+    const made = (await makeCustomersByImport(ctx, [customerImportRows({ email: admin.email, firstname: admin.firstname, lastname: admin.lastname, group_id: groupId }, ctx)])).get(key);
     if (made === undefined) throw new Error(`Commerce did not make the company admin ${admin.email}.`);
     ctx.log(`created customer ${key}, a company admin`);
     return made;
@@ -193,7 +201,7 @@ async function installCompany(ctx: KindContext, row: CompanyRows[number], { webs
     const made = await tryRow(ctx, { kind: COMPANY_KIND, key: name }, async () => {
         // Before the admin, so a region the store lacks makes nothing.
         const regionId = await regionIdOf(ctx.get, row.variables.input.legal_address, regions);
-        const superUserId = await adminId(ctx, admin, websiteId);
+        const superUserId = await adminId(ctx, admin, { websiteId, groupId: publicGroup ?? GENERAL_GROUP_ID });
         const ext = portableExt(row.extension_attributes);
         const company: CommerceCompany = {
             ...companyFields(row, regionId),
