@@ -31,6 +31,7 @@ import {
 } from './edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetup/storefrontSetupHandlers';
 import type { RepoInfo, SetupServices } from './storefrontSetup/storefrontSetupTypes';
+import { plain } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -111,7 +112,7 @@ export async function registerConfigurationService(
         // gets said out loud on every path — not just the repair command's.
         if (registration.lostGrants?.length) {
             vscode.window.showWarningMessage(
-                lostGrantsMessage(registration.lostGrants, 'The site configuration was written'),
+                lostGrantsMessage(registration.lostGrants, plain('The site configuration was written')),
             );
         }
 

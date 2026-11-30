@@ -11,10 +11,11 @@ import { PARAMS, SC_PAGE, harness, oldStub } from './storefrontBlockLibrary.test
 import { blockDoc } from '@/features/eds/services/blockLibrary/blockDoc';
 import { buildStorefrontBlockLibrary } from '@/features/eds/services/blockLibrary/storefrontBlockLibrary';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 
 /** What the real DA.live code throws on a 401 (`DaLiveApiClient.createErrorFromResponse`). */
 const expired = (): DaLiveAuthError =>
-    new DaLiveAuthError('Authentication expired. Please log in again.');
+    new DaLiveAuthError(plain('Authentication expired. Please log in again.'));
 
 const CART_ROW_PATH = 'https://content.da.live/user-org/user-site/.da/library/blocks/commerce-promo';
 

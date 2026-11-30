@@ -31,6 +31,7 @@ import type { TokenProvider } from '../daLive/daLiveApiClient';
 import { readSiteAccess, restoreSiteRoles } from './configServiceAccess';
 import { lostGrantsMessage } from './lostGrantsMessage';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** Roles captured before the destructive write, or the reason we must not proceed. */
@@ -64,9 +65,9 @@ export async function captureSiteGrants(
         // ~135s of propagation retries for something only a re-auth fixes. A 403
         // here still drives the propagation retry and the recovery dialog.
         statusCode: captured.status === 'not_authorized' ? (captured.httpStatus ?? 403) : undefined,
-        error:
-            'Could not read the current site administrators, so the update was ' +
-            'refused — continuing would have erased them. Try again.',
+        error: plain(
+            'Could not read the current site administrators, so the update was refused — continuing would have erased them. Try again.',
+        ),
     };
 }
 
@@ -103,7 +104,7 @@ export async function restoreCapturedGrants(
     const lost = Object.values(roles).flat().map(maskEmail);
     logger.error(
         `[ConfigService] ${org}/${site} (${retry.status}): ` +
-            lostGrantsMessage(lost, 'The site configuration updated'),
+            lostGrantsMessage(lost, plain('The site configuration updated')),
     );
     return { grantsRestored: false, lostGrants: lost };
 }

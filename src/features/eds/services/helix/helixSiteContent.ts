@@ -16,6 +16,7 @@
 
 import type { HelixBulkPublish } from './helixBulkPublish';
 import type { HelixPageDiscovery } from './helixPageDiscovery';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, countLine, itemCount, jobLine } from '@/core/utils/storefrontJobs';
 import type { Logger } from '@/types/logger';
 
@@ -47,7 +48,7 @@ export interface SitePublishProgress {
 function parseRepoFullName(fullName: string): [string, string] {
     const parts = fullName.split('/');
     if (parts.length !== 2) {
-        throw new Error(`Invalid repository name: ${fullName}. Expected format: owner/repo`);
+        throw new PlainError(plainLine`Invalid repository name: ${plainName(fullName)}. Expected format: owner/repo`);
     }
     return [parts[0], parts[1]];
 }
@@ -114,7 +115,7 @@ export class HelixSiteContent {
 
         if (pages.length === 0) {
             this.logger.warn('[Helix] No publishable pages found');
-            throw new Error('No publishable pages found. Ensure the site has content in DA.live.');
+            throw new PlainError(plain('No publishable pages found. Ensure the site has content in DA.live.'));
         }
 
         this.logger.info(`[Helix] Found ${pages.length} pages to publish`);

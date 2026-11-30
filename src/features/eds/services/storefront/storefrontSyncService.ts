@@ -30,6 +30,7 @@ import { previewAndPublishPage } from '../helix/helixApiClient';
 import { hasKeptClash, KEPT_CLASH_REFUSAL } from './keptClashMark';
 import { SECRET_FILES_PATHSPEC_EXCLUDE } from './neverShippedFiles';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 
 const execFile = promisify(childProcess.execFile);
 
@@ -41,24 +42,26 @@ const execFile = promisify(childProcess.execFile);
  */
 export type PushRejectionReason = 'non-fast-forward' | 'ruleset';
 
-export class PushRejectedError extends Error {
+export class PushRejectedError extends PlainError {
     constructor(
-        message: string,
+        said: PlainText,
         readonly reason: PushRejectionReason,
         readonly stderr?: string,
     ) {
-        super(message);
+        super(said);
         this.name = 'PushRejectedError';
     }
 }
 
-export class GitOperationError extends Error {
+/** A git step that failed: our sentence, git's own text as the raw message (PL-124 slice 2b). */
+export class GitOperationError extends PlainError {
     constructor(
-        message: string,
+        said: PlainText,
         readonly operation: string,
         readonly stderr?: string,
+        raw?: string,
     ) {
-        super(message);
+        super(said, raw);
         this.name = 'GitOperationError';
     }
 }
@@ -323,16 +326,16 @@ async function push(storefrontPath: string, githubToken?: string): Promise<void>
         // a remedy that cannot clear a ruleset rejection, so the user loops.
         if (isRulesetRejection(stderr)) {
             throw new PushRejectedError(
-                "git push blocked: the repository's rules rejected it (for example push " +
-                    'protection finding a secret). Rebasing will not clear this — the content ' +
-                    'itself has to change.',
+                plain(
+                    "git push blocked: the repository's rules rejected it (for example push protection finding a secret). Rebasing will not clear this — the content itself has to change.",
+                ),
                 'ruleset',
                 stderr,
             );
         }
         if (/non-fast-forward|rejected/i.test(stderr)) {
             throw new PushRejectedError(
-                'git push rejected: remote has new commits. Pull and rebase, then retry.',
+                plain('git push rejected: remote has new commits. Pull and rebase, then retry.'),
                 'non-fast-forward',
                 stderr,
             );
@@ -365,7 +368,13 @@ async function readHeadSha(storefrontPath: string): Promise<string | undefined> 
 function wrapGitError(err: unknown, operation: string): GitOperationError {
     const stderr = (err as NodeJS.ErrnoException & { stderr?: string }).stderr;
     const baseMessage = err instanceof Error ? err.message : String(err);
-    return new GitOperationError(`git ${operation} failed: ${baseMessage}`, operation, stderr);
+    // Git's own words go to the raw message; the sentence says which step stopped.
+    return new GitOperationError(
+        plain("Git couldn't finish updating the storefront's code."),
+        operation,
+        stderr,
+        `git ${operation} failed: ${baseMessage}`,
+    );
 }
 
 function buildSummary(result: SyncAndPublishResult): string {

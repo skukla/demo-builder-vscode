@@ -10,6 +10,7 @@
  */
 
 import type { GitHubFileOperations } from '../github/githubFileOperations';
+import { plain, plainLine } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { SHARED_DEMO_FILE_NAME } from '@/types/projectFile';
 
@@ -26,7 +27,7 @@ export type SharedDemoFileWrite =
 
 export type SharedDemoFileRemoval = 'removed' | 'skipped' | 'absent';
 
-const NOT_OURS = `${SHARED_DEMO_FILE_NAME} is already there and was not written by Demo Builder, or was edited since. Edit it yourself.`;
+const NOT_OURS = plainLine`${plain(SHARED_DEMO_FILE_NAME)} is already there and was not written by Demo Builder, or was edited since. Edit it yourself.`;
 
 /**
  * Write the file, or refuse to clobber one that is not ours.

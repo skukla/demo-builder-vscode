@@ -35,6 +35,7 @@ import {
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import type { GitHubRepoArchive } from './github/githubRepoArchive';
 import type { GitHubTreeInput } from './types';
+import { plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import type { AddedComponentEntries, InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
 
@@ -235,7 +236,9 @@ export async function removeBlockLibraryFiles(
     if (storefrontFiles.length === 0) {
         // The lister answers an empty list for a repository it cannot find. Reading
         // that as "every block is already gone" would forget the whole record.
-        throw new Error(`Could not read the storefront repository ${destOwner}/${destRepo}`);
+        throw new PlainError(
+            plainLine`Could not read the storefront repository ${plainName(`${destOwner}/${destRepo}`)}`,
+        );
     }
     const storefrontShas = new Map(storefrontFiles.map((f) => [f.path, f.sha]));
     const libraryFiles = await readLibraryAtCommit(library, fileOps, logger);

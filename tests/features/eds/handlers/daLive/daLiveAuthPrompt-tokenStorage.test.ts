@@ -129,9 +129,8 @@ describe('when storing the token fails', () => {
 
         expect(result).toMatchObject({ success: false, error: 'keychain is locked' });
         // With no modal up, the SC is told in a popup — the only place it would show.
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Authentication failed: keychain is locked',
-        );
+        // Only our sentence: the keychain's own words go to the log.
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Authentication failed.');
     });
 });
 

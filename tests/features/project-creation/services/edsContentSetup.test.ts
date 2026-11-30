@@ -31,6 +31,7 @@ import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
 import type { PatchReport } from '@/features/eds/services/patches/patchReportHelper';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 
 describe('ensureEdsContent', () => {
     beforeEach(() => {
@@ -72,7 +73,7 @@ describe('ensureEdsContent', () => {
 
     // EDS-54: the permissions step is non-fatal, except for an expired sign-in.
     it('stops on an expired DA.live sign-in in the permissions step', async () => {
-        mockConfigureDaLivePermissions.mockRejectedValue(new DaLiveAuthError('Authentication expired. Please log in again.'));
+        mockConfigureDaLivePermissions.mockRejectedValue(new DaLiveAuthError(plain('Authentication expired. Please log in again.')));
 
         await expect(ensureEdsContent(makeConfig(), makeDeps())).rejects.toBeInstanceOf(DaLiveAuthError);
     });

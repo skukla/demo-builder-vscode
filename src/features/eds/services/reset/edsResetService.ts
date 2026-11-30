@@ -51,6 +51,7 @@ import type { EdsResetParams, EdsResetProgress, EdsResetResult } from './edsRese
 import { takeOutProductPages, withLeftoverPages, withPageSentences } from './edsResetProductPages';
 import { resetRepoToTemplate } from './edsResetRepoHelper';
 import { forImportedProject } from './importedProjectReset';
+import { plain } from '@/core/utils/plainText';
 import { RESET_BASE_STEPS } from '@/core/utils/resetStages';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -140,7 +141,7 @@ export async function executeEdsReset(
         if (migrationResult.lostGrants?.length) {
             report(
                 0,
-                `⚠️ ${lostGrantsMessage(migrationResult.lostGrants, 'Storefront name migration completed')}`,
+                `⚠️ ${lostGrantsMessage(migrationResult.lostGrants, plain('Storefront name migration completed'))}`,
             );
         }
 

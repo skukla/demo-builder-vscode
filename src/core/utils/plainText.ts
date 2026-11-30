@@ -72,6 +72,11 @@ export function plainAnd(items: readonly PlainText[]): PlainText {
     return translated(andList(items));
 }
 
+/** Plain pieces as a comma list: "a", "a, b", "a, b, c" (the shape the site and address lists use). */
+export function plainList(items: readonly PlainText[]): PlainText {
+    return translated(items.join(', '));
+}
+
 /** When nothing says what went wrong (owner decision 2, 2026-11-19). */
 export const COULDNT_TELL = plain("Demo Builder couldn't tell what went wrong.");
 

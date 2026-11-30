@@ -11,6 +11,8 @@
  * @module features/eds/services/commerceStoreDiscovery
  */
 
+import { getLogger } from '@/core/logging/debugLogger';
+import { plain, PlainError, plainOf, rawBehind } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validateURL } from '@/core/validation/URLValidator';
 import { normalizeUrl } from '@/core/validation/Validator';
@@ -50,15 +52,18 @@ export async function getAdminToken(
 
     if (!response.ok) {
         if (response.status === 401) {
-            throw new Error('Invalid admin credentials. Check username and password.');
+            throw new PlainError(plain('Invalid admin credentials. Check username and password.'));
         }
-        throw new Error(`Admin token request failed: ${response.status} ${response.statusText}`);
+        throw new PlainError(
+            plain("Couldn't sign in to Commerce as an admin."),
+            `Admin token request failed: ${response.status} ${response.statusText}`,
+        );
     }
 
     // Response is a JSON-encoded string (e.g., "abc123token")
     const token = await response.json();
     if (typeof token !== 'string' || !token) {
-        throw new Error('Unexpected token format from Commerce API');
+        throw new PlainError(plain('Unexpected token format from Commerce API'));
     }
 
     return token;
@@ -67,6 +72,9 @@ export async function getAdminToken(
 // ==========================================================
 // Store Structure Fetching
 // ==========================================================
+
+/** A store read that Commerce or the discovery service refused; the status stays in the log. */
+const COULDNT_READ_STORES = plain("Couldn't read the websites and store views from Commerce.");
 
 /**
  * Fetch a single store API resource with the given headers.
@@ -80,18 +88,25 @@ async function fetchStoreResource<T>(url: string, headers: Record<string, string
 
     if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
-            throw new Error(
+            throw new PlainError(
+                plain('Access denied. Your credentials may lack Commerce access permissions.'),
                 `Access denied (${response.status}). Your credentials may lack Commerce access permissions.`,
             );
         }
-        throw new Error(`Store API request failed: ${response.status} ${response.statusText}`);
+        throw new PlainError(
+            COULDNT_READ_STORES,
+            `Store API request failed: ${response.status} ${response.statusText}`,
+        );
     }
 
     const data = await response.json();
 
     // Store endpoints return arrays — reject unexpected shapes
     if (!Array.isArray(data)) {
-        throw new Error(`Unexpected response format from ${url} (expected array)`);
+        throw new PlainError(
+            plain("Commerce sent back its websites and store views in a form Demo Builder couldn't read."),
+            `Unexpected response format from ${url} (expected array)`,
+        );
     }
 
     return data as T;
@@ -175,7 +190,8 @@ async function fetchViaDiscoveryService(
             // Body wasn't JSON — fall through to using rawBody directly
         }
         const detail = parsedError || rawBody || '(empty body)';
-        throw new Error(
+        throw new PlainError(
+            COULDNT_READ_STORES,
             `${response.status} ${response.statusText} — ${detail}`,
         );
     }
@@ -239,7 +255,7 @@ export async function discoverStoreStructure(
     try {
         if (params.backendType === 'paas') {
             if (!params.username || !params.password) {
-                return { success: false, error: 'Fill in the Admin Username and Admin Password fields above, then try again.' };
+                return { success: false, error: plain('Fill in the Admin Username and Admin Password fields above, then try again.') };
             }
 
             const token = await getAdminToken(params.baseUrl, params.username, params.password);
@@ -249,13 +265,13 @@ export async function discoverStoreStructure(
 
         // ACCS path — uses discovery service
         if (!params.discoveryServiceUrl || !params.imsToken) {
-            return { success: false, error: 'Discovery service not configured or IMS token missing.' };
+            return { success: false, error: plain('Discovery service not configured or IMS token missing.') };
         }
 
         try {
             validateURL(params.discoveryServiceUrl, ['https']);
         } catch (error) {
-            return { success: false, error: (error as Error).message };
+            return { success: false, error: plainOf(error) ?? (error as Error).message };
         }
 
         const accsEndpoint = params.accsGraphqlEndpoint || params.baseUrl;
@@ -272,18 +288,26 @@ export async function discoverStoreStructure(
         // the body text — those collisions swallowed the HTTP status code we
         // now go out of our way to preserve in fetchViaDiscoveryService.
         //
-        // AbortSignal.timeout() throws AbortError reliably. Node's fetch
+        // AbortSignal.timeout() fails with the name TimeoutError (measured on
+        // Node's fetch); a caller's own abort fails with AbortError. Node's fetch
         // surfaces network failures (DNS, connect, ECONNREFUSED) as TypeError
         // with the literal message "fetch failed" — the underlying cause sits
         // on err.cause but the type + message pair is sufficient to classify.
         const err = error as Error;
 
-        if (err.name === 'AbortError') {
-            return { success: false, error: 'Connection timed out. Check the Commerce URL and try again.' };
+        if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+            return { success: false, error: plain('Connection timed out. Check the Commerce URL and try again.') };
         }
 
         if (err instanceof TypeError && err.message === 'fetch failed') {
-            return { success: false, error: 'Cannot reach the Commerce instance. Check the URL and ensure the server is running.' };
+            return { success: false, error: plain('Cannot reach the Commerce instance. Check the URL and ensure the server is running.') };
+        }
+
+        if (err instanceof PlainError) {
+            // The sentence goes to the screen; the status and body behind it go to the log.
+            const raw = rawBehind(err);
+            if (raw) getLogger().warn(`[Store Discovery] ${raw}`);
+            return { success: false, error: err.plain };
         }
 
         return { success: false, error: err.message };

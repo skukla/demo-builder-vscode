@@ -16,6 +16,7 @@ import { repairSiteConfig } from '@/features/eds/services/configService/repairSi
 import type { RepairSiteConfigParams } from '@/features/eds/services/configService/repairSiteConfigHeadless';
 import type { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
@@ -174,7 +175,7 @@ describe('repairSiteConfig', () => {
     });
 
     it('maps a dead DA.live session to failed, not not_authorized', async () => {
-        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError('session expired'));
+        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError(plain('session expired')));
 
         const result = await run();
 
@@ -202,7 +203,7 @@ describe('repairSiteConfig', () => {
      */
     describe('lost grants ride out on every exit that can carry them', () => {
         it('carries them out on a dead DA.live session', async () => {
-            const authError = new DaLiveAuthError('session expired');
+            const authError = new DaLiveAuthError(plain('session expired'));
             authError.lostGrants = ['a****@x.test'];
             mockRegisterSiteConfig.mockRejectedValue(authError);
 
@@ -213,7 +214,7 @@ describe('repairSiteConfig', () => {
         });
 
         it('omits the key entirely when a dead session lost none', async () => {
-            mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError('session expired'));
+            mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError(plain('session expired')));
 
             const result = await run();
 

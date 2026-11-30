@@ -8,6 +8,7 @@
  */
 
 import { gitHubSourceProblem } from '@/core/utils/githubUrlParser';
+import { plain } from '@/core/utils/plainText';
 import { isAddedDemo, rememberAddedDemo } from '@/features/project-creation/services/addedDemoSettings';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { AddSharedDemoRequest, AddSharedDemoResult } from '@/types/webviewRequests';
@@ -21,7 +22,7 @@ export async function handleAddSharedDemo(
 ): Promise<HandlerResponse & { result?: AddSharedDemoResult }> {
     const { demo } = (data ?? {}) as Partial<AddSharedDemoRequest>;
     if (!isAddedDemo(demo)) {
-        return { success: false, error: 'A demo row with a source is required' };
+        return { success: false, error: plain('A demo row with a source is required') };
     }
     const nameProblem = gitHubSourceProblem(demo.source.owner, demo.source.repo);
     if (nameProblem) return { success: false, error: nameProblem };

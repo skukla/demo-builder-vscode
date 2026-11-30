@@ -20,6 +20,7 @@ import {
 } from '../services/storefront/storefrontCodeRemoval';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { signInToGitHub, type GitHubSignInTokenStore } from '@/features/eds/handlers/edsGitHubHandlers';
 import type { Logger } from '@/types/logger';
@@ -63,7 +64,7 @@ export async function deleteGitHubRepos(repos: string[], deps: RepoBatchDeps): P
         try {
             const [owner, repoName] = repo.split('/');
             if (!owner || !repoName) {
-                throw new Error(`Invalid repository format: ${repo}`);
+                throw new PlainError(plainLine`Invalid repository format: ${plainName(repo)}`);
             }
             const { code, kept } = await deps.deleteRepository(owner, repoName);
             if (kept) {
@@ -129,7 +130,7 @@ export function describeRepoOutcome(outcome: RepoBatchOutcome): {
 export async function signInForRepoManagement(tokenService: GitHubSignInTokenStore, logger: Logger): Promise<boolean> {
     const signInButton = 'Sign In';
     const selection = await vscode.window.showWarningMessage(
-        'GitHub authentication required to manage repositories.',
+        plain('GitHub authentication required to manage repositories.'),
         signInButton,
     );
     if (selection !== signInButton) return false;
@@ -139,7 +140,7 @@ export async function signInForRepoManagement(tokenService: GitHubSignInTokenSto
         return !('error' in outcome);
     } catch (error) {
         logger.error('[GitHub Manage] Authentication failed:', error as Error);
-        vscode.window.showErrorMessage('GitHub authentication failed. Please try again.');
+        vscode.window.showErrorMessage(plain('GitHub authentication failed. Please try again.'));
         return false;
     }
 }
@@ -164,14 +165,14 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
         }
 
         if (!token) {
-            vscode.window.showErrorMessage('GitHub authentication required.');
+            vscode.window.showErrorMessage(plain('GitHub authentication required.'));
             return;
         }
 
         // Step 2: Load ALL user repositories from GitHub API + Demo Builder linkage info
         const stateManager = ServiceLocator.getStateManager();
         if (!stateManager) {
-            vscode.window.showErrorMessage('Extension not fully initialized. Please try again.');
+            vscode.window.showErrorMessage(plain('Extension not fully initialized. Please try again.'));
             return;
         }
 
@@ -304,8 +305,6 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
         );
     } catch (error) {
         logger.error('[GitHub Manage Command] Error:', error as Error);
-        vscode.window.showErrorMessage(
-            `Failed to manage GitHub repositories: ${(error as Error).message}`,
-        );
+        vscode.window.showErrorMessage(plain('Failed to manage GitHub repositories.'));
     }
 }

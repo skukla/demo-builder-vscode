@@ -21,6 +21,7 @@ import { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL } from './daLiveConstants';
 import { hasWriteAccess } from './daLiveOrgOperations';
 import { siteLibraryRows, type LibraryEntry } from './daLiveSiteLibraryRows';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -313,7 +314,7 @@ export class DaLiveConfigOperations {
                 const canWrite = await hasWriteAccess(org, token);
                 if (!canWrite) {
                     return {
-                        error: `Cannot read or write to config (401): verify DA.live ownership of "${org}".`,
+                        error: plainLine`Cannot read or write to config (401): verify DA.live ownership of "${plainName(org)}".`,
                     };
                 }
                 return { config: freshSkeleton() };

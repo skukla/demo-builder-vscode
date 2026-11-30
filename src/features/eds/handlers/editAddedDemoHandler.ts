@@ -11,13 +11,14 @@
  */
 
 import { gitHubSourceProblem } from '@/core/utils/githubUrlParser';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { editAddedDemo } from '@/features/project-creation/services/addedDemoSettings';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { EditAddedDemoRequest, EditAddedDemoResult } from '@/types/webviewRequests';
 
 /** The refusal both doors give for a demo that is not remembered. */
-export function notOnWelcomeStep(source: EditAddedDemoRequest['source']): string {
-    return `${source.owner}/${source.repo} is not on your Welcome step.`;
+export function notOnWelcomeStep(source: EditAddedDemoRequest['source']): PlainText {
+    return plainLine`${plainName(`${source.owner}/${source.repo}`)} is not on your Welcome step.`;
 }
 
 function isRequest(value: unknown): value is EditAddedDemoRequest {
@@ -40,10 +41,10 @@ export async function handleEditAddedDemo(
     data: unknown,
 ): Promise<HandlerResponse & { result?: EditAddedDemoResult }> {
     if (!isRequest(data)) {
-        return { success: false, error: 'A demo source, name and description are required' };
+        return { success: false, error: plain('A demo source, name and description are required') };
     }
     const { source, name, description } = data;
-    if (!name.trim()) return { success: false, error: 'A demo package needs a name.' };
+    if (!name.trim()) return { success: false, error: plain('A demo package needs a name.') };
     const nameProblem = gitHubSourceProblem(source.owner, source.repo);
     if (nameProblem) return { success: false, error: nameProblem };
 

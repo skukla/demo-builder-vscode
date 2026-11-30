@@ -1,3 +1,4 @@
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import type { StorefrontLineage } from '@/types/projectFile';
 import type { GitHubUser } from '@/types/webviewPayloads';
 /**
@@ -276,13 +277,18 @@ export type DaLiveProgressCallback = (progress: {
 /**
  * Base error class for DA.live operations
  */
-export class DaLiveError extends Error {
+export class DaLiveError extends PlainError {
+    /**
+     * @param said - the sentence an SC reads (PL-124 slice 2b)
+     * @param raw - the raw text behind it, for the log
+     */
     constructor(
-        message: string,
+        said: PlainText,
         public readonly code: string,
         public readonly statusCode?: number,
+        raw?: string,
     ) {
-        super(message);
+        super(said, raw);
         this.name = 'DaLiveError';
     }
 }
@@ -301,8 +307,8 @@ export class DaLiveAuthError extends DaLiveError {
      */
     lostGrants?: string[];
 
-    constructor(message: string) {
-        super(message, 'AUTH_ERROR', 401);
+    constructor(said: PlainText, raw?: string) {
+        super(said, 'AUTH_ERROR', 401, raw);
         this.name = 'DaLiveAuthError';
     }
 }
@@ -312,10 +318,11 @@ export class DaLiveAuthError extends DaLiveError {
  */
 export class DaLiveNetworkError extends DaLiveError {
     constructor(
-        message: string,
+        said: PlainText,
         public readonly retryAfter?: number,
+        raw?: string,
     ) {
-        super(message, 'NETWORK_ERROR');
+        super(said, 'NETWORK_ERROR', undefined, raw);
         this.name = 'DaLiveNetworkError';
     }
 }
@@ -463,13 +470,13 @@ export interface CodeSyncStatus {
 /**
  * Error class for EDS project operations
  */
-export class EdsProjectError extends Error {
+export class EdsProjectError extends PlainError {
     constructor(
-        message: string,
+        said: PlainText,
         public readonly phase: EdsSetupPhase,
         public readonly cause?: Error,
     ) {
-        super(message);
+        super(said);
         this.name = 'EdsProjectError';
     }
 }
@@ -486,7 +493,7 @@ export class GitHubAppNotInstalledError extends EdsProjectError {
         public readonly repo: string,
         public readonly installUrl: string,
     ) {
-        super('GitHub App not installed. Code sync requires the AEM Code Sync app.', 'code-sync');
+        super(plain('GitHub App not installed. Code sync requires the AEM Code Sync app.'), 'code-sync');
         this.name = 'GitHubAppNotInstalledError';
     }
 }
@@ -548,13 +555,14 @@ export interface ToolExecutionOptions {
 /**
  * Error class for Tool Manager operations
  */
-export class ToolManagerError extends Error {
+export class ToolManagerError extends PlainError {
     constructor(
-        message: string,
+        said: PlainText,
         public readonly operation: 'clone' | 'install' | 'configure' | 'execute',
         public readonly cause?: Error,
+        raw?: string,
     ) {
-        super(message);
+        super(said, raw);
         this.name = 'ToolManagerError';
     }
 }

@@ -24,6 +24,7 @@ import {
     buildPublishHeaders,
     normalizeWebPath as normalizeHelixPath,
 } from './helixApiClient';
+import { plain, plainLine, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -97,8 +98,8 @@ export async function getResourceStatus(
 
 /** How one single-page POST names itself in logs and errors. */
 const PAGE_OPS = {
-    preview: { doing: 'Previewing', did: 'Successfully previewed', verb: 'preview' },
-    live: { doing: 'Publishing', did: 'Successfully published', verb: 'publish' },
+    preview: { doing: 'Previewing', did: 'Successfully previewed', verb: plain('preview') },
+    live: { doing: 'Publishing', did: 'Successfully published', verb: plain('publish') },
 } as const;
 
 /**
@@ -138,14 +139,15 @@ async function postPage(
     }
 
     if (response.status === 403) {
-        await throwCredentialRefused(response, `${op.verb} this content`);
+        await throwCredentialRefused(response, plainLine`${op.verb} this content`);
     }
 
     if (!response.ok) {
         // Carry Helix's own reason (x-error, then the body). A bare "400 Bad Request"
         // on one sheet of a reset could not be explained afterwards (row 3.17).
         const reason = [getXError(response), await captureErrorBody(response)].filter(Boolean);
-        throw new Error(
+        throw new PlainError(
+            plainLine`Failed to ${op.verb} page`,
             `Failed to ${op.verb} page: ${response.status} ${response.statusText}` +
                 (reason.length ? ` (${reason.join(' — ')})` : ''),
         );

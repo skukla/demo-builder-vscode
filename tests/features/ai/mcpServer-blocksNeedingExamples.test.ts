@@ -11,6 +11,7 @@
  */
 
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import {
     fsProm,
     path,
@@ -159,7 +160,7 @@ describe('list_blocks_needing_examples — signed in to DA.live', () => {
 
     it('answers the recorded list when the DA.live sign-in has expired', async () => {
         mockProject(['tabs']);
-        mockReadBlockDocPage.mockRejectedValue(new DaLiveAuthError('expired'));
+        mockReadBlockDocPage.mockRejectedValue(new DaLiveAuthError(plain('expired')));
 
         const out = await list(TOKENS);
 

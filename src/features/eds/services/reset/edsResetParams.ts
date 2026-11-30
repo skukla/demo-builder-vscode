@@ -13,6 +13,7 @@
 import type { LeftoverPagesResult } from '../storefront/leftoverPages';
 import { datapackLeftSomething, datapackStepLine, type DatapackRemoval } from './resetDatapackStep';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain } from '@/core/utils/plainText';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import type { Project } from '@/types/base';
 import type {
@@ -230,7 +231,7 @@ function validateRepoFormat(
 ): { owner: string; name: string } | { error: string } {
     const [owner, name] = repoFullName.split('/');
     if (!owner || !name) {
-        return { error: 'Invalid repository format' };
+        return { error: plain('Invalid repository format') };
     }
     return { owner, name };
 }
@@ -330,7 +331,7 @@ export function extractResetParams(
     if (!repoFullName) {
         return {
             success: false,
-            error: 'EDS metadata missing - no GitHub repository configured',
+            error: plain('EDS metadata missing - no GitHub repository configured'),
             code: 'CONFIG_INVALID',
         };
     }
@@ -353,7 +354,7 @@ export function extractResetParams(
     if (!daLiveOrg || !daLiveSite) {
         return {
             success: false,
-            error: 'DA.live configuration missing',
+            error: plain('DA.live configuration missing'),
             code: 'CONFIG_INVALID',
         };
     }
@@ -370,7 +371,7 @@ export function extractResetParams(
     if (!templateOwner || !templateRepo) {
         return {
             success: false,
-            error: 'Template configuration missing. Cannot reset without knowing the template repository.',
+            error: plain('Template configuration missing. Cannot reset without knowing the template repository.'),
             code: 'CONFIG_INVALID',
         };
     }

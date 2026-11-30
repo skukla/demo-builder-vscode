@@ -23,6 +23,7 @@
 
 import type * as vscode from 'vscode';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain } from '@/core/utils/plainText';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import {
     describeAdminIdentityMismatch,
@@ -165,7 +166,7 @@ export async function listSiteAccess(
 ): Promise<SiteAccessListing> {
     const resolved = resolveSite(project, context);
     if (!resolved) {
-        return { status: 'no_site', canManage: false, error: 'no EDS storefront repo on project' };
+        return { status: 'no_site', canManage: false, error: plain('no EDS storefront repo on project') };
     }
     const { owner, repo, tokenProvider } = resolved;
     const site = `${owner}/${repo}`;
@@ -179,7 +180,7 @@ export async function listSiteAccess(
             status: 'no_credential',
             site,
             canManage: false,
-            error: 'no DA.live credential stored',
+            error: plain('no DA.live credential stored'),
         };
     }
 
@@ -194,7 +195,7 @@ export async function listSiteAccess(
             // agent to fix permissions that were never checked.
             status: access === 'refused' ? 'not_authorized' : 'failed',
             ...(access === 'unauthenticated'
-                ? { error: 'DA.live session refused (401) — sign in again' }
+                ? { error: plain('DA.live session refused (401) — sign in again') }
                 : {}),
             site,
             canManage: false,
@@ -218,7 +219,7 @@ export async function listSiteAccess(
             site,
             orgAdmins: orgRoster.status === 'ok' ? orgRoster.admins : undefined,
             canManage: false,
-            error: siteAccess.error ?? 'could not read the site role list',
+            error: siteAccess.error ?? plain('could not read the site role list'),
         };
     }
 
@@ -306,7 +307,7 @@ export async function addSiteAdmin(
             // nothing about whether this identity may manage access.
             canManage: true,
             verified: false,
-            error: 'not an email address',
+            error: plain('not an email address'),
         };
     }
     return changeSiteAdmin(project, email, { context, logger }, {

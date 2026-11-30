@@ -63,6 +63,7 @@ import {
     type RemoveSwitchStatus,
 } from './navSwitch';
 import { hashOf, messageOf, removeOwnedPage, type StorefrontPages } from './ownedPages';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { CategoryPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
 
 export type { CategoryPageHost, PageFailure } from './categoryPagePublish';
@@ -135,14 +136,15 @@ export interface RemoveReport {
 const NAV_PATH = '/nav';
 
 /** Why nothing is changed: a menu switched on over an empty tree would only hide the SC's items. */
-const NO_MENU_CATEGORIES =
-    'Catalog Service returned no categories marked "Include in Menu" for this store view';
+const NO_MENU_CATEGORIES = plain(
+    'Catalog Service returned no categories marked "Include in Menu" for this store view',
+);
 
 /**
  * The store view has no menu categories, so there is nothing to page: an empty store, as a reset
  * that uninstalled the datapack leaves, or a demo with none. Not a failure (live run 6, 2026-11-15).
  */
-export class NoMenuCategoriesError extends Error {
+export class NoMenuCategoriesError extends PlainError {
     constructor() {
         super(NO_MENU_CATEGORIES);
         this.name = 'NoMenuCategoriesError';

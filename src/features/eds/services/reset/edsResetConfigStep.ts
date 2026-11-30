@@ -26,6 +26,7 @@ import type { HelixCodePreview } from '../helix/helixCapabilities';
 import { HelixService } from '../helix/helixService';
 import { DaLiveAuthError } from '../types';
 import type { EdsResetParams } from './edsResetParams';
+import { plain } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
 import type { Logger } from '@/types/logger';
@@ -142,7 +143,7 @@ export async function publishConfigAndRegisterSite(
             onProgress: (message) => report(RESET_STEP.publishingCodeAndSettings, message),
         });
         if (outcome.lostGrants?.length) {
-            report(RESET_STEP.publishingCodeAndSettings, `⚠️ ${lostGrantsMessage(outcome.lostGrants, 'Site configuration updated')}`);
+            report(RESET_STEP.publishingCodeAndSettings, `⚠️ ${lostGrantsMessage(outcome.lostGrants, plain('Site configuration updated'))}`);
         }
         const configResult = {
             success: outcome.registered,

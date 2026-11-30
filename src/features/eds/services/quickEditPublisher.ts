@@ -36,6 +36,7 @@ import {
     QUICK_EDIT_SIDEKICK_MARKER,
     buildQuickEditScriptsJs,
 } from './quickEditSnippet';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** Storefront-relative path to the canonical entry script. */
@@ -115,7 +116,7 @@ async function installQuickEditScripts(
     const existing = await githubFileOps.getFileContent(repoOwner, repoName, SCRIPTS_JS_PATH);
     if (!existing?.content) {
         logger.warn('[QuickEdit] scripts/scripts.js not found — skipping Quick Edit scripts wiring');
-        return { installed: false, reason: 'scripts.js missing' };
+        return { installed: false, reason: plain('scripts.js missing') };
     }
 
     // "Already installed" requires ALL FOUR edits. A repo vendored before the
@@ -129,7 +130,7 @@ async function installQuickEditScripts(
     const hasFirstImageGuard = existing.content.includes(QUICK_EDIT_FIRSTIMAGE_MARKER);
     if (hasExport && hasBranch && hasSidekick && hasFirstImageGuard) {
         logger.info('[QuickEdit] scripts/scripts.js already wired — skipping');
-        return { installed: false, reason: 'already installed' };
+        return { installed: false, reason: plain('already installed') };
     }
 
     // The un-exported anchor must be present to add the export. If it's
@@ -137,7 +138,7 @@ async function installQuickEditScripts(
     // exported, we can't safely transform — skip rather than guess.
     if (!hasExport && !existing.content.includes(QUICK_EDIT_LOAD_PAGE_ANCHOR)) {
         logger.warn('[QuickEdit] loadPage anchor not found in scripts.js — skipping Quick Edit scripts wiring');
-        return { installed: false, reason: 'loadPage anchor missing' };
+        return { installed: false, reason: plain('loadPage anchor missing') };
     }
 
     const newContent = buildQuickEditScriptsJs(existing.content);

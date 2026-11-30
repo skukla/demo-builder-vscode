@@ -13,16 +13,26 @@
  */
 
 import * as vscode from 'vscode';
+import { knownGitHubPlain } from '../services/errorFormatters';
 import { GitHubTokenService } from '../services/github/githubTokenService';
 import { GITHUB_SCOPES } from '../services/types';
 import { getGitHubServices } from './edsHelpers';
 import { createRepoFromSource } from './storefrontSetup/storefrontSetupPhase1';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload } from '@/types/webviewPayloads';
+
+/**
+ * A GitHub failure for the screen: GitHub's known failures in plain words (the GitHub translator,
+ * PL-124 slice 2b), else its message as before until slice 5. The raw error is logged where caught.
+ */
+function gitHubSays(error: unknown): string {
+    return knownGitHubPlain(error) ?? (error as Error).message;
+}
 
 // ==========================================================
 // Payload Types
@@ -101,9 +111,9 @@ export async function handleCheckGitHubAuth(
         context.logger.error('[EDS] Error checking GitHub auth:', error as Error);
         await context.sendMessage('github-auth-status', {
             isAuthenticated: false,
-            error: (error as Error).message,
+            error: gitHubSays(error),
         } satisfies GitHubAuthStatusPayload);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: gitHubSays(error) };
     }
 }
 
@@ -135,7 +145,7 @@ export async function signInToGitHub(
         : await acquireGitHubSession(tokenService, { forceNew: false });
     if (!session) {
         logger.debug('[EDS] GitHub auth cancelled by user');
-        return { error: 'Authentication cancelled', cancelled: true };
+        return { error: plain('Authentication cancelled'), cancelled: true };
     }
     logger.debug('[EDS] GitHub session obtained for:', session.account.label);
 
@@ -156,7 +166,7 @@ export async function signInToGitHub(
             session = await acquireGitHubSession(tokenService, { forceNew: true, reauthDetail: reauth });
             if (!session) {
                 logger.debug('[EDS] GitHub re-authorization cancelled by user');
-                return { error: 'Re-authorization cancelled', cancelled: true };
+                return { error: plain('Re-authorization cancelled'), cancelled: true };
             }
             logger.info('[EDS] GitHub re-authorization succeeded for:', session.account.label);
         }
@@ -209,7 +219,7 @@ export async function handleGitHubOAuth(context: HandlerContext): Promise<Handle
 
         return { success: true };
     } catch (error) {
-        const errorMessage = (error as Error).message;
+        const errorMessage = gitHubSays(error);
         context.logger.error('[EDS] GitHub OAuth error:', error as Error);
         await context.sendMessage('github-oauth-error', {
             error: errorMessage,
@@ -326,9 +336,9 @@ export async function handleGitHubChangeAccount(
     } catch (error) {
         context.logger.error('[EDS] Error changing GitHub account:', error as Error);
         await context.sendMessage('github-oauth-error', {
-            error: (error as Error).message,
+            error: gitHubSays(error),
         } satisfies GitHubOAuthErrorPayload);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: gitHubSays(error) };
     }
 }
 
@@ -366,7 +376,7 @@ export async function handleGetGitHubRepos(
 
         return { success: true };
     } catch (error) {
-        const errorMessage = (error as Error).message;
+        const errorMessage = gitHubSays(error);
         context.logger.error('[EDS] Error fetching GitHub repos:', error as Error);
         await context.sendMessage('get-github-repos-error', {
             error: errorMessage,
@@ -459,7 +469,7 @@ export async function handleCreateGitHubRepo(
             },
         };
     } catch (error) {
-        const errorMessage = (error as Error).message;
+        const errorMessage = gitHubSays(error);
         context.logger.error('[EDS] Error creating GitHub repo:', error as Error);
         return { success: false, error: errorMessage };
     }

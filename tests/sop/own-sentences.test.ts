@@ -53,7 +53,7 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 182,
-    handedOn: 358,
+    handedOn: 357,
     callsNotFollowed: 49,
 };
 
@@ -65,9 +65,19 @@ const INVARIANT_CEILING = 52;
  * marked, 78 of 341. Each is left for a stated reason, grouped in the plan's slice 2a results:
  * words only an agent reads (field names, tool names, `confirm:true`, raw input repeated back),
  * raw text inside a string field (slice 3's `detail`), classes that carry raw text, or an
- * internal signal no one sees. It may only fall.
+ * internal signal no one sees. Slice 2b (2026-11-30): the storefront (EDS) code, 101 of about 390,
+ * for the same reasons (the plan's slice 2b results). Each may only fall.
  */
-const DATA_INSTALLER_UNMARKED_CEILING = 78;
+const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = { 'data-installer': 78, eds: 101 };
+
+/** An area's own sentences not yet marked plain. */
+function unmarkedIn(area: string): number {
+    return sites.filter(
+        (s) =>
+            s.area === area &&
+            ['ownLiteral', 'ownTemplateRaw', 'customClass'].includes(ledgerKind(LEDGER, s))
+    ).length;
+}
 
 const LEDGER = JSON.parse(
     readFileSync(join(__dirname, 'own-sentences.ledger.json'), 'utf8')
@@ -117,16 +127,15 @@ describe('every own failure sentence is listed', () => {
         expect(sites.length).toBeGreaterThan(1000);
     });
 
-    it('slice 2a: the data installer holds no more unmarked sentences of ours than the pin', () => {
-        const unmarked = sites.filter(
-            (s) =>
-                s.area === 'data-installer' &&
-                ['ownLiteral', 'ownTemplateRaw', 'customClass'].includes(ledgerKind(LEDGER, s))
-        );
-        expect(ceilingVerdict(unmarked.length, DATA_INSTALLER_UNMARKED_CEILING)).toBe('at');
-        // CONTROL: the same count over an area slice 2 has not reached is far above it.
-        const eds = sites.filter((s) => s.area === 'eds' && ledgerKind(LEDGER, s) === 'ownLiteral');
-        expect(eds.length).toBeGreaterThan(DATA_INSTALLER_UNMARKED_CEILING);
+    it.each(Object.entries(AREA_UNMARKED_CEILINGS))(
+        'slice 2: %s holds no more unmarked sentences of ours than its pin',
+        (area, ceiling) => {
+            expect(ceilingVerdict(unmarkedIn(area), ceiling)).toBe('at');
+        }
+    );
+
+    it('CONTROL: an area slice 2 has not reached counts far above every pin', () => {
+        expect(unmarkedIn('dashboard')).toBeGreaterThan(Math.max(...Object.values(AREA_UNMARKED_CEILINGS)));
     });
 
     it('slice 2a: the datapack library sentence the plan names is marked plain, so no longer a site', () => {
@@ -214,8 +223,9 @@ describe('every own failure sentence is listed', () => {
     });
 
     it('CONTROL: reads failure lists', () => {
-        const probe = 'src/features/eds/services/storefront/sharedDemoProbe.ts';
-        expect(readAt(probe, 'warnings.push(')).toStrictEqual(
+        // The storefront's lists were marked in slice 2b; the project reader's are not yet.
+        const reader = 'src/core/state/projectFileReader.ts';
+        expect(readAt(reader, 'warnings.push(')).toStrictEqual(
             Array(2).fill('ownLiteral failureList')
         );
     });
@@ -229,10 +239,11 @@ describe('every own failure sentence is listed', () => {
         markedIn(handlers, "refuse(plain('Adobe sign-in is required.')");
         expect(readAt(records, 'The records could not be read.')).toStrictEqual([]);
         markedIn(records, "plain('The records could not be read.')");
+        // Slice 2b marked the storefront's; a command's helper argument is still a site.
         expect(
             readAt(
-                'src/features/eds/handlers/siteAccessHandlers.ts',
-                "'That is not an email address.'"
+                'src/commands/ResetAiOnboardingCommand.ts',
+                "this.showError('Failed to reset AI onboarding'"
             )
         ).toStrictEqual(['ownLiteral helperArgument']);
     });
@@ -265,17 +276,15 @@ describe('every own failure sentence is listed', () => {
                 "new PackRowsError(problems, 'would be')"
             )
         ).toContain('passedOn thrown');
+        // The storefront classes became PlainError in slice 2b; these still take a message.
         expect(
             readAt(
-                'src/features/eds/services/daLive/daLiveApiClient.ts',
-                'new DaLiveError(message, `HTTP_'
+                'src/features/app-builder/services/erpActionRun.ts',
+                'new ErpActionStillRunningError(words.stillRunningAtEnd)'
             )
         ).toStrictEqual(['passedOn thrown']);
         expect(
-            readAt(
-                'src/features/eds/services/storefront/storefrontSyncService.ts',
-                'KEPT_CLASH_REFUSAL'
-            )
+            readAt('src/core/releases/componentRelease.ts', 'new ReleaseUnreadableError(repo)')
         ).toStrictEqual(['passedOn thrown']);
     });
 

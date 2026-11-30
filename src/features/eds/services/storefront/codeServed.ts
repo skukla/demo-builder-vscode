@@ -22,6 +22,7 @@
 
 import { hlxIgnored, parseHlxIgnore } from './hlxIgnore';
 import { aemLiveBaseUrl } from './storefrontProbe';
+import { plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -238,7 +239,7 @@ export async function codeServedNow(
     files: readonly string[],
 ): Promise<string[]> {
     const head = await githubFileOps.getLatestCommitSha(site.owner, site.repo);
-    if (!head) throw new Error(`Could not read the head of ${site.owner}/${site.repo}.`);
+    if (!head) throw new PlainError(plainLine`Could not read the head of ${plainName(`${site.owner}/${site.repo}`)}.`);
     return notServed(files, readers(githubFileOps, site, head));
 }
 

@@ -6,6 +6,7 @@ jest.mock('@/core/utils/sleep', () => ({ sleep: jest.fn().mockResolvedValue(unde
 import { DaLiveApiClient } from '@/features/eds/services/daLive/daLiveApiClient';
 import { sleep } from '@/core/utils/sleep';
 import { DaLiveError, DaLiveAuthError, DaLiveNetworkError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
 const makeLogger = () => createMockLogger();
@@ -161,7 +162,7 @@ describe('DaLiveApiClient', () => {
 
             await expect(
                 makeClient('t').fetchWithRetry('https://da/x', { method: 'GET' })
-            ).rejects.toThrow('Network error: ECONNRESET');
+            ).rejects.toMatchObject({ message: 'Network error: ECONNRESET', plain: "Couldn't reach DA.live." });
             expect(fetchMock).toHaveBeenCalledTimes(3);
         });
 
@@ -174,7 +175,10 @@ describe('DaLiveApiClient', () => {
 
             await expect(
                 makeClient('t').fetchWithRetry('https://da/x', { method: 'GET' })
-            ).rejects.toThrow('Network error: The operation was aborted');
+            ).rejects.toMatchObject({
+                message: 'Network error: The operation was aborted',
+                plain: 'No answer came in time.',
+            });
             expect(fetchMock).toHaveBeenCalledTimes(1);
         });
 
@@ -208,7 +212,7 @@ describe('DaLiveApiClient', () => {
 
         it('throws DaLiveAuthError on 401', () => {
             expect(() =>
-                client.createErrorFromResponse({ status: 401 } as Response, 'read')
+                client.createErrorFromResponse({ status: 401 } as Response, plain('read'))
             ).toThrow(DaLiveAuthError);
         });
 
@@ -218,7 +222,7 @@ describe('DaLiveApiClient', () => {
             [500, 'Server error'],
             [418, 'Unexpected error'],
         ])('returns a DaLiveError for %s', (status, fragment) => {
-            const err = client.createErrorFromResponse({ status } as Response, 'read');
+            const err = client.createErrorFromResponse({ status } as Response, plain('read'));
             expect(err).toBeInstanceOf(DaLiveError);
             expect(err.message).toContain(fragment);
             expect(err.code).toBe(`HTTP_${status}`);

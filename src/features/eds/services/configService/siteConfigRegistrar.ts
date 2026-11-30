@@ -31,6 +31,7 @@ import { registerPublishKey, type PublishKeyTokenProvider } from '../pdp/publish
 import { DaLiveAuthError } from '../types';
 import type { ConfigServiceResult } from './configServiceRequest';
 import type { buildSiteConfigParams, SiteRegistrationParams } from './siteConfigParams';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -203,6 +204,7 @@ async function applyRegistrationResult(
         // surfaces then prescribed a reset instead of a sign-in.
         if (update.statusCode === 401) {
             const authError = new DaLiveAuthError(
+                plain('Configuration Service authentication failed'),
                 `Configuration Service authentication failed: ${update.error}`,
             );
             // The write may have destroyed the admin list before failing to
@@ -224,7 +226,10 @@ async function applyRegistrationResult(
         };
     }
     if (result.statusCode === 401) {
-        throw new DaLiveAuthError(`Configuration Service authentication failed: ${result.error}`);
+        throw new DaLiveAuthError(
+            plain('Configuration Service authentication failed'),
+            `Configuration Service authentication failed: ${result.error}`,
+        );
     }
     return null;
 }

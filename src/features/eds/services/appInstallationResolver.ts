@@ -14,6 +14,7 @@
 
 import type { RepoInfo } from '../handlers/storefrontSetup/storefrontSetupTypes';
 import { GITHUB_APP_INSTALL_URL, type GitHubAppService } from './github/githubAppService';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -117,11 +118,8 @@ export function isAppNotOnRepositoryError(message: string): boolean {
  * @param repo - repository name
  * @returns the message, with the install page linked
  */
-export function buildAppNotOnRepositoryMessage(owner: string, repo: string): string {
-    return (
-        `The AEM Code Sync GitHub App is not on ${owner}/${repo}, so its code cannot reach ` +
-        `the CDN. Add the repository to the App at ${GITHUB_APP_INSTALL_URL}, then publish again.`
-    );
+export function buildAppNotOnRepositoryMessage(owner: string, repo: string): PlainText {
+    return plainLine`The AEM Code Sync GitHub App is not on ${plainName(`${owner}/${repo}`)}, so its code cannot reach the CDN. Add the repository to the App at ${plain(GITHUB_APP_INSTALL_URL)}, then publish again.`;
 }
 
 /**
@@ -341,34 +339,23 @@ export function buildUndeterminedAppCheckError(
     httpStatus?: number,
     noCredential?: boolean,
     codeStatus?: number,
-): string {
-    const repo = `${repoInfo.repoOwner}/${repoInfo.repoName}`;
+): PlainText {
+    const repo = plainName(`${repoInfo.repoOwner}/${repoInfo.repoName}`);
 
     // AEM DID answer — with an inner 400, which reads the same whether or not the
     // App covers the repository (EDS-23). Not a connection problem.
     if (codeStatus === 400) {
-        return (
-            `AEM's status check cannot tell whether AEM Code Sync is on ${repo} (code status ` +
-            `400). Storefront setup confirms it when it publishes the code.`
-        );
+        return plainLine`AEM's status check cannot tell whether AEM Code Sync is on ${repo} (code status 400). Storefront setup confirms it when it publishes the code.`;
     }
 
     if (noCredential) {
-        return `Couldn't verify AEM Code Sync for ${repo} — you're not signed in to GitHub. `
-            + `Sign in on the Storefront step, then re-run setup.`;
+        return plainLine`Couldn't verify AEM Code Sync for ${repo} — you're not signed in to GitHub. Sign in on the Storefront step, then re-run setup.`;
     }
 
     if (httpStatus === undefined) {
-        return (
-            `Couldn't verify AEM Code Sync for ${repo} — no response from AEM. ` +
-            `Check your connection and re-run setup.`
-        );
+        return plainLine`Couldn't verify AEM Code Sync for ${repo} — no response from AEM. Check your connection and re-run setup.`;
     }
 
-    return (
-        `Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in ` +
-        `(HTTP ${httpStatus}). Select "Change" beside your GitHub account on the ` +
-        `Storefront step, then re-run setup. Reinstalling the app won't help.`
-    );
+    return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in (HTTP ${httpStatus}). Select "Change" beside your GitHub account on the Storefront step, then re-run setup. Reinstalling the app won't help.`;
 }
 

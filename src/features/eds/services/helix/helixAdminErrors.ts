@@ -14,6 +14,7 @@
  */
 
 import { DaLiveAuthError } from '../types';
+import { plainLine, type PlainText } from '@/core/utils/plainText';
 
 /**
  * What a 401 from the Helix Admin API actually means.
@@ -86,9 +87,10 @@ export async function captureErrorDetail(response: Response): Promise<string> {
      * "while source exists" restriction — a real constraint, not a credential
      * problem, and on a different method (see `HelixAdminAuth.getDeleteAuthHeaders`).
      */
-export async function throwCredentialRefused(response: Response, what: string): Promise<never> {
+export async function throwCredentialRefused(response: Response, what: PlainText): Promise<never> {
     const detail = await captureErrorDetail(response);
     throw new DaLiveAuthError(
+        plainLine`Access denied while trying to ${what}. This may be an expired session rather than a missing role.`,
         `Access denied while trying to ${what} (403: ${detail}). ` +
             'This may be an expired session rather than a missing role.',
     );

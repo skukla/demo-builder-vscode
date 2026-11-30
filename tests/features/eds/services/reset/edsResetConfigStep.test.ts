@@ -75,6 +75,7 @@ import type { ConfigStepServices } from '@/features/eds/services/reset/edsResetC
 import type { TokenProvider } from '@/features/eds/services/daLive/daLiveOrgOperations';
 import type { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
@@ -278,7 +279,7 @@ describe('publishConfigAndRegisterSite — the failure nuances', () => {
     });
 
     it('an expired DA.live session does NOT rethrow, and does NOT take the BYOM branch', async () => {
-        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError('session expired'));
+        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError(plain('session expired')));
         const report = jest.fn();
 
         // A rethrow here used to abort AFTER the repo was wiped and BEFORE the

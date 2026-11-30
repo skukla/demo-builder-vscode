@@ -20,6 +20,7 @@ import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './stor
 import { announceStop, removeWhatSetupMade } from './storefrontSetupStop';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { hasMeshInDependencies } from '@/core/constants';
+import { plain } from '@/core/utils/plainText';
 import { claimCreationStop } from '@/features/project-creation/handlers/creationStop';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
 import { ErrorCode } from '@/types/errorCodes';
@@ -153,9 +154,9 @@ export async function handleStartStorefrontSetup(
         context.logger.error('[Storefront Setup] Missing required parameters');
         await context.sendMessage('storefront-setup-error', {
             message: 'Missing required parameters',
-            error: 'Project name and EDS config are required',
+            error: plain('Project name and EDS config are required'),
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: 'Missing required parameters' };
+        return { success: false, error: plain('Missing required parameters') };
     }
 
     // The project's creation stop: the one the agent's run already holds, or a new one, so
@@ -202,7 +203,7 @@ async function runStorefrontSetup(
             context.logger.error('[Storefront Setup] AuthenticationService not available');
             await context.sendMessage('storefront-setup-error', {
                 message: 'Authentication required',
-                error: 'Please authenticate with Adobe before starting storefront setup',
+                error: plain('Please authenticate with Adobe before starting storefront setup'),
             } satisfies StorefrontSetupErrorPayload);
             return { success: false, error: 'AuthenticationService not available' };
         }
@@ -217,10 +218,10 @@ async function runStorefrontSetup(
             await context.sendMessage('storefront-setup-error', {
                 message: 'Authentication required',
                 error: adobeResult.cancelled
-                    ? 'Adobe sign-in was cancelled.'
-                    : 'Adobe sign-in failed. Please try again.',
+                    ? plain('Adobe sign-in was cancelled.')
+                    : plain('Adobe sign-in failed. Please try again.'),
             } satisfies StorefrontSetupErrorPayload);
-            return { success: false, error: 'Adobe authentication required' };
+            return { success: false, error: plain('Adobe authentication required') };
         }
     } else {
         context.logger.info('[Storefront Setup] No mesh selected — skipping Adobe I/O auth check');
@@ -234,10 +235,10 @@ async function runStorefrontSetup(
         await context.sendMessage('storefront-setup-error', {
             message: 'DA.live authentication expired',
             error: daLiveResult.cancelled
-                ? 'DA.live sign-in was cancelled.'
-                : daLiveResult.error || 'Your DA.live session has expired.',
+                ? plain('DA.live sign-in was cancelled.')
+                : daLiveResult.error || plain('Your DA.live session has expired.'),
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: 'DA.live authentication required' };
+        return { success: false, error: plain('DA.live authentication required') };
     }
 
     // Compose the BYOM overlay URL the Configuration Service will register.
@@ -340,6 +341,6 @@ async function stoppedAnswer(
     if (left.length) context.logger.warn(`[Storefront Setup] Left after the stop: ${left.join('; ')}`);
     const error = left.length
         ? `Storefront setup stopped. Not removed: ${left.join('; ')}`
-        : 'Storefront setup stopped. What it made was removed.';
+        : plain('Storefront setup stopped. What it made was removed.');
     return { success: false, error, code: ErrorCode.CANCELLED, data: { left } };
 }

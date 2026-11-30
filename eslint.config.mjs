@@ -137,7 +137,12 @@ export default tseslint.config(
     // translator modules use its translator-only entry. A cast would let raw text through the type.
     {
         files: ['src/**/*.ts', 'src/**/*.tsx'],
-        ignores: ['src/core/utils/plainText.ts', 'src/features/data-installer/plainFailure.ts'],
+        ignores: [
+            'src/core/utils/plainText.ts',
+            'src/features/data-installer/plainFailure.ts',
+            // The GitHub translator (PL-124 slice 2b): its table's words are plain by construction.
+            'src/features/eds/services/errorFormatters.ts',
+        ],
         rules: {
             'no-restricted-syntax': ['error',
                 {

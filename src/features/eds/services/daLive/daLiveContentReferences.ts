@@ -22,6 +22,7 @@ import {
     isDeferredReference,
     type PatchReport,
 } from '../patches/patchReportHelper';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -148,7 +149,7 @@ export function auditUncopiedReferences(
         }
         logger.warn(`[DA.live] Completeness audit — referenced document not copied: ${ref}`);
         if (patchReport) {
-            addReferenceResult(patchReport, ref, 'referenced by copied content but could not be copied');
+            addReferenceResult(patchReport, ref, plain('referenced by copied content but could not be copied'));
         }
     }
 }

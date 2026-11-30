@@ -29,10 +29,14 @@ import { transformHtmlForDaLive, buildSourceUrl, resolveDaPath } from './daLiveC
 import { extractReferencedPaths } from './daLiveContentReferences';
 import { appendMetadataBlock, readAuthoredPageMetadata } from './daLivePageMetadata';
 import { copySpreadsheetFile, isSpreadsheetPath, sheetWebPath } from './daLiveSpreadsheetCopy';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { ContentPatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
+
+/** A file the copy could not write, as every DA.live copy reports it (one sentence, four callers). */
+export const COPY_FAILED = plain('Copy failed');
 
 /** What a single-file copy needs from the DA.live stack. */
 interface FileCopyDeps {
@@ -211,7 +215,7 @@ async function attemptCopy(
 
     // Token expired — throw so caller can pause-and-prompt for re-auth
     if (response.status === 401) {
-        throw new DaLiveAuthError('DA.live token expired during content copy');
+        throw new DaLiveAuthError(plain('DA.live token expired during content copy'));
     }
 
     let errorDetail = '';

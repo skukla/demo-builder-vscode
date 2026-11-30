@@ -19,6 +19,7 @@ import { DaLiveApiClient } from './daLiveApiClient';
 import { CONTENT_COPY_BATCH_SIZE } from './daLiveConstants';
 import { DaLiveSourceOperations } from './daLiveSourceOperations';
 import { sourcePresent } from './daLiveSourceProbe';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -119,9 +120,12 @@ export class DaLiveBlockDocPages {
         if (page.status === 200) return page.body;
         if (page.status === 404) return undefined;
         if (page.status === 401) {
-            throw new DaLiveAuthError('Authentication expired. Please log in again.');
+            throw new DaLiveAuthError(plain('Authentication expired. Please log in again.'));
         }
-        throw new Error(`Doc page for ${blockId} not read: ${page.status}`);
+        throw new PlainError(
+            plainLine`Doc page for ${plainName(blockId)} not read`,
+            `Doc page for ${blockId} not read: ${page.status}`,
+        );
     }
 
     /**

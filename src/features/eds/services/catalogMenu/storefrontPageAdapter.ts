@@ -9,6 +9,7 @@
  */
 
 import type { StorefrontPages } from './ownedPages';
+import { plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { resolveDaPath } from '@/features/eds/services/daLive/daLiveContentHelpers';
 import { listDaLivePages } from '@/features/eds/services/daLive/daLivePageWalk';
 import type { DaLiveSourceOperations } from '@/features/eds/services/daLive/daLiveSourceOperations';
@@ -82,9 +83,12 @@ export function createStorefrontPages(
             const res = await transport.daLive.readSource(org, site, sourcePathOf(path), Number.POSITIVE_INFINITY);
             if (res.status === 404) return null;
             if (res.status < 200 || res.status >= 300) {
-                throw new Error(`Could not read ${path}: HTTP ${res.status}`);
+                throw new PlainError(
+                    plainLine`Could not read ${plainName(path)}`,
+                    `Could not read ${path}: HTTP ${res.status}`,
+                );
             }
-            if (res.truncated) throw new Error(`Could not read all of ${path}`);
+            if (res.truncated) throw new PlainError(plainLine`Could not read all of ${plainName(path)}`);
             return res.body;
         },
         async write(path, html) {
@@ -96,7 +100,7 @@ export function createStorefrontPages(
         },
         async remove(path) {
             if (!(await transport.helix.unpublishPage(org, site, path))) {
-                throw new Error(`Could not unpublish ${path}; its source was left in place`);
+                throw new PlainError(plainLine`Could not unpublish ${plainName(path)}; its source was left in place`);
             }
             const deleted = await transport.daLive.deleteSource(org, site, sourcePathOf(path));
             if (!deleted.success) throw new Error(deleted.error ?? `Could not delete ${path}`);

@@ -23,6 +23,7 @@ import {
     ACCS_GRAPHQL_ENDPOINT,
     PAAS_URL,
 } from '@/core/config/envVarKeys';
+import { plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import {
     resolvePaasAdminPair,
@@ -100,15 +101,13 @@ async function buildPaasRequest(
 ): Promise<DiscoveryRequest> {
     const baseUrl = toSafeOrigin(lookupComponentConfigValue(configs, PAAS_URL));
     if (!baseUrl) {
-        return { error: 'Project has no usable Commerce URL configured.' };
+        return { error: plain('Project has no usable Commerce URL configured.') };
     }
 
     const pair = await resolvePaasAdminPair(deps, configs);
     if (!pair) {
         return {
-            error:
-                'Project has no Commerce admin credentials saved. Add them in Configure → ' +
-                'Connection, then retry.',
+            error: plain('Project has no Commerce admin credentials saved. Add them in Configure → Connection, then retry.'),
         };
     }
 
@@ -127,11 +126,11 @@ function buildAccsRequest(
     const accsEndpoint = lookupComponentConfigValue(configs, ACCS_GRAPHQL_ENDPOINT);
     const baseUrl = toSafeOrigin(accsEndpoint);
     if (!baseUrl || !accsEndpoint) {
-        return { error: 'Project has no usable ACCS GraphQL endpoint configured.' };
+        return { error: plain('Project has no usable ACCS GraphQL endpoint configured.') };
     }
 
     if (!imsToken) {
-        return { error: 'Adobe sign-in required to read store structure.', authRequired: true };
+        return { error: plain('Adobe sign-in required to read store structure.'), authRequired: true };
     }
 
     const selection = selectDiscoveryService(orgId);
@@ -139,8 +138,8 @@ function buildAccsRequest(
         return {
             error:
                 selection.reason === 'none-configured'
-                    ? 'No ACCS discovery service is configured, so store structure cannot be read.'
-                    : 'The configured ACCS discovery service URL is not a valid HTTPS URL.',
+                    ? plain('No ACCS discovery service is configured, so store structure cannot be read.')
+                    : plain('The configured ACCS discovery service URL is not a valid HTTPS URL.'),
         };
     }
 

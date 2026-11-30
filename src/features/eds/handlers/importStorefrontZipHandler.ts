@@ -22,6 +22,7 @@ import {
 } from '../services/storefront/zipStorefrontImport';
 import { getGitHubServices } from './edsHelpers';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getRepositoryNameError } from '@/core/validation/normalizers';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -33,8 +34,9 @@ import type { ProjectSeed } from '@/types/wizard';
 const PICKER_TITLE = 'Add a Storefront from a Zip File';
 
 /** A bare storefront zip at Import from File: the template door is the place for it (EDS-72). */
-const STOREFRONT_WITHOUT_SETUP =
-    'This zip holds a storefront but no project setup. To build on it, use Add a Demo Package on the Welcome step.';
+const STOREFRONT_WITHOUT_SETUP = plain(
+    'This zip holds a storefront but no project setup. To build on it, use Add a Demo Package on the Welcome step.',
+);
 
 /** One sentence from a GitHub failure: its own message, without the JSON and the docs link. */
 function githubSaid(raw: string): string {
@@ -59,7 +61,7 @@ export async function refusalFor(
 ): Promise<string | undefined> {
     const readiness = await classifyZipStorefront(files, logger);
     if (readiness.kind === 'storefront') return undefined;
-    if (readiness.kind === 'empty' || files.size === 0) return 'The zip holds no files a repository would keep.';
+    if (readiness.kind === 'empty' || files.size === 0) return plain('The zip holds no files a repository would keep.');
     if (readiness.kind === 'not-a-storefront') {
         return `This zip is not an Edge Delivery storefront: it has no ${readiness.missing.join(', ')}.`;
     }
@@ -142,7 +144,7 @@ async function refusalForCreate(context: HandlerContext, repoName: string, raw: 
         return {
             success: false,
             code: 'REPO_EXISTS',
-            error: `Your GitHub account already has a repository named ${repoName}.`,
+            error: plainLine`Your GitHub account already has a repository named ${plainName(repoName)}.`,
             ...(login ? { existing: { owner: login, repo: repoName } } : {}),
         };
     }
@@ -160,7 +162,7 @@ async function refusalForCreate(context: HandlerContext, repoName: string, raw: 
  * @returns `{ success }`
  */
 export async function handleUseBundleSetup(context: HandlerContext, request?: UseBundleSetupRequest): Promise<HandlerResponse> {
-    if (!request?.setup || !request.demo) return { success: false, error: "The bundle's setup and the demo it belongs to are required" };
+    if (!request?.setup || !request.demo) return { success: false, error: plain("The bundle's setup and the demo it belongs to are required") };
     const importedSettings = setupForCard(request.setup, request.demo);
     context.logger.info(`[Zip] Starting a project from the bundle's setup on ${request.demo.source.owner}/${request.demo.source.repo}`);
     BaseWebviewCommand.disposePanel(WIZARD_WEBVIEW_ID);
@@ -205,7 +207,7 @@ export async function importDemoBundle(
     }
     const hasStorefront = !(await refusalFor(unpacked.files, context.logger));
     if (!hasStorefront && !unpacked.setup) {
-        return { success: true, data: { success: false, error: 'This zip is neither a demo bundle nor an Edge Delivery storefront.' } };
+        return { success: true, data: { success: false, error: plain('This zip is neither a demo bundle nor an Edge Delivery storefront.') } };
     }
     if (!unpacked.setup) {
         return { success: true, data: { success: false, error: STOREFRONT_WITHOUT_SETUP } };

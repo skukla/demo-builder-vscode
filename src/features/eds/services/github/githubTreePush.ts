@@ -10,6 +10,7 @@
 import type { GitHubTreeInput } from '../types';
 import { isBinary } from './archiveFile';
 import { batchTreeEntries, type GitHubTreeCommits } from './githubTreeCommits';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 export type TreePushOps = Pick<
@@ -64,7 +65,7 @@ export async function pushFiles(
         }
     }
     if (entries.length === 0)
-        throw new Error('Nothing to push: the zip held no files a repository would keep.');
+        throw new PlainError(plain('Nothing to push: the zip held no files a repository would keep.'));
 
     const batches = batchTreeEntries(entries);
     logger.info(

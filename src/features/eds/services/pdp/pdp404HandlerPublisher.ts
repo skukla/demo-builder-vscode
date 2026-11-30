@@ -10,6 +10,7 @@
  */
 
 import { buildSmart404Snippet, derivePrepublishUrl } from './pdp404Snippet';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 export { derivePrepublishUrl } from './pdp404Snippet';
@@ -42,14 +43,14 @@ export function prepareSmart404Handler(
 ): Smart404Handler {
     if (!overlayUrl) {
         logger.info('[PDP404] BYOM disabled (no overlayUrl) — skipping smart 404 install');
-        return { installed: false, reason: 'BYOM disabled' };
+        return { installed: false, reason: plain('BYOM disabled') };
     }
     const triggerUrl = derivePrepublishUrl(overlayUrl);
     if (!triggerUrl) {
         logger.warn(
             '[PDP404] Could not derive prepublish-pdp URL from overlay URL — skipping smart 404 install',
         );
-        return { installed: false, reason: 'invalid overlay URL' };
+        return { installed: false, reason: plain('invalid overlay URL') };
     }
     return { handler: buildSmart404Snippet(triggerUrl, daLiveOrg, daLiveSite) };
 }

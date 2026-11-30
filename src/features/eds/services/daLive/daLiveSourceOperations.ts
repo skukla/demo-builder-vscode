@@ -16,6 +16,7 @@
 import { DaLiveNetworkError, type DaLiveEntry, type DaLiveSourceResult } from '../types';
 import { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL, normalizePath } from './daLiveConstants';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -66,12 +67,12 @@ export class DaLiveSourceOperations {
             if (response.status === 429) {
                 const retryAfter = parseInt(response.headers.get('Retry-After') || '60', 10);
                 throw new DaLiveNetworkError(
-                    'Rate limited. Please wait before making more requests.',
+                    plain('Rate limited. Please wait before making more requests.'),
                     retryAfter,
                 );
             }
 
-            throw this.apiClient.createErrorFromResponse(response, 'list directory');
+            throw this.apiClient.createErrorFromResponse(response, plain('list directory'));
         }
 
         return response.json();

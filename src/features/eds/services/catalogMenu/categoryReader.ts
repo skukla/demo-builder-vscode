@@ -15,6 +15,7 @@
  */
 
 import type { CatalogCategory } from './categoryPagePlan';
+import { plain, PlainError } from '@/core/utils/plainText';
 
 /** Runs one Catalog Service query and answers its `data`. Throws on a failed request. */
 export type CatalogQuery = (query: string, variables?: Record<string, unknown>) => Promise<unknown>;
@@ -36,7 +37,7 @@ interface RawCategory {
 function categoriesOf(data: unknown): RawCategory[] {
     const list = (data as { categories?: unknown } | null | undefined)?.categories;
     if (!Array.isArray(list)) {
-        throw new Error('Catalog Service answered without a category list');
+        throw new PlainError(plain('Catalog Service answered without a category list'));
     }
     return list as RawCategory[];
 }

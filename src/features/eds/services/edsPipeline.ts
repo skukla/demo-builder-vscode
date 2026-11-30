@@ -43,6 +43,7 @@ import {
 import { carriedWebPaths, findMissingPages } from './storefront/missingPages';
 import { readStorefrontCodePaths } from './storefrontCodeReader';
 import { DaLiveAuthError, type EdsPipelineProgressCallback } from './types';
+import { plain, PlainError, plainLine } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, countLine, itemCount, jobLine } from '@/core/utils/storefrontJobs';
 import type { Project } from '@/types/base';
 import type { BrandAssetsConfig, ContentPatchSource, CodePatchSource } from '@/types/demoPackages';
@@ -300,7 +301,7 @@ async function pipelineClearContent(
     );
 
     if (!clearResult.success) {
-        throw new Error(`Content clear failed: ${clearResult.error}`);
+        throw new PlainError(plain('Content clear failed'), `Content clear failed: ${clearResult.error}`);
     }
 
     logger.info(`[EdsPipeline] Cleared ${clearResult.deletedCount} files`);
@@ -380,7 +381,7 @@ async function pipelineCopyContent(
     );
 
     if (!contentResult.success) {
-        throw new Error(`Content copy failed: ${contentResult.failedFiles.length} files failed`);
+        throw new PlainError(plainLine`Content copy failed: ${contentResult.failedFiles.length} files failed`);
     }
 
     logger.info(`[EdsPipeline] Content populated: ${contentResult.totalFiles} files`);

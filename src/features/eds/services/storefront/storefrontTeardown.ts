@@ -68,6 +68,7 @@ import { checkLiveStatus } from './liveStatusCheck';
 import { removeProductPages, type ProductPageRemovalResult } from './productPageRemoval';
 import { unpublishStorefront, type LiveStatusCheck, type PublishState } from './storefrontUnpublish';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { itemCount } from '@/core/utils/storefrontJobs';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
 import { HelixService } from '@/features/eds/services/helix/helixService';
@@ -192,21 +193,22 @@ export interface StorefrontTeardownResult {
 }
 
 /** What a stopped teardown says (EDS-65). */
-export const STOPPED_STILL_LIVE =
-    'The pages could not be taken off the live site, so nothing else was deleted. ' +
-    'Sign in to DA.live again, then try again.';
+export const STOPPED_STILL_LIVE = plain(
+    'The pages could not be taken off the live site, so nothing else was deleted. Sign in to DA.live again, then try again.',
+);
 
 /** What a teardown with no DA.live sign-in says: nothing ran. */
-export const STOPPED_NOT_SIGNED_IN =
-    'Not signed in to DA.live, so nothing was deleted. Sign in to DA.live, then delete again.';
+export const STOPPED_NOT_SIGNED_IN = plain(
+    'Not signed in to DA.live, so nothing was deleted. Sign in to DA.live, then delete again.',
+);
 
 /** What a teardown stopped by a refused sign-in says. */
-export const STOPPED_SIGN_IN_REFUSED =
-    'AEM refused the DA.live sign-in, so nothing else was deleted. ' +
-    'Sign in to DA.live again, then delete again.';
+export const STOPPED_SIGN_IN_REFUSED = plain(
+    'AEM refused the DA.live sign-in, so nothing else was deleted. Sign in to DA.live again, then delete again.',
+);
 
 /** Why the teardown must stop after the CDN steps, or undefined to carry on. */
-function stopReason(state: PublishState, productPages: ProductPageRemovalResult): string | undefined {
+function stopReason(state: PublishState, productPages: ProductPageRemovalResult): PlainText | undefined {
     if (state === 'still-live') return STOPPED_STILL_LIVE;
     if (state === 'sign-in-refused' || productPages.signInRefused) return STOPPED_SIGN_IN_REFUSED;
     return undefined;
