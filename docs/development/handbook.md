@@ -535,6 +535,10 @@ meant.
 > `tests/sop/plain-text-debt.test.ts`: `notYetPlain`, which still lets untyped text reach a person,
 > has a ceiling that only falls (PL-102 slices 3 to 6 take it to zero), and a removal outcome's
 > raw text fields are listed there by type, so `npm run typecheck:tests` fails when one is added.
+> Every place Demo Builder writes its own failure sentence is listed by
+> `tests/sop/own-sentences.test.ts` against `own-sentences.ledger.json` (PL-124), in both
+> directions; `npm run plain:words` (the `plain_words` toolbox tool) reports the plain sentences,
+> the own sentences not yet plain, and the wording rules a plain sentence breaks.
 
 > **Convention.** A progress notification's title is an "-ing" verb and its object, and
 > says nothing else: "Deploying API Mesh", never "Demo Builder", never "Loading…", never
@@ -2117,7 +2121,7 @@ it is, and the count of unenforced rules is stated rather than hidden.
 Conventions decay unless something checks them. Four layers do:
 
 - **Hooks** stop a bad action as it happens — 21 rules in `.claude/hooks/rules/`
-- **Enforcer suites** fail the build when code drifts — 74 in `tests/sop/`
+- **Enforcer suites** fail the build when code drifts — 75 in `tests/sop/`
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 

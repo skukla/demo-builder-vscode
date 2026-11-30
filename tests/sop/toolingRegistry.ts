@@ -518,6 +518,16 @@ const NPM_CHECKS: readonly Instrument[] = [
         runs: 'npm run data-installer:drift',
         unwiredReason: 'needs interactive credentials — same reason as eds:drift',
     },
+    {
+        id: 'plain:words',
+        kind: 'npm-script',
+        cadence: 'on-demand',
+        what: "where Demo Builder's failure words stand: every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks (middle dots, a library's own words, Title Case, sentences written twice) and the debt counts (PL-124)",
+        runs: 'npm run plain:words',
+        resultKind: 'report',
+        unwiredReason:
+            "a working-session step: each plain-words slice runs it to prove its area done (owner decision 7, 2026-11-30); the enforced half is tests/sop/own-sentences.test.ts, which runs in every jest run",
+    },
 ];
 
 /**

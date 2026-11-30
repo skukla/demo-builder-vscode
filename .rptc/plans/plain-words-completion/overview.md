@@ -155,9 +155,137 @@ research's number, not re-measured today.
   grep is the cross-check.
 - The ledger is the input slices 2 and 5 are checked against.
 
-**Proven by:** the scan's own control test (a fixture file with one of each kind, counted exactly), and
-a positive control that the scan finds `buildDatapackEngine.ts:77`.
+**Built (2026-11-30, `feature/pl-124-plain-words`), measured on 1,900 `src/` files:**
+
+- The scan is `scripts/lib/ownSentences.js`, read with the TypeScript parser (not a regex), so a
+  `throw` over several lines counts. It is held to `tests/sop/own-sentences.ledger.json` by
+  `tests/sop/own-sentences.test.ts` in both directions: a new site fails, and so does a listed site
+  that is gone. Rows are keyed by file and the code that writes the words, never the line, so moving
+  code does not churn the ledger (the `progress-wording` ledger's way; `npm run ledger` stays for the
+  three line-keyed ledgers).
+- **What the list is for.** It is slice 2's worklist: the sentences to mark plain, area by area. It
+  is NOT what makes slice 5 safe. A static read always has gaps; slice 5 is made safe by slice 4
+  (every field a failure is drawn from typed `PlainText`, so the compiler sees every flow) and slice
+  5's two-way enforcer. Every shape the read knows it misses is counted on every run and pinned as a
+  shrink-only ceiling in the test, so no gap is silent and none can grow.
+- Sites it reads (the sinks), outside `ui/` unless noted: an Error built with words, anywhere,
+  kinded by its constructor's message argument (`new DaLiveError(message, 'HTTP_404', 404)` by
+  `message`); an `error` or `reason` field or const given words; `x.error = …` and `x.reason = …`;
+  `x.errors.push('…')` and `warnings.push('…')`; the words given to `showErrorMessage` and to a
+  non-modal `showWarningMessage`; words passed to a failure helper whose parameter becomes a
+  failure's words (`refuse('…')`, `failure(context, error, '…')`), a parameter that reaches a pop-up
+  included, so `this.showError('…')` in a command is a row (`this.` is resolved up the `extends`
+  chain to `BaseCommand`); the returned words of a function
+  whose RESULT becomes a failure's words (`error: clearRefusal(state)`, `refuse(nameProblem(x))`,
+  `job.reason = layerStopped`); any other function returning a caught error's words as is; and
+  custom error classes. Calls are resolved through imports, to a fixed point; a function counts by
+  where its result goes, never by its name. A name is followed to a `const` in the same function or
+  file (`const why = '…'; error: why`); an imported constant counts as words decided elsewhere. A
+  `const error` / `const reason` is itself a row, so handing it on (`error: reason`) is not counted
+  again. `PlainError` is not a site.
+- **Counted, not listed** (pinned ceilings in the test, printed by the tool): words in `ui/` code
+  (58), modal warning questions (20), `message` fields (182), failure words handed on through a
+  variable, parameter or field the read does not follow (362, including a pop-up handed a variable
+  and a wording function's `return outcome.why`), and calls it cannot resolve to a function of the
+  tree (51, including pop-ups handed such a call). Also unseen and uncountable: raw text carried in a
+  variable with an ordinary name, which reads as ours.
+- One kind was added to the five: **`passedOn`**, words decided elsewhere (an imported constant, a
+  variable, a helper's result). The grep's "rethrow" bucket mixed these with real raw text; split,
+  `rethrowRaw` now means raw.
+
+| Kind | Rows |
+|---|---|
+| own literal (`ownLiteral`) | 1,500 |
+| own words around raw text (`ownTemplateRaw`), including all 8 zod sentences | 228 |
+| raw text handed on (`rethrowRaw`) | 244 |
+| words decided elsewhere (`passedOn`) | 128 |
+| custom error classes (`customClass`; 43 by grep, less `PlainError` itself) | 42 |
+| internal invariants (decision 3), a reason each, key set pinned, shrink only | 52 |
+| **total** | **2,194** |
+
+Our own sentences (the first two rows): **at least 1,728**. Largest areas by own sentences: eds 378,
+data-installer 311, dashboard 206, ai 158, updates 114, app-builder 109. All rows by sink, every kind:
+702 Errors, 881 `error` fields and consts, 151 `reason` fields and consts, 163 returned words, 149
+helper arguments (43 of them `this.showError` / `this.showWarning`), 26 failure-list entries, 29 error
+notifications, 32 warnings, 10 assignments, 9 raw reasons returned, 42 classes.
+The 52 invariants are wiring checks (a service used before it was set up), bundle entry guards
+("Root element not found"), checks on Demo Builder's own bundled JSON, argument checks between our
+own modules, and the developer-only canary CLI. Each is a plain `Error` with our words only (the test
+refuses anything else). Ten were moved out after review because project data, a payload or a setting
+can trip them (for example `deleteConsoleProject: orgId and projectId are required`, `catalog prewarm
+requires a commerceEndpoint`, the BYOM overlay's org and site, a custom `DataInstallerInputError`).
+`dispatchHandler.ts`'s "No handler registered for message type" was re-checked after review 3 and
+stays: every webview caller registers only the types its map holds, and every other caller, agent
+tools included, passes a type written in our code, so no message or agent argument can trip it.
+
+84 own sentences already break a wording rule (37 status codes like `HTTP ${status}`, 40 field or
+tool names like "answered no total_count" or `list_orgs`, 7 API routes): slice 2's worklist, listed by
+`--list breaks`. The tool names are agent instructions, which slice 3 moves to `detail`.
+
+**Cross-checks.** Grep: every one of the plan's 316 one-line `throw new Error('…')` hits is a scan row
+(the 317 above was measured on 1,899 files), and the scan finds 83 more `new Error(` sites written over
+several lines. Compiler (`ask-the-tool`): typing `HandlerResponse.error` as `PlainText` gives **428**
+errors, the research's number exactly. 296 match a ledger row on the same line. Of the other 132,
+80 hand on a field, 8 are spreads, 10 are the bodies of failure helpers (their words are rows at the
+callers), and 34 are handler heads, flagged where the handler starts. Of those 34, 27 have rows inside
+the handler's own body; 7 return words written elsewhere, which fall in the counted gaps (handed on,
+or a call not followed). Typing `SimpleResult.error` gives 19 errors: 18 are ledger rows and 1 hands
+on a field. (Measured before the returned-words and const reading were added; those only add rows.)
+
+**The tool** (owner decision 7): `npm run plain:words`, the `plain_words` toolbox tool. It prints the
+plain sentences (42 today: 31 `plain`, 10 plainLine, 1 `PlainError` constant; plus 5 `plainName`);
+our own sentences not yet plain, at least 1,728, with raw text handed on (244), words decided
+elsewhere (128), classes (42) and invariants (52) beside them rather than inside; the counted gaps
+and the statement that slices 4 and 5, not this list, make slice 5 safe; own sentences already
+breaking a rule (84); rule breaks in plain sentences (0 today; one sentence, "Stopped", written in two
+places); the `notYetPlain` uses (15); whether the ledger is in step; and a table of all rows by
+area, labelled as every kind, with own sentences in its first two columns. `--list plain | own |
+breaks`, `--area <name>`, `--drift` (rows to add or delete) and `--json` for agents. It is a report:
+it always exits 0.
+
+**Proven by:** the scan's own control tests (a fixture with every kind, every sink and every counted
+gap, counted exactly), and positive controls on the tree: `buildDatapackEngine.ts:77`; the constants in
+`projectFileReader.ts` (ours, read through the const) and `MESH_DEPLOY_ALREADY_RUNNING` (imported, so
+decided elsewhere); `error: why` and `reason: twice` read through their const; the returned words of
+`clearRefusal`, `nameProblem` and configServiceRequest's `formatError`; the helper calls 'Adobe sign-in
+is required.', 'The records could not be read.', 'That is not an email address.'; `sharedDemoProbe`'s
+warnings list; the reason in `projectDatapackInstall.ts`, `layerStep.ts`'s raw return, the Node warning
+in `extension.ts`; and `PackRowsError`, `DaLiveError`, `GitOperationError` kinded by their message
+argument. Also: a planted new site and a phantom row both fail; an invariant that is not a plain
+`Error` fails; an invariant swapped for another fails the pin at the same count; no gap may grow; a
+key survives the code moving; the rule check catches a planted middle dot, a planted "Commerce
+answered 503." and an own `HTTP ${status}`.
 **Reviewed as:** a pure-measurement change. The reviewer checks the categories, not the code.
+
+**Review 3 results (2026-11-30):**
+- Pop-ups are read. A parameter that reaches `showErrorMessage` / `showWarningMessage` makes its
+  function a failure helper, and `this.` is resolved up the `extends` chain, so 43 of the 46
+  `this.showError` / `this.showWarning` calls are rows (the committed scan had 0). The other 3: one
+  passes a wording function's result (its returns are rows), two pass a `const error = '…'` that is
+  its own row (`syncStorefront.ts`). A direct pop-up handed a variable or an unresolved call is a
+  counted gap. Handed-on gaps: 24 added by the new sinks, 20 false gaps removed (`toError(error)`
+  inside a log call, no longer read), so 358 to 362; calls not followed rose from 32 to 51, all from
+  the new reading. The pins moved with them.
+- A wording function's non-literal returns (`return outcome.why`) go through the same gap check.
+- The by-sink and by-area figures are labelled: areas are given for own sentences, sinks for all
+  rows, and the tool's table says it counts every kind.
+- A `const reason` that is itself a row is no longer counted again where it is handed on
+  (`appBuilderAddRun.ts`: the committed scan listed `error: reason` as a second row; now 0).
+- `dispatchHandler.ts`'s invariant was re-checked and stays (see the invariants paragraph).
+
+**Known tool imperfections (review 4, 2026-11-30), first job when slice 2 starts on the tool:** each
+only over-counts gaps or leaves a stale comment; none hides a sentence.
+- A modal question whose options come from a variable (`askAsModal`, `operationPrompt.ts`) counts as
+  a handed-on gap instead of an out-of-scope modal question.
+- The plain-text helpers themselves (`translated`, `knownPlain`, `plainOf` in `plainText.ts`) count
+  as wording functions, adding 3 handed-on gaps slice 2 can never lower.
+- `isHelperParameter` excuses any name inside a helper, not only its parameters (older; checked: no
+  wrongly excused name today).
+- A `const error` / `const reason` whose value yields no row still has its uses skipped (they stay
+  counted as gaps); the header overstates that such a const is always a site.
+- The fixture has no pop-up handed an unresolved call.
+- `ownSentenceImports.js`: an orphaned doc comment above `classBases`, and the header still says
+  `this.x(…)` is the file's own method.
 
 ### Slice 2: mark every sentence of ours at its source
 
