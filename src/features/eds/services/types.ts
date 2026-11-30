@@ -348,83 +348,6 @@ export type EdsSetupPhase =
     | 'complete';
 
 /**
- * Configuration for EDS project setup
- */
-export interface EdsProjectConfig {
-    /** Project name (used for display) */
-    projectName: string;
-    /** Local path where project will be created */
-    projectPath: string;
-    /** Path where EDS component will be cloned (components/eds-storefront) */
-    componentPath: string;
-    /** GitHub repository name (without owner, for new repos) */
-    repoName: string;
-    /** DA.live organization name */
-    daLiveOrg: string;
-    /** DA.live site name */
-    daLiveSite: string;
-    /** Template repository owner (GitHub username or org) - for GitHub reset operations */
-    templateOwner?: string;
-    /** Template repository name - for GitHub reset operations */
-    templateRepo?: string;
-    /** DA.live content source (explicit config, not derived from GitHub) */
-    contentSource?: {
-        org: string;
-        site: string;
-        indexPath: string;
-    };
-    /** Selected backend component ID (from stack definition) */
-    backendComponentId: string;
-    /** Backend environment variables (from componentConfigs) */
-    backendEnvVars?: Record<string, string | number | boolean | undefined>;
-    /** ACCS endpoint URL (for ACCS backend) */
-    accsEndpoint?: string;
-    /** API Mesh GraphQL endpoint (for PaaS backend) */
-    meshEndpoint?: string;
-    /** GitHub username (owner for created/existing repo) */
-    githubOwner: string;
-    /** Whether to make the GitHub repo private */
-    isPrivate?: boolean;
-    /** Whether to skip DA.live content population */
-    skipContent?: boolean;
-    /** Whether to skip tools cloning */
-    skipTools?: boolean;
-    /** Repository mode: create new or use existing */
-    repoMode?: 'new' | 'existing';
-    /** Existing repository full name (owner/repo format, for existing repos) */
-    existingRepo?: string;
-    /** Whether to reset existing repo to template (repurpose flow) */
-    resetToTemplate?: boolean;
-    /** Whether to reset existing DA.live site content (requires cleanup before content copy) */
-    resetSiteContent?: boolean;
-    /** Abort signal for cancelling the setup process */
-    abortSignal?: AbortSignal;
-}
-
-/**
- * Result of EDS project setup
- */
-export interface EdsProjectSetupResult {
-    /** Whether setup completed successfully */
-    success: boolean;
-    /** GitHub repository URL */
-    repoUrl?: string;
-    /** Preview URL (main--repo--owner.aem.page) */
-    previewUrl?: string;
-    /** Live URL (main--repo--owner.aem.live) */
-    liveUrl?: string;
-    /** Error message if setup failed */
-    error?: string;
-    /** Phase where failure occurred */
-    phase?: EdsSetupPhase;
-}
-
-/**
- * Progress callback for EDS project setup
- */
-export type EdsProgressCallback = (phase: EdsSetupPhase, progress: number, message: string) => void;
-
-/**
  * Sub-progress callback for individual phase operations
  * Used to report granular progress during long-running operations
  * like verification and polling.
@@ -440,32 +363,6 @@ export type EdsPipelineProgressCallback = (info: {
     total?: number;
     percentage?: number;
 }) => void;
-
-/**
- * Result of Helix 5 configuration
- */
-export interface HelixConfigResult {
-    /** Whether configuration succeeded */
-    success: boolean;
-    /** Preview URL for the site */
-    previewUrl?: string;
-    /** Live URL for the site */
-    liveUrl?: string;
-    /** Error message if configuration failed */
-    error?: string;
-}
-
-/**
- * Code bus synchronization status
- */
-export interface CodeSyncStatus {
-    /** Whether code is synced */
-    synced: boolean;
-    /** Number of polling attempts made */
-    attempts: number;
-    /** Maximum polling attempts allowed */
-    maxAttempts: number;
-}
 
 /**
  * Error class for EDS project operations
@@ -588,25 +485,6 @@ export interface EdsError {
     recoveryHint?: string;
     /** Optional technical details for debugging */
     technicalDetails?: string;
-}
-
-/**
- * Partial state tracking for EDS project setup
- *
- * Captures what resources have been created during setup,
- * enabling resume/rollback after partial failures.
- */
-export interface EdsPartialState {
-    /** Whether GitHub repository was created */
-    repoCreated?: boolean;
-    /** URL of created GitHub repository (for cleanup) */
-    repoUrl?: string;
-    /** Whether DA.live content was copied */
-    contentCopied?: boolean;
-    /** List of files that failed to copy */
-    failedFiles?: string[];
-    /** Current/failed phase for resumption */
-    phase: EdsSetupPhase;
 }
 
 /**
