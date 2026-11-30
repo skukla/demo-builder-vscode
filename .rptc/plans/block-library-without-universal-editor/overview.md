@@ -236,7 +236,9 @@ The detail of each step:
    template and must stay green.
 9. **Live cycle, with the owner's go.** On a test storefront: create (palette lists Adobe's and the
    libraries' blocks with examples), reset, refresh, add and remove a library, promote a block, and take
-   the template update. Then the walk.
+   the template update. Then the walk. The steps are written out as section 1 of
+   `.rptc/plans/beta-154-release-tests/overview.md` (filed 2026-11-29, after the merge to develop):
+   Part A runs with the hold in place, Part B after step 8.
 
 ## Out of scope, and open
 
