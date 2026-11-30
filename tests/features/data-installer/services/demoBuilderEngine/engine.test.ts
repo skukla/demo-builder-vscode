@@ -388,7 +388,7 @@ describe('demoBuilderEngine removal', () => {
         const { engine, ctx, files } = await engineWith({ [carrying]: { items: [{ sku: 'sc-own-cap' }], total_count: 1 } }, () => true);
         await (await openInstallRecord(files, PROJECT, PACK, () => 'then')).record({ kind: 'product_attributes', id: 'material' });
 
-        const { activationId } = await engine.startDelete({ ...request(), alsoLeaving: ['sc-own-cap'] });
+        const { activationId } = await engine.startDelete({ ...request(), alsoLeaving: { skus: ['sc-own-cap'] } });
         await settle(engine, activationId);
 
         expect(ctx.sent).toEqual([{ method: 'DELETE', path: 'products/attributes/material', body: undefined }]);

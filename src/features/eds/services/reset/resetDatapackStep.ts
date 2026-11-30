@@ -9,6 +9,7 @@
  */
 
 import { beginSampleDataRemovalCheck, removeProjectSampleDataOutcome, type SaveAsAnswer } from './edsResetDatapack';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -41,6 +42,8 @@ export interface DatapackRemoval {
     unanswered?: true;
     leftInStore?: true;
     note?: string;
+    /** What it kept and why for the SC, a line each, in plain words: Clear shows these, never `note` (DI-24). */
+    scLines?: PlainText[];
     noTarget?: true;
     savedInto?: string;
 }

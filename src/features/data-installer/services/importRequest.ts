@@ -41,10 +41,28 @@ export interface ImportRequest {
      */
     updates?: DatapackId;
     /**
-     * A removal only, Demo Builder's engine only: products, by SKU, a clearing deletes right after it
-     * (Clear Demo Data, step-06 C3 re-review). What they hold counts as going (`decideRemovals`).
+     * A removal only, Demo Builder's engine only: what a clearing deletes right after it (Clear Demo
+     * Data and Clear Commerce Instance; step-06 C3 re-review, DI-24). What holds only those counts as
+     * going (`decideRemovals`).
      */
-    alsoLeaving?: string[];
+    alsoLeaving?: AlsoLeaving;
+}
+
+/**
+ * What a clearing deletes right after the datapack's removal, by kind, as its plan lists it
+ * (`alsoLeavingOf` in `wipePlan.ts`, the one place it is built). A container the datapack made that
+ * holds only these and what the removal takes is not kept, since the clearing deletes them anyway:
+ * kept, it would stay on the record, and the clearing leaves alone whatever a record lists (DI-24).
+ * Each id is the one Commerce gives it, as an install record keeps it; products are by SKU.
+ */
+export interface AlsoLeaving {
+    skus?: readonly string[];
+    customers?: readonly string[];
+    companies?: readonly string[];
+    sharedCatalogs?: readonly string[];
+    customerGroups?: readonly string[];
+    categories?: readonly string[];
+    cartRules?: readonly string[];
 }
 
 /**

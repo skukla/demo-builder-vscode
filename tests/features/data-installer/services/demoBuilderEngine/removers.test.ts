@@ -199,7 +199,7 @@ describe('decideRemovals: attributes and options a product that stays carries', 
         const newestFirst = [obj('products', 'pack-cap'), obj('product_attributes', 'material')];
 
         expect((await decideRemovals(ctx.get, newestFirst)).kept).toHaveLength(1);
-        expect(await decideRemovals(ctx.get, newestFirst, { alsoLeaving: ['sc-own-cap'] })).toEqual({ take: newestFirst, kept: [] });
+        expect(await decideRemovals(ctx.get, newestFirst, { alsoLeaving: { skus: ['sc-own-cap'] } })).toEqual({ take: newestFirst, kept: [] });
     });
 
     it("keeps an attribute when who carries it cannot be read, rather than blank what might be the SC's", async () => {

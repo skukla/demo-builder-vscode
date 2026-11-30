@@ -126,6 +126,7 @@ export function buildSampleDataDeps(
                 ...(result.reason ? { reason: result.reason } : {}),
                 ...(result.leftInStore ? { leftInStore: true } : {}),
                 ...(result.note ? { note: result.note } : {}),
+                ...(result.scLines?.length ? { scLines: result.scLines } : {}),
             };
         },
 

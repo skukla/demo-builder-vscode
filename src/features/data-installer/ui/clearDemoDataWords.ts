@@ -30,12 +30,20 @@ export function clearLead(check: Pick<ClearCheck, 'websites'>): string {
 
 /**
  * The clearing's result, when it uninstalled the project's datapack first (step 06, C3): its first
- * sentence. A removal that left part in Commerce on purpose keeps that part on the install record,
- * so the project still names the pack.
+ * sentence. A removal that kept part of the pack follows it with its own line saying what stayed and
+ * why (`partKeptLine`), since the SC has nothing to do about it (owner, 2026-11-30).
  */
-export function uninstalledFirst(name: string, leftInStore: boolean): string {
-    if (leftInStore) return `Uninstalled the datapack ${name} first, leaving part of it in Commerce on purpose: the project still names it.`;
-    return `Uninstalled the datapack ${name} first.`;
+export function uninstalledFirst(name: string, leftInStore: boolean, kept?: string): string {
+    const first = `Uninstalled the datapack ${name} first.`;
+    return leftInStore ? `${first} ${partKeptLine(kept)}` : first;
+}
+
+/**
+ * What a removal that kept part of its pack says: its own line, which names what stayed and why, else
+ * that part of the pack (`name`, or "it") stayed.
+ */
+export function partKeptLine(kept: string | undefined, name?: string): string {
+    return kept?.trim() || `Part of ${name ?? 'it'} stayed in Commerce.`;
 }
 
 /**
@@ -121,12 +129,19 @@ export const INSTANCE_UNDERSTOOD = 'I understand every project on these websites
 /** The result's last sentence when datapacks were uninstalled first (property 1). */
 export const INSTANCE_REINSTALL = 'Each datapack can be installed again from the library.';
 
-/** The result's first sentence: the datapacks uninstalled first, and any left in part on purpose. */
-export function uninstalledEachFirst(names: readonly string[], leftInPart: readonly string[]): string {
+/**
+ * The result's first sentence: the datapacks uninstalled first, then what each one that kept part
+ * says. With several uninstalled, each line names its pack: "Of nb-pack, kept the customer group …".
+ */
+export function uninstalledEachFirst(names: readonly string[], leftInPart: ReadonlyArray<{ name: string; kept?: string }>): string {
     const first = `Uninstalled the ${names.length === 1 ? 'datapack' : 'datapacks'} ${andList(names)} first.`;
-    if (leftInPart.length === 0) return first;
-    const still = leftInPart.length === 1 ? 'its project still names it' : 'their projects still name them';
-    return `${first} Part of ${andList(leftInPart)} was left in Commerce on purpose, so ${still}.`;
+    const lineOf = (u: { name: string; kept?: string }): string => {
+        const line = partKeptLine(u.kept, u.name);
+        // Only the verb is lowered: a line opening with a row's name keeps its capital (review 3 F3).
+        if (names.length > 1 && line.startsWith('Kept ')) return `Of ${u.name}, k${line.slice(1)}`;
+        return names.length > 1 && u.kept?.trim() ? `${u.name}: ${line}` : line;
+    };
+    return [first, ...leftInPart.map(lineOf)].join(' ');
 }
 
 /** A project whose datapack is also on a website not chosen: it stays installed, and so does its data. */

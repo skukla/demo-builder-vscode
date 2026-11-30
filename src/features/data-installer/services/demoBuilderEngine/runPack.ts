@@ -18,6 +18,7 @@
  */
 
 import { type KeptRootStep, PREPARING_UNINSTALL } from '../../types';
+import type { AlsoLeaving } from '../importRequest';
 import { adoptedCounts, type CountsByKind, leaveAdopted } from './adoptedObjects';
 import { installAssignments, installAttributeSets, parseAssignmentRows, parseAttributeSetRows } from './attributeSetsKind';
 import { INSTALLS_WITH, installAttributes, parseAttributeRows } from './attributesKind';
@@ -341,7 +342,7 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
 export async function removePack(
     commerce: RemovalAccess,
     files: RecordFiles,
-    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: readonly string[] },
+    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving },
 ): Promise<RemovalResult> {
     const record = await readInstallRecord(files, target.projectPath, target.pack);
     if (!record) return { removed: 0, noRecord: true, kept: [], refused: [] };

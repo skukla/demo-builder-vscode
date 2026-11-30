@@ -12,11 +12,12 @@ import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapac
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
-import type { OperationProgressPayload } from '@/types/webviewPayloads';
+import type { OperationProgressPayload, OperationRow } from '@/types/webviewPayloads';
+import { plain } from '@/core/utils/plainText';
 import { createMockProject } from '../../../helpers/projectFake';
 import { PROJECT_RECORDS, sandbox } from '../services/demoDataWipe/wipe.testUtils';
 import { RESET_RULE_CASES } from '../../../helpers/resetRuleOrders';
-import { ADMIN_64, BUYER_65, CATALOG_20, b2bInstance, settingsInstance } from '../../../helpers/commerceWipeInstanceFixtures';
+import { ADMIN_64, BUYER_65, CATALOG_20, COMPANY_28, b2bInstance, settingsInstance } from '../../../helpers/commerceWipeInstanceFixtures';
 import { PROJECT, packRemoval, setUp, TEST_SITE_SHOPPER, cleanStore, checked, type Store } from './demoDataHandlers.testUtils';
 
 describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
@@ -39,7 +40,26 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         expect(seen.given).toEqual([given]);
         expect(seen.projects[0]).toBe(current);
         // Re-review item 3: the products the shown list deletes, so the uninstall keeps what the check removes.
-        expect(seen.leaving).toEqual([['ZZ-ONLY-HERE', 'ZZ-JACKET', 'ZZ-JACKET-RED', 'ZZ-MADE-BY-DEMO-BUILDER']]);
+        expect(seen.leaving).toHaveLength(1);
+        expect(seen.leaving[0].skus).toEqual(['ZZ-ONLY-HERE', 'ZZ-JACKET', 'ZZ-JACKET-RED', 'ZZ-MADE-BY-DEMO-BUILDER']);
+    });
+
+    // DI-24: told only the products, the uninstall kept the pack's company for the SC's buyer in it,
+    // and the wipe then left both alone, since the record still listed the company.
+    it("hands the removal the customers, company, shared catalog and customer group the shown list deletes", async () => {
+        const store = sandbox({ products: [], orders: [], customers: [ADMIN_64, BUYER_65], instance: b2bInstance() });
+        const made = setUp({}, store);
+        const { token } = await shownWith(made);
+
+        await made.handlers['clear-demo-data'](made.context, { token, confirm: true });
+
+        expect(made.seen.leaving).toHaveLength(1);
+        expect(made.seen.leaving[0]).toMatchObject({
+            customers: expect.arrayContaining([String(ADMIN_64.id), String(BUYER_65.id)]),
+            companies: [String(COMPANY_28.id)],
+            sharedCatalogs: [String(CATALOG_20.id)],
+            customerGroups: expect.arrayContaining([String(CATALOG_20.customer_group_id)]),
+        });
     });
 
     it('stops before any wipe write when the removal fails, says why, keeps the pack named, and Retry runs it again', async () => {
@@ -94,9 +114,11 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         expect(res.note).not.toMatch(/Uninstalled/);
     });
 
-    it('respects what the removal left in the store on purpose, and says so', async () => {
+    // What stayed is named in the removal's own words, on the result and the uninstall row (owner, 2026-11-30).
+    it('respects what the removal kept, and names it with the removal\'s own line', async () => {
         const made = setUp();
-        made.deps.remove = packRemoval(made.store, made.files, made.seen, { keep: [{ kind: 'customers', id: '72' }] });
+        const keptNote = plain('Kept the customer group Wholesale: another demo uses it.');
+        made.deps.remove = packRemoval(made.store, made.files, made.seen, { keep: [{ kind: 'customers', id: '72' }], keptNote });
         const handlers = createDemoDataHandlers(made.deps);
         const { token } = await shownWith({ ...made, handlers });
 
@@ -104,8 +126,22 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
 
         expect(res.success).toBe(true);
         expect(made.store.sent.map((w) => w.path)).not.toContain('customers/72');
-        expect(res.note).toMatch(/^Uninstalled the datapack zz-test first, leaving part of it in Commerce on purpose: the project still names it\. /);
+        expect(res.note).toMatch(/^Uninstalled the datapack zz-test first\. Kept the customer group Wholesale: another demo uses it\. /);
+        expect((res as { rows?: OperationRow[] }).rows?.[0]?.problem?.text).toBe(keptNote);
         expect(made.current.datapack).toEqual({ name: 'zz-test', version: '1' });
+    });
+
+    it('says only that part stayed when the removal gave no line for it', async () => {
+        const made = setUp();
+        made.deps.remove = packRemoval(made.store, made.files, made.seen, { keep: [{ kind: 'customers', id: '72' }] });
+        const handlers = createDemoDataHandlers(made.deps);
+        const { token } = await shownWith({ ...made, handlers });
+
+        const res = await handlers['clear-demo-data'](made.context, { token, confirm: true });
+
+        expect(res.note).toMatch(/^Uninstalled the datapack zz-test first\. Part of it stayed in Commerce\. /);
+        // The engine's raw note (Commerce's words, record bookkeeping) is for the logs, never the result (review F1).
+        expect(res.note).not.toMatch(/on purpose|still names|raw words|on the record/);
     });
 
     it('clears after a removal that put a website setting back to a value the list saw as the default (withinPlan)', async () => {

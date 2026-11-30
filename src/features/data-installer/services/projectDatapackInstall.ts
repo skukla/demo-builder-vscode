@@ -30,6 +30,7 @@ import type { DataTypeStatus } from '../types';
 import { deriveImportInstance } from './importInstance';
 import type { ImportRequest } from './importRequest';
 import { type InstallTarget, resolveInstallTarget } from '@/features/data-installer/installTarget';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ComponentConfigs } from '@/types/components';
 import type { DatapackLocation, ProjectDatapack } from '@/types/datapack';
 
@@ -47,6 +48,8 @@ export interface SampleDataResult {
     leftInStore?: boolean;
     /** What the engine kept and why, in one line (`ImportJobResult.note`): a delete names it. */
     note?: string;
+    /** The same for the SC, a line each, in plain words (`ImportJobResult.scLines`): a clearing shows these (DI-24). */
+    scLines?: PlainText[];
     /**
      * Skipped for want of a website and store view, with no install record of the pack either:
      * nothing can have been installed, so a removal has nothing to remove.
@@ -118,6 +121,7 @@ export interface SampleDataDeps {
         reason?: string;
         leftInStore?: boolean;
         note?: string;
+        scLines?: PlainText[];
     }>;
     /** Live per-type progress, for the build's progress line, with the engine's detail ("1,200 of 2,046 products"). */
     onProgress?: (perType: Record<string, DataTypeStatus>, detail?: string) => void;
@@ -225,7 +229,7 @@ async function runSampleDataJob(
             target,
             // Absent for the Data Installer, as every request before the store was recorded.
             ...(source === 'library' ? { source } : {}),
-            // Clear Demo Data's removal: the products its wipe deletes next (step-06 C3 re-review).
+            // A clearing's removal: everything its wipe deletes next (step-06 C3 re-review, DI-24).
             ...(options.alsoLeaving ? { alsoLeaving: options.alsoLeaving } : {}),
         };
         const start = mode === 'remove' ? deps.startDelete : deps.startImport;
@@ -250,7 +254,8 @@ async function runSampleDataJob(
         const left = watched.leftInStore ? { leftInStore: true } : {};
         // What it left and why: a delete that stops names it (step-07 D1).
         const note = watched.note ? { note: watched.note } : {};
-        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note };
+        const plain = watched.scLines?.length ? { scLines: watched.scLines } : {};
+        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...plain };
     } catch (error) {
         // Swallowed on purpose — see the module docstring. A build must not fail
         // over optional content, least of all after the instance is already

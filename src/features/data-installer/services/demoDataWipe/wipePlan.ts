@@ -44,7 +44,10 @@ import { ATTRIBUTE_SET_KIND } from '../demoBuilderEngine/attributeSetsKind';
 import { ATTRIBUTE_KIND } from '../demoBuilderEngine/attributesKind';
 import { CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from '../demoBuilderEngine/b2bKeys';
 import { CART_RULE_KIND } from '../demoBuilderEngine/cartRulesKind';
+import { CATEGORY_KIND } from '../demoBuilderEngine/categoriesKind';
+import type { InstallRecord } from '../demoBuilderEngine/installRecord';
 import { PRODUCT_KIND } from '../demoBuilderEngine/productKinds';
+import type { AlsoLeaving } from '../importRequest';
 import { ORDERS, RETURNS, WEBSITE_SETTINGS, categoryTree, checkOf } from './clearCheck';
 import { type AttributeDecision, decideAttributes } from './wipeAttributes';
 import { type CartRuleDecision, categoriesNamedBy, decideCartRules } from './wipeCartRules';
@@ -342,6 +345,34 @@ export async function planWipe(get: CommerceGet, scope: WipeScope, inputs: WipeI
     };
     const unreadDetails = Object.fromEntries([...failures].map(([type, error]) => [type, detailOf(error)]));
     return { websiteCodes: scope.websites.map((w) => w.code), scopeKey: scope.key, check, unreadDetails, ...ids };
+}
+
+/**
+ * What the plan deletes, as the datapack's removal is told it before the wipe runs (DI-24): every
+ * product, customer, company, shared catalog, customer group, category and cart rule it deletes.
+ * Products only taken off the chosen websites, and rules kept elsewhere, stay, so they are not here.
+ * The one place this is built, for Clear Demo Data and Clear Commerce Instance alike.
+ */
+export function alsoLeavingOf(
+    plan: Pick<WipePlan, 'deleteSkus' | 'customerIds' | 'companyIds' | 'groups' | 'categoryIds' | 'ruleIds'>,
+    others: readonly InstallRecord[] = [],
+): AlsoLeaving {
+    // Another listed pack's removal may keep what its record lists, so this removal must not count it as going
+    // (DI-24 review 3 F1). Products are never kept, so they stay in.
+    const recorded = (kind: string): Set<string> => new Set(others.flatMap((r) => r.created.filter((o) => o.kind === kind).map((o) => o.id)));
+    const minus = (ids: readonly string[], kind: string): string[] => {
+        const theirs = recorded(kind);
+        return ids.filter((id) => !theirs.has(id));
+    };
+    return {
+        skus: plan.deleteSkus,
+        customers: minus(plan.customerIds, CUSTOMER_KIND),
+        companies: minus(plan.companyIds, COMPANY_KIND),
+        sharedCatalogs: minus(catalogsOf(plan.groups).map((c) => String(c.id)), CATALOG_KIND),
+        customerGroups: minus(plan.groups.map((g) => String(g.groupId)), CUSTOMER_GROUP_KIND),
+        categories: minus(plan.categoryIds, CATEGORY_KIND),
+        cartRules: minus(plan.ruleIds, CART_RULE_KIND),
+    };
 }
 
 /**
