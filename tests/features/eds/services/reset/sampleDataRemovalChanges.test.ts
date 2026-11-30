@@ -21,6 +21,7 @@ import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 import { createMockStateManager } from '../../../../helpers/stateManagerFake';
 import { contextForProject, settleChangesBeforeRemoval } from '@/features/data-installer/handlers/removalChanges';
+import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import { removeSampleData } from '@/features/data-installer/services/projectDatapackInstall';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
 import type { Project } from '@/types/base';
@@ -177,12 +178,13 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined })).resolves.toStrictEqual(REMOVAL_LEFT_IN_STORE);
     });
 
-    // Step-06 C3 re-review: Clear's uninstall names the products its wipe deletes next.
-    it("passes Clear's leaving products to the removal, and nothing of the kind for a reset", async () => {
-        await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined }, ['SC-OWN-1']);
+    // Step-06 C3 re-review, DI-24: Clear's uninstall names what its wipe deletes next.
+    it("passes what Clear's wipe deletes next to the removal, and nothing of the kind for a reset", async () => {
+        const leaving: AlsoLeaving = { skus: ['SC-OWN-1'], customers: ['77'], companies: ['30'] };
+        await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined }, leaving);
         await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
 
-        expect(mockedRemove.mock.calls[0][2]).toEqual({ alsoLeaving: ['SC-OWN-1'] });
+        expect(mockedRemove.mock.calls[0][2]).toEqual({ alsoLeaving: leaving });
         expect(mockedRemove.mock.calls[1]).toHaveLength(2);
     });
 

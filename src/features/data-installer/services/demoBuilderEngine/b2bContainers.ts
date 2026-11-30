@@ -32,15 +32,22 @@
  *
  * A read that fails keeps the container, rather than delete what might be the SC's.
  *
+ * **What a clearing deletes next counts as going** (DI-24): Clear Demo Data runs this removal first
+ * and hands it the customers, companies, catalogs, groups, categories, cart rules and products its
+ * wipe deletes right after (`Taking.has`, `Taking.leaving`). A container holding only those is taken,
+ * since kept it would stay on the record and the wipe leaves alone whatever a record lists.
+ *
  * @module features/data-installer/services/demoBuilderEngine/b2bContainers
  */
 
 import { CATALOG_CATEGORIES_KIND, CATALOG_COMPANIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from './b2bKeys';
 import { filterBy, readCatalogs, readHeld } from './b2bReads';
 import { CART_RULE_KIND } from './cartRulesKind';
+import { CATEGORY_KIND } from './categoriesKind';
 import { companyMembers } from './companiesKind';
 import type { CreatedObject } from './installRecord';
 import { readOrNull, segment } from './kindContext';
+import { PRODUCT_KIND } from './productKinds';
 import type { KeptContainer, KeptPartner } from './removers';
 import { splitPair } from './sharedCatalogKinds';
 import { andList } from '@/core/utils/andList';
@@ -51,11 +58,17 @@ import type { SharedCatalogHeld } from '@/types/storePreparation';
 
 const NOT_FOUND = 404;
 
-/** What the same removal is taking: whether an object is in it, that object, and those of a kind. */
+/**
+ * What the same removal is taking: whether an object is in it, that object, and those of a kind.
+ * `has` also answers yes for what a clearing deletes right after (`alsoLeaving`, DI-24); `leaving`
+ * answers only for those, and no for one this removal keeps (it stays on the record, so the clearing
+ * leaves it too). `find` and `of` name only the record's own objects.
+ */
 export interface Taking {
     has(kind: string, id: string): boolean;
     find(kind: string, id: string): CreatedObject | undefined;
     of(kind: string): CreatedObject[];
+    leaving(kind: string, id: string): boolean;
 }
 
 /** What a container holds of the SC's, counted ("1 customer"); empty when nothing. */
@@ -95,14 +108,19 @@ async function companyHolds(get: CommerceGet, object: CreatedObject, taking: Tak
 
 const EMPTY: SharedCatalogHeld = { companies: [], products: [], categories: [] };
 
+/**
+ * What a catalog holds beyond what it held when made, counted: a member goes when its assignment is
+ * taken with the catalog, or when the member itself leaves with a clearing (DI-24).
+ */
 async function catalogHolds(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<string[]> {
     const now = await readHeld(get, Number(object.id));
     const before = (object.previous as { held?: SharedCatalogHeld } | undefined)?.held ?? EMPTY;
-    const beyond = <T>(list: T[], had: T[], kind: string) => list.filter((m) => !had.includes(m) && !taking.has(kind, `${object.id}/${m}`));
+    const beyond = <T>(list: T[], had: T[], pairKind: string, memberKind: string) =>
+        list.filter((m) => !had.includes(m) && !taking.has(pairKind, `${object.id}/${m}`) && !taking.leaving(memberKind, String(m)));
     return [
-        ...counted(beyond(now.products, before.products, CATALOG_PRODUCTS_KIND).length, 'product', 'products'),
-        ...counted(beyond(now.categories, before.categories, CATALOG_CATEGORIES_KIND).length, 'category', 'categories'),
-        ...counted(beyond(now.companies, before.companies, CATALOG_COMPANIES_KIND).length, 'company', 'companies'),
+        ...counted(beyond(now.products, before.products, CATALOG_PRODUCTS_KIND, PRODUCT_KIND).length, 'product', 'products'),
+        ...counted(beyond(now.categories, before.categories, CATALOG_CATEGORIES_KIND, CATEGORY_KIND).length, 'category', 'categories'),
+        ...counted(beyond(now.companies, before.companies, CATALOG_COMPANIES_KIND, COMPANY_KIND).length, 'company', 'companies'),
     ];
 }
 
@@ -172,6 +190,8 @@ async function catalogUnit(get: CommerceGet, object: CreatedObject, taking: Taki
     const alone = 'unread' in own ? 'Demo Builder could not read what is in it' : `it ${holding(own.parts)}`;
     if (!groupId) return holds(own) ? kept(object, 'shared catalog', name, alone) : undefined;
     const group = await groupGoing(get, groupId, taking);
+    // Not on the record, but the clearing deletes the group next: the catalog is decided on what it holds.
+    if (!group && taking.leaving(CUSTOMER_GROUP_KIND, String(groupId))) return holds(own) ? kept(object, 'shared catalog', name, alone) : undefined;
     if (!group) {
         const groupName = await nameNow(get, `customerGroups/${segment(groupId)}`, 'code', String(groupId));
         return kept(object, 'shared catalog', name, holds(own) ? alone : `deleting it would delete the customer group ${groupName} too, which is staying`);

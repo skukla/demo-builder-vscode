@@ -34,6 +34,7 @@ import {
     installSampleData,
     removeSampleData,
 } from '@/features/data-installer/services/projectDatapackInstall';
+import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import { RESULT_LEFT_IN_STORE, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 
 const ACCS = 'adobe-commerce-accs';
@@ -334,15 +335,16 @@ describe('removeSampleData', () => {
         );
     });
 
-    // Step-06 C3 re-review: Clear's removal names the products its wipe deletes next.
-    it('hands the delete the products a clearing deletes next, and nothing of the kind otherwise', async () => {
+    // Step-06 C3 re-review, DI-24: Clear's removal names what its wipe deletes next.
+    it('hands the delete what a clearing deletes next, and nothing of the kind otherwise', async () => {
         const told = deps();
         const plain = deps();
+        const leaving: AlsoLeaving = { skus: ['SC-OWN-1'], customers: ['77'], companies: ['30'] };
 
-        await removeSampleData(project(), told, { alsoLeaving: ['SC-OWN-1'] });
+        await removeSampleData(project(), told, { alsoLeaving: leaving });
         await removeSampleData(project(), plain);
 
-        expect(told.startDelete).toHaveBeenCalledWith(expect.objectContaining({ alsoLeaving: ['SC-OWN-1'] }));
+        expect(told.startDelete).toHaveBeenCalledWith(expect.objectContaining({ alsoLeaving: leaving }));
         expect(plain.startDelete.mock.calls[0][0]).not.toHaveProperty('alsoLeaving');
     });
 

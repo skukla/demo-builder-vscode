@@ -122,8 +122,8 @@ export interface ClearRun {
     writing: () => boolean;
     /** The rows as the removal at this place, not finishing, left them: those before it done, nothing after it run. */
     stopped: (reason: string, at?: number) => OperationRow[];
-    /** The rows as the clearing ended; `leftInStore` says, per removal, whether it left part in Commerce on purpose. */
-    ended: (outcome: WipeOutcome, leftInStore: readonly boolean[]) => OperationRow[];
+    /** The rows as the clearing ended; `kept` is, per removal, its line on what it kept, absent when it kept nothing. */
+    ended: (outcome: WipeOutcome, kept: ReadonlyArray<string | undefined>) => OperationRow[];
 }
 
 /**
@@ -185,10 +185,10 @@ export function clearRun(
                     ? { kind: row.kind, label: row.label, status: 'error', problem: { text: notYetPlain(reason), failed: true } }
                     : { kind: row.kind, label: row.label, status: 'pending', line: 'Not run' };
             }),
-        ended: (outcome, leftInStore) => {
+        ended: (outcome, kept) => {
             const problems = ending(outcome);
-            leftInStore.forEach((left, at) => {
-                if (left) problems.set(uninstallKind(at), 'Part of it was left in Commerce on purpose.');
+            kept.forEach((line, at) => {
+                if (line !== undefined) problems.set(uninstallKind(at), line);
             });
             return rows.map((row) => {
                 const text = problems.get(row.kind);

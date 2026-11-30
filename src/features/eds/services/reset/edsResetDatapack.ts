@@ -20,6 +20,7 @@ import { knownPackName } from '@/features/data-installer/handlers/libraryWriter'
 import { removalLine } from '@/features/data-installer/importSteps';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
+import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -157,8 +158,9 @@ function anyRemoved(perType: Record<string, string> | undefined): boolean {
  * it, since going on would leave the data with no record (walk F96, step-07 D2). A removal that took
  * everything clears the project's pack (`forgetRemovedPack`); one that left part in the store on
  * purpose keeps it. It says also whether part of the data came out before it stopped, for a reset
- * row to say what happened to the store (review, 2026-11-13). `alsoLeaving` is Clear Demo Data's:
- * products its wipe deletes right after, whose holds count as going.
+ * row to say what happened to the store (review, 2026-11-13). `alsoLeaving` is a clearing's (Clear
+ * Demo Data, Clear Commerce Instance): everything its wipe deletes right after, so what holds only
+ * that counts as going (DI-24). A reset passes nothing.
  *
  * @returns why the data was not all removed and whether some was, or `{}` when it all was
  */
@@ -167,7 +169,7 @@ export async function removeProjectSampleDataOutcome(
     context: HandlerContext,
     report: ReportStage,
     askName?: SaveAsAnswering,
-    alsoLeaving?: readonly string[],
+    alsoLeaving?: AlsoLeaving,
 ): Promise<DatapackRemoval> {
     try {
         // The SC's changes first: this door's question was already asked, and keeping the work is
@@ -200,8 +202,8 @@ export async function removeProjectSampleDataOutcome(
                 (sd) => report(step, removalLine(sd.detail, typesLine(sd.done, sd.total, sd.processing))),
                 'remove',
             ),
-            // Clear Demo Data's: the products its wipe deletes next count as going (step-06 C3 re-review).
-            ...(alsoLeaving ? [{ alsoLeaving: [...alsoLeaving] }] : []),
+            // A clearing's: what its wipe deletes next counts as going (step-06 C3 re-review, DI-24).
+            ...(alsoLeaving ? [{ alsoLeaving }] : []),
         );
 
         if (result.ran && result.outcome !== 'success') {
@@ -222,7 +224,9 @@ export async function removeProjectSampleDataOutcome(
             return { kept: result.reason ?? 'The datapack was not uninstalled.', ...saved };
         }
         // Part left in the store on purpose: the record still describes what Commerce holds.
-        if (result.leftInStore) return { leftInStore: true, ...(result.note ? { note: result.note } : {}), ...saved };
+        if (result.leftInStore) {
+            return { leftInStore: true, ...(result.note ? { note: result.note } : {}), ...(result.scLines ? { scLines: result.scLines } : {}), ...saved };
+        }
         await forgetRemovedPack(project, context);
         return saved;
     } catch (error) {

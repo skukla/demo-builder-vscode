@@ -7,9 +7,9 @@
  */
 
 import { plainFailure } from '../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import { plainRefusedRemovals } from '../../plainRows';
 import type { DataTypeStatus, KeptRootStep } from '../../types';
+import type { AlsoLeaving } from '../importRequest';
 import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKey';
 import { leftAsFoundLine } from './adoptedObjects';
 import { type RecordFiles, readInstallRecord } from './installRecord';
@@ -17,6 +17,7 @@ import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
 import { removePack } from './runPack';
 import { settingsLine } from './storeConfigKind';
+import { type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /**
@@ -56,8 +57,8 @@ export async function removeRecordedPack(
         pack: DatapackId;
         log: (line: string) => void;
         progress: (line: string) => void;
-        /** Products a clearing deletes right after (Clear Demo Data): what they hold counts as going. */
-        alsoLeaving?: readonly string[];
+        /** What a clearing deletes right after (Clear Demo Data, Clear Commerce Instance): what holds only that counts as going. */
+        alsoLeaving?: AlsoLeaving;
         /** The Commerce instance the engine reaches: a record from another one is refused (step-07 D6). */
         instance?: string;
         /** The pack's name as the SC knows it, for the refusal; absent, its id's name. */

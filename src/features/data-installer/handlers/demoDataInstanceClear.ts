@@ -24,9 +24,11 @@
  * @module features/data-installer/handlers/demoDataInstanceClear
  */
 
+import { type InstallRecord, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
+import type { AlsoLeaving } from '../services/importRequest';
 import { type ClearRun, clearRun, needsAdmin } from '../services/demoDataWipe/clearRunRows';
 import type { WipeClaims } from '../services/demoDataWipe/wipeClaims';
-import type { WipePlan } from '../services/demoDataWipe/wipePlan';
+import { type WipePlan, alsoLeavingOf } from '../services/demoDataWipe/wipePlan';
 import {
     WipeChangedError,
     type WipeOutcome,
@@ -36,11 +38,12 @@ import {
     INSTANCE_REINSTALL,
     clearAgainLine,
     forgottenPacks,
+    partKeptLine,
     notUninstalled,
     settingsSetBack,
     uninstalledEachFirst,
 } from '../ui/clearDemoDataWords';
-import { noteStopped, runShownWipe, slowTypes, tookItAll, warningOf } from './demoDataClear';
+import { keptSays, noteStopped, runShownWipe, slowTypes, tookItAll, warningOf } from './demoDataClear';
 import { instanceClaimsOf } from './demoDataInstanceCheck';
 import {
     type DemoDataDeps,
@@ -80,6 +83,8 @@ interface Uninstalled {
     path: string;
     name: string;
     leftInStore: boolean;
+    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`). */
+    kept?: string;
     skipped?: true;
 }
 
@@ -168,6 +173,22 @@ function stoppedAt(
     return { response: { ...response, rows: run.stopped(response.error ?? '', at) } };
 }
 
+/**
+ * What this removal is told the clearing deletes next: the shown list, less what the other listed
+ * packs' records list now, since their removals may keep it (DI-24 review 3 F1). A record that cannot
+ * be read could list anything, so then nothing is said to be leaving and this removal keeps as a
+ * plain uninstall would (review 4 F1: a read that fails keeps, never takes).
+ */
+async function leavingFor(deps: DemoDataDeps, shown: ShownPlan, removals: Removals, at: number): Promise<AlsoLeaving> {
+    const others = removals.filter((_, i) => i !== at);
+    try {
+        const read = await Promise.all(others.map((r) => readInstallRecord(deps.files, r.path, r.pack)));
+        return alsoLeavingOf(shown.plan, read.filter((r): r is InstallRecord => r !== undefined));
+    } catch {
+        return {};
+    }
+}
+
 /** One removal, on its project as loaded now; a project no longer naming its pack is skipped (a Retry after part ran). */
 async function uninstallOne(
     deps: DemoDataDeps,
@@ -197,11 +218,11 @@ async function uninstallOne(
         runContext,
         run.report,
         payload.changes?.[removal.path],
-        shown.plan.deleteSkus,
+        await leavingFor(deps, shown, removals, at),
     );
     run.uninstalling(false, at);
     if (outcome.kept === undefined)
-        return { path: removal.path, name: removal.name, leftInStore: outcome.leftInStore === true };
+        return { path: removal.path, name: removal.name, leftInStore: outcome.leftInStore === true, ...keptSays(outcome) };
     const response = outcome.unanswered
         ? needsAnswer(outcome.kept)
         : {
@@ -242,7 +263,7 @@ function sentenceOf(
         parts.unshift(
             uninstalledEachFirst(
                 ran.map((u) => u.name),
-                ran.filter((u) => u.leftInStore).map((u) => u.name),
+                ran.filter((u) => u.leftInStore).map((u) => ({ name: u.name, ...(u.kept ? { kept: u.kept } : {}) })),
             ),
         );
     if (back > 0) parts.push(settingsSetBack(back));
@@ -268,7 +289,7 @@ async function wipe(
     context.logger.info(`${LOG_PREFIX} ${sentence}`);
     const rows = run.ended(
         outcome,
-        uninstalled.map((u) => u.leftInStore),
+        uninstalled.map((u) => (u.leftInStore ? partKeptLine(u.kept, u.name) : undefined)),
     );
     const warning = warningOf(outcome, rows);
     const offer = needsAdmin(outcome) ? { offer: { action: 'open-commerce-admin' as const } } : {};

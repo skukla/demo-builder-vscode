@@ -21,6 +21,7 @@ import {
     installRecordPath,
 } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { shownClearFor } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import {
     forgetRemovedPack,
     type SaveAsAnswer,
@@ -36,6 +37,7 @@ import type {
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
 import type { OperationRow } from '@/types/webviewPayloads';
+import { plain } from '@/core/utils/plainText';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
@@ -90,7 +92,7 @@ interface Seen {
     paths: string[];
     given: SaveAsAnswer[];
     writesBefore: number[];
-    leaving: Array<readonly string[]>;
+    leaving: AlsoLeaving[];
     objects: Project[];
 }
 
@@ -107,7 +109,7 @@ function removal(store: Store, files: Files, seen: Seen, how: How) {
         context: HandlerContext,
         _report: unknown,
         given: SaveAsAnswer,
-        leaving: readonly string[]
+        leaving: AlsoLeaving
     ): Promise<DatapackRemoval> => {
         seen.paths.push(project.path);
         seen.objects.push(project);
@@ -116,7 +118,9 @@ function removal(store: Store, files: Files, seen: Seen, how: How) {
         seen.leaving.push(leaving);
         const failed = how.fails?.[project.path];
         if (failed) return failed;
-        if (how.leaves?.includes(project.path)) return { leftInStore: true };
+        if (how.leaves?.includes(project.path)) {
+            return { leftInStore: true, note: 'Commerce refused: raw words.', scLines: [plain('Kept the customer group Wholesale: another demo uses it.')] };
+        }
         const pack = project.datapack;
         if (!pack) return { kept: 'No datapack.' };
         const path = installRecordPath(project.path, pack);
@@ -283,14 +287,52 @@ describe('clear-commerce-instance (step 06 C4)', () => {
         expect(res.note).toContain('Each datapack can be installed again from the library.');
     });
 
-    it('hands each removal the products the shown list deletes', async () => {
+    // DI-24 review 4 F3: what another listed pack's record lists, its removal may keep, so this one is not told it goes.
+    it("leaves out of each removal's list what another listed pack's record lists", async () => {
+        const first = instanceSetUp();
+        await first.handlers['clear-commerce-instance'](first.context, consent((await shown(first)).token));
+        const customer = first.seen.leaving[1]?.customers?.[0];
+        expect(customer).toBeDefined();
+        const nbRecord = { ...NB_RECORD, created: [...NB_RECORD.created, { kind: 'customers', id: customer ?? '' }] };
+        const made = instanceSetUp({ records: [[NB, nbRecord], [FAR, FAR_RECORD]] });
+
+        await made.handlers['clear-commerce-instance'](made.context, consent((await shown(made)).token));
+
+        expect(made.seen.leaving[0]?.customers).not.toContain(customer);
+        expect(made.seen.leaving[1]?.customers).toContain(customer);
+    });
+
+    // Review 4 F1: a record that cannot be read never lets a removal take more. Today the clearing stops
+    // before any removal runs; `leavingFor`'s own fallback (nothing leaving) is the second line.
+    it('uninstalls nothing when another listed pack\'s record cannot be read', async () => {
+        const made = instanceSetUp();
+        const { token } = await shown(made);
+        made.files.data.set(installRecordPath(NB.path, NB_RECORD.pack), '{not json');
+
+        const res = await made.handlers['clear-commerce-instance'](made.context, consent(token));
+
+        expect(res.success).toBe(false);
+        expect(made.seen.leaving).toStrictEqual([]);
+    });
+
+    // DI-24: every kind the shown list deletes, not only its products.
+    it('hands each removal everything the shown list deletes', async () => {
         const made = instanceSetUp();
         const { token } = await shown(made);
 
         await made.handlers['clear-commerce-instance'](made.context, consent(token));
 
         expect(made.seen.leaving[0]).toEqual(made.seen.leaving[1]);
-        expect(made.seen.leaving[0]).toContain('ZZ-ONLY-HERE');
+        const list = expect.any(Array);
+        expect(made.seen.leaving[0]).toEqual({
+            skus: expect.arrayContaining(['ZZ-ONLY-HERE']),
+            customers: list,
+            companies: list,
+            sharedCatalogs: list,
+            customerGroups: list,
+            categories: list,
+            cartRules: list,
+        });
     });
 
     it('never uninstalls a pack also on a website not chosen, and keeps its data on the chosen one too (review 1)', async () => {
@@ -339,9 +381,13 @@ describe('clear-commerce-instance (step 06 C4)', () => {
 
         expect(res.success).toBe(true);
         expect(writes(made)).not.toContain('products/ZZ-ONLY-HERE');
-        expect(res.note).toContain(
-            'Part of nb-pack (Neighbour Demo) was left in Commerce on purpose'
-        );
+        // Several packs uninstalled, so the line names its pack (review F2); the raw note never shows (F1).
+        expect(res.note).toContain('first. Of nb-pack (Neighbour Demo), kept the customer group Wholesale: another demo uses it.');
+        expect(res.note).not.toContain('raw words');
+        // Its Uninstall row says the same plain line, and no other row carries it (review 2 F6).
+        const rows = (res as { rows?: OperationRow[] }).rows ?? [];
+        const kept = rows.filter((r) => r.problem?.text === 'Kept the customer group Wholesale: another demo uses it.');
+        expect(kept.map((r) => r.label)).toEqual(['Uninstall nb-pack (Neighbour Demo)']);
     });
 
     it('has a project whose pack the service installed stop naming it after a full clearing (review 7)', async () => {

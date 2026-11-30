@@ -3,7 +3,7 @@
  * them. Beside each case that goes is the one that must stay; anything that cannot be proved stays.
  */
 
-import { planWipeFor } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { alsoLeavingOf, planWipeFor } from '@/features/data-installer/services/demoDataWipe/wipePlan';
 import { removeEmptySet } from '@/features/data-installer/services/demoDataWipe/wipeAttributes';
 import type { InstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
@@ -216,7 +216,7 @@ describe("an attribute another demo's product carries, the check and the removal
         const store = sandbox({ ...NOTHING, products: [WIPER_1, { ...DEFAULT_SET_PRODUCT, custom_attributes: [{ attribute_code: 'wiper_size', value: '1' }] }], instance: attributeInstance() });
 
         const plan = await planWipeFor(store.get, TEST_STORE, { records: [] });
-        const removal = await decideRemovals(store.get, [{ kind: 'products', id: 'ZZ-WIPER-1' }, { kind: 'product_attributes', id: 'wiper_size' }], { alsoLeaving: plan.deleteSkus });
+        const removal = await decideRemovals(store.get, [{ kind: 'products', id: 'ZZ-WIPER-1' }, { kind: 'product_attributes', id: 'wiper_size' }], { alsoLeaving: alsoLeavingOf(plan) });
         const plain = await decideRemovals(store.get, [{ kind: 'products', id: 'ZZ-WIPER-1' }, { kind: 'product_attributes', id: 'wiper_size' }]);
 
         expect(plan.attributes.map((a) => a.code)).toContain('wiper_size');

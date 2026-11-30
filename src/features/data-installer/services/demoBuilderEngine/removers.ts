@@ -17,13 +17,14 @@
  * @module features/data-installer/services/demoBuilderEngine/removers
  */
 
+import type { AlsoLeaving } from '../importRequest';
 import { type Carrier, attributeHold, carriersOnce } from './attributeHolds';
 import { ASSIGNMENT_KIND, removeAssignment, removeAttributeSet } from './attributeSetsKind';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, removeAttribute, removeAttributeOption } from './attributesKind';
 import { type Taking, b2bHeldByOthers, isB2bContainer } from './b2bContainers';
-import { type AssignmentKind, CATALOG_CATEGORIES_KIND, CATALOG_COMPANIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, COMPANY_KIND, isAssignmentKind } from './b2bKeys';
+import { type AssignmentKind, CATALOG_CATEGORIES_KIND, CATALOG_COMPANIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND, isAssignmentKind } from './b2bKeys';
 import { CART_RULE_KIND, removeCartRule } from './cartRulesKind';
-import { removeCategory } from './categoriesKind';
+import { CATEGORY_KIND, removeCategory } from './categoriesKind';
 import { removeCompany } from './companiesKind';
 import { COUPON_KIND, couponsOfRule, removeCoupon } from './couponsKind';
 import { removeCustomer, removeCustomerGroup } from './customerKinds';
@@ -32,7 +33,7 @@ import type { CreatedObject } from './installRecord';
 import { REQUESTS_AT_ONCE, readOrNull, segment } from './kindContext';
 import { ROOT_KEY } from './packForm';
 import { storeShowingRoot } from './packRootStep';
-import { PRODUCT_KINDS } from './productKinds';
+import { PRODUCT_KIND, PRODUCT_KINDS } from './productKinds';
 import type { StoreCategory } from './productLookups';
 import { removeProduct } from './productsKind';
 import { removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
@@ -144,6 +145,21 @@ export function keptObjects(kept: readonly KeptContainer[]): CreatedObject[] {
 
 const keyOfObject = (kind: string, id: string) => `${kind}\u0000${id}`;
 
+/** The kind an install record keeps each of a clearing's lists under, so the two meet on one key. */
+const LEAVING_KINDS: ReadonlyArray<readonly [keyof AlsoLeaving, string]> = [
+    ['skus', PRODUCT_KIND],
+    ['customers', CUSTOMER_KIND],
+    ['companies', COMPANY_KIND],
+    ['sharedCatalogs', CATALOG_KIND],
+    ['customerGroups', CUSTOMER_GROUP_KIND],
+    ['categories', CATEGORY_KIND],
+    ['cartRules', CART_RULE_KIND],
+];
+
+/** What a clearing deletes next, as the keys `taking` holds; none for a plain uninstall. */
+const leavingKeys = (leaving: AlsoLeaving = {}): Set<string> =>
+    new Set(LEAVING_KINDS.flatMap(([list, kind]) => (leaving[list] ?? []).map((id) => keyOfObject(kind, id))));
+
 /** The products in a set or a category, by SKU; none when the store has no such search. */
 export async function productsWhere(get: CommerceGet, field: 'attribute_set_id' | 'category_id', id: string): Promise<string[]> {
     // SKUs only: whole products, a hundred to a page, made Luma's keep decisions take over two minutes (2026-11-06).
@@ -219,8 +235,8 @@ async function attributeHeld(read: (code: string, values: boolean) => Promise<Ca
 /** The kind an assignment's member is recorded under. */
 const MEMBER_KIND: Record<AssignmentKind, string> = {
     [CATALOG_COMPANIES_KIND]: COMPANY_KIND,
-    [CATALOG_CATEGORIES_KIND]: 'categories',
-    [CATALOG_PRODUCTS_KIND]: 'products',
+    [CATALOG_CATEGORIES_KIND]: CATEGORY_KIND,
+    [CATALOG_PRODUCTS_KIND]: PRODUCT_KIND,
 };
 
 /** Companies first, then the other containers newest first; assignments are not containers. */
@@ -242,27 +258,31 @@ function decisionOrder(newestFirst: readonly CreatedObject[]): CreatedObject[] {
  * A category, set or cart rule keeps nothing but itself, and only a category reads another category,
  * so those come off `taking` once all are decided (the caller); the B2B ones come off as they go.
  *
+ * @param leaving - what a clearing deletes right after, by key (`leavingKeys`); also in `taking`
  * @throws the failure of the first decision in order that failed, once every decision has finished
  */
-async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObject[], taking: Set<string>): Promise<KeptContainer[]> {
+async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObject[], taking: Set<string>, leaving: ReadonlySet<string>): Promise<KeptContainer[]> {
     const byKey = new Map(newestFirst.map((o) => [keyOfObject(o.kind, o.id), o]));
     const removal: Taking = {
         has: (kind, id) => taking.has(keyOfObject(kind, id)),
         find: (kind, id) => (taking.has(keyOfObject(kind, id)) ? byKey.get(keyOfObject(kind, id)) : undefined),
         of: (kind) => newestFirst.filter((o) => o.kind === kind && taking.has(keyOfObject(o.kind, o.id))),
+        // One this removal keeps stays on the record, so the clearing leaves it too.
+        leaving: (kind, id) => leaving.has(keyOfObject(kind, id)) && taking.has(keyOfObject(kind, id)),
     };
     const decisions: Array<Promise<KeptContainer | undefined>> = [];
     const carriers = carriersOnce(get);
     // Where each container other than the B2B ones is first decided; asked again, it answers the same.
     const firstAt = new Map<string, number>();
     const childStays = (at: number) => async (id: string): Promise<boolean> => {
-        const child = keyOfObject('categories', id);
-        if (!byKey.has(child)) return true;
+        const child = keyOfObject(CATEGORY_KIND, id);
+        // Not the pack's: it stays unless the clearing deletes it next.
+        if (!byKey.has(child)) return !leaving.has(child);
         const decidedAt = firstAt.get(child);
         return decidedAt !== undefined && decidedAt < at && (await decisions[decidedAt]) !== undefined;
     };
     const decide = (object: CreatedObject, at: number): Promise<KeptContainer | undefined> => {
-        if (object.kind === 'categories') return categoryHeld(get, object, taking, childStays(at));
+        if (object.kind === CATEGORY_KIND) return categoryHeld(get, object, taking, childStays(at));
         if (object.kind === 'attribute_sets') return setHeld(get, object, taking);
         if (object.kind === CART_RULE_KIND) return cartRuleHeld(get, object, taking);
         if (object.kind === ATTRIBUTE_KIND || object.kind === ATTRIBUTE_OPTION_KIND) return attributeHeld(carriers, object, taking);
@@ -302,15 +322,18 @@ async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObj
  *
  * @param newestFirst - what a removal would take out, newest first, so a child is decided
  *   before the container it sits in; a kept child keeps its container too
- * @param options.alsoLeaving - products, by SKU, a clearing deletes right after this removal (Clear
- *   Demo Data, step-06 C3 re-review): what they hold counts as going, as Clear's check counts it
+ * @param options.alsoLeaving - what a clearing deletes right after this removal (Clear Demo Data and
+ *   Clear Commerce Instance; step-06 C3 re-review, DI-24): products, customers, companies, shared
+ *   catalogs, customer groups, categories and cart rules. What holds only those and what this removal
+ *   takes counts as going, as Clear's check counts it. A plain uninstall passes nothing.
  * @returns `take` in the order given, so writes still run newest first
  */
-export async function decideRemovals(get: CommerceGet, newestFirst: readonly CreatedObject[], options: { alsoLeaving?: readonly string[] } = {}): Promise<{ take: CreatedObject[]; kept: KeptContainer[] }> {
+export async function decideRemovals(get: CommerceGet, newestFirst: readonly CreatedObject[], options: { alsoLeaving?: AlsoLeaving } = {}): Promise<{ take: CreatedObject[]; kept: KeptContainer[] }> {
     const listed = new Set(newestFirst.map((o) => keyOfObject(o.kind, o.id)));
-    // Still to be taken: shrinks as decisions keep things. Products leaving with the clearing count as taken.
-    const taking = new Set([...listed, ...(options.alsoLeaving ?? []).map((sku) => keyOfObject('products', sku))]);
-    const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking);
+    const leaving = leavingKeys(options.alsoLeaving);
+    // Still to be taken: shrinks as decisions keep things. What leaves with the clearing counts as taken.
+    const taking = new Set([...listed, ...leaving]);
+    const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking, leaving);
     for (const one of keptObjects(kept)) taking.delete(keyOfObject(one.kind, one.id));
     const staying = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && !taking.has(keyOfObject(kind, id));
     // An attribute kept keeps its place in each set that stays: taking it out of a set blanks its values there.

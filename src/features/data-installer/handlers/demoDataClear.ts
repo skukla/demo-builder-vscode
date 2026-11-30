@@ -27,7 +27,7 @@ import { phaseLine } from '../services/datapackTypesLine';
 import { type ClearRun, clearRun, needsAdmin } from '../services/demoDataWipe/clearRunRows';
 import type { WipeClaims } from '../services/demoDataWipe/wipeClaims';
 import { WIPE_PHASES } from '../services/demoDataWipe/wipePhases';
-import type { WipePlan } from '../services/demoDataWipe/wipePlan';
+import { type WipePlan, alsoLeavingOf } from '../services/demoDataWipe/wipePlan';
 import {
     WipeChangedError,
     type WipeOutcome,
@@ -35,7 +35,7 @@ import {
     websitesInWords,
 } from '../services/demoDataWipe/wipeRun';
 import { type WipeUnfinished, readWipeUnfinished, rememberWipeUnfinished } from '../services/demoDataWipe/wipeUnfinished';
-import { clearAgainLine, notUninstalled, packForgotten, settingsSetBack, uninstalledFirst } from '../ui/clearDemoDataWords';
+import { clearAgainLine, notUninstalled, partKeptLine, packForgotten, settingsSetBack, uninstalledFirst } from '../ui/clearDemoDataWords';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { answerOf, checkPlan } from './demoDataCheck';
 import {
@@ -54,9 +54,11 @@ import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
+import { plainJoin } from '@/core/utils/plainText';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { changesAnswer, changesNeedAnswer } from '@/features/ai/server/datapackAnswerArgs';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
+import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { DemoDataRequest } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -89,6 +91,16 @@ function clearRefusal(payload: DemoDataRequest | undefined, shown: ShownPlan): s
 interface Uninstalled {
     name: string;
     leftInStore: boolean;
+    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`); never its raw `note`. */
+    kept?: string;
+}
+
+/**
+ * What a removal that kept part says on Clear's result and row: its plain lines (`scLines`), never
+ * its `note`, which carries Commerce's own refusal words for the Debug Logs (DI-24 review F1).
+ */
+export function keptSays(removal: Pick<DatapackRemoval, 'scLines'>): { kept?: string } {
+    return removal.scLines?.length ? { kept: plainJoin(removal.scLines) } : {};
 }
 
 /** The token is claimed for one run; `release` gives it back when the run stopped before any wipe write, so Retry works. */
@@ -129,10 +141,12 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
     }
     run.uninstalling(true);
     run.report(packStage(OPERATION_STAGES.removingDatapack, removing.name));
-    // The products the wipe deletes next leave too, so the uninstall keeps what Clear's check removes.
-    const removal = await deps.remove(opened.project, context, run.report, changesAnswer(payload), shown.plan.deleteSkus);
+    // What the wipe deletes next leaves too, so the uninstall keeps nothing Clear's check removes (DI-24).
+    const removal = await deps.remove(opened.project, context, run.report, changesAnswer(payload), alsoLeavingOf(shown.plan));
     run.uninstalling(false);
-    if (removal.kept === undefined) return { name: removing.name, leftInStore: removal.leftInStore === true };
+    if (removal.kept === undefined) {
+        return { name: removing.name, leftInStore: removal.leftInStore === true, ...keptSays(removal) };
+    }
     const response = removal.unanswered ? needsAnswer(removal.kept) : { success: false, error: notUninstalled(removing.name, removal.kept, removal.partly === true) };
     context.logger.warn(`${LOG_PREFIX} Nothing was cleared: ${response.error}`);
     return { response: { ...response, rows: run.stopped(response.error ?? removal.kept) } };
@@ -210,7 +224,7 @@ async function forgetServicePack(context: HandlerContext, opened: Opened, shown:
 function sentenceOf(outcome: WipeOutcome, shown: ShownPlan, uninstalled: Uninstalled | undefined, forgotten: string | undefined): string {
     const back = outcome.settingsSet.filter((key) => shown.plan.setBack?.includes(key)).length;
     const parts = [outcome.sentence];
-    if (uninstalled) parts.unshift(uninstalledFirst(uninstalled.name, uninstalled.leftInStore));
+    if (uninstalled) parts.unshift(uninstalledFirst(uninstalled.name, uninstalled.leftInStore, uninstalled.kept));
     if (back > 0) parts.push(settingsSetBack(back));
     if (forgotten) parts.push(forgotten);
     return parts.join(' ');
@@ -245,7 +259,7 @@ async function wipe(deps: DemoDataDeps, context: HandlerContext, opened: Opened,
     const forgotten = await forgetServicePack(context, opened, shown, { outcome, ...(ran ? { ran } : {}) });
     const sentence = sentenceOf(outcome, shown, uninstalled, forgotten);
     context.logger.info(`${LOG_PREFIX} ${sentence}`);
-    const rows = run.ended(outcome, [uninstalled?.leftInStore === true]);
+    const rows = run.ended(outcome, [uninstalled?.leftInStore ? partKeptLine(uninstalled.kept) : undefined]);
     const warning = warningOf(outcome, rows);
     const offer = needsAdmin(outcome) ? { offer: { action: 'open-commerce-admin' as const } } : {};
     return { success: true, note: sentence, data: { ...outcome, sentence }, rows, ...(warning ? { warning } : {}), ...offer };
@@ -263,7 +277,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
     }
     const uninstalled = shown.removing ? await uninstallFirst(deps, context, opened, claimed) : undefined;
     if (uninstalled && 'response' in uninstalled) return (release(), uninstalled.response);
-    const lead = uninstalled ? `${uninstalledFirst(uninstalled.name, uninstalled.leftInStore)} ` : '';
+    const lead = uninstalled ? `${uninstalledFirst(uninstalled.name, uninstalled.leftInStore, uninstalled.kept)} ` : '';
     try {
         // The records as the removal left them, on the websites the list covered.
         const now = uninstalled ? await claimsOf(deps, opened, { websites: shown.plan.websiteCodes }) : claims;

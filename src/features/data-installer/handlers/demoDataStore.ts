@@ -17,6 +17,7 @@ import {
 import type { WipeErp } from '../services/demoDataWipe/wipeErp';
 import type { WipePlan } from '../services/demoDataWipe/wipePlan';
 import { WipeScopeError, readWipeStructure } from '../services/demoDataWipe/wipeReads';
+import type { AlsoLeaving } from '../services/importRequest';
 import { classifyTransience } from '@/core/errors';
 import type { AdminOpening } from '@/core/utils/commerceAdmin';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
@@ -58,8 +59,8 @@ export interface DemoDataDeps {
         context: HandlerContext,
         report: ReportStage,
         given: SaveAsAnswer,
-        /** Products the wipe deletes right after (the shown list's): what they hold counts as going. */
-        leaving: readonly string[]
+        /** What the wipe deletes right after (the shown list's, `alsoLeavingOf`): what holds only that counts as going. */
+        leaving: AlsoLeaving
     ) => Promise<DatapackRemoval>;
     /** What the project's datapack changed since it was installed (`readRemovalChangesOf`): asked about before a clearing with no answer. */
     changes: (context: HandlerContext, project: Project) => Promise<DatapackRemovalChanges | undefined>;

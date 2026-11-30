@@ -6,8 +6,10 @@
 
 import { type DemoDataDeps, createDemoDataHandlers } from '@/features/data-installer/handlers/demoDataHandlers';
 import { type CreatedObject, type InstallRecord, installRecordPath } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
+import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import type { ClearCheck } from '@/types/demoDataWipe';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
@@ -36,17 +38,18 @@ export interface RemovalSeen {
     given: SaveAsAnswer[];
     projects: Project[];
     writesBefore: number[];
-    /** The products the wipe deletes next, as the removal was told them. */
-    leaving: Array<readonly string[]>;
+    /** What the wipe deletes next, as the removal was told it. */
+    leaving: AlsoLeaving[];
 }
 
 /**
  * The engine's removal as the sandbox sees it: what the pack's record lists leaves the store and the
  * record goes, and the project it was handed stops naming the pack (R1). `keep` stays in the store and
- * on the record (`leftInStore`); `outcome` answers instead, removing nothing.
+ * on the record (`leftInStore`, with `keptNote` as the engine's plain line when given); `outcome` answers
+ * instead, removing nothing.
  */
-export function packRemoval(store: Store, files: Files, seen: RemovalSeen, how: { keep?: CreatedObject[]; outcome?: DatapackRemoval; settings?: (store: Store) => void } = {}) {
-    return jest.fn(async (project: Project, _context: HandlerContext, report: ReportStage, given: SaveAsAnswer, leaving: readonly string[]): Promise<DatapackRemoval> => {
+export function packRemoval(store: Store, files: Files, seen: RemovalSeen, how: { keep?: CreatedObject[]; keptNote?: PlainText; outcome?: DatapackRemoval; settings?: (store: Store) => void } = {}) {
+    return jest.fn(async (project: Project, _context: HandlerContext, report: ReportStage, given: SaveAsAnswer, leaving: AlsoLeaving): Promise<DatapackRemoval> => {
         seen.given.push(given);
         seen.leaving.push(leaving);
         seen.projects.push(project);
@@ -63,7 +66,8 @@ export function packRemoval(store: Store, files: Files, seen: RemovalSeen, how: 
         how.settings?.(store);
         if (kept.length > 0) {
             files.data.set(path, JSON.stringify({ ...record, created: kept }));
-            return { leftInStore: true };
+            // The engine's raw note rides along; Clear must show only the plain lines.
+            return { leftInStore: true, note: 'Commerce refused: raw words, each still on the record.', ...(how.keptNote ? { scLines: [how.keptNote] } : {}) };
         }
         files.data.delete(path);
         project.datapack = undefined;
