@@ -1,0 +1,294 @@
+# Plain words, finished: the safe order (PL-102 slices 3 to 6, with DI-26 and DI-27)
+
+Status: **for the owner to review. Nothing is built.** Written 2026-11-30 on `develop` (`2a4ad10f2`).
+
+Supersedes the "After beta.153" list in `.rptc/plans/plain-failure-wording/overview.md` (slices 3 to
+6). That list named the work; it did not say what must come first. Today's branch showed why the order
+matters.
+
+## Why this plan exists
+
+Today a branch made unknown thrown text read "Demo Builder couldn't tell what went wrong." on the
+datapack removal and engine paths. It had to be pulled back. Three things went wrong, and all three
+come from doing the switch before the groundwork:
+
+1. **Our own sentences disappeared.** Most of Demo Builder's own failure sentences are thrown as an
+   ordinary `Error` or a custom class, never marked plain. Today they reach a person only because the
+   data installer's translator passes through any text that does not look like Commerce's:
+   `if (!fromCommerce) return mint(text);` (`src/features/data-installer/plainFailure.ts:168`). Flip
+   that line and every one of them becomes the fallback. Examples on develop:
+   - `InstallRecordError` (`src/features/data-installer/services/demoBuilderEngine/installRecord.ts:154`)
+   - `DatapackTransferError`, documented as "in words an SC can act on"
+     (`src/features/data-installer/services/datapackTransfer.ts:19-27`)
+   - "The datapack library cannot be read from here." as a plain `Error`
+     (`src/features/data-installer/services/buildDatapackEngine.ts:77`)
+   - the settings layer's reason, kept as bare text (`demoBuilderEngine/layerStep.ts:116-118`, stored
+     at `demoBuilderEngine/engine.ts:249`)
+2. **Agents lost their next step.** `couldNotCheck` puts the agent's retry instruction ("Call again
+   with changes:\"drop\" to uninstall it anyway…") in the same `error` string a person reads, around a
+   raw reason (`src/features/data-installer/handlers/removalChanges.ts:179-186`). Replace that string
+   and the instruction goes with it.
+3. **Screens still read raw text.** The Activity tab (`services/engineActivityLog.ts:99-102`), the
+   failed-install line (`ui/components/FailedHealthLine.tsx:90`, from
+   `project.datapackInstallFailure.reason`) and the settings layer all draw from plain `string` fields.
+
+And some of our sentences carry a library's words inside them, so they are half ours:
+- zod's issue text in 8 engine sentences, for example
+  `` `The datapack's products are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}` ``
+  (`demoBuilderEngine/productsKind.ts:75`; the others are `attributeSetsKind.ts:62`,
+  `attributesKind.ts:74`, `categoriesKind.ts:65`, `customersExportKind.ts:43`, `kindContext.ts:266`,
+  `productExportKind.ts:84`, `sourceItemsKind.ts:39`)
+- `` `${path} answered no total_count.` `` (`demoBuilderEngine/storeItems.ts:253`), an API route
+  read out as a sentence
+
+**The rule this plan follows:** mark every sentence of ours at its source first, give agents their own
+field second, type every screen third, and flip unknown text to the fallback **last**. Each step can be
+built and reviewed alone, and none of them changes what a person reads until the flip.
+
+## Where things stand (measured today unless marked)
+
+The door exists (`src/core/utils/plainText.ts`): `PlainText`, `plain()` (literals only, line 43),
+`plainLine` (line 57), `plainName` (line 48), `PlainError` (line 108), `plainFailure` (line 127, which
+already falls back), the fallback `COULDNT_TELL` (line 68), and the counted debt `notYetPlain` (line
+138, passes unknown text through). eslint bans `as PlainText` and limits `translated()` to the two
+translator modules (`eslint.config.mjs:136-149`).
+
+| What | Count | How measured |
+|---|---|---|
+| `notYetPlain` uses | 15 (ceiling 15) | `tests/sop/plain-text-debt.test.ts:16`; recount by grep matches |
+| `new PlainError(` in `src/` | **0** | grep; the class is referenced only in `plainText.ts` and `project-creation/services/stepFailure.ts` |
+| Files that mention `PlainText` | 30 | grep |
+| Fields declared `: PlainText` | 29 | grep for `^\s+\w+\??: PlainText` |
+| Raw-message ledger rows (`rawMessageToUser`) | 59 | `tests/sop/user-facing-errors.ledger.json` |
+| `formatGitHubError` production callers | 0 | only its definition, `src/features/eds/services/errorFormatters.ts:128` |
+
+So the door is built and almost nothing walks through it yet. That is the real size of the job.
+
+## Owner decisions
+
+Each has a recommendation. Decisions 1 and 2 are needed before slice 1 starts; the rest before the
+slice that names them.
+
+1. **The fixed sentence.** Settled 2026-11-19 as "Demo Builder couldn't tell what went wrong."
+   (`COULDNT_TELL`, `plainText.ts:68`), with the Open Debug Logs button beside it. **Recommend: keep
+   it.** Asked again only because slice 5 makes it far more common.
+2. **The agent field.** **Recommend: one optional field, `detail?: string`, on `HandlerResponse`
+   (`src/types/handlers.ts:236`), `SimpleResult` (`src/types/results.ts:15`) and `OperationOutcome`
+   (`src/core/vscode/withOperationProgress.ts:37`).** It holds the raw text and any instruction meant
+   only for an agent ("Call again with changes:\"drop\"…"). It is never drawn on a screen. The name
+   matches the data installer's existing raw field (`src/features/data-installer/types.ts:127`).
+   `defaultShape` already forwards extra fields to agents as JSON
+   (`src/features/ai/server/toolDescriptors.ts:149-151`), so agents get it with no tool changes.
+   Alternative: two fields (`detail` for raw text, `nextStep` for agent instructions). More precise,
+   but twice the surface for a distinction no consumer reads today.
+3. **Internal-invariant throws.** Some `throw new Error('...')` are programmer errors ("not
+   initialized", "unreachable"), never meant for an SC. **Recommend: they stay plain `Error`, listed on
+   a shrink-only ledger with a reason each, and show the fallback if one ever reaches a screen.**
+4. **A one-time rise in the debt ceiling during slice 4.** Typing the screen fields will make the
+   compiler list every raw site; the ones not yet fixed get `notYetPlain` (today's behaviour, counted).
+   **Recommend: allow the ceiling to rise once per area in slice 4, measured and recorded, then fall to
+   zero in slice 5**, where `notYetPlain` is deleted. The alternative (fix every raw site before typing)
+   cannot be done in reviewable pieces.
+5. **Old stored records.** **Owner, 2026-11-30: "Bring everything on to the convention."** Stored
+   failure text (a project's `datapackInstallFailure.reason`, the Activity log) is brought onto the
+   convention, not merely read through the translator: wherever it is loaded, it is translated once to
+   a plain sentence (a known meaning, else the fixed sentence), saved back in the plain field, and its
+   raw words kept in `detail` for agents. It runs on load like the activation sweep, so existing
+   projects follow without a one-off migration script.
+6. **Show Details.** Owner decision 3 (2026-11-19) allows a Show Details control for raw text,
+   mockup first. **Recommend: not in this plan.** It is a new UI affordance; file it after slice 5.
+   (Explained to the owner 2026-11-30; answer pending.)
+7. **A tool for managing plain sentences (owner, 2026-11-30: "There should be a tool for managing
+   plain English sentences").** A toolbox tool (registered in `tests/sop/toolingRegistry.ts`) that:
+   lists every plain sentence and where it is shown; finds own sentences not yet marked plain (the
+   slice 1 inventory, kept current); flags rule breaks (middle dots, a library's or Commerce's words,
+   Title Case outside labels, duplicates that should be one sentence); and shows the debt and ledger
+   counts. Slice 1 builds it, and every later slice uses it to prove its area done.
+
+Decisions 1 to 4 approved by the owner 2026-11-30 as recommended.
+
+## The slices
+
+Build order is **1, 2, 3, 4, 6, 5.** Slice 6 (old records) must merge before slice 5 flips anything,
+because the flip is what would turn old stored sentences into the fallback. Every slice: test first,
+the pipeline's `checks` tool before each commit, and a review by `dev-pipeline:review` (RPTC's code
+reviewer) with this plan's slice as the request.
+
+### Slice 1: inventory (no behaviour change)
+
+Make the list of every place Demo Builder writes its own failure sentence, so later slices can be
+checked against it.
+
+**Today's quick measurement** (grep over the 1,899 tracked `src/**/*.ts(x)` files, `.d.ts` excluded;
+one-line matches only, so multi-line throws are missed and the counts are a floor):
+
+| Pattern | Count | Top areas |
+|---|---|---|
+| `throw new Error('…')` or `` throw new Error(`…`) `` (our words) | 317 | eds 64, data-installer 49, app-builder 32, project-creation 26, core/validation 25, updates 18, dashboard 15, authentication 15, components 13 |
+| `throw new Error(<variable>)` (often a rethrow of raw text) | 98 | not split |
+| Custom error classes (`class X extends …Error`) | 43 | data-installer 19, eds 13, app-builder 4 |
+| `throw new <Custom>Error(` | 148 | not split |
+| Returned `error: '…'` or `` error: `…` `` outside `ui/` | 593 | dashboard 127, eds 119, ai 112, data-installer 75, projects-dashboard 45, authentication 41, app-builder 23 |
+| Returned `error:` built from `.message`, `String(e)`, `errorText(` | 86 | eds 38, data-installer 12, ai 9, mesh 8 |
+| Template sentences embedding `.message`, `errorText(` or `String(e)` | 339 (196 on lines with no logger call) | not split |
+| zod issue text inside our sentences | 8 | all data-installer engine (listed above) |
+
+Commands, so the numbers can be rerun (zsh, from the repo root):
+
+```bash
+git ls-files 'src/**/*.ts' 'src/**/*.tsx' 'src/*.ts' | grep -v '\.d\.ts$' > "$SCRATCH/src.txt"
+xargs grep -nE "throw new Error\((['\"\`])" < "$SCRATCH/src.txt" | wc -l          # 317
+xargs grep -nE "class \w+ extends (Error|\w+Error)\b" < "$SCRATCH/src.txt" | wc -l  # 43
+grep -v '/ui/' "$SCRATCH/src.txt" | xargs grep -nE "\berror: (['\"\`])" | wc -l   # 593
+```
+
+For comparison, the 2026-11-19 research typed `HandlerResponse.error` and counted **428** compiler
+errors in `src/` (`.rptc/research/plain-failure-wording-everywhere/research.md:44-56`). That is the
+research's number, not re-measured today.
+
+**What the slice builds:**
+- A scan in `tests/sop/` (proposed `own-sentences.test.ts` plus a JSON ledger) that lists every site
+  above by file, line and kind: own literal, own template embedding raw text, custom class, rethrow of
+  raw text, internal invariant (decision 3). The grep is the first pass; for each area, the
+  `ask-the-tool` method confirms it: retype one field to `PlainText`, run `npx tsc --noEmit` and
+  `npm run typecheck:tests` once, keep the error list, restore. The compiler's list is the truth; the
+  grep is the cross-check.
+- The ledger is the input slices 2 and 5 are checked against.
+
+**Proven by:** the scan's own control test (a fixture file with one of each kind, counted exactly), and
+a positive control that the scan finds `buildDatapackEngine.ts:77`.
+**Reviewed as:** a pure-measurement change. The reviewer checks the categories, not the code.
+
+### Slice 2: mark every sentence of ours at its source
+
+One sub-slice per area, in the order the counts suggest. Each makes our own sentences `PlainError` (or
+returns `plain()` / `plainLine`), and rewrites sentences that embed library text.
+
+| Sub-slice | Area | What changes |
+|---|---|---|
+| 2a | data installer, engine and services (**includes DI-26's own half**) | Its 19 custom classes extend `PlainError` (`InstallRecordError`, `DatapackTransferError`, `PackRowsError` and the rest). `buildDatapackEngine.ts:77` throws a `PlainError`. The 8 zod sentences keep their plain half and move the zod text to the raw message (the `PlainError` constructor already takes both, `plainText.ts:109-113`). `storeItems.ts:253` says what it means ("Commerce's answer didn't say how many there are.") with the route in the raw message. The engine keeps a plain reason beside the raw one: `job.reason` (`engine.ts:171`, `engine.ts:249`) gains a `shown` field carried the way `scLines` travels (`engine.ts:307-309`). `applySettingsLayer` returns a `PlainError`, not `errorText` (`layerStep.ts:116-118`). |
+| 2b | EDS (64 throws, 119 returns, 13 classes) | Plus `formatGitHubError` wired in as the GitHub translator (owner decision 4, 2026-11-19). |
+| 2c | App Builder and mesh | The mesh rewrite and the Adobe explain functions (the old slice 3's provider translators). |
+| 2d | project creation, updates, prerequisites | Creation executors throw `PlainError` where the words are ours. |
+| 2e | dashboard, projects list, authentication, AI tools, core | The largest by returned `error:` literals. |
+
+Sizing: 2a and 2b are each one review. 2e may need two (dashboard, then the rest).
+
+**Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
+that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never
+`COULDNT_TELL`. For 2a, DI-26's first test: "an engine refusal of Demo Builder's own shows word for
+word". The ledger rows for the area move from "own, unmarked" to "marked".
+**Reviewed as:** wording plus mechanics. The reviewer reads each rewritten sentence against the
+glossary and the "names, not codes" rule; the mechanics are proven by the test.
+
+**Nothing a person reads changes in slice 2**, except the sentences that embedded library text. Those
+read better, and the raw half moves to the log.
+
+### Slice 3: the agent field
+
+Add `detail?: string` (decision 2) to `HandlerResponse`, `SimpleResult` and `OperationOutcome`.
+
+- `couldNotCheck` (`removalChanges.ts:179-186`) splits: `error` is plain ("Couldn't check what changed
+  since this datapack was installed. Nothing was uninstalled."), and `detail` carries the raw reason and
+  the "Call again with changes:\"drop\"…" instruction.
+- Every site the slice-1 ledger marks "returned from `.message`" (86) keeps its raw text in `detail`.
+- An agent's failure warning shows only `error`, never `detail`
+  (`src/features/ai/server/agentOutcome.ts:74-75`, `src/features/ai/server/agentOperationNotifier.ts:242`).
+- **DI-27's agent half:** the creation install failure keeps its raw reason in `detail`
+  (`src/features/project-creation/handlers/executorDatapackPhase.ts:95-103`).
+
+**Proven by:** a test per response type that `defaultShape` returns `detail` to the agent; a test that
+`couldNotCheck`'s instruction is in `detail` and not in `error`; a rule check that no file under any
+`ui/` directory reads a response's `detail` (positive control: a fixture that does, and fails).
+**Reviewed as:** contract change, so audit the mocks (CLAUDE.md, "Hit every surface" item 6). Then a
+live call through `mcp-live-probe` to one failing tool, to see `detail` arrive on the real server.
+
+### Slice 4: every screen and field a failure is drawn from becomes `PlainText`
+
+The compiler lists the sites; the ones slice 2 did not reach get `notYetPlain` (decision 4). One area
+per review, the same areas as slice 2.
+
+The fields and screens (measured usages today):
+
+| Field or screen | Where |
+|---|---|
+| `HandlerResponse.error` | `src/types/handlers.ts:239` (research: 428 errors when typed) |
+| `SimpleResult.error` | `src/types/results.ts:18` |
+| `OperationOutcome.error`, `warning`, `note`, `details` | `src/core/vscode/withOperationProgress.ts:37-52`; today they enter the window through `notYetPlain` in `endOf` |
+| `ResultBody` outcome and lines | `src/core/ui/components/feedback/ResultBody.tsx` (15 usages) |
+| `StatusDisplay` message and details | `src/core/ui/components/feedback/StatusDisplay.tsx` (16 usages) |
+| `InlineNotice` title | `src/core/ui/components/feedback/InlineNotice.tsx` (20 usages) |
+| VS Code notifications | a typed wrapper over `showErrorMessage` (36 sites) and `showWarningMessage` (68 sites) |
+| **Datapacks Activity tab** | `shownOf` returns `string` (`src/features/data-installer/services/engineActivityLog.ts:99-102`) though the field is `shown?: PlainText` (`src/features/data-installer/types.ts:129`) |
+| **Failed-install line** | `src/features/data-installer/ui/components/FailedHealthLine.tsx:90`, from `DatapackInstallFailure.reason` (`src/types/datapack.ts:65`, "in the run's own words") |
+| **Settings layer reason** | `src/features/data-installer/services/demoBuilderEngine/engine.ts:249` |
+| Datapacks screen job result | `src/features/data-installer/handlers/importJobWatch.ts:49` (DI-26) |
+| Reset's sample-data removal note | `src/features/eds/services/reset/edsResetDatapack.ts:141`, `:213`, `:224`, `:233-235` (DI-26) |
+| **DI-27: the creation install failure** | `executorDatapackPhase.ts:95-103` stores `error.message` raw into the project record and the step line. It becomes a `PlainText` reason plus `detail`; `DatapackInstallFailure` gains `shown: PlainText` beside the raw `reason` (decision 5) |
+
+Webview fields are typed in the shared types, so all nine bundles are covered by one change each; the
+nine are still walked once per UI sub-slice (CLAUDE.md, "Hit every surface" item 1).
+
+**Proven by:** `npx tsc --noEmit` and `npm run typecheck:tests` clean with the fields typed; the debt
+test's new ceiling recorded per area; a rendering test per changed component that it draws only its
+`PlainText` prop.
+**Reviewed as:** mostly mechanical. The reviewer reads only the residue the compiler surfaced. UI
+sub-slices also get a `webview-visual-baseline` run (no layout change is intended).
+
+### Slice 6: old records still read safely (built before slice 5)
+
+Projects on disk hold raw text in three places: `datapackInstallFailure.reason`
+(`src/core/state/projectConfigWriter.ts:21-22`, read at `src/core/state/projectFileLoader.ts:203`), the
+engine Activity log's `detail` and `shown` lines (`engineActivityLog.ts:93-94`), and any outcome a
+handler held between sessions.
+
+- A record with `shown` uses it. A record without it (written before slice 4) is read through the
+  translator: a known meaning or the fallback, with its raw words in `detail` (decision 5).
+- No migration and no rewrite of old files.
+
+**Proven by:** a fixture project written in today's format (raw `reason` with a Node `ENOENT` path, and
+one with an own sentence) loads, and each screen shows a known meaning or the fallback, never the path.
+**Reviewed as:** the CLAUDE.md "Existing projects keep working" property; the reviewer checks the
+fixture is today's real shape, typed against `DatapackInstallFailure`, not hand-written in JSON.
+
+### Slice 5: unknown text becomes the fixed sentence (last)
+
+- `notYetPlain` is deleted; its calls become `plainFailure`. The ceiling goes to zero and the debt test
+  becomes a ban.
+- The data installer's pass-through (`plainFailure.ts:168`) falls back to the core fallback instead of
+  keeping the text. Commerce's words are still translated.
+- **DI-26's second half:** a Node `ENOENT` thrown inside a job shows the fallback on Reset and on the
+  Datapacks screen, with the raw text logged. A Commerce 503 still reads in plain words.
+- The words check (`tests/sop/datapack-words.test.ts`) widens to the whole tree; the user-facing-errors
+  rule and its ledger (`tests/sop/user-facing-errors.test.ts`, 59 rows) are removed, since the type now
+  does their job. The convention goes in the handbook.
+
+**The enforcer fails the build in both directions:**
+
+| Direction | How it is caught |
+|---|---|
+| Raw text on a screen | The compiler (every failure field is `PlainText`) and the eslint cast ban, plus a canary test: raw library strings (an `ENOENT` with a path, a zod issue, an HTTP body, an API route) driven through every translator must come back as a known meaning or `COULDNT_TELL` |
+| An own sentence lost | A ban on `throw new Error(<literal or template>)` and on custom classes that do not extend `PlainError`, outside the decision-3 ledger (shrink-only), plus the slice-2 test kept as a permanent check: every sentence in the slice-1 inventory survives `plainFailure` word for word |
+
+Each direction has a control: a fixture with raw text typed onto a screen field must fail to compile,
+and a fixture with a new `throw new Error('Our words.')` must fail the ban.
+
+**Proven by:** the enforcer and its controls; the full suite.
+**Reviewed as:** the one step that changes what a person reads across the extension. Before merge,
+walk one failure per area by hand (or through the extension's own MCP tools) and read the words.
+
+## What this plan does not do
+
+- No Show Details control (decision 6).
+- No change to Commerce translations in the data installer beyond moving the fallback.
+- No live runs against a store; every test uses fixtures.
+
+## Backlog items folded in
+
+- **DI-26** (engine job errors plain): its own half in slice 2a, its fields in slice 4, its fallback
+  in slice 5. Its file exists only uncommitted in the `fix/di-24-followups` worktree
+  (`.rptc/backlog/2026-11-30-engine-job-errors-plain.md`); it is not on develop yet.
+- **DI-27** (creation install failure stored raw): slices 3, 4 and 6. **I found no file for DI-27**
+  on develop or in any worktree's `.rptc/`. The owner should confirm its id and file it, or this plan's
+  description of it (`executorDatapackPhase.ts:95-103` stores `error.message` raw) stands in for it.
+- **PL-102** stays open until slice 5 merges.

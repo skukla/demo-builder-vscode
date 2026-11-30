@@ -4,8 +4,10 @@ The last thing before beta.154 is cut. Every test here is walked live, on the no
 owner's dev host, and marked with its result and date. The cut waits until every test is
 **passed**, or the owner has moved it out by name.
 
-Filed 2026-11-29. Build under test: develop at `87f4aba9b` (EDS-71 merged in `1f8dee6c3`). Labels
-read from the source the same day: the dashboard's **Refresh Blocks** and **Draft Examples**
+Filed 2026-11-29, extended 2026-11-30 to cover everything on develop since beta.153. Build under
+test: develop at `2a4ad10f2` (EDS-71 merged in `1f8dee6c3`). Sections 10 and 11 are placeholders for
+two items still on branches (DI-24 follow-ups, DI-25): they are not on this build and are not walked
+until they merge. Labels for section 1 read from the source on 2026-11-29: the dashboard's **Refresh Blocks** and **Draft Examples**
 (`StorefrontZone.tsx`), the "How to use:" paragraph (`shippedBlockExamples.ts`), the promote refusal
 (`commercePages.ts`, `blockToolHandlers.ts`).
 
@@ -117,5 +119,238 @@ Part A runs now, with the B2B hold still in place. Part B needs step 8 first (th
 
 1. The day after step 8, open the latest patch canary run in `skukla/eds-demo-patches`. Expect it
    green.
+
+**Result:**
+
+## 2. Installing a datapack that has a company and tier prices (DI-22)
+
+Labels read from source 2026-11-30: **Install** (`importResult.ts`), the window's "Verify
+Installation" row (`importSteps.ts`), the screen title **Datapacks** (`DataInstallerScreen.tsx`).
+Starts on the owner's go. Writes to Commerce. Ends back at zero (test 3.1's Uninstall, then Clear
+Demo Data if anything stays).
+
+#### 2.1 Bodea installs through B2B Companies
+
+1. In a throwaway project on a Commerce backend with B2B, open **Datapacks** and install Bodea.
+2. Expect the install to get past B2B Companies. Before this fix it stopped there, because the
+   company admin was made with no customer group.
+3. In Commerce Admin, open the company's admin customer. Expect a customer group (the public
+   catalog's group, else General).
+
+**Result:**
+
+#### 2.2 Tier prices for all groups, and the orange ending
+
+1. Still on the Bodea install: open Review Records for Products. Expect the tier prices that apply
+   to ALL GROUPS present on the products, not skipped.
+2. If any rows were not added, expect the install to end orange, not a plain "Installed". Each data
+   type's row says how many were not added and why, in plain words.
+3. If every row went in, expect a plain "Installed", and a note here that the orange ending was not
+   seen.
+
+**Result:**
+
+## 3. Uninstall and Verify say what they left (DI-19, DI-20)
+
+Labels read from source 2026-11-30: **Uninstall** (`packMenu.ts`), "Verify Installation"
+(`importSteps.ts`), "Uninstalled" (`importResult.ts`). Starts on the owner's go. Writes to Commerce.
+Ends back at zero.
+
+#### 3.1 Uninstall when the store already had some of the datapack's products
+
+1. In a store that already has a few of the datapack's SKUs (made by hand before the install),
+   install the datapack. Expect the install to say up front that those records stay as they were.
+2. Open the datapack's menu and pick **Uninstall**. Confirm.
+3. Expect the result to say how many records it left because the store had them first, and that
+   Clear Demo Data can remove them.
+4. Expect the log not to say it took everything back when Commerce refused some removals.
+
+**Result:**
+
+#### 3.2 Verify counts what it should
+
+1. After the install in 3.1, read the "Verify Installation" row. Expect products the store had
+   before to be left out of the check and counted apart ("already in your store weren't checked").
+2. Change one product the datapack made, in Commerce Admin. Run the check again. Expect the row to
+   name that product, how it differs, and a next step.
+
+**Result:**
+
+## 4. Clear Demo Data and Clear Commerce Instance (DI-21, DI-24)
+
+Labels read from source 2026-11-30: **Clear Demo Data**, **Clear Commerce Instance**
+(`CatalogHeaderActions.tsx`, `clearDemoDataWords.ts`), **Clear Again** (`useClearDemoData.tsx`),
+"Clearing Demo Data" and "Clearing Commerce Instance" (run titles). Starts on the owner's go. Writes
+to Commerce. Ends back at zero.
+
+#### 4.1 Clear removes the SC's buyer from the datapack's company (DI-24)
+
+1. In a throwaway project with Bodea installed, in Commerce Admin add a buyer of your own to the
+   datapack's company.
+2. In **Datapacks**, open **Clear** and pick **Clear Demo Data**. Read the list.
+3. Expect the list to name the company and your buyer as going. Confirm.
+4. Expect the company and your buyer gone from Commerce, not left behind.
+5. Expect the result to name anything that stayed, in plain lines, never "on purpose" or "the
+   project still names it".
+
+**Result:**
+
+#### 4.2 Clear after its own uninstall (DI-21)
+
+1. With Bodea installed, run **Clear Demo Data**. Confirm.
+2. Expect the datapack uninstalled first, then the rest cleared, and no refusal caused by the
+   uninstall's own changes (a website value that differs from the default again is expected).
+3. Run **Clear Commerce Instance** on the same kind of store and expect the same.
+
+**Result:**
+
+#### 4.3 A Clear that stops offers Clear Again (DI-21)
+
+1. Make a Clear stop after the uninstall (add a product by hand in Commerce Admin while the Clear
+   window is open, then confirm).
+2. Expect a message like "Bodea was uninstalled, but the rest of the demo data wasn't cleared.
+   Clear it again to finish." No talk of lists or counts.
+3. Expect the button **Clear Again**, not Retry. Press it. Expect the Clear window to open afresh
+   with the current list. Confirm and expect a clean finish.
+4. Expect the reason to be in the Debug Logs only.
+
+**Result:**
+
+## 5. The Updates window through a long integration step
+
+Labels read from source 2026-11-30: **Check for Updates** (command title in `package.json`),
+"Updating integrations" and "Usually 1–2 minutes each" (`updateStages.ts`). Starts on the owner's
+go. Writes to Adobe. An update cannot be undone: use a throwaway project and delete it after
+(rule 3 at the top).
+
+#### 5.1 The window keeps moving
+
+1. In a throwaway project with two integrations that have an update waiting, run **Check for
+   Updates** and apply the integration updates.
+2. During "Updating integrations", expect the bar to move on as each app starts, not sit still for
+   the whole step.
+3. Expect the running row to show "Usually 1–2 minutes each" with the run's clock beside it, even
+   when only one integration is updating.
+
+**Result:**
+
+#### 5.2 A template update survives the template deleting files (EDS-71)
+
+Walked as test 1.6. Nothing more here.
+
+**Result:**
+
+## 6. Reset and Delete for one or several projects (PL-98)
+
+Labels read from source 2026-11-30: `batchWords.ts` (Reset, Delete, "Reset 1 Project", "Delete N
+Projects", "Projects Reset", "Projects Deleted"). The three batch windows now share one question
+table, so this is a regression check. Throwaway projects only (rule 2 at the top).
+
+#### 6.1 Reset one, then Delete several
+
+1. On the projects list, make three throwaway projects. Reset one. Expect a confirm titled with its
+   name, a run window, and a final "<name> Reset".
+2. Select two projects and Delete. Expect the confirm titled "Delete 2 Projects?" with a question
+   table that reads the same as Reset's, a run window, and "Projects Deleted".
+3. Delete the last one. Expect everything back at zero.
+
+**Result:**
+
+## 7. What an agent can do (AI-80, no id)
+
+Tools read from `src/mcp-server.ts` and the tool descriptors 2026-11-30. Read-only, so no go needed.
+
+#### 7.1 read_debug_logs takes several words
+
+1. Ask the agent: "Read the debug logs for 'mesh' and 'deploy' together." Expect lines that match
+   either word, in one answer.
+
+**Result:**
+
+#### 7.2 list_github_repos says whose repositories
+
+1. Ask the agent: "List my GitHub repositories." Expect the answer to name the account or
+   organisation it listed.
+
+**Result:**
+
+## 8. A removed Commerce credential never leaves the machine (DI-6)
+
+#### 8.1 Export strips it
+
+1. Take an older project whose `.env` still holds `ACCS_OAUTH_CLIENT_SECRET` (add a dummy value
+   `fake-test-pw-not-a-secret` to a throwaway project's `.env`).
+2. Export the project's settings. Expect the file to have no such key and no value.
+3. Reload the window. Expect the dummy gone from the project's files (the activation sweep).
+4. Delete the project. Expect it gone from SecretStorage too (the agent's `get_project` never shows
+   it, at any point).
+
+**Result:**
+
+## 9. Releases of owned components (PL-89)
+
+Not sure this is user-facing: the fix is that an owned repository whose latest release cannot be
+read refuses, instead of reading its branch, and the ERP integration reads demo-erp's betas. Kept as
+one short check. The owner may strike it.
+
+#### 9.1 An ERP update reads the beta
+
+1. In a project with the ERP integration, run **Check for Updates**.
+2. Expect it to offer demo-erp's newest beta if there is one, and, if the release cannot be read,
+   a refusal naming it rather than a silent update from the branch.
+
+**Result:**
+
+## 10. DI-24 follow-ups (PLACEHOLDER: on a branch, not on develop)
+
+Do not walk until merged. The labels below are drafted from the plan, not read from source. Read
+them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.ts`,
+`batchWords.ts`). Starts on the owner's go. Writes to Commerce. Ends back at zero.
+
+#### 10.1 Clear Commerce Instance clears a datapack that kept something
+
+1. With a datapack that kept a record (for example the SC's buyer in its company), run **Clear
+   Commerce Instance**.
+2. Expect a second uninstall pass for that datapack, then the wipe. Expect the datapack's company
+   and the buyer gone at the end.
+
+**Result:**
+
+#### 10.2 A refused uninstall inside Clear offers Clear Again
+
+1. Make the uninstall inside Clear refuse (change the store while the window is open).
+2. Expect the button **Clear Again**, not "uninstall again". Press it and expect a clean finish.
+
+**Result:**
+
+#### 10.3 Reset and Delete use plain words
+
+1. Run Reset on a project whose datapack removal fails or stops, then Delete on another.
+2. Expect plain wording in the result. Expect none of Commerce's raw words (error codes, field
+   names, "Unknown Error").
+
+**Result:**
+
+## 11. DI-25 (PLACEHOLDER: on a branch, not on develop)
+
+Do not walk until merged. Drafted from the plan. Read the labels from the code when it merges
+(`datapackWords.ts` has today's "Save and Uninstall" and "Uninstall Without Saving"). Starts on the
+owner's go. Writes to Commerce. Ends back at zero.
+
+#### 11.1 The uninstall question counts what the SC added
+
+1. In a project with a datapack installed, add a product and a buyer in Commerce Admin (buyer in the
+   datapack's company).
+2. Pick **Uninstall**. Expect the question to count what was added since the install, besides what
+   the datapack changed.
+3. Choose to save them into the datapack. Expect them saved, then the uninstall.
+
+**Result:**
+
+#### 11.2 Uninstall without them
+
+1. Repeat step 1 of 11.1. Pick **Uninstall**, choose to uninstall without them.
+2. Expect the datapack's data gone, the SC's product left as it is.
+3. Expect the datapack's company to go too, with the SC's buyer in it.
 
 **Result:**
