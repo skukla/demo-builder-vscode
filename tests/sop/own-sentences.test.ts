@@ -53,8 +53,8 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 182,
-    handedOn: 358,
-    callsNotFollowed: 32,
+    handedOn: 362,
+    callsNotFollowed: 51,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -119,7 +119,7 @@ describe('every own failure sentence is listed', () => {
         };
         expect(tally(found, (s) => ledgerKind(ledger, s))).toStrictEqual({
             customClass: 2,
-            ownLiteral: 8,
+            ownLiteral: 10,
             ownTemplateRaw: 2,
             rethrowRaw: 2,
             passedOn: 3,
@@ -135,8 +135,8 @@ describe('every own failure sentence is listed', () => {
             errorNotification: 1,
             warningNotification: 1,
             errorField: 3,
-            reasonField: 1,
-            helperArgument: 1,
+            reasonField: 2,
+            helperArgument: 2,
         });
     });
 
@@ -145,9 +145,21 @@ describe('every own failure sentence is listed', () => {
             uiWords: 0,
             modalWarnings: 1,
             messageFields: 1,
-            handedOn: 2,
+            handedOn: 4,
             callsNotFollowed: 1,
         });
+    });
+
+    it('CONTROL: a pop-up through the base command class is a site, and a sentence counts once', () => {
+        // `this.showWarning` is BaseCommand's (src/core/base/baseCommand.ts), reached via `extends`.
+        const configure = 'src/commands/configure.ts';
+        expect(
+            readAt(configure, "this.showWarning('No project found to configure.')")
+        ).toStrictEqual(['ownLiteral helperArgument']);
+        // `const reason = …` is the row; `error: reason` handed on twice is not counted again.
+        const add = 'src/features/app-builder/services/appBuilderAddRun.ts';
+        expect(readAt(add, 'error: reason')).toStrictEqual([]);
+        expect(readAt(add, 'reason = inFlight')).toStrictEqual(['ownLiteral reasonField']);
     });
 
     it('CONTROL: a constant is read where it is used: ours in this file, decided elsewhere if imported', () => {

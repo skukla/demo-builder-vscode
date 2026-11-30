@@ -94,12 +94,40 @@ export function fieldSites(
     ];
 }
 
-// Not sites. Three are counted gaps: a field handed on twice (once through the helper) and a
+/** A base class whose pop-up method shows its parameter: a caller's words are rows. */
+class FixtureBase {
+    protected showError(message: string): void {
+        window.showErrorMessage(message);
+    }
+}
+
+/** `this.showError('…')` reaches the base class's method through `extends`. */
+export class FixtureCommand extends FixtureBase {
+    run(): void {
+        this.showError('The fixture command failed.');
+    }
+}
+
+/** Counted once: `const reason` is the site, `error: reason` handed on is not a second one. */
+export function siteConst(): unknown {
+    const reason = 'The fixture stopped.';
+    return { success: false, error: reason };
+}
+
+/** A wording function returning words written elsewhere: a counted gap, not a row. */
+function fixtureWhy(outcome: { why: string }): string {
+    return outcome.why;
+}
+
+// Not sites. Five are counted gaps, all handed on or unresolved: a field handed on twice (once
+// through the helper), a pop-up handed a variable, a wording function returning a field, and a
 // call the scan cannot resolve; plus one modal question and one message field.
 export function notSites(result: { error?: string }, error: unknown): unknown[] {
     logger.error('fixture failed', { error: (error as Error).message });
     window.showWarningMessage('Delete the fixture?', { modal: true });
+    window.showErrorMessage(result.error ?? '');
     return [
+        { error: fixtureWhy({ why: '' }) },
         new PlainError(plain('The fixture is marked plain.')),
         { error: plain('The fixture is marked plain too.') },
         { error: result.error },

@@ -25,6 +25,7 @@ const { callResolver } = require('./ownSentenceImports');
 
 const SINK_FIELDS = new Set(['error', 'reason']);
 const FAILURE_LISTS = new Set(['errors', 'warnings']);
+const POP_UPS = new Set(['showErrorMessage', 'showWarningMessage']);
 const LOG_CALLEE = /(^|\.)(logger|debugLogger|console|log)\.(debug|info|warn|error|trace|log)$/;
 
 function parse(file, source) {
@@ -173,32 +174,40 @@ function helperArguments(call, at) {
     return [...(at ?? [])].map((i) => call.arguments[i]).filter(Boolean);
 }
 
-/** The expressions in a function body that become a failure's words. */
+/** An error or warning pop-up that is not a modal question: its first argument is shown. */
+function isPopUp(node) {
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
+    return POP_UPS.has(node.expression.name.text) && !isModal(node);
+}
+
+/** The expressions at one node that become a failure's words, if any. */
+function positionsAt(node, file, facts) {
+    if (isInLogCall(node)) return [];
+    if (ts.isPropertyAssignment(node))
+        return SINK_FIELDS.has(fieldName(node)) ? [node.initializer] : [];
+    if (ts.isShorthandPropertyAssignment(node))
+        return SINK_FIELDS.has(node.name.text) ? [node.name] : [];
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+        return isSinkTarget(node.left) ? [node.right] : [];
+    }
+    if (ts.isNewExpression(node) && facts.classes.errors.has(calleeName(node))) {
+        // A class that words its own sentence around its arguments (-1) takes no words as is.
+        const at = facts.classes.messageIndex(calleeName(node));
+        return at >= 0 && node.arguments && node.arguments[at] ? [node.arguments[at]] : [];
+    }
+    if (isFailureListPush(node)) return [...node.arguments];
+    if (isPopUp(node)) return node.arguments.slice(0, 1);
+    if (ts.isCallExpression(node)) {
+        return helperArguments(node, facts.helpers.get(facts.resolve(file, node)));
+    }
+    return [];
+}
+
+/** The expressions in a function body (or a whole file) that become a failure's words. */
 function wordPositions(file, body, facts) {
-    const { classes, helpers, resolve } = facts;
     const out = [];
     const visit = (node) => {
-        if (ts.isPropertyAssignment(node) && SINK_FIELDS.has(fieldName(node)) && !isInLogCall(node))
-            out.push(node.initializer);
-        else if (
-            ts.isShorthandPropertyAssignment(node) &&
-            SINK_FIELDS.has(node.name.text) &&
-            !isInLogCall(node)
-        )
-            out.push(node.name);
-        else if (
-            ts.isBinaryExpression(node) &&
-            node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-            isSinkTarget(node.left)
-        )
-            out.push(node.right);
-        else if (ts.isNewExpression(node) && classes.errors.has(calleeName(node))) {
-            // A class that words its own sentence around its arguments (-1) takes no words as is.
-            const at = classes.messageIndex(calleeName(node));
-            if (at >= 0 && node.arguments && node.arguments[at]) out.push(node.arguments[at]);
-        } else if (isFailureListPush(node)) out.push(...node.arguments);
-        else if (ts.isCallExpression(node))
-            out.push(...helperArguments(node, helpers.get(resolve(file, node))));
+        out.push(...positionsAt(node, file, facts));
         ts.forEachChild(node, visit);
     };
     visit(body);
@@ -370,5 +379,7 @@ module.exports = {
     followedLeaves,
     isFailureListPush,
     wordPositions,
+    functionsIn,
+    returnedValues,
     programFacts,
 };

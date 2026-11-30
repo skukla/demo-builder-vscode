@@ -185,7 +185,9 @@ function printSummary(s) {
     console.log(`notYetPlain uses: ${s.notYetPlainUses}.`);
     console.log(driftLine(s.ledgerDrift));
     console.log(
-        `\nOwn sentences by area (literal = our words only, withRaw = our words around raw text, raw = raw text handed on):\n${areaTable(s.byArea)}`
+        '\nAll ledger rows by area, every kind. Our own sentences are the literal (our words only) ' +
+            'and withRaw (our words around raw text) columns; raw = raw text handed on:\n' +
+            areaTable(s.byArea)
     );
     printBreaks(s);
     console.log('\nMore: --list plain | own | breaks, --area <name>, --drift, --json.');

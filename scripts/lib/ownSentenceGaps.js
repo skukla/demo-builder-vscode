@@ -7,8 +7,9 @@
  * - `modalWarnings`: `showWarningMessage(…, { modal: true })`, a question asked before work starts.
  * - `messageFields`: words in a `message` field, mostly success and progress lines.
  * - `handedOn`: a failure's words given as a variable, parameter or field whose words are written
- *   somewhere the scan does not follow (`error: result.error`, `reason: outcome.why`). A failure
- *   helper's own parameter is not counted: its words are rows at its callers.
+ *   somewhere the scan does not follow (`error: result.error`, `reason: outcome.why`), including a
+ *   pop-up handed a variable and a wording function's `return outcome.why`. A failure helper's own
+ *   parameter is not counted: its words are rows at its callers.
  * - `callsNotFollowed`: a failure's words given as the result of a call the scan cannot resolve to a
  *   function of the tree (a method on another object, a library call).
  */
@@ -50,8 +51,8 @@ function outOfScopeSink(node, file) {
 
 function isHelperParameter(leaf, file, facts) {
     if (!ts.isIdentifier(leaf)) return false;
-    const key = `${file}::${program.enclosingFunctionName(leaf)}`;
-    return facts.helpers.has(key) || facts.wording.has(key);
+    const params = facts.helpers.get(`${file}::${program.enclosingFunctionName(leaf)}`);
+    return Boolean(params) && params.size > 0;
 }
 
 /** A leaf at a failure's words that no row covers, or undefined when it is covered or not words. */
@@ -82,9 +83,13 @@ function gapsIn(file, sourceFile, facts, gaps) {
     };
     visit(sourceFile);
     if (/\/ui\//.test(file)) return;
-    for (const leaf of program
-        .wordPositions(file, sourceFile, facts)
-        .flatMap(program.followedLeaves)) {
+    // A wording function's returns are a failure's words too: `return reason;` hands words on.
+    const returned = program
+        .functionsIn(sourceFile)
+        .filter(({ name }) => facts.wording.has(`${file}::${name}`))
+        .flatMap(({ fn }) => program.returnedValues(fn));
+    const positions = [...program.wordPositions(file, sourceFile, facts), ...returned];
+    for (const leaf of positions.flatMap(program.followedLeaves)) {
         const gap = uncoveredLeaf(leaf, file, facts);
         if (gap) gaps[gap] += 1;
     }

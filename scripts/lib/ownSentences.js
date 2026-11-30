@@ -21,15 +21,20 @@
  * - `errorNotification` / `warningNotification`: the words given to `showErrorMessage`, and to
  *   `showWarningMessage` unless it is `{ modal: true }` (a question asked before work starts).
  * - `helperArgument`: words passed to a failure helper whose parameter becomes a failure's words
- *   (`refuse('…')`), calls resolved through imports.
+ *   (`refuse('…')`), calls resolved through imports. A parameter that reaches a pop-up counts, so
+ *   `this.showError('…')` in a command is a row: `this.` is resolved through the class's `extends`
+ *   chain to `BaseCommand.showError` (`src/core/base/baseCommand.ts`). A pop-up handed a variable
+ *   or a call it cannot follow is a counted gap.
  * - `returnedWords`: a `return` in a function whose RESULT becomes a failure's words
  *   (`error: clearRefusal(state)`): its literals are our sentences.
  * - `rawReturn`: any other function returning a caught error's words as is (`return
  *   errorText(error)`), which its caller stores as a reason. Raw-text helpers are not sites.
  * - `class`: a custom error class.
  * A name is followed to a `const` in the same function or file (`const why = '…'; error: why`); a
- * constant from elsewhere counts as `passedOn`. Anything else handed on writes no words there and is
- * counted as a gap, not a site. Nothing inside a log call is a site.
+ * constant from elsewhere counts as `passedOn`. A `const error` / `const reason` is itself a site,
+ * so handing it on (`error: reason`) is not counted again. Anything else handed on writes no words
+ * there and is counted as a gap, not a site; so are a wording function's returns that hand words on
+ * (`return outcome.why`). Nothing inside a log call is a site.
  *
  * KINDS: `ownLiteral` (our words only), `ownTemplateRaw` (our words around raw text), `rethrowRaw`
  * (raw text handed on), `passedOn` (words decided elsewhere), `customClass`. The sixth,
@@ -69,9 +74,21 @@ function areaOf(file) {
 
 const isUi = (file) => /\/ui\//.test(file);
 
+/**
+ * `const reason = '…'` is a site already, so `error: reason` handed on in the same scope is not a
+ * second one: the words are counted once, where they are written.
+ */
+function isSiteConst(expr) {
+    const at = words.unwrap(expr);
+    const init = ts.isIdentifier(at) ? words.constInitializer(at) : undefined;
+    const decl = init && init.parent;
+    return Boolean(decl) && ts.isVariableDeclaration(decl) && FIELD_SINKS.has(fieldName(decl));
+}
+
 /** A site with words read from `expr`, or undefined when `expr` writes none. */
 function wordsSite(expr, sink, facts, passOn = words.AT_A_FIELD) {
-    const kind = expr && words.wordsKind(expr, passOn, facts.rawCalls);
+    if (!expr || isSiteConst(expr)) return undefined;
+    const kind = words.wordsKind(expr, passOn, facts.rawCalls);
     return kind && { kind, sink, words: words.fixedWords(expr) };
 }
 
