@@ -207,10 +207,15 @@ const NOTHING_INSTALLED =
 const NO_DATA =
     'This project has no datapack data Demo Builder installed in a Commerce instance, so there was none to remove.';
 
-/** What removing the data did, beside a delete that went ahead. */
+/**
+ * What removing the data did, beside a delete that went ahead. A removal that went through carries the
+ * row's line as its note: where the changes went first, and what the uninstall took out of a shared
+ * catalog, which stays in the store (DI-25).
+ */
 function dataOutcome(removable: boolean, run: ProjectDeleteRun): { removed: boolean; note?: string } {
     if (!removable) return { removed: false, note: NO_DATA };
-    return run.nothingInstalled ? { removed: false, note: NOTHING_INSTALLED } : { removed: true };
+    if (run.nothingInstalled) return { removed: false, note: NOTHING_INSTALLED };
+    return run.saved ? { removed: true, note: run.saved } : { removed: true };
 }
 
 /** A checkbox argument: a boolean as given, anything else left for the setting to decide. */

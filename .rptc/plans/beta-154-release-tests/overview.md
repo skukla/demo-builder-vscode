@@ -5,9 +5,10 @@ owner's dev host, and marked with its result and date. The cut waits until every
 **passed**, or the owner has moved it out by name.
 
 Filed 2026-11-29, extended 2026-11-30 to cover everything on develop since beta.153. Build under
-test: develop at `2a4ad10f2` (EDS-71 merged in `1f8dee6c3`). Sections 10 and 11 are placeholders for
-two items still on branches (DI-24 follow-ups, DI-25): they are not on this build and are not walked
-until they merge. Labels for section 1 read from the source on 2026-11-29: the dashboard's **Refresh Blocks** and **Draft Examples**
+test: develop at `2a4ad10f2` (EDS-71 merged in `1f8dee6c3`). Sections 10 and 11 cover the DI-24
+follow-ups (merged in `ec8524745`) and DI-25, which is held on its branch `fix/di-25-uninstall-additions`
+and not merged until the owner confirms the new Commerce instance and its live cycle runs (DI-25,
+"Held"). Section 10 walks on develop; section 11 waits for DI-25 to merge. Live testing is paused until the owner confirms the new Commerce instance. Labels for section 1 read from the source on 2026-11-29: the dashboard's **Refresh Blocks** and **Draft Examples**
 (`StorefrontZone.tsx`), the "How to use:" paragraph (`shippedBlockExamples.ts`), the promote refusal
 (`commercePages.ts`, `blockToolHandlers.ts`).
 
@@ -301,56 +302,88 @@ one short check. The owner may strike it.
 
 **Result:**
 
-## 10. DI-24 follow-ups (PLACEHOLDER: on a branch, not on develop)
+## 10. Clear finishes what other datapacks freed; removal screens use plain words (DI-24 follow-ups)
 
-Do not walk until merged. The labels below are drafted from the plan, not read from source. Read
-them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.ts`,
-`batchWords.ts`). Starts on the owner's go. Writes to Commerce. Ends back at zero.
+Merged in `ec8524745`. Code: `demoDataInstanceRounds.ts`, `engineRemoval.ts`, `clearDemoDataWords.ts`,
+`resetDatapackStep.ts`. Starts on the owner's go. Writes to Commerce. Ends back at zero.
 
-#### 10.1 Clear Commerce Instance clears a datapack that kept something
+#### 10.1 Clear Commerce Instance takes a company another datapack emptied
 
-1. With a datapack that kept a record (for example the SC's buyer in its company), run **Clear
-   Commerce Instance**.
-2. Expect a second uninstall pass for that datapack, then the wipe. Expect the datapack's company
-   and the buyer gone at the end.
-
-**Result:**
-
-#### 10.2 A refused uninstall inside Clear offers Clear Again
-
-1. Make the uninstall inside Clear refuse (change the store while the window is open).
-2. Expect the button **Clear Again**, not "uninstall again". Press it and expect a clean finish.
+1. Two throwaway projects on one Commerce instance, each with its own B2B datapack installed. In
+   Admin, move a customer that project B's datapack made into a company project A's datapack made.
+2. Run **Clear Commerce Instance** on their websites.
+3. Expect both datapacks uninstalled, A's company gone (it is uninstalled again once B's datapack has
+   taken the customer out), and the websites empty.
 
 **Result:**
 
-#### 10.3 Reset and Delete use plain words
+#### 10.2 Inside Clear, a refused delete words Clear's own retry
 
-1. Run Reset on a project whose datapack removal fails or stops, then Delete on another.
-2. Expect plain wording in the result. Expect none of Commerce's raw words (error codes, field
-   names, "Unknown Error").
-
-**Result:**
-
-## 11. DI-25 (PLACEHOLDER: on a branch, not on develop)
-
-Do not walk until merged. Drafted from the plan. Read the labels from the code when it merges
-(`datapackWords.ts` has today's "Save and Uninstall" and "Uninstall Without Saving"). Starts on the
-owner's go. Writes to Commerce. Ends back at zero.
-
-#### 11.1 The uninstall question counts what the SC added
-
-1. In a project with a datapack installed, add a product and a buyer in Commerce Admin (buyer in the
-   datapack's company).
-2. Pick **Uninstall**. Expect the question to count what was added since the install, besides what
-   the datapack changed.
-3. Choose to save them into the datapack. Expect them saved, then the uninstall.
+1. Hard to force live; if Commerce refuses part of an uninstall inside Clear Demo Data, read the
+   result.
+2. Expect "Clearing again tries again." and not "Uninstalling the datapack again tries again."
+   Expect no "Put back" settings line and no "Clear Demo Data can remove them" inside Clear.
 
 **Result:**
 
-#### 11.2 Uninstall without them
+#### 10.3 Every removal screen shows plain words
 
-1. Repeat step 1 of 11.1. Pick **Uninstall**, choose to uninstall without them.
-2. Expect the datapack's data gone, the SC's product left as it is.
-3. Expect the datapack's company to go too, with the SC's buyer in it.
+1. Run Reset (and, on another throwaway project, Delete) where the datapack removal keeps something
+   or stops.
+2. Expect only plain sentences on the row and in the result: no error codes, routes or Commerce's
+   own words. Demo Builder's own refusals show word for word (for example, signed in to the wrong
+   organization: "Project uses a different Adobe organization. Use "Switch IMS Org" to continue.").
+
+**Result:**
+
+## 11. Uninstall takes the SC's things out of the datapack's shared catalog (DI-25)
+
+**Not walkable yet: held.** `fix/di-25-uninstall-additions` is held, not merged, until the owner confirms
+the new test Commerce instance and the engine's live cycle runs on it (DI-25, "Held"). Walk this once
+it merges. What it ships: the shared-catalog detach only. An uninstall never deletes
+what the datapack did not make; the datapack's companies, customer groups and categories that hold the
+SC's things are still kept, as before (parked in DI-25, waiting on a test-store probe).
+
+Labels read from source 2026-11-30: **Uninstall** (`packMenu.ts`); the question "Uninstall My Luma?"
+and, with changes, "Save Your Changes First?" with **Uninstall Without Saving** and **Save and
+Uninstall** (`SaveFirstWindow.tsx`, `datapackWords.ts`); the clean end "My Luma" over "Uninstalled"
+(`importResult.ts`); the line "Took 1 product out of the shared catalog Gold; it stays in the
+store." (`catalogDetach.ts`). Starts on the owner's go. Writes to Commerce. Ends back at zero.
+
+#### 11.1 A product the store already had, assigned to the datapack's shared catalog
+
+1. Install a B2B datapack that makes a shared catalog. In Commerce Admin, assign to that catalog one
+   product the store had before the install, and one category.
+2. Open the datapack's menu and pick **Uninstall**. Expect the question unchanged from beta.153: it
+   names only changes to the datapack's own records, nothing about what was assigned.
+3. Confirm. Expect the end "My Luma" over "Uninstalled", with the line "Took 1 product and 1 category
+   out of the shared catalog <name>; they stay in the store."
+4. In Commerce Admin, expect the shared catalog gone, and the product and the category still there.
+
+**Result:**
+
+#### 11.2 What is still kept
+
+1. Install the datapack again. In Commerce Admin, add your own buyer to the datapack's company.
+2. Pick **Uninstall**. Expect the company kept, named in the result ("Kept the company <name> ...: it
+   holds 1 customer you added."), and the buyer still there, never deleted.
+
+**Result:**
+
+#### 11.3 A catalog kept for another reason is left exactly as it was
+
+1. Install the datapack again. In Commerce Admin, assign a product the store already had to the
+   datapack's shared catalog, and also assign a company the store already had to it.
+2. Pick **Uninstall**. Expect the catalog kept (the result names it), no "Took … out of the shared
+   catalog" line, and in Commerce Admin the product still assigned to the catalog, exactly as before.
+
+**Result:**
+
+#### 11.4 Reset and Delete say it too
+
+1. Repeat step 1 of 11.1 in a throwaway project, then Reset it with Uninstall Datapack ticked. Expect
+   the row to say "Its datapack was uninstalled. Took 1 product … out of the shared catalog <name>; …".
+2. Repeat on another throwaway project with Delete and Uninstall Datapack ticked. Expect the row to say
+   the same line.
 
 **Result:**

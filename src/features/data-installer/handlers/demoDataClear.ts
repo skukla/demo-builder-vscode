@@ -91,16 +91,17 @@ function clearRefusal(payload: DemoDataRequest | undefined, shown: ShownPlan): s
 interface Uninstalled {
     name: string;
     leftInStore: boolean;
-    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`). */
+    /** What the removal said in its plain lines (`keptSays`): what it kept and why, and what it took out of a shared catalog (DI-25). */
     kept?: PlainText;
 }
 
 /**
- * What a removal that kept part says on Clear's result and row: its plain lines (`removalSays`), worded
- * for a clearing by the engine (DI-24 review F1).
+ * What a removal says on Clear's result and row: one that kept part, its plain lines (`removalSays`),
+ * worded for a clearing by the engine (DI-24 review F1); one that took everything out, only what it took
+ * out of a shared catalog, which stays in the store (`detached`, DI-25).
  */
-export function keptSays(removal: Pick<DatapackRemoval, 'scLines'>): { kept?: PlainText } {
-    const says = removalSays(removal);
+export function keptSays(removal: Pick<DatapackRemoval, 'scLines' | 'detached'>): { kept?: PlainText } {
+    const says = removalSays(removal) ?? removal.detached;
     return says ? { kept: says } : {};
 }
 

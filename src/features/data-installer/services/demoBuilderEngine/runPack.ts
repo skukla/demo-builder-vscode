@@ -24,6 +24,7 @@ import { installAssignments, installAttributeSets, parseAssignmentRows, parseAtt
 import { INSTALLS_WITH, installAttributes, parseAttributeRows } from './attributesKind';
 import { ASSIGNMENT_KINDS, CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from './b2bKeys';
 import { CART_RULE_KIND, installCartRules, parseCartRuleRows } from './cartRulesKind';
+import { type DetachedFrom, detachFromCatalogs, detachedSaid, planDetach } from './catalogDetach';
 import { installCategories, parseCategoryPack } from './categoriesKind';
 import { installCompanies, parseCompanyRows } from './companiesKind';
 import { COUPON_KIND, installCoupons, parseCouponRows } from './couponsKind';
@@ -317,6 +318,8 @@ export interface RemovalResult {
     refused: RefusedRemoval[];
     /** What the store had before the datapack, left there, by data type (DI-20); absent when none. */
     leftAsFound?: CountsByKind;
+    /** What the pack did not make, taken out of its shared catalogs and left in the store (DI-25); absent when none. */
+    detached?: DetachedFrom[];
 }
 
 /**
@@ -360,7 +363,11 @@ export async function removePack(
     const settingObjects = created.filter((o) => o.kind === STORE_CONFIG_KIND);
     const settings = settingObjects.length > 0 ? await putBackSettings(commerce, settingObjects, (o) => recorder.drop(o)) : undefined;
     const leaving = target.alsoLeaving ? { alsoLeaving: target.alsoLeaving } : {};
-    const { take, kept } = await decideRemovals(commerce.get, removalOrder({ ...record, created: [...created] }).filter((o) => o.kind !== STORE_CONFIG_KIND), leaving);
+    // DI-25: what the pack did not make leaves a shared catalog first, but only one that then goes; it stays.
+    const ordered = removalOrder({ ...record, created: [...created] }).filter((o) => o.kind !== STORE_CONFIG_KIND);
+    const logged = target.log ?? (() => undefined);
+    const outs = await detachFromCatalogs(commerce, await planDetach(commerce.get, ordered, target.alsoLeaving, logged), logged);
+    const { take, kept } = await decideRemovals(commerce.get, ordered, leaving);
     took(`decided what to take back: ${take.length} objects, ${kept.length} kept`);
     // In the record's order, with as few calls as Commerce allows (`removalRuns.ts`).
     let taken = 0;
@@ -372,13 +379,15 @@ export async function removePack(
         counter.said(objects);
     };
     const refused = await takeBackAll({ ...commerce, log: target.log, deleted: counter.deleted }, recorder, take, said);
+    // DI-25: what the line says, from what stayed: a pack category or product kept or refused stays too.
+    const detached = detachedSaid(outs, (kind, id) => recorder.created.some((o) => o.kind === kind && o.id === id));
     // DI-20: "everything" only when nothing was refused.
     took(refused.length === 0 ? 'took everything back' : `took back ${taken}, Commerce refused ${refused.length}`);
     if (kept.length === 0 && refused.length === 0) await forgetInstallRecord(files, target.projectPath, target.pack);
     const keptRoot = await keptRootStep(commerce.get, kept, record.rootStep?.storeRootId);
     const removed = taken + settingObjects.length;
     return {
-        removed, noRecord: false, kept, refused,
+        removed, noRecord: false, kept, refused, ...(detached.length > 0 ? { detached } : {}),
         ...(settings ? { settings } : {}), ...(keptRoot ? { keptRoot } : {}), ...(leftAsFound ? { leftAsFound } : {}),
     };
 }

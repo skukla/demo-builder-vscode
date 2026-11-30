@@ -124,6 +124,16 @@ describe("a headless reset whose changes went into the SC's own pack", () => {
 
         await expect(outcome).resolves.toEqual({ success: true, note: 'Saved to My Luma.' });
     });
+
+    // DI-25 final review F1: what a clean removal took out of a shared catalog is a note on a green
+    // row, never a warning: nothing went wrong.
+    it('says what the uninstall took out of a shared catalog as the note, with no warning', async () => {
+        mockedRemove.mockResolvedValue({ savedInto: plain('My Luma'), detached: plain('Took 1 product out of the shared catalog Gold; it stays in the store.') });
+
+        const { outcome } = run(withPack(), { removeDatapack: true });
+
+        await expect(outcome).resolves.toEqual({ success: true, note: 'Saved to My Luma. Took 1 product out of the shared catalog Gold; it stays in the store.' });
+    });
 });
 
 // Review 2026-11-14 (item 7): a removal that left part in Commerce says so on the row, with the note.

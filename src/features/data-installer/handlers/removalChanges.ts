@@ -75,7 +75,9 @@ const hasRecord = async (project: Project, pack: DatapackId): Promise<boolean> =
  * What a removal of this pack would lose, or the response to answer instead. Writes nothing.
  *
  * @param withAdded - also what was added by hand since the install: Save Changes counts it ("2
- *   added"), a removal does not, since an uninstall leaves it in Commerce (step-07 E1)
+ *   added"), a removal does not, since an uninstall leaves it in Commerce (step-07 E1). Products and
+ *   categories the pack did not make that sit in a pack shared catalog the removal would then delete
+ *   are taken out of that catalog first (`catalogDetach.ts`, DI-25); any other catalog is not touched
  */
 async function readChanges(context: HandlerContext, project: Project, pack: DatapackId, source: DatapackStoreName | undefined, withAdded = false): Promise<DatapackRemovalChanges | { response: HandlerResponse }> {
     const alwaysSave = changesOnRemoval() === 'save';

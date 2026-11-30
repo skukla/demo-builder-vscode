@@ -55,6 +55,8 @@ export interface SampleDataResult {
     note?: string;
     /** The same for the SC, a line each, in plain words (`ImportJobResult.scLines`): every door shows these (DI-24). */
     scLines?: PlainText[];
+    /** What the removal took out of the pack's shared catalogs, which stays in the store (`ImportJobResult.detached`, DI-25). */
+    detached?: PlainText;
     /**
      * Skipped for want of a website and store view, with no install record of the pack either:
      * nothing can have been installed, so a removal has nothing to remove.
@@ -127,6 +129,7 @@ export interface SampleDataDeps {
         leftInStore?: boolean;
         note?: string;
         scLines?: PlainText[];
+        detached?: PlainText;
     }>;
     /** Live per-type progress, for the build's progress line, with the engine's detail ("1,200 of 2,046 products"). */
     onProgress?: (perType: Record<string, DataTypeStatus>, detail?: string) => void;
@@ -251,7 +254,8 @@ async function runSampleDataJob(
         // What it left and why: a delete that stops names it (step-07 D1).
         const note = watched.note ? { note: watched.note } : {};
         const lines = watched.scLines?.length ? { scLines: watched.scLines } : {};
-        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...lines };
+        const detached = watched.detached ? { detached: watched.detached } : {};
+        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...lines, ...detached };
     } catch (error) {
         // Swallowed on purpose — see the module docstring. A build must not fail
         // over optional content, least of all after the instance is already

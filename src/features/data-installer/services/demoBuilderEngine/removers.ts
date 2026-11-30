@@ -160,6 +160,22 @@ const LEAVING_KINDS: ReadonlyArray<readonly [keyof AlsoLeaving, string]> = [
 const leavingKeys = (leaving: AlsoLeaving = {}): Set<string> =>
     new Set(LEAVING_KINDS.flatMap(([list, kind]) => (leaving[list] ?? []).map((id) => keyOfObject(kind, id))));
 
+/**
+ * A removal of these objects as the container rules read it, before any decision: what it lists and
+ * what a clearing deletes next are going (`has`), the latter also `leaving`. For a read ahead of
+ * `decideRemovals` (`catalogDetach.ts`), so both see one removal.
+ */
+export function takingOf(objects: readonly CreatedObject[], alsoLeaving?: AlsoLeaving): Taking {
+    const leaving = leavingKeys(alsoLeaving);
+    const taking = new Set([...objects.map((o) => keyOfObject(o.kind, o.id)), ...leaving]);
+    return {
+        has: (kind, id) => taking.has(keyOfObject(kind, id)),
+        find: (kind, id) => objects.find((o) => o.kind === kind && o.id === id),
+        of: (kind) => objects.filter((o) => o.kind === kind),
+        leaving: (kind, id) => leaving.has(keyOfObject(kind, id)),
+    };
+}
+
 /** The products in a set or a category, by SKU; none when the store has no such search. */
 export async function productsWhere(get: CommerceGet, field: 'attribute_set_id' | 'category_id', id: string): Promise<string[]> {
     // SKUs only: whole products, a hundred to a page, made Luma's keep decisions take over two minutes (2026-11-06).
@@ -261,7 +277,7 @@ function decisionOrder(newestFirst: readonly CreatedObject[]): CreatedObject[] {
  * @param leaving - what a clearing deletes right after, by key (`leavingKeys`); also in `taking`
  * @throws the failure of the first decision in order that failed, once every decision has finished
  */
-async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObject[], taking: Set<string>, leaving: ReadonlySet<string>): Promise<KeptContainer[]> {
+async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObject[], taking: Set<string>, leaving: ReadonlySet<string>, detaching?: Taking['detaching']): Promise<KeptContainer[]> {
     const byKey = new Map(newestFirst.map((o) => [keyOfObject(o.kind, o.id), o]));
     const removal: Taking = {
         has: (kind, id) => taking.has(keyOfObject(kind, id)),
@@ -269,6 +285,7 @@ async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObj
         of: (kind) => newestFirst.filter((o) => o.kind === kind && taking.has(keyOfObject(o.kind, o.id))),
         // One this removal keeps stays on the record, so the clearing leaves it too.
         leaving: (kind, id) => leaving.has(keyOfObject(kind, id)) && taking.has(keyOfObject(kind, id)),
+        ...(detaching ? { detaching } : {}),
     };
     const decisions: Array<Promise<KeptContainer | undefined>> = [];
     const carriers = carriersOnce(get);
@@ -322,18 +339,20 @@ async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObj
  *
  * @param newestFirst - what a removal would take out, newest first, so a child is decided
  *   before the container it sits in; a kept child keeps its container too
+ * @param options.detaching - what the uninstall would take out of a shared catalog first (DI-25,
+ *   `catalogDetach.ts`): counted as gone from that catalog, to learn whether it would then go. Reads only
  * @param options.alsoLeaving - what a clearing deletes right after this removal (Clear Demo Data and
  *   Clear Commerce Instance; step-06 C3 re-review, DI-24): products, customers, companies, shared
  *   catalogs, customer groups, categories and cart rules. What holds only those and what this removal
  *   takes counts as going, as Clear's check counts it. A plain uninstall passes nothing.
  * @returns `take` in the order given, so writes still run newest first
  */
-export async function decideRemovals(get: CommerceGet, newestFirst: readonly CreatedObject[], options: { alsoLeaving?: AlsoLeaving } = {}): Promise<{ take: CreatedObject[]; kept: KeptContainer[] }> {
+export async function decideRemovals(get: CommerceGet, newestFirst: readonly CreatedObject[], options: { alsoLeaving?: AlsoLeaving; detaching?: Taking['detaching'] } = {}): Promise<{ take: CreatedObject[]; kept: KeptContainer[] }> {
     const listed = new Set(newestFirst.map((o) => keyOfObject(o.kind, o.id)));
     const leaving = leavingKeys(options.alsoLeaving);
     // Still to be taken: shrinks as decisions keep things. What leaves with the clearing counts as taken.
     const taking = new Set([...listed, ...leaving]);
-    const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking, leaving);
+    const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking, leaving, options.detaching);
     for (const one of keptObjects(kept)) taking.delete(keyOfObject(one.kind, one.id));
     const staying = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && !taking.has(keyOfObject(kind, id));
     // An attribute kept keeps its place in each set that stays: taking it out of a set blanks its values there.

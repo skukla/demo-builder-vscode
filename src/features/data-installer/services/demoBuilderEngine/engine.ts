@@ -104,7 +104,7 @@ const CHECK_PHASE = ENGINE_PHASES.checking;
 
 const NO_TARGET = 'Choose the website and store view to install into first.';
 
-interface Job {
+interface Job extends Pick<JobStatusSnapshot, 'detached'> {
     perType: Record<string, DataTypeStatus>;
     reason?: string;
     /** What installing again kept because the SC had changed it (step 05), in one line. */
@@ -130,7 +130,7 @@ interface Job {
     phase?: string;
     /** Every kind's rows are in: a stop from here is the finishing work's, not the last kind's. */
     finishing?: boolean;
-    /** The note's lines the SC needs to read, in plain words; the rest are for the record and agents. */
+    /** The note's lines the SC needs to read, in plain words; a removal's shared-catalog line is apart (`detached`, DI-25). */
     scLines?: PlainText[];
     /** When the install wrote products: how long until storefront search shows them. */
     searchDelay?: string;
@@ -279,13 +279,13 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
 }
 
 /** What the window draws from a job beyond its kinds' states: what it is doing, where it stopped, what to read. */
-function whereItStands(job: Job): Pick<JobStatusSnapshot, 'phase' | 'stoppedAt' | 'retryable' | 'scLines' | 'searchDelay' | 'rowNotes' | 'replacing'> {
+function whereItStands(job: Job): Pick<JobStatusSnapshot, 'phase' | 'stoppedAt' | 'retryable' | 'scLines' | 'detached' | 'searchDelay' | 'rowNotes' | 'replacing'> {
     return {
         ...(job.rowNotes ? { rowNotes: job.rowNotes } : {}),
         ...(job.phase ? { phase: job.phase } : {}),
         ...(job.stoppedAt ? { stoppedAt: job.stoppedAt } : {}),
         ...(job.retryable ? { retryable: true } : {}),
-        ...(job.scLines ? { scLines: job.scLines } : {}),
+        ...(job.scLines ? { scLines: job.scLines } : {}), ...(job.detached ? { detached: job.detached } : {}),
         ...(job.searchDelay ? { searchDelay: job.searchDelay } : {}),
         ...(job.replacing ? { replacing: job.replacing } : {}),
     };
@@ -369,7 +369,7 @@ export function demoBuilderEngine(deps: DemoBuilderEngineDeps): DatapackEngine {
                 // The last count stays until the result replaces it (owner, 2026-11-16): cleared, the
                 // window fell back to its first line for the moment before the end.
                 job.note = result.note;
-                if (result.scLines.length > 0) job.scLines = result.scLines;
+                Object.assign(job, result.scLines.length > 0 ? { scLines: result.scLines } : {}, result.detached ? { detached: result.detached } : {});
                 if (result.leftInStore) job.leftInStore = true;
                 if (result.keptRoot) job.keptRoot = result.keptRoot;
                 for (const kind of Object.keys(job.perType)) job.perType[kind] = 'success';

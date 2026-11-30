@@ -18,7 +18,7 @@ import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { removeProjectSampleDataOutcome, type SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
-import { removalSays, savedIntoLine, type DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+import { datapackNote, removalSays, type DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -39,6 +39,7 @@ export async function hasRemovableData(project: Project): Promise<boolean> {
 /** What the removal before a delete says: why the delete stops, or where the changes went first. */
 export interface DeleteDataRemoval {
     stopped?: string;
+    /** The batch row's line: where the changes went first, and what the uninstall took out of a shared catalog (DI-25). */
     saved?: string;
     /** Nothing ran: no install record and no website and store view, so nothing was installed. */
     nothingInstalled?: true;
@@ -60,8 +61,10 @@ export async function removeDataBeforeDelete(context: HandlerContext, project: P
     const stopped = stopOf(removal);
     if (stopped) return { stopped };
     if (removal.noTarget) return { nothingInstalled: true };
-    const saved = savedIntoLine(removal);
-    return saved ? { saved } : {};
+    // The row's line: where the changes went first, then what the uninstall took out of a shared
+    // catalog, which stays in the store (DI-25).
+    const line = datapackNote(removal);
+    return line ? { saved: line } : {};
 }
 
 /** Why the delete stops, or undefined when the data all came out. */

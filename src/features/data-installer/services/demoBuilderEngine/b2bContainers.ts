@@ -69,6 +69,11 @@ export interface Taking {
     find(kind: string, id: string): CreatedObject | undefined;
     of(kind: string): CreatedObject[];
     leaving(kind: string, id: string): boolean;
+    /**
+     * Whether the uninstall would take this member out of this shared catalog first, rather than delete
+     * it (DI-25, `catalogDetach.ts`): asked only to learn whether the emptied catalog would go.
+     */
+    detaching?(catalogId: string, memberKind: string, id: string): boolean;
 }
 
 /** What a container holds of the SC's, counted ("1 customer"); empty when nothing. */
@@ -113,16 +118,37 @@ const EMPTY: SharedCatalogHeld = { companies: [], products: [], categories: [] }
  * taken with the catalog, or when the member itself leaves with a clearing (DI-24).
  */
 async function catalogHolds(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<string[]> {
-    const now = await readHeld(get, Number(object.id));
-    const before = (object.previous as { held?: SharedCatalogHeld } | undefined)?.held ?? EMPTY;
-    const beyond = <T>(list: T[], had: T[], pairKind: string, memberKind: string) =>
-        list.filter((m) => !had.includes(m) && !taking.has(pairKind, `${object.id}/${m}`) && !taking.leaving(memberKind, String(m)));
+    const beyond = await catalogBeyond(get, object, taking);
     return [
-        ...counted(beyond(now.products, before.products, CATALOG_PRODUCTS_KIND, PRODUCT_KIND).length, 'product', 'products'),
-        ...counted(beyond(now.categories, before.categories, CATALOG_CATEGORIES_KIND, CATEGORY_KIND).length, 'category', 'categories'),
-        ...counted(beyond(now.companies, before.companies, CATALOG_COMPANIES_KIND, COMPANY_KIND).length, 'company', 'companies'),
+        ...counted(beyond.products.length, 'product', 'products'),
+        ...counted(beyond.categories.length, 'category', 'categories'),
+        ...counted(beyond.companies.length, 'company', 'companies'),
     ];
 }
+
+/**
+ * What a catalog holds beyond what it held when made, by member, as `catalogHolds` counts it: what
+ * keeps it on a removal. A member being taken out of it first (`Taking.detaching`, DI-25) is not held.
+ * Read also by the uninstall's detach (`catalogDetach.ts`), so one rule says what a catalog holds.
+ */
+export async function catalogBeyond(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<{ products: string[]; categories: string[]; companies: string[] }> {
+    const now = await readHeld(get, Number(object.id));
+    const before = (object.previous as { held?: SharedCatalogHeld } | undefined)?.held ?? EMPTY;
+    const beyond = <T>(list: T[], had: T[], pairKind: string, memberKind: string): string[] =>
+        list
+            .filter((m) => !had.includes(m) && !taking.has(pairKind, `${object.id}/${m}`) && !taking.leaving(memberKind, String(m)))
+            .map(String)
+            .filter((m) => !taking.detaching?.(object.id, memberKind, m));
+    return {
+        products: beyond(now.products, before.products, CATALOG_PRODUCTS_KIND, PRODUCT_KIND),
+        categories: beyond(now.categories, before.categories, CATALOG_CATEGORIES_KIND, CATEGORY_KIND),
+        companies: beyond(now.companies, before.companies, CATALOG_COMPANIES_KIND, COMPANY_KIND),
+    };
+}
+
+/** A shared catalog's name as the store calls it now, else the record's key. */
+export const catalogNameNow = (get: CommerceGet, object: CreatedObject): Promise<string> =>
+    nameNow(get, `sharedCatalog/${segment(object.id)}`, 'name', fallbackName(object));
 
 /** Every cart rule; a store without the route (404) has none. */
 async function readRules(get: CommerceGet): Promise<CommerceSalesRule[]> {

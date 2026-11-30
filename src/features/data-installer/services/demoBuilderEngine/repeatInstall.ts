@@ -20,7 +20,9 @@
  *
  * A container that would take the SC's own things with it is kept too: a category with a
  * category in it, an attribute set with products in it, or a cart rule with coupons in it, that this engine did not make
- * (`decideRemovals` in `removers.ts`, which a whole-pack removal and the preview use as well).
+ * (`decideRemovals` in `removers.ts`, which a whole-pack removal and the preview use as well). Unlike a
+ * whole-pack removal, it takes nothing out of a shared catalog first (`catalogDetach.ts`, DI-25): a catalog
+ * the pack no longer has that holds the SC's things is kept.
  *
  * @module features/data-installer/services/demoBuilderEngine/repeatInstall
  */
@@ -303,7 +305,8 @@ export interface Removals {
 
 /**
  * Take out what the pack no longer has, keeping a category or set that holds what this engine
- * did not make (`decideRemovals`, the rule a whole-pack removal applies too), and drop from the
+ * did not make (`decideRemovals`, the rule a whole-pack removal applies too, without its shared-catalog
+ * detach, DI-25: a catalog holding the SC's things is kept here, not emptied), and drop from the
  * record what is gone from both.
  */
 export async function applyRemovals(ctx: KindContext, plans: readonly KindPlan[]): Promise<Removals> {

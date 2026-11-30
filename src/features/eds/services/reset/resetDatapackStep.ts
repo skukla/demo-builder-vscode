@@ -51,6 +51,12 @@ export interface DatapackRemoval {
     noTarget?: true;
     /** A datapack's name as the SC knows it (`plainName`). */
     savedInto?: PlainText;
+    /**
+     * A removal that took everything out: only what it took out of the pack's shared catalogs, which
+     * stays in the store (DI-25). Its other lines (settings put back, what the store had first) are the
+     * Uninstall screen's, never carried to Reset, Delete or Clear.
+     */
+    detached?: PlainText;
 }
 
 /** What a removal that kept part says, as one line for a row, a stop or a result; none when it said nothing. */
@@ -86,7 +92,10 @@ export function datapackStepLine(removal: DatapackRemoval): string {
         const says = removalSays(removal);
         return says ? `${left}: ${says}` : `${left}.`;
     }
-    if (removal.kept === undefined) return 'Its datapack was uninstalled.';
+    if (removal.kept === undefined) {
+        // All of it came out; only what it took out of a shared catalog, which stays, is said (DI-25).
+        return removal.detached ? `Its datapack was uninstalled. ${removal.detached}` : 'Its datapack was uninstalled.';
+    }
     if (removal.partly) return `Part of its datapack was uninstalled: ${removal.kept}`;
     return `Its datapack was not uninstalled: ${removal.kept}`;
 }
@@ -99,6 +108,16 @@ export function savedIntoLine(removal: DatapackRemoval | undefined): string | un
 /** Whether a finished reset's row says what its datapack step did: not when it all came out. */
 export function datapackLeftSomething(removal: DatapackRemoval | undefined): removal is DatapackRemoval {
     return removal !== undefined && (removal.kept !== undefined || removal.leftInStore === true);
+}
+
+/**
+ * A done row's plain note about its datapack: where the changes went first, then, for a removal that
+ * took everything out, only what it took out of a shared catalog, which stays in the store (`detached`,
+ * DI-25), never its other lines. Never a warning: nothing went wrong.
+ */
+export function datapackNote(removal: DatapackRemoval | undefined): string | undefined {
+    const line = [savedIntoLine(removal), removal?.detached].filter(Boolean).join(' ');
+    return line || undefined;
 }
 
 /**

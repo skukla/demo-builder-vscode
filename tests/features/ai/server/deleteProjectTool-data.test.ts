@@ -113,6 +113,19 @@ describe("delete_project and the datapack's data", () => {
         expect(answer).toMatchObject({ deleted: true, datapackData: { removed: true } });
     });
 
+    // DI-25 last review F2: the agent reads what the button's row says, the line included.
+    it('answers what the uninstall took out of a shared catalog, and where the changes went, as the note', async () => {
+        mockedRemove.mockResolvedValue({ saved: 'Saved to My Luma. Took 1 product out of the shared catalog Gold; it stays in the store.' });
+        const tool = register();
+
+        const answer = await tool.server.call({ ...CONFIRMED, removeData: true });
+
+        expect(answer).toMatchObject({
+            deleted: true,
+            datapackData: { removed: true, note: 'Saved to My Luma. Took 1 product out of the shared catalog Gold; it stays in the store.' },
+        });
+    });
+
     it('deletes nothing when the data does not all come out, and says why', async () => {
         const why = "Its datapack's data was not removed, so the project was kept: Commerce refused 2 products.";
         mockedRemove.mockResolvedValue({ stopped: why });

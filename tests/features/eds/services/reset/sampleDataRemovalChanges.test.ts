@@ -25,7 +25,9 @@ import { contextForProject, settleChangesBeforeRemoval } from '@/features/data-i
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import { removeSampleData } from '@/features/data-installer/services/projectDatapackInstall';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
-import { datapackStepLine } from '@/features/eds/services/reset/resetDatapackStep';
+import { datapackLeftSomething, datapackNote, datapackStepLine } from '@/features/eds/services/reset/resetDatapackStep';
+import { keptSays } from '@/features/data-installer/handlers/demoDataClear';
+import { uninstalledFirst } from '@/features/data-installer/ui/clearDemoDataWords';
 import { removeDataBeforeDelete } from '@/features/projects-dashboard/services/datapackDataRemoval';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -179,6 +181,49 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
         mockedRemove.mockResolvedValueOnce(RESULT_LEFT_IN_STORE);
 
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined })).resolves.toStrictEqual(REMOVAL_LEFT_IN_STORE);
+    });
+
+    // DI-25 review F2: a removal that took everything out may still say what it took out of the pack's
+    // shared catalog, which stays in the store. Reset, Delete and Clear show it.
+    it('carries what a clean removal says, and the reset row says it after "uninstalled"', async () => {
+        const said = plain('Took 1 product out of the shared catalog Gold; it stays in the store.');
+        // The engine carries the catalog line in `scLines` and apart, as `detached`; a put-back line only in `scLines`.
+        const putBack = plain('Put back general/locale/code: fr_FR → en_US.');
+        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'success', scLines: [said, putBack], detached: said });
+
+        const removal = await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
+
+        expect(removal).toStrictEqual({ detached: said });
+        // A note on a green row, never a warning (final review F1): the row is not amber.
+        expect(datapackLeftSomething(removal)).toBe(false);
+        expect(datapackNote(removal)).toBe('Took 1 product out of the shared catalog Gold; it stays in the store.');
+        expect(datapackStepLine(removal)).toBe('Its datapack was uninstalled. Took 1 product out of the shared catalog Gold; it stays in the store.');
+        expect(uninstalledFirst('Bodea', false, keptSays(removal).kept)).toBe(
+            'Uninstalled the datapack Bodea first. Took 1 product out of the shared catalog Gold; it stays in the store.',
+        );
+    });
+
+    // Last review F1: a clean removal's other lines (settings put back, what the store had first) are the
+    // Uninstall screen's, never Reset's, Delete's or Clear's.
+    it('carries no put-back line from a clean removal to Reset, Delete or Clear', async () => {
+        const putBack = plain('Put back general/locale/code: fr_FR → en_US.');
+        mockedRemove.mockResolvedValue({ ran: true, outcome: 'success', scLines: [putBack] });
+
+        const removal = await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
+        const deleted = await removeDataBeforeDelete(context(), project(), jest.fn());
+
+        expect(removal).toStrictEqual({});
+        expect(datapackNote(removal)).toBeUndefined();
+        expect(datapackStepLine(removal)).toBe('Its datapack was uninstalled.');
+        expect(keptSays(removal)).toStrictEqual({});
+        expect(deleted).toStrictEqual({});
+    });
+
+    it('CONTROL: a clean removal with nothing to say leaves the reset row silent', async () => {
+        const removal = await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
+
+        expect(removal).toStrictEqual({});
+        expect(datapackLeftSomething(removal)).toBe(false);
     });
 
     // Step-06 C3 re-review, DI-24: Clear's uninstall names what its wipe deletes next.
@@ -351,6 +396,16 @@ describe("why a removal stopped, on Reset's row and Delete's stop", () => {
 
         expect(said).toStrictEqual({ stopped: 'Its datapack was not uninstalled, so the project was kept: Commerce ran into a problem.' });
         expect(logged(logger).some((line) => line.includes(RAW_503))).toBe(true);
+    });
+
+    // DI-25 review F2: Delete's row says what a clean removal took out of the shared catalog.
+    it("Delete's row says what the uninstall took out of a shared catalog, and goes on", async () => {
+        const line = plain('Took 2 products out of the shared catalog Gold; they stay in the store.');
+        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'success', scLines: [line], detached: line });
+
+        const said = await removeDataBeforeDelete(createMockHandlerContext({ logger: createMockLogger() }), project(), jest.fn());
+
+        expect(said).toStrictEqual({ saved: 'Took 2 products out of the shared catalog Gold; they stay in the store.' });
     });
 
     it('CONTROL: a sentence Demo Builder wrote itself is kept as it is', async () => {

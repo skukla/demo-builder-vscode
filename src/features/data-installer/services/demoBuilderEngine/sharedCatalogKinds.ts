@@ -283,6 +283,20 @@ export function splitPair(id: string): { catalogId: string; ref: string } {
 }
 
 /**
+ * Put pairs back into their catalog, one call per catalog, through the route an install assigns with:
+ * the uninstall's detach undoing a half-done unassign (DI-25, `catalogDetach.ts`).
+ *
+ * @param ids - pairs, `<catalog id>/<member>`
+ */
+export async function assignPairs(send: CommerceSend, kind: AssignmentKind, ids: readonly string[]): Promise<void> {
+    const pairs = ids.map(splitPair);
+    for (const catalogId of new Set(pairs.map((p) => p.catalogId))) {
+        const refs = pairs.filter((p) => p.catalogId === catalogId).map((p) => p.ref);
+        await send('POST', `sharedCatalog/${segment(catalogId)}/assign${ROUTES[kind].verb}`, ROUTES[kind].body(refs));
+    }
+}
+
+/**
  * Take assignments this engine made back out, one call per catalog (the route takes a list); a catalog
  * already gone took its assignments with it.
  *

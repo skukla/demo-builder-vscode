@@ -263,7 +263,7 @@
             }
         },
         "datapack-data": {
-            "what": "The Commerce records a datapack install makes (Demo Builder's engine: every kind records each object before it creates it), and the demo-data wipe that closes what a demo made.",
+            "what": "The Commerce records a datapack install makes (Demo Builder's engine: every kind records each object before it creates it), and the demo-data wipe that closes what a demo made. Also the uninstall's shared-catalog detach (DI-25, catalogDetach.ts): it unassigns what the pack did not make from a pack catalog the removal then deletes, makes nothing, and when part fails reverses its own unassign with the put-back assign (sharedCatalogKinds.ts assignPairs); a put-back that is refused leaves those members out of that catalog, never deleted, and the note says so.",
             "create": "\\bcreateOne\\(",
             "remove": "\\btakeBack(?:All)?\\(",
             "reversedBy": [
@@ -289,7 +289,7 @@
                 "features/data-installer/services/demoBuilderEngine/productExportKind.ts": 3,
                 "features/data-installer/services/demoBuilderEngine/productsKind.ts": 1,
                 "features/data-installer/services/demoBuilderEngine/repeatInstall.ts": 3,
-                "features/data-installer/services/demoBuilderEngine/sharedCatalogKinds.ts": 3,
+                "features/data-installer/services/demoBuilderEngine/sharedCatalogKinds.ts": 4,
                 "features/data-installer/services/demoBuilderEngine/sourceItemsKind.ts": 1,
                 "features/data-installer/services/demoBuilderEngine/stockKinds.ts": 6,
                 "features/data-installer/services/demoDataWipe/wipeCartRules.ts": 1,

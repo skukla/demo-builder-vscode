@@ -241,7 +241,10 @@ export async function removeProjectSampleDataOutcome(
             return { leftInStore: true, ...(result.scLines ? { scLines: result.scLines } : {}), ...saved };
         }
         await forgetRemovedPack(project, context);
-        return saved;
+        // All of it came out. Of its lines, only what it took out of the pack's shared catalogs, which
+        // stays in the store, goes to the doors (DI-25): settings put back and what the store had first
+        // are the Uninstall screen's to say, not Reset's, Delete's or Clear's.
+        return { ...saved, ...(result.detached ? { detached: result.detached } : {}) };
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         context.logger.warn(`[EdsReset] Sample data removal failed, reset stands: ${reason}`);

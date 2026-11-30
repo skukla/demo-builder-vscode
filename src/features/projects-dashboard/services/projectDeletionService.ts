@@ -41,7 +41,8 @@ export interface AnsweredDelete {
 }
 
 /**
- * What the delete did: why it stopped, where the changes went first, whether the datapack
+ * What the delete did: why it stopped, where the changes went first and what the uninstall took out of a
+ * shared catalog (`saved`, DI-25), whether the datapack
  * had nothing installed to remove, and the storefront teardown's and site code's results.
  */
 export interface ProjectDeleteRun extends Omit<EdsCleanupOutcome, 'stopped'> {
@@ -57,7 +58,8 @@ export interface ProjectDeleteRun extends Omit<EdsCleanupOutcome, 'stopped'> {
  * at a time, reporting into its window, and by the agent's `delete_project`.
  *
  * @returns why it stopped, when the data was not all removed or the storefront's pages are still
- *   live, and the project was kept; else where the changes went first, when they were saved
+ *   live, and the project was kept; else where the changes went first, when they were saved, and what
+ *   the uninstall took out of a shared catalog, which stays in the store (DI-25)
  */
 export async function runProjectDelete(
     context: HandlerContext,

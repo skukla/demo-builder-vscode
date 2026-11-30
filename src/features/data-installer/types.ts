@@ -298,6 +298,11 @@ export interface JobStanding {
     retryable?: boolean;
     /** The note's lines the SC needs to read in the window, in plain words; `note` holds every line. */
     scLines?: PlainText[];
+    /**
+     * A removal's line saying what it took out of the pack's shared catalogs, which stays in the store
+     * (DI-25). Also among `scLines`; carried apart so a door that says only this after a clean removal can.
+     */
+    detached?: PlainText;
     /** When the job wrote products: how long until storefront search shows them. */
     searchDelay?: string;
     /** A line for each data type with a problem that did not stop the job: what is wrong, what to do. */

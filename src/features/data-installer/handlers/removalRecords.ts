@@ -12,6 +12,7 @@
  */
 
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
+import { detachingOf, planDetach } from '../services/demoBuilderEngine/catalogDetach';
 import { type CreatedObject, nodeRecordFiles, readInstallRecord, removalOrder } from '../services/demoBuilderEngine/installRecord';
 import { ROOT_KEY } from '../services/demoBuilderEngine/packForm';
 import { decideRemovals, keptObjects } from '../services/demoBuilderEngine/removers';
@@ -58,7 +59,11 @@ export async function readRemovalRecords(
         // What the store had before stays (walk F187): not the uninstall's to take.
         const objects = removalOrder({ ...record, created: madeByEngine(record.created) });
         const settings = objects.filter((o) => o.kind === STORE_CONFIG_KIND);
-        const { take, kept } = await decideRemovals(commerce.get, objects.filter((o) => o.kind !== STORE_CONFIG_KIND));
+        const ordered = objects.filter((o) => o.kind !== STORE_CONFIG_KIND);
+        // DI-25: a shared catalog the uninstall empties first, then deletes, shows going, as the
+        // uninstall decides it; the plan reads only, and nothing is taken out here.
+        const plans = await planDetach(commerce.get, ordered, undefined, (line) => context.debugLogger.debug(line));
+        const { take, kept } = plans.length > 0 ? await decideRemovals(commerce.get, ordered, { detaching: detachingOf(plans) }) : await decideRemovals(commerce.get, ordered);
         // A kept container by the name the store gives it; anything else by the pack's name for it.
         const keptNames = new Map(kept.map((k) => [k.object, k.name]));
         const items: PackItems = readPack ? await readPack().catch(() => ({})) : {};

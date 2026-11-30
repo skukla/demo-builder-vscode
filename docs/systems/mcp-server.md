@@ -891,7 +891,16 @@ what they need, and leaves the rest of the pack alone; `validate_datapack_import
 lists, whichever `dataTypes` it is sent (it may be omitted), and its job reports the kinds on the
 record; a pack the service installed has no record, and is answered with Clear Demo Data. Every removal path, `uninstall_datapack`
 included, keeps a category or set the pack made that holds something it did not, and the
-outcome's `note` says so ("Kept the set Racks: it holds 2 products you added."). A `uninstall_datapack`
+outcome's `note` says so ("Kept the set Racks: it holds 2 products you added."). No removal deletes
+anything the pack did not make (DI-25): a shared catalog of the pack's that the removal's own decision
+says would go once emptied first has the products and categories the pack did not make taken out of
+it through the catalog's unassign route, then goes, and the note says "Took 1 product out of the
+shared catalog Gold; it stays in the store." (`catalogDetach.ts`). A catalog kept for any other reason
+is left exactly as it was; an unassign Commerce refuses part of is put back, and only when that is
+refused too does the note say what is no longer in the kept catalog. Review Records decides the same
+way, writing nothing. Reset, Delete and Clear Demo Data show the line too. A company assigned to the catalog is not unassigned (that moves it and its
+customers to General), and the pack's companies, customer groups and categories are still kept while
+they hold anything it did not make. A clearing takes out nothing its wipe deletes next. A `uninstall_datapack`
 clears the project's datapack only when the removal finishes having taken everything out: one that
 stops, or keeps a container holding the SC's things, leaves the project naming the pack, so the
 next removal can finish the job (live, 2026-10-30). If the SC changed anything the pack made,

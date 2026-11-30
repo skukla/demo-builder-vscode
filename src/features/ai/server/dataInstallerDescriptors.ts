@@ -547,8 +547,13 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             "Uninstall a datapack: take its data out of the Commerce instance so the project can be reused (the screen's Uninstall). " +
             'Cannot be undone. Returns an activationId; with waitSeconds (up to 45) it waits for the uninstall to end, ' +
             'showing its progress, and carries the outcome as job; else follow with get_datapack_import_status. ' +
-            'It takes everything the install record lists, whatever dataTypes names (it may be omitted). A category, set, company, shared catalog or customer group the pack made ' +
-            "that holds things it did not make is kept (a kept company with its admin and its catalog), and " +
+            'It takes everything the install record lists, whatever dataTypes names (it may be omitted), and never deletes ' +
+            "anything the pack did not make. A shared catalog of the pack's that would go once emptied first has the products and " +
+            "categories the pack did not make taken out of it (they stay in the store; the note says \"Took 1 product out of the shared " +
+            'catalog Gold; it stays in the store."), then goes; a catalog kept for any other reason is left exactly as it was. If ' +
+            'taking things out of a catalog fails part way, what was taken out is assigned back to that catalog, and the note says ' +
+            'whatever could not be. A category, set, company, shared catalog or customer group the pack made ' +
+            "that still holds things it did not make (a customer, a company, a product in its category) is kept (a kept company with its admin and its catalog), and " +
             "the outcome's note says which; store configuration it set, its settings layer's included, is put back " +
             "first, unless changed since, and the note names each by path. The project stops naming the pack only once an uninstall " +
             'finishes having taken everything out; what Commerce will not take back stays, named in the note with its reason, and uninstalling again tries it again. A pack Demo Builder has no install record of ' +

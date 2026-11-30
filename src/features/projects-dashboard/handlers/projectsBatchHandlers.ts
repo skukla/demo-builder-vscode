@@ -92,7 +92,7 @@ const runReset: RunReset = async (context, project, answer, report) => {
     if (isEdsProject(project)) {
         const { resetEdsProjectWithUI } = await import('@/features/eds/services/reset/edsResetUI');
         const { resetCaveats } = await import('@/features/eds/services/reset/edsResetParams');
-        const { datapackStepLine, savedIntoLine } = await import('@/features/eds/services/reset/resetDatapackStep');
+        const { datapackNote, datapackStepLine } = await import('@/features/eds/services/reset/resetDatapackStep');
         const result = await resetEdsProjectWithUI({
             meshDeps: { commandManager, authManager },
             project,
@@ -113,7 +113,8 @@ const runReset: RunReset = async (context, project, answer, report) => {
         // (owner walk Q6, plan step-07 I3): it is the row's note, after where the changes went first
         // when the SC's own pack took them (owner, 2026-11-14).
         const warnings = resetCaveats({ ...result, contentKept: undefined });
-        const note = [savedIntoLine(result.datapackRemoval), result.contentKept].filter(Boolean).join(' ');
+        // Then what the uninstall took out of a shared catalog, which stays: a note, not amber (DI-25).
+        const note = [datapackNote(result.datapackRemoval), result.contentKept].filter(Boolean).join(' ');
         return { success: true, ...(warnings.length > 0 ? { warnings } : {}), ...(note ? { note } : {}) };
     }
     const { runProjectResetAnswered } = await import('@/features/lifecycle/services/projectResetService');

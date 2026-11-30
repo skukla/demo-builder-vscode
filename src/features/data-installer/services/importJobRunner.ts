@@ -96,6 +96,7 @@ export interface ImportJobResult {
     stoppedAt?: string;
     retryable?: boolean;
     scLines?: JobStanding['scLines'];
+    detached?: JobStanding['detached'];
     searchDelay?: string;
     rowNotes?: JobStanding['rowNotes'];
     /** How removing the pack the import replaces ended (`JobStanding.replacing`). */
@@ -238,6 +239,7 @@ function whatTheEngineSaid(latest: JobStatusSnapshot): Omit<ImportJobResult, 'ou
         ...(latest.stoppedAt ? { stoppedAt: latest.stoppedAt } : {}),
         ...(latest.retryable ? { retryable: true } : {}),
         ...(latest.scLines ? { scLines: latest.scLines } : {}),
+        ...(latest.detached ? { detached: latest.detached } : {}),
         ...(latest.searchDelay ? { searchDelay: latest.searchDelay } : {}),
         ...(latest.rowNotes ? { rowNotes: latest.rowNotes } : {}),
         ...(latest.replacing ? { replacing: latest.replacing } : {}),

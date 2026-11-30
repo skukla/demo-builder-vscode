@@ -12,6 +12,7 @@ import type { DataTypeStatus, KeptRootStep } from '../../types';
 import type { AlsoLeaving } from '../importRequest';
 import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKey';
 import { leftAsFoundLine } from './adoptedObjects';
+import { detachedLine } from './catalogDetach';
 import { type RecordFiles, readInstallRecord } from './installRecord';
 import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
@@ -35,6 +36,8 @@ export interface RecordedRemoval {
     note?: string;
     /** The same for the SC, a line each, in plain words (walk F221). */
     scLines: PlainText[];
+    /** What it took out of the pack's shared catalogs, which stays in the store: also in `scLines` (DI-25). */
+    detached?: PlainText;
     /** It kept containers holding the SC's things, or Commerce refused some, so part is still in the store. */
     leftInStore: boolean;
     /** Commerce refused to take some of it out: still in the store and on the record, and named in the note. */
@@ -73,14 +76,18 @@ export async function removeRecordedPack(
     const result = await removePack(commerce, files, target);
     if (result.noRecord) throw new Error(NO_RECORD);
     const kept = containersLine(result.kept);
+    // DI-25: what the pack did not make, taken out of its catalogs, stays in the store, and is said.
+    const detached = detachedLine(result.detached ?? []);
     const putBack = settingsLine(result.settings, 'Put back');
     const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
-    const lines = [kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
+    const lines = [detached, kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
     // A clearing (only a clearing hands over `alsoLeaving`) words its own next step: its retry is Clear
     // again, its wipe deletes what the store had first, and its result says what became of the
     // settings put back (`settingsSetBack`). Uninstall, Reset and Delete say all of it (DI-24).
     const clearing = target.alsoLeaving !== undefined;
     const scLines = [
+        // Already plain words: written in `catalogDetach.ts` from counts and the catalog's name.
+        ...(detached ? [detached] : []),
         ...(kept ? [plainFailure(kept)] : []),
         ...plainRefusedRemovals(result.refused, clearing ? 'Clearing' : 'Uninstalling'),
         ...(putBack && !clearing ? [plainFailure(putBack)] : []),
@@ -89,6 +96,7 @@ export async function removeRecordedPack(
     return {
         note: lines.filter(Boolean).join(' ') || undefined,
         scLines,
+        ...(detached ? { detached } : {}),
         leftInStore: result.kept.length > 0 || result.refused.length > 0,
         refused: result.refused.length > 0,
         ...(result.keptRoot ? { keptRoot: result.keptRoot } : {}),

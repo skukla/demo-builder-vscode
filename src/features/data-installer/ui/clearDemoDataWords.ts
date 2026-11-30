@@ -32,11 +32,15 @@ export function clearLead(check: Pick<ClearCheck, 'websites'>): string {
 /**
  * The clearing's result, when it uninstalled the project's datapack first (step 06, C3): its first
  * sentence. A removal that kept part of the pack follows it with its own line saying what stayed and
- * why (`partKeptLine`), since the SC has nothing to do about it (owner, 2026-11-30).
+ * why (`partKeptLine`), since the SC has nothing to do about it (owner, 2026-11-30). One that took
+ * everything out follows it with what it took out of a shared catalog, which stays (DI-25).
+ *
+ * @param said - the removal's plain lines: what it kept and why, and what it took out of a catalog
  */
-export function uninstalledFirst(name: string, leftInStore: boolean, kept?: PlainText): string {
+export function uninstalledFirst(name: string, leftInStore: boolean, said?: PlainText): string {
     const first = `Uninstalled the datapack ${name} first.`;
-    return leftInStore ? `${first} ${partKeptLine(kept)}` : first;
+    if (leftInStore) return `${first} ${partKeptLine(said)}`;
+    return said?.trim() ? `${first} ${said}` : first;
 }
 
 /**
