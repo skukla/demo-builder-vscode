@@ -25,6 +25,7 @@
 
 import * as vscode from 'vscode';
 import { RUN_ONCE, type StepRunner } from './creationPause';
+import { EDIT_CANCELLED } from './creationStop';
 import { integrationProgress, selectedEntry } from './executorAppBuilderPhase';
 import {
     applyDatapackChange,
@@ -47,6 +48,7 @@ import type { ProgressTracker } from './shared';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError } from '@/core/utils/plainText';
 import { addWithSteps, refuseAdd } from '@/features/dashboard/handlers/appBuilderComponentAdd';
 import { runGuards } from '@/features/dashboard/handlers/appBuilderComponentGuards';
 import type { GuardableResult } from '@/features/dashboard/handlers/appBuilderComponentOperation';
@@ -141,7 +143,7 @@ async function applyInPlace(
     );
     const names = delta.removed.map((id) => getAppBuilderComponent(project, id)?.name ?? id);
     if (names.length > 0 && !(await ask.removeIntegrations(names))) {
-        throw new Error('Saving changes was cancelled by user. Nothing was changed.');
+        throw new PlainError(EDIT_CANCELLED);
     }
     const destination = await planDestinationChange(
         project,

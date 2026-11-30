@@ -19,6 +19,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { RepoFileAccess } from '@/features/eds/services/github/githubFileOperations';
 import {
     applyCodePatches,
@@ -30,7 +31,7 @@ import type { LkgSource } from '@/features/eds/services/patches/lkgReader';
 import { installQuickEdit } from '@/features/eds/services/quickEditPublisher';
 import { extractResetParams, resolveStorefrontConfig } from '@/features/eds/services/reset/edsResetParams';
 import { bringStorefrontUpToDate } from '@/features/eds/services/storefront/storefrontUpToDate';
-import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
+import { RequiredFixUnfitError } from '@/features/updates/services/templateSyncStepError';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -54,41 +55,39 @@ export function isThinLayerProject(project: Project): boolean {
     return Boolean(metadata && lkgSourceOf(metadata as Record<string, unknown>));
 }
 
-export const THIN_LAYER_RESET_REFUSED =
-    "This storefront is Adobe's tested boilerplate plus Demo Builder's fixes. Resetting it to the "
-    + 'bare template would remove the fixes, so that is not offered. Reset the project instead: it '
-    + "rebuilds the code at the tested version with every fix (this replaces your own code edits).";
+export const THIN_LAYER_RESET_REFUSED = plain(
+    "This storefront is Adobe's tested boilerplate plus Demo Builder's fixes. Resetting it to the bare template would remove the fixes, so that is not offered. Reset the project instead: it rebuilds the code at the tested version with every fix (this replaces your own code edits).",
+);
 
 /**
  * An imported project's code came from the sender's storefront (EDS-72): the brand it records is only
  * what that code was built on, so resetting it to the brand's bare template would throw the sender's
  * work away (walk F249). A merge still brings the template's later changes and keeps the code.
  */
-export const IMPORTED_RESET_REFUSED =
-    "This storefront was imported, so its own code is the source. Resetting it to the brand's template "
-    + "would remove the imported code, so that is not offered. Reset the project instead: it puts the "
-    + 'code back to how it was imported.';
+export const IMPORTED_RESET_REFUSED = plain(
+    "This storefront was imported, so its own code is the source. Resetting it to the brand's template would remove the imported code, so that is not offered. Reset the project instead: it puts the code back to how it was imported.",
+);
 
 /**
  * Why a storefront update may not reset this project's code to its template, or nothing when it may.
  * The one rule: the clash question asks it before offering a reset, and the sync service before running
  * one, so neither can offer what the other refuses.
  */
-export function templateResetRefusal(project: Project): string | undefined {
+export function templateResetRefusal(project: Project): PlainText | undefined {
     if (project.importedFrom) return IMPORTED_RESET_REFUSED;
     return isThinLayerProject(project) ? THIN_LAYER_RESET_REFUSED : undefined;
 }
 
-export const TESTED_VERSION_UNREADABLE =
-    'Could not read the tested boilerplate version from the patches repository, so nothing was '
-    + 'changed. Try again later.';
+export const TESTED_VERSION_UNREADABLE = plain(
+    'Could not read the tested boilerplate version from the patches repository, so nothing was changed. Try again later.',
+);
 
 /**
  * Re-apply the project's code patches to the files in an update's checkout, so they
  * ride in the update's own commit. A patch whose replacement is already there is left
  * alone; one whose precondition is gone is reported, not forced.
  *
- * @throws TemplateSyncStepError when a `critical` patch cannot be applied: the update
+ * @throws RequiredFixUnfitError when a `critical` patch cannot be applied: the update
  *         is then not pushed at all.
  */
 export async function reapplyPatchesInCheckout(
@@ -114,11 +113,8 @@ export async function reapplyPatchesInCheckout(
         results = await applyCodePatches(files, codePatches, codePatchSource, logger);
     } catch (error) {
         if (error instanceof CodePatchCriticalError) {
-            throw new TemplateSyncStepError(
-                `A required Demo Builder fix (${error.result.patchId}) no longer fits the updated code, `
-                    + 'so the update was not applied. Reset the project to rebuild it at the tested version.',
-                error.message,
-            );
+            logger.error(`[TemplateSync] ${error.message}`);
+            throw new RequiredFixUnfitError(error.result.patchId);
         }
         throw error;
     }

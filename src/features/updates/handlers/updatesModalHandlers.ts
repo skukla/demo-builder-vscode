@@ -74,8 +74,8 @@ let shown: Presented | undefined;
 /** Whether a run is going: a second Apply would otherwise check again and run it twice. */
 let applying = false;
 
-const OUT_OF_DATE = 'This list of updates is out of date. Check for updates again.';
-const ALREADY_APPLYING = 'Updates are already being applied.';
+const OUT_OF_DATE = plain('This list of updates is out of date. Check for updates again.');
+const ALREADY_APPLYING = plain('Updates are already being applied.');
 const CHECKING = 'Checking for updates';
 /** Rows whose update lands in the storefront repository. */
 const STOREFRONT_KINDS = new Set(['forkSync', 'template', 'boilerplate', 'finish', 'blockLibrary', 'blockLibraryInstall']);
@@ -192,7 +192,7 @@ export const handleApplyUpdates: MessageHandler<ApplyUpdatesRequest> = narrateOu
  */
 export const handleFixUpdateWithAi: MessageHandler<FixUpdateWithAiRequest> = async (context, payload) => {
     const failed = failedRow(typeof payload?.id === 'string' ? payload.id : '');
-    if (!failed) return { success: false, error: 'This update has no failure to fix.' };
+    if (!failed) return { success: false, error: plain('This update has no failure to fix.') };
     // Named, so the chat acts on the project the failure is about, not whichever is open (walk F300).
     await vscode.commands.executeCommand('demoBuilder.openInClaude', {
         prompt: failedUpdatePrompt(failed.row, failed.message),

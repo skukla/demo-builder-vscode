@@ -14,6 +14,7 @@ import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { getMeshEndpointUrl } from '@/core/state/appBuilderComponentState';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { ComponentDefinitionEntry } from '@/features/project-creation/services/componentInstallationOrchestrator';
 import {
     deployNewMesh,
@@ -242,8 +243,8 @@ export async function deployFreshMesh(
         workspace: typedConfig.adobe?.workspace,
     });
     if (!authOk) {
-        throw new Error(
-            'Adobe authentication expired and re-login failed. Please sign in again and retry.',
+        throw new PlainError(
+            plain('Adobe authentication expired and re-login failed. Please sign in again and retry.'),
         );
     }
 

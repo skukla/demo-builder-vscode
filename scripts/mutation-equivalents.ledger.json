@@ -1238,7 +1238,7 @@
             "anchors": [
                 "(prereq.id === 'node' && nodeMissing)"
             ],
-            "line": 182,
+            "line": 183,
             "mutants": 3,
             "category": "branch",
             "reason": "nodeMissing can only ever be true for the 'node' prerequisite: it is assigned solely inside the `prereq.id === 'node'` guard on line 198 and initialised false otherwise. So mutating this operand \u2014 to true, to false, or to !== \u2014 cannot change the value of the disjunction for any input.",
@@ -1251,7 +1251,7 @@
             "anchors": [
                 "if (!prereq) continue;"
             ],
-            "line": 289,
+            "line": 290,
             "mutants": 1,
             "category": "branch",
             "reason": "`if (false)` removes a guard that the loop bound already makes unreachable: i is strictly less than prerequisites.length, so prerequisites?.[i] is never undefined for a dense array. The guard exists to satisfy the optional-index type, not to handle a reachable state.",
@@ -1264,7 +1264,7 @@
             "anchors": [
                 "if (checkResult.installed) {"
             ],
-            "line": 335,
+            "line": 336,
             "mutants": 4,
             "category": "branch",
             "reason": "Both arms of this if/else do nothing but call context.stepLogger.log \u2014 one with a tick and a version suffix, one with a cross. Flipping the condition, emptying either block, changes only WHICH step-log line prints. Killing it would mean asserting a logger call's arguments, which pins wording rather than behaviour.",
@@ -1277,7 +1277,7 @@
             "anchors": [
                 "for (let i = 0; i < (prerequisites?.length ?? 0); i++) {"
             ],
-            "line": 287,
+            "line": 288,
             "mutants": 1,
             "category": "branch",
             "reason": "`<` to `<=` runs one extra iteration at i === length, where `prerequisites?.[i]` is undefined and the very next line (`if (!prereq) continue;`) skips it. No collaborator is called and no message is sent on that iteration, so no test can observe it.",
@@ -1290,7 +1290,7 @@
             "anchors": [
                 "if (prereq.id === 'node' && nodeVersionStatus && nodeVersionStatus.length > 0) {"
             ],
-            "line": 171,
+            "line": 172,
             "mutants": 3,
             "category": "branch",
             "reason": "Each surviving mutant weakens one operand into a condition the OTHER operands already enforce. `prereq.id === 'node'` to true: nodeVersionStatus is assigned only inside the id === 'node' arm of the check loop, so it is undefined for every other prerequisite and the conjunction still short-circuits. `length > 0` to true or to >= 0: the only case they admit is an empty array, where the body's `some(v => !v.installed)` is false anyway, so nodeMissing does not move.",
@@ -1303,7 +1303,7 @@
             "anchors": [
                 "const userOptionalDeps = payload?.selectedOptionalDependencies ?? [];"
             ],
-            "line": 213,
+            "line": 214,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line sits inside `if (payload?.selectedStack)`, so payload is known truthy by the time it runs. Dropping the optional chain cannot throw.",
@@ -1316,7 +1316,7 @@
             "anchors": [
                 "const prereq = prerequisites?.[i];"
             ],
-            "line": 288,
+            "line": 289,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The loop bound is `i < (prerequisites?.length ?? 0)`, so the body runs only when prerequisites is truthy. Dropping the optional chain cannot throw.",
@@ -1329,7 +1329,7 @@
             "anchors": [
                 "const nodeVersionStatus = await context.prereqManager?.checkMultipleNodeVersions(nodeVersionMapping);"
             ],
-            "line": 91,
+            "line": 92,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires the check loop to be running over a non-empty prerequisite list, and that list comes from `context.prereqManager?.resolveDependencies(...)` earlier in the SAME invocation. A context whose prereqManager is undefined therefore never gets here \u2014 the loop has nothing to iterate. So no input can distinguish the optional chain from a plain member access.",
@@ -1342,7 +1342,7 @@
             "anchors": [
                 "const cachedResults = context.prereqManager?.getCacheManager().getPerVersionResults(prereq.id);"
             ],
-            "line": 140,
+            "line": 141,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires the check loop to be running over a non-empty prerequisite list, and that list comes from `context.prereqManager?.resolveDependencies(...)` earlier in the SAME invocation. A context whose prereqManager is undefined therefore never gets here \u2014 the loop has nothing to iterate. So no input can distinguish the optional chain from a plain member access.",
@@ -1355,7 +1355,7 @@
             "anchors": [
                 "checkResult = prereq ? await context.prereqManager?.checkPrerequisite(prereq) : undefined;"
             ],
-            "line": 312,
+            "line": 313,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires the check loop to be running over a non-empty prerequisite list, and that list comes from `context.prereqManager?.resolveDependencies(...)` earlier in the SAME invocation. A context whose prereqManager is undefined therefore never gets here \u2014 the loop has nothing to iterate. So no input can distinguish the optional chain from a plain member access.",
@@ -1498,7 +1498,7 @@
             "anchors": [
                 "if (!targetVersions || targetVersions.length === 0) {"
             ],
-            "line": 124,
+            "line": 125,
             "mutants": 1,
             "category": "branch",
             "reason": "targetVersions comes from getTargetNodeVersions, which returns sortedMissingMajors only when its length is above zero, otherwise [version] or undefined. It can never hand back an EMPTY array, so the second half of this guard has no input that makes it decide anything the first half did not.",
@@ -1511,7 +1511,7 @@
             "anchors": [
                 "if (installableVersions.length < missingNodeVersions.length) {"
             ],
-            "line": 155,
+            "line": 156,
             "mutants": 5,
             "category": "branch",
             "reason": "The whole block is one context.logger.debug call naming the versions that will actually be installed. Flipping the comparison, forcing it either way, or emptying the block changes which debug line prints; targetVersions is computed on the next line from installableVersions regardless.",
@@ -1524,7 +1524,7 @@
             "anchors": [
                 "if (defaultSteps.length > 0) {"
             ],
-            "line": 225,
+            "line": 226,
             "mutants": 2,
             "category": "branch",
             "reason": "Forcing this guard true when there are no default steps computes lastVersion, logs it, and then iterates an empty array \u2014 no step runs and no message is pushed. The only difference is one debug line, and lastVersion cannot throw because this arm is already inside `targetVersions?.length`.",
@@ -1537,7 +1537,7 @@
             "anchors": [
                 "if (dependents && dependents.length > 0) {"
             ],
-            "line": 306,
+            "line": 307,
             "mutants": 2,
             "category": "branch",
             "reason": "dependents is the result of Array.filter, so it is either undefined (when currentPrerequisites is absent, which the first operand already catches) or an array. Admitting a length of zero enters a forEach over nothing. No cache entry is invalidated either way.",
@@ -1550,7 +1550,7 @@
             "anchors": [
                 "if (isTimeoutErr) {"
             ],
-            "line": 327,
+            "line": 328,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying the THEN arm removes three logging calls and nothing else \u2014 the warning payload built below reads isTimeoutErr again for its message, so the branch itself has no other effect. The ELSE arm is not equivalent and is killed by a test asserting that a non-timeout failure reaches the error logger.",
@@ -1563,7 +1563,7 @@
             "anchors": [
                 "if (overallInstalled) {"
             ],
-            "line": 411,
+            "line": 412,
             "mutants": 4,
             "category": "branch",
             "reason": "Anchored at 463 and covering the else at 469 too. Both arms of this if/else do nothing but call logger.info/logger.warn and debugLogger.debug; overallInstalled is read again below for the status, installed and canInstall fields of the payload, which tests do pin. Flipping or emptying either arm changes only which line is logged.",
@@ -1576,7 +1576,7 @@
             "anchors": [
                 "const index = resolved?.findIndex((p) => p.id === payload.prerequisiteId) ?? -1;"
             ],
-            "line": 464,
+            "line": 465,
             "mutants": 1,
             "category": "other",
             "reason": "The -1 default applies only when resolved is undefined, and the very next line returns undefined on `!resolved` regardless of the index. findIndex itself returns -1 rather than undefined when it finds nothing, so the coalesce never fires on a defined list.",
@@ -1589,7 +1589,7 @@
             "anchors": [
                 "if (typeof payload.prereqId !== 'number') return undefined;"
             ],
-            "line": 472,
+            "line": 473,
             "mutants": 1,
             "category": "branch",
             "reason": "Removing the guard reads currentPrerequisiteStates.get(undefined), which is undefined, so the function returns undefined exactly as the guard would have \u2014 and the caller's error message is chosen from the payload, not from how the resolution failed. No payload distinguishes the two.",
@@ -1602,7 +1602,7 @@
             "anchors": [
                 "const pluginCommands = await context.prereqManager?.getPluginInstallCommands(prereq.id, plugin.id);"
             ],
-            "line": 257,
+            "line": 258,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1615,7 +1615,7 @@
             "anchors": [
                 "context.prereqManager?.getCacheManager().invalidate(prereq.id);"
             ],
-            "line": 300,
+            "line": 301,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1628,7 +1628,7 @@
             "anchors": [
                 "context.prereqManager?.getCacheManager().invalidate(dep.id);"
             ],
-            "line": 308,
+            "line": 309,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1641,7 +1641,7 @@
             "anchors": [
                 "installResult = prereq ? await context.prereqManager?.checkPrerequisite(prereq) : undefined;"
             ],
-            "line": 590,
+            "line": 591,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1654,7 +1654,7 @@
             "anchors": [
                 "finalNodeVersionStatus = await context.prereqManager?.checkMultipleNodeVersions(mapping);"
             ],
-            "line": 606,
+            "line": 607,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1901,7 +1901,7 @@
             "anchors": [
                 "if (configFileDef.additionalFields) {"
             ],
-            "line": 175,
+            "line": 176,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this guard true runs Object.assign(outputConfig, undefined) when the declaration carries no additionalFields, and Object.assign ignores a null or undefined source entirely \u2014 outputConfig is returned unchanged and the same bytes are written. The false arm is a real decision and a test with additionalFields present kills it.",
@@ -1914,7 +1914,7 @@
             "anchors": [
                 "if (!params.githubOwner || !params.repoName) {"
             ],
-            "line": 233,
+            "line": 234,
             "mutants": 6,
             "category": "branch",
             "reason": "This whole if is a logger.warn and nothing else. The params object was already built above it and is passed to generateConfigJson unchanged whichever way the condition goes, so forcing it true, forcing it false, flipping the || to &&, dropping either negation or emptying the block all change only whether a warning prints. Distinguishing them would mean asserting warning text, which pins wording rather than behaviour.",
@@ -1927,7 +1927,7 @@
             "anchors": [
                 "if (!params.daLiveOrg || !params.daLiveSite) {"
             ],
-            "line": 238,
+            "line": 239,
             "mutants": 6,
             "category": "branch",
             "reason": "The same shape as the GitHub warning above: the body is one logger.warn, the daLiveOrg and daLiveSite values already sit in the params object built earlier, and generateConfigJson receives them identically whichever way this condition evaluates. Every mutant here \u2014 condition forced either way, || to &&, either negation dropped, block emptied \u2014 moves only a log line.",
@@ -2239,7 +2239,7 @@
             "anchors": [
                 "if (typeof value !== 'object' || value === null) return false;"
             ],
-            "line": 39,
+            "line": 40,
             "mutants": 4,
             "category": "branch",
             "reason": "Relaxing this first guard does not let a bad step through \u2014 it makes the next line run 'id' in value against a string, a number or null, which throws a TypeError. readWizardStepsFile catches that and returns 'unreadable', and getInitialData answers 'unreadable' with the same null wizardSteps it answers 'invalid-shape' with. Every mutant here therefore lands on the identical response; only which error line is logged differs.",
@@ -2252,7 +2252,7 @@
             "anchors": [
                 "function formatComponentDefaults(defaults: ComponentSelection | null): string {"
             ],
-            "line": 51,
+            "line": 52,
             "mutants": 1,
             "category": "block",
             "reason": "This whole function exists to build one string, and it has exactly one call site: a template literal inside this.logger.debug in getInitialData. Emptying its body changes what that debug line prints and nothing else \u2014 componentDefaults reaches the webview from the parsed file, never from this formatter. Killing it would mean asserting a log string.",
@@ -2265,7 +2265,7 @@
             "anchors": [
                 "if (!defaults) return 'no defaults loaded';"
             ],
-            "line": 52,
+            "line": 53,
             "mutants": 3,
             "category": "branch",
             "reason": "Part of formatComponentDefaults, whose only consumer is a template literal inside this.logger.debug. Every mutant on the not-loaded case changes a substring of that one debug line; the componentDefaults value the webview actually receives is read from defaults.json and passed through untouched, so no returned field, message payload or collaborator call differs.",
@@ -2278,7 +2278,7 @@
             "anchors": [
                 "const frontend = defaults.frontend || 'none';"
             ],
-            "line": 53,
+            "line": 54,
             "mutants": 3,
             "category": "branch",
             "reason": "Part of formatComponentDefaults, whose only consumer is a template literal inside this.logger.debug. Every mutant on the frontend fallback changes a substring of that one debug line; the componentDefaults value the webview actually receives is read from defaults.json and passed through untouched, so no returned field, message payload or collaborator call differs.",
@@ -2291,7 +2291,7 @@
             "anchors": [
                 "const backend = defaults.backend || 'none';"
             ],
-            "line": 54,
+            "line": 55,
             "mutants": 3,
             "category": "branch",
             "reason": "Part of formatComponentDefaults, whose only consumer is a template literal inside this.logger.debug. Every mutant on the backend fallback changes a substring of that one debug line; the componentDefaults value the webview actually receives is read from defaults.json and passed through untouched, so no returned field, message payload or collaborator call differs.",
@@ -2304,7 +2304,7 @@
             "anchors": [
                 "const depCount = defaults.dependencies?.length || 0;"
             ],
-            "line": 55,
+            "line": 56,
             "mutants": 4,
             "category": "branch",
             "reason": "Part of formatComponentDefaults, whose only consumer is a template literal inside this.logger.debug. Every mutant on the dependency count changes a substring of that one debug line; the componentDefaults value the webview actually receives is read from defaults.json and passed through untouched, so no returned field, message payload or collaborator call differs.",
@@ -2317,7 +2317,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 134,
+            "line": 135,
             "mutants": 1,
             "category": "block",
             "reason": "The constructor's api-services catch body is a single this.logger.debug. Emptying it still swallows the failure, still leaves sharedState.apiServicesConfig undefined, and still lets the wizard open \u2014 a test asserting exactly that already passes with and without the log. The only difference is whether the reason appears in the debug channel.",
@@ -2330,7 +2330,7 @@
             "anchors": [
                 "return { outcome: 'absent' };"
             ],
-            "line": 163,
+            "line": 164,
             "mutants": 1,
             "category": "other",
             "reason": "Emptying this result object leaves outcome undefined. Both callers discriminate on it: getInitialData matches 'ok', 'invalid-shape' and 'unreadable', and ensureStepLogger matches 'ok' and 'unreadable'. An undefined outcome matches none of them, which is exactly what 'absent' already does \u2014 no steps, no error logged. The two are indistinguishable from outside.",
@@ -2343,7 +2343,7 @@
             "anchors": [
                 "if (!stepsConfig || !Array.isArray(stepsConfig.steps)) {"
             ],
-            "line": 166,
+            "line": 167,
             "mutants": 3,
             "category": "branch",
             "reason": "Relaxing this guard does not admit a malformed file \u2014 it makes the next line call .every on null or on a string, which throws, so the read returns 'unreadable' instead of 'unparseable'. getInitialData answers both with wizardSteps null, and ensureStepLogger passes undefined steps for both. Only the logged wording separates them.",
@@ -2356,7 +2356,7 @@
             "anchors": [
                 "return { outcome: 'unparseable' };"
             ],
-            "line": 167,
+            "line": 168,
             "mutants": 1,
             "category": "other",
             "reason": "Same as the absent result above: an empty object leaves outcome undefined, which matches none of the branches either caller tests, producing the identical no-steps-and-no-error response that 'unparseable' already produces.",
@@ -2369,7 +2369,7 @@
             "anchors": [
                 "return { outcome: 'unreadable', error: error as Error };"
             ],
-            "line": 174,
+            "line": 175,
             "mutants": 1,
             "category": "other",
             "reason": "Emptying this leaves outcome undefined, so getInitialData skips its error log and ensureStepLogger skips its debug \u2014 but wizardSteps is null either way and StepLogger still gets undefined steps. The error field it drops is only ever passed to a logger call, so nothing observable moves.",
@@ -2382,7 +2382,7 @@
             "anchors": [
                 "if (read.outcome === 'ok') {"
             ],
-            "line": 198,
+            "line": 199,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this true assigns read.steps unconditionally \u2014 and on every non-ok outcome that property does not exist, so wizardSteps becomes undefined, which is precisely the value the untaken branch leaves it at. StepLogger.create therefore receives undefined for a failed read either way, which the suite already asserts.",
@@ -2395,7 +2395,7 @@
             "anchors": [
                 "} else if (read.outcome === 'unreadable') {"
             ],
-            "line": 200,
+            "line": 201,
             "mutants": 4,
             "category": "branch",
             "reason": "The body of this branch is one this.logger.debug and nothing else; the step logger is built below it with whatever wizardSteps holds, which this branch never assigns. Forcing the condition either way, inverting the equality or emptying the block all change only whether a line prints.",
@@ -2408,7 +2408,7 @@
             "anchors": [
                 "if (defaults) {"
             ],
-            "line": 256,
+            "line": 257,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this true reads .componentSelection off the null that parseJSON returns for an unreadable file, which throws inside the surrounding try and lands in the catch \u2014 leaving componentDefaults at its initial null, which is exactly what the untaken branch leaves it at. The suite's malformed-defaults test passes under both.",
@@ -2421,7 +2421,7 @@
             "anchors": [
                 "const stepPreview = wizardSteps"
             ],
-            "line": 277,
+            "line": 278,
             "mutants": 1,
             "category": "other",
             "reason": "stepPreview is built solely to be interpolated into the this.logger.debug two lines below; wizardSteps itself is already assigned and is what reaches the webview. Dropping the slice changes how many ids appear in that one log line and nothing a caller can observe.",
@@ -2434,7 +2434,7 @@
             "anchors": [
                 ".map((s) => s.id)"
             ],
-            "line": 279,
+            "line": 280,
             "mutants": 1,
             "category": "other",
             "reason": "Part of the same preview string: the mapped ids are joined and interpolated into one this.logger.debug call. Replacing the mapper changes the text of that line, while the steps sent to the webview come from the parsed file above, untouched by this expression.",
@@ -2447,7 +2447,7 @@
             "anchors": [
                 "const remainingCount = stepCount > 3 ? ` ... (and ${stepCount - 3} more)` : '';"
             ],
-            "line": 281,
+            "line": 282,
             "mutants": 5,
             "category": "branch",
             "reason": "remainingCount is appended to the preview inside the same this.logger.debug. Forcing the comparison either way, widening it, or flipping the subtraction changes only the suffix of that debug line \u2014 the wizardSteps array the webview receives was assigned before this expression and is not derived from it.",
@@ -2460,7 +2460,7 @@
             "anchors": [
                 "} else if (stepsRead.outcome === 'invalid-shape') {"
             ],
-            "line": 283,
+            "line": 284,
             "mutants": 1,
             "category": "branch",
             "reason": "The body is a single this.logger.error. wizardSteps was left null by the branch above and stays null whichever way this condition goes, so the response the webview receives is identical; only whether the validation message is logged changes.",
@@ -2473,7 +2473,7 @@
             "anchors": [
                 "} else if (stepsRead.outcome === 'unreadable') {"
             ],
-            "line": 289,
+            "line": 290,
             "mutants": 4,
             "category": "branch",
             "reason": "Same shape as the invalid-shape branch above: the body is one this.logger.error, and wizardSteps is null on entry and on exit regardless. Forcing the condition either way, inverting the equality or emptying the block moves only a log line.",
@@ -2486,7 +2486,7 @@
             "anchors": [
                 "const customBlockLibraryDefaults = parseCustomBlockLibrarySettings("
             ],
-            "line": 304,
+            "line": 305,
             "mutants": 1,
             "category": "other",
             "reason": "The empty default on the setting read below is only used when the setting has never been set, and whatever it yields goes straight into parseCustomBlockLibrarySettings, which keeps an entry only when parseCustomBlockLibraryUrl resolves it to an owner and repo. Stryker's placeholder string is not a repository URL, so it is dropped and the result is the same empty array.",
@@ -2512,7 +2512,7 @@
             "anchors": [
                 "if (this.editProject?.settings?.edsConfig) {"
             ],
-            "line": 312,
+            "line": 313,
             "mutants": 3,
             "category": "branch",
             "reason": "Both arms of this if are a this.logger.debug, and the editProject sent to the webview is the field itself, assigned in execute and returned untouched below. Forcing the condition false or emptying the block changes only which debug line prints. The optional read on settings is defensive against a value the EditProjectConfig type forbids \u2014 settings is required there, so no caller can produce the shape that would make removing it throw.",
@@ -2525,7 +2525,7 @@
             "anchors": [
                 "} else if (this.editProject) {"
             ],
-            "line": 321,
+            "line": 322,
             "mutants": 3,
             "category": "branch",
             "reason": "The body is one this.logger.debug noting that an edit carried no EDS config. Nothing in the returned initial data is computed here \u2014 editProject is passed through as the field execute assigned \u2014 so forcing the condition either way or emptying the block moves only the debug channel.",
@@ -2538,7 +2538,7 @@
             "anchors": [
                 "if (panel) {"
             ],
-            "line": 477,
+            "line": 478,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this true calls dispose on undefined when no wizard panel is open \u2014 and that call sits inside the try whose catch is deliberately empty, so the TypeError is swallowed and disposeActivePanel still returns having done nothing. The no-panel test passes under both, because the guard and the catch cover the same case.",
@@ -2551,7 +2551,7 @@
             "anchors": [
                 "if (this.importedSettings) {"
             ],
-            "line": 494,
+            "line": 495,
             "mutants": 3,
             "category": "branch",
             "reason": "The body is a single this.logger.debug naming the import source. importedSettings is assigned on the line above and read by getInitialData from the field, never from this branch, so forcing the condition either way or emptying the block leaves the wizard's initial data identical.",
@@ -2564,7 +2564,7 @@
             "anchors": [
                 "if (this.editProject.settings?.selections) {"
             ],
-            "line": 509,
+            "line": 510,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Removing this optional read would throw only for an edit project whose settings is undefined, and EditProjectConfig declares settings as required \u2014 no caller can construct that value without deliberately defeating the type. The guard is defensive against a shape the compiler already refuses.",
@@ -2577,7 +2577,7 @@
             "anchors": [
                 "let componentDefaults: ComponentSelection | null = null;"
             ],
-            "line": 241,
+            "line": 242,
             "mutants": 1,
             "category": "block",
             "reason": "The catch that closes this try block holds one this.logger.debug. Emptying it still swallows the failure and still leaves componentDefaults at the null declared here, which is what the webview receives \u2014 the suite asserts exactly that for both a malformed defaults.json and a throwing read. Only the debug channel differs.",
@@ -12568,7 +12568,7 @@
             "anchors": [
                 "workspace: typedConfig.adobe?.workspace,"
             ],
-            "line": 159,
+            "line": 160,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line is inside the same-workspace-import branch, which is entered only when isSameWorkspaceImport is true. That requires typedConfig.importedWorkspaceId to be truthy AND strictly equal to typedConfig.adobe?.workspace. A truthy value can never be strictly equal to the undefined that adobe?.workspace yields when adobe is absent, so typedConfig.adobe is provably a non-null object by the time this line runs and dropping the ?. cannot throw. Planted 2026-09-07 (typedConfig.adobe.workspace) and all 40 tests in the four-suite family passed unchanged.",
@@ -12593,7 +12593,7 @@
             "anchors": [
                 "typedConfig.importedWorkspaceId &&"
             ],
-            "line": 231,
+            "line": 232,
             "mutants": 6,
             "category": "branch",
             "reason": "Six mutants on one site: the guard's two ConditionalExpression forms, its LogicalOperator, the second operand's ConditionalExpression and EqualityOperator, and the BlockStatement it guards. The block holds exactly one statement, a context.logger.debug call, and the guard governs nothing else - deployFreshMesh proceeds to ensureMeshPreflightAuth and withOrgContext identically whichever way it evaluates. So every one of the six changes only whether a debug line is emitted, and killing any of them would mean asserting a logger call, which this repo refuses because it pins wording. Each was planted separately on 2026-09-07 and all 40 tests in the four-suite family passed unchanged every time.",
@@ -13740,7 +13740,7 @@
             ],
             "mutants": 1,
             "category": "other",
-            "reason": "Stryker drops the .trim(). gitOutput is read on exactly one line, two below: the message handed to this.logger.error. The result the caller gets comes from describeStepFailure(error), which does not read it. So the mutant changes only trailing whitespace in a Debug Logs line, and the one way to see that is to assert the logger's arguments, which pins wording and which the logger-assertion enforcer refuses.",
+            "reason": "Stryker drops the .trim(). gitOutput is read in exactly one place, just below: the message handed to this.logger.error. The result the caller gets comes from describeStepFailure(error), which does not read it. So the mutant changes only trailing whitespace in a Debug Logs line, and the one way to see that is to assert the logger's arguments, which pins wording and which the logger-assertion enforcer refuses.",
             "decision": "none \u2014 it feeds a log line only; the classifier counts it as behavioural because the logger call is a separate statement",
             "recorded": "2026-10-10",
             "source": "PL-70 batch MUT-01"

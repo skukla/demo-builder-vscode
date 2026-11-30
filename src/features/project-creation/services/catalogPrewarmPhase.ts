@@ -23,6 +23,7 @@
  */
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine } from '@/core/utils/plainText';
 import type { PdpPublisher } from '@/features/eds/services/catalogPrewarmService';
 import { type StepFailure, stepFailureOf } from '@/features/project-creation/services/stepFailure';
 import type { Project } from '@/types/base';
@@ -120,12 +121,14 @@ export async function executeCatalogPrewarmPhase(
             );
         }
         return result.failed > 0
-            ? stepFailureOf(`${result.failed} of ${result.attempted} product pages did not publish.`)
+            ? stepFailureOf(plainLine`${result.failed} of ${result.attempted} product pages did not publish.`)
             : undefined;
     } catch (error) {
         // Not fatal by design: see the module docblock.
         logger.warn(`[Catalog Prewarm] Phase failed: ${(error as Error).message}`);
         // The library's words stay in the log above; the SC reads the step's own.
-        return stepFailureOf('Product pages could not be published. Check that DA.live and GitHub are signed in, then try again.');
+        return stepFailureOf(
+            plain('Product pages could not be published. Check that DA.live and GitHub are signed in, then try again.'),
+        );
     }
 }

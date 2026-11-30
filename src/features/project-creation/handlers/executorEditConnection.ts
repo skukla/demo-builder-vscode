@@ -13,6 +13,8 @@
  */
 
 import * as vscode from 'vscode';
+import { EDIT_CANCELLED } from './creationStop';
+import { PlainError } from '@/core/utils/plainText';
 import {
     answerConnectionChange,
     connectionAnswerDeps,
@@ -70,6 +72,6 @@ export async function settleConnectionBeforeRebuild(
     const asked = await answerConnectionChange(project, changes, undefined, answering);
     if (!asked) return;
     const answer = await deps.ask(asked.data.installedDatapack);
-    if (!answer) throw new Error('Saving changes was cancelled by user. Nothing was changed.');
+    if (!answer) throw new PlainError(EDIT_CANCELLED);
     await answerConnectionChange(project, changes, answer, answering);
 }

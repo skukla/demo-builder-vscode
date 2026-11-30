@@ -7,6 +7,7 @@
  * - Sends status updates to UI with progress tracking
  */
 
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
@@ -393,6 +394,6 @@ export async function handleCheckPrerequisites(
             message: 'Failed to check prerequisites',
             details: toError(error).message,
         });
-        return { success: false, error: 'Failed to check prerequisites', code: ErrorCode.UNKNOWN };
+        return { success: false, error: plain('Failed to check prerequisites'), code: ErrorCode.UNKNOWN };
     }
 }

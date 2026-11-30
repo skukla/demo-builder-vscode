@@ -120,11 +120,15 @@ describe('ComponentUpdater — the snapshot and the rollback', () => {
         it('still reports the original failure, not the rollback', async () => {
             // The user needs to know why the update failed. A rollback that swallowed
             // that would leave them with a working component and no idea what happened.
+            // FAILURE is git's words, so the SC reads the plain sentence and the log keeps
+            // the original failure (PL-124 slice 2d).
             failDuringUpdate();
 
             await expect(
                 h.updater.updateComponent(h.project, 'test-component', TAG, '1.0.0')
-            ).rejects.toThrow(`Update failed and was rolled back: ${FAILURE}`);
+            ).rejects.toThrow('Update failed and was rolled back.');
+            const logged = h.logger.error.mock.calls.map(([, e]: unknown[]) => (e instanceof Error ? e.message : ''));
+            expect(logged).toContain(FAILURE);
         });
 
         it('does not abandon the rollback when the reinstall fails', async () => {

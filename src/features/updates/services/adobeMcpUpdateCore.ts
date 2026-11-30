@@ -22,6 +22,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { ensureFnmNodeVersion } from '@/core/shell/ensureNodeVersion';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     generateAIContextFiles,
@@ -70,7 +71,8 @@ export async function applyAdobeMcpUpdate(
         useNodeVersion: demoBuilderNode(),
     });
     if (result.code !== 0) {
-        throw new Error(`npm update failed: ${result.stderr || result.stdout}`);
+        // npm's own words are the raw message, logged where the run catches it (PL-124 slice 2d).
+        throw new PlainError(plain("Couldn't update Adobe MCP."), `npm update failed: ${result.stderr || result.stdout}`);
     }
 
     let generated: AiBundleRefreshResult;

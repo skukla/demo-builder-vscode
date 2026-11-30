@@ -12,8 +12,10 @@
  * @module features/project-creation/handlers/executorEditPackage
  */
 
+import { EDIT_CANCELLED } from './creationStop';
 import type { ProgressTracker } from './shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import { diffConfigs } from '@/features/dashboard/services/configureConfigChanges';
 import { stageSettingsChange } from '@/features/dashboard/services/projectSettingsChange';
@@ -63,7 +65,7 @@ export async function planPackageChange(
     ask: AskResetStorefront,
 ): Promise<PackagePlan> {
     if (!isPackageChange(changes)) return { resets: false };
-    if (!(await ask(project))) throw new Error('Saving changes was cancelled by user. Nothing was changed.');
+    if (!(await ask(project))) throw new PlainError(EDIT_CANCELLED);
     return { resets: true };
 }
 
@@ -116,10 +118,11 @@ export async function applyPackageChange(
         },
     });
     if (reset.cancelled) {
-        throw new Error('Storefront reset cancelled by user. The new package is saved; use Reset to finish.');
+        throw new PlainError(plain('Storefront reset cancelled by user. The new package is saved; use Reset to finish.'));
     }
     if (!reset.success) {
-        throw new Error(
+        throw new PlainError(
+            plain('The storefront reset failed. The new package is saved; use Reset to try again.'),
             `The storefront reset failed: ${reset.error ?? 'no reason given'}. ` +
                 'The new package is saved; use Reset to try again.',
         );

@@ -30,6 +30,7 @@ import * as path from 'path';
 import { COMPONENT_IDS } from '@/core/constants';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { readLkgSha } from '@/features/eds/services/patches/lkgReader';
 import { prepareForAdobeChange, repairInCheckout, type AdobeChangePrep } from '@/features/updates/services/adobeChangePrep';
@@ -40,12 +41,7 @@ import { checkoutLabelAccess, labelsPutBack, repairStubbedLabelFiles } from '@/f
 import { removeFilesNotBackedUp, restorePreservedFiles } from '@/features/updates/services/preservedFiles';
 import { blockLibraryFolders, putBackOwnPieces } from '@/features/updates/services/setAsidePieces';
 import { commitAndPush, withCheckout, type SyncDeps } from '@/features/updates/services/templateCheckout';
-import {
-    applyTemplateChangeSince,
-    mergeFailureLine,
-    readTemplateHead,
-    type GitStep,
-} from '@/features/updates/services/templateMergeBase';
+import { applyTemplateChangeSince, mergeFailureLine, readTemplateHead, type GitStep } from '@/features/updates/services/templateMergeBase';
 import {
     COMMIT_SHA,
     BOILERPLATE_COMMIT,
@@ -367,7 +363,7 @@ export class TemplateSyncService {
         this.logger.debug(`[TemplateSync] Resetting to template content`);
         const readTreeResult = await git(`git read-tree --reset -u template/main`, TIMEOUTS.NORMAL);
         if (readTreeResult.code !== 0) {
-            throw new TemplateSyncStepError("Could not read the template's files.", readTreeResult.stderr);
+            throw new TemplateSyncStepError(plain("Could not read the template's files."), readTreeResult.stderr);
         }
 
         await restorePreservedFiles(repoDir, backups, this.logger);

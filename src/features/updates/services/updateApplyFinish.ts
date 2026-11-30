@@ -11,11 +11,11 @@
 
 import { COMPONENT_IDS } from '@/core/constants';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { finishClash, leaveClash, type FinishOutcome } from '@/features/updates/services/pendingClashFinish';
 import { createFinishDeps } from '@/features/updates/services/pendingClashFinishDeps';
-import { emptyResult, whenItGoesLiveSentence, type CategoryResult } from '@/features/updates/services/updateApplyResult';
+import { emptyResult, failureWords, whenItGoesLiveSentence, type CategoryResult } from '@/features/updates/services/updateApplyResult';
 import type { OnProgress, UpdateQuestions } from '@/features/updates/services/updateApplyTemplate';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { UpdateSelections } from '@/features/updates/services/updateSelections';
@@ -45,7 +45,7 @@ async function settleUnfinished(
     result.failCount++;
     if (answer === 'leave') {
         await leaveClash(project, ctx);
-        result.errors.push(`${name}: the fix was dropped. The update will be offered again.`);
+        result.errors.push(plainLine`${plainName(name)}: the fix was dropped. The update will be offered again.`);
         return;
     }
     // An agent gets the reason to act on; a person gets what happens next (owner, 2026-10-24).
@@ -70,7 +70,7 @@ function record(project: Project, entry: UpdateSelections['finish'][number], out
         (result.applied ??= []).push(`${name}: the ${which} fixed with AI is finished and live.`, ...outcome.notes.map((n) => `${name}: ${n}`));
     } else if (outcome.kind === 'moved-on') {
         result.failCount++;
-        result.errors.push(`${name}: a newer version came out, so the fix was dropped. Check for updates again.`);
+        result.errors.push(plainLine`${plainName(name)}: a newer version came out, so the fix was dropped. Check for updates again.`);
     } else if (outcome.kind === 'failed') {
         result.failCount++;
         result.errors.push(`${name}: the ${which} was not finished: ${outcome.reason}.`);
@@ -96,7 +96,7 @@ export async function applyFinish(
             else record(project, entry, outcome, result);
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${getProjectDisplayName(project)}: ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${getProjectDisplayName(project)}: ${failureWords(error)}`);
             ctx.logger.error(`[Updates] Finishing the kept clash failed for ${project.name}`, error as Error);
         }
     }

@@ -11,6 +11,7 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import type { CommandResult } from '@/core/shell/types';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { injectTokenIntoUrl } from '@/features/eds/services/github/githubHelpers';
 import { backupPreservedFiles } from '@/features/updates/services/preservedFiles';
@@ -31,6 +32,11 @@ export interface SyncDeps {
     github: Pick<GitHubAccess, 'tokenService'>;
 }
 
+/** The step that failed, for the log line: a step error's own sentence, else nothing. */
+function stepOf(error: unknown): string {
+    return error instanceof TemplateSyncStepError ? ` (${error.plain})` : '';
+}
+
 /**
  * Clone the SC's repo into a temp dir, back up the preserved files and fetch
  * the template, then hand the checkout to `work`. Any thrown step becomes a
@@ -49,7 +55,7 @@ export async function withCheckout(
     const { tokenService: githubTokenService } = deps.github;
     const token = await githubTokenService.getToken();
     if (!token) {
-        return failure(strategy, 'Not authenticated with GitHub');
+        return failure(strategy, plain('Not authenticated with GitHub'));
     }
 
     const { repoOwner, repoName, templateOwner, templateRepo } = target;
@@ -66,7 +72,7 @@ export async function withCheckout(
         const cloneResult = await deps.git(tempDir, clone, TIMEOUTS.LONG);
         if (cloneResult.code !== 0) {
             throw new TemplateSyncStepError(
-                `Could not clone ${repoOwner}/${repoName} from GitHub.`, cloneResult.stderr,
+                plainLine`Could not clone ${plainName(`${repoOwner}/${repoName}`)} from GitHub.`, cloneResult.stderr,
             );
         }
 
@@ -81,7 +87,7 @@ export async function withCheckout(
         const fetchResult = await deps.git(repoDir, `git fetch template ${refspec}`, TIMEOUTS.LONG);
         if (fetchResult.code !== 0) {
             throw new TemplateSyncStepError(
-                `Could not fetch the template ${templateOwner}/${templateRepo} from GitHub.`,
+                plainLine`Could not fetch the template ${plainName(`${templateOwner}/${templateRepo}`)} from GitHub.`,
                 fetchResult.stderr,
             );
         }
@@ -90,7 +96,12 @@ export async function withCheckout(
     } catch (error) {
         const gitOutput = error instanceof TemplateSyncStepError ? `: ${error.gitOutput.trim()}` : '';
         const label = strategy === 'merge' ? 'Merge' : 'Reset';
-        deps.logger.error(`[TemplateSync] ${label} failed${gitOutput}`, error as Error);
+        deps.logger.error(
+            // Which step failed, then git's words; a step error's message IS git's words, so it is
+            // not passed again (PL-124 2d review).
+            `[TemplateSync] ${label} failed${stepOf(error)}${gitOutput}`,
+            error instanceof TemplateSyncStepError ? undefined : (error as Error),
+        );
         return failure(strategy, describeStepFailure(error));
     } finally {
         try {
@@ -110,7 +121,7 @@ export async function commitAndPush(
 ): Promise<void> {
     const staged = await deps.git(repoDir, `git add -A`, TIMEOUTS.QUICK);
     if (staged.code !== 0) {
-        throw new TemplateSyncStepError("Could not stage the template's changes.", staged.stderr);
+        throw new TemplateSyncStepError(plain("Could not stage the template's changes."), staged.stderr);
     }
 
     const statusResult = await deps.git(repoDir, `git status --porcelain`, TIMEOUTS.QUICK);
@@ -119,7 +130,7 @@ export async function commitAndPush(
         const commitResult = await deps.git(repoDir, commit, TIMEOUTS.QUICK);
         if (commitResult.code !== 0) {
             throw new TemplateSyncStepError(
-                "Could not commit the template's changes.", commitResult.stderr,
+                plain("Could not commit the template's changes."), commitResult.stderr,
             );
         }
     }
@@ -127,6 +138,6 @@ export async function commitAndPush(
     deps.logger.debug(`[TemplateSync] Pushing to origin`);
     const pushResult = await deps.git(repoDir, pushCommand, TIMEOUTS.LONG);
     if (pushResult.code !== 0) {
-        throw new TemplateSyncStepError('Could not push the update to GitHub.', pushResult.stderr);
+        throw new TemplateSyncStepError(plain('Could not push the update to GitHub.'), pushResult.stderr);
     }
 }

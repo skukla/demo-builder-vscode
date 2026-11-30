@@ -23,6 +23,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 const SOURCE = { owner: 'skukla', repo: 'commerce-erp-integration', branch: 'main' };
 const NEWER = { commit: 'abc', checkedAt: '2026-10-09T00:00:00.000Z' };
@@ -260,6 +261,18 @@ describe('applyIntegrationUpdates', () => {
 
     it('nothing selected: nothing reported', async () => {
         expect(await applyIntegrationUpdates([], makeCtx())).toEqual({ successCount: 0, failCount: 0, errors: [] });
+    });
+
+    it('a thrown sentence of ours is listed, and the raw words behind it reach the log (PL-124 slice 2d)', async () => {
+        const ctx = makeCtx();
+        const said = plain("Couldn't deploy the integration.");
+        ctx.updateIntegrationPair.mockRejectedValueOnce(new PlainError(said, 'aio: 403 Forbidden'));
+
+        const result = await applyIntegrationUpdates([pair()], ctx);
+
+        expect(result.errors).toEqual([`ERP Integration and Tailspin ERP in Tailspin did not update: ${said}`]);
+        const logged = ctx.logger.error.mock.calls.map(([, e]) => (e instanceof Error ? e.message : ''));
+        expect(logged).toContain('aio: 403 Forbidden');
     });
 });
 

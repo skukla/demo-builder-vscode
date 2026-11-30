@@ -23,7 +23,6 @@
 import * as vscode from 'vscode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { describeUpdateLeftOut } from '@/features/eds/services/addedEntriesRecord';
 import { applyAdobeMcpUpdate } from '@/features/updates/services/adobeMcpUpdateCore';
 import {
@@ -39,6 +38,7 @@ import { applyFinish } from '@/features/updates/services/updateApplyFinish';
 import {
     answeredClashOutcome,
     emptyResult,
+    failureWords,
     mergeInto,
     outcomeOf,
     type ApplyUpdatesResult,
@@ -116,7 +116,7 @@ async function applyForkSync(
         } catch (error) {
             result.failCount++;
             result.errors.push(
-                `${item.owner}/${item.repo}: ${sanitizeErrorForLogging(error as Error)}`,
+                `${item.owner}/${item.repo}: ${failureWords(error)}`,
             );
             ctx.logger.error(
                 `[Updates] Fork sync error: ${item.owner}/${item.repo}`,
@@ -163,7 +163,7 @@ async function applyComponents(
             } catch (error) {
                 result.failCount++;
                 result.errors.push(
-                    `${update.componentId} in ${project.name}: ${sanitizeErrorForLogging(error as Error)}`,
+                    `${update.componentId} in ${project.name}: ${failureWords(error)}`,
                 );
                 ctx.logger.error(
                     `[Updates] Failed to update ${update.componentId} in ${project.name}`,
@@ -196,7 +196,7 @@ async function applyAdobeMcp(
             result.successCount++;
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${project.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${project.name}: ${failureWords(error)}`);
             ctx.logger.error(
                 `[Updates] Failed to update ${packageName} in ${project.name}`,
                 error as Error,
@@ -246,7 +246,7 @@ async function applyAddons(
             }
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${item.library.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${item.library.name}: ${failureWords(error)}`);
             ctx.logger.error(
                 `[Updates] Failed to update block library "${item.library.name}"`,
                 error as Error,
@@ -277,7 +277,7 @@ async function applyBlockLibraryInstalls(
             (result.installed ??= []).push(describeInstallOutcome(outcome, getProjectDisplayName(item.project)));
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${item.library.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${item.library.name}: ${failureWords(error)}`);
             ctx.logger.error(
                 `[Updates] Failed to install block library "${item.library.name}"`,
                 error as Error,

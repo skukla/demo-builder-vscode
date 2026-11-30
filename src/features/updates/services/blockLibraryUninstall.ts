@@ -21,6 +21,7 @@
 
 import { sameRepo } from './blockLibraryInstall';
 import { COMPONENT_IDS } from '@/core/constants';
+import { PlainError, plain } from '@/core/utils/plainText';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
@@ -223,7 +224,7 @@ export async function applyBlockLibraryUninstall(
     const { project, library } = item;
     const githubRepo = storefrontMetadata(project)?.githubRepo;
     if (typeof githubRepo !== 'string' || !githubRepo.includes('/')) {
-        throw new Error('Cannot remove block library: storefront has no GitHub repo');
+        throw new PlainError(plain('Cannot remove block library: storefront has no GitHub repo'));
     }
     const [destOwner, destRepo] = githubRepo.split('/');
 

@@ -14,6 +14,7 @@
  * @module features/updates/services/adobeChangePrep
  */
 
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { CodePatch } from '@/features/eds/services/patches/codePatchRegistry';
 import { readShippedPatches } from '@/features/eds/services/patches/shippedPatchLedger';
@@ -73,6 +74,6 @@ export async function prepareForAdobeChange(deps: AdobeChangePrepDeps): Promise<
     }
     // `git apply --index` needs the index to match the working tree.
     const staged = await git('git add -A', TIMEOUTS.QUICK);
-    if (staged.code !== 0) throw new TemplateSyncStepError('Could not prepare the storefront for the update.', staged.stderr);
+    if (staged.code !== 0) throw new TemplateSyncStepError(plain('Could not prepare the storefront for the update.'), staged.stderr);
     return { aside, lines };
 }

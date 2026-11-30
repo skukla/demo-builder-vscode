@@ -18,6 +18,7 @@ import {
     compareCommits,
     fetchWithTimeout,
 } from './githubApiClient';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 export interface ForkStatus {
@@ -150,14 +151,15 @@ export class ForkSyncService {
             const body = await response.json().catch(() => undefined);
             const message = (body as Record<string, unknown>)?.message ?? '';
             if (typeof message === 'string' && message.toLowerCase().includes('rate limit')) {
-                throw new Error('GitHub API rate limit exceeded. Please try again later.');
+                throw new PlainError(plain('GitHub API rate limit exceeded. Please try again later.'));
             }
-            throw new Error(
-                'GitHub API permission denied. Ensure your token has push access to this fork.',
+            throw new PlainError(
+                plain('GitHub API permission denied. Ensure your token has push access to this fork.'),
             );
         }
 
-        throw new Error(`GitHub API error: HTTP ${response.status}`);
+        // The status is GitHub's, for the log (the caller logs the error); the SC reads ours.
+        throw new PlainError(plain('GitHub could not sync the fork.'), `GitHub API error: HTTP ${response.status}`);
     }
 }
 

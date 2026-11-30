@@ -53,7 +53,7 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 182,
-    handedOn: 356,
+    handedOn: 355,
     callsNotFollowed: 48,
 };
 
@@ -67,14 +67,18 @@ const INVARIANT_CEILING = 52;
  * raw text inside a string field (slice 3's `detail`), classes that carry raw text, or an
  * internal signal no one sees. Slice 2b (2026-11-30): the storefront (EDS) code, 101 of about 390,
  * for the same reasons (the plan's slice 2b results). Slice 2c (2026-11-30): App Builder, 59 of
- * 113, and mesh, 12 of 28, for the same reasons (the plan's slice 2c results). Each may only
- * fall.
+ * 113, and mesh, 12 of 28, for the same reasons (the plan's slice 2c results). Slice 2d
+ * (2026-11-30): updates, 75 of 116, project creation, 32 of 66, and prerequisites, 4 of 8 (the
+ * plan's slice 2d results). Each may only fall.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 78,
     eds: 101,
     'app-builder': 59,
     mesh: 12,
+    updates: 75,
+    'project-creation': 32,
+    prerequisites: 4,
 };
 
 /** An area's own sentences not yet marked plain. */

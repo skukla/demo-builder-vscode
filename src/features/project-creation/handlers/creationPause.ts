@@ -35,7 +35,7 @@ import { creationLimitOf } from './creationLimit';
 import type { CreationReporter } from './creationProgress';
 import { creationCancelledError } from './creationStop';
 import { FIX_WITH_AI, failedButtonLabel } from '@/core/utils/fixWithAi';
-import { PlainError, rawBehind } from '@/core/utils/plainText';
+import { PlainError, plain, rawBehind } from '@/core/utils/plainText';
 import {
     type StepFailure,
     stepFailureOfError,
@@ -251,7 +251,7 @@ export async function handleCreationPauseAnswer(
     const answer = typeof payload?.answer === 'string' ? payload.answer : undefined;
     const waiting = context.sharedState.creationPauseAnswer;
     if (!answer || !waiting)
-        return { success: false, error: 'No creation is waiting for an answer.' };
+        return { success: false, error: plain('No creation is waiting for an answer.') };
     if (answer !== FIX_WITH_AI) context.sharedState.creationPauseAnswer = undefined;
     waiting(answer);
     return { success: true };

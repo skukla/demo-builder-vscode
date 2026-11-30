@@ -13,6 +13,7 @@ import { installAiDefaultsMcpTools } from './aiBundle/aiDefaultsInstaller';
 import { projectNeedsAppBuilderTooling } from './aiBundle/aiToolingGate';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { ComponentManager } from '@/features/components/services/componentManager';
 import type { Project } from '@/types/base';
 import type { TransformedComponentDefinition } from '@/types/components';
@@ -92,7 +93,10 @@ export async function cloneAllComponents(context: InstallationContext): Promise<
             );
 
             if (!result.success || !result.component) {
-                throw new Error(`Failed to clone ${definition.name}: ${result.error}`);
+                throw new PlainError(
+                    plainLine`Failed to download ${plainName(definition.name)}.`,
+                    `Failed to clone ${definition.name}: ${result.error}`,
+                );
             }
 
             return { compId, component: result.component };
@@ -139,7 +143,10 @@ export async function installAllComponents(context: InstallationContext): Promis
             );
 
             if (!installResult.success) {
-                throw new Error(`Failed to install ${definition.name}: ${installResult.error}`);
+                throw new PlainError(
+                    plainLine`Failed to install ${plainName(definition.name)}.`,
+                    `Failed to install ${definition.name}: ${installResult.error}`,
+                );
             }
 
             return { compId, success: true };

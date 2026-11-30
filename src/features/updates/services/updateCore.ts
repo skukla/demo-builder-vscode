@@ -9,6 +9,7 @@
 import type * as vscode from 'vscode';
 import { COMPONENT_IDS } from '@/core/constants';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { RunnerResult } from '@/features/app-builder/services/appBuilderComponentRunner';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import type { RemovedByHandEntry } from '@/features/eds/services/addedEntriesRecord';
@@ -208,7 +209,7 @@ export async function installBlockLibraryFiles(
     const storefront = item.project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT];
     const githubRepo = storefront?.metadata?.githubRepo;
     if (!storefront || typeof githubRepo !== 'string' || !githubRepo.includes('/')) {
-        throw new Error(`Cannot re-install block library: storefront has no GitHub repo`);
+        throw new PlainError(plain('Cannot re-install block library: storefront has no GitHub repo'));
     }
     const [destOwner, destRepo] = githubRepo.split('/');
 

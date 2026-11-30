@@ -16,6 +16,7 @@ import { creationPath } from './executorPreflight';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { swapWebviewSurface } from '@/core/base/swapWebviewSurface';
 import { openUrl } from '@/core/utils/browserUtils';
+import { plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import { ErrorCode } from '@/types/errorCodes';
@@ -139,7 +140,7 @@ export async function handleOpenProject(context: HandlerContext): Promise<Simple
         context.panel?.dispose();
     } catch (error) {
         context.logger.error('[Project Creation] Error returning to projects', error as Error);
-        vscode.window.showErrorMessage('Failed to return to projects list.');
+        vscode.window.showErrorMessage(plain('Failed to return to projects list.'));
     }
 
     return { success: true };

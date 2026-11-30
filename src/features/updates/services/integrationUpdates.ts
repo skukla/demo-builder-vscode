@@ -17,14 +17,13 @@
 
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { componentNameOf, pairUpdateOrder } from '@/features/app-builder/services/integrationPairUpdate';
 import {
     hasIntegrationsToCheck,
     type IntegrationUpdateCheck,
 } from '@/features/app-builder/services/integrationUpdateCheck';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
-import { emptyResult, type CategoryResult } from '@/features/updates/services/updateApplyResult';
+import { emptyResult, failureWords, type CategoryResult } from '@/features/updates/services/updateApplyResult';
 import type { OnProgress } from '@/features/updates/services/updateApplyTemplate';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -191,7 +190,7 @@ export async function applyIntegrationUpdates(
             }
         } catch (error) {
             result.failCount++;
-            result.errors.push(`${where} did not update: ${sanitizeErrorForLogging(error as Error)}`);
+            result.errors.push(`${where} did not update: ${failureWords(error)}`);
             ctx.logger.error(`[Updates] Integration update failed for ${where}`, error as Error);
         }
     }

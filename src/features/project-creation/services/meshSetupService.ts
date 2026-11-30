@@ -11,7 +11,7 @@ import { ProgressTracker } from '../handlers/shared';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { PlainError, plainOf } from '@/core/utils/plainText';
+import { PlainError, plain, plainOf } from '@/core/utils/plainText';
 import { jobLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
@@ -327,7 +327,7 @@ export async function deployNewMesh(
 
                 if (decision === 'cancel') {
                     logger.debug('[Project Creation] User cancelled mesh deployment');
-                    throw new Error('Mesh deployment cancelled by user');
+                    throw new PlainError(plain('Mesh deployment cancelled by user'));
                 }
 
                 // User chose retry, continue to next iteration
@@ -396,8 +396,11 @@ export async function linkExistingMesh(
         );
 
         if (!meshDeployResult.success) {
-            // Deployment failed - throw error to trigger cleanup
-            throw new Error(`Mesh deployment failed: ${meshDeployResult.error || 'Unknown error'}`);
+            // Deployment failed - throw error to trigger cleanup. The CLI's words are the raw
+            // message, for the log; the SC reads the sentence, as a new mesh's deploy says it (PL-124).
+            const raw = `Mesh deployment failed: ${meshDeployResult.error || 'Unknown error'}`;
+            const { meshDeploymentFailure } = await import('@/features/mesh/utils/errorFormatter');
+            throw meshDeploymentFailure(meshDeployResult.said ? new PlainError(meshDeployResult.said, raw) : raw);
         }
 
         // Update mesh config with deployment result

@@ -12,6 +12,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import type { CachedOrgRef } from '@/core/shell/orgContextEnv';
 import { resolveDesiredApis } from '@/core/state/componentApiPicks';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
@@ -241,8 +242,8 @@ export function buildDefaultRunnerDeps(
             // app's actions must authenticate with.
             const workspaceId = deployWorkspaceId(project, componentId);
             if (!adobe?.organization || !adobe.projectId || !workspaceId) {
-                throw new Error(
-                    'The project has no Adobe org/project/workspace context to resolve credentials from.',
+                throw new PlainError(
+                    plain('The project has no Adobe org/project/workspace context to resolve credentials from.'),
                 );
             }
             const credentials = await (await entities()).credentials.getS2SDeployCredentials(

@@ -22,6 +22,7 @@
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { resolveNodePath } from './mcpConfigWriter';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import {
     GLOBAL_MCP_AGENTS,
     globalMcpConfigPaths,
@@ -45,7 +46,8 @@ async function upsertServerEntry(
         try {
             config = JSON.parse(raw) as Record<string, unknown>;
         } catch (err) {
-            throw new Error(
+            throw new PlainError(
+                plainLine`${plainName(configPath)} is malformed — refusing to overwrite valid-but-unreadable user config.`,
                 `${configPath} is malformed — refusing to overwrite valid-but-unreadable ` +
                     `user config: ${err instanceof Error ? err.message : String(err)}`,
             );
