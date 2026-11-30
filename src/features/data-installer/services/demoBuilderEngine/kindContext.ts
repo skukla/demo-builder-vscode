@@ -16,6 +16,7 @@ import type { CreatedObject, InstallRecorder } from './installRecord';
 import type { StoreRoot } from './packRoot';
 import type { RootStepAsker } from './packRootStep';
 import type { RowCount } from './rowCount';
+import { PlainError, type PlainText, plainLine } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
@@ -122,13 +123,13 @@ export interface SkippedRow {
  * customer group, a cart rule. The row is skipped, not the install (step 14 item 3); when the thing
  * named was itself skipped, the row's reason says so.
  */
-export class MissingNameError extends Error {
+export class MissingNameError extends PlainError {
     constructor(
         readonly kind: string,
         readonly missing: string,
-        message: string,
+        said: PlainText,
     ) {
-        super(message);
+        super(said);
         this.name = 'MissingNameError';
     }
 }
@@ -255,14 +256,16 @@ export async function eachCopy(
 
 /**
  * A kind's pack rows, checked against its schema before anything reaches Commerce, or why not.
- * One wording for every kind: "The pack's <what> are not in the shape Commerce takes: …".
+ * One wording for every kind: "The datapack's <what> are not in the shape Commerce takes.", with the
+ * schema's own complaint kept as the error's message for the log.
  *
  * @param what - the kind as a person reads it ("customers", "shared catalogs")
  */
-export function parseRows<T>(schema: z.ZodType<T>, records: unknown, what: string): T {
+export function parseRows<T>(schema: z.ZodType<T>, records: unknown, what: PlainText): T {
     const parsed = schema.safeParse(records);
     if (!parsed.success)
-        throw new Error(
+        throw new PlainError(
+            plainLine`The datapack's ${what} are not in the shape Commerce takes.`,
             `The datapack's ${what} are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
         );
     return parsed.data;

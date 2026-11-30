@@ -12,6 +12,7 @@ import type { DemoBuilderEngineDeps } from './engine';
 import { type TargetCodes, nodeRecordFiles, readInstallRecord } from './installRecord';
 import { settingsWebsite } from './storeConfigKind';
 import { nameInStore } from './storeNames';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /**
@@ -20,7 +21,7 @@ import type { DatapackId } from '@/types/datapack';
  * record made before the target was kept says it by the website its settings went to. The pack is
  * named as the SC knows it (`nameOf`), never by `name@version`.
  */
-export async function elsewhere(deps: DemoBuilderEngineDeps, request: ImportRequest, target: TargetCodes, ask = 'Uninstall it first, or install it there.'): Promise<string | undefined> {
+export async function elsewhere(deps: DemoBuilderEngineDeps, request: ImportRequest, target: TargetCodes, ask = plain('Uninstall it first, or install it there.')): Promise<PlainText | undefined> {
     const read = (pack: DatapackId) => readInstallRecord(deps.files ?? nodeRecordFiles, deps.projectPath, pack);
     const record = (await read(request.id)) ?? (request.updates && (await read(request.updates))); // an update's (U1)
     if (!record) return undefined;
@@ -32,7 +33,7 @@ export async function elsewhere(deps: DemoBuilderEngineDeps, request: ImportRequ
     const otherView = record.target !== undefined && record.target.storeCode !== target.storeCode;
     if (!moved && !otherView) return undefined;
     const where = moved
-        ? `the website ${await nameInStore(deps, 'store/websites', website)}`
-        : `the store view ${await nameInStore(deps, 'store/storeViews', record.target?.storeCode ?? '')}`;
-    return `${name} is installed on ${where}. ${ask}`;
+        ? plainLine`the website ${plainName(await nameInStore(deps, 'store/websites', website))}`
+        : plainLine`the store view ${plainName(await nameInStore(deps, 'store/storeViews', record.target?.storeCode ?? ''))}`;
+    return plainLine`${plainName(name)} is installed on ${where}. ${ask}`;
 }

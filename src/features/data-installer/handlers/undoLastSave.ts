@@ -25,6 +25,7 @@ import { projectsUsing } from './datapackInUse';
 import { deleteVersionWithLayer } from './datapackLibraryHandlers';
 import { failure } from './datapackZipHandlers';
 import { type StartImportPayload, startDatapackImport } from './importStart';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -45,11 +46,12 @@ interface UndoPlan {
     install: StartImportPayload;
 }
 
-const NOT_YOURS =
-    'Undo Last Save works on the datapack this project uses, when it is one of your own in My Datapacks.';
-const NO_EARLIER = 'There is no earlier save to go back to.';
-const NOT_ON_NEWEST = 'This project uses an earlier save, not the last one, so there is no last save to undo here.';
-const NO_RECORD = 'Demo Builder has no record of installing this datapack, so its last save cannot be taken out.';
+const NOT_YOURS = plain(
+    'Undo Last Save works on the datapack this project uses, when it is one of your own in My Datapacks.',
+);
+const NO_EARLIER = plain('There is no earlier save to go back to.');
+const NOT_ON_NEWEST = plain('This project uses an earlier save, not the last one, so there is no last save to undo here.');
+const NO_RECORD = plain('Demo Builder has no record of installing this datapack, so its last save cannot be taken out.');
 
 const refuse = (error: string): { response: HandlerResponse } => ({
     response: { success: false, error, code: ErrorCode.INVALID_OPERATION },
@@ -98,7 +100,7 @@ async function whereInstalled(
     const record = await readInstallRecord(nodeRecordFiles, project.path, held);
     if (!record) return refuse(NO_RECORD);
     const commerceInstance = deriveImportInstance(project.componentConfigs);
-    if (!commerceInstance) return refuse('This project names no Commerce instance to act on.');
+    if (!commerceInstance) return refuse(plain('This project names no Commerce instance to act on.'));
     return { commerceInstance, ...(record.target ?? {}) };
 }
 
@@ -117,7 +119,7 @@ async function planUndo(
     const installed = await whereInstalled(project, held);
     if ('response' in installed) return installed;
     const dataTypes = await typesHeld(access, { name: held.name, version: saves.previous });
-    if (dataTypes.length === 0) return refuse('The earlier save holds no data to go back to.');
+    if (dataTypes.length === 0) return refuse(plain('The earlier save holds no data to go back to.'));
     return {
         access,
         newest: { name: held.name, version: saves.newest },
@@ -169,7 +171,7 @@ export const undoLastSaveHandlers = defineHandlers({
         try {
             plan = await planUndo(context, payload);
         } catch (error) {
-            return failure(context, error, "The datapack's saves could not be read.");
+            return failure(context, error, plain("The datapack's saves could not be read."));
         }
         if ('response' in plan) return plan.response;
         if (payload?.confirm !== true) {

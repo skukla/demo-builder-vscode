@@ -8,6 +8,7 @@
 
 import { type InstallRecord, nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
 import { deriveImportInstance } from '../services/importInstance';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -26,7 +27,7 @@ export interface HeldRefusals {
     noRecord: string;
 }
 
-const NO_INSTANCE = 'This project names no Commerce instance to act on.';
+const NO_INSTANCE = plain('This project names no Commerce instance to act on.');
 
 /** A refusal: nothing changed. */
 export const refuse = (error: string): { response: HandlerResponse } => ({

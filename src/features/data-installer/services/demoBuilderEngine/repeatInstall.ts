@@ -48,6 +48,7 @@ import { counted } from './rowCount';
 import { READABLE_KINDS, packKindIn, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
 import { andList } from '@/core/utils/andList';
 import { type OwnedChange, decideOwnedChange } from '@/core/utils/ownedChange';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 /** What becomes of one recorded object. `create` from the rule means the SC deleted it. */
 export interface PlannedObject {
@@ -177,7 +178,7 @@ type Updater = (ctx: KindContext, object: CreatedObject, row: unknown) => Promis
 
 /** A product brought up to its row with `PUT products/{sku}`; a gift card too (step 11). */
 const updateProduct: Updater = async (ctx, object, row) => {
-    if (ctx.session.websiteId === undefined) throw new Error('The install target names no website, so the datapack\'s products have nowhere to be sold.');
+    if (ctx.session.websiteId === undefined) throw new PlainError(plain('The install target names no website, so the datapack\'s products have nowhere to be sold.'));
     const [product] = parseProductRows([row]);
     const { stock_item: _stock, ...ext } = (product.extension_attributes ?? {}) as Row;
     // Quantities are the source items' business; a stock block would reset them.

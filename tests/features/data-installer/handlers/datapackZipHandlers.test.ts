@@ -478,7 +478,7 @@ describe('load-datapack-zip', () => {
 
         const result = await load(context, { path: file, target: 'installer', confirmName: 'tailspin' });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no store_config data, so nothing was sent') });
+        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no settings data, so nothing was sent') });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 });

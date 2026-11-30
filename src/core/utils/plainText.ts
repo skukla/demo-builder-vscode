@@ -24,6 +24,8 @@
  * @module core/utils/plainText
  */
 
+import { andList } from './andList';
+
 declare const PLAIN: unique symbol;
 
 /** Words fit for a person's screen. Made only by the functions in this module. */
@@ -63,6 +65,11 @@ export function plainLine(strings: TemplateStringsArray, ...parts: ReadonlyArray
 /** Plain lines as one paragraph, a space between. */
 export function plainJoin(lines: readonly PlainText[]): PlainText {
     return translated(lines.join(' '));
+}
+
+/** Plain pieces as a list in a sentence: "a", "a and b", "a, b and c" (the shape `andList` writes). */
+export function plainAnd(items: readonly PlainText[]): PlainText {
+    return translated(andList(items));
 }
 
 /** When nothing says what went wrong (owner decision 2, 2026-11-19). */
@@ -114,6 +121,14 @@ export class PlainError extends Error {
         super(message);
         this.name = 'PlainError';
     }
+}
+
+/**
+ * The raw text behind a {@link PlainError}, when it carries more than its sentence: what a door that
+ * answers with the sentence must still write to the log, or the reason is lost (PL-124 2a review F1).
+ */
+export function rawBehind(error: PlainError): string | undefined {
+    return error.message === error.plain ? undefined : error.message;
 }
 
 /** A thrown failure's plain sentence, when it carries one. */

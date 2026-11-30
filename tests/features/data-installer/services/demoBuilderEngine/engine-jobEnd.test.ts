@@ -80,6 +80,39 @@ describe('demoBuilderEngine onJobEnd', () => {
         expect(ended).toHaveLength(1);
         expect(ended[0]).toMatchObject({ perType: { categories: 'error' }, reason: 'Choose the website and store view to install into first.' });
     });
+
+    // PL-124 slice 2a (DI-26's own half): a refusal of Demo Builder's own keeps its plain words beside
+    // the raw reason, in the job's end and its status, so every door can show it word for word.
+    it("carries an engine refusal of Demo Builder's own word for word, as shown, to the end and the status", async () => {
+        const ended: JobEnd[] = [];
+        const { engine } = await engineReporting(ended);
+
+        const { activationId } = await engine.startImport({ ...REQUEST, target: undefined });
+        await settle(engine, activationId);
+
+        const said = 'Choose the website and store view to install into first.';
+        expect(ended[0].shown).toBe(said);
+        expect((await engine.getJobStatus(activationId)).shown).toBe(said);
+    });
+
+    it('carries no shown words for a failure no one here wrote', async () => {
+        const ended: JobEnd[] = [];
+        const engine = demoBuilderEngine({
+            commerce: async () => ({ refusal: 'ENOENT: no such file or directory, open /x/y.json' }),
+            readPack: async () => ({ categories: { categories: [] } }),
+            projectPath: PROJECT,
+            log: () => undefined,
+            files: memoryFiles(),
+            onJobEnd: (end) => void ended.push(end),
+        });
+
+        const { activationId } = await engine.startImport(REQUEST);
+        await settle(engine, activationId);
+
+        expect(ended[0].reason).toBe('ENOENT: no such file or directory, open /x/y.json');
+        expect(ended[0].shown).toBeUndefined();
+        expect((await engine.getJobStatus(activationId)).shown).toBeUndefined();
+    });
 });
 
 // Walk F150 (2026-11-16): the window that started a job hosts its questions, so the engine runs

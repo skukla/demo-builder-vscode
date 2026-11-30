@@ -18,7 +18,13 @@
 
 import { FINISHING_STOP, REPLACE_STOP, SAVE_STOP } from './types';
 import { dataTypeLabel } from './ui/dataTypeLabel';
-import { NO_ANSWER, NO_ANSWER_IN_TIME, translated, type PlainText } from '@/core/utils/plainText';
+import {
+    NO_ANSWER,
+    NO_ANSWER_IN_TIME,
+    plainOf,
+    translated,
+    type PlainText,
+} from '@/core/utils/plainText';
 
 /** Where a job can stop that is not a data type: no "while … installing" for these. */
 const NOT_A_KIND = new Set<string>([FINISHING_STOP, REPLACE_STOP, SAVE_STOP]);
@@ -53,11 +59,16 @@ const NOUNS: Record<string, [string, string]> = {
     store_config: ['setting', 'settings'],
 };
 
-/** A row's kind in words, singular for one: "category", "categories". */
-export function nounOf(kind: string, count: number): string {
+/** A row's kind in words, singular for one: "category", "categories". Our words, so plain. */
+export function nounOf(kind: string, count: number): PlainText {
     const known = NOUNS[kind];
-    if (known) return count === 1 ? known[0] : known[1];
-    return dataTypeLabel(kind).toLowerCase();
+    if (known) return mint(count === 1 ? known[0] : known[1]);
+    return mint(dataTypeLabel(kind).toLowerCase());
+}
+
+/** Several kinds as a list of plural nouns, a comma between: "customer groups, products". */
+export function nounsOf(kinds: readonly string[]): PlainText {
+    return mint(kinds.map((kind) => nounOf(kind, 2)).join(', '));
 }
 
 const NO_REASON = 'It stopped without a reason.';
@@ -158,6 +169,9 @@ function messageIn(text: string): string {
  * @param during - the data type in progress, for "while products were installing"
  */
 export function plainFailure(raw: unknown, during?: FailureDuring): PlainText {
+    // A sentence Demo Builder marked plain where it was written, whatever raw text it carries.
+    const ours = plainOf(raw);
+    if (ours) return ours;
     const text = textOf(raw).trim();
     if (text === '') return mint(NO_REASON);
     const status = statusOf(raw, text);

@@ -40,6 +40,7 @@ import { createOne } from './pendingCreates';
 import { type ProductLookups, productLookups } from './productLookups';
 import { tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceCustomer, CommerceCustomerAddress, CommerceCustomerGroup, CommerceSend } from '@/types/commerceWire';
 
 export { CUSTOMER_GROUP_KIND, CUSTOMER_KIND, customerKey } from './b2bKeys';
@@ -69,8 +70,8 @@ export type CustomerGroupRows = z.infer<typeof groupRows>;
 export type CustomerRows = z.infer<typeof customerRows>;
 type CustomerRow = CustomerRows[number];
 
-export const parseCustomerGroupRows = (records: unknown): CustomerGroupRows => parseRows(groupRows, records, 'customer groups');
-export const parseCustomerRows = (records: unknown): CustomerRows => parseRows(customerRows, records, 'customers');
+export const parseCustomerGroupRows = (records: unknown): CustomerGroupRows => parseRows(groupRows, records, plain('customer groups'));
+export const parseCustomerRows = (records: unknown): CustomerRows => parseRows(customerRows, records, plain('customers'));
 
 /** Make each group the store lacks; record it by its code. */
 export async function installCustomerGroups(ctx: KindContext, rows: CustomerGroupRows): Promise<void> {
@@ -85,7 +86,7 @@ async function installCustomerGroup(ctx: KindContext, group: CustomerGroupRows[n
         const body: { group: CommerceCustomerGroup } = { group: { code: group.code, tax_class_id: group.tax_class_id ?? RETAIL_TAX_CLASS } };
         return createOne(ctx, { kind: CUSTOMER_GROUP_KIND, key: group.code }, async () => {
             const id = Number(((await ctx.send('POST', 'customerGroups', body)) as CommerceCustomerGroup | null)?.id);
-            if (!Number.isInteger(id)) throw new Error(`Commerce did not return the new customer group ${group.code}'s id.`);
+            if (!Number.isInteger(id)) throw new PlainError(plainLine`Commerce did not return the new customer group ${plainName(group.code)}'s id.`);
             return { kind: CUSTOMER_GROUP_KIND, id: String(id), key: group.code };
         });
     });
@@ -138,7 +139,7 @@ async function customerFields(lk: ProductLookups, row: CustomerRow): Promise<Par
  */
 export async function installCustomers(ctx: KindContext, rows: CustomerRows): Promise<void> {
     const websiteId = ctx.session.websiteId;
-    if (websiteId === undefined) throw new Error("The install target names no website, so the datapack's customers have nowhere to sign in.");
+    if (websiteId === undefined) throw new PlainError(plain("The install target names no website, so the datapack's customers have nowhere to sign in."));
     const lk = productLookups(ctx);
     const todo: CustomerToMake[] = [];
     for (const row of rows) {

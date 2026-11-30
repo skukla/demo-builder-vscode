@@ -12,6 +12,14 @@ status: backlog
 > Built then pulled back 2026-11-30: the switch hid our own sentences that were never marked plain;
 > redone as part of PL-102's remaining stages, in order (mark every own sentence plain at its source,
 > then convert every screen, then switch unknowns).
+>
+> **First half built in PL-124 slice 2a (2026-11-30, `feature/pl-124-slice-2a`):** the engine keeps
+> its own sentence beside the raw reason (`job.shown`, from a `PlainError`), carried through
+> `importJobRunner`, `projectDatapackInstallDeps`, `projectDatapackInstall` (as `said`),
+> `edsResetDatapack`, `importJobWatch`, the run window and the activity log, each with a test. The
+> test "an engine refusal of Demo Builder's own shows word for word" is
+> `engine-jobEnd.test.ts`. Left: the fixed sentence for unknown text (slice 5), and the creation
+> path's reason (`installFailure.ts`, DI-27).
 
 ## The problem (owner, 2026-11-30)
 

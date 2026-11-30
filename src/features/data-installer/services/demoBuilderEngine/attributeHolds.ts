@@ -18,6 +18,7 @@
 
 import { ATTRIBUTE_OPTION_KIND } from './attributesKind';
 import type { CreatedObject } from './installRecord';
+import { type PlainText, plain, plainLine } from '@/core/utils/plainText';
 import { CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceGet } from '@/types/commerceWire';
 
@@ -62,13 +63,13 @@ export function carriersOnce(get: CommerceGet): (code: string, values: boolean) 
     };
 }
 
-const staysWord = (count: number): string => (count === 1 ? '1 product that stays carries' : `${count} products that stay carry`);
+const staysWord = (count: number): PlainText => (count === 1 ? plain('1 product that stays carries') : plainLine`${count} products that stay carry`);
 
 /** Why an attribute or option stays, or undefined when it may go. */
 export interface AttributeHold {
     count: number;
     holds: 'product' | 'thing';
-    reason: string;
+    reason: PlainText;
 }
 
 /**
@@ -83,8 +84,8 @@ export async function attributeHold(read: (code: string, values: boolean) => Pro
     try {
         staying = (await read(code, option !== undefined)).filter((c) => stays(c.sku) && (option === undefined || c.values.includes(option)));
     } catch {
-        return { count: 0, holds: 'thing', reason: 'Demo Builder could not read which products carry it' };
+        return { count: 0, holds: 'thing', reason: plain('Demo Builder could not read which products carry it') };
     }
     if (staying.length === 0) return undefined;
-    return { count: staying.length, holds: 'product', reason: `${staysWord(staying.length)} ${option === undefined ? 'a value for it' : 'it'}` };
+    return { count: staying.length, holds: 'product', reason: plainLine`${staysWord(staying.length)} ${option === undefined ? plain('a value for it') : plain('it')}` };
 }

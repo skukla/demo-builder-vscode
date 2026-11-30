@@ -22,8 +22,10 @@
  */
 
 import AdmZip from 'adm-zip';
+import { nounOf, nounsOf } from '../plainFailure';
 import { STORE_CONFIG_KIND, settingsLayerName } from './datapackCatalog';
 import { withoutCredentials } from './packCredentials';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 export const DATAPACK_ZIP_FORMAT = 'demo-builder-datapack';
@@ -61,9 +63,9 @@ export interface DatapackFile {
 }
 
 /** A file that is not a datapack file, explained in words an SC can act on. */
-export class DatapackZipError extends Error {
-    constructor(message: string) {
-        super(message);
+export class DatapackZipError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'DatapackZipError';
     }
 }
@@ -85,7 +87,8 @@ interface Manifest {
 
 function checkDataType(dataType: string): void {
     if (!DATA_TYPE_PATTERN.test(dataType)) {
-        throw new DatapackZipError(`"${dataType}" is not a data type name.`);
+        // The data type as the file names it: the label the SC can find in the file.
+        throw new DatapackZipError(plainLine`"${plainName(dataType)}" is not a data type name.`);
     }
 }
 
@@ -139,12 +142,12 @@ function openZip(bytes: Buffer, maxUnpackedBytes: number): AdmZip {
     try {
         zip = new AdmZip(bytes);
     } catch {
-        throw new DatapackZipError('This file is not a zip archive.');
+        throw new DatapackZipError(plain('This file is not a zip archive.'));
     }
     const claimed = zip.getEntries().reduce((sum, entry) => sum + entry.header.size, 0);
     if (claimed > maxUnpackedBytes) {
         throw new DatapackZipError(
-            `This file is too large to open: it unpacks to ${Math.round(claimed / 1024 / 1024)} MB.`,
+            plainLine`This file is too large to open: it unpacks to ${Math.round(claimed / 1024 / 1024)} MB.`,
         );
     }
     return zip;
@@ -158,7 +161,7 @@ function findRoot(zip: AdmZip): string {
         .filter((name) => name === MANIFEST || /^[^/]+\/datapack\.json$/.test(name))
         .sort((a, b) => a.length - b.length)[0];
     if (!manifest) {
-        throw new DatapackZipError('This zip has no datapack.json, so it is not a datapack file.');
+        throw new DatapackZipError(plain('This zip has no datapack.json, so it is not a datapack file.'));
     }
     return manifest.slice(0, -MANIFEST.length);
 }
@@ -168,26 +171,26 @@ function readManifest(zip: AdmZip, root: string): Manifest {
     try {
         parsed = JSON.parse(zip.readAsText(`${root}${MANIFEST}`)) as Partial<Manifest>;
     } catch {
-        throw new DatapackZipError('The datapack.json in this zip is not valid JSON.');
+        throw new DatapackZipError(plain('The datapack.json in this zip is not valid JSON.'));
     }
     if (parsed.format !== DATAPACK_ZIP_FORMAT) {
-        throw new DatapackZipError('This zip is not a Demo Builder datapack file.');
+        throw new DatapackZipError(plain('This zip is not a Demo Builder datapack file.'));
     }
     if (
         typeof parsed.formatVersion !== 'number' ||
         parsed.formatVersion > DATAPACK_ZIP_FORMAT_VERSION
     ) {
         throw new DatapackZipError(
-            'This datapack file was made by a newer version of Demo Builder. Update the extension to open it.',
+            plain('This datapack file was made by a newer version of Demo Builder. Update the extension to open it.'),
         );
     }
     if (!parsed.datapack_name || !parsed.version) {
         throw new DatapackZipError(
-            "This datapack file does not say the datapack's name and a version.",
+            plain("This datapack file does not say the datapack's name and a version."),
         );
     }
     if (!Array.isArray(parsed.data_types)) {
-        throw new DatapackZipError('This datapack file does not list its data types.');
+        throw new DatapackZipError(plain('This datapack file does not list its data types.'));
     }
     parsed.data_types.forEach(checkDataType);
     return parsed as Manifest;
@@ -197,6 +200,7 @@ function readItems(zip: AdmZip, root: string, dataTypes: string[]): DatapackFile
     const missing = dataTypes.filter((dt) => !zip.getEntry(`${root}${DATA_DIR}${dt}.json`));
     if (missing.length > 0) {
         throw new DatapackZipError(
+            plainLine`This datapack file is missing the data for: ${nounsOf(missing)}.`,
             `This datapack file is missing the data for: ${missing.join(', ')}.`,
         );
     }
@@ -209,7 +213,10 @@ function readItems(zip: AdmZip, root: string, dataTypes: string[]): DatapackFile
                 ) as unknown,
             };
         } catch {
-            throw new DatapackZipError(`The ${dataType} data is not valid JSON.`);
+            throw new DatapackZipError(
+                plainLine`The ${nounOf(dataType, 2)} data is not valid JSON.`,
+                `The ${dataType} data is not valid JSON.`,
+            );
         }
     });
 }
@@ -223,13 +230,13 @@ function readLayer(zip: AdmZip, root: string, manifest: Manifest): PackSettingsL
     if (section === undefined) return undefined;
     const expected = settingsLayerName(manifest.datapack_name);
     if (section.datapack_name !== expected || typeof section.version !== 'string' || section.version === '') {
-        throw new DatapackZipError(`This datapack file's settings layer must be named ${expected} and say its version.`);
+        throw new DatapackZipError(plainLine`This datapack file's settings layer must be named ${plainName(expected)} and say its version.`);
     }
     let records: unknown;
     try {
         records = JSON.parse(zip.readAsText(`${root}${LAYER_FILE}`)) as unknown;
     } catch {
-        throw new DatapackZipError("This datapack file's store configuration is missing or not valid JSON.");
+        throw new DatapackZipError(plain("This datapack file's store configuration is missing or not valid JSON."));
     }
     return {
         id: { name: expected, version: section.version },

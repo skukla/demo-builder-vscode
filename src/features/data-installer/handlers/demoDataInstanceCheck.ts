@@ -35,6 +35,7 @@ import {
     openStore,
 } from './demoDataStore';
 import { websiteNameIn } from '@/core/utils/commerceNames';
+import { plain } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { CommerceStoreStructure } from '@/types/commerceStore';
 import type { ProjectDatapack } from '@/types/datapack';
@@ -58,7 +59,7 @@ export async function instanceChoices(
         };
         return { success: true, data };
     } catch (error) {
-        return failure(context, error, "The Commerce instance's websites could not be read.");
+        return failure(context, error, plain("The Commerce instance's websites could not be read."));
     }
 }
 
@@ -172,6 +173,6 @@ export async function checkInstance(
         noteShownProjects(plan.check.token, projects.map(shownProjectOf));
         return { success: true, data: { ...answer, instance } };
     } catch (error) {
-        return failure(context, error, 'What these websites hold could not be read.');
+        return failure(context, error, plain('What these websites hold could not be read.'));
     }
 }

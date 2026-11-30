@@ -35,6 +35,7 @@ import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
 import { type WipeScope, resolveWipeScope } from './wipeScope';
 import { type WipeUnfinished, readWipeUnfinished } from './wipeUnfinished';
 import { andList } from '@/core/utils/andList';
+import { plain } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { Project } from '@/types/base';
@@ -82,7 +83,7 @@ export interface ClaimsOptions {
 function websitesOf(project: Project, own: readonly InstallRecord[], shown?: readonly string[]): string[] {
     if (shown) return [...shown];
     const websites = projectWebsites(project, own);
-    if (websites.length === 0) throw new WipeScopeError('This project records no website to clear.');
+    if (websites.length === 0) throw new WipeScopeError(plain('This project records no website to clear.'));
     return websites;
 }
 

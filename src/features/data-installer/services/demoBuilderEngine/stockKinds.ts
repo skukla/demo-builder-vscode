@@ -25,6 +25,7 @@ import { MissingNameError, SOURCE_CODE, deleteIfPresent, type KindContext, parse
 import { createOne } from './pendingCreates';
 import { needsUnskipped, tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { readInventory, sellsTo, setSourceEnabled } from '@/features/app-builder/services/storePreparation/warehouseSetup';
 import type { CommerceGet, CommerceInventorySource, CommerceInventoryStock, CommerceSend } from '@/types/commerceWire';
 
@@ -53,9 +54,9 @@ interface StockPrevious {
     stockId?: number;
 }
 
-export const parseSources = (records: unknown) => parseRows(sourcesSchema, records, 'sources');
-export const parseStocks = (records: unknown) => parseRows(stocksSchema, records, 'stocks');
-export const parseStockSourceLinks = (records: unknown) => parseRows(linksSchema, records, 'stock source links');
+export const parseSources = (records: unknown) => parseRows(sourcesSchema, records, plain('sources'));
+export const parseStocks = (records: unknown) => parseRows(stocksSchema, records, plain('stocks'));
+export const parseStockSourceLinks = (records: unknown) => parseRows(linksSchema, records, plain('stock source links'));
 
 /** Make the sources the store lacks; switch on one it has switched off. */
 export async function installSources(ctx: KindContext, pack: SourcesPack): Promise<void> {
@@ -92,7 +93,7 @@ async function installSource(ctx: KindContext, source: SourcesPack['sources'][nu
 /** Make the stocks the store lacks, each selling to the install target's website. */
 export async function installStocks(ctx: KindContext, pack: StocksPack): Promise<void> {
     const websiteCode = ctx.session.websiteCode;
-    if (!websiteCode) throw new Error('The install target names no website, so the datapack\'s stocks have nothing to sell to.');
+    if (!websiteCode) throw new PlainError(plain("The install target names no website, so the datapack's stocks have nothing to sell to."));
     const { stocks } = await readInventory(ctx.get);
     for (const { stock } of pack.stocks) await counted(ctx, STOCK_KIND, stock.name, () => installStock(ctx, stock, stocks, websiteCode));
 }
@@ -107,7 +108,7 @@ async function installStock(ctx: KindContext, stock: StocksPack['stocks'][number
     const made = await tryRow(ctx, { kind: STOCK_KIND, key: stock.name }, () =>
         createOne(ctx, { kind: STOCK_KIND, key: stock.name, previous }, async () => {
             const answer = Number(await ctx.send('POST', 'inventory/stocks', body));
-            if (!Number.isInteger(answer)) throw new Error(`Commerce did not return the new stock ${stock.name}'s id.`);
+            if (!Number.isInteger(answer)) throw new PlainError(plainLine`Commerce did not return the new stock ${plainName(stock.name)}'s id.`);
             return { kind: STOCK_KIND, id: String(answer), previous };
         }),
     );
@@ -128,7 +129,7 @@ export async function installStockSourceLinks(ctx: KindContext, pack: LinksPack)
             needsUnskipped(ctx.session, SOURCE_KIND, link.source_code);
             needsUnskipped(ctx.session, STOCK_KIND, link.stock_id);
             const stockId = stocks.find((s) => s.name === link.stock_id)?.stock_id;
-            if (stockId === undefined) throw new MissingNameError(STOCK_KIND, link.stock_id, `Commerce has no stock named ${link.stock_id}.`);
+            if (stockId === undefined) throw new MissingNameError(STOCK_KIND, link.stock_id, plainLine`Commerce has no stock named ${plainName(link.stock_id)}.`);
             if (links.some((l) => l.stock_id === stockId && l.source_code === link.source_code)) return;
             const id = `${stockId}/${link.source_code}`;
             // Keyed by the pack's name for it, which a reinstall looks it up by; the id is what removal sends.

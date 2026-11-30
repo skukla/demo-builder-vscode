@@ -25,6 +25,7 @@ import {
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
 import { resetCaveats } from '@/features/eds/services/reset/edsResetParams';
+import { plain } from '@/core/utils/plainText';
 import { LEFT_LINE, RESULT_LEFT_IN_STORE } from '../../../../helpers/datapackRemovalFixtures';
 import type { SampleDataProgress } from '@/features/data-installer/services/projectDatapackInstallDeps';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -214,6 +215,21 @@ describe('the removal report', () => {
 
         expect(result.datapackRemoval).toStrictEqual({ kept: 'The datapack was not all uninstalled.', partly: true });
         expect(resetCaveats(result)).toStrictEqual(['Part of its datapack was uninstalled: The datapack was not all uninstalled.']);
+    });
+
+    // PL-124 slice 2a: a removal the engine stopped in its own words shows those words on the row.
+    it("shows the engine's own plain words for a stopped removal, not the raw reason", async () => {
+        mockedRemove.mockResolvedValue({
+            ran: true,
+            outcome: 'failed',
+            perType: { categories: 'error' },
+            reason: 'raw: record missing',
+            said: plain('Demo Builder has no record of installing this datapack.'),
+        });
+
+        const result = await run();
+
+        expect(result.datapackRemoval).toStrictEqual({ kept: 'Demo Builder has no record of installing this datapack.' });
     });
 
     // Review 2026-11-14 (item 7): part left in Commerce on purpose is said on the row, with the note.

@@ -6,7 +6,7 @@
 
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import { plainFailure } from '@/features/data-installer/plainFailure';
-import { plain } from '@/core/utils/plainText';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { plainRefusedRemovals, plainRowNote, plainSkipped } from '@/features/data-installer/plainRows';
 import type { SkippedRowRecord } from '@/features/data-installer/types';
 
@@ -17,6 +17,15 @@ const answered = (status: number, route: string, body: object | string): Commerc
     );
 
 describe('plainFailure: why an install stopped', () => {
+    it("keeps Demo Builder's own sentence word for word, whatever raw text it carries (PL-124 2a)", () => {
+        const error = new PlainError(
+            plain("The datapack's settings file isn't valid."),
+            'Commerce answered 400 for V1/store/x: {"message":"bad"}'
+        );
+
+        expect(plainFailure(error, { kind: 'products' })).toBe("The datapack's settings file isn't valid.");
+    });
+
     it('says Commerce stopped answering, and while what, with no route', () => {
         const error = new CommerceReadError('Commerce did not respond to V1/products: timed out');
 

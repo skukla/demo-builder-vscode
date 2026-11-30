@@ -21,6 +21,7 @@ import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
 import { categoryTreeOfKeys, packRootName, productNamesOf } from '../services/packRecords';
 import { failure } from './packSave';
 import { openProjectStore } from './storeChangesHandlers';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { DatapackRecordsResult } from '@/types/webviewRequests';
@@ -76,6 +77,6 @@ export async function readRemovalRecords(
         };
         return { success: true, data };
     } catch (error) {
-        return failure(context, error, 'What the uninstall would take could not be read.');
+        return failure(context, error, plain('What the uninstall would take could not be read.'));
     }
 }

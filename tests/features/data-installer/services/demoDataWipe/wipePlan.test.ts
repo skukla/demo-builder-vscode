@@ -224,7 +224,10 @@ describe('planWipe, a read that fails', () => {
 
 describe('planWipe refusals', () => {
     it('names a website the store does not have', async () => {
-        await expect(planWipeFor(sandbox().get, ['nope'], { records: [] })).rejects.toThrow(new WipeScopeError('Commerce has no website nope.'));
+        const refusal = planWipeFor(sandbox().get, ['nope'], { records: [] });
+        await expect(refusal).rejects.toThrow(WipeScopeError);
+        // The sentence the SC reads, not only the raw message.
+        await expect(refusal).rejects.toMatchObject({ plain: 'Commerce has no website nope.' });
     });
 });
 

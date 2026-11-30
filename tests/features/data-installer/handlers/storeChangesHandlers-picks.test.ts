@@ -30,6 +30,7 @@ jest.mock('@/features/data-installer/handlers/dataInstallerHandlers', () => {
 jest.mock('@/features/data-installer/services/datapackStoreWriter');
 
 import { makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { exportHandlers } from '@/features/data-installer/handlers/exportHandlers';
@@ -301,7 +302,7 @@ describe('count-datapack-export-items', () => {
     });
 
     it("answers a failure when the store cannot be opened, for the list's read to report", async () => {
-        mockedCount.mockRejectedValue(new StoreChangesError('Choose the website and store view to install into first.'));
+        mockedCount.mockRejectedValue(new StoreChangesError(plain('Choose the website and store view to install into first.')));
 
         const result = await exportHandlers['count-datapack-export-items'](makeImportHarness(project()).context, {});
 

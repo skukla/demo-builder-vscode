@@ -7,11 +7,13 @@
  * @module features/data-installer/services/demoBuilderEngine/storeAccess
  */
 
+import { plainFailure } from '../../plainFailure';
 import { type InstallRecord, type InstallRecorder, type RecordFiles, nodeRecordFiles, openInstallRecord } from './installRecord';
 import { type TargetCodes, resolveEngineTarget, sessionFor } from './installTarget';
 import type { KindContext } from './kindContext';
 import type { FindLayer } from './layerStep';
 import { packRootOf, readStoreRoot } from './packRoot';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
@@ -36,9 +38,9 @@ export interface StoreChangesDeps {
 }
 
 /** A save or preview that cannot go ahead, in words an SC can act on. */
-export class StoreChangesError extends Error {
-    constructor(message: string) {
-        super(message);
+export class StoreChangesError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'StoreChangesError';
     }
 }
@@ -74,9 +76,10 @@ const NOTHING_RECORDED: InstallRecorder = {
  */
 export async function openStore(deps: StoreChangesDeps, pack: DatapackId | undefined, record: InstallRecord | undefined, categories?: unknown): Promise<KindContext> {
     const codes = record?.target ?? deps.target;
-    if (!codes) throw new StoreChangesError('Choose the website and store view to install into first.');
+    if (!codes) throw new StoreChangesError(plain('Choose the website and store view to install into first.'));
     const commerce = await deps.commerce();
-    if ('refusal' in commerce) throw new StoreChangesError(commerce.refusal);
+    // The refusal can be ours or raw: ours is kept, raw is translated (`plainFailure`).
+    if ('refusal' in commerce) throw new StoreChangesError(plainFailure(commerce.refusal), commerce.refusal);
     const target = await resolveEngineTarget(commerce.get, codes);
     // Opened to read what it lists; no action records anything through it.
     const recorder = pack ? await openInstallRecord(deps.files ?? nodeRecordFiles, deps.projectPath, pack, () => (deps.now ?? (() => new Date()))().toISOString()) : NOTHING_RECORDED;
@@ -104,6 +107,6 @@ export async function readInstalled(
         }
     }
     throw new StoreChangesError(
-        `${labelPack(target.pack)} cannot be read from the library or the Data Installer, so the products it holds that Commerce already had cannot be saved with it. Nothing was saved.`,
+        plainLine`${plainName(labelPack(target.pack))} cannot be read from the library or the Data Installer, so the products it holds that Commerce already had cannot be saved with it. Nothing was saved.`,
     );
 }

@@ -20,6 +20,7 @@ import * as vscode from 'vscode';
 import { StandalonePanelCommand } from '@/commands/standalonePanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import type { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
+import { plain } from '@/core/utils/plainText';
 import { handleGetOperationProgress, handleOpenDebugLogs } from '@/core/vscode/operationProgress';
 import { handleTakeClearRequest, requestClearWindow } from '@/features/data-installer/handlers/clearWindowRequest';
 import { dataInstallerHandlers } from '@/features/data-installer/handlers/dataInstallerHandlers';
@@ -76,7 +77,7 @@ const NO_PROJECT: Record<ClearWindowKind, string> = {
 };
 
 /** The refusal when the project has no Commerce backend. */
-const NO_BACKEND = 'This project has no Adobe Commerce backend, so there is nothing to clear.';
+const NO_BACKEND = plain('This project has no Adobe Commerce backend, so there is nothing to clear.');
 
 /** Why a Clear window cannot open for this project, or undefined when it can. */
 function refusalOf(window: ClearWindowKind, project: Project | undefined): string | undefined {

@@ -34,6 +34,7 @@ import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/d
 import { buildDatapackEngine, installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { watchImportJob } from '@/features/data-installer/services/importJobRunner';
 import type { DataTypeStatus } from '@/features/data-installer/types';
+import { plain } from '@/core/utils/plainText';
 import {
     dataInstallerAddress,
     importHarness,
@@ -192,6 +193,20 @@ describe('watch', () => {
         ).resolves.toEqual({
             outcome: 'partial',
             perType: { categories: 'success', products: 'error' },
+        });
+    });
+
+    // PL-124 slice 2a: the engine's own plain words for a stop travel with the raw reason.
+    it("hands on the engine's own plain words for a stop beside the raw reason", async () => {
+        reachable(readClient());
+        const shown = plain('Choose the website and store view to install into first.');
+        mockedWatch.mockResolvedValue({ outcome: 'error', perType: { products: 'error' }, reason: 'raw', shown });
+
+        await expect(deps().watch({ activationId: 'act-1', requestedTypes: ['products'] })).resolves.toEqual({
+            outcome: 'error',
+            perType: { products: 'error' },
+            reason: 'raw',
+            shown,
         });
     });
 

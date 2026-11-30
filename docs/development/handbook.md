@@ -525,9 +525,11 @@ meant.
 > Configure kept showing the note (DI-24, 2026-11-30). Leaving a raw field on a shared result
 > invites the next screen to read it. So the raw note is logged where the removal is read and
 > is not carried; every door words the plain lines through `removalSays`. Why a removal stopped
-> (`kept`) is typed plain too: Commerce's words are translated (`plainFailure`), and the refusals
-> Demo Builder throws before a job starts carry their sentence as a `PlainError`. Other text still
-> passes through as it is until PL-102's remaining stages.
+> (`kept`) is typed plain too: Commerce's words are translated (`plainFailure`), the refusals
+> Demo Builder throws before a job starts carry their sentence as a `PlainError`, and a job the
+> engine stopped in its own words carries them as `shown` (job status) and `said` (the removal's
+> result), which every door shows before translating the raw reason (PL-124 slice 2a). Other text
+> still passes through as it is until PL-102's remaining stages.
 > [ADR-023](../architecture/adr/023-error-handling.md) · Enforced by
 > `tests/sop/user-facing-errors.test.ts` against a shrink-only ledger, and by
 > `tests/sop/no-debug-logs-sentence.test.ts`, which fails on any on-screen sentence naming Debug

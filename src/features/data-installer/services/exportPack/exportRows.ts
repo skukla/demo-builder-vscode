@@ -15,6 +15,7 @@
  */
 
 import { CsvError, parseCsv } from './csvTable';
+import { plainLine, plainName } from '@/core/utils/plainText';
 
 /** One product's row, its list and map columns opened. */
 export interface ExportRow {
@@ -52,14 +53,14 @@ function tableOf(text: string, fileName: string): unknown[][] {
     try {
         parsed = JSON.parse(text.replace(/^\uFEFF/u, ''));
     } catch {
-        throw new CsvError(`${fileName} is not valid JSON.`);
+        throw new CsvError(plainLine`${plainName(fileName)} is not valid JSON.`);
     }
     const inner = (parsed as { data?: { productExport?: { data?: unknown } } })?.data?.productExport
         ?.data;
     const table = typeof inner === 'string' ? (JSON.parse(inner) as unknown) : parsed;
     if (!Array.isArray(table) || !Array.isArray(table[0])) {
         throw new CsvError(
-            `${fileName} holds no product table: expected a header row and rows, as a Commerce export writes.`,
+            plainLine`${plainName(fileName)} holds no product table: expected a header row and rows, as a Commerce export writes.`,
         );
     }
     return table as unknown[][];
@@ -75,7 +76,7 @@ export function readExportTable(text: string, fileName: string): Array<Record<st
     const columns = (header ?? []).map((cell) => String(cell ?? '').trim());
     if (!columns.includes('sku')) {
         throw new CsvError(
-            `${fileName} has no sku column, so it is not a Commerce product export.`,
+            plainLine`${plainName(fileName)} has no sku column, so it is not a Commerce product export.`,
         );
     }
     return rows

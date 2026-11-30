@@ -22,6 +22,7 @@ import {
 import { CsvError } from '../services/exportPack/csvTable';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
 import { failure } from './datapackZipHandlers';
+import { plain } from '@/core/utils/plainText';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 export interface BuildFromExportPayload {
@@ -105,10 +106,9 @@ async function build(context: HandlerContext, given: Checked): Promise<HandlerRe
     });
     const rows = Object.fromEntries(result.pack.items.map((item) => [item.dataType, item.records]));
     const problems = packRowProblems(rows, undefined);
+    // Agent-only door: the reasons stay in its answer, unmarked, until slice 3's agent field.
     if (problems.length > 0) {
-        throw new DatapackTransferError(
-            `The datapack would be refused at install, so it was not written: ${problems.join(' ')}`,
-        );
+        return { success: false, error: `The datapack would be refused at install, so it was not written: ${problems.join(' ')}` };
     }
     const target = await projectPath(context, given.path ?? '.', datapackZipName(id));
     const bytes = buildDatapackZip(result.pack);
@@ -131,8 +131,8 @@ export const exportPackHandlers = defineHandlers({
         } catch (error) {
             // A file that is not a product export is the SC's to fix, so it gets its own words.
             const said =
-                error instanceof CsvError ? new DatapackTransferError(error.message) : error;
-            return failure(context, said, 'The datapack could not be built from that export.');
+                error instanceof CsvError ? new DatapackTransferError(error.plain, false, error.message) : error;
+            return failure(context, said, plain('The datapack could not be built from that export.'));
         }
     },
 });

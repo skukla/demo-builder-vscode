@@ -17,6 +17,7 @@
  * @module features/data-installer/services/demoBuilderEngine/removers
  */
 
+import { nounOf } from '../../plainFailure';
 import type { AlsoLeaving } from '../importRequest';
 import { type Carrier, attributeHold, carriersOnce } from './attributeHolds';
 import { ASSIGNMENT_KIND, removeAssignment, removeAttributeSet } from './attributeSetsKind';
@@ -39,6 +40,7 @@ import { removeProduct } from './productsKind';
 import { removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
 import { removeSource, removeStock, removeStockSourceLinks } from './stockKinds';
 import { andList } from '@/core/utils/andList';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 
@@ -82,13 +84,21 @@ const REMOVERS: Record<string, Remover> = {
  */
 export async function takeBack(commerce: RemovalAccess, object: CreatedObject): Promise<void> {
     const remover = REMOVERS[object.kind];
-    if (!remover) throw new Error(`The install record lists a ${object.kind}, which Demo Builder cannot take back.`);
+    if (!remover) {
+        throw new PlainError(
+            plainLine`The install record lists a ${nounOf(object.kind, 1)}, which Demo Builder cannot take back.`,
+            `The install record lists a ${object.kind}, which Demo Builder cannot take back.`,
+        );
+    }
     try {
         await remover(commerce, object);
     } catch (error) {
         const what = `Could not take back ${object.kind} ${object.id}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
-        throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        throw new PlainError(
+            plainLine`Could not take back ${nounOf(object.kind, 1)} ${plainName(object.key ?? object.id)}.`,
+            `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        );
     }
 }
 
@@ -186,7 +196,7 @@ async function cartRuleHeld(get: CommerceGet, object: CreatedObject, taking: Rea
         others = (await couponsOfRule(get, object.id)).filter((c) => !taking.has(keyOfObject(COUPON_KIND, String(c.coupon_id)))).length;
     } catch (error) {
         if (error instanceof CommerceReadError && error.status === 404) return undefined;
-        return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: 'Demo Builder could not read its coupons' };
+        return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: plain('Demo Builder could not read its coupons') };
     }
     if (others === 0) return undefined;
     const rule = await readOrNull<{ name?: string }>(get, `salesRules/${segment(object.id)}`).catch(() => null);

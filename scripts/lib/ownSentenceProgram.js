@@ -27,6 +27,8 @@ const SINK_FIELDS = new Set(['error', 'reason']);
 const FAILURE_LISTS = new Set(['errors', 'warnings']);
 const POP_UPS = new Set(['showErrorMessage', 'showWarningMessage']);
 const LOG_CALLEE = /(^|\.)(logger|debugLogger|console|log)\.(debug|info|warn|error|trace|log)$/;
+/** The module that makes plain words: its helpers are not wording functions. */
+const PLAIN_TEXT_MODULE = 'src/core/utils/plainText.ts';
 
 function parse(file, source) {
     return ts.createSourceFile(
@@ -46,11 +48,17 @@ function isInLogCall(node) {
     return false;
 }
 
-/** `showWarningMessage(…, { modal: true })`: a question asked before work starts. */
+/**
+ * `showWarningMessage(…, { modal: true })`: a question asked before work starts. The options may be
+ * a same-scope const (`const options = { modal: true, … }`, `askAsModal` in `operationPrompt.ts`).
+ */
 function isModal(call) {
-    return call.arguments.some(
-        (a) => ts.isObjectLiteralExpression(a) && /\bmodal:\s*true\b/.test(a.getText())
-    );
+    return call.arguments.some((a) => {
+        const at = ts.isIdentifier(a) ? constInitializer(a) : a;
+        return (
+            Boolean(at) && ts.isObjectLiteralExpression(at) && /\bmodal:\s*true\b/.test(at.getText())
+        );
+    });
 }
 
 /** The name a call or `new` is made by: `refuse(…)`, `this.refuse(…)`, `new errors.X(…)`. */
@@ -267,8 +275,10 @@ function wordingFunctions(parsed, facts) {
         let grew = false;
         for (const leaf of leaves) {
             const key = ts.isCallExpression(leaf) ? facts.resolve(file, leaf) : undefined;
-            // A raw-text helper (`extractErrorMessage`) returns someone else's words, not ours.
-            if (key && !wording.has(key) && !facts.rawCalls.has(key.split('::')[1])) {
+            // A raw-text helper (`extractErrorMessage`) returns someone else's words, not ours; the
+            // plain-text module's own helpers (`plainOf`, `knownPlain`) return plain words.
+            const ours = key && !key.startsWith(`${PLAIN_TEXT_MODULE}::`);
+            if (ours && !wording.has(key) && !facts.rawCalls.has(key.split('::')[1])) {
                 wording.add(key);
                 grew = true;
             }
@@ -276,7 +286,7 @@ function wordingFunctions(parsed, facts) {
         return grew;
     };
     for (const { file, sourceFile } of parsed) {
-        if (!/\/ui\//.test(file))
+        if (!/\/ui\//.test(file) && file !== PLAIN_TEXT_MODULE)
             mark(file, wordPositions(file, sourceFile, facts).flatMap(followedLeaves));
     }
     for (let grew = true; grew; ) {

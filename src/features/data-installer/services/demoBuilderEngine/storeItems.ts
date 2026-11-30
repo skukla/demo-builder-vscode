@@ -58,6 +58,7 @@ import type { KindContext } from './kindContext';
 import { keyOf } from './packForm';
 import { GIFT_CARD_KIND } from './productKinds';
 import { named } from './saveOutcome';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { absentAsEmpty, CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceCompanyRow, CommerceCustomer, CommerceCustomerGroup, CommerceProduct, CommerceProductAttribute } from '@/types/commerceWire';
@@ -81,7 +82,7 @@ const kept = (items: StoreItem[], excluded = 0): KindItems => ({ items, excluded
 /** The install target's website id; an install target with none cannot be listed. */
 export function websiteOf(ctx: KindContext): number {
     const id = ctx.session.websiteId;
-    if (id === undefined) throw new Error('The install target names no website, so its items cannot be listed.');
+    if (id === undefined) throw new PlainError(plain('The install target names no website, so its items cannot be listed.'));
     return id;
 }
 
@@ -250,7 +251,12 @@ async function countOf(ctx: KindContext, { path, filters, absentIsNone }: KindCo
     try {
         const criteria = criteriaOf(filters?.(ctx) ?? []);
         const answer = (await ctx.get(`${path}?searchCriteria[currentPage]=1&searchCriteria[pageSize]=1&fields=total_count${criteria}`)) as { total_count?: unknown };
-        if (typeof answer.total_count !== 'number') throw new Error(`${path} answered no total_count.`);
+        if (typeof answer.total_count !== 'number') {
+            throw new PlainError(
+                plain("Commerce's answer didn't say how many there are."),
+                `${path} answered no total_count.`,
+            );
+        }
         return answer.total_count;
     } catch (error) {
         if (absentIsNone && error instanceof CommerceReadError && error.status === 404) return 0;

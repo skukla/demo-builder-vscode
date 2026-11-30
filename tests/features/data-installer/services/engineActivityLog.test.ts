@@ -102,6 +102,21 @@ describe('engineActivityLog', () => {
         expect('shown' in activityEntryFrom(jobEnd({ note: 'Kept the category Sale.' }), undefined)).toBe(false);
     });
 
+    // PL-124 slice 2a: a stop in Demo Builder's own words is shown as the engine wrote it.
+    it("shows a stop in Demo Builder's own plain words as they are, the raw reason kept as detail", () => {
+        const entry = activityEntryFrom(
+            jobEnd({
+                perType: { categories: 'error' },
+                reason: 'raw: target missing',
+                shown: plain('Choose the website and store view to install into first.'),
+            }),
+            undefined,
+        );
+
+        expect(entry.shown).toBe('Choose the website and store view to install into first.');
+        expect(entry.detail).toBe('raw: target missing');
+    });
+
     it('reads entries back newest first', async () => {
         const files = memoryActivityFiles();
         await appendEngineActivity(files, PROJECT, activityEntryFrom(jobEnd({ activationId: 'first' }), 'i'));

@@ -30,6 +30,7 @@ import {
     removalStageReporter,
     settleChangesBeforeRemoval,
 } from './removalChanges';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -55,7 +56,7 @@ export interface Replacement {
     validate?: () => Promise<ValidationResult>;
 }
 
-const REJECTED = 'The Data Installer rejected this install request.';
+const REJECTED = plain('The Data Installer rejected this install request.');
 
 /**
  * The pack the open project uses, when importing `importing` replaces it: another pack or version,

@@ -19,6 +19,7 @@ import { type AcoCommerce, AcoExportError } from '../services/acoExport/acoStore
 import { writePackToStore } from '../services/datapackTransfer';
 import { resolveDatapackWriteAccess } from './datapackWriteGate';
 import { openLibraryWriter } from './libraryWriter';
+import { plain, rawBehind } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { commerceClientForProject } from '@/features/project-creation/services/erpFillForProject';
 import type { Project } from '@/types/base';
@@ -101,7 +102,7 @@ export async function startAcoExport(
     if (!name || !version)
         return {
             success: false,
-            error: 'An export needs a datapack name and a version: together they name what it writes.',
+            error: plain('An export needs a datapack name and a version: together they name what it writes.'),
         };
     const gate = await resolveDatapackWriteAccess(context, 'export');
     if ('response' in gate) return gate.response;
@@ -130,13 +131,17 @@ export async function startAcoExport(
         logVerdicts(context, outcome, `${name}@${version}`);
         return { success: true, note: outcome.sentence, data: outcome };
     } catch (error) {
-        if (error instanceof AcoExportError) return { success: false, error: error.message };
+        if (error instanceof AcoExportError) {
+            const raw = rawBehind(error);
+            if (raw) context.logger.warn(`${LOG_PREFIX} ${error.plain} ${raw}`);
+            return { success: false, error: error.plain };
+        }
         context.logger.warn(
             `${LOG_PREFIX} The ACO pack ${name}@${version} could not be made: ${error instanceof Error ? error.message : String(error)}`,
         );
         return {
             success: false,
-            error: 'The ACO datapack could not be made.',
+            error: plain('The ACO datapack could not be made.'),
             code: ErrorCode.UNKNOWN,
         };
     }

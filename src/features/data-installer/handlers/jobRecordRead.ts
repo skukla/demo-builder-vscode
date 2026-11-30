@@ -16,9 +16,10 @@ import type { ImportJobRecord } from '../types';
 import { JOB_KEY } from './importJobWatch';
 import { processExists } from '@/core/shell/processCleanup';
 import type { TransientStateManager } from '@/core/state/transientStateManager';
+import { plain } from '@/core/utils/plainText';
 
 /** Why a job left running by a host that is gone ended: what the window and an agent read. */
-export const STOPPED_BY_RELOAD = 'It stopped when the VS Code window reloaded, before it finished.';
+export const STOPPED_BY_RELOAD = plain('It stopped when the VS Code window reloaded, before it finished.');
 
 /**
  * The job's record; a `watching` one whose host is gone is ended (`unwatchable`) and saved so.

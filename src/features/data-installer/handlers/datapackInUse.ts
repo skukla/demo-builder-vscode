@@ -12,7 +12,7 @@
  */
 
 import { loadOtherProjects } from '@/core/state/otherProjects';
-import { andList } from '@/core/utils/andList';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -76,7 +76,7 @@ export async function datapackUsers(context: HandlerContext, name: string, versi
  * The refusal a delete gives when projects use what it would delete: who, and what to do. It said
  * "deleted" twice until the owner read it on 2026-11-20.
  */
-export function inUseRefusal(users: readonly string[], what: 'save' | 'datapack'): string {
-    const who = users.length === 1 ? `${users[0]} uses` : `${andList(users)} use`;
-    return `${who} this ${what}. Uninstall it there first.`;
+export function inUseRefusal(users: readonly string[], what: 'save' | 'datapack'): PlainText {
+    const who = users.length === 1 ? plainLine`${plainName(users[0])} uses` : plainLine`${plainAnd(users.map(plainName))} use`;
+    return plainLine`${who} this ${plain(what)}. Uninstall it there first.`;
 }

@@ -181,7 +181,7 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
         if (payload?.confirm !== true) {
             return {
                 success: false,
-                error: 'This removes the datapack\'s data from the Commerce instance and cannot be undone. Confirm to proceed.',
+                error: plain('This removes the datapack\'s data from the Commerce instance and cannot be undone. Confirm to proceed.'),
                 code: ErrorCode.INVALID_OPERATION,
             };
         }
@@ -232,7 +232,7 @@ async function dryRunVerdict(engine: DatapackEngine, request: ImportRequest): Pr
     if (!access.usable) {
         return {
             valid: false,
-            reason: access.reason ?? 'The Data Installer could not sign in to that Commerce instance.',
+            reason: access.reason ?? plain('The Data Installer could not sign in to that Commerce instance.'),
         };
     }
     return engine.validateImport(request);

@@ -9,23 +9,30 @@
  * @module features/data-installer/services/datapackTransfer
  */
 
+import { nounsOf } from '../plainFailure';
 import type { DataInstallerClient } from './dataInstallerClient';
 import { DataInstallerApiError } from './dataInstallerErrors';
 import type { DatapackStoreWriter } from './datapackStoreWriter';
 import type { DatapackFile } from './datapackZip';
 import { withoutCredentials } from './packCredentials';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 /** A pack that cannot be saved as it stands, in words an SC can act on. */
-export class DatapackTransferError extends Error {
+export class DatapackTransferError extends PlainError {
     /**
      * @param exists - the pack is already in the store: a caller that can offer Keep Both says so
+     * @param raw - raw text behind it, for the log
      */
-    constructor(message: string, readonly exists = false) {
-        super(message);
+    constructor(said: PlainText, readonly exists = false, raw?: string) {
+        super(said, raw);
         this.name = 'DatapackTransferError';
     }
 }
+
+/** Data types as an SC reads them: "products, categories", never their codes. */
+const typeNames = (dataTypes: readonly string[]): PlainText =>
+    nounsOf(dataTypes);
 
 /** How to read a pack: all of it unless some data types are named. */
 export interface ReadPackOptions {
@@ -57,7 +64,7 @@ export async function readPackFromStore(
     const detail = await client.getDatapackDetail(id);
     if (detail.dataTypes.length === 0) {
         throw new DatapackTransferError(
-            `${id.name}@${id.version} holds no data yet, so there is nothing to save.`,
+            plainLine`${plainName(id.name)}@${plainName(id.version)} holds no data yet, so there is nothing to save.`,
         );
     }
     const wanted = typesToRead(id, detail.dataTypes, opts.dataTypes);
@@ -66,6 +73,8 @@ export async function readPackFromStore(
         const item = await client.getDataItem(id, dataType);
         if (item.records === undefined) {
             throw new DatapackTransferError(
+                plainLine`The stored ${typeNames([dataType])} rows of ${plainName(id.name)}@${plainName(id.version)} are not valid JSON, so the datapack cannot be saved.`,
+                false,
                 `The stored ${dataType} rows of ${id.name}@${id.version} are not valid JSON, so the datapack cannot be saved.`,
             );
         }
@@ -85,11 +94,13 @@ export async function readPackFromStore(
 function typesToRead(id: DatapackId, held: string[], named: string[] | undefined): string[] {
     if (named === undefined) return held;
     if (named.length === 0) {
-        throw new DatapackTransferError('Name at least one data type to save, or leave dataTypes out to save them all.');
+        throw new DatapackTransferError(plain('Name at least one data type to save, or leave dataTypes out to save them all.'));
     }
     const missing = named.filter((dataType) => !held.includes(dataType));
     if (missing.length > 0) {
         throw new DatapackTransferError(
+            plainLine`${plainName(id.name)}@${plainName(id.version)} holds no ${typeNames(missing)}. It holds ${typeNames(held)}.`,
+            false,
             `${id.name}@${id.version} holds no ${missing.join(', ')}. It holds ${held.join(', ')}.`,
         );
     }
@@ -124,9 +135,11 @@ export async function writePackToStore(
     // Before anything is written: a type the store cannot take would leave half a pack behind.
     const tooLarge = writer.oversized?.(pack.items) ?? [];
     if (tooLarge.length > 0) {
+        const verb = tooLarge.length === 1 ? plain('is') : plain('are');
         throw new DatapackTransferError(
-            `${tooLarge.join(', ')} ${tooLarge.length === 1 ? 'is' : 'are'} too large to send to that store, so nothing was written. ` +
-                'Demo Builder\'s datapack store takes large data types in parts; the Data Installer does not.',
+            plainLine`${typeNames(tooLarge)} ${verb} too large to send to that store, so nothing was written. Demo Builder's datapack store takes large data types in parts; the Data Installer does not.`,
+            false,
+            `${tooLarge.join(', ')} ${tooLarge.length === 1 ? 'is' : 'are'} too large to send to that store, so nothing was written.`,
         );
     }
     const created = await writer.createDatapack({
@@ -137,7 +150,7 @@ export async function writePackToStore(
     });
     if (created === 'exists' && !opts.update) {
         throw new DatapackTransferError(
-            `${pack.id.name}@${pack.id.version} already exists in that store. Load it with update to replace the data types this file carries, or change the version.`,
+            plainLine`${plainName(pack.id.name)}@${plainName(pack.id.version)} already exists in that store. Load it with update to replace the data types this file carries, or change the version.`,
             true,
         );
     }

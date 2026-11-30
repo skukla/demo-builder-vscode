@@ -20,6 +20,7 @@ import { WipeScopeError, readWipeStructure } from '../services/demoDataWipe/wipe
 import type { AlsoLeaving } from '../services/importRequest';
 import { classifyTransience } from '@/core/errors';
 import type { AdminOpening } from '@/core/utils/commerceAdmin';
+import { plain, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
@@ -104,7 +105,7 @@ export function keep(plans: ShownPlans, shown: ShownPlan): void {
     while (plans.size > PLANS_KEPT) plans.delete(plans.keys().next().value as string);
 }
 
-export const NO_PROJECT: HandlerResponse = { success: false, error: 'No project is open.' };
+export const NO_PROJECT: HandlerResponse = { success: false, error: plain('No project is open.') };
 
 /** The project's store, read, with every other local project. */
 export interface Opened {
@@ -152,9 +153,13 @@ export async function openStore(
 export function failure(
     context: HandlerContext,
     error: unknown,
-    fallback: string,
+    fallback: PlainText,
 ): HandlerResponse {
-    if (error instanceof WipeScopeError) return { success: false, error: error.message };
+    if (error instanceof WipeScopeError) {
+        const raw = rawBehind(error);
+        if (raw) context.logger.warn(`${LOG_PREFIX} ${error.plain} ${raw}`);
+        return { success: false, error: error.plain };
+    }
     context.logger.warn(
         `${LOG_PREFIX} ${fallback} ${error instanceof Error ? error.message : String(error)}`,
     );

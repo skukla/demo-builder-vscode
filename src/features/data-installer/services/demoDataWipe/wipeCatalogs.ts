@@ -34,6 +34,7 @@ import { readOrNull, segment } from '../demoBuilderEngine/kindContext';
 import type { RemovalAccess } from '../demoBuilderEngine/removers';
 import { removeCatalog } from '../demoBuilderEngine/sharedCatalogKinds';
 import type { GoingCompany } from './wipeCompanies';
+import { PlainError, plainLine } from '@/core/utils/plainText';
 import { absentAsEmpty, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceCompanyRow, CommerceCustomer, CommerceCustomerGroup, CommerceGet, CommerceSharedCatalog } from '@/types/commerceWire';
@@ -144,7 +145,7 @@ export async function removeEmptyGroup(commerce: RemovalAccess, group: GoingGrou
     const customers = (await readAllPages<CommerceCustomer>(get, 'customers/search', filterBy('group_id', group.groupId))).filter((c) => Number(c.group_id) === group.groupId);
     const companies = (await absentAsEmpty(() => readAllPages<CommerceCompanyRow>(get, 'company', filterBy('customer_group_id', group.groupId)))).filter((c) => Number(c.customer_group_id) === group.groupId);
     const inIt = customers.length + companies.length;
-    if (inIt > 0) throw new Error(`${inIt} customers or companies are still in it, and removing it would move them to General`);
+    if (inIt > 0) throw new PlainError(plainLine`${inIt} customers or companies are still in it, and removing it would move them to General`);
     if (group.catalog) await removeCatalog(send, String(group.catalog.id));
     await removeCustomerGroup(send, String(group.groupId));
 }

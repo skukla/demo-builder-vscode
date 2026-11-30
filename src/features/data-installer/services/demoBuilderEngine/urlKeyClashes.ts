@@ -23,6 +23,7 @@ import type { CreatedObject } from './installRecord';
 import { ownedKey } from './kindContext';
 import { keyOf } from './packForm';
 import type { RootPlacement } from './packRoot';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { CommerceGet } from '@/types/commerceWire';
 
 /** One of the pack's categories, and the store's own category already using its url key. */
@@ -97,20 +98,25 @@ export async function placedClashes(get: CommerceGet, items: Record<string, unkn
 }
 
 /** The sentence the preview shows (and the install stops with), or undefined when nothing collides. */
-export function clashLine(clashes: readonly UrlKeyClash[]): string | undefined {
+export function clashLine(clashes: readonly UrlKeyClash[]): PlainText | undefined {
     if (clashes.length === 0) return undefined;
-    const which = clashes.length === 1 ? "one of the datapack's categories" : `${clashes.length} of the datapack's categories`;
-    const each = clashes.map((c) => `${c.name} (url key "${c.urlKey}", already used by the category ${c.storeCategory} in Commerce)`).join(', ');
-    return (
-        `Commerce would refuse ${which}: ${each}. ` +
-        "In the Admin, Catalog > Categories, change that category's URL Key (Search Engine Optimization), then install."
-    );
+    const which =
+        clashes.length === 1
+            ? plain("one of the datapack's categories")
+            : plainLine`${clashes.length} of the datapack's categories`;
+    const each = clashes
+        .map(
+            (c) =>
+                plainLine`${plainName(c.name)} (url key "${plainName(c.urlKey)}", already used by the category ${plainName(c.storeCategory)} in Commerce)`,
+        )
+        .reduce((all, one) => plainLine`${all}, ${one}`);
+    return plainLine`Commerce would refuse ${which}: ${each}. In the Admin, Catalog > Categories, change that category's URL Key (Search Engine Optimization), then install.`;
 }
 
 /** Thrown before any write when the pack's categories would collide on a url key. */
-export class UrlKeyClashError extends Error {
+export class UrlKeyClashError extends PlainError {
     constructor(readonly clashes: UrlKeyClash[]) {
-        super(`Nothing was installed. ${clashLine(clashes)}`);
+        super(plainLine`Nothing was installed. ${clashLine(clashes) ?? plain('')}`);
         this.name = 'UrlKeyClashError';
     }
 }

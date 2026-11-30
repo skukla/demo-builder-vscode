@@ -10,6 +10,7 @@
 
 import type { DatapackEngineAccess } from '../services/buildDatapackEngine';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 
 /**
@@ -27,7 +28,7 @@ export const SERVICE_REMOVAL_UNAVAILABLE =
 export function libraryReads(context: HandlerContext): NonNullable<DatapackEngineAccess['libraryCatalog']> {
     return async () => {
         const library = await resolveDataInstallerAccess(context, 'library');
-        if (!library.ok) throw new Error('The datapack library is not reachable.');
+        if (!library.ok) throw new PlainError(plain('The datapack library is not reachable.'));
         return library.client;
     };
 }

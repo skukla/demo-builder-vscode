@@ -28,6 +28,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { ownNames } from './ownDatapackNames';
 import type { ProjectStore, SaveOpened } from './storeChangesHandlers';
 import { trimOldSaves } from './trimSaves';
+import { plain, rawBehind } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { OperationOutcome, ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
@@ -40,7 +41,11 @@ const LOG_PREFIX = '[Data Installer]';
 
 /** A save or read that stopped, in the SC's words: the engine's own sentence, else the fallback. */
 export function failure(context: HandlerContext, error: unknown, fallback: string): HandlerResponse {
-    if (error instanceof StoreChangesError) return { success: false, error: error.message };
+    if (error instanceof StoreChangesError) {
+        const raw = rawBehind(error);
+        if (raw) context.logger.warn(`${LOG_PREFIX} ${error.plain} ${raw}`);
+        return { success: false, error: error.plain };
+    }
     context.logger.warn(`${LOG_PREFIX} ${fallback} ${error instanceof Error ? error.message : String(error)}`);
     return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
 }
@@ -144,7 +149,7 @@ export async function saveToPack(
         const ending = note ? { note } : { title: `${plan.displayName} Updated` };
         return { success: true, ...ending, ...(result.details.length > 0 ? { details: result.details } : {}), data };
     } catch (error) {
-        return failure(context, error, 'Your changes could not be saved.');
+        return failure(context, error, plain('Your changes could not be saved.'));
     }
 }
 

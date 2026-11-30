@@ -9,6 +9,7 @@
  * @module features/data-installer/services/demoBuilderEngine/storeChanges
  */
 
+import { plainFailure } from '../../plainFailure';
 import { layerNotAskedLine } from '../settingsLayer';
 import { askedRows } from './askedKinds';
 import { loadStoreSets } from './attributeSetsKind';
@@ -281,7 +282,8 @@ export async function previewChanges(deps: StoreChangesDeps, pack: DatapackId, s
     const record = await recordCompared(deps, pack, options.recordOf);
     const lookup = await lookUpAskedLayer(deps.findLayer, pack, all, dataTypes);
     const refused = layerProblems(lookup, 'website');
-    if (refused.length > 0) throw new StoreChangesError(refused.join(' '));
+    // The layer's problem can carry raw text: ours is kept, raw is translated (`plainFailure`).
+    if (refused.length > 0) throw new StoreChangesError(plainFailure(refused.join(' ')), refused.join(' '));
     // The record compared is the one opened: an update reads the version installed's (`recordOf`).
     const ctx = await openStore(deps, record?.pack ?? pack, record, asked.categories);
     const placement = rootPlacement(asked.categories, record?.created ?? [], ctx.session.storeRoot);
