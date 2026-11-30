@@ -1209,8 +1209,11 @@ service installs it too; a reinstall leaves the products already there as they a
 ### Checking an install against its pack (owner, 2026-11-06)
 
 `verify_datapack_install` (a read) checks the project's store against a pack, for the products the
-pack made: the install record's, or every product the pack holds when Demo Builder's engine has no
-record of installing it (`installed: false`). Each product must be in the store; a configurable must
+install record lists, or every product the pack holds when Demo Builder's engine has no record of
+installing it (`installed: false`). Products the store had before the install (the record marks them
+adopted) are left out and counted in `alreadyThere`, never as a difference (DI-19): the install left
+them as they were. Records written before beta.153 do not list such products at all, which is why a
+later check keeps to the record. Each product must be in the store; a configurable must
 have options, on the attributes the pack names, and the children it names; each select or
 multi-select value must be the option the pack names (by label, or the stored option's own id); and
 the price must match when the pack gives one. Either pack form is read (`products` records or
@@ -1224,11 +1227,13 @@ installs reported success with nothing skipped while about 500 Luma products had
 so not even the install record is touched.
 
 Demo Builder's engine also runs the check at the end of every install that wrote products, with the
-pack already in memory (about 16 s on Luma), and leaves out products a reinstall kept because the SC
+pack already in memory (about 16 s on Luma). It checks every product in the rows the install was
+asked for, so a row the install skipped counts as `missing` (DI-19: two skipped Bodea products once
+passed a check of the recorded 54), and leaves out products a reinstall kept because the SC
 changed them, counting them as `leftOut`, and those the SC deleted, as `leftOutDeleted`, saying each
 in its sentence: on 2026-11-06 "all match" over
 1,948 products hid 100 whose values the install itself had blanked, which reads the same as an SC's
-edit, so only the standalone tool, which checks every product, showed them. The last data type stays
+edit, so only the standalone tool, which checks those too, showed them. The last data type stays
 in progress while it runs, so anything waiting on the install waits for it, though its seconds in
 `timings` stop when its rows are in. Its answer is the outcome's `check`, which `get_datapack_import_status` returns, and the
 note gains one sentence ("Checked 2,048 products against the datapack: all match."). A check that

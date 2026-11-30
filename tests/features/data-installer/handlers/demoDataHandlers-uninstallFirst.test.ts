@@ -133,6 +133,56 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         expect(res.note).toContain("1 website setting the datapack's uninstall had put back was then set to the default's value.");
     });
 
+    // DI-21 (field report 2026-11-24): Bodea uninstalled, then "Commerce changed since the list was made".
+    // The pack wrote a setting store-wide (1) that the website also held as its own (1), so the list saw
+    // nothing to set; the removal put the store-wide value back (0), and the website's 1 differed again.
+    it('clears after a removal that put a store-wide setting back, leaving the website its own value to set', async () => {
+        const path = 'payment/companycredit/active';
+        const instance = settingsInstance();
+        const storeWide = instance.settings?.default.find((r) => r.path === path);
+        if (storeWide) storeWide.value = '1';
+        // As in the field: most of what the record lists the store had before (adopted), plus the setting.
+        const layer: InstallRecord = {
+            ...PROJECT_RECORDS[0],
+            created: [
+                ...PROJECT_RECORDS[0].created,
+                { kind: 'categories', id: '151', key: 'Racks', adopted: true },
+                { kind: 'store_config', id: `${path}@default`, key: `${path}@default` },
+            ],
+        };
+        const store = sandbox({ instance });
+        const made = setUp({}, store, PROJECT, layer);
+        const putBack = (s: Store): void => {
+            const row = s.data.instance?.settings?.default.find((r) => r.path === path);
+            if (row) row.value = '0';
+        };
+        made.deps.remove = packRemoval(store, made.files, made.seen, { settings: putBack });
+        const handlers = createDemoDataHandlers(made.deps);
+        const { token } = await shownWith({ ...made, handlers });
+
+        const res = await handlers['clear-demo-data'](made.context, { token, confirm: true });
+
+        expect(res.success).toBe(true);
+        const settingWrites = store.sent.filter((w) => w.path === 'system/config').flatMap((w) => (w.body as { items: Array<{ path: string; value: string }> }).items);
+        expect(settingWrites).toContainEqual(expect.objectContaining({ path, value: '0' }));
+    });
+
+    // What happened and what to do, as the SC reads it (owner, 2026-11-29): the datapack is out, the rest
+    // is not, and Clear Again opens the window afresh.
+    it('says the datapack was uninstalled but the rest was not cleared, when the store changed meanwhile', async () => {
+        const made = setUp();
+        const appears = (s: Store): void => void s.data.customers.push({ id: 99, email: 'new@example.com', firstname: 'N', lastname: 'W', website_id: 5 });
+        made.deps.remove = packRemoval(made.store, made.files, made.seen, { settings: appears });
+        const handlers = createDemoDataHandlers(made.deps);
+        const { token } = await shownWith({ ...made, handlers });
+
+        const res = await handlers['clear-demo-data'](made.context, { token, confirm: true });
+
+        expect(res.success).toBe(false);
+        expect(res.error).toBe("zz-test was uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.");
+        expect(res.offer).toStrictEqual({ action: 'clear-again', window: 'clear' });
+    });
+
     it('a stopped run: the removal done, what the wipe could not finish noted after it, and a second Clear picks it up without uninstalling again', async () => {
         const store = sandbox({ products: [], orders: [], customers: [ADMIN_64, BUYER_65], instance: b2bInstance() }, (path) => path === 'sharedCatalog/20');
         const made = setUp({}, store);

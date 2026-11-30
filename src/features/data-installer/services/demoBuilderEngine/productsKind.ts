@@ -7,7 +7,8 @@
  * exists before its parent is made whatever order the pack holds them in.
  *
  * Where this deliberately differs from the service: a SKU the store already has is left alone
- * and never recorded, so removal cannot delete it. The service posts every row, which
+ * and recorded as the store's own (`adoptedObjects.ts`, since walk F187), so removal never deletes
+ * it. Records written before that do not list it at all. The service posts every row, which
  * overwrites a product the store had, and its removal deletes every SKU the pack names.
  *
  * Not handled here: images. A row names image files by path, and nothing in a pack carries
@@ -173,6 +174,14 @@ async function extensionAttributes(lk: ProductLookups, row: ProductRow, websiteI
     return out;
 }
 
+/** Commerce's tier price group for every group (`Magento\Customer\Model\Group::CUST_GROUP_ALL`). */
+const ALL_GROUPS_ID = 32000;
+
+/** A tier price's group id; "ALL GROUPS", as Commerce's export and Admin name it, is every group (DI-22). */
+async function tierGroupId(lk: ProductLookups, group: unknown): Promise<number> {
+    const name = String(group);
+    return name.trim().toUpperCase() === 'ALL GROUPS' ? ALL_GROUPS_ID : lk.groupId(name);
+}
 
 /** The body Commerce is sent for one row. */
 export async function toCommerceProduct(
@@ -187,7 +196,7 @@ export async function toCommerceProduct(
     const tiers = await Promise.all(
         (row.tier_prices ?? []).map(async (tier) => ({
             ...tier,
-            customer_group_id: await lk.groupId(String(tier.customer_group_id)),
+            customer_group_id: await tierGroupId(lk, tier.customer_group_id),
             extension_attributes: { ...((tier.extension_attributes as object | undefined) ?? {}), website_id: 0 },
         })),
     );

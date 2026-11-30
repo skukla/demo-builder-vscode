@@ -159,17 +159,20 @@ function isRunning(prompt: OperationProgressPayload['prompt'], failed: boolean, 
     return !prompt && !failed && !succeeded;
 }
 
-/** What a failure offers: the detail it wrote to the logs, and another go. */
-function failureButtons(failed: boolean, onRetry: () => void): ProgressAction[] {
+/**
+ * What a failure offers: the detail it wrote to the logs, and another go. The run's own next step
+ * takes Retry's place when it offered one: a Clear the store refused offers Clear Again, since
+ * running it again unchanged would only be refused again (owner, 2026-11-29).
+ */
+function failureButtons(failed: boolean, onRetry: () => void, instead: ProgressModalNextStep | undefined, onClose: () => void): ProgressAction[] {
     if (!failed) return [];
-    return [
-        {
-            label: 'Open Debug Logs',
-            variant: 'secondary',
-            onPress: () => webviewClient.postMessage('openDebugLogs', {}),
-        },
-        { label: 'Retry', variant: 'accent', onPress: onRetry },
-    ];
+    const logs: ProgressAction = {
+        label: 'Open Debug Logs',
+        variant: 'secondary',
+        onPress: () => webviewClient.postMessage('openDebugLogs', {}),
+    };
+    if (instead) return [logs, ...nextStepButtons(instead, onClose)];
+    return [logs, { label: 'Retry', variant: 'accent', onPress: onRetry }];
 }
 
 /** A success can name itself ("No Changes to Save", walk F89) where the operation's title would not fit. */
@@ -257,6 +260,7 @@ export function OperationProgressModal({
     // green tick, and the reason reached only the Debug Logs. So does a note, which is
     // a sentence to read, not a warning to act on: the tick stays green.
     const offering = succeeded ? nextStepOf(progress, next, offerStep) : undefined;
+    const failedOffer = failed ? nextStepOf(progress, undefined, offerStep) : undefined;
     const warning = succeeded ? progress?.warning : undefined;
     const note = succeeded ? progress?.note : undefined;
     // So does a list of what the run changed (2026-10-22): it is the result, to be read.
@@ -308,7 +312,7 @@ export function OperationProgressModal({
             actions={
                 prompt
                     ? answerButtons(prompt, answer)
-                    : [...failureButtons(failed, onRetry), ...nextStepButtons(offering, onClose)]
+                    : [...failureButtons(failed, onRetry, failedOffer, onClose), ...nextStepButtons(offering, onClose)]
             }
             stream={
                 <>

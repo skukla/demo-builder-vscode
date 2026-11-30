@@ -10,7 +10,7 @@ import { demoBuilderEngine, type DemoBuilderEngineDeps } from '@/features/data-i
 import type { DatapackEngine } from '@/features/data-installer/services/datapackEngine';
 import type { ImportRequest } from '@/features/data-installer/services/importRequest';
 import { configListPath } from '@/features/app-builder/services/storePreparation/configSetup';
-import { PACK, PROJECT, type SentCall, fakeContext, memoryFiles, noneUnder } from './demoBuilderEngine.testUtils';
+import { PACK, PROJECT, type SentCall, childSearch, fakeContext, memoryFiles, noneUnder } from './demoBuilderEngine.testUtils';
 
 /** The store's three structure reads: website base, store view default, root category 2. */
 const STORE = {
@@ -93,6 +93,25 @@ describe('demoBuilderEngine install', () => {
         const record = await readInstallRecord(files, PROJECT, PACK);
         expect(record?.created).toStrictEqual([]);
         expect(record?.startedAt).toBe('2026-10-27T18:00:00.000Z');
+    });
+
+    // DI-20: what the store already had is left as it is; the install says so, and that it stays.
+    it('says what the store already had, and that an uninstall leaves it there', async () => {
+        const { engine, ctx } = await engineWith(
+            {
+                [SETS_PAGE]: { items: [], total_count: 0 },
+                ...noneUnder(2, { Sale: 'sale' }),
+                [childSearch(2, 'Sale')]: { items: [{ id: 9, name: 'Sale', parent_id: 2 }] },
+            },
+            () => ({ id: 40 }),
+        );
+
+        const status = await settle(engine, (await engine.startImport(request())).activationId);
+
+        expect(ctx.sent).toStrictEqual([]);
+        expect(status.scLines).toEqual([
+            '1 category was already in your store, so it was left as it is. Uninstall leaves it there.',
+        ]);
     });
 
     it('says in one line what installing again kept, because the SC had changed it in the Admin', async () => {
@@ -373,6 +392,25 @@ describe('demoBuilderEngine removal', () => {
         await settle(engine, activationId);
 
         expect(ctx.sent).toEqual([{ method: 'DELETE', path: 'products/attributes/material', body: undefined }]);
+    });
+
+    // DI-20 (field report 2026-11-24): an uninstall said nothing of the 92 records it left because the
+    // store had them first, so "uninstalled" read as "the pack's data is gone".
+    it('says what it left because the store had it first, and points to Clear Demo Data', async () => {
+        const { engine, ctx, files } = await engineWith({}, () => true);
+        const recorder = await openInstallRecord(files, PROJECT, PACK, () => 'then');
+        await recorder.record({ kind: 'categories', id: '41', key: 'Racks', adopted: true });
+        await recorder.record({ kind: 'categories', id: '40' });
+
+        const { activationId } = await engine.startDelete(request());
+        const status = await settle(engine, activationId);
+
+        expect(ctx.sent).toEqual([{ method: 'DELETE', path: 'categories/40', body: undefined }]);
+        const said = 'Left 1 category your store had before the datapack. Clear Demo Data can remove it.';
+        expect(status.scLines).toEqual([said]);
+        expect(status.note).toBe(said);
+        // Off the record, so the project stops naming the pack.
+        expect('leftInStore' in status).toBe(false);
     });
 
     it('says nothing is left in the store when it took everything out', async () => {

@@ -63,7 +63,9 @@ unchanged version. A Demo Builder datapack updated in place since it was install
 expected to change things: show the user the preview and go on. Afterwards the note says what was
 taken out ("Took out 3 items the pack no longer has: …"), and `check.leftOut` counts products the
 check skipped because the user changed them, `check.leftOutDeleted` those it skipped because the user
-deleted them in the Admin; `verify_datapack_install` checks every product.
+deleted them in the Admin; `verify_datapack_install` checks those too. `check.alreadyThere` counts
+products the store had before the install: it left them as they were and never counts them as a
+difference, and uninstalling leaves them in the store (Clear Demo Data can remove them).
 
 ## Putting the store back: restore_datapack
 

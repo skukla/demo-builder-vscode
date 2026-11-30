@@ -18,7 +18,7 @@
  */
 
 import { type KeptRootStep, PREPARING_UNINSTALL } from '../../types';
-import { leaveAdopted } from './adoptedObjects';
+import { adoptedCounts, type CountsByKind, leaveAdopted } from './adoptedObjects';
 import { installAssignments, installAttributeSets, parseAssignmentRows, parseAttributeSetRows } from './attributeSetsKind';
 import { INSTALLS_WITH, installAttributes, parseAttributeRows } from './attributesKind';
 import { ASSIGNMENT_KINDS, CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from './b2bKeys';
@@ -314,6 +314,8 @@ export interface RemovalResult {
     keptRoot?: KeptRootStep;
     /** What Commerce would not take back: still in the store and on the record. */
     refused: RefusedRemoval[];
+    /** What the store had before the datapack, left there, by data type (DI-20); absent when none. */
+    leftAsFound?: CountsByKind;
 }
 
 /**
@@ -350,7 +352,8 @@ export async function removePack(
     // Step 14 item 1: a create that landed unanswered is taken back too; one that never did costs nothing.
     await settlePending(commerce.get, recorder, () => undefined);
     took('settled what an earlier run left half made');
-    // What the store had before stays there, off the record (walk F187).
+    // What the store had before stays there, off the record (walk F187), counted for the SC (DI-20).
+    const leftAsFound = adoptedCounts(recorder.created);
     const created = await leaveAdopted(recorder, [...recorder.created]);
     // Settings first: they went in last. Each leaves the record once put back or kept.
     const settingObjects = created.filter((o) => o.kind === STORE_CONFIG_KIND);
@@ -368,9 +371,13 @@ export async function removePack(
         counter.said(objects);
     };
     const refused = await takeBackAll({ ...commerce, log: target.log, deleted: counter.deleted }, recorder, take, said);
-    took('took everything back');
+    // DI-20: "everything" only when nothing was refused.
+    took(refused.length === 0 ? 'took everything back' : `took back ${taken}, Commerce refused ${refused.length}`);
     if (kept.length === 0 && refused.length === 0) await forgetInstallRecord(files, target.projectPath, target.pack);
     const keptRoot = await keptRootStep(commerce.get, kept, record.rootStep?.storeRootId);
     const removed = taken + settingObjects.length;
-    return { removed, noRecord: false, kept, refused, ...(settings ? { settings } : {}), ...(keptRoot ? { keptRoot } : {}) };
+    return {
+        removed, noRecord: false, kept, refused,
+        ...(settings ? { settings } : {}), ...(keptRoot ? { keptRoot } : {}), ...(leftAsFound ? { leftAsFound } : {}),
+    };
 }

@@ -341,8 +341,10 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         // Reads the pack and the project's store; opens the store with no recorder, so writes nothing.
         readOnly: true,
         description:
-            'Check that the store holds what a datapack says, after installing it: for each product the pack ' +
-            'made (all it holds when Demo Builder has no record of installing it), that it is in the store, that a ' +
+            'Check that the store holds what a datapack says, after installing it: for each product the install ' +
+            'record lists (all the pack holds when Demo Builder has no record of installing it), but those the store ' +
+            'already had before the install (left as they were and counted in alreadyThere, never a difference), ' +
+            'that it is in the store (the check at the end of an install also counts a row it skipped as missing), that a ' +
             'configurable has its options and children, that each select value is the option the pack names, and ' +
             'that its price matches. Answers verdict (matches or differs), checked, compared (how many values, prices ' +
             'and configurables it actually compared: a match that compared nothing is no proof), and per finding a count and up ' +
@@ -440,8 +442,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             "returns, those an ERP integration sends to an ERP included; then that integration's ERP is brought in line with Commerce and " +
             "filled again, in the same call. When that step fails or is held, data.erp.broughtInLine is false and data.erp.problem says why; " +
             "the orders stay closed. Cannot be undone, except the datapack, which installing it again puts back. Show the user check_demo_data's list and ask first. Needs the token from that check; " +
-            'refused while that check named a type Commerce was too slow to answer (check again). If the store would now clear anything the list did not hold, nothing more is written and the ' +
-            "new list comes back as data. Never touches what another project's install records list, what this project's datapack uninstall left in Commerce on purpose (the note says so), " +
+            'refused while that check named a type Commerce was too slow to answer (check again). If the store would now clear anything the list did not hold, nothing more is written, the ' +
+            "new list comes back as data and the error says to clear it again: call check_demo_data again, show the user the new list, and clear with its token, never the old one. Never touches what another project's install records list, what this project's datapack uninstall left in Commerce on purpose (the note says so), " +
             "anything a website not chosen also uses, Commerce's own customer groups and attributes, the public catalog, the Default attribute set, stocks, the default settings or another website's. " +
             "The note starts with what became of the datapack. Answers data.leftOpen (orders left open " +
             'with a note, to finish in the Commerce Admin) and data.listSettings (list settings only the Admin can set back). A partial failure says what finished; running it again picks up what is left.',
@@ -468,7 +470,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             'there, before anything is cleared; running it again with the same token skips the packs already out. Then it clears as clear_demo_data does, ' +
             "held to the list: what a kept project's datapack lists stays, and the projects that keep their data are named in the note. Cannot be undone, except " +
             'the datapacks: each can be installed again from the library. Needs the token from that instance check; refused while that check named a type ' +
-            'Commerce was too slow to answer (check again).',
+            'Commerce was too slow to answer (check again). If the store would now clear anything the list did not hold, nothing more is written and the error ' +
+            'says to clear it again: run the instance check again, show the user the new list, and clear with its token, never the old one.',
         map: INSTANCE_CLEAR_TOOL,
         type: 'clear-commerce-instance',
         confirm: true, // gated twice: the row, then the handler's own confirm and understood

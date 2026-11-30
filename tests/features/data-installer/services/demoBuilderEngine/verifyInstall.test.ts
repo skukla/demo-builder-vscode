@@ -9,7 +9,8 @@
  */
 
 import type { InstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import { checkAfterInstall, checkLine, holdsProductRows, verifyInstall } from '@/features/data-installer/services/demoBuilderEngine/verifyInstall';
+import { checkAfterInstall, holdsProductRows, verifyInstall } from '@/features/data-installer/services/demoBuilderEngine/verifyInstall';
+import { checkLine } from '@/features/data-installer/services/demoBuilderEngine/verifyWords';
 import type { CommerceProduct } from '@/types/commerceWire';
 import { by, fakeContext, page } from './demoBuilderEngine.testUtils';
 
@@ -162,7 +163,9 @@ describe('verifyInstall', () => {
         ]);
     });
 
-    it('checks only the products the install record says the pack made', async () => {
+    // DI-19 (field report 2026-11-24): "3 of 56 products differ" graded products the store had before
+    // the install, which the install left alone. They are counted apart, never as a problem.
+    it('leaves out, and counts apart, the products the store already had', async () => {
         const ctx = await fakeContext({
             ...COMMON,
             [skuIn('MINE')]: {
@@ -174,13 +177,64 @@ describe('verifyInstall', () => {
                 total_count: 1,
             },
         });
-        const record = { created: [{ kind: 'products', id: 'mine' }] } as unknown as InstallRecord;
+        const record: Pick<InstallRecord, 'created'> = {
+            created: [
+                { kind: 'products', id: 'mine' },
+                { kind: 'products', id: 'already-there', adopted: true },
+            ],
+        };
 
         const check = await verifyInstall(
             ctx,
-            { products: [packSimple('MINE', 'Size 32'), packSimple('ALREADY-THERE', 'Size 32')] },
+            { products: [packSimple('MINE', 'Size 32'), packSimple('ALREADY-THERE', 'Size 99')] },
             record
         );
+
+        expect(check.checked).toBe(1);
+        expect(check.verdict).toBe('matches');
+        expect(check.alreadyThere).toBe(1);
+    });
+
+    // DI-19, from DI-22's field run: two skipped products were never recorded, so the check passed them by.
+    // At the end of an install the rows are what it was asked for, so every product in them is checked.
+    it.each([
+        ['one product the install skipped', [{ kind: 'products', id: 'mine' }], ['SKIPPED']],
+        // Second review F1: every row skipped is no "0 products match".
+        ['every product, when it skipped them all', [], ['MINE', 'SKIPPED']],
+    ])('counts as missing %s, though the record never lists it', async (_case, created, missing) => {
+        const ctx = await fakeContext({
+            ...COMMON,
+            [skuIn('MINE,SKIPPED')]: {
+                items: missing.includes('MINE') ? [] : [stored(20, 'MINE', { custom_attributes: [{ attribute_code: 'size', value: '33' }] })],
+                total_count: 1,
+            },
+        });
+        const record: Pick<InstallRecord, 'created'> = { created };
+
+        const check = await verifyInstall(
+            ctx,
+            { products: [packSimple('MINE', 'Size 32'), packSimple('SKIPPED', 'Size 32')] },
+            record,
+            new Map(),
+            [],
+            true
+        );
+
+        expect(check.checked).toBe(2);
+        expect(check.verdict).toBe('differs');
+        expect(check.missing).toEqual({ count: missing.length, examples: missing });
+    });
+
+    // Second review F2: a record from before beta.153 never listed products the store already had, and
+    // a record cannot say what was asked; so a later check of the whole pack keeps to the recorded ones.
+    it('checks only the recorded products in a later check of the whole pack', async () => {
+        const ctx = await fakeContext({
+            ...COMMON,
+            [skuIn('MINE')]: { items: [stored(20, 'MINE', { custom_attributes: [{ attribute_code: 'size', value: '33' }] })], total_count: 1 },
+        });
+        const record: Pick<InstallRecord, 'created'> = { created: [{ kind: 'products', id: 'mine' }] };
+
+        const check = await verifyInstall(ctx, { products: [packSimple('MINE', 'Size 32'), packSimple('THE-STORES-OWN', 'Size 99')] }, record);
 
         expect(check.checked).toBe(1);
         expect(check.verdict).toBe('matches');
@@ -244,7 +298,7 @@ describe('checkLine', () => {
 
     it('says how many products it left out because a reinstall kept them', () => {
         expect(checkLine({ ...base, verdict: 'matches', checked: 1948, leftOut: 100 })).toBe(
-            'Checked 1,948 products against the datapack: all match. It left out 100 products kept as changed in the Admin; verify_datapack_install checks every product.',
+            'Checked 1,948 products against the datapack: all match. It left out 100 products kept as changed in the Admin; verify_datapack_install checks those too.',
         );
     });
 
@@ -252,13 +306,20 @@ describe('checkLine', () => {
     // "Left out 1 item deleted in the Admin." does, never that it was kept as changed.
     it('says a product the SC deleted was left out as deleted, not kept as changed', () => {
         expect(checkLine({ ...base, verdict: 'matches', checked: 2047, leftOutDeleted: 1 })).toBe(
-            'Checked 2,047 products against the datapack: all match. It left out 1 product deleted in the Admin; verify_datapack_install checks every product.',
+            'Checked 2,047 products against the datapack: all match. It left out 1 product deleted in the Admin; verify_datapack_install checks those too.',
         );
     });
 
     it('names the changed and the deleted apart when a reinstall left out both', () => {
         expect(checkLine({ ...base, verdict: 'matches', checked: 1945, leftOut: 2, leftOutDeleted: 3 })).toBe(
-            'Checked 1,945 products against the datapack: all match. It left out 2 products kept as changed in the Admin and 3 products deleted in the Admin; verify_datapack_install checks every product.',
+            'Checked 1,945 products against the datapack: all match. It left out 2 products kept as changed in the Admin and 3 products deleted in the Admin; verify_datapack_install checks those too.',
+        );
+    });
+
+    // DI-19: products the store already had are said apart, as left alone, never as a difference.
+    it('says how many products it did not check because the store already had them', () => {
+        expect(checkLine({ ...base, verdict: 'matches', checked: 53, alreadyThere: 3 })).toBe(
+            'Checked 53 products against the datapack: all match. 3 products were already in your store, so it left them as they are and did not check them.',
         );
     });
 

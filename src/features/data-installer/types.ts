@@ -366,6 +366,8 @@ export interface InstallCheck {
     leftOut?: number;
     /** Products the pack made that the SC deleted in the Admin, which a reinstall left deleted and the check left out. */
     leftOutDeleted?: number;
+    /** Products the store had before the install, which it left as they were and the check left out (DI-19). */
+    alreadyThere?: number;
     /**
      * How many of each the check actually compared, so a `matches` that compared nothing (a pack whose
      * values name no attribute the store has, say) reads as that rather than as a clean install.

@@ -11,6 +11,7 @@ import { type PlainText } from '@/core/utils/plainText';
 import { plainRefusedRemovals } from '../../plainRows';
 import type { DataTypeStatus, KeptRootStep } from '../../types';
 import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKey';
+import { leftAsFoundLine } from './adoptedObjects';
 import { type RecordFiles, readInstallRecord } from './installRecord';
 import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
@@ -61,6 +62,8 @@ export async function removeRecordedPack(
         instance?: string;
         /** The pack's name as the SC knows it, for the refusal; absent, its id's name. */
         name?: string;
+        /** An install replacing the pack: what the store had first is not an uninstall's to report (DI-20 review F7). */
+        replacing?: true;
     },
 ): Promise<RecordedRemoval> {
     // Its ids are another instance's: deleting them here would take unrelated objects (step-07 D6).
@@ -70,11 +73,13 @@ export async function removeRecordedPack(
     if (result.noRecord) throw new Error(NO_RECORD);
     const kept = containersLine(result.kept);
     const putBack = settingsLine(result.settings, 'Put back');
-    const lines = [kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack];
+    const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
+    const lines = [kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
     const scLines = [
         ...(kept ? [plainFailure(kept)] : []),
         ...plainRefusedRemovals(result.refused, 'Uninstalling'),
         ...(putBack ? [plainFailure(putBack)] : []),
+        ...(asFound ? [plainFailure(asFound)] : []),
     ];
     return {
         note: lines.filter(Boolean).join(' ') || undefined,
@@ -111,7 +116,10 @@ export async function removeReplacedPack(
     job.phase = undefined;
     job.replacing = 'processing';
     const progress = (line: string): void => void (job.detail = line);
-    const removal = await removeRecordedPack(commerce, files, { projectPath: target.projectPath, pack: target.pack, log: target.log, progress, instance: target.instance, name: target.nameOf?.(target.pack) });
+    const removal = await removeRecordedPack(commerce, files, {
+        projectPath: target.projectPath, pack: target.pack, log: target.log, progress,
+        instance: target.instance, name: target.nameOf?.(target.pack), replacing: true,
+    });
     job.detail = undefined;
     if (removal.refused) {
         // Debug Logs keep Commerce's words; the stop says it plainly, as the step's row shows it (walk F221).

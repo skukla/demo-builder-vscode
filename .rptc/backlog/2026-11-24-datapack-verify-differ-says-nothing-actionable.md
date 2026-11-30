@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set
@@ -53,3 +53,7 @@ Paths under `src/features/data-installer/`. Engine is `services/demoBuilderEngin
 - Regression tests: an adopted product that differs is not a failure; a skipped row is missing.
 
 Filed 2026-11-24 from a colleague's bug report.
+
+## Shipped so far
+
+- 2026-11-30  fix(datapacks) 512d0155d on fix/di-22-bodea-install (pushed, not merged): products the store had before are left out and counted (check.alreadyThere); the end-of-install check checks every asked product, so skipped rows count as missing; a later check (verify_datapack_install) keeps to the record, since records before beta.153 never listed pre-existing products; the Verify row names which products differ and how, with 'Check them in the Commerce Admin.'. AI_CONTEXT_VERSION 70. Left: live check.

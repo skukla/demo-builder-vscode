@@ -397,7 +397,10 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // page, and the plumbing (header, footer, modal), are not in the block list and never need an
 // example; it drafted them as blocks an author places. Existing storefronts would keep drafting
 // examples promote now refuses.
-export const AI_CONTEXT_VERSION = 69;
+// v70 (2026-11-29, DI-19): the datapacks skill names check.alreadyThere (products the store had before
+// the install, never a difference, left by an uninstall) and stops saying verify_datapack_install
+// checks every product. Existing projects would read the old claim.
+export const AI_CONTEXT_VERSION = 70;
 
 /**
  * Component IDs for standardized component instance access

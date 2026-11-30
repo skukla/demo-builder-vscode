@@ -31,7 +31,7 @@
 import { type InstallRecord, type RecordFiles, readProjectRecords } from '../demoBuilderEngine/installRecord';
 import { isPack, projectWebsites } from './recordWebsites';
 import { WipeScopeError } from './wipeReads';
-import { recordedSettings, settingsKeptBy } from './wipeRecorded';
+import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
 import { type WipeScope, resolveWipeScope } from './wipeScope';
 import { type WipeUnfinished, readWipeUnfinished } from './wipeUnfinished';
 import { andList } from '@/core/utils/andList';
@@ -151,6 +151,7 @@ export async function readWipeClaims(files: RecordFiles, project: Project, other
     // By name, as the Admin shows them (owner, 2026-11-15).
     const nameOf = (code: string): string => scope.websites.find((w) => w.code === code)?.name || code;
     const warning = warningOf(theirs.users.map((u) => u.project), shared.map(nameOf));
-    const removing = dropped.length > 0 ? { removing: { setBack: recordedSettings(project, dropped) } } : {};
+    const setBack = settingsPutBack(project, dropped, scope.websites.map((w) => w.code));
+    const removing = dropped.length > 0 ? { removing: { setBack } } : {};
     return { scope, respects, ...(warning ? { warning } : {}), ...removing };
 }

@@ -73,6 +73,20 @@ it("turns the run's Open Commerce Admin offer into the button, which opens the A
     expect(webviewClient.request).toHaveBeenCalledWith('open-commerce-admin');
 });
 
+// A Clear the store refused: Clear Again opens the window it came from (owner, 2026-11-29).
+it("turns the run's Clear Again offer into the button, which opens that Clear window afresh", () => {
+    const clearAgain = jest.fn();
+    const step = clearOfferStep({ action: 'clear-again', window: 'instance' }, clearAgain);
+
+    expect(step?.action).toBe('Clear Again');
+    step?.onPress();
+    expect(clearAgain).toHaveBeenCalledWith('instance');
+});
+
+it('offers no Clear Again where no Clear window can be opened', () => {
+    expect(clearOfferStep({ action: 'clear-again', window: 'clear' })).toBeUndefined();
+});
+
 it('offers nothing for an offer that is not its own', () => {
     expect(
         clearOfferStep({
