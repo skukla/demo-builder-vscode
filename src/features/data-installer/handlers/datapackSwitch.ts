@@ -19,6 +19,7 @@
  */
 
 import { versionLabel } from '../packVersions';
+import { INSTALL_REJECTED, refusalWords } from '../plainFailure';
 import type { DatapackEngine } from '../services/datapackEngine';
 import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
 import type { ImportRequest } from '../services/importRequest';
@@ -30,7 +31,7 @@ import {
     removalStageReporter,
     settleChangesBeforeRemoval,
 } from './removalChanges';
-import { type PlainText, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { type PlainText, plain, plainLine } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -56,7 +57,10 @@ export interface Replacement {
     validate?: () => Promise<ValidationResult>;
 }
 
-const REJECTED = plain('The Data Installer rejected this install request.');
+const REJECTED = INSTALL_REJECTED;
+
+/** An answer to the changes question that is neither keep nor drop (an agent's). */
+export const CHANGES_ANSWER_UNREAD = plain('The answer to what happens to your changes could not be read.');
 
 /**
  * The pack the open project uses, when importing `importing` replaces it: another pack or version,
@@ -76,11 +80,7 @@ async function heldToReplace(
 
 /** A refusal from settling the changes, worded for an import: nothing was installed either. */
 function nothingInstalled(response: HandlerResponse): HandlerResponse {
-    const error = response.error?.replace(
-        'Nothing was uninstalled.',
-        'Nothing was uninstalled or installed.',
-    );
-    return { ...response, ...(error ? { error: notYetPlain(error) } : {}) };
+    return response.error ? { ...response, error: plainLine`${response.error} Nothing was installed either.` } : response;
 }
 
 /**
@@ -104,10 +104,14 @@ export async function settleReplacement(
     if (!held) return { request };
     const answer = payload?.changes;
     if (answer !== undefined && answer !== 'keep' && answer !== 'drop') {
-        return { response: { success: false, error: notYetPlain(`changes is keep or drop, not ${answer}.`) } };
+        return { response: { success: false, error: CHANGES_ANSWER_UNREAD, agentDetail: `changes is keep or drop, not ${answer}.` } };
     }
     const verdict = await engine.validateImport(request);
-    if (!verdict.valid) return { response: { success: false, error: verdict.reason ? notYetPlain(verdict.reason) : REJECTED } };
+    // The engine's own refusal as it wrote it, else Commerce's translated, else ours; the raw words for agents.
+    if (!verdict.valid) {
+        const error = refusalWords(verdict, REJECTED);
+        return { response: { success: false, error, ...(verdict.reason && verdict.reason !== error ? { agentDetail: verdict.reason } : {}) } };
+    }
     const settled = await settleChangesBeforeRemoval(
         context,
         {
@@ -154,7 +158,7 @@ export function withSavedNote(
     if (!response.success) {
         return {
             ...response,
-            error: plainLine`${response.error ?? failed} Your changes were saved: ${notYetPlain(saved.note)}`,
+            error: plainLine`${response.error ?? failed} Your changes were saved: ${saved.note}`,
         };
     }
     return {

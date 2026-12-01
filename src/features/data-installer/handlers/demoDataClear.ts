@@ -49,12 +49,11 @@ import {
     keep,
     openStore,
 } from './demoDataStore';
-import { andList } from '@/core/utils/andList';
 import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { changesAnswer, changesNeedAnswer } from '@/features/ai/server/datapackAnswerArgs';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
@@ -71,20 +70,27 @@ export function slowTypes(shown: ShownPlan): string[] {
 }
 
 /** The refusal an unconfirmed clearing, or one of a list that must be read again, answers. */
-function clearRefusal(payload: DemoDataRequest | undefined, shown: ShownPlan): string | undefined {
+function clearRefusal(payload: DemoDataRequest | undefined, shown: ShownPlan): Pick<HandlerResponse, 'error' | 'agentDetail'> | undefined {
     const slow = slowTypes(shown);
-    if (slow.length > 0)
-        return `Commerce didn't answer for ${andList(slow)}, so nothing was cleared. Check again (check_demo_data) before clearing.`;
+    if (slow.length > 0) {
+        return {
+            error: plainLine`Commerce didn't answer for ${plainAnd(slow.map(plainName))}, so nothing was cleared. Check again before clearing.`,
+            agentDetail: 'Call check_demo_data again before clearing.',
+        };
+    }
     if (payload?.confirm === true) return undefined;
     const first = shown.removing
         ? `It first uninstalls this project's datapack ${shown.removing.name}, its changes saved first unless changes is "drop". Then it removes `
         : 'This removes ';
-    return (
-        `${first}everything on ${websitesInWords(shown.plan.check)} that no other project's datapack lists, as listed: products, ` +
-        'categories, customers, cart rules, companies, shared catalogs, customer groups, attribute sets and attributes. It sets ' +
-        "those websites' settings to the default's value, cancels or refunds their orders and closes their returns (bringing in " +
-        'line the ERP of an ERP integration that serves these websites, from Commerce). It cannot be undone. Confirm to proceed.'
-    );
+    return {
+        error: plain("Clearing demo data can't be undone, and it was not confirmed. Nothing was cleared."),
+        // What the agent tells its user before it confirms.
+        agentDetail:
+            `${first}everything on ${websitesInWords(shown.plan.check)} that no other project's datapack lists, as listed: products, ` +
+            'categories, customers, cart rules, companies, shared catalogs, customer groups, attribute sets and attributes. It sets ' +
+            "those websites' settings to the default's value, cancels or refunds their orders and closes their returns (bringing in " +
+            'line the ERP of an ERP integration that serves these websites, from Commerce). It cannot be undone. Confirm to proceed.',
+    };
 }
 
 /** How the datapack part went, once it went through. */
@@ -113,9 +119,10 @@ interface Claimed {
 }
 
 /** The changes with no answer: nothing was cleared, and how to answer (`datapackAnswerArgs`, shared with reset and delete). */
-const needsAnswer = (why: string): HandlerResponse => {
+const needsAnswer = (why: PlainText): HandlerResponse => {
     const answer = changesNeedAnswer(why, 'cleared');
-    return { success: false, ...answer, error: notYetPlain(answer.error) };
+    // The person reads what changed; the agent also reads how to answer.
+    return { success: false, code: answer.code, error: plainLine`${why} Nothing was cleared.`, agentDetail: answer.error };
 };
 
 /**
@@ -128,7 +135,7 @@ async function askedFirst(deps: DemoDataDeps, context: HandlerContext, shown: Sh
     const project = await context.stateManager.getCurrentProject();
     const changes = project ? await deps.changes(context, project) : undefined;
     if (!changes || changes.count === 0 || changes.packName !== undefined) return undefined;
-    return needsAnswer(changes.sentence ?? `You changed ${changes.count} things in the datapack ${shown.removing.name} since it was installed.`);
+    return needsAnswer(changes.sentence ?? plainLine`You changed ${changes.count} things in the datapack ${plainName(shown.removing.name)} since it was installed.`);
 }
 
 /**
@@ -151,7 +158,7 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
     if (removal.kept === undefined) {
         return { name: removing.name, leftInStore: removal.leftInStore === true, ...keptSays(removal) };
     }
-    const response = removal.unanswered ? needsAnswer(removal.kept) : { success: false, error: notYetPlain(notUninstalled(removing.name, removal.kept, removal.partly === true)) };
+    const response = removal.unanswered ? needsAnswer(removal.kept) : { success: false, error: notUninstalled(removing.name, removal.kept, removal.partly === true) };
     context.logger.warn(`${LOG_PREFIX} Nothing was cleared: ${response.error}`);
     return { response: { ...response, rows: run.stopped(response.error ?? removal.kept) } };
 }
@@ -166,7 +173,7 @@ async function offerAgain(plans: ShownPlans, opened: Opened, claims: WipeClaims,
     keep(plans, { plan: fresh });
     return {
         success: false,
-        error: notYetPlain(clearAgainLine(uninstalled)),
+        error: clearAgainLine(uninstalled),
         offer: { action: 'clear-again', window: 'clear' },
         data: answerOf(fresh, claims, opened.project),
     };
@@ -277,11 +284,11 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
     const claims = await claimsOf(deps, opened);
     if (claims.scope.key !== shown.plan.scopeKey) {
         release();
-        return { success: false, error: plainLine`That list is for ${notYetPlain(websitesInWords(shown.plan.check))}, not the websites this project uses now. Check again.` };
+        return { success: false, error: plainLine`That list is for ${websitesInWords(shown.plan.check)}, not the websites this project uses now. Check again.` };
     }
     const uninstalled = shown.removing ? await uninstallFirst(deps, context, opened, claimed) : undefined;
     if (uninstalled && 'response' in uninstalled) return (release(), uninstalled.response);
-    const lead = uninstalled ? `${uninstalledFirst(uninstalled.name, uninstalled.leftInStore, uninstalled.kept)} ` : '';
+    const lead = uninstalled ? plainLine`${uninstalledFirst(uninstalled.name, uninstalled.leftInStore, uninstalled.kept)} ` : plain('');
     try {
         // The records as the removal left them, on the websites the list covered.
         const now = uninstalled ? await claimsOf(deps, opened, { websites: shown.plan.websiteCodes }) : claims;
@@ -295,7 +302,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
         if (!claimed.run.writing()) release();
         if (uninstalled) await noteStopped(deps, context, opened, shown.plan);
         const failed = failure(context, error, plain("This project's websites could not be cleared."));
-        return { ...failed, error: plainLine`${notYetPlain(lead)}${failed.error ?? plain('')}` };
+        return { ...failed, error: plainLine`${lead}${failed.error ?? plain('')}` };
     }
 }
 
@@ -306,11 +313,18 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
  * @param plans - the plans the check showed, by token
  */
 export async function clearDemoData(deps: DemoDataDeps, plans: ShownPlans, context: HandlerContext, payload?: DemoDataRequest): Promise<HandlerResponse> {
-    if (!payload?.token) return { success: false, error: notYetPlain('Check what would be removed first (check_demo_data), and hand its token back.'), code: ErrorCode.INVALID_OPERATION };
+    if (!payload?.token) {
+        return {
+            success: false,
+            error: plain('Check what would be removed first.'),
+            agentDetail: 'Call check_demo_data first, and hand its token back.',
+            code: ErrorCode.INVALID_OPERATION,
+        };
+    }
     const shown = plans.get(payload.token);
     if (!shown) return { success: false, error: plain('That list is no longer known here. Check what would be removed again.') };
     const refusal = clearRefusal(payload, shown);
-    if (refusal) return { success: false, error: notYetPlain(refusal), code: ErrorCode.INVALID_OPERATION };
+    if (refusal) return { success: false, ...refusal, code: ErrorCode.INVALID_OPERATION };
     plans.delete(payload.token);
     const release = (): void => keep(plans, shown);
     const asked = await askedFirst(deps, context, shown, payload).catch(() => undefined);

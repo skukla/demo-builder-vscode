@@ -252,7 +252,7 @@ describe('save-store-changes-to-pack', () => {
         saved: { name: 'acme-1a2b3c', version: '20261029-183000' },
         counts: { products: 2 },
         readFrom: 'installer' as const,
-        sentence: 'Saved to the acme pack. Bodea is unchanged.',
+        sentence: plain('Saved to the acme pack. Bodea is unchanged.'),
         details: [],
         unnamed: [],
         leftOut: [],
@@ -475,7 +475,7 @@ describe('save-store-changes-to-pack', () => {
 
     // Review, 2026-11-10: "No Changes to Save" is the whole result; the agent keeps the sentence.
     it('ends a save with nothing changed on its title alone, the sentence for the agent only', async () => {
-        mockedSave.mockImplementation(async (_deps, target) => ({ ...SAVED, saved: target.saveAs.id, sentence: 'Nothing changed.', unchanged: true as const }));
+        mockedSave.mockImplementation(async (_deps, target) => ({ ...SAVED, saved: target.saveAs.id, sentence: plain('Nothing changed.'), unchanged: true as const }));
         const context = harness();
 
         const result = await storeChangesHandlers['save-store-changes-to-pack'](context, { ...ID, saveAs: SAVE_AS, confirm: true });

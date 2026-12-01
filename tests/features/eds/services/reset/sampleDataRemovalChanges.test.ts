@@ -15,7 +15,7 @@ jest.mock('@/features/data-installer/services/projectDatapackInstallDeps', () =>
     buildSampleDataDeps: jest.fn(() => ({})),
 }));
 
-import { plain } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET, RESULT_LEFT_IN_STORE, RESULT_NO_TARGET } from '../../../../helpers/datapackRemovalFixtures';
 import { createMockHandlerContext } from '../../../../helpers/handlerContextTestHelpers';
 import { createMockLogger } from '../../../../helpers/loggerFake';
@@ -166,7 +166,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
 
     // Owner 2026-11-14 (item 5): a save into the SC's own pack is named, so the run's row can say it.
     it("names the SC's own pack the changes were saved into first, and nothing for a new one", async () => {
-        const into = (name: string, displayName: string) => ({ saved: { id: { name, version: 'v2' }, dataTypes: ['products'], note: `Saved to ${displayName}.`, displayName } });
+        const into = (name: string, displayName: string) => ({ saved: { id: { name, version: 'v2' }, dataTypes: ['products'], note: plainLine`Saved to ${plainName(displayName)}.`, displayName } });
         mockedSettle.mockResolvedValueOnce(into('bodea', 'My Bodea'));
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined })).resolves.toStrictEqual({ savedInto: 'My Bodea' });
 
@@ -231,7 +231,7 @@ describe('removeProjectSampleDataOutcome: what stays and what goes', () => {
 
         await expect(keptReason(project(), context, jest.fn())).resolves.toBeUndefined();
 
-        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'failed', reason: 'Commerce refused 2 products.' });
+        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'failed', reason: 'Commerce refused 2 products.', said: plain('Commerce refused 2 products.') });
         await expect(keptReason(project(), context, jest.fn())).resolves.toBe('Commerce refused 2 products.');
 
         mockedRemove.mockResolvedValueOnce({ ran: false });

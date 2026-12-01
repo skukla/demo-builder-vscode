@@ -92,8 +92,14 @@ const ROOT = join(__dirname, '..', '..');
  *   mesh 7 -> 9, project-creation 8 -> 10, updates 2 -> 8. Each is an error message, an id, a
  *   path, the agent's own words, or a sentence built in another module and handed over as a
  *   `string` (the patch report, the BYOM warning).
+ * - 355 -> 292 on 2026-12-01, slice 5 step 1, the data installer: data-installer 64 -> 1. Raw
+ *   errors now say what failed in our words (`failureSentence` with the area's `knownFailure`, or
+ *   the caller's own fallback); our sentences are built `PlainText` where they are written; words
+ *   only an agent reads moved to `agentDetail`; names and ids go through `plainName`. The one left
+ *   is the result window's outcome (`datapackResultWords.tsx`), cut from a result title, which is
+ *   typed `string` in every result builder and in the core `resultOutcome`.
  */
-const CEILING = 355;
+const CEILING = 292;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

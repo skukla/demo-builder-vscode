@@ -463,14 +463,16 @@ describe('dataInstallerHandlers', () => {
             });
         });
 
-        it('surfaces other API failures without an auth code', async () => {
+        // PL-124 slice 5: the service's own words go to agents; the SC reads what failed.
+        it('surfaces other API failures without an auth code, the service words for agents', async () => {
             MockedClient.prototype.findDatapacks = jest
                 .fn()
                 .mockRejectedValue(new DataInstallerApiError('boom', 500, 'find-datapacks'));
             const res = await dataInstallerHandlers['find-datapacks'](makeAccessContext(), {});
             expect(res.success).toBe(false);
             expect(res.code).not.toBe(ErrorCode.AUTH_REQUIRED);
-            expect(res.error).toContain('boom');
+            expect(res.error).toBe('Could not list the datapack store.');
+            expect(res.agentDetail).toContain('boom');
         });
 
         it('never lets a thrown error escape as an unhandled rejection', async () => {

@@ -176,7 +176,7 @@ export const NB_CHANGES: DatapackRemovalChanges = {
     count: 2,
     kinds: [],
     alwaysSave: false,
-    sentence: 'You changed 2 products.',
+    sentence: plain('You changed 2 products.'),
 };
 
 export interface Options extends How {

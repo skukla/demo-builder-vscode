@@ -17,8 +17,8 @@ import {
     uninstallSteps,
 } from '../../../importSteps';
 import { plainFailure } from '../../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import type { ImportJobRecord, ImportProgressMessage } from '../../../types';
+import { plainJoin, type PlainText } from '@/core/utils/plainText';
 
 /** The pack installed, as the steps name it. */
 export interface Installing {
@@ -125,7 +125,7 @@ export function uninstallLiveSteps(
 function stoppedReason(run: ImportJobRecord): PlainText | undefined {
     if (run.reason) return run.shown ?? plainFailure(run.reason, { kind: run.stoppedAt, work: 'uninstalling' });
     // What it left, as the engine wrote it for the SC; the note is Commerce's words, for agents.
-    return run.scLines?.length ? plainFailure(run.scLines.join(' ')) : undefined;
+    return run.scLines?.length ? plainJoin(run.scLines) : undefined;
 }
 
 /** An uninstall that stopped: the reason (or what it left) on its row, a failed save on its own. */

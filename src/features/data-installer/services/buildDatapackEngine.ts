@@ -26,10 +26,11 @@ import { nodeActivityFiles, recordJobEnd } from './engineActivityLog';
 import { deriveImportInstance } from './importInstance';
 import { type NameMemory, rememberedPackName } from './packNames';
 import { cachedPackRead } from './packReadCache';
+import { LIBRARY_UNREADABLE_HERE } from './recordedPack';
 import { type LayerReads, findSettingsLayer } from './settingsLayer';
 import { openCommerceAdmin } from '@/core/utils/commerceAdmin';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { PlainError } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import { askDuringOperation, withModalAsking } from '@/core/vscode/operationPrompt';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
@@ -76,7 +77,7 @@ async function readPackItemsNow(
     source: DatapackStoreName,
 ): Promise<PackItems> {
     if (source === 'library' && !access.libraryCatalog) {
-        throw new PlainError(plain('The datapack library cannot be read from here.'));
+        throw new PlainError(LIBRARY_UNREADABLE_HERE);
     }
     const rows = (file: Awaited<ReturnType<typeof readPackFromStore>>): PackItems =>
         Object.fromEntries(file.items.map((item) => [item.dataType, item.records]));

@@ -52,7 +52,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
 import { readOwnNames } from './ownDatapackNames';
 import { fileLayerFacts, loadFileLayer, withFileLayer } from './settingsLayerFile';
-import { notYetPlain, plain, PlainError, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { knownPlain, plain, PlainError, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -163,11 +163,12 @@ function refusedBeforeReading(payload: LoadDatapackZipPayload, target: DatapackS
 }
 
 /** The Data Installer's catalog is shared: any write into it names the pack back first. */
-export function installerEchoRefusal(name: string): PlainText {
-    // Words an agent reads (confirmName): not marked plain until slice 3's agent field.
-    return notYetPlain(
-        `This writes "${name}" into the Data Installer's catalog, which other teams share. To proceed, send confirmName:"${name}".`,
-    );
+export function installerEchoRefusal(name: string): Pick<HandlerResponse, 'error' | 'agentDetail'> {
+    return {
+        error: plainLine`This writes ${plainName(name)} into the Data Installer's catalog, which other teams share, and it was not confirmed.`,
+        // Words only an agent reads: the field to send back.
+        agentDetail: `To proceed, send confirmName:"${name}".`,
+    };
 }
 
 function storeLabel(store: DatapackStoreName): string {
@@ -209,11 +210,18 @@ export function failure(
     const raw = known && error instanceof PlainError ? rawBehind(error) : undefined;
     if (raw) context.logger.warn(`${LOG_PREFIX} ${(error as PlainError).plain} ${raw}`);
     // A PlainError's `message` is the raw text for the log; the person reads its sentence.
-    const message = known ? (plainOf(error) ?? notYetPlain((error as Error).message)) : fallback;
+    // A known error without a sentence of ours (the service's own words) is translated, else the
+    // caller's own sentence for what failed (PL-124 decision 13); its raw words go to the log.
+    const serviceWords = known && !(error instanceof PlainError) ? (error as Error).message : undefined;
+    if (serviceWords) context.logger.warn(`${LOG_PREFIX} ${fallback} ${serviceWords}`);
+    const message = known ? (plainOf(error) ?? knownPlain(error) ?? fallback) : fallback;
+    // The service's own words, or the raw words behind our sentence, for an agent.
+    const agentWords = serviceWords ?? raw;
     return {
         success: false,
         error: message,
         code: known ? ErrorCode.INVALID_OPERATION : ErrorCode.UNKNOWN,
+        ...(agentWords ? { agentDetail: agentWords } : {}),
     };
 }
 
@@ -339,7 +347,7 @@ export const datapackZipHandlers = defineHandlers({
             if (target === 'installer' && payload.confirmName !== pack.id.name) {
                 return {
                     success: false,
-                    error: installerEchoRefusal(pack.id.name),
+                    ...installerEchoRefusal(pack.id.name),
                     code: ErrorCode.INVALID_OPERATION,
                     data: { sharedCatalog: true },
                 };

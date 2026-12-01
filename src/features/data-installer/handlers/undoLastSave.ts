@@ -22,10 +22,10 @@ import { deriveImportInstance } from '../services/importInstance';
 import { sharedInFile } from '../services/sharedInFiles';
 import { type DataInstallerAccess, resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { projectsUsing } from './datapackInUse';
-import { deleteVersionWithLayer } from './datapackLibraryHandlers';
+import { CONFIRM, deleteVersionWithLayer } from './datapackLibraryHandlers';
 import { failure } from './datapackZipHandlers';
 import { type StartImportPayload, startDatapackImport } from './importStart';
-import { type PlainText, notYetPlain, plain } from '@/core/utils/plainText';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -175,9 +175,10 @@ export const undoLastSaveHandlers = defineHandlers({
         }
         if ('response' in plan) return plan.response;
         if (payload?.confirm !== true) {
-            return refuse(
-                notYetPlain(`Commerce goes back to ${plan.displayName} as it was before your last save. Anything you changed since is lost. Send confirm:true to proceed.`),
+            const undone = refuse(
+                plainLine`Undo Last Save wasn't confirmed, so nothing changed. It would put Commerce back to ${plainName(plan.displayName)} as it was before your last save, and anything changed since would be lost.`,
             ).response;
+            return { ...undone, agentDetail: CONFIRM };
         }
         const ready = plan;
         return startDatapackImport(context, ready.install, { purpose: 'undo', afterSuccess: () => deleteNewest(context, ready) });

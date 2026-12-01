@@ -91,10 +91,12 @@ describe('plainFailure: why an install stopped', () => {
         ).toBe('Another category already uses its web address.');
     });
 
-    it('keeps a sentence Demo Builder wrote, which is already plain', () => {
+    // PL-124 slice 5: only a PlainError carries a sentence of ours; a bare Error's words are unknown.
+    it("reads the fallback for a sentence that reached it as a bare Error, not as Demo Builder's own", () => {
         expect(
             plainFailure(new Error('Choose the website and store view to install into first.'))
-        ).toBe('Choose the website and store view to install into first.');
+        ).toBe("Demo Builder couldn't tell what went wrong.");
+        expect(plainFailure('start blew up')).toBe("Demo Builder couldn't tell what went wrong.");
     });
 
     it('never passes on text that still looks raw: a route, a status code, a JSON body', () => {

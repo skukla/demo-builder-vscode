@@ -286,7 +286,8 @@ export async function installStoreConfig(ctx: KindContext, records: unknown): Pr
     const settings = packSettings(records, ctx.session.websiteCode);
     const plan = await planSettings(ctx.get, settings, ctx.recorder.created, ctx.session.websiteCode);
     const unknown = plan.filter((p) => p.outcome === 'unknown-before').map((p) => p.key);
-    if (unknown.length > 0) throw new Error(`Demo Builder cannot read what ${andList(unknown)} holds now, so it could not put it back. Nothing of this kind was written.`);
+    // The SC reads how many; the paths are the raw message, for agents and the log.
+    if (unknown.length > 0) throw new PlainError(plainLine`Demo Builder can't read what the store holds now for ${unknown.length} of the datapack's settings, so it couldn't install them in a way it can undo. Nothing of this kind was written.`, `Demo Builder cannot read what ${andList(unknown)} holds now, so it could not put it back. Nothing of this kind was written.`);
     const done = (ctx.session.settings ??= NONE());
     done.kept.push(...plan.filter((p) => p.outcome === 'kept').map((p) => p.key));
     const writing = plan.filter((p) => p.outcome === 'set' || p.outcome === 'update');
@@ -306,7 +307,7 @@ export async function installStoreConfig(ctx: KindContext, records: unknown): Pr
  * holds the value written, else kept and said. Each leaves the record once done; one Commerce
  * refuses, or whose record does not say what it held, stays on it.
  *
- * @throws Error naming each setting that could not be put back, after the rest are done
+ * @throws PlainError saying how many could not be put back (each named in its message), after the rest are done
  */
 export async function putBackSettings(
     commerce: { get: CommerceGet; send: CommerceSend },
@@ -331,7 +332,7 @@ export async function putBackSettings(
         if (undone.kept) done.notes.push(undone.kept);
         await drop(object);
     }
-    if (refused.length > 0) throw new Error(`Could not put back ${andList(refused)}.`);
+    if (refused.length > 0) throw new PlainError(plainLine`Couldn't put back ${refused.length} of the settings.`, `Could not put back ${andList(refused)}.`);
     return done;
 }
 

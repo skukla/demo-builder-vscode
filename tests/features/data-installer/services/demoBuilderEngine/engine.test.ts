@@ -251,6 +251,7 @@ describe('demoBuilderEngine and the website a pack was installed to', () => {
         expect(await engine.validateImport(request())).toEqual({
             valid: false,
             reason: `${PACK.name} is installed on the website Tailspin Test. Uninstall it first, or install it there.`,
+            shown: `${PACK.name} is installed on the website Tailspin Test. Uninstall it first, or install it there.`,
         });
     });
 
@@ -282,7 +283,7 @@ describe('demoBuilderEngine and the website a pack was installed to', () => {
 
         expect((await engine.getJobFailureReason(activationId))?.error).toBe(MOVED);
         expect(ctx.sent).toStrictEqual([]);
-        expect(await engine.validateImport(request())).toEqual({ valid: false, reason: MOVED });
+        expect(await engine.validateImport(request())).toEqual({ valid: false, reason: MOVED, shown: MOVED });
     });
 
     it('refuses the same for a record made before targets were kept, by the website its settings went to', async () => {
@@ -320,7 +321,7 @@ describe('demoBuilderEngine and the Commerce instance a pack was installed to', 
 
         expect((await engine.getJobFailureReason(activationId))?.error).toBe(OTHER);
         expect(ctx.sent).toStrictEqual([]);
-        expect(await engine.validateImport(request())).toEqual({ valid: false, reason: OTHER });
+        expect(await engine.validateImport(request())).toEqual({ valid: false, reason: OTHER, shown: OTHER });
     });
 
     it('refuses, deleting nothing, to remove it from another instance', async () => {
@@ -344,7 +345,7 @@ describe('demoBuilderEngine and the Commerce instance a pack was installed to', 
         await settle(engine, activationId);
 
         expect((await engine.getJobFailureReason(activationId))?.error).toBe(said);
-        expect(await engine.validateImport(request())).toEqual({ valid: false, reason: said });
+        expect(await engine.validateImport(request())).toEqual({ valid: false, reason: said, shown: said });
     });
 
     it('CONTROL: removes it from the instance it was installed to', async () => {
@@ -485,6 +486,11 @@ describe('demoBuilderEngine removal', () => {
     });
 });
 
+/** The engine's own refusal: its words are both the reason and what a screen shows. */
+const refused = (words: string, shown: string = words) => ({ valid: false, reason: words, shown });
+/** A refusal of kinds: the agent's words name the kinds' keys; the SC reads our sentence (PL-124 slice 5). */
+const KINDS_REFUSED = "Some of the data types asked for can't be installed on their own, or not yet.";
+
 describe('demoBuilderEngine reads', () => {
     it('has no record of a job it never started', async () => {
         const { engine } = await engineWith({}, () => ({}));
@@ -494,18 +500,18 @@ describe('demoBuilderEngine reads', () => {
 
     it.each([
         ['a chosen target and kinds it installs', request(), { valid: true }],
-        ['no chosen target', request({ target: undefined }), { valid: false, reason: 'Choose the website and store view to install into first.' }],
+        ['no chosen target', request({ target: undefined }), refused('Choose the website and store view to install into first.')],
         [
             'a website the store does not have',
             request({ target: { websiteCode: 'acme', storeCode: 'default' } }),
-            { valid: false, reason: 'Commerce has no store view default on a website acme. Choose them again in the Commerce step.' },
+            refused('Commerce has no store view default on a website acme. Choose them again in the Commerce step.'),
         ],
-        ['a kind it cannot install', request({ dataTypes: ['categories', 'aco_products'] }), { valid: false, reason: 'Demo Builder does not install aco_products yet.' }],
+        ['a kind it cannot install', request({ dataTypes: ['categories', 'aco_products'] }), refused('Demo Builder does not install aco_products yet.', KINDS_REFUSED)],
         // Live 2026-11-07: the preview counts attribute options apart, and an agent asked for them by name.
         [
             'a kind that installs with another',
             request({ dataTypes: ['product_attributes', 'attribute_options'] }),
-            { valid: false, reason: 'attribute_options is no data type of its own: it installs with product_attributes, so ask for that.' },
+            refused('attribute_options is no data type of its own: it installs with product_attributes, so ask for that.', KINDS_REFUSED),
         ],
     ])('dry run with %s', async (_label, req, expected) => {
         const { engine, ctx } = await engineWith({}, () => ({}));
@@ -530,7 +536,7 @@ describe('demoBuilderEngine reads', () => {
     it('dry run says when the pack does not hold a kind it was asked for', async () => {
         const { engine } = await engineWith({}, () => ({}), { readPack: async () => ({ attribute_sets: [] }) });
 
-        await expect(engine.validateImport(request())).resolves.toEqual({ valid: false, reason: 'The datapack holds no categories.' });
+        await expect(engine.validateImport(request())).resolves.toEqual(refused('The datapack holds no categories.'));
     });
 
     it('checks the project\'s own Commerce access, not the credentials in the request', async () => {

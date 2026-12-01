@@ -153,7 +153,7 @@ async function groupHolds(get: CommerceGet, object: CreatedObject, taking: Takin
 /** Whether a kind is one of the containers this file decides. */
 export const isB2bContainer = (kind: string): boolean => kind === COMPANY_KIND || kind === CATALOG_KIND || kind === CUSTOMER_GROUP_KIND;
 
-const kept = (object: CreatedObject, kind: KeptContainer['kind'], name: string, reason: string, partners: KeptPartner[] = []): KeptContainer => ({
+const kept = (object: CreatedObject, kind: KeptContainer['kind'], name: string, reason: PlainText, partners: KeptPartner[] = []): KeptContainer => ({
     object,
     kind,
     name,
@@ -164,9 +164,14 @@ const kept = (object: CreatedObject, kind: KeptContainer['kind'], name: string, 
 });
 
 /** "the shared catalog holds 1 product you added", or that it could not be read. */
-function said(subject: string, finding: Finding, unread: string): string[] {
-    if ('unread' in finding) return [`Demo Builder could not read ${unread} the ${subject}`];
-    return finding.parts.length > 0 ? [`the ${subject} ${holding(finding.parts)}`] : [];
+function said(subject: 'shared catalog' | 'customer group', finding: Finding, unread: 'what is in' | 'who uses'): PlainText[] {
+    if ('unread' in finding) return [plainLine`Demo Builder could not read ${plain(unread)} the ${plain(subject)}`];
+    return finding.parts.length > 0 ? [plainLine`the ${plain(subject)} ${holding(finding.parts)}`] : [];
+}
+
+/** Two reasons as one: "a, and b"; one alone as it is. */
+function bothReasons([first, second]: readonly PlainText[]): PlainText {
+    return second ? plainLine`${first}, and ${second}` : first;
 }
 
 /** A catalog's customer group, when the same removal is taking it, named as the store calls it. */
@@ -199,7 +204,7 @@ async function catalogUnit(get: CommerceGet, object: CreatedObject, taking: Taki
     }
     const theirs = await find(() => groupHolds(get, group.object, taking));
     if (!holds(own) && !holds(theirs)) return undefined;
-    const reason = [...said('shared catalog', own, 'what is in'), ...said('customer group', theirs, 'who uses')].join(', and ');
+    const reason = bothReasons([...said('shared catalog', own, 'what is in'), ...said('customer group', theirs, 'who uses')]);
     return kept(object, 'shared catalog', name, reason, [group]);
 }
 
@@ -215,7 +220,7 @@ async function companyCatalog(get: CommerceGet, company: CreatedObject, taking: 
         // Unread: the catalog is kept by its record's name; its group is then decided on its own.
     }
     const group = await groupGoing(get, read?.customer_group_id, taking);
-    return [{ object: catalog, kind: 'shared catalog', name: read?.name || fallbackName(catalog) }, ...(group ? [{ ...group, as: "that catalog's customer group" }] : [])];
+    return [{ object: catalog, kind: 'shared catalog', name: read?.name || fallbackName(catalog) }, ...(group ? [{ ...group, as: plain("that catalog's customer group") }] : [])];
 }
 
 /** A company, with its admin, its catalog and that catalog's group when it is kept (see the module comment). */
@@ -231,7 +236,7 @@ async function companyUnit(get: CommerceGet, object: CreatedObject, taking: Taki
     if (!holds(finding)) return undefined;
     const adminObject = admin === undefined ? undefined : taking.find(CUSTOMER_KIND, String(admin));
     const partners: KeptPartner[] = [
-        ...(adminObject ? [{ object: adminObject, kind: 'customer' as const, name: fallbackName(adminObject), as: 'its admin' }] : []),
+        ...(adminObject ? [{ object: adminObject, kind: 'customer' as const, name: fallbackName(adminObject), as: plain('its admin') }] : []),
         ...(await companyCatalog(get, object, taking)),
     ];
     const reason = 'unread' in finding ? plain('Demo Builder could not read who is in it') : plainLine`it ${holding(finding.parts)}`;

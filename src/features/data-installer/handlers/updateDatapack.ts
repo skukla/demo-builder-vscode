@@ -38,7 +38,7 @@ import { readHeldInstall, refuse } from './heldInstall';
 import { type StartImportPayload, startDatapackImport } from './importStart';
 import { failure } from './packSave';
 import { openProjectStore } from './storeChangesHandlers';
-import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -145,7 +145,7 @@ function chosenTypes(changed: readonly string[], behind: readonly string[], aske
     if (asked === undefined) return [...changed];
     const unknown = asked.filter((type) => !changed.includes(type) && !behind.includes(type));
     if (unknown.length > 0) {
-        return { response: { success: false, error: plainLine`Nothing changed in ${plainList(unknown.map((type) => notYetPlain(type)))}. The data types to update are ${plainList(changed.map((type) => notYetPlain(type)))}.` } };
+        return { response: { success: false, error: plainLine`Nothing changed in ${plainList(unknown.map(plainName))}. The data types to update are ${plainList(changed.map(plainName))}.` } };
     }
     if (asked.length === 0) return { response: { success: false, error: plain('Choose at least one data type to update.') } };
     return [...asked];

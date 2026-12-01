@@ -26,7 +26,7 @@ import {
 import { importSteps } from '@/features/data-installer/importSteps';
 import { ErrorCode } from '@/types/errorCodes';
 import { plainFailure } from '@/features/data-installer/plainFailure';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 describe('resolveResult — no action yet', () => {
     it.each([
@@ -52,7 +52,7 @@ describe('resolveResult — dry run', () => {
     it('reports a REFUSAL as a warning — it is the answer the button went to fetch', () => {
         const result = resolveResult(
             'dryRun',
-            sources({ dryRun: succeeded({ valid: false, reason: 'Catalog is locked' }) })
+            sources({ dryRun: succeeded({ valid: false, reason: 'Catalog is locked', shown: plain('Catalog is locked') }) })
         );
 
         expect(result).toMatchObject({
@@ -101,10 +101,13 @@ describe('resolveResult — start and reset', () => {
         expect(result).toMatchObject({ variant: 'error', title });
     });
 
+    // A handler's answer is plain already and shown as it is (PL-124 slice 5).
+    const answered = <T,>(message: PlainText) => ({ ...failed<T>(''), failure: { message } });
+
     it('reads the START request when the last action was start', () => {
         const result = resolveResult(
             'start',
-            sources({ start: failed('start blew up'), reset: failed('reset blew up') })
+            sources({ start: answered(plain('start blew up')), reset: answered(plain('reset blew up')) })
         );
 
         expect(result?.message).toBe('start blew up');
@@ -113,7 +116,7 @@ describe('resolveResult — start and reset', () => {
     it('reads the RESET request when the last action was reset', () => {
         const result = resolveResult(
             'reset',
-            sources({ start: failed('start blew up'), reset: failed('reset blew up') })
+            sources({ start: answered(plain('start blew up')), reset: answered(plain('reset blew up')) })
         );
 
         expect(result?.message).toBe('reset blew up');
@@ -187,7 +190,7 @@ describe('resolveResult — a removal that was to save the changes first (step 0
         });
         const run = result?.run;
         if (!run) throw new Error('no run');
-        const steps = importSteps({ ...run, reason: plainFailure(run.reason), installing: { name: 'My Luma', version: '1' } });
+        const steps = importSteps({ ...run, reason: run.shown ?? plainFailure(run.reason), installing: { name: 'My Luma', version: '1' } });
         expect(steps.map((s) => [s.label, s.status, s.problem?.text ?? s.line])).toEqual([
             ['Save Your Changes', 'error', 'The library is not answering.'],
             ['Uninstall Version 1.1.0', 'pending', 'Not run'],

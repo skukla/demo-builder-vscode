@@ -95,9 +95,11 @@ describe("the datapack store's list, asked again before it counts as down", () =
             store: 'library',
         });
 
+        // The SC reads what failed; the store's words and the tries are for agents (PL-124 slice 5).
         expect(res).toMatchObject({
             success: false,
-            error: expect.stringMatching(/500 Internal Server Error.*\(tried 3 times\)$/),
+            error: 'Could not list the datapack store.',
+            agentDetail: expect.stringMatching(/500 Internal Server Error.*\(tried 3 times\)$/),
         });
     });
 

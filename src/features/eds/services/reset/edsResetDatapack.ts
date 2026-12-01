@@ -13,7 +13,7 @@ import type { DatapackRemoval } from './resetDatapackStep';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { notYetPlain, plain, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
@@ -21,6 +21,7 @@ import { saveFirstLabel, withoutSavingLabel } from '@/features/data-installer/da
 import { knownPackName } from '@/features/data-installer/handlers/libraryWriter';
 import { removalLine } from '@/features/data-installer/importSteps';
 import { plainFailure } from '@/features/data-installer/plainFailure';
+import type { DatapackRemovalChanges } from '@/features/data-installer/removalChanges';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
@@ -130,13 +131,13 @@ async function settleBeforeReset(
     // A given answer was already sent; only an unanswered read asks.
     const askName = given.answer === undefined ? askerOf(answering) : undefined;
     if ('response' in settled && settled.response.code === ErrorCode.CHANGES_NEED_ANSWER && askName) {
-        const asked = settled.response.data as { sentence?: string } | undefined;
+        // The answer's data is the removal's changes (`askFor`, `removalChanges.ts`): plain words.
+        const asked = settled.response.data as Pick<DatapackRemovalChanges, 'sentence'> | undefined;
         const chosen = await askName(asked?.sentence ? { sentence: asked.sentence } : {});
         if (chosen === undefined) {
             context.logger.info('[EdsReset] Sample data kept: the changes in it were not answered.');
-            // The changes sentence is Demo Builder's own (`removalChanges`): the translator keeps it.
             const kept = asked?.sentence
-                ? plainFailure(`${asked.sentence} They were not answered.`)
+                ? plainLine`${asked.sentence} They were not answered.`
                 : plain('The changes in it were not answered.');
             return { kept, unanswered: true };
         }
@@ -146,7 +147,8 @@ async function settleBeforeReset(
     if ('response' in settled) {
         const reason = settled.response.error ?? plain('Its changes could not be saved.');
         context.logger.error(`[EdsReset] Sample data was NOT removed: ${reason}`);
-        return { kept: plainFailure(reason) };
+        // The answer is plain words already (`HandlerResponse.error`).
+        return { kept: reason };
     }
     // Into the SC's own pack: the run's row names it (owner, 2026-11-14).
     const saved = settled.saved;

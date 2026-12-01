@@ -13,8 +13,9 @@ import type { DataInstallerClient } from '../services/dataInstallerClient';
 import { resolveDataInstallerBaseUrl, resolveDatapackStoreBaseUrl } from '../services/dataInstallerConfig';
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
 import { rememberNewestSaves, rememberPackChoices, rememberPackName, rememberedPackName } from '../services/packNames';
+import { LIBRARY_UNREACHABLE } from '../services/recordedPack';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { storeOf } from '@/types/datapack';
 import type { HandlerContext } from '@/types/handlers';
@@ -22,7 +23,7 @@ import type { HandlerContext } from '@/types/handlers';
 /** The library's reads and writes, or why it cannot be opened. */
 export type OpenedLibrary =
     | { ok: true; client: DataInstallerClient; writer: DatapackStoreWriter }
-    | { ok: false; reason: string };
+    | { ok: false; reason: PlainText };
 
 /**
  * Open the datapack library as the signed-in SC.
@@ -31,7 +32,7 @@ export type OpenedLibrary =
  */
 export async function openLibraryWriter(context: HandlerContext): Promise<OpenedLibrary> {
     const access = await resolveDataInstallerAccess(context, 'library');
-    if (!access.ok) return { ok: false, reason: access.response.error ?? plain('The datapack library is not reachable.') };
+    if (!access.ok) return { ok: false, reason: access.response.error ?? LIBRARY_UNREACHABLE };
     const writer = new DatapackStoreWriter({
         baseUrl: access.baseUrl,
         getToken: access.getToken,

@@ -9,7 +9,6 @@
  * @module features/data-installer/services/demoBuilderEngine/storeChanges
  */
 
-import { plainFailure } from '../../plainFailure';
 import { layerNotAskedLine } from '../settingsLayer';
 import { askedRows } from './askedKinds';
 import { loadStoreSets } from './attributeSetsKind';
@@ -34,6 +33,7 @@ import { STORE_CONFIG_KIND, type SettingOutcome, packSettings, planSettings } fr
 import { onceInventory, readProducts } from './storeCopies';
 import { clashLine, placedClashes } from './urlKeyClashes';
 import { andList } from '@/core/utils/andList';
+import { plainJoin } from '@/core/utils/plainText';
 import { configSetup } from '@/features/app-builder/services/storePreparation/configSetup';
 import type { Inventory } from '@/features/app-builder/services/storePreparation/warehouseSetup';
 import type { CommerceSetAttribute } from '@/types/commerceWire';
@@ -282,8 +282,7 @@ export async function previewChanges(deps: StoreChangesDeps, pack: DatapackId, s
     const record = await recordCompared(deps, pack, options.recordOf);
     const lookup = await lookUpAskedLayer(deps.findLayer, pack, all, dataTypes);
     const refused = layerProblems(lookup, 'website');
-    // The layer's problem can carry raw text: ours is kept, raw is translated (`plainFailure`).
-    if (refused.length > 0) throw new StoreChangesError(plainFailure(refused.join(' ')), refused.join(' '));
+    if (refused.length > 0) throw new StoreChangesError(plainJoin(refused.map((problem) => problem.shown)), refused.map((problem) => problem.raw).join(' '));
     // The record compared is the one opened: an update reads the version installed's (`recordOf`).
     const ctx = await openStore(deps, record?.pack ?? pack, record, asked.categories);
     const placement = rootPlacement(asked.categories, record?.created ?? [], ctx.session.storeRoot);

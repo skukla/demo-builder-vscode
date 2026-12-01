@@ -125,7 +125,10 @@ describe('useDataInstallerRequest', () => {
         mockRequest.mockResolvedValue({ success: true, data: { items: ['bodea'] } });
 
         render(<Probe />);
-        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('boom'));
+        // A thrown error no one here wrote reads the fallback (PL-124 slice 5).
+        await waitFor(() =>
+            expect(screen.getByTestId('failure')).toHaveTextContent("Demo Builder couldn't tell what went wrong.")
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 

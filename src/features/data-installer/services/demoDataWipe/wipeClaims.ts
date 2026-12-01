@@ -34,8 +34,7 @@ import { WipeScopeError } from './wipeReads';
 import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
 import { type WipeScope, resolveWipeScope } from './wipeScope';
 import { type WipeUnfinished, readWipeUnfinished } from './wipeUnfinished';
-import { andList } from '@/core/utils/andList';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { Project } from '@/types/base';
@@ -60,7 +59,7 @@ export interface WipeClaims {
     /** Everything to respect, this project's records included. */
     respects: WipeRespects;
     /** Another local project uses one of these websites: the sentence naming it (Clear Demo Data's). */
-    warning?: string;
+    warning?: PlainText;
     /**
      * The datapack record dropped for `asIfRemoved`, when the project has one: the clearing uninstalls
      * it first. `setBack` is each website setting it wrote, which that removal puts back.
@@ -97,15 +96,17 @@ function recordsOnWebsites(records: readonly InstallRecord[], other: Project, we
 }
 
 /** "The project Tailspin also uses the website Tailspin. Clearing it also removes …" */
-function warningOf(users: readonly Project[], websites: readonly string[]): string | undefined {
+function warningOf(users: readonly Project[], websites: readonly string[]): PlainText | undefined {
     if (users.length === 0) return undefined;
-    const one = users.length === 1;
-    const sites = websites.length === 1;
-    return (
-        `The ${one ? 'project' : 'projects'} ${andList(users.map(getProjectDisplayName))} also ${one ? 'uses' : 'use'} ` +
-        `the ${sites ? 'website' : 'websites'} ${andList([...websites])}. ` +
-        `Clearing ${sites ? 'it' : 'them'} also removes what was added there by hand for ${one ? 'that project' : 'those projects'}.`
-    );
+    const projects = plainAnd(users.map((user) => plainName(getProjectDisplayName(user))));
+    const sites = plainAnd(websites.map(plainName));
+    const who = users.length === 1
+        ? plainLine`The project ${projects} also uses`
+        : plainLine`The projects ${projects} also use`;
+    const where = websites.length === 1 ? plainLine`the website ${sites}.` : plainLine`the websites ${sites}.`;
+    const what = websites.length === 1 ? plain('Clearing it') : plain('Clearing them');
+    const whose = users.length === 1 ? plain('that project') : plain('those projects');
+    return plainLine`${who} ${where} ${what} also removes what was added there by hand for ${whose}.`;
 }
 
 /** What every other project lists: its records on these websites, all of its records, and the settings it wrote. */

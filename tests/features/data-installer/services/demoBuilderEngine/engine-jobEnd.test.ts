@@ -95,11 +95,32 @@ describe('demoBuilderEngine onJobEnd', () => {
         expect((await engine.getJobStatus(activationId)).shown).toBe(said);
     });
 
-    it('carries no shown words for a failure no one here wrote', async () => {
+    // PL-124 slice 5: a refusal to open the store is worded by Demo Builder; the raw words stay the reason.
+    it("words a refusal to open the store in Demo Builder's sentence, the raw refusal kept as the reason", async () => {
         const ended: JobEnd[] = [];
         const engine = demoBuilderEngine({
             commerce: async () => ({ refusal: 'ENOENT: no such file or directory, open /x/y.json' }),
             readPack: async () => ({ categories: { categories: [] } }),
+            projectPath: PROJECT,
+            log: () => undefined,
+            files: memoryFiles(),
+            onJobEnd: (end) => void ended.push(end),
+        });
+
+        const { activationId } = await engine.startImport(REQUEST);
+        await settle(engine, activationId);
+
+        const said = "Demo Builder couldn't open this project's Commerce store.";
+        expect(ended[0].reason).toBe('ENOENT: no such file or directory, open /x/y.json');
+        expect(ended[0].shown).toBe(said);
+        expect((await engine.getJobStatus(activationId)).shown).toBe(said);
+    });
+
+    it('carries no shown words for a failure no one here wrote', async () => {
+        const ended: JobEnd[] = [];
+        const engine = demoBuilderEngine({
+            commerce: async () => ({ get: async () => [], send: async () => ({}) }),
+            readPack: async () => Promise.reject(new Error('ENOENT: no such file or directory, open /x/y.json')),
             projectPath: PROJECT,
             log: () => undefined,
             files: memoryFiles(),

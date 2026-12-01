@@ -6,18 +6,18 @@
  * @module features/data-installer/services/demoBuilderEngine/engineRemoval
  */
 
-import { plainFailure } from '../../plainFailure';
 import { plainRefusedRemovals } from '../../plainRows';
 import type { DataTypeStatus, KeptRootStep } from '../../types';
 import type { AlsoLeaving } from '../importRequest';
 import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKey';
 import { leftAsFoundLine } from './adoptedObjects';
 import { type RecordFiles, readInstallRecord } from './installRecord';
+import type { SettingsDone } from './kindContext';
 import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
 import { removePack } from './runPack';
 import { settingsLine } from './storeConfigKind';
-import { PlainError, type PlainText, plain, plainJoin } from '@/core/utils/plainText';
+import { PlainError, type PlainText, plain, plainJoin, plainLine } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /**
@@ -81,11 +81,12 @@ export async function removeRecordedPack(
     // again, its wipe deletes what the store had first, and its result says what became of the
     // settings put back (`settingsSetBack`). Uninstall, Reset and Delete say all of it (DI-24).
     const clearing = target.alsoLeaving !== undefined;
+    const putBackWords = clearing ? undefined : settingsPutBackWords(result.settings);
     const scLines = [
-        ...(kept ? [plainFailure(kept)] : []),
+        ...(kept ? [kept] : []),
         ...plainRefusedRemovals(result.refused, clearing ? 'Clearing' : 'Uninstalling'),
-        ...(putBack && !clearing ? [plainFailure(putBack)] : []),
-        ...(asFound && !clearing ? [plainFailure(asFound)] : []),
+        ...(putBackWords ? [putBackWords] : []),
+        ...(asFound && !clearing ? [asFound] : []),
     ];
     return {
         note: lines.filter(Boolean).join(' ') || undefined,
@@ -94,6 +95,22 @@ export async function removeRecordedPack(
         refused: result.refused.length > 0,
         ...(result.keptRoot ? { keptRoot: result.keptRoot } : {}),
     };
+}
+
+/**
+ * The SC's line for the settings a removal put back, or nothing: how many, and that the ones changed
+ * since were kept. `settingsLine` names each setting by its Commerce path, which is the note's (for
+ * agents and Debug Logs), not a screen's.
+ */
+export function settingsPutBackWords(done: SettingsDone | undefined): PlainText | undefined {
+    if (!done) return undefined;
+    const count = done.changes.length;
+    const lines = [
+        ...(count === 1 ? [plain('Put back 1 setting.')] : []),
+        ...(count > 1 ? [plainLine`Put back ${count} settings.`] : []),
+        ...(done.notes.length > 0 ? [plain('Settings changed since the install were kept as they are.')] : []),
+    ];
+    return lines.length > 0 ? plainJoin(lines) : undefined;
 }
 
 /** The part of a job removing the pack an import replaces moves: its row's state and line. */
@@ -111,14 +128,15 @@ interface ReplacingJob {
  * stayed, so removing it again tries that again. Containers kept because they hold the SC's things
  * do not stop it: the note says which.
  *
- * @returns what the removal kept, refused or put back, in one line, for the install's note
+ * @returns what the removal kept, refused or put back: in one line for the install's note, and a
+ *   plain line each for the SC
  */
 export async function removeReplacedPack(
     job: ReplacingJob,
     commerce: Parameters<typeof removePack>[0],
     files: RecordFiles,
     target: { projectPath: string; pack: DatapackId; log: (line: string) => void; instance?: string; nameOf?: (id: DatapackId) => string },
-): Promise<string | undefined> {
+): Promise<Pick<RecordedRemoval, 'note' | 'scLines'>> {
     job.phase = undefined;
     job.replacing = 'processing';
     const progress = (line: string): void => void (job.detail = line);
@@ -133,5 +151,5 @@ export async function removeReplacedPack(
         throw new PlainError(plainJoin([...removal.scLines, plain('Nothing was installed.')]));
     }
     job.replacing = 'success';
-    return removal.note;
+    return { note: removal.note, scLines: removal.scLines };
 }

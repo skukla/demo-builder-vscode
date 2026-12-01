@@ -32,7 +32,7 @@ import { readWebsiteName } from '@/core/utils/commerceNames';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText, rawBehind } from '@/core/utils/plainText';
 import { pushOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -56,7 +56,7 @@ export interface RemovalChangesRequest {
 export interface SavedFirst {
     id: DatapackId;
     dataTypes: string[];
-    note: string;
+    note: PlainText;
     /** The pack saved into, as the SC knows it; a reset's row names it (owner, 2026-11-14). */
     displayName?: string;
 }
@@ -163,11 +163,12 @@ function notSaved(response: HandlerResponse): HandlerResponse {
 function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     return {
         success: false,
-        error: notYetPlain(
-            `${changes.sentence} Nothing was uninstalled. Tell the user, then call again with changes:"keep" to save them first ` +
-                `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack of theirs: also send saveAs with the name the user gives it'}), ` +
-                'or changes:"drop" to lose them.',
-        ),
+        error: changes.sentence ? plainLine`${changes.sentence} Nothing was uninstalled.` : plain('Nothing was uninstalled.'),
+        // How to answer: words only an agent reads.
+        agentDetail:
+            'Tell the user, then call again with changes:"keep" to save them first ' +
+            `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack of theirs: also send saveAs with the name the user gives it'}), ` +
+            'or changes:"drop" to lose them.',
         code: ErrorCode.CHANGES_NEED_ANSWER,
         data: {
             changes: changes.kinds,
@@ -283,7 +284,8 @@ export const removalChangesHandlers = defineHandlers({
         try {
             return { success: true, data: await removalScope(await context.stateManager.getCurrentProject(), input.pack, payload?.removal === true) };
         } catch (error) {
-            if (error instanceof InstallRecordError) return { success: false, error: notYetPlain(error.message) };
+            // Its own sentence; the raw words behind it (a file path) are for agents.
+            if (error instanceof InstallRecordError) return { success: false, error: error.plain, agentDetail: rawBehind(error) };
             throw error;
         }
     },

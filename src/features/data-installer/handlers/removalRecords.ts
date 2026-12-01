@@ -16,12 +16,13 @@ import { type CreatedObject, nodeRecordFiles, readInstallRecord, removalOrder } 
 import { ROOT_KEY } from '../services/demoBuilderEngine/packForm';
 import { decideRemovals, keptObjects } from '../services/demoBuilderEngine/removers';
 import type { PackItems } from '../services/demoBuilderEngine/runPack';
+import { storeRefused } from '../services/demoBuilderEngine/storeAccess';
 import { STORE_CONFIG_KIND } from '../services/demoBuilderEngine/storeConfigKind';
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
 import { categoryTreeOfKeys, packRootName, productNamesOf } from '../services/packRecords';
 import { failure } from './packSave';
 import { openProjectStore } from './storeChangesHandlers';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { DatapackRecordsResult } from '@/types/webviewRequests';
@@ -55,7 +56,7 @@ export async function readRemovalRecords(
     if ('response' in store) return store.response;
     try {
         const commerce = await store.deps.commerce();
-        if ('refusal' in commerce) return { success: false, error: notYetPlain(commerce.refusal) };
+        if ('refusal' in commerce) return { success: false, error: storeRefused(commerce.refusal), agentDetail: commerce.refusal };
         // What the store had before stays (walk F187): not the uninstall's to take.
         const objects = removalOrder({ ...record, created: madeByEngine(record.created) });
         const settings = objects.filter((o) => o.kind === STORE_CONFIG_KIND);

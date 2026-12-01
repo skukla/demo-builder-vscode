@@ -32,6 +32,7 @@ import {
 import { findResult } from '../../../../../helpers/resultQueries';
 import { webviewClientHandlers } from '../../../../../helpers/webviewClientMock';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type {
     DatapackRemovalChanges,
@@ -54,7 +55,7 @@ const KINDS = [
 const CHANGED_MINE: DatapackRemovalChanges = {
     count: 3,
     kinds: KINDS,
-    sentence: '3 items changed since install: 2 products, and the category Gear.',
+    sentence: plain('3 items changed since install: 2 products, and the category Gear.'),
     packName: 'My Luma',
     alwaysSave: false,
 };
@@ -321,6 +322,7 @@ describe('Uninstall with nothing changed', () => {
                 ...UNINSTALLING,
                 outcome: 'error',
                 reason: 'Commerce refused the category Gear.',
+                shown: plain('Commerce refused the category Gear.'),
             },
         });
         await openUninstall();

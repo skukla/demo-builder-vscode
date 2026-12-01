@@ -27,6 +27,7 @@ import {
     shownStep,
 } from './DatapackJobWindow.testUtils';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DatapackRemovalChanges } from '@/features/data-installer/removalChanges';
 import type { ProjectDatapack } from '@/types/datapack';
@@ -51,7 +52,7 @@ const KINDS = [
 const CHANGED_THEIRS: DatapackRemovalChanges = {
     count: 3,
     kinds: KINDS,
-    sentence: '3 items changed since install: 2 products, and the category Gear.',
+    sentence: plain('3 items changed since install: 2 products, and the category Gear.'),
     alwaysSave: false,
 };
 /** Changes in the SC's own datapack: saving goes into it. */

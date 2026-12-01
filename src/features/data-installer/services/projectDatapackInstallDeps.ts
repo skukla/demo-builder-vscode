@@ -12,7 +12,7 @@
 
 import { resolveDataInstallerAccess, resolveDatapackAccess } from '../handlers/dataInstallerHandlers';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from '../handlers/libraryReads';
-import { plainFailure } from '../plainFailure';
+import { INSTALL_REJECTED, refusalWords, UNINSTALL_REJECTED } from '../plainFailure';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { buildDatapackEngine, installedByDemoBuilder } from './buildDatapackEngine';
 import type { DatapackEngine } from './datapackEngine';
@@ -20,8 +20,9 @@ import { nodeRecordFiles, readInstallRecord } from './demoBuilderEngine/installR
 import { watchImportJob } from './importJobRunner';
 import type { ImportRequest } from './importRequest';
 import type { SampleDataDeps } from './projectDatapackInstall';
+import { DATAPACKS_UNAVAILABLE } from './recordedPack';
 import { PollingService } from '@/core/shell/pollingService';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import type { DatapackStoreName } from '@/types/datapack';
@@ -149,10 +150,13 @@ export function buildSampleDataDeps(
     };
 }
 
+/** When the org guard refuses without saying why. */
+const ORG_REFUSED = plain("Your Adobe sign-in isn't in the org that owns this project's Commerce store.");
+
 /** What the check's refusal says when it gives no reason: the handler path's words. */
-const REFUSED: Record<SampleDataMode, string> = {
-    install: 'The Data Installer rejected this install request.',
-    remove: 'The Data Installer rejected this uninstall request.',
+const REFUSED: Record<SampleDataMode, PlainText> = {
+    install: INSTALL_REJECTED,
+    remove: UNINSTALL_REJECTED,
 };
 
 /**
@@ -170,9 +174,10 @@ async function startChecked(
         ? await engine.validateRemoval(request)
         : await engine.validateImport(request);
     if (!verdict.valid) {
-        // The engine's own refusal, in the words the Datapacks screen gives it (Commerce's translated).
-        const reason = verdict.reason ?? REFUSED[mode];
-        throw new PlainError(plainFailure(reason), reason);
+        // The engine's own refusal as it wrote it, else Commerce's translated, else ours; the raw
+        // reason stays the error's message, for the log.
+        const shown = refusalWords(verdict, REFUSED[mode]);
+        throw new PlainError(shown, verdict.reason ?? shown);
     }
     return mode === 'remove' ? engine.startDelete(request) : engine.startImport(request);
 }
@@ -183,7 +188,7 @@ async function engine(context: HandlerContext, project: Project, mode: SampleDat
     // Demo Builder's own refusals are thrown as plain words, so every screen says them as they are
     // (`PlainError`; fourth review F1).
     if (!access.ok) {
-        throw new PlainError(plain('Datapacks are not available for this project.'));
+        throw new PlainError(DATAPACKS_UNAVAILABLE);
     }
     // A pack the Data Installer service installed has no record here: only Clear Demo Data clears it.
     if (mode === 'remove' && project.datapack && !(await installedByDemoBuilder(project.path, project.datapack))) {
@@ -193,7 +198,8 @@ async function engine(context: HandlerContext, project: Project, mode: SampleDat
     // checks (`importHandlers`, `orgGuard`). The guard's refusal is its own sentence.
     if (context.authManager) {
         const orgFailure = await orgGuard(context, project, context.authManager);
-        if (orgFailure) throw new PlainError(plainFailure(orgFailure.error), orgFailure.error);
+        // The guard answers in plain words already (`HandlerResponse.error`).
+        if (orgFailure) throw new PlainError(orgFailure.error ?? ORG_REFUSED);
     }
     return buildDatapackEngine(
         {

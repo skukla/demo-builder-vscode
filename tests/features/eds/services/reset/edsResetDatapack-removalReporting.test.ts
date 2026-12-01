@@ -242,7 +242,7 @@ describe('the removal report', () => {
     });
 
     it('CONTROL: tells the row none of it came out when no type was removed', async () => {
-        mockedRemove.mockResolvedValue({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'Products could not be removed.' });
+        mockedRemove.mockResolvedValue({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'Products could not be removed.', said: plain('Products could not be removed.') });
 
         const result = await run();
 

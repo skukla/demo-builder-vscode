@@ -1,6 +1,6 @@
 /**
  * The run window's stop line (PL-124 slice 2a): a stop the engine wrote in its own plain words is
- * shown as they are; a raw reason is still translated, as before.
+ * shown as they are; a raw reason is translated, and reads the fixed sentence when unknown (slice 5).
  */
 
 import { plain } from '@/core/utils/plainText';
@@ -32,10 +32,10 @@ describe('endedSteps: why an install stopped', () => {
         expect(steps).not.toContain('ENOENT');
     });
 
-    // Today's behaviour, pinned on purpose: the installer's translator passes text it does not know
-    // through. PL-124 slice 5 (and DI-26's second half) turns this into the fixed sentence, and must
-    // change this test when it does.
-    it('CONTROL: with no plain words of its own, the raw reason goes through the translator as before', () => {
-        expect(said(ENDED)).toContain('raw: ENOENT /x/y.json');
+    // PL-124 slice 5 (DI-26's second half): the translator no longer passes text it does not know
+    // through, so a raw reason with no plain words of its own reads the fixed sentence.
+    it('CONTROL: with no plain words of its own, a raw reason reads the fixed sentence, never the raw text', () => {
+        expect(said(ENDED)).toContain("Demo Builder couldn't tell what went wrong.");
+        expect(said(ENDED)).not.toContain('ENOENT');
     });
 });

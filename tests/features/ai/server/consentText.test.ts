@@ -5,6 +5,7 @@
 
 import { buildConsentPrompt, renderTargetForConsent } from '@/features/ai/server/consentText';
 import { rememberShownClear } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import { plain } from '@/core/utils/plainText';
 
 describe('renderTargetForConsent', () => {
     it('shows a list of flat objects as their values, joined', () => {
@@ -50,7 +51,7 @@ describe('buildConsentPrompt for clear_demo_data', () => {
     const OPEN = 'Project: zz-tester';
 
     it("names the open project, the list's websites and the warning, from the plan the token names", () => {
-        const warning = 'The project Neighbour also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.';
+        const warning = plain('The project Neighbour also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.');
         rememberShownClear('tok-consent-1', { websites: ['tailspin_test_website', 'bodea'], warning });
 
         const prompt = buildConsentPrompt('clear_demo_data', { token: 'tok-consent-1', confirm: true }, OPEN);

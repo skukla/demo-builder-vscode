@@ -20,8 +20,10 @@
  * @module features/data-installer/services/installFailure
  */
 
-import { plainFailure } from '../plainFailure';
+import { NO_TARGET } from '../installTarget';
+import { knownFailure, plainFailure } from '../plainFailure';
 import type { SampleDataResult } from './projectDatapackInstall';
+import { DATAPACKS_UNAVAILABLE, INSTALLER_UNREACHABLE, LIBRARY_UNAVAILABLE, LIBRARY_UNREACHABLE, LIBRARY_UNREADABLE_HERE } from './recordedPack';
 import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackInstallFailed, DatapackInstallFailure } from '@/types/datapack';
@@ -52,7 +54,8 @@ export interface InstallFailed {
 
 /**
  * A failure's words from what a run said: its own sentence when Demo Builder wrote one (`said`),
- * else its raw reason translated; the raw reason kept for agents.
+ * else its raw reason translated when its meaning is known, else this place's own sentence for
+ * what failed (PL-124 decision 13); the raw reason kept for agents.
  *
  * @param raw - the run's own words, if any
  * @param said - Demo Builder's sentence for it, if any
@@ -65,7 +68,7 @@ function failureFrom(
 ): InstallFailed {
     // A blank reason is no reason, for both fields.
     const words = raw?.trim() ? raw : undefined;
-    const shown = said ?? (words ? plainFailure(words) : fallback);
+    const shown = said ?? knownFailure(words) ?? fallback;
     return { shown, reason: words ?? shown };
 }
 
@@ -164,15 +167,43 @@ export function dropStaleFailure(project: Project): boolean {
 }
 
 /**
+ * The sentences of ours an older writer could have stored as a record's `reason`, before `shown`
+ * (owner decision 14, 2026-12-01): the two this file writes when a run gives no reason, the
+ * engine's stop when there is no target, a store that could not be opened, and datapacks that are
+ * not available for the project. Matched word for
+ * word against the constants themselves. The engine's other stops (a target with no website, one
+ * per data type) are written where they are thrown and are not kept: such a record reads the fallback.
+ */
+const OURS_IN_OLD_RECORDS: readonly PlainText[] = [
+    DID_NOT_FINISH,
+    DID_NOT_START,
+    NO_TARGET,
+    LIBRARY_UNAVAILABLE,
+    INSTALLER_UNREACHABLE,
+    LIBRARY_UNREACHABLE,
+    LIBRARY_UNREADABLE_HERE,
+    DATAPACKS_UNAVAILABLE,
+];
+
+/**
+ * An old record's reason on screen: a sentence of ours as it is, else translated (Commerce's words),
+ * else the fixed sentence. Never the raw words: a Node path or a library's message stays in
+ * `agentDetail` (PL-124 slice 5).
+ */
+function oldReason(reason: string): PlainText {
+    return OURS_IN_OLD_RECORDS.find((ours) => ours === reason) ?? plainFailure(reason);
+}
+
+/**
  * What `get-datapack-import-target` adds: the failure of the project's datapack, if any. A record
- * from before `shown` existed is read through the translator.
+ * from before `shown` existed is read through {@link oldReason}.
  *
  * @param project - the open project, if any
  */
 export function installFailedOf(project: Project | undefined): DatapackInstallFailed | undefined {
     const record = project ? liveFailure(project) : undefined;
     if (!record) return undefined;
-    const shown = record.shown ?? plainFailure(record.reason);
+    const shown = record.shown ?? oldReason(record.reason);
     const raw = record.reason !== shown ? { agentDetail: record.reason } : {};
     return { shown, retries: record.retries, ...raw };
 }

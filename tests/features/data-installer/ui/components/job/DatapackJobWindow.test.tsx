@@ -28,6 +28,7 @@ import {
 import { MATCHING_PREVIEW } from '../../../../../helpers/changePreviewFixtures';
 import { findResult } from '../../../../../helpers/resultQueries';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { windowRoute } from '@/features/data-installer/ui/hooks/useImportWindow';
 
@@ -312,6 +313,7 @@ describe('Dry Run', () => {
             data: {
                 valid: false,
                 reason: "Bodea's products name an attribute set Commerce doesn't have.",
+                shown: plain("Bodea's products name an attribute set Commerce doesn't have."),
             },
         },
     };

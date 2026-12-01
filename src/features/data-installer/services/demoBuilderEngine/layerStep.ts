@@ -18,6 +18,7 @@
  * @module features/data-installer/services/demoBuilderEngine/layerStep
  */
 
+import { plainFailure } from '../../plainFailure';
 import { STORE_CONFIG_KIND } from '../datapackCatalog';
 import { type SettingsLayer, layerNotAskedLine } from '../settingsLayer';
 import { settingsAsked } from './askedKinds';
@@ -25,7 +26,7 @@ import type { CreatedObject } from './installRecord';
 import type { KindContext } from './kindContext';
 import type { KeptThing } from './repeatInstall';
 import { installStoreConfig, packSettings, settingsLine } from './storeConfigKind';
-import { plainOf, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { errorText } from '@/features/app-builder/services/storePreparation/setupContract';
 import type { DatapackId } from '@/types/datapack';
 
@@ -81,15 +82,17 @@ export function withLayerRows(items: Record<string, unknown>, lookup: LayerLooku
 
 /**
  * Why the layer's rows cannot be installed, naming the layer and each path; none when they can.
- * Run with every kind's parser, before the first write.
+ * Run with every kind's parser, before the first write. Each both ways: `raw`, the check's own
+ * words (a parser's issue included) for an install's refusal message, agents and the log; `shown`,
+ * in plain words (the check throws our sentences as `PlainError`; anything else is translated).
  */
-export function layerProblems(lookup: LayerLookup, websiteCode: string | undefined): string[] {
+export function layerProblems(lookup: LayerLookup, websiteCode: string | undefined): Array<{ raw: string; shown: PlainText }> {
     if (lookup.state !== 'found') return [];
     try {
         packSettings(lookup.layer.records, websiteCode);
         return [];
     } catch (error) {
-        return [`Store Configuration: ${errorText(error)}`];
+        return [{ raw: `Store Configuration: ${errorText(error)}`, shown: plainLine`Store Configuration: ${plainFailure(error, { kind: STORE_CONFIG_KIND })}` }];
     }
 }
 
@@ -140,14 +143,24 @@ export function settingsDoneLine(lookup: LayerLookup, ctx: Pick<KindContext, 'se
 }
 
 /** Why a layer was not applied to an install of part of its pack. */
-export function layerLeftOutLine(): string {
-    return 'The store configuration was left as it is: it goes in when every data type is installed.';
+export function layerLeftOutLine(): PlainText {
+    return plain('The store configuration was left as it is: it goes in when every data type is installed.');
 }
 
-/** The note's line when the layer was left out, could not be looked at, or stopped. */
-export function layerTroubleLine(lookup: LayerLookup, stopped: string | undefined): string | undefined {
+/**
+ * The note's line when the layer was left out, could not be looked at, or stopped.
+ *
+ * @param stopped - why the layer stopped, when it did: our own words, or its cause translated
+ *   (`layerStopWords`); the raw cause is the job's `reason`, for agents and the log
+ */
+export function layerTroubleLine(lookup: LayerLookup, stopped: PlainText | undefined): PlainText | undefined {
     if (lookup.state === 'left-out') return layerLeftOutLine();
     if (lookup.state === 'unasked') return layerNotAskedLine('was not applied');
     if (stopped === undefined) return undefined;
-    return `The store configuration was not all applied. ${stopped} The datapack's data is installed. Uninstalling the datapack takes it out, and puts back any setting that was applied.`;
+    return plainLine`The store configuration was not all applied. ${stopped} The datapack's data is installed. Uninstalling the datapack takes it out, and puts back any setting that was applied.`;
+}
+
+/** Why the layer stopped, in plain words: our own sentence, else its cause translated. */
+export function layerStopWords(stop: LayerStop): PlainText {
+    return stop.said ?? plainFailure(stop.cause, { kind: STORE_CONFIG_KIND });
 }

@@ -15,11 +15,13 @@
  * @module features/data-installer/services/demoBuilderEngine/packRootStep
  */
 
+import { knownFailure } from '../../plainFailure';
 import type { KeptRootStep } from '../../types';
 import type { PackRootStep } from './installRecord';
 import { type KindContext, readOrNull, segment } from './kindContext';
 import { type RootPlacement, type StoreRoot, packRootOf } from './packRoot';
-import { type PlainText, notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { Question } from '@/core/vscode/operationPrompt';
 import type { SetupStep } from '@/types/appBuilderComponents';
 import type { CommerceGet } from '@/types/commerceWire';
@@ -62,7 +64,7 @@ export function packRootGuideStep(step: PackRootStep): Omit<SetupStep, 'check'> 
 
 /** "In Stores > All Stores > Tailspin Test Store, set Root Category to Frescopa, then Save Store." */
 function instruction(step: PackRootStep): PlainText {
-    return plainLine`In ${notYetPlain(packRootGuideStep(step).where)}, set Root Category to ${plainName(step.rootName)}, then Save Store.`;
+    return plainLine`In ${plainName(packRootGuideStep(step).where)}, set Root Category to ${plainName(step.rootName)}, then Save Store.`;
 }
 
 /** The store's root by name, when the category can be read (no ids: the SC reads this). */
@@ -80,8 +82,7 @@ export async function checkPackRoot(get: CommerceGet, step: PackRootStep): Promi
     try {
         groups = ((await get('store/storeGroups')) ?? []) as typeof groups;
     } catch (error) {
-        const why = notYetPlain(error instanceof Error ? error.message : String(error));
-        return { note: plainLine`Could not read the stores: ${why}` };
+        return { note: failureSentence(plain('Could not read the stores'), error, knownFailure) };
     }
     const group = groups.find((g) => g.code === step.storeCode);
     const store = plainName(step.storeName);
@@ -200,10 +201,12 @@ export async function settlePackRoot(ctx: KindContext, storeRoot: StoreRoot, ask
 }
 
 /** The one line an install ends with about the step: what is left, or that it is done. */
-export function rootStepLine(step: PackRootStep | undefined): string | undefined {
+export function rootStepLine(step: PackRootStep | undefined): PlainText | undefined {
     if (!step) return undefined;
-    if (step.state === 'done') return `${step.storeName} now shows the categories under ${step.rootName}.`;
-    return `One step is left in the Admin: ${packRootGuideStep(step).where}, Root Category: ${step.rootName}, then Save Store. Until then the storefront does not show ${step.rootName}'s categories.`;
+    const store = plainName(step.storeName);
+    const root = plainName(step.rootName);
+    if (step.state === 'done') return plainLine`${store} now shows the categories under ${root}.`;
+    return plainLine`One step is left in the Admin: ${plainName(packRootGuideStep(step).where)}, Root Category: ${root}, then Save Store. Until then the storefront does not show ${root}'s categories.`;
 }
 
 /**

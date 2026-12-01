@@ -25,8 +25,8 @@
 
 import { useCallback, useMemo } from 'react';
 import { plainFailure } from '../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import { useVSCodeRequest } from '@/core/ui/hooks/useVSCodeRequest';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 
 /** A refusal or a transport failure, flattened into one shape. */
@@ -64,7 +64,7 @@ export interface DataInstallerRequest<T> {
 }
 
 /** Fallback wording for a refusal that arrived with no message of its own. */
-const UNSTATED_FAILURE = 'The Data Installer request did not succeed.';
+const UNSTATED_FAILURE = plain('The Data Installer request did not succeed.');
 
 export function useDataInstallerRequest<T>(
     type: string,
@@ -88,7 +88,8 @@ export function useDataInstallerRequest<T>(
         }
         if (data && data.success === false) {
             return {
-                message: plainFailure(data.error ?? UNSTATED_FAILURE),
+                // The handler's answer is already plain (`HandlerResponse.error`): kept word for word.
+                message: data.error ?? UNSTATED_FAILURE,
                 ...(typeof data.code === 'string' ? { code: data.code } : {}),
                 ...(typeof data.setting === 'string' ? { setting: data.setting } : {}),
             };

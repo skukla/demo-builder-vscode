@@ -88,7 +88,13 @@ it('never writes to the project: no pack follows a project any more', async () =
 it('refuses without confirm:true, before calling anything', async () => {
     const result = await rename(contextFor(null), { datapackName: 'acme-1a2b3c', displayName: 'Acme Q4' });
 
-    expect(result).toMatchObject({ success: false, error: expect.stringContaining('confirm:true'), code: ErrorCode.INVALID_OPERATION });
+    // The SC reads that it was not confirmed; the field to send is the agent's (PL-124 slice 5).
+    expect(result).toMatchObject({
+        success: false,
+        error: 'Renaming changes the name everyone sees for this datapack, and it was not confirmed.',
+        agentDetail: expect.stringContaining('confirm:true'),
+        code: ErrorCode.INVALID_OPERATION,
+    });
     expect(mockAccess).not.toHaveBeenCalled();
 });
 

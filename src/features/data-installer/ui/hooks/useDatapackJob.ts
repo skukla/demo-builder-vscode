@@ -22,7 +22,7 @@
  */
 
 import { type Dispatch, useCallback, useReducer } from 'react';
-import type { ImportJobRecord } from '../../types';
+import type { ImportJobRecord, ValidationResult } from '../../types';
 import type { ResultContent } from '../components/importResult';
 import {
     datapackJob,
@@ -131,7 +131,7 @@ export function useDatapackJob(args: DatapackJobArgs): DatapackJob {
     const [state, dispatch] = useReducer(datapackJob, args.kind, startJob);
     const checks = useJobReads(args);
     const { target, table, pack } = checks;
-    const dry = useDataInstallerRequest<{ valid: boolean; reason?: string }>('validate-datapack-import');
+    const dry = useDataInstallerRequest<ValidationResult>('validate-datapack-import');
     const records = useDataInstallerRequest<DatapackRecordsResult>('get-datapack-records');
     const watch = useJobStatus(state);
     const body = useRequestBody(args, target.value, pack);

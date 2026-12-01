@@ -8,7 +8,7 @@
  */
 
 import { orgNumberOf } from '../services/dataInstallerSignIn';
-import { type PlainText, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -91,7 +91,7 @@ export async function serviceOrgCode(
     return {
         refusal: {
             success: false,
-            error: plainLine`Your Adobe sign-in isn't in the Adobe org that runs ${STORE_NAME[store]} (org ${notYetPlain(orgNumber)}). Sign in with an account in that org, or change its address in Settings.`,
+            error: plainLine`Your Adobe sign-in isn't in the Adobe org that runs ${STORE_NAME[store]} (org ${plainName(orgNumber)}). Sign in with an account in that org, or change its address in Settings.`,
             code: ErrorCode.AUTH_FORBIDDEN,
             setting: STORE_ADDRESS_SETTING[store],
         },

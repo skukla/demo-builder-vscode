@@ -15,7 +15,7 @@
  */
 
 import { removalLine } from '../importSteps';
-import { plainFailure } from '../plainFailure';
+import { knownFailure, plainFailure, refusalWords } from '../plainFailure';
 import { announceDatapacksChanged } from '../services/datapackChanges';
 import type { DatapackEngine } from '../services/datapackEngine';
 import { nodeRecordFiles } from '../services/demoBuilderEngine/installRecord';
@@ -31,7 +31,7 @@ import { TransientStateManager } from '@/core/state/transientStateManager';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES, detailFor, expectationFor } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -48,7 +48,8 @@ function noticeFailure(record: ImportJobRecord, result: Pick<ImportJobResult, 'r
     // The engine's own stop, in its plain words (PL-124 2a).
     if (result.shown) return result.shown;
     const work = record.operation === 'reset' ? 'uninstalling' : 'installing';
-    return plainFailure(result.reason ?? JOB_DID_NOT_FINISH, { kind: result.stoppedAt, work });
+    // No reason: our own sentence, never through the translator (it would read the fixed one).
+    return result.reason ? plainFailure(result.reason, { kind: result.stoppedAt, work }) : JOB_DID_NOT_FINISH;
 }
 
 /**
@@ -81,10 +82,12 @@ export function datapackProgressLine(record: ImportJobRecord): string {
     return step ? `${stage}: ${step}` : stage;
 }
 
-/** What the SC must still know after a success: the lines left to know, else the note, in plain words. */
-function toKnowOf(result: { scLines?: PlainText[]; note?: string }): PlainText | undefined {
-    if (result.scLines?.length) return plainJoin(result.scLines);
-    return result.note ? notYetPlain(result.note) : undefined;
+/**
+ * What the SC must still know after a success: the lines left to know. The note is in Commerce's or
+ * the service's words, for agents (PL-124 slice 5), so it is never the SC's.
+ */
+function toKnowOf(result: { scLines?: PlainText[] }): PlainText | undefined {
+    return result.scLines?.length ? plainJoin(result.scLines) : undefined;
 }
 
 /**
@@ -160,7 +163,7 @@ async function watchAndRecord(
         // What the SC must still know or do goes with the success, for a notification to say: the
         // lines left to know when the run names them (an Admin step left), never the whole note, which
         // the result window and Activity hold (owner walk, 2026-11-16: a notification that read like a
-        // report). Else the note, as before.
+        // report). The note itself is Commerce's words, for agents: never the SC's (PL-124 slice 5).
         const toKnow = toKnowOf(result);
         const kept = toKnow ? { note: toKnow } : {};
         await pushOperationProgress(
@@ -277,7 +280,8 @@ export async function runAndWatch(
     try {
         const verdict = await spec.validate();
         if (!verdict.valid) {
-            return { success: false, error: verdict.reason ? notYetPlain(verdict.reason) : spec.rejected };
+            const error = refusalWords(verdict, spec.rejected);
+            return { success: false, error, ...(verdict.reason && verdict.reason !== error ? { agentDetail: verdict.reason } : {}) };
         }
 
         const started = await spec.begin();
@@ -312,7 +316,8 @@ export async function runAndWatch(
     } catch (error) {
         return {
             success: false,
-            error: error instanceof Error ? notYetPlain(error.message) : spec.failed,
+            error: knownFailure(error) ?? spec.failed,
+            ...(error instanceof Error ? { agentDetail: error.message } : {}),
             code: ErrorCode.UNKNOWN,
         };
     }

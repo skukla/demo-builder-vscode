@@ -65,6 +65,7 @@ import {
 import { STORE_CONFIG_KIND, installStoreConfig, packSettings, putBackSettings } from './storeConfigKind';
 import { packKindOf } from './storeCopies';
 import { UrlKeyClashError, placedClashes } from './urlKeyClashes';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { CommerceProduct } from '@/types/commerceWire';
 import type { DatapackId } from '@/types/datapack';
 
@@ -138,7 +139,8 @@ export function unsupportedKinds(items: PackItems): string[] {
 
 /**
  * Why an install asked for these kinds is refused: a kind that goes in with another names the one
- * to ask for (`INSTALLS_WITH`); the rest are kinds this engine does not install yet.
+ * to ask for (`INSTALLS_WITH`); the rest are kinds this engine does not install yet. In the data
+ * kinds' own keys, words for the agent that asked; the SC never asks for these.
  */
 export function refusedKindsReason(kinds: readonly string[]): string {
     const partOf = kinds.filter((kind) => kind in INSTALLS_WITH);
@@ -148,6 +150,9 @@ export function refusedKindsReason(kinds: readonly string[]): string {
         ...(notYet.length > 0 ? [`Demo Builder does not install ${notYet.join(', ')} yet.`] : []),
     ].join(' ');
 }
+
+/** What the SC reads for a refusal of kinds (`refusedKindsReason` is the agent's). */
+export const KINDS_REFUSED = plain("Some of the data types asked for can't be installed on their own, or not yet.");
 
 /** One kind of a pack the install would refuse, from its rows alone, and the install's reason. */
 export interface KindRefusal {
@@ -182,10 +187,18 @@ export function packRowProblems(items: PackItems, websiteCode?: string): string[
 
 const sentence = (text: string): string => (/[.!?]$/u.test(text) ? text : `${text}.`);
 
-/** A pack holds rows Commerce could not take; nothing was written. */
-export class PackRowsError extends Error {
-    constructor(readonly problems: string[], verb = 'was') {
-        super(`Nothing ${verb} installed: ${problems.map(sentence).join(' ')}`);
+const ROWS_REFUSED = {
+    was: plain("Nothing was installed: the datapack has rows Commerce can't take."),
+    'would be': plain("Nothing would be installed: the datapack has rows Commerce can't take."),
+};
+
+/**
+ * A pack holds rows Commerce could not take; nothing was written. Its plain sentence says so; its
+ * message names each problem, with a library's words in some (zod's), for agents and the log.
+ */
+export class PackRowsError extends PlainError {
+    constructor(readonly problems: string[], verb: keyof typeof ROWS_REFUSED = 'was') {
+        super(ROWS_REFUSED[verb], `Nothing ${verb} installed: ${problems.map(sentence).join(' ')}`);
         this.name = 'PackRowsError';
     }
 }

@@ -213,6 +213,7 @@ describe('an install that ended with a problem, on its steps', () => {
             perType: { categories: 'error', products: 'error', source_items: 'error' },
             stoppedAt: undefined,
             reason: 'Choose the website and store view to install into first.',
+            shown: plain('Choose the website and store view to install into first.'),
         };
         const shown = ended({ variant: 'error', title: "Couldn't Install Luma", run });
 
@@ -296,6 +297,7 @@ describe('an uninstall', () => {
             ...RUNNING,
             outcome: 'error',
             reason: 'Commerce refused the category Gear.',
+            shown: plain('Commerce refused the category Gear.'),
         };
         const shown = renderRun({
             ...UNINSTALL,

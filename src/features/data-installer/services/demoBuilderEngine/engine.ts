@@ -32,7 +32,7 @@ import { type RecordFiles, nodeRecordFiles, openInstallRecord } from './installR
 import { carryInstallRecord } from './installRecordUpdate';
 import { resolveEngineTarget, sessionFor } from './installTarget';
 import { timed } from './jobClock';
-import { type FindLayer, type LayerLookup, applySettingsLayer, layerKept, layerProblems, layerTroubleLine, lookUpAskedLayer, settingsDoneLine, withLayerRows } from './layerStep';
+import { type FindLayer, type LayerLookup, applySettingsLayer, layerKept, layerProblems, layerStopWords, layerTroubleLine, lookUpAskedLayer, settingsDoneLine, withLayerRows } from './layerStep';
 import { packRootOf, readStoreRoot, underStoreRootLine } from './packRoot';
 import { type RootStepAsker, rootStepLine } from './packRootStep';
 import { ambiguousKeysLine } from './productLookups';
@@ -41,11 +41,13 @@ import { skippedLine } from './refusedRows';
 import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
 import { keptLine, tookOutLine } from './repeatInstall';
-import { type PackItems, PackRowsError, installPack, packRowProblems, refusedKindsReason, unsupportedKinds } from './runPack';
+import { KINDS_REFUSED, type PackItems, PackRowsError, installPack, packRowProblems, refusedKindsReason, unsupportedKinds } from './runPack';
+import { storeRefused } from './storeAccess';
 import { STORE_CONFIG_KIND } from './storeConfigKind';
 import { checkAfterInstall } from './verifyInstall';
-import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
+import { plain, PlainError, plainOf, type PlainText } from '@/core/utils/plainText';
 import { errorText } from '@/features/app-builder/services/storePreparation/setupContract';
+import { NO_TARGET } from '@/features/data-installer/installTarget';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
@@ -104,17 +106,24 @@ export interface JobEnd {
 /** What the job is doing at its end; also `detail`, which notifications and agents read. */
 const CHECK_PHASE = ENGINE_PHASES.checking;
 
-const NO_TARGET = plain('Choose the website and store view to install into first.');
+/** A check's refusal in the engine's own plain words. */
+const refusal = (shown: PlainText, reason: string = shown): ValidationResult => ({ valid: false, reason, shown });
+
+/** A check that threw: its raw words for agents, and its plain words when it carried ours. */
+function thrownRefusal(error: unknown): ValidationResult {
+    const shown = plainOf(error);
+    return { valid: false, reason: errorText(error), ...(shown ? { shown } : {}) };
+}
 
 async function access(deps: DemoBuilderEngineDeps): Promise<{ get: CommerceGet; send: CommerceSend }> {
     const commerce = await deps.commerce();
-    if ('refusal' in commerce) throw new Error(commerce.refusal);
+    if ('refusal' in commerce) throw new PlainError(storeRefused(commerce.refusal), commerce.refusal);
     return commerce;
 }
 
 /** Every reason the pack's and its layer's rows cannot be installed, before the first write. */
 function rowProblems(items: PackItems, lookup: LayerLookup, websiteCode: string): string[] {
-    return [...packRowProblems(items, websiteCode), ...layerProblems(lookup, websiteCode)];
+    return [...packRowProblems(items, websiteCode), ...layerProblems(lookup, websiteCode).map((problem) => problem.raw)];
 }
 
 /** Install: the target, the rows, then each kind in order, its status moving as it runs. */
@@ -181,7 +190,7 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
     job.detail = job.phase = undefined;
     job.check = checked.check;
     Object.assign(job, noteOf([
-        [replaced, true],
+        [replaced?.note, false],
         [addedKindsLine(all, request.dataTypes), false],
         [skippedLine(session.skipped), false],
         [tookOutLine(outcome.tookOut), true],
@@ -190,13 +199,13 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
         [alreadyInStoreNote(recorder.created), true],
         [containersLine(outcome.containers), true],
         [settingsDoneLine(lookup, ctx), false],
-        [layerTroubleLine(lookup, layerStopped && errorText(layerStopped.cause)), true],
+        [layerTroubleLine(lookup, layerStopped && layerStopWords(layerStopped)), true],
         [underStoreRootLine(outcome.rootPlacement, items.categories, session.storeRoot), false],
         [rootStepLine(outcome.rootStep), outcome.rootStep?.state !== 'done'],
         [ambiguousKeysLine(session.ambiguousCategoryKeys), false],
         [checked.line, false],
         ...(outcome.productsWritten ? AFTER_PRODUCTS_LINES.map((line): NoteLine => [line, false]) : []),
-    ], [...plainSkipped(session.skipped), ...plainRefusedRemovals(outcome.notTakenOut, 'Installing')]));
+    ], [...plainSkipped(session.skipped), ...plainRefusedRemovals(outcome.notTakenOut, 'Installing'), ...(replaced?.scLines ?? [])]));
     if (outcome.productsWritten) job.searchDelay = AFTER_PRODUCTS_LINES[0];
     const rowNotes = rowNotesOf(session.skipped);
     if (Object.keys(rowNotes).length > 0) job.rowNotes = rowNotes;
@@ -247,34 +256,34 @@ export function demoBuilderEngine(deps: DemoBuilderEngineDeps): DatapackEngine {
         },
         async validateImport(request): Promise<ValidationResult> {
             try {
-                if (!request.target) return { valid: false, reason: NO_TARGET };
+                if (!request.target) return refusal(NO_TARGET);
                 const unsupported = unsupportedKinds(Object.fromEntries(request.dataTypes.map((kind) => [kind, null])));
-                if (unsupported.length > 0) return { valid: false, reason: refusedKindsReason(unsupported) };
+                if (unsupported.length > 0) return refusal(KINDS_REFUSED, refusedKindsReason(unsupported));
                 const conflict = await elsewhere(deps, request, request.target);
-                if (conflict) return { valid: false, reason: conflict };
+                if (conflict) return refusal(conflict);
                 // Step 14 item 2: the pack's rows, every kind's, as the install checks them before its first write.
                 const all = await deps.readPack(request.id, request.source ?? 'installer');
                 const items = askedRows(all, request.dataTypes);
                 const lookup = await lookUpAskedLayer(deps.findLayer, request.id, all, request.dataTypes);
                 const missing = missingKinds(request, withLayerRows(all, lookup));
-                if (missing) return { valid: false, reason: missing };
+                if (missing) return refusal(missing);
                 const problems = rowProblems(items, lookup, request.target.websiteCode);
-                if (problems.length > 0) return { valid: false, reason: new PackRowsError(problems, 'would be').message };
+                if (problems.length > 0) return thrownRefusal(new PackRowsError(problems, 'would be'));
                 await resolveEngineTarget((await access(deps)).get, request.target);
                 return { valid: true };
             } catch (error) {
-                return { valid: false, reason: errorText(error) };
+                return thrownRefusal(error);
             }
         },
         async validateRemoval(request): Promise<ValidationResult> {
             try {
                 // The one thing a removal needs of the request: that the store it names is where the record says.
                 const conflict = request.target ? await elsewhere(deps, request, request.target, plain('Choose that one to uninstall it.')) : undefined;
-                if (conflict) return { valid: false, reason: conflict };
+                if (conflict) return refusal(conflict);
                 await access(deps);
                 return { valid: true };
             } catch (error) {
-                return { valid: false, reason: errorText(error) };
+                return thrownRefusal(error);
             }
         },
         startImport: async (request) => start(deps, jobs, request, 'import', (job) => runInstall(deps, request, job)),

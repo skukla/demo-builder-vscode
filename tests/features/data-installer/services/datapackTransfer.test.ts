@@ -208,7 +208,8 @@ describe('writePackToStore', () => {
             pack: 'created',
             stored: ['categories', 'customer_groups'],
             failed: [
-                { dataType: 'products', reason: 'products: too large to send in one request' },
+                // A 413 also says why in plain words (PL-124 slice 5).
+                { dataType: 'products', reason: 'products: too large to send in one request', shown: "It's too large to send in one request." },
             ],
         });
     });

@@ -13,15 +13,22 @@
 
 import { Button } from '@adobe/react-spectrum';
 import React, { useCallback } from 'react';
+import { storeRefusal } from '../../plainFailure';
 import { dataTypeLabel } from '../dataTypeLabel';
 import { useDataInstallerRequest } from '../hooks/useDataInstallerRequest';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** What `copy-library-datapack-to-installer` did. */
 interface CopyOutcome {
     stored: string[];
-    failed: Array<{ dataType: string; reason: string }>;
+    /** `reason` in the store's words (the log's); `shown` when Demo Builder says why plainly. */
+    failed: Array<{ dataType: string; reason: string; shown?: PlainText }>;
 }
+
+/** Why one type was not copied, in plain words: never the store's own (`storeRefusal`). */
+const notCopied = (f: CopyOutcome['failed'][number]): PlainText =>
+    plainLine`${plainName(dataTypeLabel(f.dataType))}: ${storeRefusal(f, 'installer')}`;
 
 export interface CopyToInstallerButtonProps {
     id: DatapackId;
@@ -62,9 +69,7 @@ function CopyResult({ outcome }: { outcome: CopyOutcome }): React.JSX.Element {
                 <p className="datapack-export-note">
                     Copied {outcome.stored.length} of{' '}
                     {outcome.stored.length + outcome.failed.length} data types. Not copied:{' '}
-                    {outcome.failed
-                        .map((f) => `${dataTypeLabel(f.dataType)} (${f.reason})`)
-                        .join('; ')}
+                    {outcome.failed.map(notCopied).join(' ')}
                 </p>
             </div>
         );

@@ -1150,7 +1150,7 @@ export interface SaveStoreChangesResult {
     /** How many of each data kind the new version holds. */
     counts: Record<string, number>;
     /** The one sentence the SC reads: "Saved to the Acme Demo pack. Bodea is unchanged." */
-    message: string;
+    message: PlainText;
     /** Each id kept because the store could not name it, as "category 57" (step 14). */
     unnamed: string[];
     /** What the store has, of the kinds an SC adds by hand, that the new version does not hold (step 14). */

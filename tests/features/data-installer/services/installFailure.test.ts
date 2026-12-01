@@ -13,8 +13,9 @@ import {
     recordInstallEnd,
     recordLaterInstall,
 } from '@/features/data-installer/services/installFailure';
-import { NO_ANSWER_IN_TIME, plain } from '@/core/utils/plainText';
+import { COULDNT_TELL, NO_ANSWER_IN_TIME, plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
+import type { DatapackInstallFailure } from '@/types/datapack';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import {
@@ -227,14 +228,52 @@ describe('installFailedOf: the read', () => {
         expect(failed?.agentDetail).toBe(raw);
     });
 
-    // PL-124 slice 6. Not pinned yet: raw words the translator does not know (a Node ENOENT path)
-    // still pass through it (src/features/data-installer/plainFailure.ts, `if (!fromCommerce)`);
-    // slice 5 removes that, and its case joins here then.
+    // PL-124 slice 6.
     it('says an old record with a known meaning in exactly those plain words', () => {
         const raw = 'connect ETIMEDOUT 10.0.0.1:443';
         const project = failedProject({ datapackInstallFailure: { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 } });
 
         expect(installFailedOf(project)).toStrictEqual({ shown: NO_ANSWER_IN_TIME, retries: 0, agentDetail: raw });
+    });
+
+    // PL-124 slice 5: the translator no longer passes unknown text through, so a Node path stays out.
+    it('shows the fixed sentence for an old record whose reason is a Node error naming a file, never the path', () => {
+        const raw = "ENOENT: no such file or directory, open '/Users/sc/demos/acme/.demo-builder/pack.json'";
+        const record: DatapackInstallFailure = { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 };
+
+        const failed = installFailedOf(failedProject({ datapackInstallFailure: record }));
+
+        expect(failed).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: raw });
+        expect(failed?.shown).not.toMatch(/ENOENT|\/Users/);
+    });
+
+    // Owner decision 14 (2026-12-01): a sentence of ours an older writer stored as the reason.
+    it('keeps an old record whose reason is one of our named sentences word for word', () => {
+        const record: DatapackInstallFailure = { ...PACK, reason: 'The install did not finish.', at: AT.toISOString(), retries: 1 };
+
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({
+            shown: 'The install did not finish.',
+            retries: 1,
+        });
+    });
+
+    it.each([
+        ['the engine stop with no target', 'Choose the website and store view to install into first.'],
+        ['a library that could not be opened', "Demo Builder's datapacks aren't available right now."],
+        ['a Data Installer that could not be reached', 'The Data Installer is not reachable.'],
+        ['a datapack library that could not be reached', 'The datapack library is not reachable.'],
+        ['a datapack library that cannot be read from here', 'The datapack library cannot be read from here.'],
+        ['datapacks not available for the project', 'Datapacks are not available for this project.'],
+    ])('keeps an old record whose reason is %s word for word', (_what, reason) => {
+        const record: DatapackInstallFailure = { ...PACK, reason, at: AT.toISOString(), retries: 0 };
+
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: reason, retries: 0 });
+    });
+
+    it('CONTROL: an old record whose reason is a tidy raw message is not taken for ours', () => {
+        const record: DatapackInstallFailure = { ...PACK, reason: 'Request failed.', at: AT.toISOString(), retries: 0 };
+
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: 'Request failed.' });
     });
 
     it('gives nothing for a record about another datapack', () => {

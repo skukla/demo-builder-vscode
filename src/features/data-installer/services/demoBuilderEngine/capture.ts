@@ -39,11 +39,11 @@ import type { CreatedObject } from './installRecord';
 import { type KindContext, segment } from './kindContext';
 import { ancestorIds, attributePackForm, categoryPackForm, productPackForm } from './packForm';
 import { packRootOf } from './packRoot';
-import { withPackSwatch } from './swatchCarry';
 import { GIFT_CARD_KIND } from './productKinds';
 import { type ProductLookups, type StoreCategory, productLookups } from './productLookups';
 import { captureSettings } from './storeConfigKind';
 import { knowingSkus, onceInventory, productsOf, readBySku, readCopies } from './storeCopies';
+import { withPackSwatch } from './swatchCarry';
 import type { CommerceProduct, CommerceSetAttribute } from '@/types/commerceWire';
 
 /** The set and the source every store has, which a pack never carries (export spec §1). */

@@ -49,13 +49,22 @@ it('sends the pack with its name back, then says it landed', async () => {
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
 });
 
-it('names what did not land, and why, when part of the pack did not', async () => {
+// PL-124 slice 5: why in plain words, never the store's own (they go to the log).
+it('names what did not land, and why in plain words, when part of the pack did not', async () => {
     answer({
         success: true,
         data: {
             stored: ['categories'],
             failed: [
-                { dataType: 'products', reason: 'products: too large to send in one request' },
+                {
+                    dataType: 'products',
+                    reason: 'products: too large to send in one request',
+                    shown: "It's too large to send in one request.",
+                },
+                { dataType: 'customers', reason: 'customers: the library refused it (HTTP 500)' },
+                // A known cause says itself, as on the Add File window (the shared `storeRefusal`).
+                { dataType: 'companies', reason: 'companies: socket hang up' },
+                { dataType: 'coupons', reason: '' },
             ],
         },
     });
@@ -63,8 +72,14 @@ it('names what did not land, and why, when part of the pack did not', async () =
     await copyIt();
 
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Copied 1 of 2 data types/)).toBeInTheDocument();
-    expect(screen.getByText(/too large to send in one request/)).toBeInTheDocument();
+    expect(screen.getByText(/Copied 1 of 5 data types\. Not copied:/)).toBeInTheDocument();
+    expect(screen.getByText(/Companies: No answer came in time\./)).toBeInTheDocument();
+    expect(screen.getByText(/Coupons: The Data Installer didn't take it\./)).toBeInTheDocument();
+    expect(
+        screen.getByText(/Products: It's too large to send in one request\./)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Customers: The Data Installer didn't take it\./)).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 500|products: too large/)).toBeNull();
 });
 
 it('shows a refusal in the handler words and keeps the button', async () => {

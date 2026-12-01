@@ -9,6 +9,7 @@
 import type { DatapackRemovalChanges } from '../removalChanges';
 import type { RecordFiles } from '../services/demoBuilderEngine/installRecord';
 import type { RemovalAccess } from '../services/demoBuilderEngine/removers';
+import { storeRefused } from '../services/demoBuilderEngine/storeAccess';
 import {
     type ClaimsOptions,
     type WipeClaims,
@@ -20,7 +21,7 @@ import { WipeScopeError, readWipeStructure } from '../services/demoDataWipe/wipe
 import type { AlsoLeaving } from '../services/importRequest';
 import { classifyTransience } from '@/core/errors';
 import type { AdminOpening } from '@/core/utils/commerceAdmin';
-import { notYetPlain, plain, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { plain, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
@@ -38,7 +39,7 @@ export interface DemoDataDeps {
         context: HandlerContext,
         project: Project
     ) => Promise<RemovalAccess | { refusal: string }>;
-    guard: (context: HandlerContext, project: Project) => Promise<string | undefined>;
+    guard: (context: HandlerContext, project: Project) => Promise<PlainText | undefined>;
     files: RecordFiles;
     /** Every other project on this machine, as the projects list reads them. */
     others: (context: HandlerContext, project: Project) => Promise<Project[]>;
@@ -133,12 +134,12 @@ export async function openStore(
     if (!project) return { response: NO_PROJECT };
     const mismatch = await deps.guard(context, project);
     if (mismatch)
-        return { response: { success: false, error: notYetPlain(mismatch), code: ErrorCode.ORG_MISMATCH } };
+        return { response: { success: false, error: mismatch, code: ErrorCode.ORG_MISMATCH } };
     const others = await deps.others(context, project);
     const commerce = await deps.commerce(context, project);
     if ('refusal' in commerce)
         return {
-            response: { success: false, error: notYetPlain(commerce.refusal), code: codeOf(commerce.refusal) },
+            response: { success: false, error: storeRefused(commerce.refusal), agentDetail: commerce.refusal, code: codeOf(commerce.refusal) },
         };
     const erp = deps.erp(context, project, others);
     return {

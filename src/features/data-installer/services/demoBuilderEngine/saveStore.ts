@@ -51,7 +51,7 @@ import { NOTHING_TO_SAVE, unchangedPack } from './saveUnchanged';
 import { type StoreChangesDeps, StoreChangesError, labelPack, openStore, readInstalled } from './storeAccess';
 import { countStoreItems, holdsOf, leftOutOf, listStoreItems, readWebsiteProductsWhole, seedsOf } from './storeItems';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { CommerceProduct } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import type { OperationPosition, OperationRow } from '@/types/webviewPayloads';
@@ -93,13 +93,13 @@ export interface SaveResult {
     /** The store the installed version's own rows were read from; none for a save of picks alone. */
     readFrom?: DatapackStoreName;
     /** The whole outcome in one sentence, names and all: what an agent reads. */
-    sentence: string;
+    sentence: PlainText;
     /**
      * The result window's lines under the pack's data types: what a save into the demo's own pack
      * left out, counted, and the settings and ids it kept. A new pack holds what was picked, so
      * nothing it left out is worth a line.
      */
-    details: string[];
+    details: PlainText[];
     /** Each id kept because the store could not name it, as "category 57" (step 14). */
     unnamed: string[];
     /** What the store has, of the kinds an SC adds by hand, that the new version does not hold. */

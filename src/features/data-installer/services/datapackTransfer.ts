@@ -112,8 +112,13 @@ export interface PackWriteOutcome {
     /** `created` a new pack, or `updated` one that was there. */
     pack: 'created' | 'updated';
     stored: string[];
-    failed: Array<{ dataType: string; reason: string }>;
+    /** Each type the store refused: `reason` in the store's words; `shown` when Demo Builder can say why plainly. */
+    failed: Array<{ dataType: string; reason: string; shown?: PlainText }>;
 }
+
+/** A store's answer to a list too large for one request (HTTP 413), in plain words. */
+const TOO_LARGE_FOR_ONE_REQUEST = plain("It's too large to send in one request.");
+const PAYLOAD_TOO_LARGE = 413;
 
 /**
  * Write a pack into a store.
@@ -166,7 +171,8 @@ export async function writePackToStore(
             outcome.stored.push(item.dataType);
         } catch (error) {
             if (!(error instanceof DataInstallerApiError)) throw error;
-            outcome.failed.push({ dataType: item.dataType, reason: error.message });
+            const shown = error.status === PAYLOAD_TOO_LARGE ? { shown: TOO_LARGE_FOR_ONE_REQUEST } : {};
+            outcome.failed.push({ dataType: item.dataType, reason: error.message, ...shown });
         }
     }
     return outcome;

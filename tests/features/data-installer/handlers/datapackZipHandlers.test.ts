@@ -453,7 +453,7 @@ describe('load-datapack-zip', () => {
         });
         expect(refused).toMatchObject({
             success: false,
-            error: installerEchoRefusal('tailspin'),
+            ...installerEchoRefusal('tailspin'),
             data: { sharedCatalog: true },
         });
         expect(fetchMock).not.toHaveBeenCalled();

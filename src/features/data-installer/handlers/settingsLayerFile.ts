@@ -14,10 +14,11 @@ import { STORE_CONFIG_KIND } from '../services/datapackCatalog';
 import { DatapackTransferError, writePackToStore } from '../services/datapackTransfer';
 import { type DatapackFile, DatapackZipError, type PackSettingsLayer } from '../services/datapackZip';
 import { packSettings } from '../services/demoBuilderEngine/storeConfigKind';
+import { LIBRARY_UNREACHABLE } from '../services/recordedPack';
 import { findSettingsLayer, layerNotAskedLine } from '../services/settingsLayer';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { openLibraryWriter } from './libraryWriter';
-import { plain, plainLine, plainName, plainOf } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 
 const LOG_PREFIX = '[Data Installer]';
@@ -39,7 +40,10 @@ export interface LoadedLayer {
     version: string;
     /** `left`: the library already holds that version, and nobody asked to replace it. */
     outcome: 'created' | 'updated' | 'left' | 'failed';
+    /** Why it did not land, in its own words: the library's, for agents and the log. */
     reason?: string;
+    /** The same in plain words, when Demo Builder wrote it; else a screen translates `reason`. */
+    shown?: PlainText;
 }
 
 /**
@@ -71,7 +75,7 @@ export async function withFileLayer(context: HandlerContext, pack: DatapackFile)
     if (pack.items.some((item) => item.dataType === STORE_CONFIG_KIND)) return { pack };
     try {
         const library = await resolveDataInstallerAccess(context, 'library');
-        if (!library.ok) throw new Error(library.response.error ?? 'The datapack library is not reachable.');
+        if (!library.ok) throw new Error(library.response.error ?? LIBRARY_UNREACHABLE);
         const layer = await findSettingsLayer(library.client, pack.id.name);
         if (!layer) return { pack };
         const { id, displayName, description, records } = layer;
@@ -91,7 +95,7 @@ export async function withFileLayer(context: HandlerContext, pack: DatapackFile)
 export async function loadFileLayer(context: HandlerContext, layer: PackSettingsLayer, update: boolean): Promise<LoadedLayer> {
     const said = { datapackName: layer.id.name, version: layer.id.version };
     const library = await openLibraryWriter(context);
-    if (!library.ok) return { ...said, outcome: 'failed', reason: library.reason };
+    if (!library.ok) return { ...said, outcome: 'failed', reason: library.reason, shown: library.reason };
     const file: DatapackFile = {
         id: layer.id,
         displayName: layer.displayName,
@@ -100,12 +104,17 @@ export async function loadFileLayer(context: HandlerContext, layer: PackSettings
     };
     try {
         const written = await writePackToStore(library.writer, file, { update });
-        if (written.failed.length > 0) return { ...said, outcome: 'failed', reason: written.failed[0].reason };
+        const [refused] = written.failed;
+        if (refused) return { ...said, outcome: 'failed', reason: refused.reason, ...(refused.shown ? { shown: refused.shown } : {}) };
         return { ...said, outcome: written.pack };
     } catch (error) {
-        if (error instanceof DatapackTransferError) {
-            return { ...said, outcome: 'left', reason: plainLine`My Datapacks already holds ${plainName(said.datapackName)}@${plainName(said.version)}, so it was left as it is.` };
+        // Only a version already there is left as it is; a refusal for size says its own words.
+        if (error instanceof DatapackTransferError && error.exists) {
+            const left = plainLine`My Datapacks already holds ${plainName(said.datapackName)}@${plainName(said.version)}, so it was left as it is.`;
+            return { ...said, outcome: 'left', reason: left, shown: left };
         }
-        return { ...said, outcome: 'failed', reason: error instanceof Error ? error.message : String(error) };
+        const reason = error instanceof Error ? error.message : String(error);
+        const shown = plainOf(error);
+        return { ...said, outcome: 'failed', reason, ...(shown ? { shown } : {}) };
     }
 }

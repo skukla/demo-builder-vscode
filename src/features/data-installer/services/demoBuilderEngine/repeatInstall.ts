@@ -46,9 +46,16 @@ import { type RefusedRemoval, takeBackAll } from './removalRuns';
 import { type KeptContainer, decideRemovals } from './removers';
 import { counted } from './rowCount';
 import { READABLE_KINDS, packKindIn, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
-import { andList } from '@/core/utils/andList';
 import { type OwnedChange, decideOwnedChange } from '@/core/utils/ownedChange';
-import { PlainError, plain } from '@/core/utils/plainText';
+import {
+    PlainError,
+    plain,
+    plainAnd,
+    plainJoin,
+    plainLine,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
 
 /** What becomes of one recorded object. `create` from the rule means the SC deleted it. */
 export interface PlannedObject {
@@ -326,13 +333,12 @@ export async function applyRemovals(ctx: KindContext, plans: readonly KindPlan[]
  * removal is the one change an install makes that the SC may not expect (2026-11-06: 40 attributes
  * left their sets with nothing in the outcome to say so).
  */
-export function tookOutLine(tookOut: readonly CreatedObject[]): string | undefined {
+export function tookOutLine(tookOut: readonly CreatedObject[]): PlainText | undefined {
     if (tookOut.length === 0) return undefined;
     const counts = new Map<string, number>();
     for (const o of tookOut) counts.set(o.kind, (counts.get(o.kind) ?? 0) + 1);
-    const kinds = [...counts].map(([kind, n]) => `${dataTypeLabel(kind).toLowerCase()} (${n.toLocaleString('en-US')})`);
-    const count = tookOut.length === 1 ? '1 item' : `${tookOut.length.toLocaleString('en-US')} items`;
-    return `Took out ${count} the datapack no longer has: ${andList(kinds)}.`;
+    const kinds = [...counts].map(([kind, n]) => plainLine`${plainName(dataTypeLabel(kind).toLowerCase())} (${n})`);
+    return plainLine`Took out ${items(tookOut.length)} the datapack no longer has: ${plainAnd(kinds)}.`;
 }
 
 /** What the plan keeps because the SC changed or deleted it. */
@@ -344,19 +350,21 @@ export function keptOf(plans: readonly KindPlan[]): KeptThing[] {
     );
 }
 
-const items = (n: number): string => (n === 1 ? '1 item' : `${n.toLocaleString('en-US')} items`);
+function items(n: number): PlainText {
+    return n === 1 ? plain('1 item') : plainLine`${n} items`;
+}
 
 /**
  * What a repeat install says about what it kept, or nothing when it kept nothing: what the SC changed,
  * then what they deleted, each line only when it applies (owner, 2026-11-14): "Kept 3 items changed in
  * the Admin. Left out 1 item deleted in the Admin."
  */
-export function keptLine(kept: readonly KeptThing[]): string | undefined {
+export function keptLine(kept: readonly KeptThing[]): PlainText | undefined {
     const deleted = kept.filter((thing) => thing.deleted).length;
     const changed = kept.length - deleted;
     const lines = [
-        changed > 0 ? `Kept ${items(changed)} changed in the Admin.` : undefined,
-        deleted > 0 ? `Left out ${items(deleted)} deleted in the Admin.` : undefined,
+        ...(changed > 0 ? [plainLine`Kept ${items(changed)} changed in the Admin.`] : []),
+        ...(deleted > 0 ? [plainLine`Left out ${items(deleted)} deleted in the Admin.`] : []),
     ];
-    return lines.filter(Boolean).join(' ') || undefined;
+    return lines.length > 0 ? plainJoin(lines) : undefined;
 }

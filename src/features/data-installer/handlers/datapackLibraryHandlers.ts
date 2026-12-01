@@ -42,7 +42,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { datapackUsers, inUseRefusal } from './datapackInUse';
 import { failure, installerEchoRefusal, installerWriteRefusal } from './datapackZipHandlers';
 import { packReadsFor } from './recordedPackHandlers';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -105,6 +105,9 @@ function sharedWarning(context: HandlerContext, id: DatapackId): Promise<string 
     return sharedInFileWarningFor(context.context.globalState, id, packReadsFor(context));
 }
 
+/** What an agent sends to go ahead with a write the SC confirms in a dialog. */
+export const CONFIRM = 'Send confirm:true to proceed.';
+
 /** Check the payload: a name, a non-blank new name, and confirm. */
 function readRename(payload?: RenameLibraryDatapackPayload): { name: string; displayName: string } | HandlerResponse {
     const name = payload?.datapackName;
@@ -113,7 +116,8 @@ function readRename(payload?: RenameLibraryDatapackPayload): { name: string; dis
     if (payload?.confirm !== true) {
         return {
             success: false,
-            error: notYetPlain('Renaming changes the name everyone sees for this datapack. Send confirm:true to proceed.'),
+            error: plain('Renaming changes the name everyone sees for this datapack, and it was not confirmed.'),
+            agentDetail: CONFIRM,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -125,8 +129,8 @@ function readShare(payload?: ShareLibraryDatapackPayload): { name: string; share
     const name = payload?.datapackName;
     if (!name || typeof payload?.shared !== 'boolean') return { success: false, error: plain('Name the datapack, and whether to share it.') };
     if (payload.confirm !== true) {
-        const why = payload.shared ? SHARE_CONSENT : 'Stopping sharing takes this datapack out of everyone else\'s list.';
-        return { success: false, error: notYetPlain(`${why} Send confirm:true to proceed.`), code: ErrorCode.INVALID_OPERATION };
+        const why = payload.shared ? SHARE_CONSENT : plain("Stopping sharing takes this datapack out of everyone else's list.");
+        return { success: false, error: plainLine`${why} It was not confirmed.`, agentDetail: CONFIRM, code: ErrorCode.INVALID_OPERATION };
     }
     return { name, shared: payload.shared };
 }
@@ -225,7 +229,8 @@ async function deleteEveryVersion(context: HandlerContext, payload: DeleteLibrar
     if (payload.confirm !== true) {
         return {
             success: false,
-            error: notYetPlain('Deleting a library datapack and every version of it cannot be undone. Send confirm:true to proceed.'),
+            error: plain('Deleting a library datapack and every version of it cannot be undone, and it was not confirmed.'),
+            agentDetail: CONFIRM,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -277,7 +282,8 @@ export const datapackLibraryHandlers = defineHandlers({
         if (payload?.confirm !== true) {
             return {
                 success: false,
-                error: notYetPlain('Deleting a library datapack cannot be undone. Send confirm:true to proceed.'),
+                error: plain('Deleting a library datapack cannot be undone, and it was not confirmed.'),
+                agentDetail: CONFIRM,
                 code: ErrorCode.INVALID_OPERATION,
                 ...(warning ? { data: { sharedInFile: warning } } : {}),
             };
@@ -403,7 +409,7 @@ export const datapackLibraryHandlers = defineHandlers({
         if (payload?.confirmName !== id.name) {
             return {
                 success: false,
-                error: installerEchoRefusal(id.name),
+                ...installerEchoRefusal(id.name),
                 code: ErrorCode.INVALID_OPERATION,
                 data: { sharedCatalog: true },
             };

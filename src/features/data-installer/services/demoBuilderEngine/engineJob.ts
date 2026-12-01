@@ -52,7 +52,7 @@ export interface Job {
     /** The note's lines the SC needs to read, in plain words; the rest are for the record and agents. */
     scLines?: PlainText[];
     /** When the install wrote products: how long until storefront search shows them. */
-    searchDelay?: string;
+    searchDelay?: PlainText;
     /** A line for each data type with a problem that did not stop the install (`rowNotesOf`). */
     rowNotes?: Record<string, PlainText>;
     /** Removing the pack the import replaces (walk F97), before anything is installed. */

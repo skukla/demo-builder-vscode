@@ -13,14 +13,14 @@
  * @module features/data-installer/ui/components/importResult
  */
 
-import { plainFailure } from '../../plainFailure';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { INSTALL_REJECTED, plainFailure, refusalWords } from '../../plainFailure';
 import type { ChangePreview } from '../../services/demoBuilderEngine/storeChanges';
-import { FINISHING_STOP, type ImportJobRecord, type KeptRootStep, SAVE_STOP } from '../../types';
+import { FINISHING_STOP, type ImportJobRecord, type KeptRootStep, SAVE_STOP, type ValidationResult } from '../../types';
 import type { DataInstallerRequest } from '../hooks/useDataInstallerRequest';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
 import { endStatus, endsClean, type RunEnding } from '@/core/ui/utils/runEnding';
 import { RETRIES_BEFORE_FIX } from '@/core/utils/fixWithAi';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { jobPurpose, jobWords } from '@/features/data-installer/datapackWords';
 import { ErrorCode } from '@/types/errorCodes';
 
@@ -108,12 +108,14 @@ interface OperationWords {
     noun: string;
     /** "Install" / "Uninstall", for a title */
     nounTitle: string;
+    /** "The install continues in the background." */
+    continues: PlainText;
 }
 
 function wordsFor(operation: 'start' | 'reset' | undefined): OperationWords {
     return operation === 'reset'
-        ? { done: 'Uninstalled', verbTitle: 'Uninstall', noun: 'uninstall', nounTitle: 'Uninstall' }
-        : { done: 'Installed', verbTitle: 'Install', noun: 'install', nounTitle: 'Install' };
+        ? { done: 'Uninstalled', verbTitle: 'Uninstall', noun: 'uninstall', nounTitle: 'Uninstall', continues: plain('The uninstall continues in the background.') }
+        : { done: 'Installed', verbTitle: 'Install', noun: 'install', nounTitle: 'Install', continues: plain('The install continues in the background.') };
 }
 
 /**
@@ -130,7 +132,7 @@ export function resolveResult(
         name: string;
         /** How many times Retry was pressed on this import. */
         retries?: number;
-        dryRun: DataInstallerRequest<{ valid: boolean; reason?: string }>;
+        dryRun: DataInstallerRequest<ValidationResult>;
         start: DataInstallerRequest<unknown>;
         reset: DataInstallerRequest<unknown>;
         record: ImportJobRecord | null;
@@ -159,11 +161,11 @@ function resolveUnnamed(lastAction: LastAction | null, sources: Parameters<typeo
                 return notSavedRun(request.failure.message, name, sources.replacing);
             }
             if (request.failure?.code === ErrorCode.CHANGES_NOT_SAVED) {
-                return { variant: 'error', title: "Couldn't Save Changes", message: plain('Nothing was uninstalled.'), details: [plainFailure(request.failure.message)], backToConfirm: true };
+                return { variant: 'error', title: "Couldn't Save Changes", message: plain('Nothing was uninstalled.'), details: [request.failure.message], backToConfirm: true };
             }
             if (request.failure) {
                 // Named, as every datapack result is (owner, 2026-11-10): "Couldn't Uninstall My Luma".
-                return { variant: 'error', title: `Couldn't ${words.verbTitle} ${name}`, message: plainFailure(request.failure.message) };
+                return { variant: 'error', title: `Couldn't ${words.verbTitle} ${name}`, message: request.failure.message };
             }
             // The terminal record for THIS session's job. A running record is
             // the watching view's business, not a result.
@@ -189,7 +191,7 @@ function resolveUnnamed(lastAction: LastAction | null, sources: Parameters<typeo
  * so the steps are drawn from the request, Save Your Changes red with why and every step after it
  * not run, in the same box (review, 2026-11-10). Back goes to the confirm, as a removal's does.
  */
-function notSavedRun(reason: string, name: string, replacing: { name: string; dataTypes: string[] }): ResultContent {
+function notSavedRun(reason: PlainText, name: string, replacing: { name: string; dataTypes: string[] }): ResultContent {
     const run: ImportJobRecord = {
         // No job was started: nothing here names one.
         activationId: '',
@@ -203,6 +205,8 @@ function notSavedRun(reason: string, name: string, replacing: { name: string; da
         replaces: replacing.name,
         stoppedAt: SAVE_STOP,
         reason,
+        // The handler's sentence, already plain: the row shows it as it is.
+        shown: reason,
     };
     // A switch and an install fail in the same words (`jobWords`).
     return { variant: 'error', title: jobWords('install', name).failed, run, lead: plain('Nothing was uninstalled or installed.'), backToConfirm: true };
@@ -265,7 +269,7 @@ function runResult(record: ImportJobRecord, name: string, retries: number): Resu
     const title = words.done;
     const ending = endingOf(record, ranToEnd);
     if (endsClean(ending)) return { variant: 'success', title, finished: true, ...leftToKnow(record) };
-    const lead = record.searchDelay ? { lead: plainFailure(record.searchDelay) } : {};
+    const lead = record.searchDelay ? { lead: record.searchDelay } : {};
     // Coloured by the one amber rule (`endStatus`), as every run window's end is.
     return { variant: endStatus(ending), title, run: record, finished: true, action: 'fix', ...lead, ...took };
 }
@@ -287,12 +291,12 @@ function uninstallResult(record: ImportJobRecord, name: string): ResultContent {
  * The Dry Run's answer (D6). A refusal is an ANSWER the button exists to fetch: amber, not red. A
  * pass says what it means for this datapack, and its footer offers the install itself (Flow 2.14).
  */
-function dryRunResult(dryRun: DataInstallerRequest<{ valid: boolean; reason?: string }>, name: string): ResultContent | null {
-    if (dryRun.failure) return { variant: 'error', title: 'Dry Run Failed', message: plainFailure(dryRun.failure.message) };
+function dryRunResult(dryRun: DataInstallerRequest<ValidationResult>, name: string): ResultContent | null {
+    if (dryRun.failure) return { variant: 'error', title: 'Dry Run Failed', message: dryRun.failure.message };
     if (!dryRun.value) return null;
     return dryRun.value.valid
-        ? { variant: 'success', title: 'Dry Run Passed', message: plainFailure(`${name} can be installed here. Nothing was written.`) }
-        : { variant: 'warning', title: 'Dry Run Found a Problem', message: plainFailure(dryRun.value.reason), action: 'fix' };
+        ? { variant: 'success', title: 'Dry Run Passed', message: plainLine`${plainName(name)} can be installed here. Nothing was written.` }
+        : { variant: 'warning', title: 'Dry Run Found a Problem', message: refusalWords(dryRun.value, INSTALL_REJECTED), action: 'fix' };
 }
 
 /**
@@ -318,7 +322,7 @@ function successResult(record: ImportJobRecord, name: string, words: OperationWo
             title: `One Step Left to Uninstall ${name}`,
             // Plain words (walk F153): which store, that it is the store's root, what stayed, and
             // that the rest went.
-            message: plainFailure(`${record.keptRoot.store} still uses the category ${record.keptRoot.category} as its root category, so Demo Builder couldn't delete that category. Everything else is uninstalled.`),
+            message: plainLine`${plainName(record.keptRoot.store)} still uses the category ${plainName(record.keptRoot.category)} as its root category, so Demo Builder couldn't delete that category. Everything else is uninstalled.`,
             keptRoot: record.keptRoot,
         };
     }
@@ -333,7 +337,7 @@ function unfinishedResult(record: ImportJobRecord, words: OperationWords): Resul
         case 'never-registered':
             return { variant: 'error', title: `${words.nounTitle} Did Not Start`, message: plainFailure(record.reason) };
         case 'stopped':
-            return { variant: 'info', title: 'Running in Background', message: plainFailure(`The ${words.noun} continues in the background.`) };
+            return { variant: 'info', title: 'Running in Background', message: words.continues };
         case 'still-running':
             return { variant: 'info', title: 'Still Running', message: later };
         case 'unwatchable':

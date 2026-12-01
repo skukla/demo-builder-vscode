@@ -7,13 +7,15 @@
  * @module features/data-installer/services/demoBuilderEngine/storeAccess
  */
 
-import { plainFailure } from '../../plainFailure';
+import { knownFailure } from '../../plainFailure';
 import { type InstallRecord, type InstallRecorder, type RecordFiles, nodeRecordFiles, openInstallRecord } from './installRecord';
 import { type TargetCodes, resolveEngineTarget, sessionFor } from './installTarget';
 import type { KindContext } from './kindContext';
 import type { FindLayer } from './layerStep';
 import { packRootOf, readStoreRoot } from './packRoot';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { NO_TARGET } from '@/features/data-installer/installTarget';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
@@ -43,6 +45,25 @@ export class StoreChangesError extends PlainError {
         super(said, raw);
         this.name = 'StoreChangesError';
     }
+}
+
+const STORE_STEM = plain("Demo Builder couldn't open this project's Commerce store");
+const SIGN_IN_FIRST = plain('Sign in to Adobe, then try again.');
+
+/** What a refusal to open the store says, when it is known: no sign-in, or a cause the translator knows. */
+function storeCause(refusal: unknown): PlainText | undefined {
+    if (typeof refusal === 'string' && /sign-in (is )?required/iu.test(refusal)) return SIGN_IN_FIRST;
+    return knownFailure(refusal);
+}
+
+/**
+ * Why the project's Commerce store could not be opened, in our words (PL-124 slice 5). The refusal
+ * comes from the signed client (`commerceClientForProject`) in words written for agents ("Check
+ * get_auth_status…"), so it is kept for agents and the log (an error's message, an `agentDetail`),
+ * never the screen's.
+ */
+export function storeRefused(refusal: string): PlainText {
+    return failureSentence(STORE_STEM, refusal, storeCause);
 }
 
 /** A pack as the SC's sentences name it: `bodea@main`. */
@@ -76,10 +97,9 @@ const NOTHING_RECORDED: InstallRecorder = {
  */
 export async function openStore(deps: StoreChangesDeps, pack: DatapackId | undefined, record: InstallRecord | undefined, categories?: unknown): Promise<KindContext> {
     const codes = record?.target ?? deps.target;
-    if (!codes) throw new StoreChangesError(plain('Choose the website and store view to install into first.'));
+    if (!codes) throw new StoreChangesError(NO_TARGET);
     const commerce = await deps.commerce();
-    // The refusal can be ours or raw: ours is kept, raw is translated (`plainFailure`).
-    if ('refusal' in commerce) throw new StoreChangesError(plainFailure(commerce.refusal), commerce.refusal);
+    if ('refusal' in commerce) throw new StoreChangesError(storeRefused(commerce.refusal), commerce.refusal);
     const target = await resolveEngineTarget(commerce.get, codes);
     // Opened to read what it lists; no action records anything through it.
     const recorder = pack ? await openInstallRecord(deps.files ?? nodeRecordFiles, deps.projectPath, pack, () => (deps.now ?? (() => new Date()))().toISOString()) : NOTHING_RECORDED;

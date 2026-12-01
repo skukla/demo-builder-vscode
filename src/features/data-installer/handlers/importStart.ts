@@ -8,6 +8,7 @@
  */
 
 import { jobPurpose } from '../datapackWords';
+import { INSTALL_REJECTED } from '../plainFailure';
 import { buildDatapackEngine, installedByDemoBuilder } from '../services/buildDatapackEngine';
 import type { DatapackEngine } from '../services/datapackEngine';
 import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
@@ -20,7 +21,7 @@ import { runAndWatch } from './importJobWatch';
 import { readJobRecord } from './jobRecordRead';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from './libraryReads';
 import { TransientStateManager } from '@/core/state/transientStateManager';
-import { type PlainText, notYetPlain, plain } from '@/core/utils/plainText';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -115,7 +116,7 @@ export async function startDatapackImport(
         purpose: options.purpose ?? jobPurpose({ replaces, replacesVersion }),
         validate: replacement.validate ?? (() => engine.validateImport(request)),
         begin: () => engine.startImport(request),
-        rejected: plain('The Data Installer rejected this install request.'),
+        rejected: INSTALL_REJECTED,
         failed: plain('The install could not be started.'),
         ...(replaces ? { replaces } : {}),
         ...(savedAs ? { savedAs } : {}),
@@ -267,7 +268,7 @@ export function readInput(
     }
     const source = payload?.source ?? 'installer';
     if (source !== 'installer' && source !== 'library') {
-        return { error: notYetPlain(`There is no datapack store called ${source}: it is installer or library.`) };
+        return { error: plainLine`There is no datapack store called ${plainName(source)}: it is installer or library.` };
     }
     return { datapackName, version, commerceInstance, dataTypes, target: target.target, source };
 }

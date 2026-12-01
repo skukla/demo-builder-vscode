@@ -311,7 +311,7 @@ function SourceNotes({ page }: { page: HistoryPage<ActivityEntry> | null }): Rea
 /** One logged run: which engine ran it, and for Demo Builder's, what it said in plain words (F221). */
 function ActivityRow({ entry }: { entry: ActivityEntry }): React.JSX.Element {
     const mode = modeWord(entry.mode);
-    const said = entry.shown ?? (entry.detail ? plainFailure(entry.detail) : undefined);
+    const said = entry.shown ?? (entry.outcome === 'failed' && entry.detail ? plainFailure(entry.detail) : undefined);
     return (
         <div className="datapack-row" data-testid="activity-row">
             <div className="datapack-row-main">

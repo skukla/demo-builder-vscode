@@ -31,8 +31,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { INSTALLER_WRITES_SHOWN } from '../../installerWrites';
-import { plainFailure, plainLabelled } from '../../plainFailure';
-import { plain } from '@/core/utils/plainText';
+import { storeRefusal } from '../../plainFailure';
 import { copyName, longestNameProblem, nameProblem } from '../../saveAsName';
 import { dataTypeLabel } from '../dataTypeLabel';
 import { useDataInstallerRequest } from '../hooks/useDataInstallerRequest';
@@ -42,6 +41,7 @@ import { type ResultContent, resultStatus } from './importResult';
 import { RemoveFromLibraryButton } from './RemoveFromLibraryButton';
 import { FormDialog } from '@/core/ui/components/ui/FormDialog';
 import { ResultDialog, type ResultRow } from '@/core/ui/components/ui/ResultDialog';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 /** What loading the file's settings layer did. */
@@ -49,7 +49,10 @@ interface LoadedLayer {
     datapackName: string;
     version: string;
     outcome: 'created' | 'updated' | 'left' | 'failed';
+    /** In the library's own words. */
     reason?: string;
+    /** In plain words, when Demo Builder wrote it. */
+    shown?: PlainText;
 }
 
 /** What `load-datapack-zip` did. */
@@ -61,7 +64,8 @@ export interface LoadOutcome {
     target: DatapackStoreName;
     pack: 'created' | 'updated';
     stored: string[];
-    failed: Array<{ dataType: string; reason: string }>;
+    /** Each type the store refused: `reason` in its words; `shown` when Demo Builder says why plainly. */
+    failed: Array<{ dataType: string; reason: string; shown?: PlainText }>;
     settingsLayer?: LoadedLayer;
 }
 
@@ -212,33 +216,41 @@ export function AddDatapackFileModal({
  * that was refused with its reason. Nothing while the form is still the thing to show.
  */
 function loadResult(args: {
-    openError?: string;
+    openError?: PlainText;
     file: OpenedFile | null;
     outcome: LoadOutcome | null;
-    loadError?: string;
+    loadError?: PlainText;
 }): ResultContent | null {
     const { openError, file, outcome, loadError } = args;
     if (openError || !file) {
-        return { variant: 'error', title: "Couldn't Open the File", thing: 'File', message: openError ? plainFailure(openError) : plain('No file was opened.') };
+        return { variant: 'error', title: "Couldn't Open the File", thing: 'File', message: openError ?? plain('No file was opened.') };
     }
     const name = loadedName(file, outcome);
     if (!outcome && !loadError) return null;
     const layer = outcome?.settingsLayer;
+    const store = outcome?.target ?? 'library';
     const details = [
-        ...(outcome?.failed ?? []).map((f) => plainLabelled(dataTypeLabel(f.dataType), f.reason)),
-        ...(layer?.reason ? [plainLabelled('Store Configuration', layer.reason)] : []),
+        ...(outcome?.failed ?? []).map(
+            (f) => plainLine`${plainName(dataTypeLabel(f.dataType))}: ${storeRefusal(f, store)}`,
+        ),
+        ...(layer?.reason ? [plainLine`Store Configuration: ${layerWords(layer)}`] : []),
     ];
     if (loadError) {
-        return { variant: 'error', title: `Couldn't Add ${name}`, thing: name, message: plainFailure(loadError), details };
+        return { variant: 'error', title: `Couldn't Add ${name}`, thing: name, message: loadError, details };
     }
     const stored = outcome?.stored.length ?? 0;
     const failed = outcome?.failed.length ?? 0;
     const landed = layer?.outcome === 'created' || layer?.outcome === 'updated';
     const where = loadedWhere(outcome?.target === 'installer', landed);
-    if (details.length === 0) return { variant: 'success', title: `${name} Loaded`, thing: name, message: plainFailure(where) };
+    if (details.length === 0) return { variant: 'success', title: `${name} Loaded`, thing: name, message: where };
     // Partly: the count says how much, the details say what was refused and why.
-    const partly = failed > 0 ? `Loaded ${stored} of ${stored + failed} data types. ` : '';
-    return { variant: 'warning', title: `${name} ${failed > 0 ? 'Partly Loaded' : 'Loaded'}`, thing: name, message: plainFailure(`${partly}${where}`), details };
+    const message = failed > 0 ? plainLine`Loaded ${stored} of ${stored + failed} data types. ${where}` : where;
+    return { variant: 'warning', title: `${name} ${failed > 0 ? 'Partly Loaded' : 'Loaded'}`, thing: name, message, details };
+}
+
+/** Why the file's store configuration did not land: Demo Builder's words, else the library's refusal. */
+function layerWords(layer: LoadedLayer): PlainText {
+    return storeRefusal(layer, 'library');
 }
 
 /**
@@ -248,9 +260,14 @@ function loadResult(args: {
  * Installer, or replaced a datapack), it is that layer.
  */
 function resultRows(outcome: LoadOutcome | null, created: readonly DatapackId[], name: string): ResultRow[] {
-    const rows: ResultRow[] = (outcome?.failed ?? []).map((f) => ({ label: dataTypeLabel(f.dataType), status: 'warning', note: plainFailure(f.reason) }));
+    const store = outcome?.target ?? 'library';
+    const rows: ResultRow[] = (outcome?.failed ?? []).map((f) => ({
+        label: dataTypeLabel(f.dataType),
+        status: 'warning',
+        note: storeRefusal(f, store),
+    }));
     const layer = outcome?.settingsLayer;
-    if (layer?.reason) rows.push({ label: 'Store Configuration', status: 'warning', note: plainFailure(layer.reason) });
+    if (layer?.reason) rows.push({ label: 'Store Configuration', status: 'warning', note: layerWords(layer) });
     if (outcome && created.length > 0) {
         const packCreated = created.some((id) => id.name === outcome.datapackName);
         // The SC never sees a version (D3): the datapack by its name alone.
@@ -260,7 +277,11 @@ function resultRows(outcome: LoadOutcome | null, created: readonly DatapackId[],
 }
 
 /** Where the file's parts went: the settings stay in My Datapacks wherever the data goes. */
-function loadedWhere(intoInstaller: boolean, settingsLanded: boolean): string {
-    if (intoInstaller) return `Added to the Data Installer.${settingsLanded ? ' Its store configuration is in My Datapacks.' : ''}`;
-    return `Added to My Datapacks${settingsLanded ? ', with its store configuration' : ''}.`;
+function loadedWhere(intoInstaller: boolean, settingsLanded: boolean): PlainText {
+    if (intoInstaller) {
+        return settingsLanded
+            ? plain('Added to the Data Installer. Its store configuration is in My Datapacks.')
+            : plain('Added to the Data Installer.');
+    }
+    return settingsLanded ? plain('Added to My Datapacks, with its store configuration.') : plain('Added to My Datapacks.');
 }

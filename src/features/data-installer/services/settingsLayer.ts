@@ -12,7 +12,7 @@
 import type { DatapackSummary, PackDetailLayer } from '../types';
 import type { DataInstallerClient } from './dataInstallerClient';
 import { STORE_CONFIG_KIND, isSettingsLayer, newestVersion, settingsLayerName } from './datapackCatalog';
-import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** A pack's settings layer as the library holds it. */
@@ -66,8 +66,10 @@ export async function myLayerVersions(reads: Pick<LayerReads, 'findDatapacks'>, 
 }
 
 /** Why a layer was not looked at, in the words the three surfaces share. */
-export function layerNotAskedLine(consequence: string): string {
-    return `My Datapacks couldn't be read, so this datapack's store configuration, if any, ${consequence}.`;
+export function layerNotAskedLine(
+    consequence: 'was not applied' | 'is not counted here' | 'is not in this file',
+): PlainText {
+    return plainLine`My Datapacks couldn't be read, so this datapack's store configuration, if any, ${plain(consequence)}.`;
 }
 
 /** A row of a layer as the flyout shows it; anything else in the rows is not shown. */

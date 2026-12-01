@@ -58,7 +58,7 @@ import { installedElsewhere } from './installedElsewhere';
 import { libraryReads } from './libraryReads';
 import { failure, saveInWindow, saveIntoFor, saveToPack } from './packSave';
 import { DATAPACK_SAVE_OPERATION_ID } from '@/core/utils/operationIds';
-import { type PlainText, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
@@ -114,7 +114,7 @@ export function readPayload(payload: StoreChangesPayload | undefined): { pack: D
     if (!payload?.datapackName || !payload.version) return { error: plain('A datapack name and version are required.') };
     const { source } = payload;
     if (source !== undefined && source !== 'installer' && source !== 'library') {
-        return { error: notYetPlain(`There is no datapack store called ${source}: it is installer or library.`) };
+        return { error: plainLine`There is no datapack store called ${plainName(source)}: it is installer or library.` };
     }
     return { pack: { name: payload.datapackName, version: payload.version }, ...(source ? { source } : {}) };
 }
@@ -211,9 +211,9 @@ export async function packToSave(project: Project, payload: StoreChangesPayload 
  */
 export async function openSave(context: HandlerContext, payload: StoreChangesPayload, use?: ReadWindowUse): Promise<SaveOpened | { response: HandlerResponse }> {
     const read = picksOf(payload.selections);
-    if ('error' in read) return { response: { success: false, error: notYetPlain(read.error) } };
+    if ('error' in read) return { response: { success: false, error: PICKS_UNREAD, agentDetail: read.error } };
     const whole = wholeKindsOf(payload.wholeKinds);
-    if ('error' in whole) return { response: { success: false, error: notYetPlain(whole.error) } };
+    if ('error' in whole) return { response: { success: false, error: PICKS_UNREAD, agentDetail: whole.error } };
     const store = await openProjectStore(context, use);
     if ('response' in store) return store;
     const target = await packToSave(store.project, payload);
@@ -222,13 +222,17 @@ export async function openSave(context: HandlerContext, payload: StoreChangesPay
     return { ...store, ...target, picks: read.picks, wholeKinds: whole.kinds };
 }
 
+/** The picks an agent sent are not in the shape a save takes; `agentDetail` says how they should be. */
+const PICKS_UNREAD = plain('The items picked to save could not be read.');
+
 /**
  * A save from a datapack takes everything the demo uses, so there is nothing left to pick: Add
  * Unused Items was removed (overview 7b, 2026-11-10). Picks are a save from nothing's alone.
  */
 const PICKS_WITH_PACK: HandlerResponse = {
     success: false,
-    error: notYetPlain("A save from a datapack takes everything this demo uses, so selections cannot be sent with one, nor wholeKinds. Send them only for a save with no datapack, with saveAs."),
+    error: plain('A save from a datapack takes everything this demo uses, so nothing can be picked for it.'),
+    agentDetail: 'selections and wholeKinds cannot be sent with a save from a datapack. Send them only for a save with no datapack, with saveAs.',
     code: ErrorCode.INVALID_OPERATION,
 };
 
@@ -253,7 +257,7 @@ function setupStepAnswer(pack: DatapackId, step: PackRootStep | undefined): Hand
  */
 export async function listPickableItems(context: HandlerContext, payload: (StoreChangesPayload & { dataType?: string }) | undefined): Promise<HandlerResponse> {
     const kind = payload?.dataType ?? '';
-    if (!isPickableKind(kind)) return { success: false, error: notYetPlain(`Choose what to list: one of ${PICKABLE_KINDS.join(', ')}.`) };
+    if (!isPickableKind(kind)) return { success: false, error: plain("That data type can't be listed for picking."), agentDetail: `Choose what to list: one of ${PICKABLE_KINDS.join(', ')}.` };
     const store = await openProjectStore(context);
     if ('response' in store) return store.response;
     const target = await packToSave(store.project, payload);
@@ -311,9 +315,8 @@ export async function saveFromStore(context: HandlerContext, payload: StoreSaveP
     if (named.length > 0) {
         return {
             success: false,
-            error: notYetPlain(
-                `A save goes into My Datapacks under the project's datapack or saveAs, so ${named.join(', ')} cannot be sent. Send selections and/or wholeKinds, and saveAs with a name for a new datapack.`,
-            ),
+            error: plain("A save goes into My Datapacks under this project's datapack or a new name, so it can't name another datapack."),
+            agentDetail: `${named.join(', ')} cannot be sent. Send selections and/or wholeKinds, and saveAs with a name for a new datapack.`,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -379,7 +382,8 @@ export const storeChangesHandlers = defineHandlers({
             if (payload?.confirm !== true) {
                 return {
                     success: false,
-                    error: notYetPlain("This saves Commerce's copy of the datapack, and anything picked, into My Datapacks: a new version of this demo's datapack when it is yours, else a new datapack named by saveAs. Confirm to proceed."),
+                    error: plain("Saving Commerce's copy of the datapack into My Datapacks wasn't confirmed, so nothing was saved."),
+                    agentDetail: 'A new version of this demo\'s datapack when it is yours, else a new datapack named by saveAs. Send confirm:true to proceed.',
                     code: ErrorCode.INVALID_OPERATION,
                 };
             }

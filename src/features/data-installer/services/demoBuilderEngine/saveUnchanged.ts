@@ -15,10 +15,11 @@
  */
 
 import { packedFingerprint, rowsByKey } from './storeCopies';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** The window's sentence, and the agent's, for a save that found nothing to save. */
-export const NOTHING_TO_SAVE = "Nothing changed since this demo's last save, so nothing was saved.";
+export const NOTHING_TO_SAVE = plain("Nothing changed since this demo's last save, so nothing was saved.");
 
 /**
  * The demo's pack, when a save would write nothing: into that pack (saved under its own name), with

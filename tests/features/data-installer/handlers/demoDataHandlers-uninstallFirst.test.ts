@@ -99,7 +99,9 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         const res = await handlers['clear-demo-data'](made.context, { token, confirm: true });
 
         expect(res).toMatchObject({ success: false, code: ErrorCode.CHANGES_NEED_ANSWER });
-        expect(res.error).toMatch(/^You changed 2 things since it was installed\. They were not answered\. Nothing was cleared\. Tell the user, then call again with changes:"keep" with saveAs/);
+        // The SC reads what happened; how to answer is for agents only (PL-124 slice 5).
+        expect(res.error).toBe('You changed 2 things since it was installed. They were not answered. Nothing was cleared.');
+        expect(res.agentDetail).toMatch(/Nothing was cleared\. Tell the user, then call again with changes:"keep" with saveAs/);
         expect(made.store.sent).toStrictEqual([]);
     });
 
@@ -270,7 +272,7 @@ describe('clear-demo-data, review fixes (step 06 C3 review)', () => {
         const res = await made.handlers['check-demo-data'](made.context);
         return { ...made, token: checked(res.data).token };
     }
-    const THEIR_CHANGES = { count: 2, kinds: [{ kind: 'products', count: 2, names: ['ZZ-JACKET'] }], sentence: 'You changed 2 things since it was installed.', alwaysSave: false };
+    const THEIR_CHANGES = { count: 2, kinds: [{ kind: 'products', count: 2, names: ['ZZ-JACKET'] }], sentence: plain('You changed 2 things since it was installed.'), alwaysSave: false };
 
     it('refuses for an answer before anything runs when a pack not the user\'s has changes and none was given, and the token still works', async () => {
         const made = setUp();
@@ -280,8 +282,9 @@ describe('clear-demo-data, review fixes (step 06 C3 review)', () => {
 
         const res = await handlers['clear-demo-data'](made.context, { token, confirm: true, progress: 'modal' });
 
-        expect(res).toMatchObject({ success: false, code: ErrorCode.CHANGES_NEED_ANSWER, error: expect.stringMatching(/^You changed 2 things since it was installed\. Nothing was cleared\. Tell the user, then call again with changes:"keep"/) });
-        expect(res.error).not.toMatch(/removeData/);
+        expect(res).toMatchObject({ success: false, code: ErrorCode.CHANGES_NEED_ANSWER, error: 'You changed 2 things since it was installed. Nothing was cleared.' });
+        expect(res.agentDetail).toMatch(/Nothing was cleared\. Tell the user, then call again with changes:"keep"/);
+        expect(res.agentDetail).not.toMatch(/removeData/);
         expect(made.seen.given).toStrictEqual([]);
         expect(made.store.sent).toStrictEqual([]);
         const pushed = (made.context.sendMessage as jest.Mock).mock.calls.map(([, p]) => p as OperationProgressPayload);

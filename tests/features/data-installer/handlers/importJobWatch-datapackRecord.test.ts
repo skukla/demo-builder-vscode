@@ -20,6 +20,7 @@
 import { happyEngine, importHandlers, mockedInstalledByDemoBuilder, mockedWatch, stubEngine } from './importHandlers.testUtils';
 import * as vscode from 'vscode';
 import type { Project } from '@/types/base';
+import { plain } from '@/core/utils/plainText';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
@@ -225,7 +226,7 @@ describe('a failed creation install, after later installs', () => {
 
     it('bumps the retries, with the run\'s reason, when an install of it fails again', async () => {
         happyEngine();
-        mockedWatch.mockResolvedValue({ outcome: 'error', perType: {}, reason: 'Still refused.' });
+        mockedWatch.mockResolvedValue({ outcome: 'error', perType: {}, reason: 'Still refused.', shown: plain('Still refused.') });
         const { saveProject, saved } = savesOf();
         const { context } = makeImportHarness(failedProject(), saveProject);
 

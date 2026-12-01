@@ -280,7 +280,9 @@ describe('the shared progress channel', () => {
         expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'succeeded' });
     });
 
-    it('closes the notice with the line about what it kept, so a backgrounded install still says it', async () => {
+    // PL-124 slice 5: the note is in Commerce's or the service's words, for agents, so a success with
+    // only a note closes the notice with nothing more to say.
+    it('closes the notice without a note that has no lines for the SC', async () => {
         happyEngine();
         mockedWatch.mockResolvedValue({
             outcome: 'success',
@@ -292,11 +294,8 @@ describe('the shared progress channel', () => {
         await importHandlers['start-datapack-import'](context, PAYLOAD);
         await new Promise((r) => setTimeout(r, 25));
 
-        expect(pushes()).toContainEqual({
-            id: DATAPACK_OPERATION_ID,
-            state: 'succeeded',
-            note: 'Kept 1 item changed in the Admin.',
-        });
+        expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'succeeded' });
+        expect(pushes()).not.toContainEqual(expect.objectContaining({ note: 'Kept 1 item changed in the Admin.' }));
     });
 
     // Owner walk, 2026-11-16: the notice read like the whole report. It says what is left to do.
@@ -316,7 +315,8 @@ describe('the shared progress channel', () => {
         expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'succeeded', note: 'One step is left in the Admin: set Root Category.' });
     });
 
-    it('closes the notice as failed with the runner reason', async () => {
+    // PL-124 slice 5: a runner reason no one here wrote reads the fallback.
+    it('closes the notice as failed, the fallback for a runner reason no one here wrote', async () => {
         happyEngine();
         mockedWatch.mockResolvedValue({
             outcome: 'error',
@@ -331,7 +331,7 @@ describe('the shared progress channel', () => {
         expect(pushes()).toContainEqual({
             id: DATAPACK_OPERATION_ID,
             state: 'failed',
-            error: 'two types failed',
+            error: "Demo Builder couldn't tell what went wrong.",
         });
     });
 

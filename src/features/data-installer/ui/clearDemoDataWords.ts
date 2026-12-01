@@ -8,7 +8,7 @@
  */
 
 import { andList } from '@/core/utils/andList';
-import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
 /** A count as the SC reads it: 1,284. */
@@ -34,17 +34,18 @@ export function clearLead(check: Pick<ClearCheck, 'websites'>): string {
  * sentence. A removal that kept part of the pack follows it with its own line saying what stayed and
  * why (`partKeptLine`), since the SC has nothing to do about it (owner, 2026-11-30).
  */
-export function uninstalledFirst(name: string, leftInStore: boolean, kept?: PlainText): string {
-    const first = `Uninstalled the datapack ${name} first.`;
-    return leftInStore ? `${first} ${partKeptLine(kept)}` : first;
+export function uninstalledFirst(name: string, leftInStore: boolean, kept?: PlainText): PlainText {
+    const first = plainLine`Uninstalled the datapack ${plainName(name)} first.`;
+    return leftInStore ? plainLine`${first} ${partKeptLine(kept)}` : first;
 }
 
 /**
  * What a removal that kept part of its pack says: its own line, which names what stayed and why, else
  * that part of the pack (`name`, or "it") stayed.
  */
-export function partKeptLine(kept: PlainText | undefined, name?: string): string {
-    return kept?.trim() || `Part of ${name ?? 'it'} stayed in Commerce.`;
+export function partKeptLine(kept: PlainText | undefined, name?: string): PlainText {
+    if (kept?.trim()) return kept;
+    return name ? plainLine`Part of ${plainName(name)} stayed in Commerce.` : plain('Part of it stayed in Commerce.');
 }
 
 /**
@@ -54,10 +55,12 @@ export function partKeptLine(kept: PlainText | undefined, name?: string): string
  *
  * @param uninstalled - the datapacks it uninstalled first, by name, or none
  */
-export function clearAgainLine(uninstalled: readonly string[]): string {
-    if (uninstalled.length === 0) return "The demo data wasn't cleared. Clear it again to finish.";
-    const were = uninstalled.length === 1 ? 'was' : 'were';
-    return `${andList(uninstalled)} ${were} uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.`;
+export function clearAgainLine(uninstalled: readonly string[]): PlainText {
+    if (uninstalled.length === 0) return plain("The demo data wasn't cleared. Clear it again to finish.");
+    const names = plainAnd(uninstalled.map(plainName));
+    return uninstalled.length === 1
+        ? plainLine`${names} was uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.`
+        : plainLine`${names} were uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.`;
 }
 
 /** Website settings the datapack's removal put back, then set to the default's value by the clearing. */
@@ -73,9 +76,12 @@ export function packForgotten(name: string): string {
 }
 
 /** A removal that did not finish: nothing was cleared, and why. */
-export function notUninstalled(name: string, why: string, partly: boolean): string {
-    const what = partly ? `Part of the datapack ${name} was uninstalled before it stopped` : `The datapack ${name} wasn't uninstalled`;
-    return `${what}, so nothing was cleared: ${why}`;
+export function notUninstalled(name: string, why: PlainText, partly: boolean): PlainText {
+    const pack = plainName(name);
+    const what = partly
+        ? plainLine`Part of the datapack ${pack} was uninstalled before it stopped`
+        : plainLine`The datapack ${pack} wasn't uninstalled`;
+    return plainLine`${what}, so nothing was cleared: ${why}`;
 }
 
 /** The clear button: how many things, or nothing to clear. */

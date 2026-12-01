@@ -106,9 +106,11 @@ describe('delete-library-datapack', () => {
             version: 'v1',
         });
 
+        // The SC reads that it was not confirmed; the field to send is the agent's (PL-124 slice 5).
         expect(result).toMatchObject({
             success: false,
-            error: expect.stringContaining('confirm:true'),
+            error: 'Deleting a library datapack cannot be undone, and it was not confirmed.',
+            agentDetail: expect.stringContaining('confirm:true'),
         });
         expect(mockAccess).not.toHaveBeenCalled();
         expect(fetchMock).not.toHaveBeenCalled();
@@ -230,7 +232,7 @@ describe('copy-library-datapack-to-installer', () => {
 
         expect(result).toMatchObject({
             success: false,
-            error: installerEchoRefusal('tailspin'),
+            ...installerEchoRefusal('tailspin'),
             data: { sharedCatalog: true },
         });
         expect(mockAccess).not.toHaveBeenCalled();

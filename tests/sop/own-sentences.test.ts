@@ -51,13 +51,19 @@ import {
  * The `plain_words` tool prints the same counts. One recorded rise (2026-12-01, PL-124 slice 4):
  * `handedOn` 315 -> 316, `operationPrompt.ts` handing the door a question's message the compiler
  * now types `PlainText` (it was a `notYetPlain(...)` call before); the scan reads no types.
+ * A second (2026-12-01, PL-124 slice 5 step 1, the data installer): `handedOn` 316 -> 319 and
+ * `callsNotFollowed` 34 -> 37, where a `notYetPlain(...)` call became a value the compiler types
+ * `PlainText` handed on as it is: the org guard's answer (`demoDataStore.ts`), the library's
+ * refusal (`acoExportHandler.ts`), a store refusal's sentence (`storeRefused(...)`), the clear
+ * refusals spread whole (`demoDataClear.ts`, `demoDataInstanceClear.ts`), and the engine's
+ * refusal of kinds, its plain sentence beside the agent's words (`engine.ts`).
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 56,
     modalWarnings: 0,
     messageFields: 159,
-    handedOn: 316,
-    callsNotFollowed: 34,
+    handedOn: 319,
+    callsNotFollowed: 37,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -79,7 +85,7 @@ const INVARIANT_CEILING = 52;
  * Each may only fall.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
-    'data-installer': 46,
+    'data-installer': 43,
     eds: 89,
     'app-builder': 37,
     mesh: 8,
@@ -183,9 +189,12 @@ describe('every own failure sentence is listed', () => {
 
     it('slice 2a: the datapack library sentence the plan names is marked plain, so no longer a site', () => {
         const at = 'src/features/data-installer/services/buildDatapackEngine.ts';
-        expect(readAt(at, 'The datapack library cannot be read from here.')).toStrictEqual([]);
-        // ...because it is marked, not because it is gone.
-        markedIn(at, "new PlainError(plain('The datapack library cannot be read from here.'))");
+        expect(readAt(at, 'LIBRARY_UNREADABLE_HERE')).toStrictEqual([]);
+        // ...because it is marked where it is named (PL-124 slice 5, for the old-record read), not because it is gone.
+        markedIn(at, 'new PlainError(LIBRARY_UNREADABLE_HERE)');
+        const named = 'src/features/data-installer/services/recordedPack.ts';
+        expect(readAt(named, 'The datapack library cannot be read from here.')).toStrictEqual([]);
+        markedIn(named, "LIBRARY_UNREADABLE_HERE = plain('The datapack library cannot be read from here.')");
     });
 
     it('CONTROL: counts the fixture exactly, by kind and by sink, and nothing it must not', () => {
@@ -318,12 +327,12 @@ describe('every own failure sentence is listed', () => {
     });
 
     it("CONTROL: kinds an Error by its constructor's message argument, not its first literal", () => {
-        expect(
-            readAt(
-                'src/features/data-installer/services/demoBuilderEngine/engine.ts',
-                "new PackRowsError(problems, 'would be')"
-            )
-        ).toContain('passedOn thrown');
+        // Planted: the data installer's PackRowsError, the real case, became a PlainError in slice 5.
+        const planted = scanSource(
+            'src/features/data-installer/planted.ts',
+            "class RowsError extends Error { constructor(readonly problems: string[], verb = 'was') { super(`Nothing ${verb} installed: ${problems.join(' ')}`); } }\nexport const f = (problems: string[]) => { throw new RowsError(problems, 'would be'); };"
+        );
+        expect(planted.filter((s) => s.text.startsWith('new RowsError')).map((s) => `${s.kind} ${s.sink}`)).toStrictEqual(['passedOn thrown']);
         // Most of our classes became PlainError in slices 2b, 2c and 2e; these still take a message.
         expect(
             readAt(

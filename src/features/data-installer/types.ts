@@ -304,7 +304,7 @@ export interface JobStanding {
     /** The note's lines the SC needs to read in the window, in plain words; `note` holds every line. */
     scLines?: PlainText[];
     /** When the job wrote products: how long until storefront search shows them. */
-    searchDelay?: string;
+    searchDelay?: PlainText;
     /** A line for each data type with a problem that did not stop the job: what is wrong, what to do. */
     rowNotes?: Record<string, PlainText>;
     /**
@@ -426,8 +426,10 @@ export interface JobStatusSnapshot extends JobStanding {
  */
 export interface ValidationResult {
     valid: boolean;
-    /** The service's own wording when it refused. */
+    /** The refusal in its own words (the service's, or Demo Builder's engine's): for agents and the log. */
     reason?: string;
+    /** The refusal in plain words, when Demo Builder's engine wrote it; else a screen translates `reason`. */
+    shown?: PlainText;
 }
 
 /** What an accepted async start hands back: the id to poll. */

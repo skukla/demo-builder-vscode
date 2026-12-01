@@ -22,7 +22,7 @@ import {
     resolveDatapackStoreBaseUrl,
 } from '../services/dataInstallerConfig';
 import { isDataInstallerAuthError } from '../services/dataInstallerErrors';
-import { packReadsVia } from '../services/recordedPack';
+import { LIBRARY_UNREACHABLE, packReadsVia } from '../services/recordedPack';
 import { layerForDetail } from '../services/settingsLayer';
 import { sharedInFileWarningFor } from '../services/sharedInFiles';
 import type { CatalogPage, DatapackSummary, OperationMode, Page } from '../types';
@@ -30,7 +30,7 @@ import { INSTALLER_OFF, LIBRARY_LIST_FAILED, LIBRARY_LIST_TRIES, isListable, lis
 import { activityFromBoth, installedFromBoth } from './engineHistoryReads';
 import { STORE_ADDRESS_SETTING, serviceOrgCode, signInRefused } from './serviceOrg';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { type PlainText, PlainError, notYetPlain, plain } from '@/core/utils/plainText';
+import { knownPlain, type PlainText, PlainError, plain, plainOf } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -174,11 +174,10 @@ async function authorize(
         }
     } else if (!(await authManager.isAuthenticated())) {
         // Agent surface: report, never prompt.
-        return refuse(
-            notYetPlain('Adobe sign-in required. Check get_auth_status, then sign_in(provider:"adobe") once the user agrees.'),
-            ErrorCode.AUTH_REQUIRED,
-            { needsAuth: 'adobe' },
-        );
+        return refuse(plain('Adobe sign-in is required.'), ErrorCode.AUTH_REQUIRED, {
+            needsAuth: 'adobe',
+            agentDetail: 'Check get_auth_status, then sign_in(provider:"adobe") once the user agrees.',
+        });
     }
 
     const inspection = await authManager.getTokenManager().inspectToken();
@@ -224,8 +223,9 @@ function toFailure(error: unknown, fallback: PlainText, store: DatapackStoreName
     // and it maps to a Retry affordance — which is the right offer for a 5xx
     // (a `DataInstallerApiError` is an Error too, and answers the same way).
     if (!(error instanceof Error)) return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
-    const shown = notYetPlain(error.message);
-    // A known raw phrase ("socket hang up") reaches the SC translated; the agent keeps the words.
+    // Our own sentence as it is, a cause the translator knows ("socket hang up"), else the caller's
+    // own sentence for what failed (PL-124 decision 13); the agent keeps the words.
+    const shown = plainOf(error) ?? knownPlain(error) ?? fallback;
     const raw = shown === error.message ? {} : { agentDetail: error.message };
     return { success: false, error: shown, code: ErrorCode.UNKNOWN, ...raw };
 }
@@ -390,7 +390,7 @@ export const dataInstallerHandlers = defineHandlers({
                     : undefined;
             const settingsLayer = await layerForDetail(detail, async () => {
                 const library = await resolveDataInstallerAccess(context, 'library');
-                if (!library.ok) throw new PlainError(plain('The datapack library is not reachable.'));
+                if (!library.ok) throw new PlainError(LIBRARY_UNREACHABLE);
                 return library.client;
             });
             return { detail, inventory, ...(shared ? { sharedInFile: shared } : {}), ...(settingsLayer ? { settingsLayer } : {}) };

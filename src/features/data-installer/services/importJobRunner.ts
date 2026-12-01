@@ -32,6 +32,7 @@
 
 import { type DataTypeStatus, FINISHING_STOP, type InstallCheck, type JobFailureReason, type JobStanding, type JobStatusSnapshot, type KeptRootStep, type SkippedRowRecord } from '../types';
 import type { PollingService } from '@/core/shell/pollingService';
+import type { PlainText } from '@/core/utils/plainText';
 
 /**
  * Poll horizon, sized to the workload rather than left at the library defaults.
@@ -98,7 +99,7 @@ export interface ImportJobResult {
     shown?: JobStanding['shown'];
     retryable?: boolean;
     scLines?: JobStanding['scLines'];
-    searchDelay?: string;
+    searchDelay?: PlainText;
     rowNotes?: JobStanding['rowNotes'];
     /** How removing the pack the import replaces ended (`JobStanding.replacing`). */
     replacing?: DataTypeStatus;

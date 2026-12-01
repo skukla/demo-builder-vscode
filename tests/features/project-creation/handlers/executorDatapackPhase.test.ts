@@ -452,8 +452,8 @@ describe('executeSampleDataPhase', () => {
                     name: 'bodea',
                     version: 'main',
                     reason: 'Products refused.',
-                    // Not Commerce's words, so the translator keeps them until slice 5.
-                    shown: 'Products refused.',
+                    // A reason no one here wrote: this place's own sentence since slice 5 (PL-124 decision 13), raw words kept.
+                    shown: 'The install did not finish.',
                     at: expect.any(String),
                     retries: 0,
                 },

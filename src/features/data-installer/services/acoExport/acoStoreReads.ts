@@ -7,7 +7,7 @@
  * @module features/data-installer/services/acoExport/acoStoreReads
  */
 
-import { plainFailure } from '../../plainFailure';
+import { storeRefused } from '../demoBuilderEngine/storeAccess';
 import { PlainError, type PlainText } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type {
@@ -102,9 +102,9 @@ export class AcoStoreReads {
             this.views.set(
                 key,
                 this.commerce(storeView).then((answer) => {
-                    // The refusal can be ours or raw: ours is kept, raw is translated (`plainFailure`).
+                    // The refusal is in words for agents: the export says it in ours (`storeRefused`).
                     if (typeof answer !== 'function') {
-                        throw new AcoExportError(plainFailure(answer.refusal), answer.refusal);
+                        throw new AcoExportError(storeRefused(answer.refusal), answer.refusal);
                     }
                     return answer;
                 }),

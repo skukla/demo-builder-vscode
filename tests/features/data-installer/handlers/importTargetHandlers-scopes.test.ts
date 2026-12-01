@@ -148,7 +148,9 @@ describe('list-datapack-import-scopes', () => {
         const result = await importTargetHandlers['list-datapack-import-scopes'](context);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Connection timed out.');
+        // The discovery's words go to agents; the SC reads what could not be read (PL-124 slice 5).
+        expect(result.error).toBe("This project's websites and store views could not be read.");
+        expect(result.agentDetail).toContain('Connection timed out.');
     });
 
     /**

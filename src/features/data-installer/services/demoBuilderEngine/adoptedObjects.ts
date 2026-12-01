@@ -12,7 +12,7 @@
 
 import { nounOf } from '../../plainFailure';
 import type { CreatedObject, InstallRecorder } from './installRecord';
-import { andList } from '@/core/utils/andList';
+import { plainAnd, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /** How many of each data type, in the order first met: `{ products: 56, categories: 11 }`. */
 export type CountsByKind = Record<string, number>;
@@ -24,8 +24,8 @@ export function adoptedCounts(objects: readonly CreatedObject[]): CountsByKind |
     return Object.keys(counts).length > 0 ? counts : undefined;
 }
 
-const countsInWords = (counts: CountsByKind): string =>
-    andList(Object.entries(counts).map(([kind, n]) => `${n.toLocaleString('en-US')} ${nounOf(kind, n)}`));
+const countsInWords = (counts: CountsByKind): PlainText =>
+    plainAnd(Object.entries(counts).map(([kind, n]) => plainLine`${n} ${nounOf(kind, n)}`));
 
 const isOne = (counts: CountsByKind): boolean => Object.values(counts).reduce((a, b) => a + b, 0) === 1;
 
@@ -33,17 +33,21 @@ const isOne = (counts: CountsByKind): boolean => Object.values(counts).reduce((a
  * An install's line for what the store already had (DI-20): left as it is, and an uninstall leaves
  * it, so "uninstalled" never reads as the pack's data gone.
  */
-export function alreadyInStoreLine(counts: CountsByKind | undefined): string | undefined {
+export function alreadyInStoreLine(counts: CountsByKind | undefined): PlainText | undefined {
     if (!counts) return undefined;
-    const one = isOne(counts);
-    return `${countsInWords(counts)} ${one ? 'was' : 'were'} already in your store, so ${one ? 'it was' : 'they were'} left as ${one ? 'it is' : 'they are'}. `
-        + `Uninstall leaves ${one ? 'it' : 'them'} there.`;
+    const what = countsInWords(counts);
+    return isOne(counts)
+        ? plainLine`${what} was already in your store, so it was left as it is. Uninstall leaves it there.`
+        : plainLine`${what} were already in your store, so they were left as they are. Uninstall leaves them there.`;
 }
 
 /** An uninstall's line for what it left because the store had it first, and what removes it (DI-20). */
-export function leftAsFoundLine(counts: CountsByKind | undefined): string | undefined {
+export function leftAsFoundLine(counts: CountsByKind | undefined): PlainText | undefined {
     if (!counts) return undefined;
-    return `Left ${countsInWords(counts)} your store had before the datapack. Clear Demo Data can remove ${isOne(counts) ? 'it' : 'them'}.`;
+    const what = countsInWords(counts);
+    return isOne(counts)
+        ? plainLine`Left ${what} your store had before the datapack. Clear Demo Data can remove it.`
+        : plainLine`Left ${what} your store had before the datapack. Clear Demo Data can remove them.`;
 }
 
 /** The store had it before the datapack: never removed. */
