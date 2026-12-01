@@ -324,7 +324,7 @@ function pick(entries, names) {
 /**
  * Two contexts, because the vendor wrapper is a per-BUILD plugin option and one
  * build cannot vary it per entry. Both write to the same outdir with the same
- * entryNames, so the eight bundles land exactly where they always did.
+ * entryNames, so the bundles land exactly where they always did.
  */
 function runWebviewBuild() {
     const layered = LAYERED_VENDOR_ENTRIES;

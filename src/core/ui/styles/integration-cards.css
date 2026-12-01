@@ -3,9 +3,9 @@
  *
  * FEATURE-SCOPED DESPITE LIVING IN core/ui (ADR-017 §6, and §3 as amended
  * 2026-09-09: reach, not global). `IntegrationCard` is a shared component, but only
- * THREE entries render it — `wizard`, `integrations` and `dataInstaller`, the last
- * through DatapackDetailPanel — and only those three import this sheet. The other
- * five bundles do not carry it, and no component they reach may use these names.
+ * `wizard`, `dashboard`, `integrations`, `dataInstaller` (through DatapackDetailPanel)
+ * and `siteAccess` import this sheet. The other
+ * bundles do not carry it, and no component they reach may use these names.
  *
  * In core/ui/styles rather than a feature directory because the component is in
  * core/ui/components/integrations. It is NOT global: `wizard.css` beside it reaches

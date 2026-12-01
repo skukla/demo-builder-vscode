@@ -485,9 +485,9 @@ describe('ADR-022: a module is imported by the path that DEFINES the symbol', ()
      * the same symbol, hiding true providers".
      *
      * What is NOT a barrel, and why the exclusion is computed rather than listed:
-     * the eight webview bundle entries are `index.tsx` by necessity — esbuild names
-     * them as entry points. They are read from `WEBVIEW_ENTRIES` in
-     * esbuild.config.js so this check cannot drift from the build.
+     * the webview bundle entries (`index.tsx`, and the dashboard's `main.tsx`) are
+     * entry points by necessity — esbuild names them so. They are read from
+     * `WEBVIEW_ENTRIES` in esbuild.config.js so this check cannot drift from the build.
      */
     const entrySource = readFileSync(join(ROOT, 'esbuild.config.js'), 'utf8');
     const BUNDLE_ENTRIES = new Set(
@@ -496,7 +496,7 @@ describe('ADR-022: a module is imported by the path that DEFINES the symbol', ()
 
     it('CONTROL: the bundle entries were actually read', () => {
         // An empty set would silently turn every entry into a violation, and the
-        // ledger would then look like it needed eight more rows.
+        // ledger would then look like it needed a row for every entry.
         expect(BUNDLE_ENTRIES.size).toBeGreaterThanOrEqual(8);
         expect(BUNDLE_ENTRIES.has('src/features/sidebar/ui/index.tsx')).toBe(true);
     });

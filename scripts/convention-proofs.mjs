@@ -1784,7 +1784,7 @@ const PROOFS = [
         expects: /every class defined NOWHERE is a reasoned ledger entry/,
         // PLANTED INTO A BUNDLE ENTRY, not into a new file. The first attempt
         // created `src/core/ui/components/ZzProofUndefinedClass.tsx` and reported
-        // UNPROVEN: the scan walks the module graph esbuild resolves from the eight
+        // UNPROVEN: the scan walks the module graph esbuild resolves from the
         // entries, so a component NOTHING IMPORTS is never read. That is correct
         // behaviour by the enforcer — an unreachable file styles no surface — and a
         // wrong plant by me. An entry file is reachable by definition.

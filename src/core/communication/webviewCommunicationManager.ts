@@ -155,10 +155,10 @@ const REQUEST_TIMEOUTS: Record<string, number> = {
  * What this manager needs from the thing it talks to.
  *
  * It only ever touches `.webview` — to listen and to post. A `WebviewPanel`
- * (the seven editor surfaces) and a `WebviewView` (the sidebar) both satisfy
+ * (every editor surface) and a `WebviewView` (the sidebar) both satisfy
  * that, and they are otherwise unrelated VS Code types. Naming the shape rather
  * than one of the two is what lets ADR-017 §4's "one channel per bundle" cover
- * all EIGHT bundles instead of seven.
+ * every bundle, the sidebar included.
  */
 export type WebviewHost = Pick<vscode.WebviewPanel, 'webview'>;
 

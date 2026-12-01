@@ -5,7 +5,7 @@
 # payload, parse it with python3, match a pattern, drop a session marker, print a
 # message, exit 2. `reuse-first-router` and `webview-test-skill-router` were
 # character-identical apart from a `case` pattern, a marker name and the message.
-# Bash carried two separate entries, so every Bash call spawned two processes and
+# Bash was listed twice, so every Bash call spawned two processes and
 # parsed the same JSON twice.
 #
 # Rules now live in `rules/*.rule` and declare only what differs. Adding a guard

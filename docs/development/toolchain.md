@@ -261,7 +261,7 @@ npm run package         # vsce package
 ```
 
 NOT webpack. `esbuild.config.js` owns `WEBVIEW_ENTRIES`, which is the authoritative
-list of the nine bundles — a feature stylesheet reaches only the bundles whose
+list of the bundles — a feature stylesheet reaches only the bundles whose
 entry imports it. Extension-host changes need F5; webview changes need only Cmd+R.
 
 ---

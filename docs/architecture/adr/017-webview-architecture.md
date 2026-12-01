@@ -37,13 +37,13 @@ React rule in a document about service locators.
 
 ### 1. The composition root is the bundle entry
 
-Each of the nine entries in `WEBVIEW_ENTRIES` (`esbuild.config.js`) is a
+Each entry in `WEBVIEW_ENTRIES` (`esbuild.config.js`) is a
 composition root, and the only one its bundle has. It owns mounting, the
 init-data cast, and which stylesheets the bundle loads.
 
 Anything webview-side that must be built is built there and passed down. This is
-the frontend's `extension.ts`, and there are eight of them because there are
-eight programs.
+the frontend's `extension.ts`, and there is one per entry because each entry is
+its own program.
 
 ### 2. Dependencies arrive as props
 
@@ -82,14 +82,15 @@ reads as a broken mock when it breaks. See ADR-016 § Fixtures and fakes.
 
 ### 4. One channel per bundle — not two
 
-Seven entries reach the host through `webviewClient`. `src/features/sidebar/ui/index.tsx`
-calls `acquireVsCodeApi()` itself and hand-rolls its own `sendMessage`.
+As of 2026-08-30, every entry but the sidebar reached the host through
+`webviewClient`; `src/features/sidebar/ui/index.tsx` called `acquireVsCodeApi()` itself and
+hand-rolled its own `sendMessage`. The sidebar has since moved onto the shared client.
 
-That is not merely inconsistent. The sidebar bundle does not currently import
-`WebviewClient`, so it acquires once and works. The moment anyone imports a
+That was not merely inconsistent. The sidebar bundle did not then import
+`WebviewClient`, so it acquired once and worked. The moment anyone imported a
 shared hook into the sidebar — every one of them reaches the client — the bundle
-acquires twice and throws. It is a latent crash sitting behind an ordinary
-refactor.
+would have acquired twice and thrown. It was a latent crash sitting behind an
+ordinary refactor.
 
 The sidebar converges on the shared client. Tracked as **PL-19**
 ([`.rptc/backlog/2026-08-29-sidebar-converge-on-webview-client.md`](../../../.rptc/backlog/2026-08-29-sidebar-converge-on-webview-client.md)),
@@ -114,8 +115,8 @@ the effect re-runs forever. Use a module-level constant.
 ### 6. A stylesheet belongs to its bundle's graph
 
 **This is the rule that made a separate ADR necessary rather than a section
-somewhere.** It is the styling corollary of section 1: eight entries, eight
-graphs.
+somewhere.** It is the styling corollary of section 1: one graph per
+entry.
 
 A feature stylesheet reaches a bundle only through a side-effect `import`
 somewhere in *that entry's* graph. So a class can be styled in one surface and
@@ -137,7 +138,7 @@ lives in a sheet the TARGET bundle loads. `utilities.css`, `index.css` and
 (PL-18). It builds each entry with the real esbuild config — the same
 `WEBVIEW_ENTRIES` and the same alias plugin, so the check cannot drift from the
 build — reads the graph esbuild emits, and flags any class a component uses that
-no stylesheet in that bundle defines. ~1.2s for all eight.
+no stylesheet in that bundle defines. ~1.2s for every entry.
 
 Its first run found **8 sites across 3 classes**, all fixed in the same commit
 rather than ledgered: `.text-orange-500`/`.text-orange-600` moved out of EDS's
@@ -178,7 +179,7 @@ within their own bundle so it does not report them as missing.
 
 Section 6 says which bundles must load a sheet. It does not say where the sheet
 should sit, and for a year that question had one answer by default: everything
-went into `utilities.css`, which all eight entries load.
+went into `utilities.css`, which every entry loaded.
 
 The 2026-09-09 migration made the answer visible, because it had to place 503
 rules. There are exactly **three kinds of stylesheet** in this codebase, and the
@@ -223,7 +224,7 @@ CSS, a different defect with a different fix, and reporting it here would bury t
 placement question underneath it.
 
 **What this rule does NOT claim.** `shared-ui.css` satisfies it and is still not a
-good sheet: nineteen families that seven of the eight entries load. It passes
+good sheet: small families that every entry but the sidebar loads. It passes
 because those families really are shared-component styles, and loading almost
 everywhere is what "shared" means for them. Splitting it per component — the
 `modal.css` shape — is the improvement, and this rule does not force it. A sheet

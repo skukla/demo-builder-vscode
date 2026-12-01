@@ -3,7 +3,7 @@
  *
  * FEATURE-SCOPED DESPITE LIVING IN core/ui (ADR-017 §6, and §3 as amended
  * 2026-09-09: reach, not global). `Modal` is in core/ui/components/ui, but only
- * EIGHT entries import it — wizard, dashboard, configure, integrations,
+ * these entries import it — wizard, dashboard, configure, integrations,
  * aiOverview, dataInstaller, siteAccess and projectsList (the Updates modal,
  * PL-80). `sidebar` does not.
  *

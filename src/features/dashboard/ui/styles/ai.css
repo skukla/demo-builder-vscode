@@ -1,11 +1,11 @@
 /**
  * .ai-* styles — the AI zone, capability list and prompt cards.
  *
- * FEATURE-SCOPED (ADR-017 §6). Imported by THREE entries, because three surfaces
+ * FEATURE-SCOPED (ADR-017 §6). Imported by the entries whose surfaces
  * render a component that uses these classes: `dashboard` (ui/main.tsx),
  * `aiOverview` (ui/aiSurface/index.tsx) and `integrations`
  * (ui/integrationsSurface/index.tsx). A class defined here is absent from the
- * other five bundles, and an element using it there renders raw with no error
+ * other bundles, and an element using it there renders raw with no error
  * anywhere.
  *
  * Moved out of utilities.css by the CSS migration

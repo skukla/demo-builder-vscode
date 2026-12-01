@@ -14,7 +14,7 @@ share the mechanism this ADR is about.
 |  | Extension host | Webviews |
 |---|---|---|
 | Runtime | Node, with the `vscode` API | browser bundles, no `vscode` API |
-| Composition root | `src/extension.ts` | 8 bundle entries (`WEBVIEW_ENTRIES`) |
+| Composition root | `src/extension.ts` | one per bundle entry (`WEBVIEW_ENTRIES`) |
 | How dependencies arrive | constructor / function arguments | React props |
 | Shared-service lookup | a locator, confined to the boundary | impossible — different bundle |
 

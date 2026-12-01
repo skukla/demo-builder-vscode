@@ -10,7 +10,7 @@ ADR-018. Every claim in those documents came from here.
 
 ## What it does
 
-Captures a **computed-style fingerprint** of all nine webview surfaces — every
+Captures a **computed-style fingerprint** of every webview surface — every
 element, keyed by structural path, with 23 computed properties — so a CSS change
 can be proved behaviour-preserving by an empty diff, or shown to move exactly
 the elements it was meant to.

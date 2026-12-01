@@ -38,7 +38,7 @@ let report: UsageReport;
 
 beforeAll(async () => {
     report = await reportBundleClassUsage(ROOT);
-    // Building eight bundles takes ~1.2s; the default 5s timeout is tight on a
+    // Building every bundle takes ~1.2s; the default 5s timeout is tight on a
     // cold cache and a timeout here would read as a broken check.
 }, 60_000);
 
@@ -115,7 +115,7 @@ describe('ADR-018 step 3: Spectrum in @layer vendor, one entry at a time', () =>
      * specificity. That is why this repo carries ~1,300 `!important`. Doing the
      * whole repo at once was measured on 2026-09-08: 762 of 2,700 elements moved,
      * including inputs losing 11px of line-height and buttons losing their bold.
-     * That is a redesign. One entry at a time is reviewable; eight is not.
+     * That is a redesign. One entry at a time is reviewable; all at once is not.
      *
      * These two checks are cheap and they guard the thing a rebuild could silently
      * undo: the order string drifting from the sheets, and the list growing without
@@ -151,7 +151,7 @@ describe('ADR-018 step 3: Spectrum in @layer vendor, one entry at a time', () =>
         //   its own tamper control, and the wizard document was confirmed to have
         //   32 live @layer vendor blocks with the order statement parsed.
         //
-        // ALL EIGHT ARE NOW LAYERED, so this list is complete and the assertion
+        // EVERY BUNDLE IS NOW LAYERED, so this list is complete and the assertion
         // is no longer a ratchet — it is the finished state. What it still guards
         // is an entry being ADDED to WEBVIEW_ENTRIES and quietly left out.
         // siteAccess, 2026-10-05: layered from its first build — it never had an
@@ -200,14 +200,14 @@ describe('ADR-018 §1: one cascade order, declared, and every bundle carries it'
      * beat Spectrum, and projectsList moved 45 of 77 elements. ADR-018 §1 has the
      * correction; this block had the version it replaced.
      *
-     * `vendor` is no longer empty either. All EIGHT entries wrap Spectrum's CSS in
+     * `vendor` is no longer empty either. Every entry wraps Spectrum's CSS in
      * it as of 2026-09-10, which is what makes "vendor CSS sits in the lowest
      * cascade layer" a rule the code follows rather than a rule with a start date.
      *
      * WHY EVERY BUNDLE AND NOT JUST ONE SHEET. Layer precedence is fixed by the
      * FIRST declaration a bundle sees, and sheets arrive in whatever order the
-     * bundle graph produces. The declaration lived only in index.css, which seven
-     * of the eight entries import — the SIDEBAR imported none of it and took
+     * bundle graph produces. The declaration lived only in index.css, which every
+     * entry but the sidebar imported — the SIDEBAR imported none of it and took
      * whatever order its own graph happened to emit. It worked by luck, which is
      * the failure ADR-018 named in advance and nothing was checking for.
      */

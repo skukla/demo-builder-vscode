@@ -24,7 +24,7 @@ them; anything shared has to be written to run in both.
 Start here, because everything else depends on it.
 
 The extension runs in two places. **The host** is Node: it talks to VS Code, the file
-system, and Adobe's APIs. **The webviews** are browser pages — eight of them, each a
+system, and Adobe's APIs. **The webviews** are browser pages, each a
 separate React bundle with no access to Node or VS Code. They communicate by passing
 messages.
 
@@ -126,9 +126,9 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 > *Why:* a symbol reachable by two paths is a symbol whose home nobody can name. It is
 > also the rule this codebase already follows: **1,935 imports reach into a module from
 > outside it, against 162 from within**, so the barrels were the minority report, not the
-> convention. Eight of the nine webview bundle entries are `index.tsx` by necessity
-> and are read from `WEBVIEW_ENTRIES`, so the check cannot drift from the build. The
-> ninth — the dashboard — is `main.tsx`, because an `index.ts` barrel used to sit
+> convention. Every webview bundle entry but the dashboard's is `index.tsx` by necessity,
+> and they are read from `WEBVIEW_ENTRIES`, so the check cannot drift from the build. The
+> dashboard's is `main.tsx`, because an `index.ts` barrel used to sit
 > beside it and tsc keeps only one file per basename. That barrel is gone, so the
 > constraint is too; the rename is simply not worth an entry-point change.
 >
@@ -750,7 +750,7 @@ meant.
 **Position.** One composition root per surface. Logic lives in hooks, rendering in
 components, and styling in cascade layers rather than in specificity fights.
 
-Each of the nine webviews has one entry file. That entry mounts the app, reads the
+Each webview has one entry file. That entry mounts the app, reads the
 initial data, and decides which stylesheets load — it is the only place that does. Below
 it, components receive what they need as props.
 
@@ -802,7 +802,7 @@ Know the difference before relying on it.
 > once and carried by every bundle.
 > *Why:* layer precedence is fixed by the FIRST declaration a bundle sees, and sheets
 > arrive in whatever order the bundle graph produces. The declaration lived only in
-> `index.css`, which seven of the eight entries import — the SIDEBAR carried none and
+> `index.css`, which every entry but the sidebar imports — the SIDEBAR carried none and
 > took whatever order its own graph emitted. It worked by luck, which is the failure
 > ADR-018 named in advance and nothing was checking for.
 > **The order was `vendor < reset` until 2026-09-09 and that was wrong**: a reset
@@ -1160,8 +1160,8 @@ check says so and names the file.
 > contents at the moment you create the file.
 
 > **Convention.** Capture a visual baseline before changing a stylesheet.
-> *Why:* a CSS change that breaks a surface produces no error anywhere. Nine bundles
-> exist and a feature stylesheet reaches only the ones whose entry imports it, so a class
+> *Why:* a CSS change that breaks a surface produces no error anywhere. Each bundle
+> is built alone and a feature stylesheet reaches only the ones whose entry imports it, so a class
 > can be styled on one surface and absent on the next with everything still green.
 > [ADR-018](../architecture/adr/018-css-architecture.md) sets this as the evidence bar
 > for changing existing CSS.
@@ -2079,8 +2079,8 @@ check says so and names the file.
 
 > **Convention.** A stylesheet change is not pushed until a RESTING visual
 > baseline has been captured while it was in the tree.
-> *Why:* a CSS change that breaks a surface produces no error anywhere — there are
-> nine webview bundles and a feature stylesheet reaches only the ones whose entry
+> *Why:* a CSS change that breaks a surface produces no error anywhere — each
+> webview bundle is built alone and a feature stylesheet reaches only the ones whose entry
 > imports it, so a class can be styled on one surface and absent on the next with
 > nothing failing. On 2026-09-10 a dashboard regression reached a release
 > spot-check because the day's CSS work was verified with the INTERACTION capture
@@ -2094,7 +2094,7 @@ check says so and names the file.
 > tree before the commit, so a timestamp rule would reject the correct workflow.
 > A capture counts when it covered every surface the pushed stylesheets reach
 > (`css-reach.mjs`, from each bundle's esbuild inputs), so a change to one feature's
-> stylesheet needs that surface, not all nine (owner, 2026-11-04); a stylesheet that
+> stylesheet needs that surface, not every surface (owner, 2026-11-04); a stylesheet that
 > reaches nothing in the new tree (deleted, moved) needs all of them.
 > It proves a baseline was taken, not that anyone read the diff. Bypass with
 > `CSS_BASELINE_BYPASS="reason"`, which keeps the rest of the gate that

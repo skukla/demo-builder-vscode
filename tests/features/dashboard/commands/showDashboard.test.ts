@@ -1,9 +1,8 @@
 /**
  * Unit Tests for ProjectDashboardWebviewCommand - Bundle Loading
- * Tests for Step 3: Update dashboard command to use 4-bundle helper
  *
- * These tests verify that the dashboard command generates HTML with all 4 webpack
- * bundles in the correct order, with proper CSP compliance.
+ * These tests verify that the dashboard command generates HTML that loads its single
+ * feature bundle, with proper CSP compliance.
  */
 
 import * as vscode from 'vscode';

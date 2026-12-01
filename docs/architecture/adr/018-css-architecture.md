@@ -131,7 +131,7 @@ that is decided by the import graph.
 **Why the old wording overshot.** It reasoned from POTENTIAL usage. Three things
 make actual usage knowable:
 
-1. The import graph determines exactly which of the eight entries reach a
+1. The import graph determines exactly which entries reach a
    component. It is what proved `.prerequisite-*` wizard-only and `.eventing-*`
    integrations-only during the 2026-09 migration.
 2. **Nothing is dynamically loaded** — zero uses of `React.lazy` or
@@ -364,8 +364,8 @@ the fingerprint on 2026-09-08 — it was invisible in August by construction. Th
 ADR's own self-audit predicted exactly that ("467 declarations live in properties
 the fingerprint does not capture") and under-estimated it.
 
-**The evidence bar it set has been met.** Fixtures now render real content on all
-eight surfaces; the fingerprint captures 26 properties; interaction states
+**The evidence bar it set has been met.** Fixtures now render real content on every
+surface; the fingerprint captures 26 properties; interaction states
 (hover/focus/active) are captured by `capture-interactions.js`. Two conditions
 remain and both need a human: someone looks at every moved element, and the result
 is confirmed in the Extension Development Host.

@@ -6,7 +6,7 @@
  * A row's list and map columns are opened here: `categories` (paths, comma-separated),
  * `additional_attributes` (`code=value,code=value`), and `bundle_values` and
  * `configurable_variations` (entries separated by `|`, each a map). A value may hold a comma, so a
- * comma only separates two entries when a new `key=` follows it.
+ * comma only separates entries when a new `key=` follows it.
  *
  * A product exported once per store view has several rows; the store-wide one (no
  * `store_view_code`) is the one kept, else the first.

@@ -40,7 +40,7 @@ into `core/ui/` at its **second** consumer, never speculatively.
 
 ## The four facts that explain most surprises here
 
-**There are eight bundles, not one.** `WEBVIEW_ENTRIES` in `esbuild.config.js` lists
+**Every surface is its own bundle.** `WEBVIEW_ENTRIES` in `esbuild.config.js` lists
 them, and each is its own composition root. A feature stylesheet reaches only the
 bundles whose entry imports it — so a class can be styled on one surface and simply
 absent on the next, **with no error anywhere**. This is the single most common styling

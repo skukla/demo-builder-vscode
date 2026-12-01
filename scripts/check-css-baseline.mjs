@@ -3,7 +3,7 @@
  * Refuse to push a stylesheet change with no resting baseline behind it.
  *
  * WHY THIS EXISTS. A CSS change that breaks a surface produces NO error anywhere:
- * eight webview bundles, and a feature stylesheet reaches only the bundles whose
+ * each webview bundle is built alone, and a feature stylesheet reaches only the bundles whose
  * entry imports it, so a class can be styled on one surface and simply absent on
  * the next with nothing failing. `webview-visual-baseline` is the instrument that
  * turns that into a readable diff, and until 2026-09-10 nothing required it.
@@ -104,7 +104,7 @@ baseline was captured while they were modified.
 
 ${files.map((f) => `  - ${f}`).join('\n')}
 
-A CSS change that breaks a surface fails SILENTLY: there are eight webview bundles and
+A CSS change that breaks a surface fails SILENTLY: each webview bundle is built alone and
 a feature stylesheet reaches only the ones whose entry imports it, so a class can be
 styled on one surface and absent on the next with no error anywhere.
 

@@ -64,7 +64,7 @@ are being retired against a shrink-only ledger
 ## Build
 
 `npm run compile` for a full build, `npm run watch:all` while iterating. esbuild
-produces the extension bundle, the MCP proxy, and **eight** webview bundles — the
+produces the extension bundle, the MCP proxy, and one webview bundle per entry — the
 list lives in `WEBVIEW_ENTRIES` in `esbuild.config.js`, and a feature stylesheet
 reaches only the bundles whose entry imports it.
 

@@ -13,7 +13,7 @@ backends, the storefronts and the integrations, then runs and maintains them.
 | | Runs in | Can reach |
 |---|---|---|
 | **Extension host** | Node | VS Code API, the file system, Adobe's APIs |
-| **Webviews** | a browser page — eight separate React bundles | neither Node nor VS Code |
+| **Webviews** | a browser page — one React bundle per `WEBVIEW_ENTRIES` entry | neither Node nor VS Code |
 
 They communicate by passing messages, and nothing else. A service importing `vscode`
 cannot run in a webview; a React component cannot read a file. **This is the first

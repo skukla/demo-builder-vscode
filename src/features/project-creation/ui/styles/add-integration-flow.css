@@ -1,12 +1,14 @@
 /**
  * .intflow-* styles — the one-modal Add Integration journey.
  *
- * FEATURE-SCOPED (ADR-017 §6), and the first sheet to reach TWO entries for a
+ * FEATURE-SCOPED (ADR-017 §6), and the first sheet to reach more than one entry for a
  * reason other than a shared component's convenience: `wizard`
  * (project-creation/ui/wizard/index.tsx) renders this flow on the Integrations
  * area, and `integrations` (dashboard/ui/integrationsSurface/index.tsx) renders
- * the same modal through AddIntegrationFlowAdapter. Both import it; the other six
- * bundles must not, and no component outside those two may use these names.
+ * the same modal through AddIntegrationFlowAdapter. Both import it, and so does
+ * `dashboard`, whose Add a Demo Package and Share dialogs borrow its classes. Other
+ * components use these names too (ApiAccessPicker among them), so a component that
+ * uses one may only be rendered by an entry that imports this sheet.
  *
  * NOT integration-results.css, which holds `.int-*` — the RESULTS list on the wizard
  * step, wizard-only. Two families, two audiences, two sheets.

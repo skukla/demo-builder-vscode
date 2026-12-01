@@ -139,7 +139,7 @@ describe('SOP: Inline Styles', () => {
         //       regardless of which stylesheets loaded" — was false twice over: the
         //       colour was already a `var(--spectrum-*)`, so a missing stylesheet
         //       gave a correctly-sized INVISIBLE dot; and the failure it feared is
-        //       what ADR-017 §6 enforces, verified across all eight bundles.
+        //       what ADR-017 §6 enforces, verified across every bundle.
         //   "Animation styles that must be inline for transitions" -> a data
         //       attribute and a custom property. Nothing must be inline for a
         //       transition; an inline one is merely invisible to the motion rule.
