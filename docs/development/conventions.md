@@ -137,7 +137,7 @@ it means the rule rests on somebody noticing.
 | Before adding a script to `scripts/`, read what the instrument registry already runs. |  |  | `33-new-instrument.rule` |
 | Capture a visual baseline before changing a stylesheet. | [ADR](../architecture/adr/018-css-architecture.md) |  | `34-css-baseline.rule` |
 | Wizard step order, area order and step bodies change together. |  |  | `35-wizard-step.rule` |
-| The AI-bundle gate has four seams; change all or none. |  |  | `36-ai-bundle.rule` |
+| The AI-bundle gate lives in several seams; change all or none. |  |  | `36-ai-bundle.rule` |
 | A change to the MCP tool surface is made through its skill. |  |  | `37-mcp-tool.rule` |
 | A source file that is already over its size limit does not grow. |  |  | `49-god-file.rule`<br>`god-file-ratchet.test.ts` |
 | Never push with the pre-push gate disabled. |  |  | `21-push-no-verify.rule` |

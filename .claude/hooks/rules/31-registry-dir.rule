@@ -22,8 +22,8 @@
 # question, just the list.
 #
 # Scope is two directories on purpose. Both are small, curated, and carry a
-# registry that makes a duplicate expensive: tests/sop/ (46 enforcer suites, whose
-# count is pinned in CLAUDE.md and the handbook) and tests/helpers/ (the canonical
+# registry that makes a duplicate expensive: tests/sop/ (the enforcer suites, which
+# every jest run executes) and tests/helpers/ (the canonical
 # fakes, which `canonical-fakes.test.ts` polices for NEW suites hand-rolling a
 # covered fake). Adding a third directory means measuring that it is small enough
 # for the listing to be readable, and that duplicates there actually cost something.

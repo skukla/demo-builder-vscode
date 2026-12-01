@@ -33,7 +33,7 @@ skillsWriter/aiContextWriter/mcpConfigWriter". The tier API lives in
 (`SKILL_MCP_TOOL_DEPENDENCIES` in `@/types/ai`) are written only when
 `@playwright/mcp` is installed, and removed (with proof) when it is not.
 
-## Discipline 2 — the gate has FOUR seams; change all or none
+## Discipline 2 — the gate lives in several seams; change all or none
 
 `projectNeedsAppBuilderTooling` / `aiDefaultsEntryApplies` (`aiToolingGate.ts`) decide who
 gets the App Builder tooling (EDS storefront OR mesh instance OR attached App Builder
@@ -57,7 +57,7 @@ NOT a fifth seam: it lives inside `aiDefaultsEntryApplies` via an injected resol
 
 | Writer | Output | Gating pattern |
 |---|---|---|
-| `skillsWriter.writeSkillFiles` | `.claude/skills/<name>/SKILL.md` dirs | names in `DEMO_BUILDER_ALWAYS_ON_SKILLS` (v27 moved them off flat `<name>.md` — the flat layout is never REGISTERED as a skill by Claude Code, measured 2026-08-27) (3 delivery-gated via `SKILL_MCP_TOOL_DEPENDENCIES`); conditional skills append to the `written` list (e.g. `extend-app-builder-app` on the predicate) |
+| `skillsWriter.writeSkillFiles` | `.claude/skills/<name>/SKILL.md` dirs | names in `DEMO_BUILDER_ALWAYS_ON_SKILLS` (v27 moved them off flat `<name>.md` — the flat layout is never REGISTERED as a skill by Claude Code, measured 2026-08-27) (the delivery-gated ones are the keys of `SKILL_MCP_TOOL_DEPENDENCIES`); conditional skills append to the `written` list (e.g. `extend-app-builder-app` on the predicate) |
 | same, Adobe bundles | prefixed skill DIRS | Two SOURCES: component `aiSkillBundle` copies from the component's own `node_modules` (EDS/aem); the integration-starter-kit copies from `resolveMcpToolsDir()` (installed by the installer — ordering matters, install precedes writers on both paths). `copyAdobeSkillBundle` ENOENT-skips silently |
 | `aiContextWriter.generateAgentsMd` | `AGENTS.md` | Section builders returning `''` when not applicable (e.g. `buildConsoleApiAccess`; builders live in `agentsMdSections.ts`); sanitize every interpolated project value |
 | `mcpConfigWriter` | `.mcp.json`, `.claude/mcp.json`, settings merge | demo-builder entry + per-entry ai-defaults gating; args anchored to the isolated tools dir |
@@ -75,15 +75,12 @@ out.
 ## Test pins that move
 
 - `skillsWriter.hashAndSkip.test.ts` / `skillsWriter.toolGating.test.ts` — these pin the
-  exact skill-file COUNT, and the count depends on gating: **15** always-on with the
-  Playwright tools present, **12** without them (3 of the 15 are delivery-gated via
-  `SKILL_MCP_TOOL_DEPENDENCIES`), plus `extend-app-builder-app` when its predicate holds.
-  A new conditional skill bumps these and needs positive + negative (bare-project) cases.
-
-  *Corrected 2026-08-30 — this bullet read "14 as of v7: 13 always-on + extend-app-builder-app".
-  `DEMO_BUILDER_ALWAYS_ON_SKILLS` holds 14, not 13, so the arithmetic was wrong in both
-  halves. Count the array rather than copying a number from here; the tests are the
-  authority and they were right the whole time.*
+  exact skill-file COUNT, and the count depends on gating: every name in
+  `DEMO_BUILDER_ALWAYS_ON_SKILLS` with the Playwright tools present, minus the
+  delivery-gated keys of `SKILL_MCP_TOOL_DEPENDENCIES` without them, plus
+  `extend-app-builder-app` when its predicate holds. Count the arrays; do not copy a number
+  from here. A new conditional skill bumps these and needs positive + negative
+  (bare-project) cases.
 - `aiContextWriter.writeAgentsMd.test.ts` — add section presence/absence tests.
 - `aiHandlers-setup.test.ts` / `aiHandlers-toolingGate.test.ts` — regenerate gating;
   NOTE its `testUtils` mocks the services barrel: a new export used by `aiHandlers`

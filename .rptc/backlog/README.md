@@ -530,7 +530,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (128)
+### platform  (129)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -661,7 +661,8 @@ each item's own file; what has already landed against an item is in its
 | `PL-111` | chore | [Live checks and decisions the owner owes, from the 2026-11-21 reconciliation](2026-11-21-owner-checks-from-reconciliation.md) | — | med | backlog |
 | `PL-122` | feature | [Demo Builder has a process map the pipeline checks](2026-11-21-demo-builder-process-map.md) | — | med | backlog |
 | `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | backlog |
-| `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | backlog |
+| `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | active |
+| `PL-125` | feature | [No Hand-Maintained Counts](2026-12-01-no-hand-maintained-counts.md) | — | med | planned |
 
 <!-- END GENERATED registry -->
 
@@ -810,7 +811,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*410 item(s) sit outside the A–G chain.*
+*411 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

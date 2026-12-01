@@ -467,7 +467,7 @@ meant.
 > **Catalogued 2026-08-30.** The rule and its ratchet already existed; the name
 > "Pattern B" was used across fifteen files — including two source files and two
 > per-directory `CLAUDE.md`s — and defined in none of them. An enforced convention
-> absent from this handbook makes the scorecard below an undercount, which is worth
+> absent from this handbook makes the generated scorecard an undercount, which is worth
 > more than the wording: it means "57 of 63 enforced" was measuring the catalogue,
 > not the codebase.
 
@@ -1173,7 +1173,7 @@ check says so and names the file.
 > and silently disagrees with the others.
 > Enforced by `.claude/hooks/rules/35-wizard-step.rule`.
 
-> **Convention.** The AI-bundle gate has four seams; change all or none.
+> **Convention.** The AI-bundle gate lives in several seams; change all or none.
 > *Why:* `buildMcpConfig`, `installAiDefaultsMcpTools`, `componentInstallationOrchestrator`
 > and `handleRegenerateAiFiles` each apply the same predicate over separate call chains.
 > Miss one and project creation and "Regenerate AI Files" produce different bundles,
@@ -2132,16 +2132,18 @@ check says so and names the file.
 ## 10. What stops this drifting
 
 **Position.** A convention without an enforcer will drift. Each one below says which kind
-it is, and the count of unenforced rules is stated rather than hidden.
+it is, and an unenforced rule says so in its callout rather than hiding.
 
 Conventions decay unless something checks them. Four layers do:
 
-- **Hooks** stop a bad action as it happens — 22 rules in `.claude/hooks/rules/`
-- **Enforcer suites** fail the build when code drifts — 77 in `tests/sop/`
+- **Hooks** stop a bad action as it happens — the rules in `.claude/hooks/rules/`
+- **Enforcer suites** fail the build when code drifts — the suites in `tests/sop/`
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 
-**This handbook states 151 conventions. 148 of them are enforced; 3 are not.**
+**How many conventions this handbook states, and how many are enforced, is in the generated
+[conventions index](conventions.md),** which counts the callouts on this page every time it
+is regenerated. Nearly all are enforced; the ones that are not say so in their callout.
 
 The last one to get there was "vendor CSS sits in the lowest cascade layer", and it was
 outstanding because it was **not yet true**: `@layer vendor` existed in no bundle, so a
@@ -2149,7 +2151,8 @@ check would have failed the build rather than protected anything. It was a rule 
 start date, not debt. The CSS migration (PL-21) reached all eight bundles on 2026-09-10
 and the check went in with it.
 
-Everything else on this page has something that fails the build when it is broken.
+Every convention on this page that does not say **Not enforced** has something that fails
+the build when it is broken.
 
 **Nine rules left this list on 2026-09-01 and are now [§11 Working
 discipline](#11-working-discipline).** None was deleted. They turn on a judgement no
@@ -2162,12 +2165,13 @@ the test: a rule that cannot be enforced AND prevents no defect anyone can name 
 go. All nine prevent one that is named and dated, so all nine stayed — under a heading
 that claims nothing about the build.
 
-**This paragraph is why the scorecard above it is generated.** It once read "the fifteen
-that remain" and "fourteen cannot have an enforcer" beside a count of eleven, and listed
-five rules that had since been enforced. Nothing caught that, because a number written
-in prose is checked by nothing — the same defect these rules keep warning about, in the
-document that warns about it. Counts come from `npm run docs:conventions` now, and
-`tests/sop/handbook-links.test.ts` fails when a sentence here disagrees with them.
+**This paragraph is why the scorecard lives in the generated index, not here.** It once
+read "the fifteen that remain" and "fourteen cannot have an enforcer" beside a count of
+eleven, and listed five rules that had since been enforced. Nothing caught that, because a
+number written in prose is checked by nothing — the same defect these rules keep warning
+about, in the document that warns about it. For a while the sentence was pinned to the
+generated count by a test; since 2026-12-01 (PL-125) the page states no convention count, and
+`npm run docs:conventions` writes the only one.
 
 The count of unenforced conventions **tripled** across 2026-08-30/31, and that is the
 scorecard getting honest rather than the codebase getting worse. Every one of them was
@@ -2185,8 +2189,9 @@ barrels, the dependency envelope, handlers not rendering, the message-channel si
 the `!important` ceiling, inline-style totals, and component style blocks staying local.
 An eighth — exit codes read through a pipe — became the tenth hook rule.
 
-The numbers above are checked by `tests/sop/handbook-links.test.ts`, because a count
-written in prose is a claim like any other — this document says so two sections up.
+Those numbers are dated history. The current totals are written only by the generated
+[conventions index](conventions.md), because a count written in prose is a claim like any
+other — this document says so two sections up.
 
 A convention here is **one thing you can violate, with one thing that catches you**. If a
 callout names two enforcers, it is two conventions, unless both guard the same rule.

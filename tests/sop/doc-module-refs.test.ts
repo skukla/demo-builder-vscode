@@ -67,8 +67,7 @@ const ALLOWED: Record<string, string> = {
 };
 
 function docs(): string[] {
-    return workingTreeFiles('*.md')
-        .filter((f) => !EXCLUDED.some((x) => f.includes(x)));
+    return workingTreeFiles('*.md').filter((f) => !EXCLUDED.some((x) => f.includes(x)));
 }
 
 function toDisk(spec: string): string | null {
@@ -246,14 +245,13 @@ describe('a link to a heading reaches a heading that exists', () => {
     // that existed lived in ADRs, so the narrower scope found nothing at all. The
     // control below is what caught that; without it this passed over an empty list.
     const anchorSources = (): string[] =>
-        workingTreeFiles('*.md')
-            .filter(
-                (f) =>
-                    f &&
-                    !f.startsWith('.rptc/complete/') &&
-                    !f.startsWith('.rptc/research/') &&
-                    !f.startsWith('docs/research/')
-            );
+        workingTreeFiles('*.md').filter(
+            (f) =>
+                f &&
+                !f.startsWith('.rptc/complete/') &&
+                !f.startsWith('.rptc/research/') &&
+                !f.startsWith('docs/research/')
+        );
 
     const anchorLinks = (): Array<{ from: string; target: string; anchor: string }> => {
         const out: Array<{ from: string; target: string; anchor: string }> = [];
@@ -350,11 +348,11 @@ describe('the inventories that claim to be complete, are', () => {
     });
 });
 
-describe('the counts a directory guide states match its own source', () => {
+describe('what a directory guide derives still holds against its own source', () => {
     /**
-     * Phase C of the documentation synthesis. The per-directory guides were rewritten in
-     * Phase A and state numbers nothing pinned — the same numbers that had rotted in the
-     * originals they replaced. Five of them, across two files.
+     * Phase C of the documentation synthesis (2026-08-30) pinned the numbers the
+     * per-directory guides stated. PL-125 (2026-12-01) removed the typed counts; what stays
+     * checks values the guides derive, not counts they repeat.
      *
      * NOT pinned, deliberately: `src/features/sidebar/CLAUDE.md` says an earlier reading
      * called a seventh tile impossible on "four pixels, too thin". That is a NARRATIVE
@@ -379,40 +377,63 @@ describe('the counts a directory guide states match its own source', () => {
     const utilityTiles = (): number =>
         distinctTiles('src/features/sidebar/ui/views/UtilityBar.tsx', /aria-label="([^"]+)"/g);
 
-    const handlerKeys = (): number => {
-        const src = read('src/features/projects-dashboard/handlers/projectsListHandlers.ts');
-        const body = /defineHandlers\(\{([\s\S]*?)\n\}\)/.exec(src)?.[1] ?? '';
-        return [...body.matchAll(/^ {4}'?[\w-]+'?:/gm)].length;
-    };
-
-    it('CONTROL: every source parses and yields a non-zero count', () => {
+    it('CONTROL: both sidebar zones parse and each has a tile', () => {
         expect(aiZoneTiles()).toBeGreaterThan(0);
         expect(utilityTiles()).toBeGreaterThan(0);
-        expect(handlerKeys()).toBeGreaterThan(0);
     });
 
-    it('sidebar: states the tile counts its components render', () => {
-        const doc = read('src/features/sidebar/CLAUDE.md');
-        const total = aiZoneTiles() + utilityTiles();
-        const word = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][
-            total
-        ];
-        expect(doc).toContain(`${word[0].toUpperCase()}${word.slice(1)} tiles total`);
-        expect(doc).toContain(
-            `${['zero', 'one', 'two', 'three', 'four'][aiZoneTiles()]} in \`AiZone\``
-        );
-        expect(doc).toContain(
-            `${['zero', 'one', 'two', 'three', 'four', 'five', 'six'][utilityTiles()]} in \`UtilityBar\``
-        );
+    /*
+     * The sidebar guide used to state the tile count and mark one row of a height table
+     * "<- TODAY", both pinned here, so adding ANY tile failed even when it fit. Replaced on
+     * 2026-12-01 (PL-125, owner's choice): the guide states the formula, and this computes it
+     * from the tiles in the code, so the test fails exactly when a tile would be clipped.
+     */
+    const SIDEBAR_FORMULA =
+        'content = padding (`.sidebar-view` top + bottom) + per zone: 18 (label) + 8 + rows*64 + (rows-1)*8, + 24 between zones';
+    const SIDEBAR_CSS = 'src/features/sidebar/ui/styles/sidebar.css';
+    /** One column: a zone's rows are its tiles. */
+    const zoneHeight = (tiles: number): number => 18 + 8 + tiles * 64 + (tiles - 1) * 8;
+    const oneColumnHeight = (zones: number[], padding: number): number =>
+        padding +
+        zones.reduce((sum, tiles) => sum + zoneHeight(tiles), 0) +
+        24 * (zones.length - 1);
+    /**
+     * `.sidebar-view`'s top + bottom padding, read from the sheet: the guide once typed it as
+     * 32 while the sheet said 20 + 16, which is why it is read rather than written here.
+     */
+    const viewPadding = (): number => {
+        const block = /^\.sidebar-view \{([^}]*)\}/m.exec(read(SIDEBAR_CSS))?.[1] ?? '';
+        const px = (side: string) =>
+            Number(new RegExp(`padding-${side}: (\\d+)px`).exec(block)?.[1]);
+        return px('top') + px('bottom');
+    };
+    /** The real rule, at the start of a line — the sheet also names it inside a comment. */
+    const breakpoint = (): number =>
+        Number(/^@media \(max-height: (\d+)px\)/m.exec(read(SIDEBAR_CSS))?.[1]);
+
+    it('sidebar: the guide states the formula this test computes', () => {
+        expect(read('src/features/sidebar/CLAUDE.md')).toContain(SIDEBAR_FORMULA);
     });
 
-    it('sidebar: its arithmetic table is headed by the CURRENT tile count', () => {
-        // The table gives 1-up/2-up heights per tile count and marks one row "<- TODAY".
-        // If a tile is added and the marker is not moved, the derivation is being read
-        // against the wrong row — which is how the breakpoint went stale by one tile.
-        const doc = read('src/features/sidebar/CLAUDE.md');
-        const today = /(\d+) tiles ->[^\n]*<- TODAY/.exec(doc)?.[1];
-        expect(today).toBe(String(aiZoneTiles() + utilityTiles()));
+    it('sidebar: the 2-up breakpoint still exceeds what one column of the tiles needs', () => {
+        // Below the breakpoint the tiles wrap two per row; above it they stand in one
+        // column, which must fit, or the last tile is clipped between the two modes.
+        const needed = oneColumnHeight([aiZoneTiles(), utilityTiles()], viewPadding());
+        expect({ needed, breakpoint: breakpoint(), fits: breakpoint() > needed }).toEqual({
+            needed,
+            breakpoint: breakpoint(),
+            fits: true,
+        });
+    });
+
+    it('CONTROL: the padding is read, and the formula reproduces measured heights', () => {
+        expect(viewPadding()).toBeGreaterThan(0);
+        // This test's own fixed values, recorded before the table left the guide (2026-11-07):
+        // two AI tiles with five utility tiles needed 600px, and with six, 672px — past 640,
+        // so a breakpoint of 640 must fail for six.
+        expect(oneColumnHeight([2, 5], 36)).toBe(600);
+        expect(oneColumnHeight([2, 6], 36)).toBe(672);
+        expect(oneColumnHeight([2, 6], 36) > 640).toBe(true);
     });
 
     it('sidebar: the 640px breakpoint it explains is the one the stylesheet uses', () => {
@@ -420,19 +441,11 @@ describe('the counts a directory guide states match its own source', () => {
         // utilities.css and broke the day `.sidebar-*` moved to its own sheet
         // — a change that moved no pixel. The rule lives with the family now
         // (ADR-017 §7), so the check follows the family.
+        // `breakpoint()` reads the rule itself, not the comment above it that names it too.
         const doc = read('src/features/sidebar/CLAUDE.md');
-        const css = read('src/features/sidebar/ui/styles/sidebar.css');
-        const px = /@media \(max-height: (\d+)px\)/.exec(css)?.[1];
-        expect(px).toBeTruthy();
-        expect(doc).toContain(`The ${px}px threshold is DERIVED`);
+        expect(breakpoint()).toBeGreaterThan(0);
+        expect(doc).toContain(`The ${breakpoint()}px threshold is DERIVED`);
     });
-
-    it('projects-dashboard: states the handler-map key count', () => {
-        expect(read('src/features/projects-dashboard/CLAUDE.md')).toContain(
-            `${handlerKeys()} keys — the source of truth`
-        );
-    });
-
 });
 
 describe('every area of the codebase has exactly one front door', () => {
@@ -493,15 +506,14 @@ describe('the documentation index lists every document under docs/', () => {
     //                                 is the first thing docs/README.md states.
     const INDEX = join(ROOT, 'docs/README.md');
     const indexed = (): string[] =>
-        workingTreeFiles('docs/')
-            .filter(
-                (f) =>
-                    f.endsWith('.md') &&
-                    !f.startsWith('docs/architecture/') &&
-                    !f.startsWith('docs/research/') &&
-                    f !== 'docs/CHANGELOG.md' &&
-                    f !== 'docs/README.md'
-            );
+        workingTreeFiles('docs/').filter(
+            (f) =>
+                f.endsWith('.md') &&
+                !f.startsWith('docs/architecture/') &&
+                !f.startsWith('docs/research/') &&
+                f !== 'docs/CHANGELOG.md' &&
+                f !== 'docs/README.md'
+        );
 
     it('CONTROL: the walk finds documents to index', () => {
         expect(indexed().length).toBeGreaterThan(20);
@@ -693,13 +705,13 @@ describe('module paths cited by current-tense documents resolve', () => {
     it('CONTROL: code spans are skipped, prose links are not', () => {
         // A link in PROSE still reaches the scanner...
         expect([...withoutCode('see [x](./nope.md)').matchAll(/\]\(([^)\s]+?)\)/g)]).toHaveLength(
-            1,
+            1
         );
         // ...and the same characters inside backticks do not. This is the exact
         // line that failed: PL48.md quoting an assertion shape, read as a link.
         const span = "`not.toContain('](')`";
         expect(withoutCode(`${span} — true of ANY mangling`)).toBe(
-            `${' '.repeat(span.length)} — true of ANY mangling`,
+            `${' '.repeat(span.length)} — true of ANY mangling`
         );
         const fence = '```\n[x](./nope.md)\n```';
         expect(withoutCode(fence)).toBe(' '.repeat(fence.length));

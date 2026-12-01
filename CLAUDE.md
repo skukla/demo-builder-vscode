@@ -84,10 +84,10 @@ was, before this entry, spelled out in exactly one of them — a test comment.
 |---|---|---|
 | **catalog entry** | A row in `components.json` — a KIND of thing that can be installed, keyed by id under `frontends`, `backends`, `mesh`, `integrations`, `addons`, `tools`, `services` | a component instance |
 | **component instance** | What one project actually HAS. Lives in `componentInstances`, a `Record` keyed by id — never an array. Carries `status`, `port`, `subType` | the catalog entry it was made from |
-| **stack** | A frontend+backend combination the SC picks (4 of them, a list in `stacks.json`) | a demo package |
-| **demo package** | A brand/scenario bundle — the card on the Welcome step (5 of them, `demo-packages.json`) | a stack, a datapack |
+| **stack** | A frontend+backend combination the SC picks (a list in `stacks.json`) | a demo package |
+| **demo package** | A brand/scenario bundle — the card on the Welcome step (`demo-packages.json`) | a stack, a datapack |
 | **datapack** | The unit of sample DATA, owned by the data-installer service. Exported, versioned and published there, not here | a demo package |
-| **area** | One of the THREE sub-steps inside the single Build Your Project wizard step — Commerce, Storefront, Integrations. Order lives in `BUILD_AREA_DESCRIPTORS`, which is the list that decides | a wizard step; a step INSIDE an area (Commerce has its own strip, including Datapacks) |
+| **area** | One of the sub-steps inside the single Build Your Project wizard step — Commerce, Storefront, Integrations. Order lives in `BUILD_AREA_DESCRIPTORS`, which is the list that decides | a wizard step; a step INSIDE an area (Commerce has its own strip, including Datapacks) |
 | **surface** | Where a capability is reachable from. The **human surface** is the buttons; the **agent surface** is the MCP tools. Both dispatch into the same handlers, and the gap between them is what the coverage scans measure | a UI screen |
 | **Pattern B** | A handler answers by RETURNING its result; `sendMessage` is for progress pushes only. Named in fifteen files and defined in none until 2026-08-30 — if you meet it in a plan or a code comment, this is it | a push channel; there is no "Pattern A" worth knowing |
 
@@ -154,7 +154,7 @@ Feature config lives per-feature in `src/features/*/config/*.json`.
   - `src/features/prerequisites/ui/steps/` - Prerequisites step
   - `src/features/project-creation/ui/steps/` - WelcomeStep (demo package selection); `BuildYourProjectStep` (step id `'build-your-project'`) — the nested builder shell that renders a sub-step rail of **area bodies**: `CommerceStep` (area id `'commerce'`: a restyled `StepTabs` step strip (Backend · [Sign in] · Connection · Business Structure · Catalog) over a dedicated full-width view of the active step's body (one `ConnectStoreStepContent` for config steps); step/lock logic in `commerceSections.ts`), `StorefrontStep` (area id `'storefront'`, EDS-only: GitHub/DA.live + repo + block libraries), `IntegrationsStep` (area id `'integrations'`); `DatapackStep` — **not an area**: it is a step INSIDE the Commerce strip, shown as "Datapacks" (`commerceSections.ts`), and records which datapack seeds this project — complete with nothing chosen; a chosen datapack holds Continue until the backend has a website and store view (`datapackGate.ts`), since creation would skip its install; ReviewStep, ProjectCreationStep; plus `BuildYourProjectSummary` — ONE cross-area summary rendered by `BuildYourProjectStep`, fed by `buildSummary.ts`, not the per-area `CommerceSummary` it was generalized from; `buildYourProjectAreas.ts` (visible areas + order/status, reusing `filterStepsForStack`) and `useProjectBuilder.ts` (selection hub; `selectedAppBuilderComponents` is the single mesh authority — the dual-flow mirror was removed by D3)
   - `src/features/eds/ui/steps/RepoSelectionInline.tsx` - single-column repo choose/create body used by `StorefrontStep`
-→ Note: WelcomeStep's brand card selects a demo package; backend/stack + connect, integrations, and storefront (GitHub/DA.live + block libraries) are all configured **within the single `'build-your-project'` step** via its nested Commerce/Storefront/Integrations/Sample Data area rail. The canonical step order lives in `wizard-steps.json` (a single `build-your-project` entry); the area order/visibility lives in `buildYourProjectAreas.ts`. Custom block libraries are configured in VS Code settings and selected via checkboxes (see `demo-packages.json`, `block-libraries.json`, and `src/types/blockLibraries.ts`).
+→ Note: WelcomeStep's brand card selects a demo package; backend/stack + connect, integrations, and storefront (GitHub/DA.live + block libraries) are all configured **within the single `'build-your-project'` step** via its nested Commerce/Storefront/Integrations area rail. The canonical step order lives in `wizard-steps.json` (a single `build-your-project` entry); the area order/visibility lives in `buildYourProjectAreas.ts`. Custom block libraries are configured in VS Code settings and selected via checkboxes (see `demo-packages.json`, `block-libraries.json`, and `src/types/blockLibraries.ts`).
 
 ### Adding a New Prerequisite
 → `src/features/prerequisites/config/prerequisites.json` and `docs/systems/prerequisites-system.md`
@@ -167,7 +167,7 @@ Feature config lives per-feature in `src/features/*/config/*.json`.
 → Check "Demo Builder: Debug Logs" output channel
 → `docs/systems/debugging.md`
 
-## The quality instruments — one registry, five cadences
+## The quality instruments — one registry, one table
 
 `tests/sop/toolingRegistry.ts` lists every instrument this repo owns and how
 often it runs. `tests/sop/tooling-registry.test.ts` fails the build when the
@@ -176,12 +176,12 @@ red, and so is a registry entry for something deleted.
 
 | Cadence | What runs | Who triggers it |
 |---|---|---|
-| per-tool-call | 22 hook rules in `.claude/hooks/rules/` | automatic |
-| per-jest-run | 77 enforcer suites in `tests/sop/` | automatic |
-| per-push | lint, both typecheckers, 2 validators | CI |
+| per-tool-call | the hook rules in `.claude/hooks/rules/` | automatic |
+| per-jest-run | the enforcer suites in `tests/sop/` | automatic |
+| per-push | lint, both typecheckers, and the validators the CI workflow runs | CI |
 | per-push (local) | the CSS baseline check — `.githooks/pre-push` only, never CI | the git hook |
-| periodic | 16 scripted checks + 9 guided reviews | **`npm run sweep`** |
-| overnight | 2 Stryker runs — the stale-row re-measure (`npm run test:mutation:sweep -- --stale --minutes 480`) and the pilot. Never inside the sweep | a person, when no other test run needs the machine |
+| periodic | the registry's `periodic` scripted checks and guided reviews | **`npm run sweep`** |
+| overnight | the Stryker runs — the stale-row re-measure (`npm run test:mutation:sweep -- --stale --minutes 480`) and the pilot. Never inside the sweep | a person, when no other test run needs the machine |
 
 The sweep REPORTS and never starts Stryker: it lists stale mutation rows, and the
 overnight re-measure corrects them.
@@ -217,7 +217,7 @@ without producing a signal.
 - `eds-publish-and-config` — Helix/DA.live/Config Service auth+scoping traps · `eds-dropin-vendoring` — dropin delivery / import map / B2B template rules
 - `webview-command-handler` — add an extension↔webview message end-to-end · `wizard-step-authoring` — add/modify wizard steps and Build-Your-Project areas
 - `appbuilder-component-authoring` — App Builder catalog entries + the deploy/subscribe spine (axis-filter semantics, full-union subscription PUT, guard chain, moving test pins)
-- `ai-context-authoring` — change the generated AI bundle (skills/AGENTS.md/.mcp.json/ai-defaults) without stranding existing projects: the four gate seams + the AI_CONTEXT_VERSION bump discipline
+- `ai-context-authoring` — change the generated AI bundle (skills/AGENTS.md/.mcp.json/ai-defaults) without stranding existing projects: the gate seams + the AI_CONTEXT_VERSION bump discipline
 - `mcp-tool-authoring` — add an in-extension MCP tool (headless-safe handler + descriptor row, no writes-hiding-in-reads, count-pinned tests, mcp-server.md sync)
 - `mcp-live-probe` — call the RUNNING MCP server over its socket: which BUILD is serving, a tool's real response and token cost, destructive calls refused by default. The counterpart to `mcp-tool-authoring` — that one says how to write a tool, this one proves it works against reality instead of against its own fixtures
 - `spectrum-webview-ui` — load-bearing Spectrum/webview UI gotchas (dimension-token scale, Menu sections/submenus, Flex-450px, box-sizing, dashboard notices)
@@ -261,8 +261,9 @@ without producing a signal.
 ## The conventions live in one place
 
 **[docs/development/handbook.md](docs/development/handbook.md)** states every convention
-this codebase holds itself to — 151 of them, 148 with an enforcer that fails the build — and
-explains each one for a human reader. Read it once, start to finish.
+this codebase holds itself to, most with an enforcer that fails the build, and explains each
+one for a human reader; the generated [conventions index](docs/development/conventions.md)
+lists them with their enforcers and the current totals. Read the handbook once, start to finish.
 
 Some rules appear both there and here, deliberately: this file is loaded into every agent
 session and the handbook is not, so a rule that must steer the work has to be in both. The
@@ -277,7 +278,7 @@ including 291 browser-bundle ones, in a document that mentions React zero times.
 Each has its own enforcer (`tests/sop/architecture-rules.test.ts` and
 `tests/sop/webview-architecture-rules.test.ts`) and its own ledger.
 
-**Webview side (ADR-017)**: the composition root is the bundle entry (9 of them);
+**Webview side (ADR-017)**: the composition root is the bundle entry (one per `WEBVIEW_ENTRIES` entry);
 dependencies arrive as props, not context; the message channel is a RATIFIED
 singleton (`acquireVsCodeApi()` is once-per-webview, so there is nothing to
 vary); hooks are the service layer; and a feature stylesheet reaches only the
@@ -346,18 +347,18 @@ works, and nothing anywhere fails for the paths you did not.
 Before calling a change done, walk this list and decide which entries apply. An
 entry that does not apply is a one-line statement, not a silence.
 
-**1. Nine webview bundles.** `WEBVIEW_ENTRIES` in `esbuild.config.js`: wizard,
+**1. Every webview bundle.** `WEBVIEW_ENTRIES` in `esbuild.config.js`: wizard,
 dashboard, configure, sidebar, projectsList, aiOverview, integrations,
 dataInstaller, siteAccess. A feature stylesheet reaches only the bundles whose entry imports
 it, so a class can be styled on one surface and absent on the next **with no error
-anywhere** (ADR-017). Shared UI touched → ask which of the nine render it.
+anywhere** (ADR-017). Shared UI touched → ask which of them render it.
 
 **2. Creation and regeneration must agree.** Anything project creation writes,
 "Regenerate AI Files" has to reproduce for a project that gains the qualifying
 component later. The two paths are separate call chains; only one of them is
 exercised by the flow you are probably testing.
 
-**3. The AI-bundle gate has four seams — change all or none.**
+**3. The AI-bundle gate lives in several seams — change all or none.**
 `buildMcpConfig`, `installAiDefaultsMcpTools`, `componentInstallationOrchestrator`
 and `handleRegenerateAiFiles` each apply the same predicate. Miss one and creation
 and regenerate silently produce different bundles.

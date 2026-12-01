@@ -127,103 +127,28 @@ const PAIRED: ReadonlyArray<{ rule: string; claudeMd: string; handbook: string }
     },
 ];
 
-describe('the counts CLAUDE.md states match the registries they count', () => {
-    // Added after planting each of these as a drift and watching the suite pass.
-    // A stated number is a claim with a maintainer, and these had none: the glossary
-    // says how many stacks and demo packages exist, and both would have gone stale
-    // the next time either registry grew.
-    //
-    // AI_CONTEXT_VERSION is deliberately NOT here. It bumps on every bundle change,
-    // so pinning prose to it buys churn rather than safety — the fix there was to
-    // stop stating the number at all.
-    const registry = (file: string, key: string): number => {
-        const json = JSON.parse(
-            readFileSync(join(ROOT, `src/features/components/config/${file}`), 'utf8')
-        ) as Record<string, unknown[]>;
-        return json[key].length;
-    };
+/*
+ * The prose counts that used to be pinned here (stacks, demo packages, the convention totals,
+ * ai-context-authoring's skill counts, "four seams", the bundle count, "three sub-steps") were
+ * removed with the numbers on 2026-12-01 (PL-125 step 1); PL-125 step 3 adds the check that bans a
+ * typed count rather than matching it. What stays below checks NAMES: the bundle list against
+ * the build config in both directions; the area ids pinned exactly at the source, with the doc
+ * required to name each (one way); and the seam names (a hand-kept list) one way only.
+ */
 
-    it('CONTROL: both registries parse and are non-empty', () => {
-        expect(registry('stacks.json', 'stacks')).toBeGreaterThan(0);
-        expect(registry('demo-packages.json', 'packages')).toBeGreaterThan(0);
-    });
-
-    it('states the right number of stacks', () => {
-        expect(CLAUDE_MD).toContain(`(${registry('stacks.json', 'stacks')} of them, a list`);
-    });
-
-    it('states the right number of demo packages', () => {
-        expect(CLAUDE_MD).toContain(`(${registry('demo-packages.json', 'packages')} of them,`);
-    });
-
-    // CLAUDE.md tells every agent session how many conventions exist and how many are
-    // enforced. Those two numbers sat beside a GENERATED index that recomputes them on
-    // every run, with nothing connecting the pair — so cataloguing one convention on
-    // 2026-08-30 left the hand-written copy stale the same minute. Read from the
-    // generated file, which derives them from the handbook's own callouts.
-    const CONVENTIONS = readFileSync(join(ROOT, 'docs/development/conventions.md'), 'utf8');
-    const stated = (label: string): string =>
-        new RegExp(`\\*\\*(\\d+)\\*\\* ${label}`).exec(CONVENTIONS)?.[1] ?? '';
-
-    it('CONTROL: the generated index states both figures', () => {
-        expect(stated('conventions')).toMatch(/^\d+$/);
-        expect(stated('enforced')).toMatch(/^\d+$/);
-    });
-
-    // THREE documents quote this pair, not two. Phase B found CONTRIBUTING.md still
-    // saying "63 of them, 57 with an enforcer" — two versions behind, and stale before
-    // today's change rather than because of it. Pinning two copies of a number that
-    // lives in three places is how the third one rots quietly.
-    const QUOTERS = ['CLAUDE.md', 'CONTRIBUTING.md'];
-
-    it.each(QUOTERS)('%s states the convention counts the generated index computed', (f) => {
-        const body = readFileSync(join(ROOT, f), 'utf8');
-        expect(body).toContain(
-            `${stated('conventions')} of them, ${stated('enforced')} with an enforcer`
-        );
-    });
-});
-
-describe('the skill counts ai-context-authoring states match the writer it documents', () => {
-    // Found stale 2026-08-30 while reading every document: the skill said the writer
-    // ships "13 always-on" skills and that an EDS project pins "14 as of v7: 13
-    // always-on + extend-app-builder-app". The array holds FOURTEEN, so both halves of
-    // that arithmetic were wrong. The skillsWriter suites had pinned the true numbers
-    // (14 gated-in, 11 gated-out) the entire time — nothing connected them to the prose
-    // that tells an author what to expect, which is the same gap as the stacks count
-    // above and the ADR index's routing table.
+describe('every skill the writer can deliver has a template', () => {
     const AI_TS = readFileSync(join(ROOT, 'src/types/ai.ts'), 'utf8');
-    const SKILL = readFileSync(join(ROOT, '.claude/skills/ai-context-authoring/SKILL.md'), 'utf8');
 
     /** Names inside an `export const NAME = [ ... ] as const` array literal. */
     const arrayNames = (constName: string): string[] => {
         const block = AI_TS.split(`${constName} = [`)[1]?.split(']')[0] ?? '';
         return [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
     };
-    /** Keys inside the `SKILL_MCP_TOOL_DEPENDENCIES` object literal. */
-    const gatedNames = (): string[] => {
-        const block = AI_TS.split('SKILL_MCP_TOOL_DEPENDENCIES = {')[1]?.split('}')[0] ?? '';
-        return [...block.matchAll(/'([^']+)':/g)].map((m) => m[1]);
-    };
 
     const alwaysOn = arrayNames('DEMO_BUILDER_ALWAYS_ON_SKILLS');
-    const gated = gatedNames();
 
-    it('CONTROL: both registries parse and are non-empty', () => {
+    it('CONTROL: the always-on list parses and is non-empty', () => {
         expect(alwaysOn.length).toBeGreaterThan(0);
-        expect(gated.length).toBeGreaterThan(0);
-        // Every gated skill must BE an always-on skill, or the subtraction below is
-        // arithmetic over two unrelated sets.
-        expect(alwaysOn).toEqual(expect.arrayContaining(gated));
-    });
-
-    it('states the gated-in and gated-out counts the writer actually produces', () => {
-        expect(SKILL).toContain(`**${alwaysOn.length}** always-on`);
-        expect(SKILL).toContain(`**${alwaysOn.length - gated.length}** without`);
-    });
-
-    it('states how many of them are delivery-gated', () => {
-        expect(SKILL).toContain(`${gated.length} of the ${alwaysOn.length} are delivery-gated`);
     });
 
     it('ships a template file for every skill the writer can deliver', () => {
@@ -258,21 +183,16 @@ describe('the AI-bundle gate seams named in CLAUDE.md all still exist', () => {
         }
     });
 
-    it('names every seam, and says how many there are', () => {
+    it('names every seam', () => {
         for (const s of SEAMS) expect(CLAUDE_MD).toContain(s.toLowerCase());
-        expect(CLAUDE_MD).toContain(`${SEAMS.length === 4 ? 'four' : String(SEAMS.length)} seams`);
     });
 });
-
-/** The count as CLAUDE.md spells it ("Nine webview bundles"). */
-const NUMBER_WORDS: Record<number, string> = { 8: 'eight', 9: 'nine', 10: 'ten' };
 
 describe('the "hit every surface" list names every surface that exists', () => {
     // The list exists to stop a change landing on one path and missing the others.
     // A list that has itself gone stale does the opposite: it tells you that you
-    // covered everything while omitting the surface added last month. So the eight
-    // webview bundles it names are checked against the build config that defines
-    // them, in both directions.
+    // covered everything while omitting the surface added last month. So its list of
+    // webview bundles must equal the build config's, in both directions.
     const CONFIG = readFileSync(join(ROOT, 'esbuild.config.js'), 'utf8');
     const entries = (): string[] => {
         const block = CONFIG.split('WEBVIEW_ENTRIES')[1] ?? '';
@@ -285,12 +205,18 @@ describe('the "hit every surface" list names every surface that exists', () => {
         expect(entries().length).toBeGreaterThan(3);
     });
 
-    it('names each bundle entry, and states the right count', () => {
-        const names = entries();
-        for (const n of names) expect(CLAUDE_MD).toContain(n.toLowerCase());
-        expect(CLAUDE_MD).toContain(
-            `${NUMBER_WORDS[names.length] ?? String(names.length)} webview bundles`
-        );
+    /** The comma list after "`WEBVIEW_ENTRIES` in `esbuild.config.js`:" in CLAUDE.md. */
+    const listedInClaudeMd = (): string[] => {
+        const raw = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8').replace(/\s+/g, ' ');
+        const list = /`WEBVIEW_ENTRIES` in `esbuild\.config\.js`: ([^.]+)\./.exec(raw)?.[1] ?? '';
+        return list
+            .split(',')
+            .map((name) => name.trim())
+            .filter(Boolean);
+    };
+
+    it('lists exactly the bundle entries the build config defines', () => {
+        expect([...listedInClaudeMd()].sort()).toEqual([...entries()].sort());
     });
 });
 
@@ -315,12 +241,11 @@ describe("the glossary's checkable facts match the code they describe", () => {
     });
 
     it('names every Build-Your-Project area, and no others', () => {
-        // The glossary states a COUNT in words plus the names. Both must hold, so
-        // adding a fourth area fails here rather than silently making the doc wrong.
+        // The glossary names the areas, so adding one fails here rather than silently
+        // making the doc wrong.
         const ids = areaIds();
         expect(ids).toEqual(['commerce', 'storefront', 'integrations']);
         for (const id of ids) expect(CLAUDE_MD).toContain(id);
-        expect(CLAUDE_MD).toContain('three sub-steps');
     });
 
     it('does not describe sample-data as an area', () => {
@@ -353,25 +278,6 @@ describe('CLAUDE.md and the handbook still agree on the rules they share', () =>
         // everything — a substring check that always passes is not a check.
         expect(CLAUDE_MD.includes('a rule nobody has ever written down here')).toBe(false);
         expect(HANDBOOK.includes('a rule nobody has ever written down here')).toBe(false);
-    });
-
-    it('the convention count CLAUDE.md quotes matches the handbook scorecard', () => {
-        // CLAUDE.md summarises the handbook's totals for a reader who will not open
-        // it. That is a count written in prose, which this repo has watched rot in
-        // four places today alone — so it is pinned to the handbook's own claim,
-        // which is itself pinned to the callouts by handbook-links.test.ts.
-        const raw = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
-        const quoted = raw.match(/(\d+) of them, (\d+) with an enforcer/);
-        expect(quoted).not.toBeNull();
-
-        const hb = readFileSync(join(ROOT, 'docs/development/handbook.md'), 'utf8');
-        const scorecard = hb.match(/states (\d+) conventions\. (\d+) of them are enforced/);
-        expect(scorecard).not.toBeNull();
-
-        expect({ total: quoted![1], enforced: quoted![2] }).toEqual({
-            total: scorecard![1],
-            enforced: scorecard![2],
-        });
     });
 
     it('the handbook is the document CLAUDE.md points at for conventions', () => {

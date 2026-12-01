@@ -78,8 +78,8 @@ silenced type error, and it has hidden four real defects here: each produced a s
 no-op in production that every test agreed with.
 
 Where code goes, and the conventions the build enforces, are in
-[the handbook](docs/development/handbook.md) — 151 of them, 148 with an enforcer.
-Read it once.
+[the handbook](docs/development/handbook.md), and indexed with their enforcers in the
+generated [conventions list](docs/development/conventions.md). Read the handbook once.
 
 ## Tests
 
