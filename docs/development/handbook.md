@@ -542,9 +542,11 @@ meant.
 > directions; `npm run plain:words` (the `plain_words` toolbox tool) reports the plain sentences,
 > the own sentences not yet plain, and the wording rules a plain sentence breaks.
 > Raw text and words meant only for an agent ("Call again with changes:\"drop\"") travel in a
-> response's `detail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
-> which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` asks the
-> type checker over every webview bundle whether a `detail` read belongs to one of those types.
+> response's `agentDetail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
+> which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` fails on any
+> read of `agentDetail` in a webview bundle, whatever the value's type. The name is used for nothing
+> else: the owner chose it over `detail`, which screens use for a row's second line and which sits one
+> letter from `OperationOutcome.details`, the lines a success view shows.
 
 > **Convention.** A progress notification's title is an "-ing" verb and its object, and
 > says nothing else: "Deploying API Mesh", never "Demo Builder", never "Loading…", never

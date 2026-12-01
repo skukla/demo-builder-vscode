@@ -107,6 +107,16 @@ slice that names them.
 
 Decisions 1 to 4 approved by the owner 2026-11-30 as recommended.
 
+Owner, 2026-11-30, after the first loop ("Yes, to all"):
+
+8. **The agent field is named `agentDetail`**, not `detail`: `OperationOutcome` already has `details`
+   (lines the success view shows), one letter away, so a typo either way would cross the screen line
+   unseen. Earlier mentions of `detail` in this plan mean `agentDetail`.
+9. **The raw `.message` answers (139 at the time) move in slice 5**, as `error: plainFailure(e),
+   agentDetail: <raw>`, not in slice 3: adding the field beside a still-raw `error` only copies the text.
+10. **Slice 4 goes one area per review, starting with the data installer.**
+11. **Slice 3 part 1 merges to develop.**
+
 ## The slices
 
 Build order is **1, 2, 3, 4, 6, 5.** Slice 6 (old records) must merge before slice 5 flips anything,

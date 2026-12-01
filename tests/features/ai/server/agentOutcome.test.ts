@@ -63,13 +63,13 @@ describe('outcomeOf', () => {
         expect(outcomeOf(result)).toEqual({ kind: 'failed', text: 'Mesh ID mismatch' });
     });
 
-    // PL-124 slice 3: `detail` holds raw text and words meant only for the agent; the
+    // PL-124 slice 3: `agentDetail` holds raw text and words meant only for the agent; the
     // person's warning says the plain `error` and never reads it.
-    it("names a failure by its error, never by the agent's detail", () => {
+    it("names a failure by its error, never by its agentDetail", () => {
         const result = asText({
             success: false,
             error: "Couldn't check what changed. Nothing was uninstalled.",
-            detail: 'ENOENT: no such file /tmp/x. Call again with changes:"drop".',
+            agentDetail: 'ENOENT: no such file /tmp/x. Call again with changes:"drop".',
         });
 
         expect(outcomeOf({ ...result, isError: true })).toEqual({

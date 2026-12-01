@@ -177,12 +177,12 @@ describe('handleCheckIntegrationUpdates', () => {
 });
 
 describe('handleUpdateAppBuilderComponent', () => {
-    it('updates the integration through the runner and answers its detail', async () => {
+    it('updates the integration through the runner and answers its agentDetail', async () => {
         const { mockContext, mockProject } = setup(pairProject());
 
         const result = await handleUpdateAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
-        expect(result).toEqual({ success: true, detail: 'Updated the integration from a to b.' });
+        expect(result).toEqual({ success: true, agentDetail: 'Updated the integration from a to b.' });
         expect(mockUpdate).toHaveBeenCalledTimes(1);
         expect(mockUpdate).toHaveBeenCalledWith(mockProject, 'erp-integration', expect.anything());
         expect(mockSendStatus).toHaveBeenCalledWith('erp-integration', 'deployed', undefined);

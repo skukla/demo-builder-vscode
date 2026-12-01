@@ -18,9 +18,9 @@ export interface SimpleResult<T = unknown> {
     error?: string;
     /**
      * For agents only (PL-124): raw text and words meant only for an agent. No webview reads it
-     * off this type (`tests/sop/agent-detail-off-screen.test.ts`).
+     * (`tests/sop/agent-detail-off-screen.test.ts`).
      */
-    detail?: string;
+    agentDetail?: string;
     /** Programmatic error code for frontend handling */
     code?: ErrorCode;
 }

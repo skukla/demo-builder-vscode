@@ -217,7 +217,7 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
             (report) => updateIntegrationPairFor(context, project, id, report, progress),
         );
         return result.success
-            ? { success: true, detail: result.detail }
+            ? { success: true, agentDetail: result.detail }
             : { success: false, error: result.error, code: result.code };
     },
     (payload) => payload?.id,

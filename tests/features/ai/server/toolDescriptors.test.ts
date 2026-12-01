@@ -49,27 +49,27 @@ describe('defaultShape', () => {
         expect(defaultShape(res)).toBe('{"status":"ok","count":2}');
     });
 
-    // PL-124 slice 3: `detail` is the agent's field (raw text, words meant only for the agent).
+    // PL-124 slice 3: `agentDetail` is the agent's field (raw text, words meant only for the agent).
     // Each response type's literal is typed to its own interface, so the field must exist there.
-    describe('hands the agent detail, for every response type', () => {
-        const handler: HandlerResponse = { success: false, error: 'The deploy failed.', detail: 'HTTP 502 from /deploy' };
-        const simple: SimpleResult = { success: false, error: 'The deploy failed.', detail: 'HTTP 502 from /deploy' };
-        const outcome: OperationOutcome = { success: false, error: 'The deploy failed.', detail: 'HTTP 502 from /deploy' };
+    describe('hands the agent agentDetail, for every response type', () => {
+        const handler: HandlerResponse = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const simple: SimpleResult = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const outcome: OperationOutcome = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
 
         it.each([
             ['HandlerResponse', { ...handler }],
             ['SimpleResult', { ...simple }],
             ['OperationOutcome', { ...outcome }],
-        ])('%s: a failure keeps its detail beside its error', (_name, res) => {
+        ])('%s: a failure keeps its agentDetail beside its error', (_name, res) => {
             expect(JSON.parse(defaultShape(res))).toEqual({
                 error: 'The deploy failed.',
-                detail: 'HTTP 502 from /deploy',
+                agentDetail: 'HTTP 502 from /deploy',
             });
         });
 
-        it('a success keeps its detail too', () => {
-            const res: HandlerResponse = { success: true, detail: 'Skipped 2 rows the store refused.' };
-            expect(JSON.parse(defaultShape(res))).toEqual({ detail: 'Skipped 2 rows the store refused.' });
+        it('a success keeps its agentDetail too', () => {
+            const res: HandlerResponse = { success: true, agentDetail: 'Skipped 2 rows the store refused.' };
+            expect(JSON.parse(defaultShape(res))).toEqual({ agentDetail: 'Skipped 2 rows the store refused.' });
         });
     });
 

@@ -342,11 +342,11 @@ describe('a read that fails', () => {
 
         expect(result.success).toBe(false);
         // PL-124 slice 3: the person reads why in plain words (the reason is already plain, and
-        // may say what to do); the instruction meant only for an agent travels in `detail`.
+        // may say what to do); the instruction meant only for an agent travels in `agentDetail`.
         expect(result.error).toBe(
             "Couldn't check what changed since this datapack was installed. The pack cannot be read. Nothing was uninstalled.",
         );
-        expect(result.detail).toBe('Call again with changes:"drop" to uninstall it anyway, losing any changes.');
+        expect(result.agentDetail).toBe('Call again with changes:"drop" to uninstall it anyway, losing any changes.');
         expect(mockedRun).not.toHaveBeenCalled();
     });
 });

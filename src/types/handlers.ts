@@ -240,11 +240,10 @@ export interface HandlerResponse {
     message?: string;
     /**
      * For agents only (PL-124): raw text and words meant only for an agent ("Call again with
-     * changes:\"drop\""). No webview reads it off this type
-     * (`tests/sop/agent-detail-off-screen.test.ts`; a webview typing an answer inline is not
-     * covered), and an agent's failure warning shows `error` only (`agentOutcome.ts`).
+     * changes:\"drop\""). No webview reads it (`tests/sop/agent-detail-off-screen.test.ts`), and
+     * an agent's failure warning shows `error` only (`agentOutcome.ts`).
      */
-    detail?: string;
+    agentDetail?: string;
     [key: string]: unknown;
 }
 
