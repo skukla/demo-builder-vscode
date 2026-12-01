@@ -17,7 +17,7 @@
  */
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import type { DeployMeshHeadlessResult, MeshDeployBlock } from '@/features/mesh/services/deployMeshHeadless';
@@ -30,13 +30,13 @@ import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 
 /** Actionable message per guard block (the tool has no UI to recover inline). */
-const BLOCK_MESSAGE: Record<MeshDeployBlock, string> = {
-    auth: 'Adobe sign-in required. Sign in (sign_in), then retry.',
-    org: 'This project uses a different Adobe organization. Switch orgs, then retry.',
-    permission:
-        'Your account lacks the Developer or System Admin role for this organization ' +
-        '(required for App Builder / API Mesh).',
-    'no-mesh': 'This project has no API Mesh component to deploy.',
+const BLOCK_MESSAGE: Record<MeshDeployBlock, PlainText> = {
+    auth: notYetPlain('Adobe sign-in required. Sign in (sign_in), then retry.'),
+    org: plain('This project uses a different Adobe organization. Switch orgs, then retry.'),
+    permission: plain(
+        'Your account lacks the Developer or System Admin role for this organization (required for App Builder / API Mesh).',
+    ),
+    'no-mesh': plain('This project has no API Mesh component to deploy.'),
 };
 
 /** The deploy's inputs, assembled once for both doors into it. */

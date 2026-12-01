@@ -19,6 +19,7 @@ import { Button, Flex, Text } from '@adobe/react-spectrum';
 import React from 'react';
 import type { DemoSourceIssue } from '../hooks/dashboardCheckRouting';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { plain } from '@/core/utils/plainText';
 
 export interface DemoSourceNoticeProps {
     /** The check's warning; the notice renders nothing without one. */
@@ -33,8 +34,8 @@ export interface DemoSourceNoticeProps {
     onKeepAsOwn?: () => void;
 }
 
-export const DEMO_SOURCE_NOTICE_TITLE = "This demo's source can't be reached";
-export const DEMO_PAGES_NOTICE_TITLE = "This demo's pages can't be reached";
+export const DEMO_SOURCE_NOTICE_TITLE = plain("This demo's source can't be reached");
+export const DEMO_PAGES_NOTICE_TITLE = plain("This demo's pages can't be reached");
 export const CHANGE_SOURCE_LABEL = 'Change Source';
 /** It opens Save as Package, so it says so (walk F243). */
 export const KEEP_AS_OWN_LABEL = 'Save as Package';

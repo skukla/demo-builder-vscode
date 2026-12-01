@@ -27,6 +27,7 @@ import { WorkRow, type WorkRowProps } from '@/core/ui/components/feedback/WorkRo
 import { Modal, type ActionButton, type ModalStatus, type ModalWait } from '@/core/ui/components/ui/Modal';
 import { resultActionButtons, type ResultAction } from '@/core/ui/components/ui/ResultDialog';
 import { useFixedHeight } from '@/core/ui/components/ui/useFixedHeight';
+import { notYetPlain } from '@/core/utils/plainText';
 
 /** One step of the run as a row; a question about that step is asked under it. */
 type ProgressRow = WorkRowProps & {
@@ -128,7 +129,7 @@ interface RunEnding {
 function RunBody({ rows, ending }: { rows?: ProgressRow[]; ending?: RunEnding }): React.ReactElement {
     if (ending) {
         return (
-            <ResultBody status={ending.status} outcome={ending.outcome} lines={ending.lines}>
+            <ResultBody status={ending.status} outcome={notYetPlain(ending.outcome)} lines={ending.lines}>
                 {rows ? <RowList rows={rows} /> : null}
             </ResultBody>
         );

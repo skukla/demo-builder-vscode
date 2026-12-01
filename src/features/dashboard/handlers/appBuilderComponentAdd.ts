@@ -22,7 +22,7 @@ import { recordDestination } from './projectDestinationRecord';
 import { replaceDeployedElsewhere } from './replaceDeployedElsewhere';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { resolveDeployInputs, resolveDisplayName } from '@/features/app-builder/services/deployInputs';
@@ -154,11 +154,11 @@ function stackRefusal(
     );
     if (fits) return undefined;
     const backends = entry.compatibleBackends?.length
-        ? ` — it requires one of these backends: ${entry.compatibleBackends.join(', ')}.`
-        : '.';
+        ? plainLine` — it requires one of these backends: ${plainList(entry.compatibleBackends.map((backend) => notYetPlain(backend)))}.`
+        : plain('.');
     return {
         success: false,
-        error: `"${entry.name ?? entry.id}" isn't compatible with this project's stack${backends}`,
+        error: plainLine`"${plainName(entry.name ?? entry.id)}" isn't compatible with this project's stack${backends}`,
         code: ErrorCode.CONFIG_INVALID,
     };
 }
@@ -185,7 +185,7 @@ function alreadyAddedRefusal(
     if (!existing || existing.status === 'error') return undefined;
     return {
         success: false,
-        error: `"${entry.name ?? entry.id}" is already added to this project.${addAnotherPointer(entry)}`,
+        error: plainLine`"${plainName(entry.name ?? entry.id)}" is already added to this project.${addAnotherPointer(entry)}`,
         code: ErrorCode.CONFIG_INVALID,
     };
 }
@@ -194,12 +194,12 @@ function alreadyAddedRefusal(
  * For an add-once integration, where the SC adds more of what it serves instead: its
  * card's "Add another ERP" (AB-16). Empty for every other entry.
  */
-function addAnotherPointer(entry: AppBuilderComponentCatalogEntry): string {
-    if (!entry.addOnce) return '';
+function addAnotherPointer(entry: AppBuilderComponentCatalogEntry): PlainText {
+    if (!entry.addOnce) return plain('');
     const system = listedSystemOf(entry.catalogId ?? entry.id, getAppBuilderComponentCatalog());
-    if (!system) return '';
-    const label = addAnotherLabel(system);
-    return ` To add another ${system.systemType ?? 'system'}, use "${label}" on its card (add_erp for an agent).`;
+    if (!system) return plain('');
+    const label = plainName(addAnotherLabel(system));
+    return plainLine` To add another ${plainName(system.systemType ?? 'system')}, use "${label}" on its card (${notYetPlain('add_erp for an agent')}).`;
 }
 
 /**
@@ -261,10 +261,7 @@ export async function addWithSteps(
     if (userVars.names.length > 0) {
         return {
             success: false,
-            error:
-                `"${entry.name ?? entry.id}" needs ${userVars.names.join(', ')} before it ` +
-                'can deploy, and adding an integration that needs values is not ' +
-                'supported yet. Nothing was added.',
+            error: plainLine`"${plainName(entry.name ?? entry.id)}" needs ${plainList(userVars.names.map((name) => notYetPlain(name)))} before it can deploy, and adding an integration that needs values is not supported yet. Nothing was added.`,
             blocked: true,
         };
     }
@@ -410,7 +407,7 @@ export const handleAddAppBuilderComponent: MessageHandler<
     }
     const resolved = resolveAddEntry(payload ?? {});
     if (!resolved) {
-        return { success: false, error: 'Unknown appBuilderComponent', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: notYetPlain('Unknown appBuilderComponent'), code: ErrorCode.CONFIG_INVALID };
     }
     const entry = copyWhenTaken(project, resolved, payload ?? {});
     const refusal = refuseAdd(project, entry);

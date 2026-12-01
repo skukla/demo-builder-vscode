@@ -19,7 +19,7 @@ import type { KeptRootStep } from '../../types';
 import type { PackRootStep } from './installRecord';
 import { type KindContext, readOrNull, segment } from './kindContext';
 import { type RootPlacement, type StoreRoot, packRootOf } from './packRoot';
-import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { type PlainText, notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { Question } from '@/core/vscode/operationPrompt';
 import type { SetupStep } from '@/types/appBuilderComponents';
 import type { CommerceGet } from '@/types/commerceWire';
@@ -40,7 +40,7 @@ export const SKIP = 'Skip for Now';
 /** What the read-only check found. `done` undefined: it could not tell. */
 export interface RootCheck {
     done?: boolean;
-    note: string;
+    note: PlainText;
 }
 
 /** The step's id, in the guide and on the project's Finish Setup record (PL-101). */
@@ -61,8 +61,8 @@ export function packRootGuideStep(step: PackRootStep): Omit<SetupStep, 'check'> 
 }
 
 /** "In Stores > All Stores > Tailspin Test Store, set Root Category to Frescopa, then Save Store." */
-function instruction(step: PackRootStep): string {
-    return `In ${packRootGuideStep(step).where}, set Root Category to ${step.rootName}, then Save Store.`;
+function instruction(step: PackRootStep): PlainText {
+    return plainLine`In ${notYetPlain(packRootGuideStep(step).where)}, set Root Category to ${plainName(step.rootName)}, then Save Store.`;
 }
 
 /** The store's root by name, when the category can be read (no ids: the SC reads this). */
@@ -80,13 +80,16 @@ export async function checkPackRoot(get: CommerceGet, step: PackRootStep): Promi
     try {
         groups = ((await get('store/storeGroups')) ?? []) as typeof groups;
     } catch (error) {
-        return { note: `Could not read the stores: ${error instanceof Error ? error.message : String(error)}` };
+        const why = notYetPlain(error instanceof Error ? error.message : String(error));
+        return { note: plainLine`Could not read the stores: ${why}` };
     }
     const group = groups.find((g) => g.code === step.storeCode);
-    if (!group) return { note: `${step.storeName} is not in Commerce any more.` };
-    if (Number(group.root_category_id) === step.rootId) return { done: true, note: `${step.storeName} now shows the categories under ${step.rootName}.` };
-    const now = await rootLabel(get, Number(group.root_category_id));
-    return { done: false, note: `${step.storeName} still uses the root category ${now}, not ${step.rootName}.` };
+    const store = plainName(step.storeName);
+    const root = plainName(step.rootName);
+    if (!group) return { note: plainLine`${store} is not in Commerce any more.` };
+    if (Number(group.root_category_id) === step.rootId) return { done: true, note: plainLine`${store} now shows the categories under ${root}.` };
+    const now = plainName(await rootLabel(get, Number(group.root_category_id)));
+    return { done: false, note: plainLine`${store} still uses the root category ${now}, not ${root}.` };
 }
 
 /**
@@ -143,11 +146,11 @@ async function rootLabelOrNone(get: CommerceGet, id: number): Promise<string | u
  * named store codes and buried the step). Why the store needs it stays in the setup step's `why`.
  * After a check found it not done, what the store uses now comes first.
  */
-function question(step: PackRootStep, found?: string): Question {
-    const ask = `${instruction(step)} Demo Builder can't make this change for you.`;
+function question(step: PackRootStep, found?: PlainText): Question {
+    const ask = plainLine`${instruction(step)} Demo Builder can't make this change for you.`;
     return {
-        title: `One Step in the Admin to Show ${step.rootName}'s Categories`,
-        message: found ? `${found} ${ask}` : ask,
+        title: plainLine`One Step in the Admin to Show ${plainName(step.rootName)}'s Categories`,
+        message: found ? plainLine`${found} ${ask}` : ask,
         tone: 'info',
         dismiss: SKIP,
     };
@@ -155,7 +158,7 @@ function question(step: PackRootStep, found?: string): Question {
 
 /** Ask until the check passes or the SC skips; the step as it stands at the end. */
 async function askUntilSet(get: CommerceGet, step: PackRootStep, asker: RootStepAsker): Promise<PackRootStep> {
-    let found: string | undefined;
+    let found: PlainText | undefined;
     for (;;) {
         const answer = await asker.ask(question(step, found), OPEN_ADMIN, DONE_IT, SKIP);
         if (answer === OPEN_ADMIN) {

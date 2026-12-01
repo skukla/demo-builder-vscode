@@ -8,6 +8,7 @@
  */
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import { ownsNothingNext, previewErpAdd } from '@/features/app-builder/services/erpAddPreview';
 import { erpListIdFor } from '@/features/app-builder/services/erpListId';
@@ -37,14 +38,14 @@ export interface AddToPreview {
 export async function previewErpAddAnswer(add: AddToPreview): Promise<HandlerResponse> {
     const authManager = ServiceLocator.getAuthenticationService();
     const auth = await resolveAppManagementAuth(add.project, authManager);
-    if (!auth) return { success: false, error: 'Adobe sign-in required to preview the add.', code: ErrorCode.AUTH_REQUIRED };
+    if (!auth) return { success: false, error: plain('Adobe sign-in required to preview the add.'), code: ErrorCode.AUTH_REQUIRED };
     let options;
     try {
         options = await readErpOwnershipOptionsForProject(add.project, add.integrationId, auth, authManager, add.credentials);
     } catch (error) {
-        return { success: false, error: `Could not read the store: ${error instanceof Error ? error.message : String(error)}` };
+        return { success: false, error: plainLine`Could not read the store: ${notYetPlain(error instanceof Error ? error.message : String(error))}` };
     }
-    if ('refusal' in options) return { success: false, error: options.refusal, code: ErrorCode.CONFIG_INVALID };
+    if ('refusal' in options) return { success: false, error: notYetPlain(options.refusal), code: ErrorCode.CONFIG_INVALID };
     const listId = erpListIdFor(add.name, options.takenListIds);
     const owns = add.owns ?? defaultOwnsRule({ listId });
     const preview = previewErpAdd(options.products, { websites: options.websites, erps: options.erps }, { erp: listId, name: add.name, owns });

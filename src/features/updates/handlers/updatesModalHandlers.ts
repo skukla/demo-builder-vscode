@@ -331,8 +331,8 @@ async function applyTicked(
     if (notApplied === 0) return { success: true, ...left };
     // A success with a warning, not a failure: the run ended, and a failure's Retry
     // could not re-run a list that has been applied. Each row says why.
-    const noun = notApplied === 1 ? 'update' : 'updates';
-    return { success: true, warning: `${notApplied} ${noun} did not apply.`, ...left };
+    const noun = notApplied === 1 ? plain('update') : plain('updates');
+    return { success: true, warning: plainLine`${notApplied} ${noun} did not apply.`, ...left };
 }
 
 /**

@@ -387,7 +387,7 @@ async function promptGitHubAuth(
     logger: Logger,
 ): Promise<boolean> {
     const selection = await askDuringOperation(
-        { title: 'Sign In to GitHub', message: 'Sign in to GitHub to delete the repository.' },
+        { title: plain('Sign In to GitHub'), message: plain('Sign in to GitHub to delete the repository.') },
         'Sign In',
     );
 

@@ -7,6 +7,7 @@
  */
 
 import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import type { Project } from '@/types/base';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
@@ -26,13 +27,13 @@ export async function resolveProjectFromPath(
     payload: { projectPath?: string } | undefined,
 ): Promise<{ ok: true; project: Project } | { ok: false; error: HandlerResponse }> {
     if (!payload?.projectPath) {
-        return { ok: false, error: { success: false, error: 'Project path is required' } };
+        return { ok: false, error: { success: false, error: plain('Project path is required') } };
     }
     // SECURITY: Validate path is within demo-builder projects directory
     try {
         validateProjectPath(payload.projectPath);
     } catch {
-        return { ok: false, error: { success: false, error: 'Invalid project path' } };
+        return { ok: false, error: { success: false, error: plain('Invalid project path') } };
     }
     const project = await context.stateManager.loadProjectFromPath(payload.projectPath);
     if (!project) {

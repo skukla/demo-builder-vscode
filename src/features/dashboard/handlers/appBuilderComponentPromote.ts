@@ -21,10 +21,11 @@ import { postComponentsSnapshot } from './appBuilderComponentPush';
 import { failedInWords } from './failedInWords';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { normalizeRepositoryName } from '@/core/validation/normalizers';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askForDetailsDuringOperation, withModalAsking } from '@/core/vscode/operationPrompt';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import {
@@ -55,7 +56,7 @@ function cancelled(): HandlerResponse {
 }
 
 /** How a door tells the SC: a notification, unless a modal is already saying it. */
-type Say = (message: string) => void;
+type Say = (message: PlainText) => void;
 
 /** The button on the saved-to-GitHub notification. */
 export const OPEN_ON_GITHUB = 'Open on GitHub';
@@ -71,10 +72,10 @@ async function offerOpenOnGitHub(name: string, url: string): Promise<void> {
     if (choice === OPEN_ON_GITHUB) await vscode.env.openExternal(vscode.Uri.parse(url));
 }
 
-const notify: Say = (message) => void vscode.window.showErrorMessage(message);
+const notify: Say = (message) => void showPlainError(message);
 
 /** A refusal, said in a notification too when nobody is waiting on the answer. */
-function refuse(error: string, say: Say = notify): HandlerResponse {
+function refuse(error: PlainText, say: Say = notify): HandlerResponse {
     say(error);
     return { success: false, error, code: ErrorCode.INVALID_OPERATION };
 }
@@ -125,21 +126,20 @@ async function askRepoName(suggested: string): Promise<string | undefined> {
 }
 
 /** What saving does, in full: what goes, what is left out, who sees it, the undo. */
-function createDetail(name: string, app: AppFiles): string {
-    return (
-        `Demo Builder pushes ${app.files.size} files of "${name}" as one commit. ` +
-        `${app.leftOut} are left out: secret files (.env), the Adobe workspace file ` +
-        '(.aio), build output, and whatever its .gitignore lists. Anyone can see a ' +
-        'public repository. Projects you export from now on carry this repository, so ' +
-        'whoever imports them gets the app. To undo, choose "Delete its GitHub ' +
-        'repository" on its card.'
-    );
+function createDetail(name: string, app: AppFiles): PlainText {
+    return plainJoin([
+        plainLine`Demo Builder pushes ${app.files.size} files of "${notYetPlain(name)}" as one commit.`,
+        plainLine`${app.leftOut} are left out: secret files (.env), the Adobe workspace file (.aio),`,
+        plain('build output, and whatever its .gitignore lists. Anyone can see a public repository.'),
+        plain('Projects you export from now on carry this repository, so whoever imports them gets the app.'),
+        plain('To undo, choose "Delete its GitHub repository" on its card.'),
+    ]);
 }
 
 /** The modal: the public repository by name, what goes, what is left out, the undo. */
 async function confirmCreate(fullName: string, name: string, app: AppFiles): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-        `Create the public GitHub repository ${fullName}?`,
+    const choice = await showPlainWarning(
+        plainLine`Create the public GitHub repository ${notYetPlain(fullName)}?`,
         { modal: true, detail: createDetail(name, app) },
         CREATE_REPOSITORY,
     );
@@ -235,16 +235,16 @@ async function choiceFromAnswers(
     context: HandlerContext,
     login: string,
     answers: PromotePayload,
-): Promise<RepositoryChoice | string> {
+): Promise<RepositoryChoice | PlainText> {
     if (answers.confirm !== true) {
-        return 'Saving to GitHub creates a public repository. Ask the user, then call again with confirm: true.';
+        return notYetPlain('Saving to GitHub creates a public repository. Ask the user, then call again with confirm: true.');
     }
     const repoName = normalizeRepositoryName(answers.repoName ?? '');
-    if (!repoName) return 'Enter a repository name.';
+    if (!repoName) return plain('Enter a repository name.');
     if (!answers.owner || answers.owner === login) return { repoName };
     const orgs = await getGitHubServices(context.context.secrets).tokenService.getUserOrgs();
     if (!orgs.includes(answers.owner)) {
-        return `${answers.owner} is not ${login}'s account or one of their organisations.`;
+        return plainLine`${plainName(answers.owner)} is not ${plainName(login)}'s account or one of their organisations.`;
     }
     return { owner: answers.owner, repoName };
 }
@@ -275,12 +275,12 @@ async function promote(
     answers?: PromotePayload,
 ): Promise<HandlerResponse> {
     // The modal says a refusal or a failure itself; a notification would say it twice.
-    const say = (message: string): void => {
+    const say = (message: PlainText): void => {
         if (inModal) return;
-        void vscode.window.showErrorMessage(message);
+        void showPlainError(message);
     };
     const refusal = promotionRefusal(project, id);
-    if (refusal) return refuse(refusal, say);
+    if (refusal) return refuse(notYetPlain(refusal), say);
     const login = await gitHubLogin(context);
     if (!login) return refuse(plain('Sign in to GitHub first, then save the app again.'), say);
 
@@ -328,20 +328,21 @@ export const handleUnpromoteAppBuilderComponent: MessageHandler<{ id?: string; c
     if (!target.ok) return target.error;
     const { id, project } = target;
     const refusal = unpromotionRefusal(project, id);
-    if (refusal) return refuse(refusal);
+    if (refusal) return refuse(notYetPlain(refusal));
 
     const state = getAppBuilderComponent(project, id);
     const fullName = `${state?.source.owner}/${state?.source.repo}`;
     // An agent asked the user already and says so with confirm: true; a person is asked here.
-    const choice = payload?.confirm === true ? DELETE_REPOSITORY : await vscode.window.showWarningMessage(
-        `Delete ${fullName} from GitHub? This cannot be undone.`,
+    const choice = payload?.confirm === true ? DELETE_REPOSITORY : await showPlainWarning(
+        plainLine`Delete ${notYetPlain(fullName)} from GitHub? This cannot be undone.`,
         {
             modal: true,
-            detail:
-                `Demo Builder created it when you saved "${state?.name ?? id}". The app on this ` +
-                'computer stays as it is. Anything pushed to the repository since is deleted ' +
-                'with it, and projects exported in the meantime point at a repository that ' +
-                'will no longer exist.',
+            detail: plainJoin([
+                plainLine`Demo Builder created it when you saved "${notYetPlain(state?.name ?? id)}".`,
+                plain('The app on this computer stays as it is.'),
+                plain('Anything pushed to the repository since is deleted with it, and projects exported'),
+                plain('in the meantime point at a repository that will no longer exist.'),
+            ]),
         },
         DELETE_REPOSITORY,
     );

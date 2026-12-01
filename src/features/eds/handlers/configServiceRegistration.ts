@@ -17,7 +17,6 @@
  * @module features/eds/handlers/configServiceRegistration
  */
 
-import * as vscode from 'vscode';
 import { announceConfigAccess, pinSiteAdmin } from '../services/configService/configAccessRecovery';
 import { lostGrantsMessage } from '../services/configService/lostGrantsMessage';
 import { buildSiteConfigParams } from '../services/configService/siteConfigParams';
@@ -31,11 +30,19 @@ import {
 } from './edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetup/storefrontSetupHandlers';
 import type { RepoInfo, SetupServices } from './storefrontSetup/storefrontSetupTypes';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
+
+/**
+ * The warning toast `surfaceOverlayRegistrationFailure` calls. It hands over one of the BYOM
+ * overlay sentences (`byomRegistrationFailureMessage`), which that helper types as a `string`.
+ */
+const showOverlayWarning = (message: string, ...actions: string[]) =>
+    showPlainWarning(notYetPlain(message), ...actions);
 
 /**
  * Register site with Configuration Service.
@@ -111,7 +118,7 @@ export async function registerConfigurationService(
         // Losing the site's admin list is unrecoverable from inside the app, so it
         // gets said out loud on every path — not just the repair command's.
         if (registration.lostGrants?.length) {
-            vscode.window.showWarningMessage(
+            showPlainWarning(
                 lostGrantsMessage(registration.lostGrants, plain('The site configuration was written')),
             );
         }
@@ -159,7 +166,7 @@ export async function registerConfigurationService(
             addPdpCaveat(repoInfo, byomRegistrationFailureMessage(registration.statusCode));
             surfaceOverlayRegistrationFailure(
                 logger,
-                vscode.window.showWarningMessage,
+                showOverlayWarning,
                 registration.statusCode,
             );
         }
@@ -176,7 +183,7 @@ export async function registerConfigurationService(
         } satisfies StorefrontSetupProgressPayload);
         if (edsConfig.byomOverlayUrl) {
             addPdpCaveat(repoInfo, BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE);
-            surfaceOverlayRegistrationFailure(logger, vscode.window.showWarningMessage);
+            surfaceOverlayRegistrationFailure(logger, showOverlayWarning);
         }
     }
 }

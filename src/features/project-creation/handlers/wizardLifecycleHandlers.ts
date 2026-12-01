@@ -10,14 +10,14 @@
 import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
-import * as vscode from 'vscode';
 import { stopCreation } from './creationStop';
 import { creationPath } from './executorPreflight';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { swapWebviewSurface } from '@/core/base/swapWebviewSurface';
 import { openUrl } from '@/core/utils/browserUtils';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
+import { showPlainError } from '@/core/vscode/plainNotice';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, HandlerContext } from '@/types/handlers';
@@ -140,7 +140,7 @@ export async function handleOpenProject(context: HandlerContext): Promise<Simple
         context.panel?.dispose();
     } catch (error) {
         context.logger.error('[Project Creation] Error returning to projects', error as Error);
-        vscode.window.showErrorMessage(plain('Failed to return to projects list.'));
+        showPlainError(plain('Failed to return to projects list.'));
     }
 
     return { success: true };
@@ -214,7 +214,7 @@ export async function handleOpenExternal(
 
     if (!url) {
         context.logger.warn('[OpenExternal] No URL provided');
-        return { success: false, error: 'URL is required' };
+        return { success: false, error: plain('URL is required') };
     }
 
     try {
@@ -225,7 +225,7 @@ export async function handleOpenExternal(
                 validateURL(url);
             } catch (validationError) {
                 context.logger.error('[OpenExternal] URL validation failed', validationError as Error);
-                return { success: false, error: 'Invalid or unsafe URL' };
+                return { success: false, error: plain('Invalid or unsafe URL') };
             }
         }
 
@@ -236,7 +236,7 @@ export async function handleOpenExternal(
         return { success: true };
     } catch (error) {
         context.logger.error('[OpenExternal] Failed to open URL', error as Error);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: notYetPlain((error as Error).message) };
     }
 }
 

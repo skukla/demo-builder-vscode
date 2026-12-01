@@ -38,6 +38,7 @@ import type { ViewMode, ViewModeList } from './viewMode';
 import type { GitHubRepoItem } from './webview';
 import type { GitHubUser } from './webviewPayloads';
 import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
+import type { PlainText } from '@/core/utils/plainText';
 import type { LeftOut, PickableKind, Selections } from '@/features/data-installer/pickableKinds';
 
 /**
@@ -964,7 +965,8 @@ export interface SaveIntegrationSettingsRequestPayload {
 /** What `saveIntegrationSettings` answers. (A type, not an interface, so it is a HandlerResponse.) */
 export type SaveIntegrationSettingsResult = {
     success: boolean;
-    error?: string;
+    /** Why it did not finish, in plain words (PL-124 slice 4). */
+    error?: PlainText;
     code?: ErrorCode;
     /** The change was stored (it may still have failed to redeploy). */
     saved?: boolean;

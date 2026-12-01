@@ -16,6 +16,7 @@ import {
     type ProjectAdobeAuthManager,
 } from '@/features/authentication/services/ensureProjectAdobeContext';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
+import { plain } from '@/core/utils/plainText';
 import { ensureProjectOrgContext } from '@/features/authentication/services/ensureProjectOrgContext';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -120,14 +121,14 @@ describe('ensureProjectAdobeContext', () => {
             project,
             logger,
             logPrefix: '[Mesh Deployment]',
-            warningMessage: 'Adobe sign-in required to deploy mesh.',
+            warningMessage: plain('Adobe sign-in required to deploy mesh.'),
         });
 
         expect(mockAuth).toHaveBeenCalledWith(expect.objectContaining({
             authManager,
             logger,
             logPrefix: '[Mesh Deployment]',
-            warningMessage: 'Adobe sign-in required to deploy mesh.',
+            warningMessage: plain('Adobe sign-in required to deploy mesh.'),
             projectContext: { organization: 'org-expected', projectId: 'proj-1', workspace: 'ws-1' },
         }));
         expect(mockOrg).toHaveBeenCalledWith(expect.objectContaining({

@@ -177,7 +177,7 @@ red, and so is a registry entry for something deleted.
 | Cadence | What runs | Who triggers it |
 |---|---|---|
 | per-tool-call | 21 hook rules in `.claude/hooks/rules/` | automatic |
-| per-jest-run | 76 enforcer suites in `tests/sop/` | automatic |
+| per-jest-run | 77 enforcer suites in `tests/sop/` | automatic |
 | per-push | lint, both typecheckers, 2 validators | CI |
 | per-push (local) | the CSS baseline check — `.githooks/pre-push` only, never CI | the git hook |
 | periodic | 16 scripted checks + 9 guided reviews | **`npm run sweep`** |

@@ -17,7 +17,7 @@ import { openErpCall, sentence, shapeErpRow, type ErpCall } from './erpCall';
 import { failedInWords } from './failedInWords';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { productBulkFollow } from '@/features/app-builder/services/commerceBulk';
@@ -55,7 +55,7 @@ async function openAssign(
     verb: PlainText,
 ): Promise<Opened | { error: HandlerResponse }> {
     if (!payload?.erp) {
-        return { error: { success: false, error: 'Name the ERP (erp) to assign products to.', code: ErrorCode.CONFIG_INVALID } };
+        return { error: { success: false, error: notYetPlain('Name the ERP (erp) to assign products to.'), code: ErrorCode.CONFIG_INVALID } };
     }
     const call = await openErpCall(context, payload, verb);
     if ('error' in call) return call;
@@ -69,7 +69,7 @@ async function openAssign(
         return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
     }
     const commerce = await openCommerce(call.project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { error: { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
+    if ('refusal' in commerce) return { error: { success: false, error: notYetPlain(commerce.refusal), code: ErrorCode.CONFIG_INVALID } };
     return {
         call,
         target: { project: call.project, integrationId: call.id, erpId: erp.id },
@@ -104,27 +104,31 @@ export const handleGetErpAssignOptions: MessageHandler<ErpAssignRequestPayload> 
 };
 
 /** What did not go right in the write, in words; the write that did land stands. */
-function bulkNotes(outcome: CommerceBulkOutcome): string[] {
-    const notes: string[] = [];
+function bulkNotes(outcome: CommerceBulkOutcome): PlainText[] {
+    const notes: PlainText[] = [];
     if (outcome.failed.length > 0) {
-        const first = outcome.failed[0].message;
-        notes.push(`Commerce refused ${outcome.failed.length} of ${outcome.total} product saves (first: ${sentence(first)})`);
+        const first = notYetPlain(sentence(outcome.failed[0].message));
+        const [refused, total] = [outcome.failed.length, outcome.total];
+        notes.push(plainLine`Commerce refused ${refused} of ${total} product saves (first: ${first})`);
     }
     if (outcome.timedOut) {
-        notes.push(`${outcome.open} product saves were still queued in Commerce when Demo Builder stopped waiting; they finish by themselves. Run Fill ERPs from Commerce once they have.`);
+        notes.push(plainLine`${outcome.open} product saves were still queued in Commerce when Demo Builder stopped waiting; they finish by themselves. Run Fill ERPs from Commerce once they have.`);
     }
     return notes;
 }
 
 /** The preview's leftovers, in words: what was not written and why. */
-function previewNotes(preview: ErpAssignPreview): string[] {
-    const notes: string[] = [];
+function previewNotes(preview: ErpAssignPreview): PlainText[] {
+    const notes: PlainText[] = [];
     if (preview.outsideSets.count > 0) {
-        const sets = preview.outsideSets.sets.map((set) => set.name).join(', ');
-        notes.push(`${preview.outsideSets.count} products were not written: their attribute set (${sets}) has no erp_owner. Add it, then assign again.`);
+        const sets = plainName(preview.outsideSets.sets.map((set) => set.name).join(', '));
+        const count = preview.outsideSets.count;
+        notes.push(plainLine`${count} products were not written: their attribute set (${sets}) has no erp_owner. Add it, then assign again.`);
     }
     if (preview.unknownSkus.length > 0) {
-        notes.push(`Commerce has no enabled product for ${preview.unknownSkus.slice(0, 5).join(', ')}${preview.unknownSkus.length > 5 ? ' and more' : ''}.`);
+        const skus = plainList(preview.unknownSkus.slice(0, 5).map((sku) => notYetPlain(sku)));
+        const more = preview.unknownSkus.length > 5 ? plain(' and more') : plain('');
+        notes.push(plainLine`Commerce has no enabled product for ${skus}${more}.`);
     }
     return notes;
 }
@@ -137,8 +141,8 @@ async function saveErpRecord(context: HandlerContext, opened: Opened, record: Ap
 }
 
 type AssignOutcome = GuardableResult & {
-    warning?: string;
-    note?: string;
+    warning?: PlainText;
+    note?: PlainText;
     written?: number;
     bulk?: CommerceBulkOutcome;
     preview?: ErpAssignPreview;
@@ -155,7 +159,7 @@ async function passAfterWrite(
     opened: Opened,
     report: ReportStage,
     moved: readonly string[],
-): Promise<{ notes: string[]; ownership?: unknown }> {
+): Promise<{ notes: PlainText[]; ownership?: unknown }> {
     if (!context.authManager) return { notes: [] };
     const applied = await applyErpOwnership(
         opened.target.project,
@@ -169,9 +173,9 @@ async function passAfterWrite(
         },
         'assign',
     );
-    if (applied.status === 'failed') return { notes: [`The ERPs were not filled with what they now own: ${sentence(applied.detail)} Use Fill ERPs from Commerce.`] };
+    if (applied.status === 'failed') return { notes: [plainLine`The ERPs were not filled with what they now own: ${notYetPlain(sentence(applied.detail))} Use Fill ERPs from Commerce.`] };
     return {
-        notes: applied.notes,
+        notes: applied.notes.map((line) => notYetPlain(line)),
         ownership: { erps: applied.erps.map((erp) => ({ erp: erp.erp, name: erp.name, owns: erp.ownsNow })), unowned: applied.unowned },
     };
 }
@@ -199,11 +203,11 @@ async function runAssign(
     if (refused) return refused;
     report(OPERATION_STAGES.assigningErpProducts.label, 'Reading the products and each ERP\'s rule');
     const plan = await planErpAssignment(opened.target, opened.deps, selection);
-    if ('refusal' in plan) return { success: false, error: plan.refusal };
+    if ('refusal' in plan) return { success: false, error: notYetPlain(plan.refusal) };
     const { preview, toWrite, value } = plan;
     if (toWrite.length === 0) {
         const notes = previewNotes(preview);
-        return { success: true, preview, written: 0, note: [`Nothing to write: ${preview.alreadyTagged} of the ${preview.matched} products already belong to ${opened.call.erp?.name}.`, ...notes].join(' ') };
+        return { success: true, preview, written: 0, note: plainJoin([plainLine`Nothing to write: ${preview.alreadyTagged} of the ${preview.matched} products already belong to ${plainName(String(opened.call.erp?.name))}.`, ...notes]) };
     }
     const stage = OPERATION_STAGES.assigningErpProducts.label;
     // '' is the catch-all ERP's: the tag is cleared, and the product falls to it.
@@ -211,7 +215,7 @@ async function runAssign(
     const bulk = await writeOwnerValues(opened.deps.commerce, toWrite.map((row) => ({ sku: row.sku, value })), productBulkFollow((step) => report(stage, step)));
     await saveErpRecord(context, opened, assignmentRecord(toWrite, value, new Date().toISOString()));
     const pass = await passAfterWrite(context, opened, report, toWrite.map((row) => row.sku));
-    const warning = [...bulkNotes(bulk), ...previewNotes(preview), ...pass.notes].join(' ');
+    const warning = plainJoin([...bulkNotes(bulk), ...previewNotes(preview), ...pass.notes]);
     return { success: true, preview, bulk, written: bulk.complete, ownership: pass.ownership, ...(warning ? { warning } : {}) };
 }
 
@@ -244,13 +248,13 @@ export const handleAssignErpProducts: MessageHandler<ErpAssignRequestPayload> = 
     async (context, payload): Promise<HandlerResponse> => {
         const selection = payload?.selection;
         const problem = selectionProblem(selection);
-        if (problem || !selection) return { success: false, error: problem, code: ErrorCode.CONFIG_INVALID };
+        if (problem || !selection) return { success: false, error: problem === undefined ? undefined : notYetPlain(problem), code: ErrorCode.CONFIG_INVALID };
         const opened = await openAssign(context, payload, ASSIGN_PRODUCTS);
         if ('error' in opened) return opened.error;
         if (payload?.confirm !== true) {
             try {
                 const plan = await planErpAssignment(opened.target, opened.deps, selection);
-                if ('refusal' in plan) return { success: false, error: plan.refusal, code: ErrorCode.INVALID_OPERATION };
+                if ('refusal' in plan) return { success: false, error: notYetPlain(plan.refusal), code: ErrorCode.INVALID_OPERATION };
                 return { success: true, data: { preview: plan.preview, confirmed: false } };
             } catch (error) {
                 return readFailed(context, READ_THE_PRODUCTS, error);
@@ -281,7 +285,7 @@ async function runUndo(
     report(stage, 'Reading which products still carry the assignment');
     const plan = await planUndo(opened.deps.commerce, record);
     const changed = plan.changedSince.length > 0
-        ? [`${plan.changedSince.length} products were left as they are: their erp_owner has changed since the assignment.`]
+        ? [plainLine`${plan.changedSince.length} products were left as they are: their erp_owner has changed since the assignment.`]
         : [];
     let bulk: CommerceBulkOutcome | undefined;
     if (plan.restore.length > 0) {
@@ -290,7 +294,7 @@ async function runUndo(
     }
     await saveErpRecord(context, opened, undefined);
     const pass = bulk ? await passAfterWrite(context, opened, report, plan.restore.map((entry) => entry.sku)) : { notes: [] };
-    const warning = [...(bulk ? bulkNotes(bulk) : []), ...changed, ...pass.notes].join(' ');
+    const warning = plainJoin([...(bulk ? bulkNotes(bulk) : []), ...changed, ...pass.notes]);
     const written = bulk ? bulk.complete : 0;
     return { success: true, bulk, written, ownership: pass.ownership, ...(warning ? { warning } : {}) };
 }

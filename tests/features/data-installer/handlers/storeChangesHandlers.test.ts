@@ -175,7 +175,7 @@ describe('preview-datapack-changes', () => {
     });
 
     it('refuses before reading anything when the sign-in is in another org than the store', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await storeChangesHandlers['preview-datapack-changes'](harness(), ID);
 
@@ -227,7 +227,7 @@ describe('verify-datapack-install', () => {
     });
 
     it('refuses before reading anything when the sign-in is in another org than the store', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await storeChangesHandlers['verify-datapack-install'](harness(), ID);
 

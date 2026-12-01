@@ -18,6 +18,7 @@
  * This handles the case where the GitHub app is installed but Helix hasn't indexed yet.
  */
 
+import { notYetPlain, type PlainText } from '@/core/utils/plainText';
 import { getGitHubServices, tryCreateDaLiveTokenProvider } from '@/features/eds/handlers/edsHelpers';
 import { buildUndeterminedAppCheckError } from '@/features/eds/services/appInstallationResolver';
 import type { AppInstalledResult } from '@/features/eds/services/github/githubAppService';
@@ -50,7 +51,7 @@ interface CheckGitHubAppResponse {
     /** The actual code.status from the Helix admin endpoint (200, 400, 404, etc.) */
     codeStatus?: number;
     installUrl?: string;
-    error?: string;
+    error?: PlainText;
     /** Whether automatic code sync was triggered */
     codeSyncTriggered?: boolean;
     /**
@@ -304,7 +305,7 @@ export async function checkGitHubApp(
         return {
             success: false,
             isInstalled: false,
-            error: (error as Error).message,
+            error: notYetPlain((error as Error).message),
         };
     }
 }

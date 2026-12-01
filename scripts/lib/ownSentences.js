@@ -64,6 +64,9 @@ const FIELD_SINKS = new Map([
 const NOTIFICATIONS = new Map([
     ['showErrorMessage', 'errorNotification'],
     ['showWarningMessage', 'warningNotification'],
+    // The plain-words door VS Code's pop-ups go through (`core/vscode/plainNotice.ts`).
+    ['showPlainError', 'errorNotification'],
+    ['showPlainWarning', 'warningNotification'],
 ]);
 
 /** `src/features/eds/…` → `eds`; `src/core/validation/…` → `core/validation`; else the top folder. */
@@ -111,7 +114,7 @@ function listName(expr) {
 function callSite(node, file, facts) {
     const name = calleeName(node);
     const callee = node.expression;
-    if (ts.isPropertyAccessExpression(callee) && NOTIFICATIONS.has(name)) {
+    if ((ts.isPropertyAccessExpression(callee) || ts.isIdentifier(callee)) && NOTIFICATIONS.has(name)) {
         if (isModal(node)) return undefined;
         return wordsSite(node.arguments[0], NOTIFICATIONS.get(name), facts);
     }

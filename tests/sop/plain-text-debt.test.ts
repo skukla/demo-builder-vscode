@@ -61,8 +61,39 @@ type RawTextKeys<T> = {
 const REMOVAL_RAW_TEXT: Record<RawTextKeys<DatapackRemoval>, string> = {};
 
 const ROOT = join(__dirname, '..', '..');
-/** Measured 2026-11-19, at the end of slice 2. */
-const CEILING = 15;
+/**
+ * Measured 2026-11-19, at the end of slice 2. Slice 4 (PL-124 owner decision 4) lets it rise once
+ * per area, recorded, while the failure fields are typed `PlainText`; slice 5 takes it to zero.
+ * - 15 -> 27 on 2026-11-30, `SimpleResult.error` typed: app-builder 3 (`appDeployment.ts`),
+ *   authentication 3 (`projectHandlers.ts` 2, `workspaceHandlers.ts` 1), mesh 4
+ *   (`meshDeployment.ts` 1, `meshVerifier.ts` 3), prerequisites 1 (`installHandler.ts`),
+ *   project-creation 1 (`wizardLifecycleHandlers.ts`). Each is raw text, or a sentence of ours
+ *   typed as a plain string (a timeout's `userMessage`), passed through as before.
+ * - 27 -> 243 on 2026-12-01, `HandlerResponse.error` and `OperationOutcome`'s error, warning,
+ *   note and details typed (one change: the outcome is mostly fed by handler answers). Uses by
+ *   area: dashboard 0 -> 115, data-installer 6 -> 60, eds 0 -> 28, authentication 3 -> 9,
+ *   mesh 4 -> 7, projects-dashboard 0 -> 6, project-creation 3 -> 5, components 0 -> 4,
+ *   core/utils 0 -> 2 (`gitHubSourceProblem`), lifecycle 0 -> 1; core/vscode 5 -> 0 (`endOf` and
+ *   `narrateOutcomeToModal` no longer mark what is now typed). Each marks raw text, a sentence only
+ *   an agent reads (tool and field names, `confirm:true`), or the raw piece of a sentence of ours
+ *   (an id, a path, a value typed `string` read from another module), passed through as before.
+ * - 243 -> 268 on 2026-12-01, the App Builder runners' `RunnerResult.error` and `warnings` typed:
+ *   app-builder 3 -> 24 (the add, redeploy and remove runners, the teardown's stop reasons and the
+ *   deploy's warnings, each on its raw piece), dashboard 115 -> 119 (the removal's own notes).
+ * - 268 -> 287 on 2026-12-01, the screens' shared components typed (`ResultBody`'s outcome,
+ *   `StatusDisplay`'s message and details, `InlineNotice`'s title): core/ui 0 -> 5, eds 28 -> 30,
+ *   authentication 9 -> 12, project-creation 5 -> 8, data-installer 60 -> 62, projects-dashboard
+ *   6 -> 8, components 4 -> 5, dashboard 119 -> 120. Each is a prop, state or answer typed `string`
+ *   that reaches one of the three, marked where it is handed in.
+ * - 287 -> 355 on 2026-12-01, VS Code's error and warning pop-ups moved behind the plain-words
+ *   door (`core/vscode/plainNotice.ts`), so each pop-up's raw piece is marked where it is shown:
+ *   dashboard 120 -> 132, ai 0 -> 10, lifecycle 1 -> 10, eds 30 -> 39, commands 0 -> 7,
+ *   authentication 12 -> 16, extension 0 -> 3, core/vscode 0 -> 2, data-installer 62 -> 64,
+ *   mesh 7 -> 9, project-creation 8 -> 10, updates 2 -> 8. Each is an error message, an id, a
+ *   path, the agent's own words, or a sentence built in another module and handed over as a
+ *   `string` (the patch report, the BYOM warning).
+ */
+const CEILING = 355;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

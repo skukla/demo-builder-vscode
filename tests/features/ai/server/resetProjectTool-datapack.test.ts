@@ -52,7 +52,7 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
     runWithAdobeTarget: jest.fn(async (fn: () => Promise<unknown>) => fn()),
 }));
 
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { extractResetParams } from '@/features/eds/services/reset/edsResetParams';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
 import { executeEdsReset } from '@/features/eds/services/reset/edsResetService';
@@ -283,7 +283,7 @@ describe('reset_project on a storefront, with removeData', () => {
         getCurrentProject.mockResolvedValue(storefront());
         mockedEds.mockResolvedValueOnce({
             success: false,
-            error: 'Push refused',
+            error: notYetPlain('Push refused'),
             errorType: 'GITHUB',
         });
 

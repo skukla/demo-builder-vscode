@@ -14,7 +14,7 @@
  * @module features/authentication/handlers/consoleCreateGate
  */
 
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { ErrorCode } from '@/types/errorCodes';
@@ -85,7 +85,7 @@ export async function gateConsoleCreate(
             refusal: {
                 success: false,
                 code: ErrorCode.AUTH_FORBIDDEN,
-                error: permError || CREATE_COPY[noun].forbidden,
+                error: permError ? notYetPlain(permError) : CREATE_COPY[noun].forbidden,
             },
         };
     }

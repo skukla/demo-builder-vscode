@@ -131,7 +131,7 @@ export const handleSelectProject: MessageHandler<{
         if (!payload?.projectPath) {
             return {
                 success: false,
-                error: 'Project path is required',
+                error: plain('Project path is required'),
             };
         }
 
@@ -145,7 +145,7 @@ export const handleSelectProject: MessageHandler<{
             );
             return {
                 success: false,
-                error: 'Invalid project path',
+                error: plain('Invalid project path'),
             };
         }
 

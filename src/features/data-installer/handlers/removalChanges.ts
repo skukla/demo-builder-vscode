@@ -32,7 +32,7 @@ import { readWebsiteName } from '@/core/utils/commerceNames';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { pushOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -163,10 +163,11 @@ function notSaved(response: HandlerResponse): HandlerResponse {
 function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     return {
         success: false,
-        error:
+        error: notYetPlain(
             `${changes.sentence} Nothing was uninstalled. Tell the user, then call again with changes:"keep" to save them first ` +
-            `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack of theirs: also send saveAs with the name the user gives it'}), ` +
-            'or changes:"drop" to lose them.',
+                `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack of theirs: also send saveAs with the name the user gives it'}), ` +
+                'or changes:"drop" to lose them.',
+        ),
         code: ErrorCode.CHANGES_NEED_ANSWER,
         data: {
             changes: changes.kinds,
@@ -180,14 +181,15 @@ function askFor(changes: DatapackRemovalChanges): HandlerResponse {
  * A read that failed is never "nothing changed". The person reads why, in plain words: every
  * response `readChanges` answers is already plain (the store-read `failure`, the org guard, the
  * write-access gate), and some say what to do ("Use Switch IMS Org"). The instruction meant only
- * for an agent goes in `agentDetail` (PL-124 slice 3). `HandlerResponse.error` is not typed plain until
- * slice 4, so this sentence stays an unmarked row in the own-sentences ledger until then.
+ * for an agent goes in `agentDetail` (PL-124 slice 3). The sentence is marked plain: its own words,
+ * and the plain error it carries.
  */
 function couldNotCheck(response: HandlerResponse): HandlerResponse {
-    const why = response.error ? ` ${response.error}` : '';
     return {
         ...response,
-        error: `Couldn't check what changed since this datapack was installed.${why} Nothing was uninstalled.`,
+        error: response.error
+            ? plainLine`Couldn't check what changed since this datapack was installed. ${response.error} Nothing was uninstalled.`
+            : plain("Couldn't check what changed since this datapack was installed. Nothing was uninstalled."),
         agentDetail: 'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
     };
 }
@@ -281,7 +283,7 @@ export const removalChangesHandlers = defineHandlers({
         try {
             return { success: true, data: await removalScope(await context.stateManager.getCurrentProject(), input.pack, payload?.removal === true) };
         } catch (error) {
-            if (error instanceof InstallRecordError) return { success: false, error: error.message };
+            if (error instanceof InstallRecordError) return { success: false, error: notYetPlain(error.message) };
             throw error;
         }
     },

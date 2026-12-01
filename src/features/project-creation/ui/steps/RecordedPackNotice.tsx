@@ -9,6 +9,7 @@
 import { Button } from '@adobe/react-spectrum';
 import React, { useEffect } from 'react';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackGroup } from '@/features/data-installer/services/datapackCatalog';
 import { useDataInstallerRequest } from '@/features/data-installer/ui/hooks/useDataInstallerRequest';
 import type { ProjectDatapack, RecordedPackCheck } from '@/types/datapack';
@@ -46,7 +47,7 @@ export function RecordedPackNotice({
         const fallback = value.pack;
         return (
             <InlineNotice
-                title="This project's datapack can't be read"
+                title={plain("This project's datapack can't be read")}
                 testId="recorded-datapack-notice"
                 action={
                     <Button variant="secondary" onPress={() => onUse(fallback)}>
@@ -60,7 +61,7 @@ export function RecordedPackNotice({
     }
     if (value?.verdict === 'none') {
         return (
-            <InlineNotice title="This project's datapack can't be read" testId="recorded-datapack-notice">
+            <InlineNotice title={plain("This project's datapack can't be read")} testId="recorded-datapack-notice">
                 {value.note}
             </InlineNotice>
         );

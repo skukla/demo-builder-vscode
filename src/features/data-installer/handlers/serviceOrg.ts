@@ -8,7 +8,7 @@
  */
 
 import { orgNumberOf } from '../services/dataInstallerSignIn';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import type { DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -22,9 +22,9 @@ export const STORE_ADDRESS_SETTING: Record<DatapackStoreName, string> = {
 };
 
 /** What each store is called on screen, inside a sentence. */
-const STORE_NAME: Record<DatapackStoreName, string> = {
-    installer: 'the Data Installer',
-    library: 'the datapack library',
+const STORE_NAME: Record<DatapackStoreName, PlainText> = {
+    installer: plain('the Data Installer'),
+    library: plain('the datapack library'),
 };
 
 type AuthManager = NonNullable<HandlerContext['authManager']>;
@@ -91,9 +91,7 @@ export async function serviceOrgCode(
     return {
         refusal: {
             success: false,
-            error:
-                `Your Adobe sign-in isn't in the Adobe org that runs ${STORE_NAME[store]} (org ${orgNumber}). ` +
-                'Sign in with an account in that org, or change its address in Settings.',
+            error: plainLine`Your Adobe sign-in isn't in the Adobe org that runs ${STORE_NAME[store]} (org ${notYetPlain(orgNumber)}). Sign in with an account in that org, or change its address in Settings.`,
             code: ErrorCode.AUTH_FORBIDDEN,
             setting: STORE_ADDRESS_SETTING[store],
         },

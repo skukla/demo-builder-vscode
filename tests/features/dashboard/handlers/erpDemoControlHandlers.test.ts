@@ -259,7 +259,7 @@ describe('startErpDowntime', () => {
                 minutes,
             });
             expect(result).toMatchObject({ success: false, code: ErrorCode.CONFIG_INVALID });
-            expect(result.error).toContain('1 to 1440 minutes');
+            expect(result.error).toContain('1 to 1,440 minutes');
         }
         expect(mockFetch).not.toHaveBeenCalled();
     });

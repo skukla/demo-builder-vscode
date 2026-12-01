@@ -16,6 +16,7 @@ import { PlainError, plain } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { deriveAllowedDomain } from '@/features/app-builder/services/allowedDomain';
 import {
     subscribeRequiredApis,
@@ -98,7 +99,7 @@ export interface RunnerDepsContext {
  */
 async function promptForToolchainRefresh(): Promise<boolean> {
     const choice = await askDuringOperation(
-        { title: 'Update the Adobe CLI', message: 'The Adobe CLI is out of date. Update it and try again?' },
+        { title: plain('Update the Adobe CLI'), message: plain('The Adobe CLI is out of date. Update it and try again?') },
         'Update & Retry',
         'Not Now',
     );
@@ -269,7 +270,7 @@ export function buildDefaultRunnerDeps(
         deleteUndeclaredActions: (componentPaths) => deleteUndeclaredActions(ctx, componentPaths),
         ...buildWorkspaceReleaseDeps(
             ctx,
-            (message) => void vscode.window.showWarningMessage(message),
+            (message) => void showPlainWarning(message),
         ),
         // The workspace deps: delete on removal, and the registry read and unpublish.
         ...buildWorkspaceRegistryDeps(ctx.authManager),

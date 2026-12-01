@@ -52,7 +52,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
 import { readOwnNames } from './ownDatapackNames';
 import { fileLayerFacts, loadFileLayer, withFileLayer } from './settingsLayerFile';
-import { plain, PlainError, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, PlainError, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -163,9 +163,11 @@ function refusedBeforeReading(payload: LoadDatapackZipPayload, target: DatapackS
 }
 
 /** The Data Installer's catalog is shared: any write into it names the pack back first. */
-export function installerEchoRefusal(name: string): string {
+export function installerEchoRefusal(name: string): PlainText {
     // Words an agent reads (confirmName): not marked plain until slice 3's agent field.
-    return `This writes "${name}" into the Data Installer's catalog, which other teams share. To proceed, send confirmName:"${name}".`;
+    return notYetPlain(
+        `This writes "${name}" into the Data Installer's catalog, which other teams share. To proceed, send confirmName:"${name}".`,
+    );
 }
 
 function storeLabel(store: DatapackStoreName): string {
@@ -207,7 +209,7 @@ export function failure(
     const raw = known && error instanceof PlainError ? rawBehind(error) : undefined;
     if (raw) context.logger.warn(`${LOG_PREFIX} ${(error as PlainError).plain} ${raw}`);
     // A PlainError's `message` is the raw text for the log; the person reads its sentence.
-    const message = known ? (plainOf(error) ?? (error as Error).message) : fallback;
+    const message = known ? (plainOf(error) ?? notYetPlain((error as Error).message)) : fallback;
     return {
         success: false,
         error: message,

@@ -1752,7 +1752,11 @@
         },
         "reason": {
           "type": "string",
-          "description": "Why the run did not succeed, in the run's own words."
+          "description": "Why the run did not succeed, in the run's own words (raw, for agents and the log), or the plain sentence itself when the run gave none."
+        },
+        "shown": {
+          "$ref": "#/definitions/PlainText",
+          "description": "The same in plain words, for screens (PL-124, DI-27). Written since 2026-11-30; a record from before has none and is read through the data installer's translator."
         },
         "at": {
           "type": "string",
@@ -1771,6 +1775,10 @@
         "version"
       ],
       "description": "A creation-time install of the project's datapack that did not end in success (step-04 S7).\n\nKept on the PROJECT, never on `ProjectDatapack`, which travels in project files: a failure belongs to this store, not to a copy. Rules in `features/data-installer/services/installFailure.ts`."
+    },
+    "PlainText": {
+      "type": "string",
+      "description": "Words fit for a person's screen. Made only by the functions in `src/core/utils/plainText.ts`."
     },
     "FinishSetupRecord": {
       "type": "object",

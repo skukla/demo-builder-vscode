@@ -176,6 +176,28 @@ describe('handleStartStorefrontSetup — stopped', () => {
         const res = await answer;
 
         expect(res.data).toEqual({ left: ['demo-org/demo-site: Not signed in to DA.live'] });
+        expect(res.error).toBe('Storefront setup stopped. Not removed: demo-org/demo-site: Not signed in to DA.live');
+    });
+
+    it('keeps the name of what was left when the reason is a network error, and adds why it stopped', async () => {
+        const finish = stoppedMidStep(STOPPED_AFTER_SITE, []);
+        mockPerformEdsCleanup.mockImplementation(
+            async (_ctx, _meta, _opts, results: CleanupResultItem[]) => {
+                results.push({ type: 'daLive', name: 'demo-org/demo-site', success: false, error: 'socket hang up' });
+                return { stopped: 'The GitHub repository was kept.' };
+            }
+        );
+
+        const answer = handleStartStorefrontSetup(createContext(), payload());
+        finish();
+        const res = await answer;
+
+        expect(res.error).toBe(
+            'Storefront setup stopped. Not removed: demo-org/demo-site: No answer came in time.; The GitHub repository was kept.'
+        );
+        expect(res.data).toEqual({
+            left: ['demo-org/demo-site: socket hang up', 'The GitHub repository was kept.'],
+        });
     });
 
     it('says it is stopping after this step, then deleting what it made', async () => {

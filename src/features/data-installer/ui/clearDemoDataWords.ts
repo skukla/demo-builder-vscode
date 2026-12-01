@@ -8,7 +8,7 @@
  */
 
 import { andList } from '@/core/utils/andList';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
 /** A count as the SC reads it: 1,284. */
@@ -118,10 +118,10 @@ export function instanceLead(names: readonly string[]): string {
  * The warning over "I understand" (property 1, reversibility): what cannot be undone, and what can,
  * each project's datapack, installed again from the library, its changes saved first.
  */
-export function instanceWarning(projects: number): string {
-    const lose = projects === 1 ? '1 project loses its demo data.' : `${projects} projects lose their demo data.`;
-    const lead = projects === 0 ? 'Everything on these websites is removed.' : lose;
-    return `${lead} This can't be undone, except the datapacks: their changes are saved first, and each can be installed again from the library.`;
+export function instanceWarning(projects: number): PlainText {
+    const lose = projects === 1 ? plain('1 project loses its demo data.') : plainLine`${projects} projects lose their demo data.`;
+    const lead = projects === 0 ? plain('Everything on these websites is removed.') : lose;
+    return plainLine`${lead} This can't be undone, except the datapacks: their changes are saved first, and each can be installed again from the library.`;
 }
 
 /** The box the red button waits for. */

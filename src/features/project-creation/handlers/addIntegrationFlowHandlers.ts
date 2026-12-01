@@ -97,7 +97,7 @@ function requireAdobeAuth<H extends (context: HandlerContext, payload: never) =>
             authManager: ServiceLocator.getAuthenticationService(),
             logger: context.logger,
             logPrefix: '[Add Integration]',
-            warningMessage: 'Adobe sign-in required to choose a destination.',
+            warningMessage: plain('Adobe sign-in required to choose a destination.'),
         });
 
         if (!authResult.authenticated) {

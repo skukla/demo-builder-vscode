@@ -29,6 +29,7 @@ import {
 } from './runtimeNamespace';
 import { withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plain, plainClause, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { itemCount } from '@/core/utils/storefrontJobs';
 import { toError } from '@/types/typeGuards';
@@ -206,20 +207,17 @@ export async function verifyRuntimeTeardown(
  * @param cleanup - what the check found
  * @returns the reason, or undefined
  */
-export function leftoverReason(name: string, cleanup: RuntimeCleanupSummary | undefined): string | undefined {
-    const kept = 'Its card, folder and Adobe workspace are kept so nothing is left behind unseen.';
+export function leftoverReason(name: string, cleanup: RuntimeCleanupSummary | undefined): PlainText | undefined {
+    const kept = plain('Its card, folder and Adobe workspace are kept so nothing is left behind unseen.');
+    const who = plainName(name);
     if (cleanup && !cleanup.verified) {
-        return (
-            `${name} was undeployed, but its Runtime namespace could not be checked for leftovers ` +
-            `(${cleanup.note ?? 'no reason given'}). ${kept} Remove again to check and finish, or remove anyway.`
-        );
+        const why = cleanup.note === undefined ? plain('no reason given') : plainClause(notYetPlain(cleanup.note));
+        return plainLine`${who} was undeployed, but its Runtime namespace could not be checked for leftovers (${why}). ${kept} Remove again to check and finish, or remove anyway.`;
     }
     if (cleanup && cleanup.failed.length > 0) {
-        return (
-            `${name} was undeployed, but Runtime still holds ${cleanup.failed.join(', ')} after ` +
-            `${LEFTOVER_RETRY_WAITS_MS.length + 1} attempts to delete it. ${kept} Remove again to try ` +
-            'again, or remove anyway.'
-        );
+        const held = plainList(cleanup.failed.map((item) => notYetPlain(item)));
+        const tries = LEFTOVER_RETRY_WAITS_MS.length + 1;
+        return plainLine`${who} was undeployed, but Runtime still holds ${held} after ${tries} attempts to delete it. ${kept} Remove again to try again, or remove anyway.`;
     }
     return undefined;
 }

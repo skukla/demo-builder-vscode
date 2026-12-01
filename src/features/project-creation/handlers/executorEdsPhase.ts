@@ -11,13 +11,13 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as vscode from 'vscode';
 import type { ProgressTracker } from './shared';
 import { COMPONENT_IDS } from '@/core/constants';
 import { andList } from '@/core/utils/andList';
 import { parseGitHubUrl } from '@/core/utils/githubUrlParser';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { PlainError, plain } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { catalogMenuSiteFor } from '@/features/ai/server/storefrontPages';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
@@ -397,7 +397,7 @@ export async function setupEdsContent(
                 'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).',
             );
             context.logger.warn(`[Phase 5b] ${msg}`);
-            void vscode.window.showWarningMessage(msg);
+            void showPlainWarning(msg);
         }
     }
 

@@ -18,12 +18,13 @@ import { sweepManifestFormat } from '@/core/state/manifestFormatSweep';
 import { StateManager } from '@/core/state/stateManager';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
 import { resolveMcpSocketPath } from '@/core/utils/mcpSocketPath';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainList } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import { EnvFileWatcherService } from '@/core/vscode/envFileWatcherService';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { withProgressRegister } from '@/core/vscode/progressRegister';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { WorkspaceWatcherManager } from '@/core/vscode/workspaceWatcherManager';
@@ -369,7 +370,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
         // Check workspace trust
         if (!vscode.workspace.isTrusted) {
-            vscode.window.showWarningMessage(
+            showPlainWarning(
                 plain('Demo Builder requires a trusted workspace to function properly.'),
             );
             return;
@@ -587,7 +588,7 @@ export async function activate(context: vscode.ExtensionContext) {
     } catch (error) {
         logger.error(`Failed to activate extension: ${error}`);
         // The reason is in the log above.
-        vscode.window.showErrorMessage(plain('Demo Builder activation failed.'));
+        showPlainError(plain('Demo Builder activation failed.'));
     }
 }
 
@@ -1007,14 +1008,17 @@ async function sweepDemoBuilderNode(context: vscode.ExtensionContext): Promise<v
         });
         if (!result.ran) return;
         if (result.nodeError) {
-            void vscode.window.showWarningMessage(`Demo Builder could not prepare Node ${node}. It will try again the `
-                + 'next time VS Code starts.');
+            void showPlainWarning(
+                plainLine`Demo Builder could not prepare Node ${notYetPlain(node)}. It will try again the next time VS Code starts.`,
+            );
             return;
         }
         vscode.window.setStatusBarMessage(`$(check) Demo Builder now runs on Node ${node}`, TIMEOUTS.STATUS_BAR_SUCCESS);
         if (result.failed.length > 0) {
-            void vscode.window.showWarningMessage(`Could not move ${result.failed.map((f) => f.component).join(', ')} `
-                + `to Node ${node}. They still run on their old Node.`);
+            const stuck = plainList(result.failed.map((f) => notYetPlain(f.component)));
+            void showPlainWarning(
+                plainLine`Could not move ${stuck} to Node ${notYetPlain(node)}. They still run on their old Node.`,
+            );
         }
     } catch (error) {
         logger.debug(`[Node] Sweep skipped: ${(error as Error).message}`);

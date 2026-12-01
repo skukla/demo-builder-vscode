@@ -29,6 +29,7 @@ import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { getLogger } from '@/core/logging/debugLogger';
 import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import {
@@ -191,7 +192,7 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
                         // itself calls "the ones most likely to have several
                         // admins". Nothing in the app can restore them.
                         if (result.lostGrants?.length) {
-                            vscode.window.showWarningMessage(
+                            showPlainWarning(
                                 lostGrantsMessage(
                                     result.lostGrants,
                                     plainLine`${plainName(candidate.projectName)}: the storefront was migrated`,
@@ -256,8 +257,7 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
         }
 
         await this.showWarning(
-            `Migrated ${succeeded.length} of ${outcomes.length} storefronts. ` +
-                `${failed.length} failed — check "Demo Builder: User Logs" for details.`,
+            plainLine`Migrated ${succeeded.length} of ${outcomes.length} storefronts. ${failed.length} failed — check "Demo Builder: User Logs" for details.`,
         );
     }
 }

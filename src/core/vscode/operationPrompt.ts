@@ -39,6 +39,8 @@ import { isInBackground } from './operationBackgroundNotice';
 import { heldProgress, holdPrompt, pushOperationProgress, releasePrompt } from './operationProgress';
 import { currentCallTag } from '@/core/logging/callTagContext';
 import { hasActivePhaseSinks, reportPhase } from '@/core/utils/agentPhaseChannel';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { showPlainQuestion, showPlainWarning } from '@/core/vscode/plainNotice';
 import type { MessageHandler } from '@/types/handlers';
 import type { OperationProgressPayload, OperationPrompt, OperationPromptField } from '@/types/webviewPayloads';
 
@@ -95,9 +97,9 @@ export async function withModalAsking<T>(id: string, work: () => Promise<T>): Pr
 /** A question with buttons: its heading, and the sentence under it. */
 export interface Question {
     /** What the SC is asked to do, in a few words: "Sign in to Adobe". The modal's heading. */
-    title: string;
+    title: PlainText;
     /** Why, and what each answer does. It must stand alone: a notification shows only this. */
-    message: string;
+    message: PlainText;
     /** A routine step rather than a problem: an information icon, not a warning one. */
     tone?: 'info';
     /**
@@ -138,7 +140,7 @@ export async function askDuringOperation(
         if (currentCallTag() !== undefined) return askAsModal(question, actions);
         return question.tone === 'info'
             ? vscode.window.showInformationMessage(message, ...actions)
-            : vscode.window.showWarningMessage(message, ...actions);
+            : showPlainWarning(message, ...actions);
     }
 
     const { tone, dismiss } = question;
@@ -157,10 +159,10 @@ async function askAsModal({ title, message, tone, dismiss }: Question, actions: 
     const items: vscode.MessageItem[] = actions
         .filter((action) => action !== 'Cancel')
         .map((action) => ({ title: action, ...(action === dismiss ? { isCloseAffordance: true } : {}) }));
-    const options = { modal: true, detail: `${message}\n\nDemo Builder's agent asked for this.` };
+    const options = { modal: true, detail: plainLine`${message}\n\nDemo Builder's agent asked for this.` };
     const chosen = tone === 'info'
         ? await vscode.window.showInformationMessage(title, options, ...items)
-        : await vscode.window.showWarningMessage(title, options, ...items);
+        : await showPlainQuestion(title, options, ...items);
     return chosen?.title;
 }
 
@@ -293,7 +295,7 @@ export const handleAnswerOperationPrompt: MessageHandler<{
     values?: Record<string, string>;
 }> = async (_context, payload) => {
     if (!payload?.id) {
-        return { success: false, error: 'No operation id' };
+        return { success: false, error: plain('No operation id') };
     }
     answerOperationPrompt(payload.id, payload.answer, payload.values);
     return { success: true };

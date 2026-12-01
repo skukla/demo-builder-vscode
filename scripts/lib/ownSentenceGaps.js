@@ -41,7 +41,8 @@ function outOfScopeSink(node, file) {
     if (ui && FIELD_SINKS.has(field) && writesWords(node.initializer)) return 'uiWords';
     if (ui && /^set\w*(Error|Reason|Failure)$/.test(call) && writesWords(node.arguments[0]))
         return 'uiWords';
-    if (call === 'showWarningMessage' && program.isModal(node) && writesWords(node.arguments[0]))
+    const asks = ['showWarningMessage', 'showPlainWarning', 'showPlainQuestion'].includes(call);
+    if (asks && program.isModal(node) && writesWords(node.arguments[0]))
         return 'modalWarnings';
     if (!ui && field === 'message' && ts.isPropertyAssignment(node) && !program.isInLogCall(node)) {
         return writesWords(node.initializer) ? 'messageFields' : undefined;

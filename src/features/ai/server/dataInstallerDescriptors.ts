@@ -215,7 +215,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         description:
             'Which Commerce instance an install would land on, derived from the current project, ' +
             'plus the datapack the project was created to hold and the website/store-view scope ' +
-            'it recorded. installFailed (reason, retries) when the install of that datapack at creation ' +
+            'it recorded. installFailed (shown, retries, and agentDetail with the run\'s own words) when ' +
+            'the install of that datapack at creation ' +
             'did not succeed: install it again with install_datapack. Answers; does not decide.',
         map: importHandlers,
         type: 'get-datapack-import-target',

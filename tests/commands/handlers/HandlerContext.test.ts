@@ -4,6 +4,7 @@
  * Tests for handler context type exports and usage
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     HandlerContext,
     SharedState,
@@ -181,7 +182,7 @@ describe('HandlerContext', () => {
         it('should allow error response', () => {
             const response: HandlerResponse = {
                 success: false,
-                error: 'Something went wrong',
+                error: plain('Something went wrong'),
             };
             expect(response.success).toBe(false);
             expect(response.error).toBe('Something went wrong');

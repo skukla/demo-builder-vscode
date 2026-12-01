@@ -20,6 +20,7 @@ import type { ServiceGroup, UniqueField } from '../hooks/useComponentConfig';
 import { useStoreViewProductCheck } from '../hooks/useStoreViewProductCheck';
 import { ACCS_STORE_CODE, ACCS_STORE_VIEW_CODE, ACCS_WEBSITE_CODE } from '@/core/config/envVarKeys';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { notYetPlain } from '@/core/utils/plainText';
 import { NO_GUEST_PRODUCTS_WARNING } from '@/types/commerceStore';
 
 export interface StoreViewProductsNoticeProps {
@@ -55,5 +56,6 @@ export function StoreViewProductsNotice({
         codeOf(ACCS_STORE_VIEW_CODE),
     );
 
-    return warn ? <InlineNotice title={NO_GUEST_PRODUCTS_WARNING} testId="store-view-no-products" /> : null;
+    // Ours, but a plain string where it is written: a types file takes no runtime import (ADR-015).
+    return warn ? <InlineNotice title={notYetPlain(NO_GUEST_PRODUCTS_WARNING)} testId="store-view-no-products" /> : null;
 }

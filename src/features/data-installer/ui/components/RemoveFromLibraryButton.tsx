@@ -22,6 +22,7 @@ import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useDataInstallerRequest } from '../hooks/useDataInstallerRequest';
 import { useIsMounted } from '@/core/ui/hooks/useIsMounted';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerResponse } from '@/types/handlers';
 
@@ -72,7 +73,7 @@ interface ExactState {
 const NOT_STARTED: ExactState = { removing: false, removed: false };
 
 /** What the SC reads when the library gave no answer, or no reason. */
-const NO_ANSWER = 'My Datapacks did not answer. Close and try again.';
+const NO_ANSWER = plain('My Datapacks did not answer. Close and try again.');
 
 const keyOf = (id: DatapackId): string => `${id.name}@${id.version}`;
 

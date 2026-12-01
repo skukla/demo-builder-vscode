@@ -17,6 +17,7 @@
 import type * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plainLine } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import {
@@ -95,9 +96,7 @@ async function refreshDaLiveBlockList(
     logger.warn(`[Configure] DA.live block list not refreshed: ${reason}`);
     return {
         level: 'warning',
-        text:
-            'The storefront files were changed, but the DA.live block list was not refreshed ' +
-            `(${reason ?? 'unknown error'}). Run Refresh Block Library from the dashboard.`,
+        text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed (${notYetPlain(reason ?? 'unknown error')}). Run Refresh Block Library from the dashboard.`,
     };
 }
 

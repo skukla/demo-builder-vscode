@@ -17,7 +17,7 @@ import { failedInWords } from './failedInWords';
 import { openChecklist, type OpenedChecklist } from './setupChecklistHandlers';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES, type OperationStage } from '@/core/utils/operationStages';
-import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
@@ -60,7 +60,7 @@ async function openPreparation(context: HandlerContext, idArg: unknown, verb: Pl
         return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
     }
     const commerce = await openCommerce(project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { error: { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
+    if ('refusal' in commerce) return { error: { success: false, error: notYetPlain(commerce.refusal), code: ErrorCode.CONFIG_INVALID } };
     const { read, scope } = await setupCheckReader(context, project);
     const erpNames = erpNamesOf(project, id);
     const deps: PreparationDeps = {
@@ -80,9 +80,9 @@ const failed = (context: HandlerContext, verb: PlainText, error: unknown): Handl
  * `set_commerce_config`'s failure, which only an agent reaches (actionDescriptors): Commerce's own
  * words stay in the answer, as before PL-124.
  */
-const failedAsGiven = (verb: string, error: unknown): HandlerResponse => ({
+const failedAsGiven = (verb: PlainText, error: unknown): HandlerResponse => ({
     success: false,
-    error: `Could not ${verb}: ${error instanceof Error ? error.message : String(error)}`,
+    error: plainLine`Could not ${verb}: ${notYetPlain(error instanceof Error ? error.message : String(error))}`,
 });
 
 /** The checklist records after a run, as `recordsAfterRun` gives them for this integration. */
@@ -112,8 +112,8 @@ async function savePreviewChecks(context: HandlerContext, opened: Opened, checks
 type RunOutcome = GuardableResult & {
     reports?: PreparationStepReport[];
     record?: StorePreparationRecord;
-    warning?: string;
-    details?: string[];
+    warning?: PlainText;
+    details?: PlainText[];
     changes?: OperationChange[];
 };
 
@@ -121,13 +121,13 @@ type RunOutcome = GuardableResult & {
 interface RunWords {
     title: string;
     stage: OperationStage;
-    nothing?: string;
+    nothing?: PlainText;
 }
 
 const APPLY_WORDS: RunWords = {
     title: 'Applying the Demo Setup',
     stage: OPERATION_STAGES.preparingStore,
-    nothing: 'Nothing changed: every step was already done in the store.',
+    nothing: plain('Nothing changed: every step was already done in the store.'),
 };
 const UNDO_WORDS: RunWords = { title: 'Undoing the Demo Setup', stage: OPERATION_STAGES.undoingStorePreparation };
 
@@ -161,17 +161,19 @@ function readableEntry(entry: StorePreparationStepRecord): StorePreparationStepR
 }
 
 /** The one line a run that changed nothing says, unless Commerce refused something (the warning says that). */
-function nothingLine(reports: PreparationStepReport[], changes: OperationChange[], nothing?: string): string[] | undefined {
+function nothingLine(reports: PreparationStepReport[], changes: OperationChange[], nothing?: PlainText): PlainText[] | undefined {
     const refused = reports.some((report) => report.rejected.length > 0);
     return changes.length === 0 && !refused && nothing ? [nothing] : undefined;
 }
 
 /** The result's counts, and what Commerce refused, for the modal's success view. */
-function summarize(reports: PreparationStepReport[]): { counts: Record<string, number>; warning?: string } {
+function summarize(reports: PreparationStepReport[]): { counts: Record<string, number>; warning?: PlainText } {
     const counts: Record<string, number> = {};
     for (const report of reports) counts[report.state] = (counts[report.state] ?? 0) + 1;
     const refused = reports.filter((report) => report.rejected.length > 0);
-    const warning = refused.length > 0 ? refused.map((report) => `${report.label}: ${report.rejected.join('; ')}`).join(' ') : undefined;
+    const warning = refused.length > 0
+        ? plainJoin(refused.map((report) => plainLine`${plainName(report.label)}: ${notYetPlain(report.rejected.join('; '))}`))
+        : undefined;
     return { counts, ...(warning ? { warning } : {}) };
 }
 
@@ -260,7 +262,7 @@ export const handleUndoCommerceStorePreparation: MessageHandler<UndoStorePrepara
         if (!record || (stepId && !record.steps[stepId])) {
             // The guide screen always names a step (by its id, a code nobody chose); the store-wide
             // refusal is reached only by an agent that names none. Both stay unmarked (PL-124 review).
-            const error = stepId ? `Demo Builder has no preparation of the step "${stepId}" to undo.` : NOTHING_TO_UNDO;
+            const error = stepId ? notYetPlain(`Demo Builder has no preparation of the step "${stepId}" to undo.`) : notYetPlain(NOTHING_TO_UNDO);
             return { success: false, error, code: ErrorCode.INVALID_OPERATION };
         }
         if (payload?.confirm !== true) {
@@ -278,13 +280,13 @@ export const handleUndoCommerceStorePreparation: MessageHandler<UndoStorePrepara
 const NOTHING_TO_UNDO = 'Demo Builder has no preparation of this store to undo.';
 
 /** The items as the tool must send them, or why not. */
-function validItems(items: unknown): ConfigSetupItem[] | string {
-    if (!Array.isArray(items) || items.length === 0) return 'Give one or more items, each { path, value, scope }.';
+function validItems(items: unknown): ConfigSetupItem[] | PlainText {
+    if (!Array.isArray(items) || items.length === 0) return notYetPlain('Give one or more items, each { path, value, scope }.');
     const valid: ConfigSetupItem[] = [];
     for (const item of items as Array<Partial<ConfigSetupItem>>) {
-        if (typeof item?.path !== 'string' || !SETTING_PATH.test(item.path)) return `"${String(item?.path)}" is not a setting path (section/group/field).`;
-        if (typeof item.value !== 'string') return `${item.path}: value must be a string ("1" for Yes).`;
-        if (item.scope !== 'default' && item.scope !== 'website') return `${item.path}: scope must be default or website.`;
+        if (typeof item?.path !== 'string' || !SETTING_PATH.test(item.path)) return plainLine`"${notYetPlain(String(item?.path))}" is not a setting path (section/group/field).`;
+        if (typeof item.value !== 'string') return plainLine`${notYetPlain(item.path)}: value must be a string ("1" for Yes).`;
+        if (item.scope !== 'default' && item.scope !== 'website') return plainLine`${notYetPlain(item.path)}: scope must be default or website.`;
         valid.push({ path: item.path, value: item.value, scope: item.scope });
     }
     return valid;
@@ -306,7 +308,7 @@ async function undoCommerceConfig(context: HandlerContext, project: Project, dep
         if (undone.rejected.length === 0) await context.stateManager.saveProject(rest);
         return { success: true, data: { confirmed: true, undone: true, ...undone } };
     } catch (error) {
-        return failedAsGiven('change the settings', error);
+        return failedAsGiven(plain('change the settings'), error);
     }
 }
 
@@ -317,15 +319,15 @@ async function undoCommerceConfig(context: HandlerContext, project: Project, dep
  */
 export const handleSetCommerceConfig: MessageHandler<SetCommerceConfigRequestPayload> = async (context, payload) => {
     const project = await context.stateManager.getCurrentProject();
-    if (!project) return { success: false, error: 'No project is open.', code: ErrorCode.PROJECT_NOT_FOUND };
-    if (!context.authManager) return { success: false, error: 'Adobe sign-in required to change settings.', code: ErrorCode.AUTH_REQUIRED };
+    if (!project) return { success: false, error: plain('No project is open.'), code: ErrorCode.PROJECT_NOT_FOUND };
+    if (!context.authManager) return { success: false, error: plain('Adobe sign-in required to change settings.'), code: ErrorCode.AUTH_REQUIRED };
     const undo = payload?.undo === true;
     const record = project.commerceConfigChange;
-    if (undo && !record) return { success: false, error: 'Demo Builder has no settings change to undo.', code: ErrorCode.INVALID_OPERATION };
+    if (undo && !record) return { success: false, error: plain('Demo Builder has no settings change to undo.'), code: ErrorCode.INVALID_OPERATION };
     const items = undo ? [] : validItems(payload?.items);
     if (typeof items === 'string') return { success: false, error: items, code: ErrorCode.CONFIG_INVALID };
     const commerce = await openCommerce(project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID };
+    if ('refusal' in commerce) return { success: false, error: notYetPlain(commerce.refusal), code: ErrorCode.CONFIG_INVALID };
     const { scope } = await setupCheckReader(context, project);
     const deps = { commerce, websiteCode: scope.websiteCode, erpNames: [] };
     if (undo && record) return undoCommerceConfig(context, project, deps, { kind: 'config', previous: record.previous }, payload?.confirm === true);
@@ -340,6 +342,6 @@ export const handleSetCommerceConfig: MessageHandler<SetCommerceConfigRequestPay
         }
         return { success: true, data: { confirmed: true, changes: applied.changes, rejected: applied.rejected, previous: applied.record?.kind === 'config' ? applied.record.previous : [] } };
     } catch (error) {
-        return failedAsGiven('change the settings', error);
+        return failedAsGiven(plain('change the settings'), error);
     }
 };

@@ -19,7 +19,7 @@ import { openErpCall, type ErpCall } from './erpCall';
 import { failedInWords } from './failedInWords';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { listAssignableProducts } from '@/features/app-builder/services/erpAssignSelection';
@@ -52,7 +52,7 @@ async function openSets(context: HandlerContext, payload: ErpOwnerSetsRequestPay
         return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
     }
     const commerce = await openCommerce(call.project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { error: { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
+    if ('refusal' in commerce) return { error: { success: false, error: notYetPlain(commerce.refusal), code: ErrorCode.CONFIG_INVALID } };
     return { call, commerce };
 }
 
@@ -62,7 +62,7 @@ const CHANGE_THE_SETS = plain('change the attribute sets');
  * (`<set name>: <reason>`), so it reads as on develop until slice 3 splits it (PL-124 review).
  */
 function refusedBy(said: string): SetsOutcome {
-    return { success: false, error: `Commerce refused: ${said}` };
+    return { success: false, error: plainLine`Commerce refused: ${notYetPlain(said)}` };
 }
 
 /** Save the integration's record, or remove it when no set is left in it. */
@@ -79,7 +79,7 @@ function merged(previous: ErpOwnerSetsRecord | undefined, added: SetsChanged['ch
     return { at: new Date().toISOString(), sets: [...sets.values()] };
 }
 
-type SetsOutcome = GuardableResult & { changed?: SetsChanged['changed']; warning?: string };
+type SetsOutcome = GuardableResult & { changed?: SetsChanged['changed']; warning?: PlainText };
 
 /** Run a set change inside the progress, guarded. */
 async function inProgress(
@@ -128,7 +128,7 @@ export const handleAddErpOwnerToAttributeSets: MessageHandler<ErpOwnerSetsReques
             const result = await addOwnerToSets(opened.commerce.get, opened.commerce.send, missing);
             if (result.changed.length > 0) await saveRecord(context, opened.call, merged(opened.call.integration.erpOwnerSets, result.changed));
             if (result.error && result.changed.length === 0) return refusedBy(result.error);
-            return { success: true, changed: result.changed, ...(result.error ? { warning: `Stopped at ${result.error}` } : {}) };
+            return { success: true, changed: result.changed, ...(result.error ? { warning: plainLine`Stopped at ${notYetPlain(result.error)}` } : {}) };
         });
         await postComponentsSnapshot(context);
         return answerOf(outcome, 'added');
@@ -168,7 +168,7 @@ export const handleRemoveErpOwnerFromAttributeSets: MessageHandler<ErpOwnerSetsR
             const left = record.sets.filter((set) => !result.changed.some((done) => done.id === set.id));
             await saveRecord(context, opened.call, { ...record, sets: left });
             if (result.error && result.changed.length === 0) return refusedBy(result.error);
-            return { success: true, changed: result.changed, ...(result.error ? { warning: `Stopped at ${result.error}` } : {}) };
+            return { success: true, changed: result.changed, ...(result.error ? { warning: plainLine`Stopped at ${notYetPlain(result.error)}` } : {}) };
         });
         await postComponentsSnapshot(context);
         return answerOf(outcome, 'removed');

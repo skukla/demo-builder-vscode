@@ -13,8 +13,9 @@ import type { DatapackRemoval } from './resetDatapackStep';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { plain, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainName } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { saveFirstLabel, withoutSavingLabel } from '@/features/data-installer/datapackWords';
 import { knownPackName } from '@/features/data-installer/handlers/libraryWriter';
@@ -323,9 +324,10 @@ async function askInWindow(sentence: string | undefined): Promise<SaveAsAnswer> 
     }
 }
 
-/** With no window to ask in: the two answers, then the name, which the box will not take empty. */
+/** No window: the two answers via the pop-up door, then the name; `vscode` is for the input box only. */
 async function askInDialogs(vscode: typeof import('vscode'), sentence: string | undefined): Promise<SaveAsAnswer> {
-    const chosen = await vscode.window.showWarningMessage(sentence ?? NAME_LABEL, { modal: true }, SAVE, DROP);
+    const question = sentence === undefined ? plain(NAME_LABEL) : notYetPlain(sentence);
+    const chosen = await showPlainWarning(question, { modal: true }, SAVE, DROP);
     if (chosen === DROP) return 'drop';
     if (chosen !== SAVE) return undefined;
     const name = await vscode.window.showInputBox({

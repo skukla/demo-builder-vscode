@@ -153,7 +153,7 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
             await recordDryRun(context, null);
             return {
                 success: false,
-                error: error instanceof Error ? error.message : 'The request could not be validated.',
+                error: error instanceof Error ? notYetPlain(error.message) : plain('The request could not be validated.'),
                 code: ErrorCode.UNKNOWN,
             };
         }
@@ -204,8 +204,8 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
             purpose: 'uninstall',
             validate: () => engine.validateRemoval(request),
             begin: () => engine.startDelete(request),
-            rejected: 'The Data Installer rejected this uninstall request.',
-            failed: 'The uninstall could not be started.',
+            rejected: plain('The Data Installer rejected this uninstall request.'),
+            failed: plain('The uninstall could not be started.'),
         });
         return withSavedNote(await afterWait(context, started, payload?.waitSeconds), saved);
     },
@@ -252,7 +252,7 @@ async function settleBeforeReset(
     }
     const answer = payload?.changes;
     if (answer !== undefined && answer !== 'keep' && answer !== 'drop') {
-        return { response: { success: false, error: `changes is keep or drop, not ${answer}.` } };
+        return { response: { success: false, error: notYetPlain(`changes is keep or drop, not ${answer}.`) } };
     }
     const stage = removalStageReporter(context);
     const settled = await settleChangesBeforeRemoval(

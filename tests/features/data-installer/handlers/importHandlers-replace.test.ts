@@ -11,6 +11,7 @@ import type { InstallRecord } from '@/features/data-installer/services/demoBuild
 import { readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { settleChangesBeforeRemoval } from '@/features/data-installer/handlers/removalChanges';
 import { versionLabel } from '@/features/data-installer/packVersions';
+import { notYetPlain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import {
@@ -123,7 +124,7 @@ describe('changes in the old pack that no one has answered for', () => {
         settle.mockResolvedValue({
             response: {
                 success: false,
-                error: 'You changed 2 products. Nothing was uninstalled. Tell the user, then call again with changes:"keep".',
+                error: notYetPlain('You changed 2 products. Nothing was uninstalled. Tell the user, then call again with changes:"keep".'),
                 code: ErrorCode.CHANGES_NEED_ANSWER,
             },
         });

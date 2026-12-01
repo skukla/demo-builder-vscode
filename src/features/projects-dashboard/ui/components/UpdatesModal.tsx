@@ -56,6 +56,7 @@ import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
 import { type EndingRow, endsClean, endStatus } from '@/core/ui/utils/runEnding';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { notYetPlain } from '@/core/utils/plainText';
 import type { PendingUpdateRow } from '@/types/pendingUpdates';
 import type { OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
 
@@ -239,7 +240,7 @@ function RunWindow({ rows, controls, onClose }: { rows: PendingUpdateRow[]; cont
                 stream={
                     <ResultBody
                         status="success"
-                        outcome={resultOutcome(APPLIED_TITLE, UPDATES_THING)}
+                        outcome={notYetPlain(resultOutcome(APPLIED_TITLE, UPDATES_THING))}
                         lines={[waiting]}
                         {...(took === undefined ? {} : { tookMs: took })}
                     />

@@ -15,7 +15,7 @@
  * @module features/dashboard/handlers/finishSetupHandlers
  */
 
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { postStatusUpdate } from '@/features/dashboard/handlers/statusHandlers';
 import { finishSetupOf } from '@/features/dashboard/services/finishSetup';
 import { type CodeStepReads, checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
@@ -85,13 +85,13 @@ async function saveRecord(
 function stepNamed(
     opened: Opened,
     stepId: unknown,
-    which: string,
+    which: PlainText,
 ): SetupChecklistItem | HandlerResponse {
     const step = finishSetupOf(opened.project, opened.packRoot).find((item) => item.id === stepId);
     return (
         step ?? {
             success: false,
-            error: `There is no step "${String(stepId)}" ${which}.`,
+            error: plainLine`There is no step "${notYetPlain(String(stepId))}" ${which}.`,
             code: ErrorCode.CONFIG_INVALID,
         }
     );
@@ -112,12 +112,12 @@ export const handleSetFinishSetupStep: MessageHandler<SetFinishSetupStepRequest>
 ) => {
     const opened = await openFinishSetup(context);
     if ('error' in opened) return opened.error;
-    const step = stepNamed(opened, payload?.stepId, 'to finish');
+    const step = stepNamed(opened, payload?.stepId, plain('to finish'));
     if ('success' in step) return step;
     if (!payload?.state || !STATES.has(payload.state)) {
         return {
             success: false,
-            error: 'A step is marked done, dismissed or open.',
+            error: plain('A step is marked done, dismissed or open.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -171,7 +171,7 @@ function stepsToCheck(opened: Opened, stepId: unknown): SetupChecklistItem[] | H
             (item) => item.checkable && item.state !== 'dismissed',
         );
     }
-    const step = stepNamed(opened, stepId, 'Demo Builder can check');
+    const step = stepNamed(opened, stepId, plain('Demo Builder can check'));
     return 'success' in step ? step : [step];
 }
 

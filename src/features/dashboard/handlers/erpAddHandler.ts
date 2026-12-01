@@ -41,7 +41,7 @@ import { sentence } from './erpCall';
 import { replaceDeployedElsewhere } from './replaceDeployedElsewhere';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
@@ -113,9 +113,9 @@ type AddOutcome = GuardableResult & {
     listed?: string[];
     filled?: boolean;
     /** What the add could not do though it stood: the answer's warning, and the progress window's. */
-    warning?: string;
+    warning?: PlainText;
     /** Prices still being published after the fill: said as a plain success. */
-    note?: string;
+    note?: PlainText;
     /** The website mappings the new ERP's fill filled and kept (AB-26y). */
     mapping?: ErpMappingReport;
     owns?: OwnsSaid;
@@ -166,7 +166,7 @@ function servingIntegration(
     // told the integration "does not serve several ERPs", which sent the owner looking at the
     // wrong thing.
     if (!integration) {
-        const error = `"${integrationId}" is not in the current project (${project.name}). Open the project that has it.`;
+        const error = plainLine`"${plainName(integrationId)}" is not in the current project (${plainName(project.name)}). Open the project that has it.`;
         return { error: { success: false, error, code: ErrorCode.PROJECT_NOT_FOUND } };
     }
     const system = listedSystemOf(integration.catalogId ?? integrationId, catalog);
@@ -198,7 +198,7 @@ async function planErpAdd(
     const retryId = name ? unfinishedNamed(project, integrationId, system, name) : undefined;
     // The name, then the rules (AB-64): both are the SC's input, refused the same way.
     const problem = erpNameProblem(name, takenSystemNames(project, retryId)) ?? ownsPayloadProblem(payload);
-    if (problem) return { error: { success: false, error: problem, code: ErrorCode.CONFIG_INVALID } };
+    if (problem) return { error: { success: false, error: notYetPlain(problem), code: ErrorCode.CONFIG_INVALID } };
     const id = retryId ?? nextListedSystemId(project, system);
     const entry = catalogEntryFor(project, id, catalog) ?? { ...system, id, catalogId: system.id };
     const deployed = project.appBuilderComponents?.[id]?.status === 'deployed';
@@ -277,9 +277,9 @@ function ownsSaid(entries: ErpOwnsEntry[]): Pick<AddOutcome, 'owns' | 'existingO
 }
 
 /** A fill that did not finish, named by its ERP; Fill ERPs from Commerce on the integration's card runs it again. */
-function fillFailures(fills: ErpFillOutcomes): string[] {
+function fillFailures(fills: ErpFillOutcomes): PlainText[] {
     return fills.flatMap((fill) =>
-        fill.status === 'failed' ? [`Demo data did not load into ${fill.name}: ${sentence(fill.detail)} Use Fill ERPs from Commerce on the integration's card.`] : [],
+        fill.status === 'failed' ? [plainLine`Demo data did not load into ${plainName(fill.name)}: ${notYetPlain(sentence(fill.detail))} Use Fill ERPs from Commerce on the integration's card.`] : [],
     );
 }
 
@@ -373,7 +373,7 @@ async function listAndFill(
     if (listed.status === 'failed') {
         return {
             success: false,
-            error: `${plan.name} is deployed, but the integration was not told about it: ${sentence(listed.detail)} Add it again with the same name to finish.`,
+            error: plainLine`${plainName(plan.name)} is deployed, but the integration was not told about it: ${notYetPlain(sentence(listed.detail))} Add it again with the same name to finish.`,
         };
     }
     // Which products it owns, saved before the fill reads it (AB-64).
@@ -382,7 +382,7 @@ async function listAndFill(
     if ('notSaved' in saved) {
         return {
             success: false,
-            error: `${plan.name} is deployed and listed, but ${sentence(saved.notSaved)} Add it again with the same name to finish.`,
+            error: plainLine`${plainName(plan.name)} is deployed and listed, but ${notYetPlain(sentence(saved.notSaved))} Add it again with the same name to finish.`,
         };
     }
     const { owns, existingOwns } = ownsSaid(saved.entries);
@@ -396,7 +396,7 @@ async function listAndFill(
     );
     // A credential the list could not carry (AB-16a) and a pass that did not finish are
     // both said, and the add stands.
-    const notes = [...(themed.warning ? [themed.warning] : []), ...listed.warnings];
+    const notes: PlainText[] = [...(themed.warning ? [notYetPlain(themed.warning)] : []), ...listed.warnings.map((line) => notYetPlain(line))];
     const offer = assignOffer(plan, applied);
     if (applied.status === 'applied') {
         // The offer says the new ERP owns nothing yet, so its note would say it twice, and as
@@ -404,19 +404,19 @@ async function listAndFill(
         // By the name the pass wrote it under, the one its list gives the new ERP.
         const listedAs = applied.erps.find((erp) => erp.erp === plan.entry.id)?.name ?? plan.name;
         const said = offer.offer ? assignProductsNote(listedAs) : undefined;
-        notes.push(...fillFailures(applied.fills), ...applied.notes.filter((note) => note !== said));
+        notes.push(...fillFailures(applied.fills), ...applied.notes.filter((note) => note !== said).map((line) => notYetPlain(line)));
         // Prices not published after a fill (AB-26z).
-        notes.push(...applied.fills.flatMap((fill) => (fill.status === 'filled' && fill.warning ? [fill.warning] : [])));
+        notes.push(...applied.fills.flatMap((fill) => (fill.status === 'filled' && fill.warning ? [notYetPlain(fill.warning)] : [])));
     } else {
-        notes.push(`Demo data did not load: ${sentence(applied.detail)} Use Fill ERPs from Commerce on the integration's card.`);
+        notes.push(plainLine`Demo data did not load: ${notYetPlain(sentence(applied.detail))} Use Fill ERPs from Commerce on the integration's card.`);
     }
     const filled = applied.status === 'applied' && applied.fills.some((fill) => fill.erp === entry.id && fill.status === 'filled');
-    const warning = notes.length ? { warning: notes.join(' ') } : {};
+    const warning = notes.length ? { warning: plainJoin(notes) } : {};
     // Prices still being published after a fill: something to know, nothing to do.
     const stillPublishing = applied.status === 'applied'
         ? applied.fills.flatMap((fill) => (fill.status === 'filled' && fill.note ? [fill.note] : []))
         : [];
-    const note = stillPublishing.length ? { note: stillPublishing.join(' ') } : {};
+    const note = stillPublishing.length ? { note: plainJoin(stillPublishing.map((line) => notYetPlain(line))) } : {};
     const merged = applied.status === 'applied' ? mergeMappings(applied.fills.map((fill) => (fill.status === 'filled' ? fill.mapping : undefined))) : undefined;
     const mapping = merged ? { mapping: merged } : {};
     const theme = themed.theme ? { theme: themed.theme } : {};

@@ -24,6 +24,7 @@ import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { MESH_DELETE_COMMAND } from '@/core/shell/meshDeleteCommand';
 import { withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plain, plainClause, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { explainMissingDeveloperAccess } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -81,8 +82,8 @@ export interface TeardownTarget {
 
 /** One clean-up that did not finish: what failed, and what removing anyway leaves. */
 interface Unfinished {
-    what: string;
-    leaves: string;
+    what: PlainText;
+    leaves: PlainText;
 }
 
 /** What the clean-up did, and what it could not do. */
@@ -158,9 +159,9 @@ async function wipeIfSystem({ project, state, entry }: TeardownTarget, deps: Tea
  * project, AB-18) in plain words; anything else as written. The caller has already
  * logged Adobe's own words.
  */
-function inPlainWords(reason: string): string {
-    const plain = explainMissingDeveloperAccess(reason);
-    return plain ? plain.replace(/\.$/u, '') : reason;
+function inPlainWords(reason: string): PlainText {
+    const said = explainMissingDeveloperAccess(reason);
+    return plainClause(said ?? notYetPlain(reason));
 }
 
 /**
@@ -173,29 +174,32 @@ function inPlainWords(reason: string): string {
  * @returns what was undone in Commerce, and what did not finish
  */
 export async function cleanUpBeforeUndeploy(target: TeardownTarget, deps: TeardownDeps): Promise<CleanupOutcome> {
-    const name = target.state.name ?? target.id;
+    const name = plainName(target.state.name ?? target.id);
     const unfinished: Unfinished[] = [];
     const commerceDetach = await detachIfErpIntegration(target, deps);
     if (commerceDetach?.status === 'failed') {
         unfinished.push({
-            what: (commerceDetach.detail ?? `Not everything ${name} changed in Commerce was undone.`).replace(/\.$/, ''),
-            leaves: 'those changes in Commerce',
+            what:
+                commerceDetach.detail === undefined
+                    ? plainLine`Not everything ${name} changed in Commerce was undone`
+                    : notYetPlain(commerceDetach.detail.replace(/\.$/, '')),
+            leaves: plain('those changes in Commerce'),
         });
     }
     const uninstall = await uninstallIfAppManagement(target, deps);
     if (uninstall) {
         deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} Commerce uninstall did not finish: ${uninstall}`);
         unfinished.push({
-            what: `${name} could not be uninstalled from Commerce (${inPlainWords(uninstall)})`,
-            leaves: 'its webhooks and event subscriptions in Commerce',
+            what: plainLine`${name} could not be uninstalled from Commerce (${inPlainWords(uninstall)})`,
+            leaves: plain('its webhooks and event subscriptions in Commerce'),
         });
     }
     const wipe = await wipeIfSystem(target, deps);
     if (wipe) {
         deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} records wipe did not finish: ${wipe}`);
         unfinished.push({
-            what: `${name}'s records could not be deleted (${inPlainWords(wipe)})`,
-            leaves: `its records in the workspace's database, and they come back if ${name} is added again`,
+            what: plainLine`${name}'s records could not be deleted (${inPlainWords(wipe)})`,
+            leaves: plainLine`its records in the workspace's database, and they come back if ${name} is added again`,
         });
     }
     return { ...(commerceDetach ? { commerceDetach } : {}), unfinished };
@@ -221,10 +225,11 @@ export async function checkRuntimeLeftovers(
     declared: DeclaredRuntime,
     name: string,
     deps: TeardownDeps,
-): Promise<{ cleanup: RuntimeCleanupSummary; stopped?: { success: false; error: string; code: ErrorCode } }> {
+): Promise<{ cleanup: RuntimeCleanupSummary; stopped?: { success: false; error: PlainText; code: ErrorCode } }> {
     const cleanup = await verifyRuntimeTeardown(target, id, declared, deps);
     const reason = leftoverReason(name, cleanup);
-    return reason ? { cleanup, stopped: { success: false, error: reason, code: ErrorCode.COMPONENT_REMOVAL_STOPPED } } : { cleanup };
+    if (!reason) return { cleanup };
+    return { cleanup, stopped: { success: false, error: reason, code: ErrorCode.COMPONENT_REMOVAL_STOPPED } };
 }
 
 /**
@@ -234,7 +239,7 @@ export async function checkRuntimeLeftovers(
  * @param reason - why it stopped, in plain words
  * @returns the failed result
  */
-export function stoppedAfterUndeploy(reason: string): { success: false; error: string; code: ErrorCode } {
+export function stoppedAfterUndeploy(reason: PlainText): { success: false; error: PlainText; code: ErrorCode } {
     return { success: false, error: reason, code: ErrorCode.COMPONENT_REMOVAL_STOPPED };
 }
 
@@ -246,13 +251,15 @@ export function stoppedAfterUndeploy(reason: string): { success: false; error: s
  */
 export function removalStopped(unfinished: Unfinished[]): {
     success: false;
-    error: string;
+    error: PlainText;
     code: ErrorCode;
 } {
-    const reasons = unfinished.map((u) => `${u.what}; removing anyway leaves ${u.leaves}.`).join(' ');
+    const reasons = plainJoin(
+        unfinished.map((u) => plainLine`${u.what}; removing anyway leaves ${u.leaves}.`),
+    );
     return {
         success: false,
-        error: `Nothing was removed. ${reasons} Remove again to retry, or remove anyway.`,
+        error: plainLine`Nothing was removed. ${reasons} Remove again to retry, or remove anyway.`,
         code: ErrorCode.COMPONENT_REMOVAL_STOPPED,
     };
 }
@@ -264,11 +271,11 @@ export function removalStopped(unfinished: Unfinished[]): {
  * @param outcome - the clean-up outcome
  * @returns one sentence per unfinished step
  */
-export function leftBehind(outcome: CleanupOutcome): string[] {
+export function leftBehind(outcome: CleanupOutcome): PlainText[] {
     const detachFailed = outcome.commerceDetach?.status === 'failed';
     return outcome.unfinished
         .slice(detachFailed ? 1 : 0)
-        .map((u) => `${u.what}; ${u.leaves} stay behind.`);
+        .map((u) => plainLine`${u.what}; ${u.leaves} stay behind.`);
 }
 
 /**

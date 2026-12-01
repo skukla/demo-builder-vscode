@@ -8,6 +8,7 @@
 
 import * as vscode from 'vscode';
 import { INSTALLER_OFF, isListable, mergedCatalog } from '@/features/data-installer/handlers/catalogLibraryRows';
+import { notYetPlain } from '@/core/utils/plainText';
 import type { CatalogPage, DatapackSummary } from '@/features/data-installer/types';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerResponse } from '@/types/handlers';
@@ -24,7 +25,7 @@ const row = (name: string, over: Partial<DatapackSummary> = {}): DatapackSummary
 });
 
 const answered = (...items: DatapackSummary[]): HandlerResponse => ({ success: true, data: { items, count: items.length } });
-const refused = (error: string, code = ErrorCode.UNKNOWN): HandlerResponse => ({ success: false, error, code });
+const refused = (error: string, code = ErrorCode.UNKNOWN): HandlerResponse => ({ success: false, error: notYetPlain(error), code });
 
 /** The Data Installer's address as the setting holds it. */
 function address(value: string): void {

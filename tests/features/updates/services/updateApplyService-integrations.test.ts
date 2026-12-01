@@ -13,6 +13,7 @@ import {
     resetFakes,
 } from './updateApplyService.testUtils';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { notYetPlain } from '@/core/utils/plainText';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import {
     computeProjectUpdateSelections,
@@ -110,7 +111,7 @@ describe('applyUpdatesHeadless — integrations', () => {
     });
 
     it('a failed pair counts as failed, in words', async () => {
-        const ctx = { ...makeCtx(), updateIntegrationPair: jest.fn(async () => ({ success: false, error: 'npm ERR! ERESOLVE' })) };
+        const ctx = { ...makeCtx(), updateIntegrationPair: jest.fn(async () => ({ success: false, error: notYetPlain('npm ERR! ERESOLVE') })) };
         const sel = {
             ...emptySelections(),
             integration: [{ project: pairProject(), componentId: 'demo-erp', members: ['demo-erp'], label: 'ERP Integration and Tailspin ERP', otherOrg: false }],

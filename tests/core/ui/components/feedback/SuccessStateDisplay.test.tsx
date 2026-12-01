@@ -2,6 +2,7 @@ import React from 'react';
 import { renderWithProviders, screen, cleanup } from '../../../../helpers/react-test-utils';
 import userEvent from '@testing-library/user-event';
 import { SuccessStateDisplay } from '@/core/ui/components/feedback/SuccessStateDisplay';
+import { plain } from '@/core/utils/plainText';
 
 describe('SuccessStateDisplay', () => {
     afterEach(() => {
@@ -19,7 +20,7 @@ describe('SuccessStateDisplay', () => {
             renderWithProviders(
                 <SuccessStateDisplay
                     title="Project Created"
-                    message="Your project has been successfully created."
+                    message={plain('Your project has been successfully created.')}
                 />
             );
             expect(screen.getByText('Project Created')).toBeInTheDocument();
@@ -49,7 +50,7 @@ describe('SuccessStateDisplay', () => {
             renderWithProviders(
                 <SuccessStateDisplay
                     title="Deployment Complete"
-                    details={['Mesh deployed to production']}
+                    details={[plain('Mesh deployed to production')]}
                 />
             );
             expect(screen.getByText('Mesh deployed to production')).toBeInTheDocument();
@@ -60,9 +61,9 @@ describe('SuccessStateDisplay', () => {
                 <SuccessStateDisplay
                     title="Setup Complete"
                     details={[
-                        'Authentication configured',
-                        'Project selected',
-                        'Workspace ready'
+                        plain('Authentication configured'),
+                        plain('Project selected'),
+                        plain('Workspace ready')
                     ]}
                 />
             );
@@ -86,8 +87,8 @@ describe('SuccessStateDisplay', () => {
             renderWithProviders(
                 <SuccessStateDisplay
                     title="Completed"
-                    message="All steps finished successfully"
-                    details={['Step 1 done', 'Step 2 done']}
+                    message={plain('All steps finished successfully')}
+                    details={[plain('Step 1 done'), plain('Step 2 done')]}
                 />
             );
             expect(screen.getByText('All steps finished successfully')).toBeInTheDocument();
@@ -101,7 +102,7 @@ describe('SuccessStateDisplay', () => {
             renderWithProviders(
                 <SuccessStateDisplay
                     title="Completed"
-                    message="All steps finished successfully"
+                    message={plain('All steps finished successfully')}
                 />
             );
             // centerMessage={true} is what adds text-center to the message class
@@ -112,7 +113,7 @@ describe('SuccessStateDisplay', () => {
             renderWithProviders(
                 <SuccessStateDisplay
                     title="Completed"
-                    details={['Step 1 done', 'Step 2 done']}
+                    details={[plain('Step 1 done'), plain('Step 2 done')]}
                 />
             );
             expect(screen.getByText('Step 1 done')).toHaveClass('text-center');
@@ -235,11 +236,11 @@ describe('SuccessStateDisplay', () => {
             renderWithProviders(
                 <SuccessStateDisplay
                     title="Project Setup Complete"
-                    message="Your Adobe Commerce demo project is ready to use."
+                    message={plain('Your Adobe Commerce demo project is ready to use.')}
                     details={[
-                        'Components installed',
-                        'API Mesh deployed',
-                        'Environment configured'
+                        plain('Components installed'),
+                        plain('API Mesh deployed'),
+                        plain('Environment configured')
                     ]}
                     actions={[
                         { label: 'Open Dashboard', onPress: handleAction1, variant: 'accent' },

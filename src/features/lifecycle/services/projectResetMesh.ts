@@ -13,7 +13,8 @@
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { PlainError, plainLine, plainName, plainOf } from '@/core/utils/plainText';
+import { notYetPlain, PlainError, plain, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
@@ -32,20 +33,20 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
  */
 
 /** The notification for a reset whose mesh redeploy failed. */
-function redeployWarning(projectName: string, failure: Error): string {
+function redeployWarning(projectName: string, failure: Error): PlainText {
     const said = plainOf(failure);
     if (said) {
         return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${said} You can redeploy manually from the dashboard.`;
     }
     // The unreachable-source line ends in its own full stop (`unreachableSource`).
-    return `"${projectName}" reset successfully, but mesh redeployment failed: ${failure.message} You can redeploy manually from the dashboard.`;
+    return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${notYetPlain(failure.message)} You can redeploy manually from the dashboard.`;
 }
 
 /** The reset answer's `error` when its mesh redeploy failed. */
-function redeployError(failure: Error): string {
+function redeployError(failure: Error): PlainText {
     const said = plainOf(failure);
     if (said) return plainLine`Reset completed but mesh redeployment failed: ${said}`;
-    return `Reset completed but mesh redeployment failed: ${failure.message}`;
+    return plainLine`Reset completed but mesh redeployment failed: ${notYetPlain(failure.message)}`;
 }
 
 /**
@@ -69,7 +70,7 @@ async function ensureAdobeContext(
         logger: context.logger,
         logPrefix,
         warningMessage:
-            'Your Adobe sign-in has expired. Sign in to redeploy the API Mesh, or skip to finish without redeploying.',
+            plain('Your Adobe sign-in has expired. Sign in to redeploy the API Mesh, or skip to finish without redeploying.'),
     });
 
     return result.ready;
@@ -95,7 +96,6 @@ async function runTargetedMeshDeploy(
     context: HandlerContext,
     logPrefix: string,
     report: ReportStage,
-    vscode: typeof import('vscode'),
     commandManager: CommandExecutor,
 ): Promise<{ redeployed: boolean; earlyReturn?: HandlerResponse }> {
     report(OPERATION_STAGES.redeployingMesh.label);
@@ -128,7 +128,7 @@ async function runTargetedMeshDeploy(
         await context.stateManager.saveProject(project);
 
         const failure = meshDeploymentFailure(meshError);
-        void vscode.window.showWarningMessage(redeployWarning(project.name, failure));
+        void showPlainWarning(redeployWarning(project.name, failure));
 
         return {
             redeployed: false,
@@ -143,7 +143,6 @@ export async function handleMeshRedeployment(
     context: HandlerContext,
     logPrefix: string,
     report: ReportStage,
-    vscode: typeof import('vscode'),
     commandManager: CommandExecutor,
     authService: AuthenticationService,
 ): Promise<{ redeployed: boolean; earlyReturn?: HandlerResponse } | null> {
@@ -171,7 +170,6 @@ export async function handleMeshRedeployment(
             context,
             logPrefix,
             report,
-            vscode,
             commandManager,
         ),
     );

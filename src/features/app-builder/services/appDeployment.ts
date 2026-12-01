@@ -40,7 +40,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { notYetPlain, plain, PlainError, plainLine, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
@@ -178,11 +178,9 @@ export function isToolchainStalenessError(error: string | undefined): boolean {
  * The remedy, spoken to whichever reader hits it: a human at the error state,
  * or an agent that can re-call with the flag.
  */
-const TOOLCHAIN_REMEDY_HINT =
-    ' This failure is usually an out-of-date Adobe CLI toolchain (its dependencies freeze at ' +
-    'install time, so even a version-current install can carry stale internals). Update it with ' +
-    '`npm install -g @adobe/aio-cli` and retry — from an AI agent, call again with ' +
-    '`refreshCli: true` to do that automatically.';
+const TOOLCHAIN_REMEDY_HINT = plain(
+    ' This failure is usually an out-of-date Adobe CLI toolchain (its dependencies freeze at install time, so even a version-current install can carry stale internals). Update it with `npm install -g @adobe/aio-cli` and retry — from an AI agent, call again with `refreshCli: true` to do that automatically.',
+);
 
 /**
  * Refresh the Adobe CLI — the hand-verified fix from 2026-08-27 (same CLI
@@ -225,7 +223,8 @@ export async function deployAppComponent(
     opts: DeployAppOptions = {},
 ): Promise<AppDeploymentResult> {
     const first = await deployAppComponentOnce(componentPath, commandManager, logger, opts);
-    if (first.success || !isToolchainStalenessError(first.error)) {
+    // Read the run's own words: the plain sentence may have replaced the signature (PL-124 slice 4).
+    if (first.success || !isToolchainStalenessError(first.agentDetail ?? first.error)) {
         return first;
     }
 
@@ -234,16 +233,17 @@ export async function deployAppComponent(
     // still succeeds on machines that needed healing (PL-6 bridge).
     const consented = await opts.confirmToolchainRefresh?.();
     if (!consented) {
-        return { ...first, error: `${first.error}${TOOLCHAIN_REMEDY_HINT}` };
+        // The hint is added after the translation, so a translated failure cannot swallow it.
+        const words = `${first.agentDetail ?? first.error}${TOOLCHAIN_REMEDY_HINT}`;
+        const failed = notYetPlain(first.agentDetail ?? first.error ?? '');
+        return { ...first, error: plainLine`${failed}${TOOLCHAIN_REMEDY_HINT}`, agentDetail: words };
     }
 
     opts.onProgress?.(OPERATION_STAGES.updatingCli.label, 'npm install -g @adobe/aio-cli');
     const refreshed = await refreshGlobalAioCli(commandManager, logger);
     if (!refreshed.ok) {
-        return {
-            success: false,
-            error: `Adobe CLI update failed: ${refreshed.error}. Original failure: ${first.error}`,
-        };
+        const words = `Adobe CLI update failed: ${refreshed.error}. Original failure: ${first.agentDetail ?? first.error}`;
+        return { success: false, error: notYetPlain(words), agentDetail: words };
     }
     return deployAppComponentOnce(componentPath, commandManager, logger, opts);
 }
@@ -368,6 +368,16 @@ async function deployAppComponentOnce(
         return { success: true, data: fromGetUrl };
     } catch (error) {
         logger.error('[App Builder] Deployment failed', error as Error);
-        return { success: false, error: toError(error).message };
+        return deployFailed(error);
     }
+}
+
+/**
+ * A deploy that threw, as its result: the run's words as before (counted, PL-124 slice 4), and the
+ * same words as `agentDetail` when they are more than our own sentence, for the stale-CLI check.
+ */
+function deployFailed(error: unknown): AppDeploymentResult {
+    const message = toError(error).message;
+    const more = message !== plainOf(error) ? { agentDetail: message } : {};
+    return { success: false, error: notYetPlain(message), ...more };
 }

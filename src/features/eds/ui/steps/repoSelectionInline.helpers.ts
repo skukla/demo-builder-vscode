@@ -11,6 +11,7 @@
  */
 
 import { andList } from '@/core/utils/andList';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { GitHubRepoItem } from '@/types/webview';
 
 /** Repository creation state tracking. */
@@ -95,13 +96,13 @@ export interface ResetOptionView {
     locked: boolean;
     tone: 'info' | 'warn' | 'none';
     /** The banner's bold first line; empty when there is no banner. */
-    title: string;
+    title: PlainText;
     /** The line under it. */
     detail: string;
 }
 
 /** No banner, the tick off and locked. */
-const SILENT: ResetOptionView = { checked: false, locked: true, tone: 'none', title: '', detail: '' };
+const SILENT: ResetOptionView = { checked: false, locked: true, tone: 'none', title: plain(''), detail: '' };
 
 /**
  * Decide the reset control's appearance from what the repo actually contains.
@@ -128,7 +129,7 @@ export function describeResetOption(
             checked: true,
             locked: true,
             tone: 'info',
-            title: 'This repository is empty.',
+            title: plain('This repository is empty.'),
             detail: 'It will be set up from the template.',
         };
     }
@@ -138,7 +139,7 @@ export function describeResetOption(
             checked: resetToTemplate,
             locked: false,
             tone: 'warn',
-            title: "This repository isn't a storefront.",
+            title: plain("This repository isn't a storefront."),
             detail: `It is missing ${andList(readiness.missing)}. Tick Reset to set it up from the template.`,
         };
     }
@@ -148,7 +149,7 @@ export function describeResetOption(
         checked: true,
         locked: false,
         tone: 'warn',
-        title: 'Everything in this repository will be replaced.',
+        title: plain('Everything in this repository will be replaced.'),
         detail: 'It is deleted and made again from the template.',
     };
 }

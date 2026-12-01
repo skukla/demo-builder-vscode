@@ -117,6 +117,19 @@ Owner, 2026-11-30, after the first loop ("Yes, to all"):
 10. **Slice 4 goes one area per review, starting with the data installer.**
 11. **Slice 3 part 1 merges to develop.**
 
+Owner, 2026-12-01, after the second loop (`.rptc/handoff/2026-12-01-loop-report.md`):
+
+12. **The loop branch (slices 4 and 6) merges to develop.**
+13. **Slice 5 gives each raw place its own sentence**, not one blanket change. Each `notYetPlain`
+    site gets a sentence of ours that says what failed; the fixed fallback is only for text that
+    reaches a translator unexpectedly.
+14. **The translator keeps sentences it recognises as ours**, so an old record holding a good
+    sentence of ours keeps it after slice 5.
+15. **The two recorded exceptions (the patch report's pop-up and the BYOM warning) convert in
+    slice 5.**
+16. **The unused `authError` push in `authenticationHandlers.ts` is deleted as its own small fix.**
+17. **"One area per review" was read rightly**: slice 4 reviewed and committed area by area.
+
 ## The slices
 
 Build order is **1, 2, 3, 4, 6, 5.** Slice 6 (old records) must merge before slice 5 flips anything,
@@ -629,6 +642,62 @@ test's new ceiling recorded per area; a rendering test per changed component tha
 **Reviewed as:** mostly mechanical. The reviewer reads only the residue the compiler surfaced. UI
 sub-slices also get a `webview-visual-baseline` run (no layout change is intended).
 
+**Slice 4 results, data installer part 1: the failed install, DI-27 (2026-11-30, loop):** the stored
+failure (`DatapackInstallFailure`) keeps `reason` (the run's raw words, so old records still load) and
+gains `shown: PlainText`. `installFailedOf` answers `{shown, retries, agentDetail?}`: the Datapacks
+screen's failed line draws `shown`, Fix with AI and agents get the raw words. A record from before
+`shown` is translated where it is read (slice 6 adds the save-back of decision 5). Creation's step
+line and pause say `shown` (or "The datapack could not be installed." when the phase itself broke);
+the agent's pause, `create_project` and `continue_project_creation` carry the raw words as
+`agentDetail`, the wizard's Fix with AI prompt uses them, and the log keeps them. A later install's
+record says what its notification said (`noticeFailure`). Slice 3's DI-27 agent half is done with
+it. Known: the data installer's translator still passes unknown non-Commerce text through until
+slice 5, so a failure in words that are not Commerce's still shows them.
+
+**Slice 4 results, `SimpleResult.error` (2026-11-30, loop):** typed `PlainText`; 13 sites in five
+areas. Fixed sentences are marked `plain`; raw text, and own sentences typed as plain strings (a
+timeout's `userMessage`), go through `notYetPlain`, so the debt ceiling rose 15 to 27 (recorded per
+area in `plain-text-debt.test.ts`). Where the raw words are needed downstream they also travel as
+`agentDetail`: the App Builder deploy's stale-CLI check reads them, since `notYetPlain` can replace
+the whole text with a known sentence ("No answer came in time.") and hide the signature.
+
+How "once per area" is read here (an owner question): a shared field cannot be typed for one area at
+a time, so each field typed spends one recorded rise for every area it touches. `SimpleResult` spent
+one for app-builder, authentication, mesh, prerequisites and project-creation;
+`OperationOutcome` and `HandlerResponse.error` will each spend their own.
+
+**Slice 4 results, `HandlerResponse.error` and `OperationOutcome` (2026-12-01, loop):** typed in one
+change, since the outcome is mostly fed by handler answers. About 290 compiler sites in about 100 files,
+marked by five helpers working by area and reviewed by area twice (six reviews, fixes, six more
+reviews, fixes). The debt ceiling rose 27 -> 243 (recorded per area in `plain-text-debt.test.ts`);
+`endOf` and `narrateOutcomeToModal` no longer mark what is now typed. Two visible changes, both
+accepted as the toolkit's own behaviour: a count of 1,000 or more in an ERP sentence now carries a
+thousands comma (`plainLine` formats numbers; "A downtime lasts 1 to 1,440 minutes."), and a lone
+known network phrase from the datapack store ("socket hang up") reads "No answer came in time." with
+the raw words kept for the agent as `agentDetail`. The reviews' lessons, applied: a sentence of ours with a raw tail is
+`plainLine\`ours ${notYetPlain(raw)}\``, never `notYetPlain(\`ours ${raw}\`)`, because
+`notYetPlain` replaces the WHOLE text when any part is a known raw string (a network error), which
+swallowed our prefix and retry steps; joined lists mark each piece and use `plainJoin`; words only
+an agent reads (`confirm:true`, tool and field names, developer guards) go through `notYetPlain`, not
+`plain`, as slice 2 left them; a value already typed `PlainText` is not wrapped again.
+
+**Slice 4 results, the rest (2026-12-01, loop):** the App Builder runners' `RunnerResult.error`
+and `warnings` (part 3), the three shared feedback components' text props (part 4), and VS Code's
+error and warning pop-ups behind one door, `src/core/vscode/plainNotice.ts`, with
+`tests/sop/plain-notices.test.ts` refusing any direct call (part 5). The own-sentences scan reads
+the door's calls as pop-ups. Two sentence builders still hand the door a `string` and are marked
+whole where they are shown: the patch report's toast (`formatUnappliedToast`) and the BYOM overlay
+warning (`byomRegistrationFailureMessage`, built at run time from another helper). Their words are
+all ours, so no network phrase can swap them; typing them at the source reaches two other screens
+and is left to slice 5. The debt ceiling stands at 355.
+
+**For slice 5 (from the shared-files review):** `notYetPlain` now wraps both raw text and some
+sentences of ours built at run time, and the own-sentences scan does not look inside it. Slice 5 must
+not turn every `notYetPlain` into `plainFailure` blindly, or those sentences would read "Demo Builder
+couldn't tell what went wrong." Each site is decided: a sentence of ours becomes `plainLine` with
+`plainFailure` only on its raw part (and the raw words as `agentDetail`); pure raw text becomes
+`plainFailure` plus `agentDetail`.
+
 ### Slice 6: old records still read safely (built before slice 5)
 
 Projects on disk hold raw text in three places: `datapackInstallFailure.reason`
@@ -644,6 +713,19 @@ handler held between sessions.
 one with an own sentence) loads, and each screen shows a known meaning or the fallback, never the path.
 **Reviewed as:** the CLAUDE.md "Existing projects keep working" property; the reviewer checks the
 fixture is today's real shape, typed against `DatapackInstallFailure`, not hand-written in JSON.
+
+**Slice 6 results (2026-12-01, loop):** both read paths already do the first rule: the failed install
+(`installFailedOf`, DI-27) and the Activity tab (`DatapackActivityView`) use `shown` when a record has
+one and otherwise read the raw words through the translator, with the raw words as `agentDetail`.
+`tests/features/data-installer/services/installFailure.test.ts` (`installFailedOf: the read`) pins what holds today: a known
+meaning is translated, and a newer record's sentence is used. **The "never the path" half does not
+hold yet**: the data installer's translator passes unknown text through
+(`src/features/data-installer/plainFailure.ts`, `if (!fromCommerce) return mint(text)`), so an old
+record holding a Node `ENOENT` path still shows the path. Slice 5 removes that pass-through, and its
+two cases (the path, and an old sentence of ours) join the test then. That second case is an owner
+question: after slice 5, an old record holding a good sentence of ours ("Products could not be
+installed.") reads "Demo Builder couldn't tell what went wrong." unless the translator learns to keep
+sentences it recognises as ours.
 
 ### Slice 5: unknown text becomes the fixed sentence (last)
 

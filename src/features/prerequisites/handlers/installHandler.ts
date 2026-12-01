@@ -18,7 +18,7 @@ import * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getNodeVersionMapping, perNodeVersionMajors, checkPerNodeVersionStatus, determinePrerequisiteStatus, hasNodeVersions, getNodeVersionKeys } from '@/features/prerequisites/handlers/shared';
@@ -646,6 +646,6 @@ export async function handleInstallPrerequisite(
             status: 'error',
             message: toError(error).message,
         });
-        return { success: false, error: toError(error).message, code: ErrorCode.UNKNOWN };
+        return { success: false, error: notYetPlain(toError(error).message), code: ErrorCode.UNKNOWN };
     }
 }

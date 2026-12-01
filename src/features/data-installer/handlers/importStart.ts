@@ -20,7 +20,7 @@ import { runAndWatch } from './importJobWatch';
 import { readJobRecord } from './jobRecordRead';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from './libraryReads';
 import { TransientStateManager } from '@/core/state/transientStateManager';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText, notYetPlain, plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -115,14 +115,14 @@ export async function startDatapackImport(
         purpose: options.purpose ?? jobPurpose({ replaces, replacesVersion }),
         validate: replacement.validate ?? (() => engine.validateImport(request)),
         begin: () => engine.startImport(request),
-        rejected: 'The Data Installer rejected this install request.',
-        failed: 'The install could not be started.',
+        rejected: plain('The Data Installer rejected this install request.'),
+        failed: plain('The install could not be started.'),
         ...(replaces ? { replaces } : {}),
         ...(savedAs ? { savedAs } : {}),
         ...(replacesVersion ? { replacesVersion } : {}),
         ...(afterSuccess ? { afterSuccess } : {}),
     });
-    return withSavedNote(await afterWait(context, started, payload?.waitSeconds), saved, 'The install could not be started.');
+    return withSavedNote(await afterWait(context, started, payload?.waitSeconds), saved, plain('The install could not be started.'));
 }
 
 /**
@@ -202,7 +202,7 @@ async function engineFor(
     write: { pack: DatapackId; write: 'install' | 'remove' },
 ): Promise<{ engine: DatapackEngine } | { response: HandlerResponse }> {
     if (write.write === 'remove' && !(await installedByDemoBuilder(gate.project.path, write.pack))) {
-        return { response: { success: false, error: SERVICE_REMOVAL_UNAVAILABLE, code: ErrorCode.INVALID_OPERATION } };
+        return { response: { success: false, error: plain(SERVICE_REMOVAL_UNAVAILABLE), code: ErrorCode.INVALID_OPERATION } };
     }
     // The engine writes into the project's own store with the project's credential, so the
     // sign-in must be in the org that owns that store. Checked before anything is written, with
@@ -244,7 +244,7 @@ export function readInput(
           target: ImportTarget | undefined;
           source: DatapackStoreName;
       }
-    | { error: string } {
+    | { error: PlainText } {
     const datapackName = payload?.datapackName;
     const version = payload?.version;
     if (!datapackName || !version) {
@@ -267,7 +267,7 @@ export function readInput(
     }
     const source = payload?.source ?? 'installer';
     if (source !== 'installer' && source !== 'library') {
-        return { error: `There is no datapack store called ${source}: it is installer or library.` };
+        return { error: notYetPlain(`There is no datapack store called ${source}: it is installer or library.`) };
     }
     return { datapackName, version, commerceInstance, dataTypes, target: target.target, source };
 }
@@ -281,7 +281,7 @@ export function readInput(
  */
 function readTarget(
     payload: StartImportPayload | undefined,
-): { target: ImportTarget | undefined } | { error: string } {
+): { target: ImportTarget | undefined } | { error: PlainText } {
     const websiteCode = payload?.websiteCode;
     const storeCode = payload?.storeCode;
     if (!websiteCode && !storeCode) {

@@ -42,7 +42,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { datapackUsers, inUseRefusal } from './datapackInUse';
 import { failure, installerEchoRefusal, installerWriteRefusal } from './datapackZipHandlers';
 import { packReadsFor } from './recordedPackHandlers';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -113,7 +113,7 @@ function readRename(payload?: RenameLibraryDatapackPayload): { name: string; dis
     if (payload?.confirm !== true) {
         return {
             success: false,
-            error: 'Renaming changes the name everyone sees for this datapack. Send confirm:true to proceed.',
+            error: notYetPlain('Renaming changes the name everyone sees for this datapack. Send confirm:true to proceed.'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -126,7 +126,7 @@ function readShare(payload?: ShareLibraryDatapackPayload): { name: string; share
     if (!name || typeof payload?.shared !== 'boolean') return { success: false, error: plain('Name the datapack, and whether to share it.') };
     if (payload.confirm !== true) {
         const why = payload.shared ? SHARE_CONSENT : 'Stopping sharing takes this datapack out of everyone else\'s list.';
-        return { success: false, error: `${why} Send confirm:true to proceed.`, code: ErrorCode.INVALID_OPERATION };
+        return { success: false, error: notYetPlain(`${why} Send confirm:true to proceed.`), code: ErrorCode.INVALID_OPERATION };
     }
     return { name, shared: payload.shared };
 }
@@ -225,7 +225,7 @@ async function deleteEveryVersion(context: HandlerContext, payload: DeleteLibrar
     if (payload.confirm !== true) {
         return {
             success: false,
-            error: 'Deleting a library datapack and every version of it cannot be undone. Send confirm:true to proceed.',
+            error: notYetPlain('Deleting a library datapack and every version of it cannot be undone. Send confirm:true to proceed.'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -277,7 +277,7 @@ export const datapackLibraryHandlers = defineHandlers({
         if (payload?.confirm !== true) {
             return {
                 success: false,
-                error: 'Deleting a library datapack cannot be undone. Send confirm:true to proceed.',
+                error: notYetPlain('Deleting a library datapack cannot be undone. Send confirm:true to proceed.'),
                 code: ErrorCode.INVALID_OPERATION,
                 ...(warning ? { data: { sharedInFile: warning } } : {}),
             };

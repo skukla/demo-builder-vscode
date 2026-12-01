@@ -13,7 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { assertPathInsideSync } from '@/core/validation/PathSafetyValidator';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { recordSharedInFile } from '@/features/data-installer/services/sharedInFiles';
@@ -117,7 +117,7 @@ export const handleExportDemoBundle: MessageHandler<ExportDemoBundleRequest> = a
             target = picked;
         }
     } catch (error) {
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: notYetPlain((error as Error).message) };
     }
 
     try {
@@ -142,8 +142,9 @@ export const handleExportDemoBundle: MessageHandler<ExportDemoBundleRequest> = a
             data: { path: target, fileCount: bundle.fileCount, bytes: bundle.bytes.length, parts: bundle.parts, ...(packNote ? { packNote } : {}) } satisfies ExportDemoBundleResult,
         };
     } catch (error) {
+        // TODO: split GitHub's failure from Node's file-write failure in one try.
         context.logger.error(`[Export] bundle failed: ${(error as Error).message}`);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: notYetPlain((error as Error).message) };
     }
 };
 

@@ -13,7 +13,7 @@ import { updateStorefrontState } from '../storefront/storefrontStalenessDetector
 import { redeployApiMesh, type MeshRedeployDeps } from './edsResetMeshHelper';
 import type { EdsResetParams, EdsResetResult } from './edsResetParams';
 import { COMPONENT_IDS } from '@/core/constants';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainJoin } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import { writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import { recordPatchesReleaseOn } from '@/features/updates/services/templateSyncRelease';
@@ -107,7 +107,9 @@ export async function finalizeReset(
         // Partial success. A config write that also failed rides on its error: it used to
         // be dropped here, and the reset said only that the mesh was not redeployed.
         if (meshResult) {
-            return configWritten ? meshResult : { ...meshResult, error: [meshResult.error, CONFIG_NOT_WRITTEN].filter(Boolean).join(' ') };
+            if (configWritten) return meshResult;
+            const error = meshResult.error ? plainJoin([meshResult.error, CONFIG_NOT_WRITTEN]) : CONFIG_NOT_WRITTEN;
+            return { ...meshResult, error };
         }
     }
 

@@ -13,6 +13,7 @@ import { StepLogger } from '@/core/logging/stepLogger';
 import { readViewModeSetting } from '@/core/state/viewModePreference';
 import { showOneTimeTip } from '@/core/utils/oneTimeTip';
 import { plain } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 // Prerequisites checking is handled by PrerequisitesManager
 import { getEndpoint as getEndpointHelper } from '@/features/mesh/services/meshEndpoint';
 // Handler utilities and handlers
@@ -420,8 +421,8 @@ export class CreateProjectWebviewCommand extends BundledPanelCommand<WizardIniti
         // with changes asks before they are thrown away (owner, 2026-10-17).
         comm.on('open-configure', async (payload?: { discardsEdits?: boolean }) => {
             if (payload?.discardsEdits) {
-                const choice = await vscode.window.showWarningMessage(
-                    'Discard your changes in Edit and open project configuration?',
+                const choice = await showPlainWarning(
+                    plain('Discard your changes in Edit and open project configuration?'),
                     { modal: true },
                     DISCARD_AND_OPEN,
                 );

@@ -12,9 +12,9 @@
  * @module features/project-creation/handlers/executorEditConnection
  */
 
-import * as vscode from 'vscode';
 import { EDIT_CANCELLED } from './creationStop';
-import { PlainError } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import {
     answerConnectionChange,
     connectionAnswerDeps,
@@ -37,11 +37,11 @@ const UNINSTALL_FIRST = 'Uninstall First';
 
 /** Configure's words, in a modal: the question as the title, the line under it. */
 async function askInDialog(displayName: string): Promise<InstalledDatapackAnswer | undefined> {
-    const chosen = await vscode.window.showWarningMessage(
-        'Change the Commerce Connection?',
+    const chosen = await showPlainWarning(
+        plain('Change the Commerce Connection?'),
         {
             modal: true,
-            detail: `${displayName} can't be uninstalled after the change.`,
+            detail: plainLine`${plainName(displayName)} can't be uninstalled after the change.`,
         },
         CHANGE_ANYWAY,
         UNINSTALL_FIRST,

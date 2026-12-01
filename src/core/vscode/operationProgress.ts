@@ -29,7 +29,7 @@ import {
     forwardToBackgroundNotice,
     openBackgroundNotice,
 } from './operationBackgroundNotice';
-import { COULDNT_TELL, notYetPlain } from '@/core/utils/plainText';
+import { COULDNT_TELL, plain } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
@@ -163,8 +163,7 @@ export function narrateOutcomeToModal<P extends { progress?: 'modal' }>(
                 await pushOperationProgress(
                     result.success
                         ? { id, state: 'succeeded' }
-                        // A handler's error is not yet typed at its source (PL-102 slice 4).
-                        : { id, state: 'failed', error: result.error ? notYetPlain(result.error) : COULDNT_TELL },
+                        : { id, state: 'failed', error: result.error || COULDNT_TELL },
                 );
             }
             return result;
@@ -231,7 +230,7 @@ export const handleBackgroundOperation: MessageHandler<Partial<BackgroundOperati
     if (!id || !title || !doneTitle || !failedTitle) {
         return {
             success: false,
-            error: "An operation id, its title and its result's titles are required.",
+            error: plain("An operation id, its title and its result's titles are required."),
             code: ErrorCode.INVALID_OPERATION,
         };
     }

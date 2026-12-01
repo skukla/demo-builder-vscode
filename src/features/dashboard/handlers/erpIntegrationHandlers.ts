@@ -29,7 +29,7 @@ import {
     type ErpCallPayload,
 } from './erpCall';
 import { openPrivateBrowser } from '@/core/utils/browserUtils';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { catalogEntryFor } from '@/features/app-builder/services/componentEntry';
 import {
@@ -79,7 +79,7 @@ export const handleGetErpStatus: MessageHandler<ErpCallPayload> = async (
             },
         };
     } catch (error) {
-        return { success: false, error: `Could not read the ERP status: ${errorText(error)}` };
+        return { success: false, error: plainLine`Could not read the ERP status: ${notYetPlain(errorText(error))}` };
     }
 };
 
@@ -103,10 +103,11 @@ export const handleOpenErpScreen: MessageHandler<ErpCallPayload> = async (
         ? catalogEntryFor(project, erpId, getAppBuilderComponentCatalog())
         : undefined;
     if (!systemEntry || !erp) {
-        const which = payload?.erp ? ` "${payload.erp}"` : '';
         return {
             success: false,
-            error: `"${id}" has no ERP${which} in this project.`,
+            error: payload?.erp
+                ? plainLine`"${plainName(id)}" has no ERP "${plainName(payload.erp)}" in this project.`
+                : plainLine`"${plainName(id)}" has no ERP in this project.`,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -169,21 +170,21 @@ export const handleLookupErpRecord: MessageHandler<LookupErpRecordPayload> = asy
     if ((sku === undefined) === (company === undefined)) {
         return {
             success: false,
-            error: 'Name ONE record: a sku or a company id.',
+            error: plain('Name ONE record: a sku or a company id.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
     if (sku !== undefined && !SKU.test(sku)) {
         return {
             success: false,
-            error: 'That is not a SKU Commerce allows.',
+            error: plain('That is not a SKU Commerce allows.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
     if (company !== undefined && !COMPANY_ID.test(company)) {
         return {
             success: false,
-            error: 'A company is looked up by its numeric Commerce id.',
+            error: plain('A company is looked up by its numeric Commerce id.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -196,7 +197,7 @@ export const handleLookupErpRecord: MessageHandler<LookupErpRecordPayload> = asy
         );
         return { success: true, data: { id: call.id, erp: shapeErpRow(call.erp), lookup } };
     } catch (error) {
-        return { success: false, error: `Could not look up the record: ${errorText(error)}` };
+        return { success: false, error: plainLine`Could not look up the record: ${notYetPlain(errorText(error))}` };
     }
 };
 
@@ -213,7 +214,7 @@ export const handleFollowErpOrder: MessageHandler<{ id?: string; orderNumber?: s
     if (!orderNumber || !ORDER_NUMBER.test(orderNumber)) {
         return {
             success: false,
-            error: 'Name the order to follow by its Commerce order number.',
+            error: plain('Name the order to follow by its Commerce order number.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -229,7 +230,7 @@ export const handleFollowErpOrder: MessageHandler<{ id?: string; orderNumber?: s
             data: { id: call.id, erp: shapeErpRow(call.erp), orderNumber, trace },
         };
     } catch (error) {
-        return { success: false, error: `Could not follow the order: ${errorText(error)}` };
+        return { success: false, error: plainLine`Could not follow the order: ${notYetPlain(errorText(error))}` };
     }
 };
 
@@ -260,7 +261,7 @@ async function callErpRoute(
     if (!route) {
         return {
             success: false,
-            error: 'Name the ERP route, e.g. "partners" or "orders/0000001003".',
+            error: plain('Name the ERP route, e.g. "partners" or "orders/0000001003".'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -306,7 +307,7 @@ export const handleWriteErpApi: MessageHandler<
     if (!ERP_WRITE_METHODS.includes(method)) {
         return Promise.resolve({
             success: false,
-            error: 'method must be POST, PUT, PATCH or DELETE. For reads use run_erp_rest.',
+            error: notYetPlain('method must be POST, PUT, PATCH or DELETE. For reads use run_erp_rest.'),
             code: ErrorCode.CONFIG_INVALID,
         });
     }

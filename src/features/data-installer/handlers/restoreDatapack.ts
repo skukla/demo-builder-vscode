@@ -74,8 +74,8 @@ interface RestoreCheck {
 }
 
 const WORDS = {
-    notHeld: 'Restore works on the datapack this project uses.',
-    noRecord: 'Demo Builder has no record of installing this datapack, so it cannot take it out to restore it.',
+    notHeld: plain('Restore works on the datapack this project uses.'),
+    noRecord: plain('Demo Builder has no record of installing this datapack, so it cannot take it out to restore it.'),
 };
 const NOT_OWN = plain('Only your own datapacks have a last save and an original to go back to: leave out to.');
 

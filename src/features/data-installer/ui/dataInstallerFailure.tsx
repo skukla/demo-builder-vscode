@@ -19,12 +19,13 @@ import React from 'react';
 import type { DataInstallerFailure } from './hooks/useDataInstallerRequest';
 import { StatusDisplay } from '@/core/ui/components/feedback/StatusDisplay';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 
 /** Per-surface extras. */
 export interface DataInstallerFailureOptions {
     /** One extra line, for a surface that can say what still works without it. Shown on every failure. */
-    extraDetail?: string;
+    extraDetail?: PlainText;
     /**
      * The title when nothing answered, for a surface that is not only about the Data Installer. Its
      * failure is the datapack store's, so the Data Installer's own advice is not offered with it.
@@ -69,7 +70,7 @@ export function renderDataInstallerFailure(
             <StatusDisplay
                 variant="info"
                 title="Adobe Sign-In Required"
-                message="Sign in with Adobe to browse datapacks."
+                message={plain('Sign in with Adobe to browse datapacks.')}
                 details={extra}
                 actions={[{ label: 'Sign In with Adobe', onPress: onRetry, variant: 'primary' }]}
             />

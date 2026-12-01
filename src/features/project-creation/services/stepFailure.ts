@@ -7,7 +7,13 @@
  */
 
 import { classifyTransience, extractErrorMessage } from '@/core/errors';
-import { notYetPlain, plainOf, type PlainText } from '@/core/utils/plainText';
+import {
+    notYetPlain,
+    PlainError,
+    plainOf,
+    type PlainText,
+    rawBehind,
+} from '@/core/utils/plainText';
 
 /** Why a step failed, and whether trying again could help. */
 export interface StepFailure {
@@ -17,16 +23,25 @@ export interface StepFailure {
     retryable?: boolean;
     /** What the step threw, kept so a run that cannot pause still ends with it. */
     error?: unknown;
+    /** The run's own words, for an agent only (PL-124): the pause it hears carries them. */
+    agentDetail?: string;
 }
 
 /**
  * A step's failure from its reason.
  *
  * @param reason - why it failed; undefined when it passed
+ * @param agentDetail - the run's own words, for an agent, when they differ from the reason
  * @returns the failure, or undefined
  */
-export function stepFailureOf(reason: string | undefined): StepFailure | undefined {
-    return reason === undefined ? undefined : { reason, retryable: classifyTransience(reason).retryable };
+export function stepFailureOf(
+    reason: string | undefined,
+    agentDetail?: string,
+): StepFailure | undefined {
+    if (reason === undefined) return undefined;
+    // A blank detail is none, as the log, the agent's pause and Fix with AI all read it.
+    const raw = agentDetail?.trim() && agentDetail !== reason ? { agentDetail } : {};
+    return { reason, retryable: classifyTransience(agentDetail ?? reason).retryable, ...raw };
 }
 
 /**
@@ -49,9 +64,12 @@ export function creationErrorText(error: unknown): PlainText {
  * @returns the failure
  */
 export function stepFailureOfError(error: unknown): StepFailure {
+    // A PlainError's raw words go where a reported failure's do: the log, Fix with AI, the agent.
+    const raw = error instanceof PlainError ? rawBehind(error) : undefined;
     return {
         reason: creationErrorText(error),
         retryable: classifyTransience(error).retryable,
         error,
+        ...(raw ? { agentDetail: raw } : {}),
     };
 }

@@ -16,6 +16,7 @@
 import * as vscode from 'vscode';
 import { DeployMeshCommand } from './deployMesh.testUtils';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { deployMeshWithFeedback } from '@/features/mesh/services/deployMeshWithFeedback';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
@@ -109,7 +110,7 @@ describe('DeployMeshCommand — result mapping', () => {
     describe('before the core is called at all', () => {
         it('says nothing when another deploy is already running', async () => {
             // The lock is the deploy's own now (PL-104 fix 4); the command keeps its silence.
-            await answering({ success: false, error: 'A mesh deploy is already running.', alreadyRunning: true });
+            await answering({ success: false, error: plain('A mesh deploy is already running.'), alreadyRunning: true });
 
             expect(showErrorMessage).not.toHaveBeenCalled();
             expect(showWarningMessage).not.toHaveBeenCalled();
@@ -281,7 +282,7 @@ describe('DeployMeshCommand — result mapping', () => {
             await answering({
                 success: false,
                 blockedBy: 'permission',
-                error: 'org 285361 has no App Builder entitlement',
+                error: notYetPlain('org 285361 has no App Builder entitlement'),
             });
 
             expect(showErrorMessage).toHaveBeenCalledWith(

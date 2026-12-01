@@ -40,6 +40,7 @@ import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { FIX_WITH_AI, FIX_WITH_AI_HINT, failedButtonLabel } from '@/core/utils/fixWithAi';
+import { notYetPlain } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
@@ -111,7 +112,7 @@ function Notices({ check }: { check: ClearCheck }): React.ReactElement {
     return (
         <>
             {check.rows.length === 0 ? <Text>{CLEAR_COPY.nothing}</Text> : null}
-            {check.warning ? <InlineNotice title={check.warning} /> : null}
+            {check.warning ? <InlineNotice title={notYetPlain(check.warning)} /> : null}
         </>
     );
 }

@@ -9,9 +9,9 @@
  * @module features/dashboard/handlers/appBuilderComponentOperation
  */
 
-import * as vscode from 'vscode';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import type { RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
@@ -66,7 +66,7 @@ export async function resolveComponentTarget(
             ok: false,
             error: {
                 success: false,
-                error: 'AppBuilderComponent id is required',
+                error: notYetPlain('AppBuilderComponent id is required'),
                 code: ErrorCode.CONFIG_INVALID,
             },
         };
@@ -89,7 +89,7 @@ export async function resolveComponentTarget(
  */
 export type GuardableResult = {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** Set when the refusal is actionable (AUTH_REQUIRED → the UI offers sign-in). */
     code?: ErrorCode;
     blocked?: boolean;
@@ -107,11 +107,11 @@ export type GuardableResult = {
      * What the operation could not finish, in plain words: a removal's leftovers,
      * or an add's/deploy's storefront republish whose CDN publish did not land.
      */
-    warnings?: string[];
+    warnings?: PlainText[];
     /** The one line the modal's success view shows: `warnings` joined, unless the run set its own. */
-    warning?: string;
+    warning?: PlainText;
     /** What the SC need only know, nothing to act on (prices still being published); a plain success. */
-    note?: string;
+    note?: PlainText;
     /** Set by `removeAppBuilderComponent`: the Adobe workspaces it deleted. */
     workspacesDeleted?: string[];
 };
@@ -137,7 +137,7 @@ export function answerWithWarnings(
     const present = warnings.filter((warning): warning is string => Boolean(warning));
     if (present.length > 0) {
         const warning = present.join(' ');
-        if (progress !== 'modal') vscode.window.showWarningMessage(warning);
+        if (progress !== 'modal') showPlainWarning(plainJoin(present.map(notYetPlain)));
         return { success: true, data: { ...data, warning } };
     }
     return { success: true, data: Object.keys(data).length > 0 ? data : undefined };
@@ -158,7 +158,7 @@ export function kindNoun(kind: AppBuilderComponentKind | undefined): string {
 function withWarningsJoined<T extends GuardableResult>(result: T): T {
     const warnings = (result.warnings ?? []).filter(Boolean);
     if (!result.success || result.warning || warnings.length === 0) return result;
-    return { ...result, warning: warnings.join(' ') };
+    return { ...result, warning: plainJoin(warnings) };
 }
 
 /**

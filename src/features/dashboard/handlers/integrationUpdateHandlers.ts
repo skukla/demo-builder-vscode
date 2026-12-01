@@ -35,7 +35,7 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import {
     componentNameOf,
@@ -203,7 +203,7 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
         if (!canUpdate(state.status)) {
             return {
                 success: false,
-                error: `"${id}" is not deployed; deploy it instead of updating it.`,
+                error: plainLine`"${notYetPlain(id)}" is not deployed; deploy it instead of updating it.`,
                 code: ErrorCode.INVALID_OPERATION,
             };
         }

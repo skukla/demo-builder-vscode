@@ -21,7 +21,7 @@ import {
     resolveDataInstallerBaseUrl,
     resolveDatapackStoreBaseUrl,
 } from '../services/dataInstallerConfig';
-import { DataInstallerApiError, isDataInstallerAuthError } from '../services/dataInstallerErrors';
+import { isDataInstallerAuthError } from '../services/dataInstallerErrors';
 import { packReadsVia } from '../services/recordedPack';
 import { layerForDetail } from '../services/settingsLayer';
 import { sharedInFileWarningFor } from '../services/sharedInFiles';
@@ -30,7 +30,7 @@ import { INSTALLER_OFF, LIBRARY_LIST_FAILED, LIBRARY_LIST_TRIES, isListable, lis
 import { activityFromBoth, installedFromBoth } from './engineHistoryReads';
 import { STORE_ADDRESS_SETTING, serviceOrgCode, signInRefused } from './serviceOrg';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { type PlainText, PlainError, notYetPlain, plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -62,7 +62,7 @@ export type DataInstallerAccess =
 
 /** Shape a guard refusal into a HandlerResponse with an actionable code. */
 function refuse(
-    error: string,
+    error: PlainText,
     code: ErrorCode,
     extra: Record<string, unknown> = {},
 ): DataInstallerAccess {
@@ -72,24 +72,24 @@ function refuse(
 /** Why the Data Installer cannot be asked: the log line and the refusal, by reason. */
 const INSTALLER_REFUSALS: Record<
     'not-configured' | 'turned-off' | 'invalid-url',
-    { log: string; message: string; setting: string }
+    { log: string; message: PlainText; setting: string }
 > = {
     'not-configured': {
         // datapack-words: not on screen
         log: 'demoBuilder.dataInstaller.apiBaseUrl is not set. It has no default, so every SC sets their own.',
-        message: 'No Data Installer address is set. Set it in Settings.',
+        message: plain('No Data Installer address is set. Set it in Settings.'),
         setting: STORE_ADDRESS_SETTING.installer,
     },
     'turned-off': {
         // datapack-words: not on screen
         log: 'the Data Installer is turned off (demoBuilder.dataInstaller.enabled).',
-        message: 'The Data Installer is turned off. Turn it on in Settings.',
+        message: plain('The Data Installer is turned off. Turn it on in Settings.'),
         setting: 'demoBuilder.dataInstaller.enabled',
     },
     'invalid-url': {
         // datapack-words: not on screen
         log: 'invalid demoBuilder.dataInstaller.apiBaseUrl',
-        message: 'The Data Installer address in Settings is not usable. It must be an https:// URL.',
+        message: plain('The Data Installer address in Settings is not usable. It must be an https:// URL.'),
         setting: STORE_ADDRESS_SETTING.installer,
     },
 };
@@ -167,7 +167,7 @@ async function authorize(
             authManager,
             logger: context.logger,
             logPrefix: LOG_PREFIX,
-            warningMessage: 'Adobe sign-in required to browse Data Installer datapacks.',
+            warningMessage: plain('Adobe sign-in required to browse Data Installer datapacks.'),
         });
         if (!authResult.authenticated) {
             return refuse(plain('Adobe sign-in is required.'), ErrorCode.AUTH_REQUIRED);
@@ -175,7 +175,7 @@ async function authorize(
     } else if (!(await authManager.isAuthenticated())) {
         // Agent surface: report, never prompt.
         return refuse(
-            'Adobe sign-in required. Check get_auth_status, then sign_in(provider:"adobe") once the user agrees.',
+            notYetPlain('Adobe sign-in required. Check get_auth_status, then sign_in(provider:"adobe") once the user agrees.'),
             ErrorCode.AUTH_REQUIRED,
             { needsAuth: 'adobe' },
         );
@@ -217,25 +217,23 @@ async function authorize(
 }
 
 /** Turn a thrown error into a response the UI can act on. */
-function toFailure(error: unknown, fallback: string, store: DatapackStoreName): HandlerResponse {
+function toFailure(error: unknown, fallback: PlainText, store: DatapackStoreName): HandlerResponse {
     // A 401 or 403: the store turned a signed-in SC away (`signInRefused` says why, per store).
     if (isDataInstallerAuthError(error)) return signInRefused(store);
     // UNKNOWN is the enum's documented fallback "when no specific code applies",
-    // and it maps to a Retry affordance — which is the right offer for a 5xx.
-    if (error instanceof DataInstallerApiError) {
-        return { success: false, error: error.message, code: ErrorCode.UNKNOWN };
-    }
-    return {
-        success: false,
-        error: error instanceof Error ? error.message : fallback,
-        code: ErrorCode.UNKNOWN,
-    };
+    // and it maps to a Retry affordance — which is the right offer for a 5xx
+    // (a `DataInstallerApiError` is an Error too, and answers the same way).
+    if (!(error instanceof Error)) return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
+    const shown = notYetPlain(error.message);
+    // A known raw phrase ("socket hang up") reaches the SC translated; the agent keeps the words.
+    const raw = shown === error.message ? {} : { agentDetail: error.message };
+    return { success: false, error: shown, code: ErrorCode.UNKNOWN, ...raw };
 }
 
 /** Run one client call behind the guard, mapping both failure kinds. */
 async function withClient(
     context: HandlerContext,
-    fallback: string,
+    fallback: PlainText,
     run: (client: DataInstallerClient) => Promise<unknown>,
     store: DatapackStoreName = 'installer',
 ): Promise<HandlerResponse> {

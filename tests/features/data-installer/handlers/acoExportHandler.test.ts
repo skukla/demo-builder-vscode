@@ -206,7 +206,7 @@ describe('start-datapack-export with aco', () => {
     it('refuses, saying why, when the library cannot be opened, before anything is read', async () => {
         mockedAccess.mockImplementation(async (_context, store = 'installer') =>
             store === 'library'
-                ? { ok: false, response: { success: false, error: 'The datapack library is not configured.' } }
+                ? { ok: false, response: { success: false, error: plain('The datapack library is not configured.') } }
                 : {
                       ok: true,
                       baseUrl: INSTALLER,
@@ -215,7 +215,7 @@ describe('start-datapack-export with aco', () => {
                   },
         );
 
-        await expect(send({})).resolves.toEqual({ success: false, error: 'The datapack library is not configured.' });
+        await expect(send({})).resolves.toEqual({ success: false, error: plain('The datapack library is not configured.') });
         expect(mockedExport).not.toHaveBeenCalled();
     });
 

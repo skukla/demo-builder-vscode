@@ -22,7 +22,7 @@ import {
 } from '../services/storefront/zipStorefrontImport';
 import { getGitHubServices } from './edsHelpers';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { getRepositoryNameError } from '@/core/validation/normalizers';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -58,14 +58,15 @@ async function pickZip(): Promise<string | undefined> {
 export async function refusalFor(
     files: Map<string, Buffer>,
     logger: HandlerContext['logger'],
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     const readiness = await classifyZipStorefront(files, logger);
     if (readiness.kind === 'storefront') return undefined;
     if (readiness.kind === 'empty' || files.size === 0) return plain('The zip holds no files a repository would keep.');
     if (readiness.kind === 'not-a-storefront') {
-        return `This zip is not an Edge Delivery storefront: it has no ${readiness.missing.join(', ')}.`;
+        const missing = plainList(readiness.missing.map((name) => plainName(name)));
+        return plainLine`This zip is not an Edge Delivery storefront: it has no ${missing}.`;
     }
-    return `The zip could not be read as a storefront: ${readiness.reason}`;
+    return plainLine`The zip could not be read as a storefront: ${notYetPlain(readiness.reason)}`;
 }
 
 /**
@@ -92,7 +93,10 @@ export async function handleImportStorefrontZip(
     try {
         unpacked = readStorefrontZip(zipPath);
     } catch (error) {
-        return { success: false, error: `The zip file could not be read: ${(error as Error).message}` };
+        return {
+            success: false,
+            error: plainLine`The zip file could not be read: ${notYetPlain((error as Error).message)}`,
+        };
     }
     const refusal = await refusalFor(unpacked.files, context.logger);
     if (refusal) return { success: false, error: refusal };
@@ -148,7 +152,10 @@ async function refusalForCreate(context: HandlerContext, repoName: string, raw: 
             ...(login ? { existing: { owner: login, repo: repoName } } : {}),
         };
     }
-    return { success: false, error: `GitHub didn't create ${repoName}: ${githubSaid(raw)}.` };
+    return {
+        success: false,
+        error: plainLine`GitHub didn't create ${plainName(repoName)}: ${notYetPlain(githubSaid(raw))}.`,
+    };
 }
 
 /**

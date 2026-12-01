@@ -17,7 +17,8 @@ import { EDIT_CANCELLED } from './creationStop';
 import { executeSampleDataPhase } from './executorDatapackPhase';
 import type { ProgressTracker } from './shared';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { PlainError } from '@/core/utils/plainText';
+import { PlainError, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
 import { type NameMemory, rememberedPackName } from '@/features/data-installer/services/packNames';
@@ -61,14 +62,16 @@ export async function askSwitchInDialog(project: Project, next: string | undefin
     // Only a pack Demo Builder installed has a record of what changed, so only it can save them first.
     const ours = await installedByDemoBuilder(project.path, { name: held.name, version: held.version });
     const verb = next ? 'Switch' : 'Uninstall';
-    const detail = [
-        next ? `Uninstalls ${old} first, then installs ${nameOf(next)}.` : 'Deletes what it installed in Commerce.',
-        ours ? 'Your changes are saved first.' : undefined,
-        'Can take several minutes.',
-    ].filter(Boolean).join(' ');
-    const title = next ? `Switch to ${nameOf(next)}?` : `Uninstall ${old}?`;
-    const answer = await vscode.window.showWarningMessage(title, { modal: true, detail }, { title: verb });
-    return answer?.title === verb;
+    const lines: PlainText[] = [
+        next
+            ? plainLine`Uninstalls ${plainName(old)} first, then installs ${plainName(nameOf(next))}.`
+            : plain('Deletes what it installed in Commerce.'),
+    ];
+    if (ours) lines.push(plain('Your changes are saved first.'));
+    lines.push(plain('Can take several minutes.'));
+    const title = next ? plainLine`Switch to ${plainName(nameOf(next))}?` : plainLine`Uninstall ${plainName(old)}?`;
+    const answer = await showPlainWarning(title, { modal: true, detail: plainJoin(lines) }, verb);
+    return answer === verb;
 }
 
 /** What the SC decided about the datapack, asked before anything runs. */

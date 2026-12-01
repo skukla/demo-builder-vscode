@@ -10,7 +10,7 @@ import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { recordMeshGone } from '@/features/mesh/services/meshGone';
 import type { MeshVerificationResult } from '@/features/mesh/services/types';
@@ -226,7 +226,7 @@ async function verifyMeshDeploymentImpl(
             logger.debug(`[Mesh Verifier] verify failed: ${result.stderr?.substring(0, 200)}`);
             return {
                 success: false,
-                error: result.stderr || 'Failed to verify mesh deployment',
+                error: result.stderr ? notYetPlain(result.stderr) : plain('Failed to verify mesh deployment'),
             };
         }
 
@@ -265,7 +265,7 @@ async function verifyMeshDeploymentImpl(
         if (foundMeshId && foundMeshId !== meshId) {
             return {
                 success: false,
-                error: `Mesh ID mismatch: expected ${meshId}, found ${foundMeshId}`,
+                error: notYetPlain(`Mesh ID mismatch: expected ${meshId}, found ${foundMeshId}`),
             };
         }
 
@@ -282,7 +282,7 @@ async function verifyMeshDeploymentImpl(
     } catch (error) {
         return {
             success: false,
-            error: error instanceof Error ? error.message : 'Unknown error verifying mesh',
+            error: error instanceof Error ? notYetPlain(error.message) : plain('Unknown error verifying mesh'),
         };
     }
 }

@@ -133,7 +133,7 @@ describe('askSwitchInDialog — the Switch question, as the Datapacks screen ask
 
     it('asks "Switch to <new>?" with Switch, naming both packs as the SC knows them', async () => {
         const { project } = setup();
-        warning.mockResolvedValueOnce({ title: 'Switch' });
+        warning.mockResolvedValueOnce('Switch');
         const remembered = { citisignal: 'CitiSignal', bodea: 'Bodea' };
         const memory: NameMemory = { get: <T>() => remembered as T, update: async () => undefined };
 
@@ -141,7 +141,7 @@ describe('askSwitchInDialog — the Switch question, as the Datapacks screen ask
         expect(warning).toHaveBeenCalledWith(
             'Switch to Bodea?',
             { modal: true, detail: 'Uninstalls CitiSignal first, then installs Bodea. Your changes are saved first. Can take several minutes.' },
-            { title: 'Switch' },
+            'Switch',
         );
     });
 
@@ -153,7 +153,7 @@ describe('askSwitchInDialog — the Switch question, as the Datapacks screen ask
         expect(warning).toHaveBeenCalledWith(
             'Uninstall citisignal?',
             { modal: true, detail: 'Deletes what it installed in Commerce. Your changes are saved first. Can take several minutes.' },
-            { title: 'Uninstall' },
+            'Uninstall',
         );
     });
 });

@@ -16,11 +16,10 @@ import {
     installIfAppManagement,
     listSystemsAfterDeploy,
     persistOutcome,
-    readableFailure,
     republishIfProvided,
     targetFor,
-    withWarnings,
 } from './appBuilderDeploySteps';
+import { readableFailure, withWarnings } from './appBuilderRunAnswers';
 import { detectAppLayout, type AppConfigLayout } from './appConfigPackages';
 import { pairedEntry, withCustomIntegrationNode } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
@@ -28,6 +27,7 @@ import { displayNameInProject, resolveDeployInputs, resolveDisplayName } from '.
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     linkBroughtSystem,
     pairedInstanceId,
@@ -50,7 +50,7 @@ export async function addAppBuilderComponent(
 ): Promise<RunnerResult> {
     // A custom integration may need a Node other than Demo Builder's (PR-1a step 8).
     const resolved = await withCustomIntegrationNode(requested, deps.resolveCustomIntegrationNode);
-    if ('error' in resolved) return { success: false, error: resolved.error };
+    if ('error' in resolved) return { success: false, error: notYetPlain(resolved.error) };
     const { entry } = resolved;
     const boundSystem = await addBoundSystemFirst(project, entry, deps);
     if (!boundSystem.success) return { success: false, error: boundSystem.error };
@@ -91,9 +91,9 @@ async function addOne(
         // ITSELF ("No API access was changed"), which reads as "nothing happened"
         // while the workspace it just made — and, for a pair, the system already
         // deployed into it — are sitting in their Adobe project (2026-09-22).
-        const failure = result.error ?? `${name} was not added.`;
+        const failure = result.error ?? plainLine`${plainName(name)} was not added.`;
         const reason = inFlight.workspace
-            ? `${failure} The Adobe workspace made for ${name} is kept, so adding it again continues from there.`
+            ? plainLine`${failure} The Adobe workspace made for ${plainName(name)} is kept, so adding it again continues from there.`
             : failure;
         await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
         return { success: false, error: reason };
@@ -111,7 +111,7 @@ async function runAdd(
     if (missingProvider) {
         return {
             success: false,
-            error: `Provider "${missingProvider}" is not deployed yet (deploy it first).`,
+            error: plainLine`Provider "${notYetPlain(missingProvider)}" is not deployed yet (deploy it first).`,
         };
     }
 
@@ -125,7 +125,7 @@ async function runAdd(
         deps.onProgress?.(OPERATION_STAGES.preparingNode.label, `Node ${node}`);
         const nodeError = await deps.ensureNodeVersion?.(node);
         if (nodeError) {
-            return { success: false, error: nodeError };
+            return { success: false, error: notYetPlain(nodeError) };
         }
 
         // The workspace comes BEFORE the subscribe, and that order is the whole
@@ -140,7 +140,7 @@ async function runAdd(
             deps.onProgress?.(OPERATION_STAGES.makingWorkspace.label);
         });
         if (workspaceError) {
-            return { success: false, error: workspaceError.error };
+            return { success: false, error: notYetPlain(workspaceError.error) };
         }
 
         // The subscribe's org-services fetch alone measured 43.5s cold — the
@@ -156,7 +156,7 @@ async function runAdd(
         deps.onProgress?.(OPERATION_STAGES.gettingCode.label);
         const installed = await cloneAndInstall(project, entry, deps);
         if ('error' in installed) {
-            return { success: false, error: installed.error };
+            return { success: false, error: notYetPlain(installed.error) };
         }
 
         // Add door: the cloned repo's config layout MUST match what the catalog
@@ -255,7 +255,7 @@ async function addBoundSystemFirst(
     if (!result.success) {
         return {
             success: false,
-            error: `Could not add ${system.name}, which ${entry.name} needs: ${result.error}`,
+            error: plainLine`Could not add ${plainName(system.name)}, which ${plainName(entry.name)} needs: ${result.error ?? plain('it was not added.')}`,
         };
     }
     return { success: true, added: true };
@@ -315,21 +315,14 @@ function layoutMismatchError(
     entry: AppBuilderComponentCatalogEntry,
     expected: AppConfigLayout,
     detected: AppConfigLayout | undefined,
-): string {
+): PlainText {
+    const name = plainName(entry.name);
     const found =
         detected === undefined
-            ? 'its app.config.yaml declares neither (missing, unparseable, or empty)'
-            : `its app.config.yaml is ${detected}-shaped`;
+            ? plain('its app.config.yaml declares neither (missing, unparseable, or empty)')
+            : plainLine`its app.config.yaml is ${plainName(detected)}-shaped`;
     if (expected === 'standalone') {
-        return (
-            `"${entry.name}" is not a standalone App Builder app — ${found}. A standalone ` +
-            `integration must declare runtime packages under application.runtimeManifest ` +
-            `so its deploy can be package-isolated in the shared workspace.`
-        );
+        return plainLine`"${name}" is not a standalone App Builder app — ${found}. A standalone integration must declare runtime packages under application.runtimeManifest so its deploy can be package-isolated in the shared workspace.`;
     }
-    return (
-        `"${entry.name}" is not an extension-layout App Builder app — ${found}. An ` +
-        `extension integration must declare a root extensions: map in app.config.yaml ` +
-        `(the App Management shape).`
-    );
+    return plainLine`"${name}" is not an extension-layout App Builder app — ${found}. An extension integration must declare a root extensions: map in app.config.yaml (the App Management shape).`;
 }

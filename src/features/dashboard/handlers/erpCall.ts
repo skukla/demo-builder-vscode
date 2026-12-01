@@ -15,7 +15,7 @@ import { resolveComponentTarget } from './appBuilderComponentHandlers';
 import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import {
     callErpApi,
@@ -71,7 +71,7 @@ export async function openErpCall(
         return {
             error: {
                 success: false,
-                error: `Integration "${id}" not found.`,
+                error: plainLine`Integration "${notYetPlain(id)}" not found.`,
                 code: ErrorCode.PROJECT_NOT_FOUND,
             },
         };
@@ -100,7 +100,7 @@ export async function openErpCall(
         : erps[0];
     if (named && !erp) {
         const listed = erps.map((row) => row.id).join(', ') || 'none';
-        const error = `"${integration.name ?? id}" serves no ERP "${named}" (its ERPs: ${listed}).`;
+        const error = plainLine`"${plainName(integration.name ?? id)}" serves no ERP "${plainName(named)}" (its ERPs: ${plainName(listed)}).`;
         return { error: { success: false, error, code: ErrorCode.CONFIG_INVALID } };
     }
     return { id, project, integration, auth, erp, erps };
@@ -135,7 +135,7 @@ export async function callOwnErp(
     if ('error' in call) return call;
     const erp = call.erp;
     if (!erp) {
-        const error = `"${call.id}" has no ERP in this project.`;
+        const error = plainLine`"${notYetPlain(call.id)}" has no ERP in this project.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     const { method, route, body } = request;
@@ -143,17 +143,18 @@ export async function callOwnErp(
         const answer = await callErpApi(erp.deployedUrls, call.auth, method, route, body);
         if ('refusal' in answer) {
             return {
-                error: { success: false, error: answer.refusal, code: ErrorCode.CONFIG_INVALID },
+                error: { success: false, error: notYetPlain(answer.refusal), code: ErrorCode.CONFIG_INVALID },
             };
         }
         if (!answer.ok) {
             const said = `${answer.status} for ${method} ${route}: ${answer.detail}`;
-            return { error: { success: false, error: `The ERP answered ${said}` } };
+            return { error: keepingRawWords(plainLine`The ERP answered ${notYetPlain(said)}`, `The ERP answered ${said}`) };
         }
         return { call, erp, body: answer.body };
     } catch (error) {
         if (request.reasonAsGiven) {
-            return { error: { success: false, error: `Could not reach the ERP: ${errorText(error)}` } };
+            const raw = errorText(error);
+            return { error: keepingRawWords(plainLine`Could not reach the ERP: ${notYetPlain(raw)}`, `Could not reach the ERP: ${raw}`) };
         }
         return { error: failedInWords(context, plain('Could not reach the ERP'), error) };
     }
@@ -194,4 +195,9 @@ export function sentence(text: string): string {
 
 export function errorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
+}
+
+/** A failure answer; the agent keeps the raw words only when the shown ones were translated. */
+function keepingRawWords(shown: PlainText, raw: string): HandlerResponse {
+    return { success: false, error: shown, ...(shown === raw ? {} : { agentDetail: raw }) };
 }

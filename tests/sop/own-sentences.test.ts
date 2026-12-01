@@ -47,14 +47,16 @@ import {
 /**
  * The shapes the scan knows it does not list, as counted on 2026-11-30. Each may only fall: a rise
  * means a new failure sentence written where the scan cannot see it. Below the pin, lower it.
- * `npm run plain:words` prints the same counts.
+ * `npm run plain:words` prints the same counts. One recorded rise (2026-12-01, PL-124 slice 4):
+ * `handedOn` 315 -> 316, `operationPrompt.ts` handing the door a question's message the compiler
+ * now types `PlainText` (it was a `notYetPlain(...)` call before); the scan reads no types.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 58,
-    modalWarnings: 20,
-    messageFields: 181,
-    handedOn: 352,
-    callsNotFollowed: 47,
+    uiWords: 56,
+    modalWarnings: 0,
+    messageFields: 159,
+    handedOn: 316,
+    callsNotFollowed: 34,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -76,34 +78,34 @@ const INVARIANT_CEILING = 52;
  * Each may only fall.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
-    'data-installer': 78,
-    eds: 101,
-    'app-builder': 59,
-    mesh: 12,
+    'data-installer': 46,
+    eds: 89,
+    'app-builder': 37,
+    mesh: 8,
     updates: 75,
-    'project-creation': 32,
+    'project-creation': 29,
     prerequisites: 4,
-    dashboard: 115,
-    'projects-dashboard': 21,
-    ai: 157,
+    dashboard: 7,
+    'projects-dashboard': 7,
+    ai: 153,
     mcp: 27,
     'mcp-server': 2,
-    authentication: 45,
-    commands: 12,
-    lifecycle: 9,
-    components: 13,
-    extension: 2,
+    authentication: 36,
+    commands: 3,
+    lifecycle: 1,
+    components: 9,
+    extension: 0,
     types: 1,
     'core/communication': 3,
     'core/config': 1,
-    'core/handlers': 1,
+    'core/handlers': 0,
     'core/logging': 1,
     'core/shell': 16,
     'core/state': 4,
     'core/ui': 2,
     'core/utils': 6,
     'core/validation': 20,
-    'core/vscode': 4,
+    'core/vscode': 0,
 };
 
 /** An area's own sentences not yet marked plain. */
@@ -160,7 +162,9 @@ function readAt(file: string, text: string): string[] {
 describe('every own failure sentence is listed', () => {
     it('CONTROL: the scan reads a real corpus and finds sites in it', () => {
         expect(files.length).toBeGreaterThan(1500);
-        expect(sites.length).toBeGreaterThan(1000);
+        // A floor that proves the scan read the tree, not a count: it falls as sentences become plain
+        // (999 after slice 4, 2026-12-01).
+        expect(sites.length).toBeGreaterThan(900);
     });
 
     it.each(Object.entries(AREA_UNMARKED_CEILINGS))(
@@ -228,15 +232,18 @@ describe('every own failure sentence is listed', () => {
     });
 
     it('CONTROL: a pop-up through the base command class is a site, and a sentence counts once', () => {
-        // `this.showWarning` is BaseCommand's (src/core/base/baseCommand.ts), reached via `extends`.
+        // `this.showWarning` is BaseCommand's (src/core/base/baseCommand.ts), reached via `extends`,
+        // and goes through the plain-words door (`core/vscode/plainNotice.ts`). Slice 4 typed its
+        // argument plain, so what is left to read is a value from another module, passed on.
         const repair = 'src/commands/repairSiteConfiguration.ts';
-        expect(
-            readAt(repair, "this.showWarning( 'Site configuration was repaired, but")
-        ).toStrictEqual(['ownLiteral helperArgument']);
-        // `const reason = …` is the row; `error: reason` handed on twice is not counted again.
-        const add = 'src/features/app-builder/services/appBuilderAddRun.ts';
-        expect(readAt(add, 'error: reason')).toStrictEqual([]);
-        expect(readAt(add, 'reason = inFlight')).toStrictEqual(['ownLiteral reasonField']);
+        expect(readAt(repair, 'this.showWarning(NO_PROJECT_LOADED)')).toStrictEqual(['passedOn helperArgument']);
+        // `const reason = …` is the row; `error: reason` handed on is not counted again. Planted,
+        // since slice 4 made the tree's last example of both in one file (the add runner) plain.
+        const planted = scanSource(
+            'src/features/eds/planted.ts',
+            "function f(x: string) { const reason = `Nothing of ${x} was removed.`; return { error: reason }; }",
+        ).map((s) => `${s.kind} ${s.sink}`);
+        expect(planted).toStrictEqual(['ownLiteral reasonField']);
     });
 
     it('CONTROL: a constant is read where it is used: ours in this file, decided elsewhere if imported', () => {
@@ -246,8 +253,9 @@ describe('every own failure sentence is listed', () => {
         expect(readAt(events, 'error: WRONG_ORG')).toStrictEqual(['ownLiteral errorField']);
         const mesh = 'src/features/mesh/handlers/deleteHandler.ts';
         expect(readAt(mesh, 'MESH_DEPLOY_ALREADY_RUNNING')).toStrictEqual(['passedOn errorField']);
-        const remove = 'src/features/dashboard/handlers/appBuilderComponentRemove.ts';
-        expect(readAt(remove, 'error: why')).toStrictEqual(['ownTemplateRaw errorField']);
+        // A template of ours around raw words, still unmarked (slice 4 made the earlier target a plainLine with notYetPlain on its raw part).
+        const relocate = 'src/features/app-builder/services/componentRelocation.ts';
+        expect(readAt(relocate, 'error: `Nothing of it was moved')).toStrictEqual(['ownTemplateRaw errorField']);
         // Slice 2a marked this const plain where it is written, so its use is no site.
         const exportKind =
             'src/features/data-installer/services/demoBuilderEngine/productExportKind.ts';
@@ -282,13 +290,10 @@ describe('every own failure sentence is listed', () => {
         markedIn(handlers, "refuse(plain('Adobe sign-in is required.')");
         expect(readAt(records, 'The records could not be read.')).toStrictEqual([]);
         markedIn(records, "plain('The records could not be read.')");
-        // Slices 2b and 2e marked most; a command's sentence naming a port number is still a site.
-        expect(
-            readAt(
-                'src/features/lifecycle/commands/startDemo.ts',
-                'this.showError(`Invalid port number'
-            )
-        ).toStrictEqual(['ownLiteral helperArgument']);
+        // Slices 2b, 2e and 4 marked most; a patch refusal naming the directories is still a site.
+        expect(readAt('src/features/eds/services/patches/patchTargetPolicy.ts', 'Patch target')).toStrictEqual([
+            'ownLiteral helperArgument',
+        ]);
     });
 
     it('CONTROL: reads a reason field, a raw reason returned, and a warning', () => {
@@ -307,9 +312,12 @@ describe('every own failure sentence is listed', () => {
         expect(readAt(job, 'job.reason = errorText(error)')).toStrictEqual([
             'rethrowRaw assignment',
         ]);
-        expect(readAt('src/extension.ts', 'could not prepare Node')).toStrictEqual([
-            'ownLiteral warningNotification',
+        // A pop-up through the door is read (slice 4 marked the tree's own words, so one is planted too).
+        expect(readAt('src/features/eds/commands/manageGitHubRepos.ts', 'showPlainWarning(told.message)')).toStrictEqual([
+            'rethrowRaw warningNotification',
         ]);
+        const planted = scanSource('src/x.ts', 'void showPlainWarning(`Demo Builder could not prepare Node ${node}.`);');
+        expect(planted.map((s) => `${s.kind} ${s.sink}`)).toStrictEqual(['ownLiteral warningNotification']);
     });
 
     it("CONTROL: kinds an Error by its constructor's message argument, not its first literal", () => {

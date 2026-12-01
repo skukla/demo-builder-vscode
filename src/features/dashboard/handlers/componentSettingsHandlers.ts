@@ -15,6 +15,7 @@
 
 import { handleRedeployAppBuilderComponent, resolveComponentTarget } from './appBuilderComponentHandlers';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { catalogEntryFor, entryFromState } from '@/features/app-builder/services/componentEntry';
 import {
     type ComponentSettingsChange,
@@ -76,12 +77,12 @@ async function redeployEach(
     context: HandlerContext,
     project: Project,
     ids: string[],
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     for (const id of ids) {
         const result = await handleRedeployAppBuilderComponent(context, { id });
         if (!result.success) {
             const name = getAppBuilderComponent(project, id)?.name ?? id;
-            return `Settings saved, but redeploying ${name} failed: ${result.error ?? 'unknown error'}`;
+            return plainLine`Settings saved, but redeploying ${plainName(name)} failed: ${result.error ?? plain('unknown error')}`;
         }
     }
     return undefined;
@@ -93,13 +94,13 @@ export async function saveIntegrationSettings(
     payload: SaveIntegrationSettingsRequestPayload | undefined,
 ): Promise<SaveIntegrationSettingsResult> {
     const target = await resolveComponentTarget(context, payload?.id);
-    if (!target.ok) return target.error as SaveIntegrationSettingsResult;
+    if (!target.ok) return target.error;
     const { id, project } = target;
 
     const catalog = settingsCatalogOf(project);
     const entry = catalog.find((candidate) => candidate.id === id);
     if (!entry || !getAppBuilderComponent(project, id)) {
-        const error = `"${id}" is not an integration in this project.`;
+        const error = plainLine`"${notYetPlain(id)}" is not an integration in this project.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const change: ComponentSettingsChange = {
@@ -107,7 +108,7 @@ export async function saveIntegrationSettings(
         secrets: payload?.secrets ?? {},
     };
     const refusal = validateSettingsChange(entry, catalog, change);
-    if (refusal) return { success: false, error: refusal, code: ErrorCode.CONFIG_INVALID };
+    if (refusal) return { success: false, error: notYetPlain(refusal), code: ErrorCode.CONFIG_INVALID };
 
     await storeChange(context, project, id, change);
     const changed = [...Object.keys(change.values), ...Object.keys(change.secrets)];
@@ -133,7 +134,7 @@ export const handleGetIntegrationSettings: MessageHandler<{ id?: string }> = asy
     if (!target.ok) return target.error;
     const { id, project } = target;
     if (!getAppBuilderComponent(project, id)) {
-        const error = `"${id}" is not an integration in this project.`;
+        const error = plainLine`"${notYetPlain(id)}" is not an integration in this project.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const catalog = settingsCatalogOf(project);

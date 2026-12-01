@@ -227,7 +227,6 @@ async function runResetSteps(
     beforeRebuild?: () => Promise<string | undefined>,
 ): Promise<ProjectResetOutcome> {
     const { project, context, logPrefix = '[ProjectReset]', commandManager, authManager } = deps;
-    const vscode = await import('vscode');
     context.logger.info(`${logPrefix} Resetting project: ${project.name}`);
     const report: ReportStage = numberedSteps(projectResetSteps(project), show);
 
@@ -249,7 +248,6 @@ async function runResetSteps(
         context,
         logPrefix,
         report,
-        vscode,
         commandManager,
         authManager,
     );

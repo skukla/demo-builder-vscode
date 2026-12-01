@@ -66,7 +66,7 @@ import {
 } from './demoDataStore';
 import { andList } from '@/core/utils/andList';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain, plainAnd, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainAnd, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
@@ -112,7 +112,9 @@ function instanceRefusal(
 const needsAnswer = (why: string): HandlerResponse => ({
     success: false,
     code: ErrorCode.CHANGES_NEED_ANSWER,
-    error: `${why} Nothing was cleared. Tell the user, then call again with that project's changes answered: a saveAs name for a new datapack, or "drop" to lose them.`,
+    error: notYetPlain(
+        `${why} Nothing was cleared. Tell the user, then call again with that project's changes answered: a saveAs name for a new datapack, or "drop" to lose them.`,
+    ),
 });
 
 /** The open project and every other one, loaded now. */
@@ -206,7 +208,7 @@ async function uninstallOne(
         ? needsAnswer(outcome.kept)
         : {
               success: false,
-              error: notUninstalled(removal.name, outcome.kept, outcome.partly === true),
+              error: notYetPlain(notUninstalled(removal.name, outcome.kept, outcome.partly === true)),
           };
     return stoppedAt(context, run, at, response);
 }
@@ -254,7 +256,7 @@ async function stoppedBetweenRemovals(
     const out = stop.done.filter((u) => !u.skipped).map((u) => u.name);
     if (out.length > 0) await noteStopped(deps, context, opened, claimed.shown.plan);
     context.logger.warn(`${LOG_PREFIX} The clearing stopped between removals: ${String(stop.interrupted)}`);
-    return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
+    return { success: false, error: notYetPlain(clearAgainLine(out)), offer: { action: 'clear-again', window: 'instance' } };
 }
 
 /** The result's sentence: the datapacks first, the wipe, the settings their removals had put back, and the way back. */
@@ -386,7 +388,7 @@ async function clearIn(
             // What had already come out and Clear Again, as the project's Clear says it; why goes to the logs.
             context.logger.warn(`${LOG_PREFIX} ${error.message}`);
             const out = uninstalled.filter((u) => !u.skipped).map((u) => u.name);
-            return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
+            return { success: false, error: notYetPlain(clearAgainLine(out)), offer: { action: 'clear-again', window: 'instance' } };
         }
         return failure(context, error, FAILED);
     }
@@ -418,7 +420,7 @@ export async function clearInstance(
             error: plain('That list is no longer known here. Check what would be removed again.'),
         };
     const refusal = instanceRefusal(payload, shown, removals);
-    if (refusal) return { success: false, error: refusal, code: ErrorCode.INVALID_OPERATION };
+    if (refusal) return { success: false, error: notYetPlain(refusal), code: ErrorCode.INVALID_OPERATION };
     plans.delete(payload.token);
     const release = (): void => keep(plans, shown);
     const asked = await askedFirst(deps, context, removals, payload).catch((error: unknown) => {

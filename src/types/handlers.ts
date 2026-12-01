@@ -6,6 +6,7 @@
  */
 
 import type * as vscode from 'vscode';
+import type { PlainText } from '@/core/utils/plainText';
 import type { CustomBlockLibrary } from './blockLibraries';
 import type { ComponentSelection } from './components';
 import type { Logger } from './logger';
@@ -236,7 +237,7 @@ export type MessageHandler<P = unknown, R = HandlerResponse> = (
 export interface HandlerResponse {
     success: boolean;
     data?: unknown;
-    error?: string;
+    error?: PlainText;
     message?: string;
     /**
      * For agents only (PL-124): raw text and words meant only for an agent ("Call again with

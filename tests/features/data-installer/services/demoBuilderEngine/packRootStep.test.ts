@@ -99,6 +99,10 @@ describe('checkPackRoot', () => {
 
         await expect(checkPackRoot(ctx.get, { ...STEP, storeCode: 'gone' })).resolves.toEqual({ note: 'Tailspin Test Store is not in Commerce any more.' });
         await expect(checkPackRoot(async () => Promise.reject(new Error('Commerce answered 500')), STEP)).resolves.toEqual({ note: 'Could not read the stores: Commerce answered 500' });
+        // A network failure translates only its own words; the sentence saying what failed stays.
+        await expect(checkPackRoot(async () => Promise.reject(new Error('socket hang up')), STEP)).resolves.toEqual({
+            note: 'Could not read the stores: No answer came in time.',
+        });
     });
 });
 

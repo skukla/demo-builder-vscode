@@ -3,6 +3,7 @@ import { hasConversation as hasClaudeConversation } from './claudeSessionStore';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { plainLine, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { resolveActiveEngine } from '@/features/ai/engine/activeEngine';
 import type { CommandProbe } from '@/features/ai/engine/agentCli';
 import {
@@ -232,7 +233,7 @@ export class OpenInClaudeCommand extends BaseCommand {
             this.logger.error(
                 `[Open in Claude] failed: ${error instanceof Error ? error.message : String(error)}`,
             );
-            await vscode.window.showErrorMessage(
+            await showPlainError(
                 plainLine`Failed to open ${plainName(descriptor.displayName)}.`,
             );
         }
@@ -315,7 +316,7 @@ export class OpenInClaudeCommand extends BaseCommand {
         this.logger.warn(
             `[Open in Claude] \`${launch.command}\` not found — the chat was not opened`,
         );
-        await vscode.window.showWarningMessage(
+        await showPlainWarning(
             plainLine`${plainName(displayName)} (the command-line tool) is not installed, so the chat cannot open. Set AI Assistant → Engine to Copilot in VS Code, which needs nothing installed.`,
         );
     }
@@ -373,7 +374,7 @@ export class OpenInClaudeCommand extends BaseCommand {
     ): Promise<void> {
         if (!cwd) {
             this.logger.error('[Open in Claude] cannot launch terminal: cwd missing');
-            await vscode.window.showErrorMessage(
+            await showPlainError(
                 plainLine`Cannot open ${plainName(descriptor.displayName)}: no directory is available.`,
             );
             return;

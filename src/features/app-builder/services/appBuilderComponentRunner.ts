@@ -38,6 +38,7 @@ import type { UndeclaredActionCleanup } from './runtimeUndeclaredActions';
 import type { AppDeploymentResult } from './types';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import type { CachedOrgRef } from '@/core/shell/orgContextEnv';
+import type { PlainText } from '@/core/utils/plainText';
 import type {
     ComponentInstallOptions,
     ComponentInstallResult,
@@ -53,7 +54,7 @@ import type { OperationPosition } from '@/types/webviewPayloads';
 /** Outcome of an add/deploy/remove operation. */
 export interface RunnerResult {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** COMPONENT_REMOVAL_STOPPED: a removal stopped before undeploying (remove only). */
     code?: ErrorCode;
     /** Plain-words line on what an update did (update only). */
@@ -69,7 +70,7 @@ export interface RunnerResult {
      * publish did not land, so the storefront still serves its previous
      * config.json (add and deploy).
      */
-    warnings?: string[];
+    warnings?: PlainText[];
     /** The Adobe workspaces a removal deleted, by the name a person reads (remove only). */
     workspacesDeleted?: string[];
 }

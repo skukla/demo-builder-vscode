@@ -14,7 +14,7 @@
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { normalizeProjectName } from '@/core/validation/normalizers';
 import { validateProjectNameSecurity } from '@/core/validation/validators/ProjectNameValidator';
 import { moveProjectSecrets } from '@/features/projects-dashboard/services/projectSecretCleanup';
@@ -81,8 +81,8 @@ export async function renameProjectCore(
                 success: false,
                 error:
                     validationError instanceof Error
-                        ? validationError.message
-                        : 'Invalid project name',
+                        ? notYetPlain(validationError.message)
+                        : plain('Invalid project name'),
             };
         }
 
@@ -101,7 +101,7 @@ export async function renameProjectCore(
                 await fsPromises.access(newPath);
                 return {
                     success: false,
-                    error: `A project folder named "${newName}" already exists`,
+                    error: plainLine`A project folder named "${plainName(newName)}" already exists`,
                 };
             } catch {
                 // Folder doesn't exist, which is what we want
@@ -158,9 +158,8 @@ export async function renameProjectCore(
                 if (!undone) {
                     return {
                         success: false,
-                        error:
-                            `Rename failed and could not be undone. The project folder is now at ` +
-                            `"${newPath}" but still records the name "${oldName}".`,
+                        // A folder path is not a name the SC knows: counted until slice 5.
+                        error: plainLine`Rename failed and could not be undone. The project folder is now at "${notYetPlain(newPath)}" but still records the name "${plainName(oldName)}".`,
                     };
                 }
             }

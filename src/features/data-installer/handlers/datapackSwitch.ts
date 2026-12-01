@@ -30,7 +30,7 @@ import {
     removalStageReporter,
     settleChangesBeforeRemoval,
 } from './removalChanges';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -80,7 +80,7 @@ function nothingInstalled(response: HandlerResponse): HandlerResponse {
         'Nothing was uninstalled.',
         'Nothing was uninstalled or installed.',
     );
-    return { ...response, ...(error ? { error } : {}) };
+    return { ...response, ...(error ? { error: notYetPlain(error) } : {}) };
 }
 
 /**
@@ -104,10 +104,10 @@ export async function settleReplacement(
     if (!held) return { request };
     const answer = payload?.changes;
     if (answer !== undefined && answer !== 'keep' && answer !== 'drop') {
-        return { response: { success: false, error: `changes is keep or drop, not ${answer}.` } };
+        return { response: { success: false, error: notYetPlain(`changes is keep or drop, not ${answer}.`) } };
     }
     const verdict = await engine.validateImport(request);
-    if (!verdict.valid) return { response: { success: false, error: verdict.reason ?? REJECTED } };
+    if (!verdict.valid) return { response: { success: false, error: verdict.reason ? notYetPlain(verdict.reason) : REJECTED } };
     const settled = await settleChangesBeforeRemoval(
         context,
         {
@@ -146,7 +146,7 @@ function savedLabel(saved: SavedFirst, held: DatapackId, heldName: string, paylo
 export function withSavedNote(
     response: HandlerResponse,
     saved: SavedFirst | undefined,
-    failed = 'The uninstall could not be started.',
+    failed: PlainText = plain('The uninstall could not be started.'),
 ): HandlerResponse {
     if (!saved) {
         return response;
@@ -154,7 +154,7 @@ export function withSavedNote(
     if (!response.success) {
         return {
             ...response,
-            error: `${response.error ?? failed} Your changes were saved: ${saved.note}`,
+            error: plainLine`${response.error ?? failed} Your changes were saved: ${notYetPlain(saved.note)}`,
         };
     }
     return {

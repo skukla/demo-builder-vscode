@@ -9,15 +9,20 @@ jest.mock('@/core/vscode/operationPrompt', () => ({
     modalIsAsking: jest.fn(),
 }));
 
+// The dialogs question goes through the plain-words door: its own fake records what it is handed.
+const mockShowPlainWarning = jest.fn();
+jest.mock('@/core/vscode/plainNotice', () => ({
+    showPlainWarning: (...args: unknown[]) => mockShowPlainWarning(...args),
+}));
+
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { askSaveAsNameWith } from '@/features/eds/services/reset/edsResetDatapack';
 
 const mockedAsk = askForDetailsDuringOperation as jest.MockedFunction<typeof askForDetailsDuringOperation>;
 const mockedInWindow = modalIsAsking as jest.MockedFunction<typeof modalIsAsking>;
 
-const showWarningMessage = jest.fn();
 const showInputBox = jest.fn();
-const vscode = { window: { showWarningMessage, showInputBox } } as unknown as typeof import('vscode');
+const vscode = { window: { showInputBox } } as unknown as typeof import('vscode');
 const asked = { sentence: 'You changed 2 things since it was installed.' };
 
 beforeEach(() => {
@@ -59,11 +64,11 @@ describe("in VS Code's dialogs, with no window", () => {
     beforeEach(() => mockedInWindow.mockReturnValue(false));
 
     it('asks which answer, then the name, which the box will not take empty', async () => {
-        showWarningMessage.mockResolvedValueOnce('Save As New and Uninstall');
+        mockShowPlainWarning.mockResolvedValueOnce('Save As New and Uninstall');
         showInputBox.mockResolvedValueOnce('My Bodea');
 
         await expect(askSaveAsNameWith(vscode)(asked)).resolves.toStrictEqual({ saveAs: 'My Bodea' });
-        expect(showWarningMessage).toHaveBeenCalledWith(asked.sentence, { modal: true }, 'Save As New and Uninstall', 'Uninstall Without Saving');
+        expect(mockShowPlainWarning).toHaveBeenCalledWith(asked.sentence, { modal: true }, 'Save As New and Uninstall', 'Uninstall Without Saving');
         const { validateInput } = showInputBox.mock.calls[0][0];
         expect(validateInput('  ')).toBe('Datapack name is required');
         expect(validateInput('My Bodea')).toBeUndefined();
@@ -71,7 +76,7 @@ describe("in VS Code's dialogs, with no window", () => {
     });
 
     it('answers drop for Uninstall Without Saving without asking a name, and nothing when either is closed', async () => {
-        showWarningMessage.mockResolvedValueOnce('Uninstall Without Saving').mockResolvedValueOnce(undefined).mockResolvedValueOnce('Save As New and Uninstall');
+        mockShowPlainWarning.mockResolvedValueOnce('Uninstall Without Saving').mockResolvedValueOnce(undefined).mockResolvedValueOnce('Save As New and Uninstall');
         showInputBox.mockResolvedValueOnce(undefined);
 
         await expect(askSaveAsNameWith(vscode)(asked)).resolves.toBe('drop');

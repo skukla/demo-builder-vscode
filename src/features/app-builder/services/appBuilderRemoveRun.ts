@@ -17,12 +17,7 @@ import {
     teardownRemote,
     type CleanupOutcome,
 } from './appBuilderComponentTeardown';
-import {
-    notFound,
-    providesStorefrontVar,
-    refreshBundleQuietly,
-    targetFor,
-} from './appBuilderDeploySteps';
+import { providesStorefrontVar, refreshBundleQuietly, targetFor } from './appBuilderDeploySteps';
 import { cleanUpUnlessDone, keepOrLetWorkspaceTake } from './appBuilderRemovalCleanup';
 import {
     checkRegistration,
@@ -30,6 +25,7 @@ import {
     type UndeployCheck,
 } from './appBuilderRemovalRegistration';
 import { withoutComponent } from './appBuilderRemovalState';
+import { notFound } from './appBuilderRunAnswers';
 import {
     listDeclaredExtensionPoints,
     listDeclaredPackageNames,
@@ -42,7 +38,7 @@ import type { RuntimeCleanupSummary } from './runtimeLeftoverCleanup';
 import type { DeclaredRuntime } from './runtimeNamespace';
 import { workspacesHeldBy, workspacesToRelease } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     integrationUsing,
     isAddedSystem,
@@ -167,7 +163,7 @@ async function unlistFirst(
     state: AppBuilderComponentState,
     deps: AppBuilderComponentRunnerDeps,
     options: RemoveOptions,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!deps.unlistSystem) return undefined;
     deps.onProgress?.(OPERATION_STAGES.removing.label, "Removing it from the integration's list");
     const reason = await deps.unlistSystem(project, integrationId, id);
@@ -177,10 +173,9 @@ async function unlistFirst(
     deps.logger.warn(
         `[AppBuilderComponent Runner] ${id} not taken off ${integrationId}'s list: ${reason}`,
     );
-    const detail = `${integration} still lists ${name} (${reason.replace(/\.$/u, '')})`;
-    return options.force
-        ? undefined
-        : `${detail}. Nothing was removed; Remove anyway goes on without it.`;
+    const why = plainClause(notYetPlain(reason));
+    if (options.force) return undefined;
+    return plainLine`${plainName(integration)} still lists ${plainName(name)} (${why}). Nothing was removed; Remove anyway goes on without it.`;
 }
 
 /**
@@ -303,9 +298,9 @@ function withDeleted(names: string[]): Pick<RunnerResult, 'workspacesDeleted'> {
 function removalResult(
     runtimeCleanup: RuntimeCleanupSummary | undefined,
     commerceDetach: CommerceDetachResult | undefined,
-    candidates: (string | undefined)[],
+    candidates: (PlainText | undefined)[],
 ): RunnerResult {
-    const warnings = candidates.filter((w): w is string => Boolean(w));
+    const warnings = candidates.filter((w): w is PlainText => Boolean(w));
     return {
         success: true,
         ...(runtimeCleanup ? { runtimeCleanup } : {}),
@@ -330,11 +325,11 @@ async function removeBoundSystemsAfter(
     deps: AppBuilderComponentRunnerDeps,
     options: RemoveOptions,
 ): Promise<{
-    warnings: string[];
+    warnings: PlainText[];
     runtimeCleanup?: RuntimeCleanupSummary;
     workspacesDeleted: string[];
 }> {
-    const warnings: string[] = [];
+    const warnings: PlainText[] = [];
     const workspacesDeleted: string[] = [];
     let runtimeCleanup: RuntimeCleanupSummary | undefined;
     for (const systemId of systems) {
@@ -355,7 +350,8 @@ async function removeBoundSystemsAfter(
             deps.logger.warn(
                 `[AppBuilderComponent Runner] ${systemId} was not removed with ${integrationId}: ${result.error}`,
             );
-            warnings.push(`${name} was not removed: ${result.error}. Remove it from its card.`);
+            const why = plainClause(result.error ?? plain('it stopped partway'));
+            warnings.push(plainLine`${plainName(name)} was not removed: ${why}. Remove it from its card.`);
         }
         warnings.push(...(result.warnings ?? []));
         workspacesDeleted.push(...(result.workspacesDeleted ?? []));

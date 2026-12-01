@@ -11,7 +11,7 @@ import { withProjectFromPath } from './projectFromPath';
 import { executeCommandForProject } from '@/core/handlers/projectCommandHelper';
 import { openPrivateBrowser } from '@/core/utils/browserUtils';
 import { openCommerceAdmin } from '@/core/utils/commerceAdmin';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import {
     getEwCanvasBranch,
@@ -101,7 +101,7 @@ export const handleOpenLiveSite = withProjectFromPath<{ projectPath: string }>(
         try {
             validateURL(liveUrl);
         } catch {
-            return { success: false, error: `Invalid live URL: ${liveUrl}` };
+            return { success: false, error: plainLine`Invalid live URL: ${notYetPlain(liveUrl)}` };
         }
 
         // Incognito keeps the demo clean — no cached content, nobody signed in — and

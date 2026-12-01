@@ -12,9 +12,10 @@
 
 import React from 'react';
 import { ResultBody } from '@/core/ui/components/feedback/ResultBody';
+import { plain } from '@/core/utils/plainText';
 
-export const FILE_SAVED = 'File Saved';
-export const FILE_NOT_SAVED = "Couldn't Save File";
+export const FILE_SAVED = plain('File Saved');
+export const FILE_NOT_SAVED = plain("Couldn't Save File");
 
 /** VS Code's own name for showing a file in the file browser, by the platform the webview runs on. */
 export function revealLabel(userAgent: string = navigator.userAgent): string {

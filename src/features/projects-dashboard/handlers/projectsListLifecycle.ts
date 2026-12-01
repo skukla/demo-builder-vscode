@@ -10,7 +10,7 @@
 import * as vscode from 'vscode';
 import { resolveProjectFromPath } from './projectFromPath';
 import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { renameProjectCore } from '@/features/projects-dashboard/services/projectRenameService';
 import { extractSettingsFromProject } from '@/features/projects-dashboard/services/settingsSerializer';
@@ -116,7 +116,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
     if (!payload?.projectPath || !payload?.newName) {
         return {
             success: false,
-            error: 'Project path and new name are required',
+            error: plain('Project path and new name are required'),
         };
     }
 
@@ -125,7 +125,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
     } catch {
         return {
             success: false,
-            error: 'Invalid project path',
+            error: plain('Invalid project path'),
         };
     }
 
@@ -163,13 +163,13 @@ export const handleSetProjectPinned: MessageHandler<{
     payload?: { projectPath: string; pinned: boolean },
 ): Promise<HandlerResponse> => {
     if (!payload?.projectPath || typeof payload.pinned !== 'boolean') {
-        return { success: false, error: 'projectPath and pinned (boolean) are required' };
+        return { success: false, error: notYetPlain('projectPath and pinned (boolean) are required') };
     }
 
     try {
         validateProjectPath(payload.projectPath);
     } catch {
-        return { success: false, error: 'Invalid project path' };
+        return { success: false, error: plain('Invalid project path') };
     }
 
     try {

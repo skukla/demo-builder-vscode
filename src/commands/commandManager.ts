@@ -15,8 +15,9 @@ import { ShowPromptsPickerCommand } from './showPromptsPicker';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { openUrl } from '@/core/utils/browserUtils';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { formatMinutes } from '@/core/utils/timeFormatting';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { signInToAdobe } from '@/features/authentication/handlers/signInToAdobe';
 import { ConfigureProjectWebviewCommand } from '@/features/dashboard/commands/configure';
@@ -154,7 +155,7 @@ export class CommandManager {
             // Check if current project has a running demo
             const currentProject = await this.stateManager.getCurrentProject();
             if (currentProject && currentProject.status === 'running') {
-                const action = await vscode.window.showWarningMessage(
+                const action = await showPlainWarning(
                     plainLine`Demo is currently running for "${plainName(currentProject.name)}". Stop it before switching projects?`,
                     'Stop & Switch',
                     'Cancel',
@@ -180,7 +181,7 @@ export class CommandManager {
                 this.logger.info(`[LoadProject] Loaded project: ${project.name}`);
                 vscode.commands.executeCommand('demoBuilder.showProjectDashboard');
             } else {
-                vscode.window.showErrorMessage(`Failed to load project from ${projectPath}`);
+                showPlainError(plainLine`Failed to load project from ${notYetPlain(projectPath)}`);
             }
         });
 
@@ -420,7 +421,7 @@ export class CommandManager {
             const { success: ok } = await signInToAdobe(auth, this.logger, 'person', { fresh });
             // Success is announced by the sign-in itself (extension.ts, onDidSignIn).
             if (!ok) {
-                void vscode.window.showWarningMessage(
+                void showPlainWarning(
                     plain('Adobe sign-in did not complete.'),
                 );
             }
@@ -442,7 +443,7 @@ export class CommandManager {
             // Success is announced by the sign-in flow itself (daLiveSignedInMessage). Its reason is
             // already in the log and, when the token was refused, already shown by the flow.
             if (!result.success && !result.cancelled) {
-                void vscode.window.showWarningMessage(plain('DA.live sign-in failed.'));
+                void showPlainWarning(plain('DA.live sign-in failed.'));
             }
         });
 
@@ -480,8 +481,8 @@ export class CommandManager {
             if ('login' in outcome) return;
             // A cancel is the SC's own choice; only a failure is worth a warning.
             if (!outcome.cancelled) {
-                void vscode.window.showWarningMessage(
-                    `GitHub sign-in did not complete: ${outcome.error}.`,
+                void showPlainWarning(
+                    plainLine`GitHub sign-in did not complete: ${outcome.error}.`,
                 );
             }
         });
@@ -499,7 +500,7 @@ export class CommandManager {
             try {
                 await auth.logout();
             } catch {
-                void vscode.window.showWarningMessage(plain('Adobe sign-out did not complete.'));
+                void showPlainWarning(plain('Adobe sign-out did not complete.'));
             }
         });
 
@@ -520,10 +521,10 @@ export class CommandManager {
                 showSuccessInStatusBar(`Registered in ${files}`);
             } catch (error) {
                 this.logger.error('[MCP] global registration failed', error as Error);
-                void vscode.window.showErrorMessage(
-                    `Could not register the global MCP entry: ${
-                        error instanceof Error ? error.message : String(error)
-                    }`,
+                void showPlainError(
+                    plainLine`Could not register the global MCP entry: ${notYetPlain(
+                        error instanceof Error ? error.message : String(error),
+                    )}`,
                 );
             }
         });
@@ -615,14 +616,14 @@ export class CommandManager {
                 }
 
                 if (!project?.componentInstances?.[componentId]) {
-                    vscode.window.showErrorMessage(`Component ${componentId} not found`);
+                    showPlainError(plainLine`Component ${notYetPlain(componentId)} not found`);
                     return;
                 }
 
                 const component = project.componentInstances[componentId];
 
                 if (!component.path) {
-                    vscode.window.showErrorMessage(
+                    showPlainError(
                         plainLine`Component ${plainName(component.name)} has no local files`,
                     );
                     return;
@@ -665,7 +666,7 @@ export class CommandManager {
             } catch (error) {
                 this.logger.error('[OpenComponent] Failed to open component', error as Error);
                 // The reason is in the log above.
-                vscode.window.showErrorMessage(plain('Failed to open component.'));
+                showPlainError(plain('Failed to open component.'));
             }
         });
     }
