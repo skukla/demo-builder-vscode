@@ -18,17 +18,17 @@ sidebar/
 
 ## One layout, every context
 
-`SidebarContext` has three shapes — `projects`, `projectsList`, `project` — and
+`SidebarContext` has the shapes `projects`, `projectsList` and `project`, and
 **none of them changes what renders.** The context is retained for the message
 protocol only.
 
-All three render identically because AI is globally available: MCP is wired at the
+They all render identically because AI is globally available: MCP is wired at the
 extension level rather than per project, so the AI zone always shows. Everything
 that used to be context-specific moved out — the wizard's progress timeline lives
 in the wizard webview's own left column, and Configure is a self-contained tab with
 its own Cancel footer. Neither is a sidebar context.
 
-The tiles sit in two zones, `AiZone` and `UtilityBar`. No dividers, no project
+The tiles sit in the `AiZone` and `UtilityBar` zones. No dividers, no project
 name, no nav list. Datapacks, added 2026-11-07, opens the Datapack Library: the packs
 themselves, with no project, the way Prompts opens the prompt list (owner).
 

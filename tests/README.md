@@ -13,7 +13,7 @@ other test of that source directory.
 
 ## Safe to run with an Extension Dev Host open — but only since 2026-08-10
 
-Two suites call the real `activate()`, which starts the in-extension MCP server. Its
+Several suites call the real `activate()`, which starts the in-extension MCP server. Its
 socket path derives from the projects directory, and the default projects directory
 hashes to the *exact* socket a live Dev Host binds — so `npx jest` used to rename its
 own socket over yours and kill the running MCP session.
@@ -22,10 +22,10 @@ own socket over yours and kill the running MCP session.
 `DEMO_BUILDER_MCP_SOCKET_DIR`. **Do not remove that.** Nothing else keeps a test run
 off the live socket, and from the test's side the failure is completely silent.
 
-## A full-suite failure in one of two suites is probably starvation
+## A full-suite failure in `processCleanup` or `inExtensionMcpServer` is probably starvation
 
 `processCleanup` spawns real child processes and polls for their exit;
-`inExtensionMcpServer` binds real sockets. They are the two suites that fail
+`inExtensionMcpServer` binds real sockets. They are the suites that fail
 first when jest is not getting the CPU it expects, and both fail with
 "Exceeded timeout", never with a wrong value.
 
@@ -117,7 +117,7 @@ had been deliberately switched off; it only discriminated once it asserted the
 restoring deploy had actually been issued. Where order is the guarantee, assert the
 SEQUENCE — an order-blind test passes against the data-losing order.
 
-Two real examples of what this catches:
+Real examples of what this catches:
 
 - `storefrontSetupHandlers-githubAppCheck.test.ts` defines the values it asserts on
   inside the test (`const shouldCheckGitHubApp = useExistingRepo;`), so it exercises
@@ -152,7 +152,7 @@ A mock of a config file must be derived from that file's actual structure, becau
 mock carrying the old shape passes while runtime fails. That is not hypothetical: a
 past migration shipped exactly that way.
 
-Three things keep it honest:
+These keep it honest:
 
 - Shared mock data lives in `testUtils.ts` files, not re-invented per suite.
 - `tests/templates/type-json-alignment-prereqs-logging.test.ts` and

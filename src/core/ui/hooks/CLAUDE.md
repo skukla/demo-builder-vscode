@@ -45,7 +45,7 @@ is the inventory plus the handful of behaviours the source will not tell you.
 | `useOperationProgress` | Follow one long operation's progress for its modal, asking where it is when reopened mid-run (PL-59) |
 | `useShowWhenStartedElsewhere` | Open a screen's progress modal for an operation something else started (Configure's Republish, from a save's prompt): on its first step, once per run |
 
-**Choosing between the three async ones**, which is the question this list gets asked
+**Choosing between the async ones**, which is the question this list gets asked
 most: `useAsyncData` fetches data that arrives by VS Code message · `useAsyncOperation`
 runs an operation that needs no message plumbing · `useSelectionStep` is an entire
 selection step, and is what you want if you are building one.
@@ -70,7 +70,7 @@ then branch on `.success`, as `GitHubAppInstallDialog` does) — is in
 [webview-command-handler](../../../../.claude/skills/webview-command-handler/SKILL.md),
 which is where you will be when you wire one.
 
-## Three hooks whose contract is not visible in their signature
+## Hooks whose contract is not visible in their signature
 
 **`useSelectionStep`** composes a whole wizard step: cached items from a message type,
 debounced loading, search, auto-select, and selected-item sync that survives both
