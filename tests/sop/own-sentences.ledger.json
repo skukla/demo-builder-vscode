@@ -596,7 +596,7 @@
         "src/features/data-installer/handlers/recordedPackHandlers.ts | new Error(library.reason)": "passedOn",
         "src/features/data-installer/handlers/recordedPackHandlers.ts | new Error(outcome.failed.map((f) => `${f.dataType}: ${f.reason}`).join('; '))": "passedOn",
         "src/features/data-installer/handlers/removalChanges.ts | error: `${changes.sentence} Nothing was uninstalled. Tell the user, then call again with changes:\"keep\" to save them first ` + `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack o…": "ownLiteral",
-        "src/features/data-installer/handlers/removalChanges.ts | error: `Could not check what changed since this datapack was installed: ${response.error ?? 'no reason given.'} Nothing was uninstalled. ` + 'Call again with changes:\"drop\" to uninstall it anyway, lo…": "ownTemplateRaw",
+        "src/features/data-installer/handlers/removalChanges.ts | error: `Couldn't check what changed since this datapack was installed.${why} Nothing was uninstalled.`": "ownLiteral",
         "src/features/data-installer/handlers/removalChanges.ts | error: error.message": "rethrowRaw",
         "src/features/data-installer/handlers/serviceOrg.ts | error: `Your Adobe sign-in isn't in the Adobe org that runs ${STORE_NAME[store]} (org ${orgNumber}). ` + 'Sign in with an account in that org, or change its address in Settings.'": "ownLiteral",
         "src/features/data-installer/handlers/settingsLayerFile.ts | new Error(library.response.error ?? 'The datapack library is not reachable.')": "passedOn",

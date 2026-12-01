@@ -107,6 +107,16 @@ slice that names them.
 
 Decisions 1 to 4 approved by the owner 2026-11-30 as recommended.
 
+Owner, 2026-11-30, after the first loop ("Yes, to all"):
+
+8. **The agent field is named `agentDetail`**, not `detail`: `OperationOutcome` already has `details`
+   (lines the success view shows), one letter away, so a typo either way would cross the screen line
+   unseen. Earlier mentions of `detail` in this plan mean `agentDetail`.
+9. **The raw `.message` answers (139 at the time) move in slice 5**, as `error: plainFailure(e),
+   agentDetail: <raw>`, not in slice 3: adding the field beside a still-raw `error` only copies the text.
+10. **Slice 4 goes one area per review, starting with the data installer.**
+11. **Slice 3 part 1 merges to develop.**
+
 ## The slices
 
 Build order is **1, 2, 3, 4, 6, 5.** Slice 6 (old records) must merge before slice 5 flips anything,
@@ -550,10 +560,47 @@ Add `detail?: string` (decision 2) to `HandlerResponse`, `SimpleResult` and `Ope
 **Reviewed as:** contract change, so audit the mocks (CLAUDE.md, "Hit every surface" item 6). Then a
 live call through `mcp-live-probe` to one failing tool, to see `detail` arrive on the real server.
 
+**Slice 3 results, part 1 (2026-11-30, `loop/2026-11-30-plain-words`):** `detail?: string` is on
+`HandlerResponse`, `SimpleResult` and `OperationOutcome`. `defaultShape` already hands it to agents
+(a test per type), and the agent's failure warning reads `error` only (`agentOutcome.test.ts`). The
+new rule `tests/sop/agent-detail-off-screen.test.ts` asks the type checker, over every webview bundle,
+whether a `detail` read belongs to one of the three types; "detail" is a common word on screens (93
+uses for a row's second line and the like), so a name match would be noise. Its controls: a planted
+read is found by property and by destructuring, a screen's own `detail` is not, and the real bundle
+program resolves `HandlerResponse` to `src/types/handlers.ts`. `couldNotCheck` keeps the read's
+reason on screen, since every response `readChanges` answers is already plain and some say what to do
+("Use Switch IMS Org"); only the agent's instruction moves to `detail`. `HandlerResponse.error` is not
+typed until slice 4, so the sentence stays an unmarked row in the own-sentences ledger until then
+(the data installer's pin stays 78). Routing it through `notYetPlain` instead would have raised the
+debt ceiling in slice 3, which decision 4 does not allow (third review). The field is optional, so no fake
+breaks by leaving it out; the one answer whose shape changed (`couldNotCheck`) is asserted whole in
+`removalChanges.test.ts`. A full mock audit is left for the part that adds `detail` at the raw
+sites, where fakes would start to matter. The Activity tab's `shownOf` now
+returns `PlainText` (slice 4's first row), joining its lines with `plainJoin`.
+
+Not done in part 1, with why:
+- **The returned-from-`.message` sites** (139 today, the scan's `rethrowRaw` rows at an `error`
+  field; 86 at slice 1). Adding `detail` beside an `error` that is still raw only copies the same
+  text into a second field. Recommended: move each one when slice 5 flips it, as `error:
+  plainFailure(e), detail: <raw>`, so the raw words leave the screen and reach the agent in one change.
+  An owner question.
+- **DI-27's agent half.** A creation step's failure reaches an agent through the pause message
+  (`creationPause.ts`, `onCreationPause`), which the creation screen also receives, so `detail` needs
+  threading so that only the agent's copy carries it. Next part.
+- **The live call.** The only tool that answers `detail` today is `uninstall_datapack`, a write behind
+  a consent dialog, which an unattended run may not call. The owner's to do, or the next tool that
+  answers `detail` on a read.
+
 ### Slice 4: every screen and field a failure is drawn from becomes `PlainText`
 
 The compiler lists the sites; the ones slice 2 did not reach get `notYetPlain` (decision 4). One area
 per review, the same areas as slice 2.
+
+**Measured 2026-11-30 (loop), after slice 3 part 1:** each field typed `PlainText` on its own, `npx tsc
+--noEmit` counted, then reverted (each edit confirmed landed before counting): `HandlerResponse.error`
+255 errors in 97 files; `OperationOutcome.error` 50 in 15; `OperationOutcome` `warning`, `note` and
+`details` together 36 in 12; `SimpleResult.error` 13 in 7. About 354 sites, below the research's 428 for
+the first field alone. The screen components and notifications in the table are not counted yet.
 
 The fields and screens (measured usages today):
 

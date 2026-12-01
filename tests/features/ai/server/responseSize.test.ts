@@ -372,7 +372,7 @@ describe('rows with no output safety net are classified', () => {
         // Same handler body as install_integration (runInstallPass), so the
         // same three-field record.
         'reinstall_integration',
-        // `handleUpdateAppBuilderComponent` returns `{success, detail}` (one
+        // `handleUpdateAppBuilderComponent` returns `{success, agentDetail}` (one
         // sentence); `handleCheckIntegrationUpdates` returns `{data: {updates:
         // [{id, available, detail?}]}}` (integrationUpdateHandlers.ts).
         'update_integration',

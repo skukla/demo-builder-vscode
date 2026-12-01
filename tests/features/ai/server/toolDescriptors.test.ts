@@ -13,7 +13,9 @@ import {
     registerDescriptorTools,
     type ToolDescriptor,
 } from '@/features/ai/server/toolDescriptors';
+import type { OperationOutcome } from '@/core/vscode/withOperationProgress';
 import type { HandlerContext, HandlerMap, HandlerResponse } from '@/types/handlers';
+import type { SimpleResult } from '@/types/results';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { fakeServer } from './toolDescriptors.testUtils';
 
@@ -45,6 +47,30 @@ describe('defaultShape', () => {
     it('strips the success flag and keeps remaining fields', () => {
         const res = { success: true, status: 'ok', count: 2 } as unknown as HandlerResponse;
         expect(defaultShape(res)).toBe('{"status":"ok","count":2}');
+    });
+
+    // PL-124 slice 3: `agentDetail` is the agent's field (raw text, words meant only for the agent).
+    // Each response type's literal is typed to its own interface, so the field must exist there.
+    describe('hands the agent agentDetail, for every response type', () => {
+        const handler: HandlerResponse = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const simple: SimpleResult = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const outcome: OperationOutcome = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+
+        it.each([
+            ['HandlerResponse', { ...handler }],
+            ['SimpleResult', { ...simple }],
+            ['OperationOutcome', { ...outcome }],
+        ])('%s: a failure keeps its agentDetail beside its error', (_name, res) => {
+            expect(JSON.parse(defaultShape(res))).toEqual({
+                error: 'The deploy failed.',
+                agentDetail: 'HTTP 502 from /deploy',
+            });
+        });
+
+        it('a success keeps its agentDetail too', () => {
+            const res: HandlerResponse = { success: true, agentDetail: 'Skipped 2 rows the store refused.' };
+            expect(JSON.parse(defaultShape(res))).toEqual({ agentDetail: 'Skipped 2 rows the store refused.' });
+        });
     });
 
     it('renders errors as terse text with the code', () => {
