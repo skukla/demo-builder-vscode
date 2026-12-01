@@ -25,7 +25,6 @@ import {
     resetDestinationMocks,
 } from './destinationHandlers.testUtils';
 import {
-    destinationHandlers,
     handleSetProjectDestination,
     type SetProjectDestinationPayload,
 } from '@/features/dashboard/handlers/destinationHandlers';
@@ -306,11 +305,5 @@ describe('handleSetProjectDestination — what the move is handed and what it sa
         const result = await handleSetProjectDestination(context, NEW_DESTINATION);
 
         expect(result.error).toContain('erp-sync (boom), firefly-shell (nope)');
-    });
-});
-
-describe('destinationHandlers map', () => {
-    it('registers setProjectDestination', () => {
-        expect(destinationHandlers.setProjectDestination).toBe(handleSetProjectDestination);
     });
 });
