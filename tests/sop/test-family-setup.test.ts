@@ -89,7 +89,7 @@ function subjectOf(file: string): string | undefined {
  * The grouping keys on the first hyphen-separated token of a filename, which is
  * cheap and mostly right, and sometimes invents a family out of unrelated files.
  * `no-bare-sleep`, `no-config-leaf-mocks` and `no-lowered-test-timeout` are three
- * separate enforcers that share the word "no". `securityValidation-*` is six
+ * separate enforcers that share the word "no". `securityValidation-*` is a set of
  * different validators behind one legacy prefix. Seven such rows sat in the
  * ledger as debt nobody could ever pay, because there is no shared setup to
  * extract from files that share nothing — found 2026-09-02.

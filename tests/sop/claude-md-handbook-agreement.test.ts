@@ -59,7 +59,7 @@ const PAIRED: ReadonlyArray<{ rule: string; claudeMd: string; handbook: string }
         claudeMd: 'what names a thing is title case',
         handbook: 'what names a thing is title case',
     },
-    // Added 2026-08-30. These three verification rules lived ONLY in CLAUDE.md, so an
+    // Added 2026-08-30: these verification rules lived ONLY in CLAUDE.md, so an
     // agent saw them every session and a human reader never met them explained. The
     // first of them was violated the same day it was paired: a status summary reported
     // two tracks of shipped work as "not started" because it grepped for a label rather

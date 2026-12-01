@@ -1,14 +1,11 @@
 /**
  * Unit Tests: EDS Handlers
  *
- * Tests for EDS message handlers including GitHub auth, DA.live verification,
- * and ACCS credential validation.
+ * Tests for the EDS GitHub auth message handlers.
  *
- * Coverage: 7 tests
- * - GitHub Auth (3 tests)
- * - DA.live Verification (1 test)
- * - ACCS Validation (1 test)
- * - Error Handling (2 tests)
+ * Covers:
+ * - handleCheckGitHubAuth
+ * - handleGitHubOAuth
  */
 
 import type { HandlerContext } from '@/types/handlers';

@@ -33,15 +33,15 @@ export interface ToolboxTool {
     readonly copy?: false;
 }
 
-/** The two tools declared by hand before this list existed; both stay listed. */
+/** The tools declared by hand before this list existed; they stay listed. */
 export const LISTED_BY_HAND: readonly string[] = ['compile', 'ledger'];
 
 /**
- * The two PERIODIC instruments that write tracked files. Every other writer is marked
- * `writes: true` in the registry, and that flag alone gives it `copy: false`. These two cannot
- * carry the flag: `writes: true` keeps a periodic instrument out of the sweep (`isSweepable`), and
- * the sweep is where they run. `health` appends to a time series; `validate:convention-proofs`
- * records its run.
+ * The PERIODIC instruments that write tracked files (the set below). Every other writer is
+ * marked `writes: true` in the registry, and that flag alone gives it `copy: false`. These
+ * cannot carry the flag: `writes: true` keeps a periodic instrument out of the sweep
+ * (`isSweepable`), and the sweep is where they run. `health` appends to a time series;
+ * `validate:convention-proofs` records its run.
  */
 const WRITES_TRACKED_UNFLAGGED = new Set(['health', 'validate:convention-proofs']);
 

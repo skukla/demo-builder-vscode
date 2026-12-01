@@ -30,7 +30,7 @@ describe('prerequisitesHandlers', () => {
             expect(hasHandler(prerequisitesHandlers, 'install-prerequisite')).toBe(true);
         });
 
-        it('should have exactly 3 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             // Given: prerequisitesHandlers object
             // When: Getting registered types
             const types = getRegisteredTypes(prerequisitesHandlers);

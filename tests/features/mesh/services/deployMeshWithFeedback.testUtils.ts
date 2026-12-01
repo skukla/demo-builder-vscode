@@ -1,5 +1,5 @@
 /**
- * Shared setup for the deployMeshWithFeedback family (2 suites): the deploy's inputs.
+ * Shared setup for the deployMeshWithFeedback family: the deploy's inputs.
  *
  * Both suites hand the deploy the same plain project and fakes. The mocks of
  * `deployMeshHeadless` and the panel pushes stay in each suite: a `jest.mock` only

@@ -10,7 +10,7 @@
  * Node 8 sorts after Node 20 — a defect the user sees) and the rule called the run
  * padding, because it counted only branch and block survivors and a comparator is
  * neither. Worse, the worklist that steers the work ranked those same comparators as
- * decisions worth constraining, so two instruments disagreed about one report.
+ * decisions worth constraining, so the instruments disagreed about one report.
  *
  * The controls live in a plain script so they can also be run by hand while changing
  * the rule; this only makes sure they run every time anyone runs the suite.

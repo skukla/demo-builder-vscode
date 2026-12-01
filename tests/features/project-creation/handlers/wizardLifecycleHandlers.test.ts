@@ -58,7 +58,7 @@ describe('lifecycleHandlers', () => {
             expect(hasHandler(lifecycleHandlers, 'openExternal')).toBe(true);
         });
 
-        it('should have exactly 7 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             // Given: lifecycleHandlers object
             // When: Getting registered types
             const types = getRegisteredTypes(lifecycleHandlers) as Array<

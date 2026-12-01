@@ -3,7 +3,7 @@
  *
  * `@playwright/mcp` drives the machine's installed Google Chrome, and falls back
  * to the ~150 MB Chromium its `install-browser` subcommand caches. With neither,
- * the three scraping skills fail MID-SCRAPE with no warning — so this check exists
+ * the scraping skills fail MID-SCRAPE with no warning — so this check exists
  * to make the absence visible up front, and nothing here downloads anything.
  *
  * Everything it decides is platform-shaped: WHERE Chrome lives and WHERE the

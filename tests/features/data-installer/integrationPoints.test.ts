@@ -1,16 +1,16 @@
 /**
- * The four seams that make the Data Installer REACHABLE.
+ * The seams that make the Data Installer REACHABLE.
  *
- * The feature is 37 source files, and every one of them can be present and
+ * Every source file in the feature can be present and
  * correct while the surface is entirely unreachable. What connects it to the
- * extension is four edits to files that belong to other areas:
+ * extension is the edits listed here, to files that belong to other areas:
  *
  *   1. `esbuild.config.js`  — the webview entry, or the bundle is never built
  *   2. `package.json`       — the command contribution, or the palette has no entry
  *   3. `commandManager.ts`  — the registration, or the command id resolves to nothing
- *   4. `readDescriptors.ts` — the six MCP reads, or no agent can see the catalog
+ *   4. `readDescriptors.ts` — the MCP reads, or no agent can see the catalog
  *
- * All four went missing at once and nothing failed. The feature was removed from
+ * All of them went missing at once and nothing failed. The feature was removed from
  * develop before beta.129 (`c0d0f2fc`), and rebasing this branch onto that could
  * not restore them: the commits that ADDED them were merged to develop as Stage
  * 1, so they live in shared history rather than in this branch's commits.
@@ -84,7 +84,7 @@ describe('Data Installer integration points', () => {
      * no undo and no ownership guard, so one agent typo removes a colleague's
      * demo.
      */
-    it('exposes the six MCP reads', () => {
+    it('exposes the MCP reads', () => {
         const rows = READ_DESCRIPTORS.filter((d) => d.map === dataInstallerHandlers);
 
         expect(rows).toHaveLength(6);

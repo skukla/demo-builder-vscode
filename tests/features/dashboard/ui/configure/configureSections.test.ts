@@ -8,7 +8,7 @@
  *
  * Scope note: this function takes the service groups ALREADY filtered by
  * `useServiceGroups` (empty groups dropped, API Mesh dropped when no mesh component is
- * selected). Those two rules are pinned by `hooks/useServiceGroups.test.tsx`
+ * selected). Those rules are pinned by `hooks/useServiceGroups.test.tsx`
  * ("omits the API Mesh section when no mesh component is selected" + siblings) and are
  * deliberately NOT re-asserted here — re-asserting them against a hand-filtered input
  * would pass no matter what the rule did. What IS asserted here is the pass-through:

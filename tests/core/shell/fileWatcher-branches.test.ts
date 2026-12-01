@@ -5,16 +5,16 @@
  * to improve branch coverage from 31% to 80%+.
  *
  * Test categories:
- * 1. createWatcher optional callbacks (3 tests)
+ * 1. createWatcher optional callbacks
  *    - onDelete only (no onCreate) - covers lines 98-103 without 91-96
  *    - Neither optional callback - covers when both conditions are false
  *    - Overwrite existing watcher - covers line 105 set() overwrites
  *
- * 2. waitForFileSystem timeout cleanup (2 tests)
+ * 2. waitForFileSystem timeout cleanup
  *    - Timeout disposes watcher - covers lines 53-55 timeout path
  *    - Polling rejection clears timeout - covers lines 43-46 catch path
  *
- * 3. Event handling (3 tests)
+ * 3. Event handling
  *    - Change event resolves - covers line 65 onDidChange path
  *    - Create event resolves - covers line 66 onDidCreate path
  *    - Delete event resolves - covers line 67 onDidDelete path

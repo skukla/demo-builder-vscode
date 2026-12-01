@@ -7,12 +7,12 @@
  * Note: Tool updates are handled by the extension's component update system,
  * not by ToolManager. The tool is registered as a hidden component.
  *
- * Coverage: 30 tests across 5 categories
- * - Tool Installation (5 tests)
- * - Configuration (5 tests)
- * - Execution (9 tests)
- * - Edge Cases (7 tests)
- * - Error Handling (4 tests)
+ * Covers:
+ * - Tool Installation
+ * - Configuration
+ * - Execution
+ * - Edge Cases
+ * - Error Handling
  */
 
 import * as _os from 'os';
@@ -102,7 +102,7 @@ describe('ToolManager', () => {
     });
 
     // ==========================================================
-    // Tool Installation Tests (5 tests)
+    // Tool Installation Tests
     // ==========================================================
     describe('Tool Installation', () => {
         it('should clone commerce-demo-ingestion on first use', async () => {
@@ -194,7 +194,7 @@ describe('ToolManager', () => {
     });
 
     // ==========================================================
-    // Configuration Tests (5 tests)
+    // Configuration Tests
     // ==========================================================
     describe('Configuration', () => {
         const mockAcoConfig = validAcoConfig();
@@ -294,7 +294,7 @@ describe('ToolManager', () => {
     });
 
     // ==========================================================
-    // Execution Tests (9 tests)
+    // Execution Tests
     // ==========================================================
     describe('Execution', () => {
         beforeEach(() => {
@@ -560,7 +560,7 @@ describe('ToolManager', () => {
     });
 
     // ==========================================================
-    // Error Handling Tests (4 tests)
+    // Error Handling Tests
     // ==========================================================
     describe('Error Handling', () => {
         it('should handle clone timeout with descriptive error', async () => {

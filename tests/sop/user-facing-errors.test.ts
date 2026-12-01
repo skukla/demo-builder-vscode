@@ -19,9 +19,9 @@
  * `no-debug-logs-sentence.test.ts`). The raw text still goes to the Debug Logs channel,
  * where it is useful. PL-102 replaces this shape scan with the `PlainText` type.
  *
- * WHY A LEDGER AND NOT A BAN. 67 sites predate the rule. A rule that arrives as 67
- * build failures is a rule people switch off, so the list may only shrink — the same
- * mechanism that retired every other inherited violation here.
+ * WHY A LEDGER AND NOT A BAN. The sites that predate the rule are the ledger's rows. A
+ * rule that arrives as that many build failures is a rule people switch off, so the list
+ * may only shrink — the same mechanism that retired every other inherited violation here.
  *
  * WHAT THIS CHECK CANNOT DECIDE, and it is the important limit. The rule is about WHOSE
  * words reach the person, and that is not visible at the call site — it depends on what

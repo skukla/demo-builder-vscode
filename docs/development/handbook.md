@@ -1936,8 +1936,8 @@ check says so and names the file.
 > that 14 of those NAMES were defined in more than one file, so there was no canonical one
 > to find and writing another was cheaper than searching.
 > [ADR-016](../architecture/adr/016-test-strategy.md) · Enforced by
-> `tests/sop/canonical-fakes.test.ts` § "a fake two feature directories need lives in
-> tests/helpers/".
+> `tests/sop/canonical-fakes.test.ts` § "a fake more than one feature directory needs
+> lives in tests/helpers/".
 >
 > **It was filed as unenforceable — "where a builder belongs is a judgement about who
 > needs it" — and that was wrong.** The rule's own wording gives the test: *does a

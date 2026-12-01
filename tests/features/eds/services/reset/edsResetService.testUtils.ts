@@ -1,5 +1,5 @@
 /**
- * Shared harness for the `edsResetService` suite family (5 suites).
+ * Shared harness for the `edsResetService` suite family.
  *
  * FORTY-FOUR DEAD MOCK DECLARATIONS came out of these five files first, measured
  * 2026-08-31 by deleting each module and re-running — individually, then all eleven

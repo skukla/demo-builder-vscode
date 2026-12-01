@@ -1,7 +1,7 @@
 /**
  * Skills Writer — MCP-tool-availability gating (ADR-013 Step 4).
  *
- * The three Playwright-driving skills (`SKILL_MCP_TOOL_DEPENDENCIES`) are
+ * The Playwright-driving skills (`SKILL_MCP_TOOL_DEPENDENCIES`) are
  * written only when their tool is usable by the project RIGHT NOW: the
  * ai-defaults entry applies (playwright `requires: 'eds-storefront'`) AND its
  * package is declared in the isolated `.demo-builder-mcp` manifest. A
@@ -100,7 +100,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
         mockDisk();
     });
 
-    it('the dependency map still names exactly the three playwright skills (fixture guard)', () => {
+    it('the dependency map names exactly these playwright skills (fixture guard)', () => {
         expect([...PLAYWRIGHT_SKILLS].sort()).toEqual([
             'connect-authenticated-site',
             'refine-visual-match',
@@ -109,7 +109,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
     });
 
     describe('EDS project (playwright entry applies)', () => {
-        it('writes all sixteen skills when @playwright/mcp is installed (pins hold)', async () => {
+        it('writes the full storefront skill set with @playwright/mcp installed', async () => {
             mockDisk(playwrightInstalled());
 
             await writeSkillFiles(PROJECT_PATH, makeEdsProject({ path: PROJECT_PATH }), makeTestWriter(PROJECT_PATH));
@@ -123,7 +123,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
             }
         });
 
-        it('writes three fewer skills when @playwright/mcp is not in the manifest', async () => {
+        it('writes no playwright skill when @playwright/mcp is not in the manifest', async () => {
             mockDisk({ [MANIFEST_PATH]: mcpToolsManifest(['@some/other-package']) });
 
             await writeSkillFiles(PROJECT_PATH, makeEdsProject({ path: PROJECT_PATH }), makeTestWriter(PROJECT_PATH));
@@ -222,7 +222,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
     });
 
     describe('return summary contract (moved from skillsWriter.test.ts — max-lines cap)', () => {
-        it('returns the attempted skill names when playwright is installed (13 always-on + conditional)', async () => {
+        it('returns the attempted skill names when playwright is installed (always-on + conditional)', async () => {
             mockDisk(playwrightInstalled());
 
             const summary = await writeSkillFiles(

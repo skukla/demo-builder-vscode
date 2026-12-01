@@ -1,5 +1,5 @@
 /**
- * Shared harness for the `configure` command suite family (4 suites).
+ * Shared harness for the `configure` command suite family.
  *
  * MEASURED 2026-08-31 — three mocks appeared in every suite and only one earns
  * its place:

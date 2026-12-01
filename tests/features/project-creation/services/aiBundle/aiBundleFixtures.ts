@@ -1,5 +1,5 @@
 /**
- * Shared fixtures for the whole aiBundle directory (11 suites).
+ * Shared fixtures for the whole aiBundle directory.
  *
  * SCOPE, AND WHY IT WIDENED. This started as the `aiContextWriter` family's
  * fixtures on 2026-08-31. Seven more suites in this directory were each carrying

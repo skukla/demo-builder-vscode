@@ -1,5 +1,5 @@
 /**
- * Shared harness for the `storefrontSetupPhases` suite family (4 suites).
+ * Shared harness for the `storefrontSetupPhases` suite family.
  *
  * NINETEEN DEAD MOCK DECLARATIONS came out of these four files first, measured
  * 2026-08-31 by deleting each and re-running — individually, then all five modules

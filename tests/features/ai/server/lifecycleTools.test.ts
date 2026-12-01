@@ -1,5 +1,5 @@
 /**
- * `open_url` and `edit_project` — the two Group 5 tools that cannot be
+ * `open_url` and `edit_project` — the tools in Group 5 that cannot be
  * descriptor rows.
  *
  * The load-bearing property for `open_url` is that it takes a TARGET and never a

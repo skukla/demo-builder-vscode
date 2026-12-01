@@ -1,5 +1,5 @@
 /**
- * Shared setup for the `componentManager` suite family (7 suites).
+ * Shared setup for the `componentManager` suite family.
  *
  * `fs/promises` STAYS IN EACH SPEC and cannot move. Deleting it fails 41 tests, so it
  * is load-bearing — but each spec imports `fs/promises` itself, and a `jest.mock`
@@ -11,15 +11,15 @@
  *   A shared harness can own a mock for a module the SUBJECT imports, but not for
  *   one the SPEC imports.
  *
- * `@/core/di/serviceLocator` WAS ALSO MOCKED, in all seven — and it is gone. Probed
- * on its own it looked essential: all 70 tests fail without it. Then the wiring line
+ * `@/core/di/serviceLocator` WAS ALSO MOCKED, in every suite — and it is gone. Probed
+ * on its own it looked essential: every test fails without it. Then the wiring line
  * it existed for turned out to be dead. `ComponentManager` takes its executor by
  * CONSTRUCTOR, so pointing the mocked locator at that same executor changed nothing;
- * with the line removed, the mock had no caller either. Seven declarations and one
+ * with the line removed, the mock had no caller either. A declaration per suite and one
  * wiring line, existing to serve each other. Same shape as the meshVerifier family,
  * which is why the probe has to be run on the SET and not one line at a time.
  *
- * So what moves here is the wiring the seven suites repeated: build the three fakes,
+ * So what moves here is the wiring every suite repeated: build the fakes,
  * construct the manager, and give the executor a default success.
  *
  * The fakes themselves are already canonical — `testHelpers.ts` beside this file
@@ -43,7 +43,7 @@ import type { Logger } from '@/types/logger';
 export { ComponentManager };
 
 /**
- * The per-test wiring all seven suites repeat.
+ * The per-test wiring every suite in the family repeats.
  *
  * Call from each spec's OWN `beforeEach` — a `beforeEach` declared here would not
  * apply to a module that imports it. The spec must also carry its own

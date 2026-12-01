@@ -443,7 +443,7 @@ describe('generateHomeClaudeSettings', () => {
 // ─── PreToolUse aio-global guard (ai-surface phase 6) ─────────────────────────
 
 /**
- * The guard blocks the three commerce-extensibility MCP tools that read/write
+ * The guard blocks the commerce-extensibility MCP tools that read/write
  * the `aio` CLI's process-global org selection — state Demo Builder
  * deliberately stopped using (per-operation `withOrgContext`). A single
  * unwrapped write once deployed a mesh into a DELETED project for two days.
