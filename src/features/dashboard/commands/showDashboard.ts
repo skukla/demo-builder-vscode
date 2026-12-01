@@ -5,11 +5,10 @@ import * as vscode from 'vscode';
 import { BundledPanelCommand } from '@/commands/bundledPanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
-import { ConfigurationLoader } from '@/core/config/ConfigurationLoader';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
-import { loadDemoPackages } from '@/features/components/services/demoPackageLoader';
+import { getStackById, loadDemoPackages } from '@/features/components/services/demoPackageLoader';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import { aiHandlers } from '@/features/dashboard/handlers/aiHandlers';
 import { dashboardHandlers } from '@/features/dashboard/handlers/dashboardHandlers';
@@ -24,7 +23,6 @@ import {
 import { addedDemoKey, readAddedDemos } from '@/features/project-creation/services/addedDemoSettings';
 import { ComponentInstance, Project } from '@/types/base';
 import type { AddedDemo } from '@/types/projectFile';
-import type { Stack, StacksConfig } from '@/types/stacks';
 import {
     getComponentInstanceValues,
     isEdsProject,
@@ -254,19 +252,7 @@ export class ProjectDashboardWebviewCommand extends BundledPanelCommand<Dashboar
 
             // Resolve stack name
             if (project.selectedStack) {
-                const stacksPath = path.join(
-                    this.context.extensionPath,
-                    'src',
-                    'features',
-                    'project-creation',
-                    'config',
-                    'stacks.json',
-                );
-                const stacksLoader = new ConfigurationLoader<StacksConfig>(stacksPath);
-                const stacksConfig = await stacksLoader.load();
-                const stack = stacksConfig.stacks.find(
-                    (s: Stack) => s.id === project.selectedStack,
-                );
+                const stack = getStackById(project.selectedStack);
                 if (stack) {
                     result.stackName = stack.name;
                 }
