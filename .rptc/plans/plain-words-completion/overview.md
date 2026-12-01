@@ -586,6 +586,12 @@ Not done in part 1, with why:
 The compiler lists the sites; the ones slice 2 did not reach get `notYetPlain` (decision 4). One area
 per review, the same areas as slice 2.
 
+**Measured 2026-11-30 (loop), after slice 3 part 1:** each field typed `PlainText` on its own, `npx tsc
+--noEmit` counted, then reverted (each edit confirmed landed before counting): `HandlerResponse.error`
+255 errors in 97 files; `OperationOutcome.error` 50 in 15; `OperationOutcome` `warning`, `note` and
+`details` together 36 in 12; `SimpleResult.error` 13 in 7. About 354 sites, below the research's 428 for
+the first field alone. The screen components and notifications in the table are not counted yet.
+
 The fields and screens (measured usages today):
 
 | Field or screen | Where |
