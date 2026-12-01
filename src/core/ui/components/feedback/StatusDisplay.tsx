@@ -34,6 +34,7 @@ import React from 'react';
 import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
 import { FadeTransition } from '@/core/ui/components/ui/FadeTransition';
 import { cn } from '@/core/ui/utils/classNames';
+import type { PlainText } from '@/core/utils/plainText';
 
 export type StatusVariant = 'error' | 'success' | 'warning' | 'info' | 'pending';
 
@@ -56,9 +57,9 @@ export interface StatusDisplayProps {
     /** Main title text (optional if using children for custom content) */
     title?: string;
     /** Description or error message */
-    message?: string;
+    message?: PlainText;
     /** Additional detail lines */
-    details?: string[];
+    details?: PlainText[];
     /** Action buttons */
     actions?: StatusAction[];
     /** Optional additional content - can replace title/message for custom layouts */

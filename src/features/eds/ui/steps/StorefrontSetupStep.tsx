@@ -22,6 +22,7 @@ import { StatusDisplay, type StatusVariant } from '@/core/ui/components/feedback
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { useRunClock } from '@/core/ui/hooks/useRunClock';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { expectationLine } from '@/core/utils/stageLine';
 import { GitHubAppInstallDialog } from '@/features/eds/ui/components/GitHubAppInstallDialog';
 import { isActivePhase, setupLines } from '@/features/eds/ui/helpers/storefrontSetupState';
@@ -38,7 +39,7 @@ const END_SCREEN_MAX_WIDTH = '520px';
  */
 const END_SCREEN_HEIGHT = 'auto';
 
-const CONTINUE_HINT = 'Click Continue to proceed with project creation.';
+const CONTINUE_HINT = plain('Click Continue to proceed with project creation.');
 
 /**
  * What the published screen says.
@@ -50,13 +51,13 @@ const CONTINUE_HINT = 'Click Continue to proceed with project creation.';
 function publishedScreen(warnings: string[] | undefined): {
     variant: StatusVariant;
     title: string;
-    details: string[];
+    details: PlainText[];
 } {
     if (warnings?.length) {
         return {
             variant: 'warning',
             title: 'Storefront Published, with Warnings',
-            details: [...warnings, CONTINUE_HINT],
+            details: [...warnings.map((warning) => notYetPlain(warning)), CONTINUE_HINT],
         };
     }
     return { variant: 'success', title: 'Storefront Published', details: [CONTINUE_HINT] };
@@ -146,7 +147,7 @@ export function StorefrontSetupStep({
                                 title="Storefront Setup Failed"
                                 // Never empty: every way into 'error' sets one or
                                 // the other (applyError, applyIncompleteConfig).
-                                message={setupState.error || setupState.message}
+                                message={notYetPlain(setupState.error || setupState.message)}
                                 // Cancel takes StatusDisplay's default, 'secondary'.
                                 actions={[
                                     { label: 'Cancel', onPress: onBack },

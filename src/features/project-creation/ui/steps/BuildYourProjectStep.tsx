@@ -45,6 +45,7 @@ import { useChosenDatapackName } from './useChosenDatapackName';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { TwoColumnLayout } from '@/core/ui/components/layout/TwoColumnLayout';
 import { useCanProceedAll } from '@/core/ui/hooks/useCanProceed';
+import { notYetPlain } from '@/core/utils/plainText';
 import type { CustomBlockLibrary } from '@/types/blockLibraries';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { Stack } from '@/types/stacks';
@@ -157,7 +158,7 @@ export function BuildYourProjectStep({
                 customBlockLibraryDefaults,
                 onArchitectureChange,
                 erpHolder,
-                erpNotice: heldMessage && <InlineNotice title={heldMessage} testId="erp-integration-holder" />,
+                erpNotice: heldMessage && <InlineNotice title={notYetPlain(heldMessage)} testId="erp-integration-holder" />,
             })}
             rightContent={
                 <div className="commerce-summary-content">

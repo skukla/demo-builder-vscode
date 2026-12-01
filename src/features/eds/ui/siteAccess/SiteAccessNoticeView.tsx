@@ -12,12 +12,13 @@
 import { Button, Flex } from '@adobe/react-spectrum';
 import React from 'react';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { SiteAccessLink, SiteAccessNotice } from '@/types/webviewPayloads';
 
-const TITLES: Record<SiteAccessNotice['tone'], string> = {
-    success: 'Done',
-    warning: 'Needs attention',
-    error: 'That did not go through',
+const TITLES: Record<SiteAccessNotice['tone'], PlainText> = {
+    success: plain('Done'),
+    warning: plain('Needs attention'),
+    error: plain('That did not go through'),
 };
 
 export interface SiteAccessNoticeViewProps {

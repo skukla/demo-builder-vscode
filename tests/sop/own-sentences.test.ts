@@ -50,7 +50,7 @@ import {
  * `npm run plain:words` prints the same counts.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 57,
+    uiWords: 56,
     modalWarnings: 20,
     messageFields: 178,
     handedOn: 315,

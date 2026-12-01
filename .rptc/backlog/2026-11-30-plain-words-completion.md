@@ -36,3 +36,4 @@ control (owner, 2026-11-30).
 ## Shipped so far
 
 - 2026-12-01  Slice 4 part 2 on loop/2026-11-30-plain-words (22ee3dd4f): HandlerResponse.error and the progress window's error/warning/note/details typed PlainText; ~290 sites marked, reviewed twice by area on Opus; debt ceiling 27 -> 243 by area. Left for the rest of slice 4: RunnerResult.error and the runners' warnings list, then screen props and the notifications wrapper.
+- 2026-12-01  Slice 4 part 3 on loop/2026-11-30-plain-words (ecfb55d1b): RunnerResult.error and warnings typed PlainText at the source; guardableOf deleted; plainClause added to the toolkit; debt ceiling 243 -> 268 by area. Reviewed twice on Opus.

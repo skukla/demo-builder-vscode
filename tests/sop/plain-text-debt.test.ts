@@ -80,8 +80,13 @@ const ROOT = join(__dirname, '..', '..');
  * - 243 -> 268 on 2026-12-01, the App Builder runners' `RunnerResult.error` and `warnings` typed:
  *   app-builder 3 -> 24 (the add, redeploy and remove runners, the teardown's stop reasons and the
  *   deploy's warnings, each on its raw piece), dashboard 115 -> 119 (the removal's own notes).
+ * - 268 -> 287 on 2026-12-01, the screens' shared components typed (`ResultBody`'s outcome,
+ *   `StatusDisplay`'s message and details, `InlineNotice`'s title): core/ui 0 -> 5, eds 28 -> 30,
+ *   authentication 9 -> 12, project-creation 5 -> 8, data-installer 60 -> 62, projects-dashboard
+ *   6 -> 8, components 4 -> 5, dashboard 119 -> 120. Each is a prop, state or answer typed `string`
+ *   that reaches one of the three, marked where it is handed in.
  */
-const CEILING = 268;
+const CEILING = 287;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

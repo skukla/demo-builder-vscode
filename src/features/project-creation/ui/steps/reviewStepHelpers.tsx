@@ -13,6 +13,7 @@ import { hasMeshInDependencies, isMeshComponentId } from '@/core/constants';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
 import { cn } from '@/core/ui/utils/classNames';
+import { plain } from '@/core/utils/plainText';
 import { getAvailableAppBuilderComponents } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { resolveIntegrationRows } from '@/features/project-creation/ui/components/integration-flow/integrationRows';
 import {
@@ -236,7 +237,7 @@ export function StorePreparationNotice({ preparation }: { preparation: ReviewSto
         ? ` ${everyWebsite.join(', ')} ${everyWebsite.length === 1 ? 'changes a setting' : 'change settings'} every website on this Commerce shares, other demos' websites included.`
         : '';
     return (
-        <InlineNotice tone="info" title="Demo Builder will apply the demo setup" testId="review-store-preparation">
+        <InlineNotice tone="info" title={plain('Demo Builder will apply the demo setup')} testId="review-store-preparation">
             {`Adding ${name} also applies its demo setup to this Commerce store before its ERP is filled: ${steps.join(', ')}. ` +
                 `Each step is checked first; one already done is left as it is.${shared} ` +
                 'What it changes is recorded, so Undo this step in the demo setup, or removing the integration, puts it back.'}

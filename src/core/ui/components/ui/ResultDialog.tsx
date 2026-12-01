@@ -22,6 +22,7 @@ import { ResultBody } from '@/core/ui/components/feedback/ResultBody';
 import type { StepStatus } from '@/core/ui/components/feedback/StepStatusIcon';
 import { WorkRow } from '@/core/ui/components/feedback/WorkRow';
 import { Modal, type ActionButton, type ModalStatus } from '@/core/ui/components/ui/Modal';
+import { notYetPlain } from '@/core/utils/plainText';
 
 /** The one extra thing a result can offer beside Close. */
 export interface ResultAction {
@@ -99,7 +100,7 @@ export function ResultDialog({
                     onClose={onClose}
                     actionButtons={resultActionButtons(action)}
                 >
-                    <ResultBody status={status} outcome={outcome} lines={lines}>
+                    <ResultBody status={status} outcome={notYetPlain(outcome)} lines={lines}>
                         {rows.map((row) => (
                             <div key={row.label} className="dialog-row-action">
                                 <WorkRow status={row.status} label={row.label} note={row.note} why={row.status === 'error'} />
@@ -167,7 +168,7 @@ export function ResultWindow({
             startButtons={startButtons}
             actionButtons={actionButtons}
         >
-            <ResultBody status={status} outcome={outcome} {...(lines ? { lines } : {})} {...(tookMs === undefined ? {} : { tookMs })}>
+            <ResultBody status={status} outcome={notYetPlain(outcome)} {...(lines ? { lines } : {})} {...(tookMs === undefined ? {} : { tookMs })}>
                 {children}
             </ResultBody>
         </Modal>

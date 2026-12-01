@@ -11,12 +11,12 @@
  */
 
 import React from 'react';
-import type { PlainText } from '@/core/utils/plainText';
 import type { KeptRootStep } from '../../types';
 import { type ResultContent, resultStatus } from './importResult';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
 import { SetupStepFacts } from '@/core/ui/components/ui/SetupStepFacts';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
+import { notYetPlain, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 /** The kind a result names when it has no datapack's name. */
@@ -25,7 +25,7 @@ export const DATAPACKS_KIND = 'Datapacks';
 /** A result as a result window takes it. */
 export interface DatapackResultWords {
     title: string;
-    outcome: string;
+    outcome: PlainText;
     status?: ModalStatus;
     lines: PlainText[];
     tookMs?: number;
@@ -43,7 +43,7 @@ export function datapackResultWords(result: ResultContent, kind: string = DATAPA
     const status = resultStatus(result);
     return {
         title: result.thing ?? kind,
-        outcome: resultOutcome(result.title, result.thing),
+        outcome: notYetPlain(resultOutcome(result.title, result.thing)),
         ...(status ? { status } : {}),
         lines: [...(result.message ? [result.message] : []), ...(result.details ?? [])],
         ...(result.tookMs === undefined ? {} : { tookMs: result.tookMs }),

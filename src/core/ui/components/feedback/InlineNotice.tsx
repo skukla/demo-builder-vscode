@@ -26,10 +26,11 @@ import CheckmarkCircleOutline from '@spectrum-icons/workflow/CheckmarkCircleOutl
 import InfoOutline from '@spectrum-icons/workflow/InfoOutline';
 import React from 'react';
 import { cn } from '@/core/ui/utils/classNames';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface InlineNoticeProps {
     /** Bold first line — name the condition, not the remedy. */
-    title: string;
+    title: PlainText;
     /**
      * The explanation, and what the user can do about it. Omit it for a one-line
      * notice whose title says everything (the store pickers' "Guests won't see

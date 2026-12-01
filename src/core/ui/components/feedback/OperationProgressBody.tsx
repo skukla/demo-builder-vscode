@@ -25,7 +25,7 @@ import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { cn } from '@/core/ui/utils/classNames';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
 import { endStatus, endsClean, type RunEnding } from '@/core/ui/utils/runEnding';
-import type { PlainText } from '@/core/utils/plainText';
+import { notYetPlain, type PlainText } from '@/core/utils/plainText';
 import { PREPARING, rowsLines } from '@/core/utils/runStage';
 import { stageLine } from '@/core/utils/stageLine';
 import type { OperationChange, OperationPrompt, OperationProgressPayload, OperationRow } from '@/types/webviewPayloads';
@@ -217,7 +217,7 @@ function EndView({ ending, message, reason, outcome, rows, tookMs, failed = fals
         <div data-testid="operation-end">
             <ResultBody
                 {...(ending.status ? { status: ending.status } : {})}
-                outcome={ending.outcome}
+                outcome={notYetPlain(ending.outcome)}
                 lines={[lead, ...(details ?? [])]}
                 {...(tookMs === undefined ? {} : { tookMs })}
             >

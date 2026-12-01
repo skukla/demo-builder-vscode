@@ -16,14 +16,15 @@
  */
 import React from 'react';
 import { StatusDisplay, StatusAction } from './StatusDisplay';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface SuccessStateDisplayProps {
     /** Main title text */
     title: string;
     /** Optional description message */
-    message?: string;
+    message?: PlainText;
     /** Optional array of detail lines */
-    details?: string[];
+    details?: PlainText[];
     /** Optional action buttons */
     actions?: StatusAction[];
     /** Height of the container (default: 350px) */

@@ -6,11 +6,13 @@
  * @module core/ui/utils/stepsRemaining
  */
 
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+
 /**
  * @param count - the steps still to do
  * @returns the line, or undefined when none is left (nothing is shown then)
  */
-export function stepsRemainingText(count: number | undefined): string | undefined {
+export function stepsRemainingText(count: number | undefined): PlainText | undefined {
     if (!count || count < 1) return undefined;
-    return count === 1 ? '1 step remaining' : `${count} steps remaining`;
+    return count === 1 ? plain('1 step remaining') : plainLine`${count} steps remaining`;
 }
