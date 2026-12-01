@@ -55,3 +55,7 @@ control (owner, 2026-11-30).
 - 2026-12-01  Slice 4 done on loop/2026-11-30-plain-words. Part 5 (3a103e46d): VS Code error and warning pop-ups go through src/core/vscode/plainNotice.ts; tests/sop/plain-notices.test.ts refuses direct calls; the own-sentences scan reads the door. Debt 287 -> 355 by area. Next: slice 6 (old records), then slice 5, which needs the owner's call on per-site conversion.
 - 2026-12-01  Slice 6 on loop/2026-11-30-plain-words (7c0a3dff6): old failed-install records with no sentence already read through the translator; a case now pins the exact plain sentence. Unknown raw text (a file path) still shows until slice 5. Slice 5 waits on the owner.
 - 2026-12-01  Loop closed (e790405d1): slices 4 and 6 done on loop/2026-11-30-plain-words, waiting for merge. Slice 5 waits on the owner: blanket vs per-site, and whether old sentences of ours are kept. Report: .rptc/handoff/2026-12-01-loop-report.md
+- 2026-12-01  feat(plain-words): gaps --debt and split --debt list the notYetPlain uses (`67f7ffe22`)
+- 2026-12-01  feat(plain-words): plain_words jobs, and a hook that sends scripts to their tools (`69bd7ef6c`)
+- 2026-12-01  docs(plain-words): record the owner's slice 5 decisions (PL-124) (`e20ae20b3`)
+- 2026-11-30  feat(plain-words): type SimpleResult.error as PlainText (PL-124 slice 4) (`d96af8fe7`)
