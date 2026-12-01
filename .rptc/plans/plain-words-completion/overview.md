@@ -753,6 +753,55 @@ and a fixture with a new `throw new Error('Our words.')` must fail the ban.
 **Reviewed as:** the one step that changes what a person reads across the extension. Before merge,
 walk one failure per area by hand (or through the extension's own MCP tools) and read the words.
 
+#### Slice 5 design (2026-12-01, after owner decisions 12 to 17)
+
+**Where the raw text is**, measured on develop at `c1ae0a17c` (each `notYetPlain` use, from
+`scripts/lib/plainSentences.js`, by area): 355 uses in 143 files. Dashboard 132, data installer 64,
+storefront (eds) 39, App Builder 24, sign-in 16, AI tools 10, lifecycle 10, project creation 10,
+mesh 9, projects list 8, updates 8, commands 7, then 1 to 5 each in core/ui, components, extension,
+core/utils, core/vscode and prerequisites. Separately, about 92 answers set `error:` from an
+exception's `.message` (a rough text count, which overlaps the 355). Storefront holds 41 of them,
+the AI tools 11 and mesh 8.
+
+**What each site becomes.** Decision 13 means no blanket fallback. Each site gets one of four
+treatments, chosen by what the marked text is:
+
+| The marked text is | It becomes |
+|---|---|
+| A raw error from a library or service | `failureSentence(stem, error)` (`src/core/utils/failureSentence.ts`): our words for what failed, followed by the cause only when a translator knows it. The raw words go to `agentDetail` and the log. Handlers in the dashboard already use it through `failedInWords`. |
+| A sentence of ours built in another module and passed as `string` | Typed `PlainText` where it is written, so the mark at the use disappears. The patch report and the BYOM warning (decision 15) are this kind: `reportUnapplied`'s callback (`patchReportHelper.ts`) and `surfaceOverlayRegistrationFailure` (`byomOverlay.ts`) take and build `PlainText`, with patch and site names through `plainName`. |
+| Words only an agent should read (tool names, `confirm:true`) | Moved to `agentDetail`. The screen gets a sentence of ours. |
+| An id, a path or a name inside a sentence of ours | `plainName` on that piece alone. |
+
+**The translator keeps sentences of ours (decision 14).** Only one record on disk shows stored
+text through a translator: the failed install's `reason` (`src/types/datapack.ts`, slice 6). When
+the data installer's pass-through goes, an old `reason` that is a sentence of ours would otherwise
+read `COULDNT_TELL`. Design: a generated list of the data installer's own literal sentences, built
+from the slice-1 inventory, and a test that regenerates it and fails when the list and the code
+disagree. The record read keeps a `reason` that matches the list word for word. It translates
+anything else (Commerce's words, as today) or falls back.
+*Turned down:* recognising ours by shape (a capital letter, a full stop, no path or brace). That
+would keep raw messages that happen to be one tidy sentence, such as "Request failed.", which is
+the very text the plan exists to stop. *Also turned down:* a list of every area's sentences. No
+other area's words are stored on disk, so a wider list would only add weight.
+
+**Order: one commit per area, each reviewed on Opus before the next starts.**
+1. **Data installer** (64). It holds the translator, the pass-through and the old-record case, so it
+   closes slice 6's open half (the `ENOENT` path) first, together with DI-26's second half.
+2. **Dashboard** (132), the largest. It is split by handler file into helpers' groups that do not
+   overlap (`plain_words split`, R-276).
+3. **Storefront** (39), with its raw `.message` answers and both recorded exceptions (decision 15).
+4. **App Builder and mesh** (33).
+5. **Everything else** (87 across the small areas), one commit.
+6. **The ban.** Delete `notYetPlain`. The debt test becomes a ban with its two controls. Remove
+   the user-facing-errors rule and its ledger, widen the words check, and add the convention to the
+   handbook. The own-sentences gap ceilings come down to what remains.
+
+**Waits on:** the `plain_words` subcommands (R-276, R-277), being built on
+`feature/plain-words-tool`. Step 2 needs `split`. The other steps could start without the tool,
+but each one rewrites the sentence ledger, which `ledger-sync` does in one call where scratch
+scripts made the count mistakes; so all steps wait for it.
+
 ## What this plan does not do
 
 - No Show Details control (decision 6).
