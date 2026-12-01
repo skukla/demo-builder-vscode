@@ -117,6 +117,19 @@ Owner, 2026-11-30, after the first loop ("Yes, to all"):
 10. **Slice 4 goes one area per review, starting with the data installer.**
 11. **Slice 3 part 1 merges to develop.**
 
+Owner, 2026-12-01, after the second loop (`.rptc/handoff/2026-12-01-loop-report.md`):
+
+12. **The loop branch (slices 4 and 6) merges to develop.**
+13. **Slice 5 gives each raw place its own sentence**, not one blanket change. Each `notYetPlain`
+    site gets a sentence of ours that says what failed; the fixed fallback is only for text that
+    reaches a translator unexpectedly.
+14. **The translator keeps sentences it recognises as ours**, so an old record holding a good
+    sentence of ours keeps it after slice 5.
+15. **The two recorded exceptions (the patch report's pop-up and the BYOM warning) convert in
+    slice 5.**
+16. **The unused `authError` push in `authenticationHandlers.ts` is deleted as its own small fix.**
+17. **"One area per review" was read rightly**: slice 4 reviewed and committed area by area.
+
 ## The slices
 
 Build order is **1, 2, 3, 4, 6, 5.** Slice 6 (old records) must merge before slice 5 flips anything,
