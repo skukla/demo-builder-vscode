@@ -48,7 +48,7 @@ import type { ProgressTracker } from './shared';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { PlainError } from '@/core/utils/plainText';
+import { notYetPlain, PlainError, plainLine } from '@/core/utils/plainText';
 import { addWithSteps, refuseAdd } from '@/features/dashboard/handlers/appBuilderComponentAdd';
 import { runGuards } from '@/features/dashboard/handlers/appBuilderComponentGuards';
 import type { GuardableResult } from '@/features/dashboard/handlers/appBuilderComponentOperation';
@@ -244,7 +244,7 @@ async function addOne(
     report: Report,
 ): Promise<GuardableResult> {
     const entry = selectedEntry(config, id);
-    if (!entry) return { success: false, error: `"${id}" is not in the catalog. Nothing was added.` };
+    if (!entry) return { success: false, error: plainLine`"${notYetPlain(id)}" is not in the catalog. Nothing was added.` };
     const refused = refuseAdd(project, entry);
     if (refused) return { success: false, error: refused.error };
     const settings = config.componentConfigs?.[id];

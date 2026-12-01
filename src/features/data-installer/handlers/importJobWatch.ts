@@ -257,9 +257,9 @@ export async function runAndWatch(
         /** What is checked before it begins: an import's rows, a removal's record. */
         validate: () => Promise<ValidationResult>;
         /** Wording when the service refuses the request shape. */
-        rejected: string;
+        rejected: PlainText;
         /** Wording when the call itself fails. */
-        failed: string;
+        failed: PlainText;
         /** An import replacing the demo's pack: that pack, as the SC knows it (walk F97). */
         replaces?: string;
         /** Where the SC's changes were saved before it began (walk F105). */
@@ -277,7 +277,7 @@ export async function runAndWatch(
     try {
         const verdict = await spec.validate();
         if (!verdict.valid) {
-            return { success: false, error: verdict.reason ?? spec.rejected };
+            return { success: false, error: verdict.reason ? notYetPlain(verdict.reason) : spec.rejected };
         }
 
         const started = await spec.begin();
@@ -312,7 +312,7 @@ export async function runAndWatch(
     } catch (error) {
         return {
             success: false,
-            error: error instanceof Error ? error.message : spec.failed,
+            error: error instanceof Error ? notYetPlain(error.message) : spec.failed,
             code: ErrorCode.UNKNOWN,
         };
     }

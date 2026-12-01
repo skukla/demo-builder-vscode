@@ -10,6 +10,7 @@ import * as vscode from 'vscode';
 import { reportPhase, withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { reportStep } from '@/core/utils/operationStepChannel';
+import { plain } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { withProgressRegister } from '@/core/vscode/progressRegister';
@@ -66,7 +67,7 @@ describe('started from a button on a screen (R1)', () => {
     it('ends the modal with the warning of a run that succeeded with one', async () => {
         await withOperationProgress({ id: ID, title: 'Filling Northwind', inModal: true }, async () => ({
             success: true,
-            warning: 'Demo data loaded; prices were not published.',
+            warning: plain('Demo data loaded; prices were not published.'),
         }));
 
         expect(modalPayloads().at(-1)).toEqual({
@@ -81,7 +82,7 @@ describe('started from a button on a screen (R1)', () => {
     it('ends the modal with the note of a run that succeeded with one', async () => {
         await withOperationProgress({ id: ID, title: 'Filling Northwind', inModal: true }, async () => ({
             success: true,
-            note: 'Demo data loaded. Prices are still being published and will finish by themselves in a few minutes.',
+            note: plain('Demo data loaded. Prices are still being published and will finish by themselves in a few minutes.'),
         }));
 
         expect(modalPayloads().at(-1)).toEqual({
@@ -96,7 +97,7 @@ describe('started from a button on a screen (R1)', () => {
         await withOperationProgress({ id: ID, title: 'Saving My Luma', inModal: true }, async () => ({
             success: true,
             title: 'No Changes to Save',
-            note: "Nothing changed since this demo's last save, so nothing was saved.",
+            note: plain("Nothing changed since this demo's last save, so nothing was saved."),
         }));
 
         expect(modalPayloads().at(-1)).toEqual({
@@ -112,7 +113,7 @@ describe('started from a button on a screen (R1)', () => {
     it('ends the modal with the lines of what a run that succeeded changed', async () => {
         await withOperationProgress({ id: ID, title: 'Applying the demo setup', inModal: true }, async () => ({
             success: true,
-            details: ['Product attributes:', 'Added erp_owner to the attribute set Default'],
+            details: [plain('Product attributes:'), plain('Added erp_owner to the attribute set Default')],
         }));
         expect(modalPayloads().at(-1)).toEqual({
             id: ID,
@@ -153,7 +154,7 @@ describe('started from a button on a screen (R1)', () => {
     it('ends the modal with the reason when the operation fails', async () => {
         await withOperationProgress({ id: ID, title: 'Deploying ERP', inModal: true }, async () => ({
             success: false,
-            error: 'Adobe refused this.',
+            error: plain('Adobe refused this.'),
         }));
 
         expect(modalPayloads().at(-1)).toEqual({ id: ID, state: 'failed', error: 'Adobe refused this.' });
@@ -163,7 +164,7 @@ describe('started from a button on a screen (R1)', () => {
     it("ends a failed run's modal with the next step it offered", async () => {
         await withOperationProgress({ id: ID, title: 'Clearing Demo Data', inModal: true }, async () => ({
             success: false,
-            error: "The demo data wasn't cleared. Clear it again to finish.",
+            error: plain("The demo data wasn't cleared. Clear it again to finish."),
             offer: { action: 'clear-again' as const, window: 'clear' as const },
         }));
 

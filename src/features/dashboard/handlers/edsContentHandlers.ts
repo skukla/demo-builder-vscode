@@ -18,7 +18,7 @@ import {
     SYNC_OPERATION_ID,
 } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
@@ -59,7 +59,9 @@ export const handleSyncStorefront: MessageHandler<StorefrontActionPayload> = nar
                 // A cancelled run is not a failure to show: the SC dismissed the
                 // commit-message prompt, or the command reported it itself.
                 if (outcome?.cancelled) return { success: true };
-                return { success: outcome?.success ?? true, error: outcome?.error };
+                const said = outcome?.error;
+                const error = said === undefined ? undefined : notYetPlain(said);
+                return { success: outcome?.success ?? true, error };
             },
         ),
     (payload) => payload?.id ?? '',
@@ -111,7 +113,9 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
                         cancelled?: boolean;
                     }>('demoBuilder.refreshBlockLibrary');
                     if (outcome?.cancelled) return { success: true };
-                    return { success: outcome?.success ?? true, error: outcome?.error };
+                    const said = outcome?.error;
+                    const error = said === undefined ? undefined : notYetPlain(said);
+                    return { success: outcome?.success ?? true, error };
                 },
             );
         },
@@ -192,7 +196,9 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 if (!daLiveAuthResult.authenticated) {
                     return {
                         success: false,
-                        error: daLiveAuthResult.error || 'DA.live authentication required',
+                        error: daLiveAuthResult.error
+                            ? notYetPlain(daLiveAuthResult.error)
+                            : plain('DA.live authentication required'),
                         errorType: 'DALIVE_AUTH_REQUIRED',
                         cancelled: daLiveAuthResult.cancelled,
                     };
@@ -223,7 +229,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 });
 
                 if (!contentResult.success) {
-                    return { success: false, error: contentResult.error };
+                    return { success: false, error: contentResult.error === undefined ? undefined : notYetPlain(contentResult.error) };
                 }
                 if (!contentResult.cdnVerified) {
                     context.logger.warn(
@@ -242,7 +248,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 // After a store change, the run ends with what the new store got (EDS-44).
                 // One line each, a list of what was done (walk F212).
                 return contentResult.storePageLines?.length
-                    ? { success: true, details: contentResult.storePageLines }
+                    ? { success: true, details: contentResult.storePageLines.map(notYetPlain) }
                     : { success: true };
             } catch (error) {
                 context.logger.error('[Dashboard] Republish failed', error as Error);

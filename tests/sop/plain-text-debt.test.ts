@@ -69,8 +69,16 @@ const ROOT = join(__dirname, '..', '..');
  *   (`meshDeployment.ts` 1, `meshVerifier.ts` 3), prerequisites 1 (`installHandler.ts`),
  *   project-creation 1 (`wizardLifecycleHandlers.ts`). Each is raw text, or a sentence of ours
  *   typed as a plain string (a timeout's `userMessage`), passed through as before.
+ * - 27 -> 243 on 2026-12-01, `HandlerResponse.error` and `OperationOutcome`'s error, warning,
+ *   note and details typed (one change: the outcome is mostly fed by handler answers). Uses by
+ *   area: dashboard 0 -> 115, data-installer 6 -> 60, eds 0 -> 28, authentication 3 -> 9,
+ *   mesh 4 -> 7, projects-dashboard 0 -> 6, project-creation 3 -> 5, components 0 -> 4,
+ *   core/utils 0 -> 2 (`gitHubSourceProblem`), lifecycle 0 -> 1; core/vscode 5 -> 0 (`endOf` and
+ *   `narrateOutcomeToModal` no longer mark what is now typed). Each marks raw text, a sentence only
+ *   an agent reads (tool and field names, `confirm:true`), or the raw piece of a sentence of ours
+ *   (an id, a path, a value typed `string` read from another module), passed through as before.
  */
-const CEILING = 27;
+const CEILING = 243;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

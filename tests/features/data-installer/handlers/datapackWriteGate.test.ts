@@ -14,6 +14,7 @@ import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
+import { plain } from '@/core/utils/plainText';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 
 jest.mock('@/features/data-installer/handlers/dataInstallerHandlers', () => ({
@@ -60,7 +61,7 @@ beforeEach(() => {
 
 describe('resolveDatapackWriteAccess — the refusals, in order', () => {
     it('returns the access refusal as-is, before the project is read', async () => {
-        const refusal = { success: false, error: 'The Data Installer is not configured.' };
+        const refusal = { success: false, error: plain('The Data Installer is not configured.') };
         mockedAccess.mockResolvedValue({ ok: false, response: refusal });
         const context = contextWith(ACCS_PROJECT);
 

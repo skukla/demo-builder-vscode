@@ -13,7 +13,7 @@
  */
 
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { readStoreStructure } from '@/features/eds/services/storeStructureReader';
 import { ErrorCode } from '@/types/errorCodes';
 import type { MessageHandler } from '@/types/handlers';
@@ -41,7 +41,7 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
         return { success: true, data: firstAttempt.data };
     }
     if (!firstAttempt.authRequired) {
-        return { success: false, error: firstAttempt.error };
+        return { success: false, error: notYetPlain(firstAttempt.error) };
     }
 
     if (!context.authManager) {
@@ -89,7 +89,7 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
     }
     return {
         success: false,
-        error: retry.error,
+        error: notYetPlain(retry.error),
         code: retry.authRequired ? ErrorCode.AUTH_REQUIRED : undefined,
     };
 };

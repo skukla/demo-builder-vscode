@@ -30,7 +30,7 @@ import { resolveApiRowStates } from '@/core/state/apiRowState';
 import { applyDesiredApis, resolveDesiredApis } from '@/core/state/componentApiPicks';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainOf } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainList, plainOf, type PlainText } from '@/core/utils/plainText';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import { deriveAllowedDomain } from '@/features/app-builder/services/allowedDomain';
 import { fetchApiAccessRows } from '@/features/app-builder/services/apiAccessRows';
@@ -152,15 +152,15 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
 function validateSdkCodes(
     apis: unknown,
     { allowEmpty }: { allowEmpty: boolean },
-): string | undefined {
+): PlainText | undefined {
     if (!Array.isArray(apis) || !apis.every((a) => typeof a === 'string')) {
-        return 'apis must be an array of Adobe sdk codes';
+        return notYetPlain('apis must be an array of Adobe sdk codes');
     }
     if (apis.length === 0 && !allowEmpty) {
-        return 'apis must be a non-empty array of Adobe sdk codes';
+        return notYetPlain('apis must be a non-empty array of Adobe sdk codes');
     }
     const invalid = apis.filter((a) => !SDK_CODE_RE.test(a));
-    return invalid.length > 0 ? `Invalid sdk code(s): ${invalid.join(', ')}` : undefined;
+    return invalid.length > 0 ? plainLine`Invalid sdk code(s): ${plainList(invalid.map(notYetPlain))}` : undefined;
 }
 
 /**
@@ -181,7 +181,7 @@ async function reconcileExtras(
     forAgent = false,
 ): Promise<{
     success: boolean;
-    error?: string;
+    error?: PlainText;
     code?: ErrorCode;
     data?: { subscribed?: SubscribedApi[]; notSubscribed?: string[] };
 }> {
@@ -191,7 +191,7 @@ async function reconcileExtras(
     if (componentId && !project.appBuilderComponents?.[componentId]) {
         return {
             success: false,
-            error: `This project has no integration "${componentId}".`,
+            error: plainLine`This project has no integration "${notYetPlain(componentId)}".`,
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -301,10 +301,7 @@ async function reconcileExtras(
         if (notSubscribed.length > 0) {
             return {
                 success: false,
-                error:
-                    `Adobe did not subscribe ${notSubscribed.join(', ')}: the service offers no ` +
-                    'credential type Demo Builder manages. Add it in the Adobe Developer Console ' +
-                    '(Project → Workspace → Add API).',
+                error: plainLine`Adobe did not subscribe ${plainList(notSubscribed.map(notYetPlain))}: the service offers no credential type Demo Builder manages. Add it in the Adobe Developer Console (Project → Workspace → Add API).`,
                 data: { subscribed, notSubscribed },
             };
         }
@@ -313,9 +310,7 @@ async function reconcileExtras(
         if (forAgent) {
             return {
                 success: false,
-                error:
-                    `Could not subscribe API(s): ${toError(err).message} — if this service needs a ` +
-                    'product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
+                error: plainLine`Could not subscribe API(s): ${notYetPlain(toError(err).message)} — if this service needs a product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).`,
             };
         }
         // A PlainError's sentence of ours as it is, else the product-profile sentence; raw to the log.
@@ -335,7 +330,7 @@ async function reconcileExtras(
  */
 type ConsoleApiRefusal = {
     success: false;
-    error: string;
+    error: PlainText;
     code?: ErrorCode;
 };
 

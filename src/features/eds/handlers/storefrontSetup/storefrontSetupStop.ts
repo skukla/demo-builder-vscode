@@ -19,6 +19,7 @@
 
 import type { StorefrontSetupResult } from './storefrontSetupTypes';
 import { OPERATION_STAGES, detailFor } from '@/core/utils/operationStages';
+import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { performEdsCleanup } from '@/features/projects-dashboard/services/edsExternalCleanup';
 import type { HandlerContext } from '@/types/handlers';
@@ -29,9 +30,14 @@ const PROGRESS = 'storefront-setup-progress';
 
 type EdsConfig = StorefrontSetupStartPayload['edsConfig'];
 
-/** What the stopped run could not remove, one sentence each; empty when it left nothing. */
+/**
+ * What the stopped run could not remove, one sentence each; empty when it left nothing. `left` is
+ * the raw lines (the log and the agent's `data.left`); `shown` the same lines for a screen, where
+ * only the resource's id and the service's reason are raw.
+ */
 export interface SetupStopOutcome {
     left: string[];
+    shown: PlainText[];
 }
 
 /** The repository the run worked on, `owner/repo`, once it existed. */
@@ -85,7 +91,7 @@ export async function removeWhatSetupMade(
     const githubRepo = repoOf(result);
     const deleteGitHubRepo = githubRepo !== undefined && repoIsOurs(edsConfig, githubRepo);
     const deleteDaLiveSite = result.siteWritten === true;
-    if (!deleteGitHubRepo && !deleteDaLiveSite) return { left: [] };
+    if (!deleteGitHubRepo && !deleteDaLiveSite) return { left: [], shown: [] };
 
     const results: CleanupResultItem[] = [];
     const report = (stage: string, step?: string): void => void say(context, stage, step);
@@ -96,11 +102,15 @@ export async function removeWhatSetupMade(
         results,
         report,
     );
-    const left = results
-        .filter((row) => !row.success)
-        .map((row) => `${row.name}: ${row.error ?? 'not removed'}`);
+    const failed = results.filter((row) => !row.success);
+    const left = failed.map((row) => `${row.name}: ${row.error ?? 'not removed'}`);
+    const shown = failed.map((row) => {
+        const why = row.error === undefined ? plain('not removed') : notYetPlain(row.error);
+        return plainLine`${notYetPlain(row.name)}: ${why}`;
+    });
     if (outcome.stopped && !left.some((line) => line.endsWith(outcome.stopped ?? ''))) {
         left.push(outcome.stopped);
+        shown.push(notYetPlain(outcome.stopped));
     }
-    return { left };
+    return { left, shown };
 }

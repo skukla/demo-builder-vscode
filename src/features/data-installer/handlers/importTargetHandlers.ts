@@ -20,6 +20,7 @@ import {
 } from '../services/importScopeDiscovery';
 import { installFailedOf } from '../services/installFailure';
 import { heldDisplayName } from './libraryWriter';
+import { notYetPlain } from '@/core/utils/plainText';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import { discoverStoreStructure } from '@/features/eds/services/commerceStoreDiscovery';
 import type { Project } from '@/types/base';
@@ -137,7 +138,7 @@ export const importTargetHandlers = defineHandlers({
 
         const result = await discoverStoreStructure(params);
         if (!result.success) {
-            return { success: false, error: result.error };
+            return { success: false, error: notYetPlain(result.error) };
         }
         return { success: true, data: { websites: groupStoreViewsByWebsite(result.data) } };
     },

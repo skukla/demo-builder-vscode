@@ -15,7 +15,7 @@
 import * as vscode from 'vscode';
 import { getDaLiveAuthService, validateDaLiveTokenStrict } from '../edsHelpers';
 import { daLiveSignedInMessage } from './daLiveAuthPrompt';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { getBookmarkletUrl } from '@/features/eds/utils/daLiveTokenBookmarklet';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -92,7 +92,7 @@ export async function handleCheckDaLiveAuth(
             isAuthenticated: false,
             error: (error as Error).message,
         } satisfies DaLiveAuthStatusPayload);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: notYetPlain((error as Error).message) };
     }
 }
 
@@ -127,7 +127,7 @@ export async function handleOpenDaLiveLogin(
     } catch (error) {
         const errorMessage = (error as Error).message;
         context.logger.error('[EDS] Error opening DA.live:', error as Error);
-        return { success: false, error: errorMessage };
+        return { success: false, error: notYetPlain(errorMessage) };
     }
 }
 
@@ -180,7 +180,10 @@ export async function handleStoreDaLiveTokenWithOrg(
                 success: false,
                 error: validation.error,
             } satisfies DaLiveTokenWithOrgResultPayload);
-            return { success: false, error: validation.error };
+            return {
+                success: false,
+                error: validation.error === undefined ? undefined : notYetPlain(validation.error),
+            };
         }
 
         // Pre-auth verification gate removed (namespace-picker plan). The
@@ -227,7 +230,7 @@ export async function handleStoreDaLiveTokenWithOrg(
             success: false,
             error: errorMessage,
         } satisfies DaLiveTokenWithOrgResultPayload);
-        return { success: false, error: errorMessage };
+        return { success: false, error: notYetPlain(errorMessage) };
     }
 }
 
@@ -261,6 +264,6 @@ export async function handleClearDaLiveAuth(
         return { success: true };
     } catch (error) {
         context.logger.error('[EDS] Error clearing DA.live auth:', error as Error);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: notYetPlain((error as Error).message) };
     }
 }

@@ -13,7 +13,7 @@
  */
 
 import type { DeployMeshHeadlessResult } from './deployMeshHeadless';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 
 const PERMISSION_FALLBACK = plain(
     'Your account lacks Developer or System Admin role for this organization. API Mesh deployment requires App Builder access. Contact your administrator to restore access.',
@@ -23,7 +23,7 @@ const PERMISSION_FALLBACK = plain(
  * @param result - a deploy that did not succeed
  * @returns the sentence to show a person
  */
-export function meshFailureForPerson(result: DeployMeshHeadlessResult): string {
+export function meshFailureForPerson(result: DeployMeshHeadlessResult): PlainText {
     switch (result.blockedBy) {
         case 'auth':
             return plain('Sign-in failed or was cancelled. Please try again.');
@@ -32,8 +32,8 @@ export function meshFailureForPerson(result: DeployMeshHeadlessResult): string {
         case 'no-mesh':
             return plain('This project does not have an API Mesh component.');
         case 'permission':
-            return result.error || PERMISSION_FALLBACK;
+            return result.error ? notYetPlain(result.error) : PERMISSION_FALLBACK;
         default:
-            return 'Mesh deployment failed. Check logs for details.';
+            return plain('Mesh deployment failed. Check logs for details.');
     }
 }

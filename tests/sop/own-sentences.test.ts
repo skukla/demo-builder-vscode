@@ -50,11 +50,11 @@ import {
  * `npm run plain:words` prints the same counts.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 58,
+    uiWords: 57,
     modalWarnings: 20,
-    messageFields: 181,
-    handedOn: 349,
-    callsNotFollowed: 46,
+    messageFields: 178,
+    handedOn: 317,
+    callsNotFollowed: 38,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -76,34 +76,34 @@ const INVARIANT_CEILING = 52;
  * Each may only fall.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
-    'data-installer': 78,
-    eds: 101,
-    'app-builder': 57,
-    mesh: 11,
+    'data-installer': 46,
+    eds: 90,
+    'app-builder': 51,
+    mesh: 10,
     updates: 75,
-    'project-creation': 30,
+    'project-creation': 29,
     prerequisites: 4,
-    dashboard: 115,
-    'projects-dashboard': 21,
+    dashboard: 8,
+    'projects-dashboard': 7,
     ai: 157,
     mcp: 27,
     'mcp-server': 2,
-    authentication: 43,
+    authentication: 37,
     commands: 12,
-    lifecycle: 9,
-    components: 13,
+    lifecycle: 8,
+    components: 9,
     extension: 2,
     types: 1,
     'core/communication': 3,
     'core/config': 1,
-    'core/handlers': 1,
+    'core/handlers': 0,
     'core/logging': 1,
     'core/shell': 16,
     'core/state': 4,
     'core/ui': 2,
     'core/utils': 6,
     'core/validation': 20,
-    'core/vscode': 4,
+    'core/vscode': 2,
 };
 
 /** An area's own sentences not yet marked plain. */
@@ -246,8 +246,9 @@ describe('every own failure sentence is listed', () => {
         expect(readAt(events, 'error: WRONG_ORG')).toStrictEqual(['ownLiteral errorField']);
         const mesh = 'src/features/mesh/handlers/deleteHandler.ts';
         expect(readAt(mesh, 'MESH_DEPLOY_ALREADY_RUNNING')).toStrictEqual(['passedOn errorField']);
-        const remove = 'src/features/dashboard/handlers/appBuilderComponentRemove.ts';
-        expect(readAt(remove, 'error: why')).toStrictEqual(['ownTemplateRaw errorField']);
+        // A template of ours around raw words, still unmarked (slice 4 made the earlier target a plainLine with notYetPlain on its raw part).
+        const relocate = 'src/features/app-builder/services/componentRelocation.ts';
+        expect(readAt(relocate, 'error: `Nothing of it was moved')).toStrictEqual(['ownTemplateRaw errorField']);
         // Slice 2a marked this const plain where it is written, so its use is no site.
         const exportKind =
             'src/features/data-installer/services/demoBuilderEngine/productExportKind.ts';

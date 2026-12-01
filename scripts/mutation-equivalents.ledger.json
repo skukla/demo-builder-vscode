@@ -3937,7 +3937,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 153,
+            "line": 154,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying triggerCodeSync's catch body drops a logger.warn and the explicit 'return false', so the function returns undefined instead. Its single caller uses the value only as 'if (triggered)', where undefined and false are indistinguishable \u2014 the re-check is skipped either way. No test can separate the two.",
@@ -6774,7 +6774,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 261,
+            "line": 271,
             "mutants": 7,
             "category": "branch",
             "reason": "The three-way tail of withComponentProgress writes one USER-log line per outcome and nothing else \u2014 no return value changes, no channel is pushed. Forcing any branch, or emptying any body, changes only which line prints, which is what the ratchet exists to refuse to reward. The outcome itself is asserted through the returned result and the row-status pushes.",
@@ -8255,18 +8255,6 @@
             "category": "branch",
             "reason": "owner and repo come from splitting getEdsGithubRepo's return, which is either undefined or a string whose BOTH halves are non-empty \u2014 it returns 'owner && repo ? githubRepo : undefined' itself. So the two operands are always falsy together and never one-of-two, and replacing || with && cannot change which calls reach probeConfigService. Killing it would need getEdsGithubRepo mocked to yield 'owner/', a value the real guard cannot produce.",
             "decision": "none \u2014 the guard is correct defensive code against a contract change upstream; deleting half of it to satisfy the mutator would remove the protection the day getEdsGithubRepo relaxes.",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-07"
-        },
-        {
-            "module": "src/features/data-installer/handlers/dataInstallerHandlers.ts",
-            "anchors": [
-                "if (error instanceof DataInstallerApiError) {"
-            ],
-            "mutants": 2,
-            "category": "branch",
-            "reason": "This branch and the fallback below it produce byte-identical responses for every value that can reach them. DataInstallerApiError extends Error, so the fallback's 'error instanceof Error ? error.message : fallback' yields the same message, and both arms return ErrorCode.UNKNOWN; the 401/403 case never gets here because isDataInstallerAuthError returns first. Deleting the branch or forcing it false therefore changes no output, so neither the removed body nor the false condition is observable from any input.",
-            "decision": "none \u2014 kept as the explicit statement that a service-returned failure maps to UNKNOWN (a Retry affordance) rather than arriving there by falling through; the redundancy is deliberate documentation, and it is recorded here so a future reader does not mistake the survivors for a missing test.",
             "recorded": "2026-09-05",
             "source": "PL-22 batch MUT-07"
         },
@@ -10238,7 +10226,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 282,
+            "line": 281,
             "mutants": 1,
             "category": "block",
             "reason": "The else branch contains a single logger.warn and nothing else \u2014 no state change, no return, no call the caller can observe. Emptying it leaves the rename result, the project object and every collaborator call identical.",
@@ -10251,7 +10239,7 @@
             "anchors": [
                 "} catch (rollbackError) {"
             ],
-            "line": 338,
+            "line": 337,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying the catch drops a logger.error and a 'return false'; falling off the end returns undefined instead, and the caller's guard is 'if (!undone)' \u2014 falsy either way. Same branch, same message, same result.",
@@ -10355,7 +10343,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 288,
+            "line": 287,
             "mutants": 1,
             "category": "block",
             "reason": "The remote-sync catch body is a single logger.warn. Emptying it still swallows the Console failure, still leaves the local rename successful and its result unchanged, and still leaves adobe.projectTitle recording the title that was never applied \u2014 the only difference is whether a line reaches the log channel.",
@@ -12361,7 +12349,7 @@
             "decision": "none \u2014 the guard is a correct, cheap fast path for the argument's declared `string | undefined` type",
             "recorded": "2026-09-06",
             "source": "mutationLedger add",
-            "line": 102
+            "line": 106
         },
         {
             "module": "src/core/utils/githubUrlParser.ts",
@@ -12850,7 +12838,7 @@
             "anchors": [
                 "if (!payload || typeof payload !== 'object') {"
             ],
-            "line": 103,
+            "line": 104,
             "mutants": 1,
             "category": "branch",
             "reason": "Stryker replaces the typeof clause with false, leaving 'if (!payload)'. The clause now lives once, in readStackPayload, which every selection handler in this file opens with (PL-69 sitting 8, 2026-10-09; it was the first line of each handler's own copy before). Every payload that reaches these handlers is a JSON value from a webview message or an in-process tool call, and for every truthy non-object JSON value, a string, a number, a boolean, the destructured fields come back undefined and the SECOND guard below refuses with the identical undefined, so the handler answers the same { success: false, error: 'Invalid payload' }. The only input that separates the two is a function or symbol carrying string-typed fields, which no caller can produce and no message channel can carry.",
@@ -13629,7 +13617,7 @@
             "anchors": [
                 "const componentId = payload?.componentId;"
             ],
-            "line": 389,
+            "line": 384,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The add handler's twin of the ledgered set-handler line: the payload cannot be undefined by the time this line runs, because the handler's first act is validateSdkCodes(payload?.apis, ...), and an undefined payload yields undefined apis, which is not an array, so it returns the CONFIG_INVALID refusal before reaching here. Dropping the optional changes nothing for any input the handler accepts.",
@@ -14396,7 +14384,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 41,
+            "line": 43,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch in parseStorefrontLink, so text that new URL cannot parse falls through with host never assigned instead of returning null. Nothing observable changes: SITE_HOST.exec(undefined) coerces its argument to the string 'undefined', which has no dot and so cannot match a pattern requiring two, and the very next line returns null. Verified by planting the empty catch and running the suite plus nine unparseable inputs ('https://', 'not a link', 'a b.aem.live', 'http://[', '://', '%%', a NUL character and others): every one still answered null.",

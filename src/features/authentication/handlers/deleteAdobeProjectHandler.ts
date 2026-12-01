@@ -15,7 +15,7 @@
 import * as vscode from 'vscode';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
 import { BASELINE_API } from '@/core/constants';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { PlainError, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
@@ -109,7 +109,7 @@ function validateDeletePayload(
     if (!payload?.projectId || !payload?.orgId) {
         return {
             success: false,
-            error: 'projectId and orgId are required to delete an Adobe project.',
+            error: notYetPlain('projectId and orgId are required to delete an Adobe project.'),
             code: ErrorCode.PROJECT_INVALID,
         };
     }
@@ -121,7 +121,7 @@ function validateDeletePayload(
         context.logger.error('[Project] Invalid Adobe resource ID', validationError as Error);
         return {
             success: false,
-            error: `Invalid Adobe resource ID: ${(validationError as Error).message}`,
+            error: plainLine`Invalid Adobe resource ID: ${notYetPlain((validationError as Error).message)}`,
             code: ErrorCode.PROJECT_INVALID,
         };
     }
@@ -297,7 +297,7 @@ export async function handleDeleteAdobeProject(
         context.logger.error('[Project] Delete Adobe project failed unexpectedly:', error as Error);
         return {
             success: false,
-            error: 'Failed to delete the Adobe project. Check the logs for details.',
+            error: plain('Failed to delete the Adobe project. Check the logs for details.'),
             code: ErrorCode.UNKNOWN,
         };
     }

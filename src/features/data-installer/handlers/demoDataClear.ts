@@ -54,7 +54,7 @@ import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { changesAnswer, changesNeedAnswer } from '@/features/ai/server/datapackAnswerArgs';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
@@ -113,7 +113,10 @@ interface Claimed {
 }
 
 /** The changes with no answer: nothing was cleared, and how to answer (`datapackAnswerArgs`, shared with reset and delete). */
-const needsAnswer = (why: string): HandlerResponse => ({ success: false, ...changesNeedAnswer(why, 'cleared') });
+const needsAnswer = (why: string): HandlerResponse => {
+    const answer = changesNeedAnswer(why, 'cleared');
+    return { success: false, ...answer, error: notYetPlain(answer.error) };
+};
 
 /**
  * Before anything runs, with no answer given: changes in a pack that is not the SC's need one, so the
@@ -148,7 +151,7 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
     if (removal.kept === undefined) {
         return { name: removing.name, leftInStore: removal.leftInStore === true, ...keptSays(removal) };
     }
-    const response = removal.unanswered ? needsAnswer(removal.kept) : { success: false, error: notUninstalled(removing.name, removal.kept, removal.partly === true) };
+    const response = removal.unanswered ? needsAnswer(removal.kept) : { success: false, error: notYetPlain(notUninstalled(removing.name, removal.kept, removal.partly === true)) };
     context.logger.warn(`${LOG_PREFIX} Nothing was cleared: ${response.error}`);
     return { response: { ...response, rows: run.stopped(response.error ?? removal.kept) } };
 }
@@ -163,7 +166,7 @@ async function offerAgain(plans: ShownPlans, opened: Opened, claims: WipeClaims,
     keep(plans, { plan: fresh });
     return {
         success: false,
-        error: clearAgainLine(uninstalled),
+        error: notYetPlain(clearAgainLine(uninstalled)),
         offer: { action: 'clear-again', window: 'clear' },
         data: answerOf(fresh, claims, opened.project),
     };
@@ -274,7 +277,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
     const claims = await claimsOf(deps, opened);
     if (claims.scope.key !== shown.plan.scopeKey) {
         release();
-        return { success: false, error: `That list is for ${websitesInWords(shown.plan.check)}, not the websites this project uses now. Check again.` };
+        return { success: false, error: plainLine`That list is for ${notYetPlain(websitesInWords(shown.plan.check))}, not the websites this project uses now. Check again.` };
     }
     const uninstalled = shown.removing ? await uninstallFirst(deps, context, opened, claimed) : undefined;
     if (uninstalled && 'response' in uninstalled) return (release(), uninstalled.response);
@@ -292,7 +295,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
         if (!claimed.run.writing()) release();
         if (uninstalled) await noteStopped(deps, context, opened, shown.plan);
         const failed = failure(context, error, plain("This project's websites could not be cleared."));
-        return { ...failed, error: `${lead}${failed.error ?? ''}` };
+        return { ...failed, error: plainLine`${notYetPlain(lead)}${failed.error ?? plain('')}` };
     }
 }
 
@@ -303,11 +306,11 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
  * @param plans - the plans the check showed, by token
  */
 export async function clearDemoData(deps: DemoDataDeps, plans: ShownPlans, context: HandlerContext, payload?: DemoDataRequest): Promise<HandlerResponse> {
-    if (!payload?.token) return { success: false, error: 'Check what would be removed first (check_demo_data), and hand its token back.', code: ErrorCode.INVALID_OPERATION };
+    if (!payload?.token) return { success: false, error: notYetPlain('Check what would be removed first (check_demo_data), and hand its token back.'), code: ErrorCode.INVALID_OPERATION };
     const shown = plans.get(payload.token);
     if (!shown) return { success: false, error: plain('That list is no longer known here. Check what would be removed again.') };
     const refusal = clearRefusal(payload, shown);
-    if (refusal) return { success: false, error: refusal, code: ErrorCode.INVALID_OPERATION };
+    if (refusal) return { success: false, error: notYetPlain(refusal), code: ErrorCode.INVALID_OPERATION };
     plans.delete(payload.token);
     const release = (): void => keep(plans, shown);
     const asked = await askedFirst(deps, context, shown, payload).catch(() => undefined);

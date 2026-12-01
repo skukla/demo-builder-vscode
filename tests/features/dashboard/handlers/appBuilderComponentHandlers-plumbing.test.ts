@@ -42,6 +42,7 @@ import {
     vscodeMock,
     withComponentProgress,
 } from './appBuilderComponentHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import { ErrorCode } from '@/types/errorCodes';
 
@@ -456,7 +457,7 @@ describe('withComponentProgress', () => {
         await expect(
             withComponentProgress(
                 { title: 'Adding', id: 'x', label: 'X', noun: 'Integration', logger },
-                async () => ({ success: false, error: 'no auth', blocked: true })
+                async () => ({ success: false, error: plain('no auth'), blocked: true })
             )
         ).resolves.toEqual({ success: false, error: 'no auth', blocked: true });
     });

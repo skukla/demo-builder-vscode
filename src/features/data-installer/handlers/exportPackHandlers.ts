@@ -22,7 +22,7 @@ import {
 import { CsvError } from '../services/exportPack/csvTable';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
 import { failure } from './datapackZipHandlers';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 export interface BuildFromExportPayload {
@@ -51,14 +51,14 @@ const REQUIRED = ['exportPath', 'datapackName', 'version', 'displayName'] as con
 type Checked = Required<Pick<BuildFromExportPayload, (typeof REQUIRED)[number]>> &
     Pick<BuildFromExportPayload, 'path' | 'description' | 'basePath' | 'importForm'>;
 
-function checkPayload(payload: BuildFromExportPayload | undefined): Checked | { error: string } {
+function checkPayload(payload: BuildFromExportPayload | undefined): Checked | { error: PlainText } {
     const missing = REQUIRED.filter((key) => !payload?.[key]?.trim());
     if (missing.length > 0)
-        return { error: `Name ${missing.join(', ')} to build a datapack from an export.` };
+        return { error: notYetPlain(`Name ${missing.join(', ')} to build a datapack from an export.`) };
     const given = payload as Checked;
     if (!PACK_NAME.test(given.datapackName)) {
         return {
-            error: `${given.datapackName} cannot be a datapack name: use letters, digits, - and _ only.`,
+            error: plainLine`${notYetPlain(given.datapackName)} cannot be a datapack name: use letters, digits, - and _ only.`,
         };
     }
     return given;
@@ -108,7 +108,7 @@ async function build(context: HandlerContext, given: Checked): Promise<HandlerRe
     const problems = packRowProblems(rows, undefined);
     // Agent-only door: the reasons stay in its answer, unmarked, until slice 3's agent field.
     if (problems.length > 0) {
-        return { success: false, error: `The datapack would be refused at install, so it was not written: ${problems.join(' ')}` };
+        return { success: false, error: notYetPlain(`The datapack would be refused at install, so it was not written: ${problems.join(' ')}`) };
     }
     const target = await projectPath(context, given.path ?? '.', datapackZipName(id));
     const bytes = buildDatapackZip(result.pack);

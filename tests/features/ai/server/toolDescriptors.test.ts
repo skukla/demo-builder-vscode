@@ -53,9 +53,9 @@ describe('defaultShape', () => {
     // PL-124 slice 3: `agentDetail` is the agent's field (raw text, words meant only for the agent).
     // Each response type's literal is typed to its own interface, so the field must exist there.
     describe('hands the agent agentDetail, for every response type', () => {
-        const handler: HandlerResponse = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const handler: HandlerResponse = { success: false, error: plain('The deploy failed.'), agentDetail: 'HTTP 502 from /deploy' };
         const simple: SimpleResult = { success: false, error: plain('The deploy failed.'), agentDetail: 'HTTP 502 from /deploy' };
-        const outcome: OperationOutcome = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const outcome: OperationOutcome = { success: false, error: plain('The deploy failed.'), agentDetail: 'HTTP 502 from /deploy' };
 
         it.each([
             ['HandlerResponse', { ...handler }],

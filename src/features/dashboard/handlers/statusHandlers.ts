@@ -153,7 +153,7 @@ export const handleRequestStatus: MessageHandler = async (context) => {
     context.logger.debug('[Dashboard] handleRequestStatus called');
 
     if (!context.panel) {
-        return { success: false, error: 'No panel available', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No panel available'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const project = await context.stateManager.getCurrentProject();

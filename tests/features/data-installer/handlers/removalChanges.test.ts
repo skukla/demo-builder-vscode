@@ -242,7 +242,7 @@ describe('keep', () => {
     });
 
     it('says the changes are safe when the removal then cannot start', async () => {
-        mockedRun.mockResolvedValue({ success: false, error: 'The library is not answering.' });
+        mockedRun.mockResolvedValue({ success: false, error: plain('The library is not answering.') });
 
         const result = await reset(KEEP);
 
@@ -265,7 +265,7 @@ describe('a save that fails', () => {
     });
 
     it('removes nothing when the sign-in is in the wrong org either', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await reset(KEEP);
 

@@ -13,7 +13,7 @@
 
 import { refreshProjects } from './deleteAdobeProjectHandler';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
-import { plain, plainLine } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
@@ -35,7 +35,7 @@ function invalidRename(
     if (!payload?.projectId || !payload?.orgId) {
         return {
             success: false,
-            error: 'projectId and orgId are required to rename an Adobe project.',
+            error: notYetPlain('projectId and orgId are required to rename an Adobe project.'),
             code: ErrorCode.PROJECT_INVALID,
         };
     }

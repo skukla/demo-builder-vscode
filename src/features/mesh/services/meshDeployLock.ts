@@ -10,8 +10,9 @@
  */
 
 import { ExecutionLock } from '@/core/utils/executionLock';
+import { plain } from '@/core/utils/plainText';
 
 export const meshDeployLock = new ExecutionLock('DeployMesh');
 
 /** The answer when another deploy is still running. */
-export const MESH_DEPLOY_ALREADY_RUNNING = 'A mesh deploy is already running.';
+export const MESH_DEPLOY_ALREADY_RUNNING = plain('A mesh deploy is already running.');

@@ -17,7 +17,7 @@
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { openUrl } from '@/core/utils/browserUtils';
 import { maskEmail } from '@/core/utils/maskEmail';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsServiceCache';
 import { waitForConfigAccess } from '@/features/eds/services/configService/configAccessRecovery';
@@ -80,7 +80,7 @@ function ok(data: SiteAccessView | SiteAccessChangeResult): HandlerResponse {
     return { success: true, data };
 }
 
-function refuse(error: string): HandlerResponse {
+function refuse(error: PlainText): HandlerResponse {
     return { success: false, error };
 }
 
@@ -132,7 +132,7 @@ function cleanEmail(payload?: EmailPayload): string | undefined {
 async function change(
     context: HandlerContext,
     payload: EmailPayload | undefined,
-    run: (email: string, project: Project | undefined) => Promise<SiteAccessNotice | string>,
+    run: (email: string, project: Project | undefined) => Promise<SiteAccessNotice | PlainText>,
 ): Promise<HandlerResponse> {
     const email = cleanEmail(payload);
     if (!email) return refuse(plain('That is not an email address.'));
@@ -148,7 +148,7 @@ function logChange(context: HandlerContext, notice: SiteAccessNotice, loggable: 
 }
 
 const NO_STOREFRONT = plain('This project has no Edge Delivery storefront to manage.');
-const NO_TARGET = 'Name the DA.live organization and site first.';
+const NO_TARGET = plain('Name the DA.live organization and site first.');
 
 export const siteAccessHandlers = defineHandlers({
     getSiteAccess: async (context: HandlerContext, payload?: TargetPayload): Promise<HandlerResponse> =>

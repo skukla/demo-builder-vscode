@@ -590,4 +590,17 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
             error: 'Could not reach the ERP: getaddrinfo ENOTFOUND ns.adobeioruntime.net',
         });
     });
+
+    it('a dropped connection says no answer came, and the agent still gets the raw words', async () => {
+        mockCallErpApi.mockRejectedValue(new Error('fetch failed'));
+        const { mockContext } = setupMocks(pairProject());
+
+        const result = await handleReadErpApi(mockContext, { id: 'erp-integration', path: 'partners' });
+
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not reach the ERP: No answer came in time.',
+            agentDetail: 'Could not reach the ERP: fetch failed',
+        });
+    });
 });

@@ -19,7 +19,7 @@ import { GITHUB_SCOPES } from '../services/types';
 import { getGitHubServices } from './edsHelpers';
 import { createRepoFromSource } from './storefrontSetup/storefrontSetupPhase1';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -30,8 +30,8 @@ import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload } from '@/types/w
  * A GitHub failure for the screen: GitHub's known failures in plain words (the GitHub translator,
  * PL-124 slice 2b), else its message as before until slice 5. The raw error is logged where caught.
  */
-function gitHubSays(error: unknown): string {
-    return knownGitHubPlain(error) ?? (error as Error).message;
+function gitHubSays(error: unknown): PlainText {
+    return knownGitHubPlain(error) ?? notYetPlain((error as Error).message);
 }
 
 // ==========================================================
@@ -138,7 +138,7 @@ export async function signInToGitHub(
     tokenService: GitHubSignInTokenStore,
     logger: Logger,
     options: { force?: boolean } = {},
-): Promise<{ login: string } | { error: string; cancelled?: boolean }> {
+): Promise<{ login: string } | { error: PlainText; cancelled?: boolean }> {
     const reauth = 'Your previous GitHub authorization is no longer valid. Re-authorize Demo Builder to continue.';
     let session = options.force
         ? await acquireGitHubSession(tokenService, { forceNew: true, reauthDetail: reauth })
@@ -424,7 +424,7 @@ export async function handleCreateGitHubRepo(
     const { repoName, templateOwner, templateRepo, isPrivate, fromAddedDemo } = payload || {};
 
     if (!repoName || !templateOwner || !templateRepo) {
-        const error = 'Missing required parameters: repoName, templateOwner, templateRepo';
+        const error = notYetPlain('Missing required parameters: repoName, templateOwner, templateRepo');
         context.logger.error('[EDS] handleCreateGitHubRepo:', error);
         return { success: false, error };
     }

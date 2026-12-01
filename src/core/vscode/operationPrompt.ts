@@ -39,6 +39,7 @@ import { isInBackground } from './operationBackgroundNotice';
 import { heldProgress, holdPrompt, pushOperationProgress, releasePrompt } from './operationProgress';
 import { currentCallTag } from '@/core/logging/callTagContext';
 import { hasActivePhaseSinks, reportPhase } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 import type { MessageHandler } from '@/types/handlers';
 import type { OperationProgressPayload, OperationPrompt, OperationPromptField } from '@/types/webviewPayloads';
 
@@ -293,7 +294,7 @@ export const handleAnswerOperationPrompt: MessageHandler<{
     values?: Record<string, string>;
 }> = async (_context, payload) => {
     if (!payload?.id) {
-        return { success: false, error: 'No operation id' };
+        return { success: false, error: plain('No operation id') };
     }
     answerOperationPrompt(payload.id, payload.answer, payload.values);
     return { success: true };

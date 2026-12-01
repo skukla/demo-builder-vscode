@@ -59,6 +59,7 @@ import {
 import { handleRequestStatus, handleSwitchOrg } from './statusHandlers';
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { handleSetViewModeOverride } from '@/core/handlers/viewModeHandler';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     handleBackgroundOperation,
@@ -201,16 +202,13 @@ export {
  */
 async function refuseLifecycleOnEds(
     context: HandlerContext,
-    verb: string,
+    verb: PlainText,
 ): Promise<HandlerResponse | undefined> {
     const project = await context.stateManager.getCurrentProject();
     if (!project || !isEdsProject(project)) return undefined;
     return {
         success: false,
-        error:
-            `EDS storefronts have no local server to ${verb} — they are served from the ` +
-            'Edge Delivery CDN. Use get_project_urls for the live and preview URLs, ' +
-            'open_url to view the site, or sync_storefront / republish to push changes.',
+        error: notYetPlain(`EDS storefronts have no local server to ${verb} — they are served from the Edge Delivery CDN. Use get_project_urls for the live and preview URLs, open_url to view the site, or sync_storefront / republish to push changes.`),
     };
 }
 
@@ -218,7 +216,7 @@ async function refuseLifecycleOnEds(
  * Handle 'startDemo' message - Start demo server
  */
 export const handleStartDemo: MessageHandler = async (context) => {
-    const refusal = await refuseLifecycleOnEds(context, 'start');
+    const refusal = await refuseLifecycleOnEds(context, plain('start'));
     if (refusal) return refusal;
     // The tile already shows the transition: the command's own notification
     // would be a second, slower copy of it (PL-59 R5).
@@ -234,7 +232,7 @@ export const handleStartDemo: MessageHandler = async (context) => {
  * Handle 'stopDemo' message - Stop demo server
  */
 export const handleStopDemo: MessageHandler = async (context) => {
-    const refusal = await refuseLifecycleOnEds(context, 'stop');
+    const refusal = await refuseLifecycleOnEds(context, plain('stop'));
     if (refusal) return refusal;
     // The tile already shows the transition: the command's own notification
     // would be a second, slower copy of it (PL-59 R5).
@@ -258,7 +256,7 @@ export const handleStopDemo: MessageHandler = async (context) => {
  * sequence would drop it and race the stop.
  */
 export const handleRestartDemo: MessageHandler = async (context) => {
-    const refusal = await refuseLifecycleOnEds(context, 'restart');
+    const refusal = await refuseLifecycleOnEds(context, plain('restart'));
     if (refusal) return refusal;
     // The tile already shows the transition: the command's own notification
     // would be a second, slower copy of it (PL-59 R5).
@@ -303,7 +301,7 @@ function openBesideDashboard(commandId: string, name: string): MessageHandler {
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             context.logger.error(`Failed to open ${name}: ${reason}`);
-            return { success: false, error: reason };
+            return { success: false, error: notYetPlain(reason) };
         }
     };
 }

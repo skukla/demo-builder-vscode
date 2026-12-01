@@ -20,7 +20,7 @@ import { WipeScopeError, readWipeStructure } from '../services/demoDataWipe/wipe
 import type { AlsoLeaving } from '../services/importRequest';
 import { classifyTransience } from '@/core/errors';
 import type { AdminOpening } from '@/core/utils/commerceAdmin';
-import { plain, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
@@ -133,12 +133,12 @@ export async function openStore(
     if (!project) return { response: NO_PROJECT };
     const mismatch = await deps.guard(context, project);
     if (mismatch)
-        return { response: { success: false, error: mismatch, code: ErrorCode.ORG_MISMATCH } };
+        return { response: { success: false, error: notYetPlain(mismatch), code: ErrorCode.ORG_MISMATCH } };
     const others = await deps.others(context, project);
     const commerce = await deps.commerce(context, project);
     if ('refusal' in commerce)
         return {
-            response: { success: false, error: commerce.refusal, code: codeOf(commerce.refusal) },
+            response: { success: false, error: notYetPlain(commerce.refusal), code: codeOf(commerce.refusal) },
         };
     const erp = deps.erp(context, project, others);
     return {

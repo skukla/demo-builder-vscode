@@ -51,7 +51,7 @@ import type { EdsResetParams, EdsResetProgress, EdsResetResult } from './edsRese
 import { takeOutProductPages, withLeftoverPages, withPageSentences } from './edsResetProductPages';
 import { resetRepoToTemplate } from './edsResetRepoHelper';
 import { forImportedProject } from './importedProjectReset';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { RESET_BASE_STEPS } from '@/core/utils/resetStages';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -62,14 +62,14 @@ function handleResetError(error: unknown, logger: Logger): EdsResetResult {
         logger.info(`[EdsReset] GitHub App not installed: ${error.message}`);
         return {
             success: false,
-            error: error.message,
+            error: notYetPlain(error.message),
             errorType: 'GITHUB_APP_NOT_INSTALLED',
             errorDetails: { owner: error.owner, repo: error.repo, installUrl: error.installUrl },
         };
     }
     const errorMessage = (error as Error).message;
     logger.error('[EdsReset] Reset failed', error as Error);
-    return { success: false, error: errorMessage };
+    return { success: false, error: notYetPlain(errorMessage) };
 }
 
 /**
@@ -135,7 +135,7 @@ export async function executeEdsReset(
         if (migrationResult.error) {
             return {
                 success: false,
-                error: migrationResult.error,
+                error: notYetPlain(migrationResult.error),
             };
         }
         if (migrationResult.lostGrants?.length) {

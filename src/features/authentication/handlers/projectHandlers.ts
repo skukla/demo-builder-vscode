@@ -8,7 +8,7 @@
 
 import { classifyTransience } from '@/core/errors';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { notYetPlain, PlainError, plain, plainOf, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, PlainError, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -295,7 +295,7 @@ export async function handleCreateAdobeProject(
         if (isConsoleOpFailure(project)) {
             // The service carries Console's own reason now — surface it instead
             // of the old quota guess, which the measured failure never matched.
-            return { success: false, error: `Could not create the project: ${project.error}` };
+            return { success: false, error: plainLine`Could not create the project: ${notYetPlain(project.error)}` };
         }
 
         // Refresh the project list and return it ON THIS RESPONSE (best-effort).

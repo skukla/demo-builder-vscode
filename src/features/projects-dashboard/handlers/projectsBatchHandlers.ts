@@ -15,7 +15,7 @@ import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { PROJECTS_BATCH_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { ErrorCode } from '@/types/errorCodes';
@@ -66,7 +66,7 @@ const isPathList = (value: unknown): value is string[] =>
 
 /** `prepareProjectsBatch`: the questions' rows, for the projects picked. Reads only. */
 export const handlePrepareProjectsBatch: MessageHandler<PrepareProjectsBatchRequest> = async (context, payload) => {
-    if (!isAction(payload?.action)) return { success: false, error: 'Say whether to reset or delete.' };
+    if (!isAction(payload?.action)) return { success: false, error: plain('Say whether to reset or delete.') };
     if (!isPathList(payload.projectPaths)) return { success: false, error: NO_PROJECTS };
     if (payload.action === 'delete') {
         const rows = await readRows(context, () => prepareDeleteBatch(context, payload.projectPaths));
@@ -127,10 +127,11 @@ const tellerFor = (context: HandlerContext): TellRow => (status) => {
 };
 
 /** How many did not go through, as the window's last line; nothing when all did. */
-function notDoneWarning(action: ProjectsBatchAction, failed: number): { warning?: string } {
+function notDoneWarning(action: ProjectsBatchAction, failed: number): { warning?: PlainText } {
     if (failed === 0) return {};
-    const noun = failed === 1 ? 'project' : 'projects';
-    return { warning: `${failed} ${noun} not ${action === 'delete' ? 'deleted' : 'reset'}.` };
+    const noun = failed === 1 ? plain('project') : plain('projects');
+    const done = action === 'delete' ? plain('deleted') : plain('reset');
+    return { warning: plainLine`${failed} ${noun} not ${done}.` };
 }
 
 /** `runProjectsBatch`: the answers, run one project at a time in the window. */

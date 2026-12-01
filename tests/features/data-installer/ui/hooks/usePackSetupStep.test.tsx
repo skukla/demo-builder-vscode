@@ -21,6 +21,7 @@ import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { rootStepItem } from '@/features/data-installer/services/demoBuilderEngine/packRootCheck';
 import type { PackRootStep } from '@/features/data-installer/services/demoBuilderEngine/packRootStep';
 import type { DatapackSetupStep } from '@/features/data-installer/types';
+import { plain } from '@/core/utils/plainText';
 import { CHECK_NO_ANSWER, usePackSetupStep } from '@/features/data-installer/ui/hooks/usePackSetupStep';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerResponse } from '@/types/handlers';
@@ -218,7 +219,7 @@ it("says Couldn't check in plain words when no answer comes back, never the tran
 });
 
 it("says Couldn't check with the handler's own sentence when it refuses", async () => {
-    const refusal = 'Project uses a different Adobe organization. Use "Switch IMS Org" to continue.';
+    const refusal = plain('Project uses a different Adobe organization. Use "Switch IMS Org" to continue.');
     answering(answer(STEP), { success: false, error: refusal });
     await renderStep();
     await press(within(panel()).getByRole('button', { name: 'Show Step' }));

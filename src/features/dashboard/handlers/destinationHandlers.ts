@@ -23,7 +23,7 @@ import { recordDestination } from './projectDestinationRecord';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DESTINATION_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainList, plainName } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
@@ -85,7 +85,7 @@ export const handleSetProjectDestination: MessageHandler<SetProjectDestinationPa
             if (!nextProject?.id || !nextWorkspace?.id) {
                 return {
                     success: false,
-                    error: 'A destination needs both an Adobe project and a workspace.',
+                    error: plain('A destination needs both an Adobe project and a workspace.'),
                     code: ErrorCode.CONFIG_INVALID,
                 };
             }
@@ -248,15 +248,15 @@ export async function applyDestination(
         // The migration pointed the project back; the header must follow, or it
         // keeps naming a destination the project no longer uses.
         if (project.adobe) await sendProjectDestinationUpdate(project.adobe);
-        const cause = move.failed.map((f) => `${f.id} (${f.error})`).join(', ');
+        const cause = plainList(
+            move.failed.map((f) => plainLine`${notYetPlain(f.id)} (${notYetPlain(f.error)})`),
+        );
         // Once an integration's old side is gone the project is NOT pointed back,
         // and there is no previous destination still serving it to point at.
         if (!move.rolledBack && previous) {
             return {
                 success: false,
-                error:
-                    `Moved to ${target}, but ${cause} did not finish. Redeploy it to try ` +
-                    'again: it is already set up in the new Adobe project.',
+                error: plainLine`Moved to ${plainName(target)}, but ${cause} did not finish. Redeploy it to try again: it is already set up in the new Adobe project.`,
                 data: { destination: project.adobe, previous, move },
             };
         }
@@ -265,13 +265,11 @@ export async function applyDestination(
         // it. The components that DID land at the new destination stay there, and
         // saying so beats implying the run left no trace.
         const landed = move.moved.length
-            ? ` ${move.moved.join(', ')} did reach it and were left in place.`
-            : '';
+            ? plainLine` ${plainList(move.moved.map(notYetPlain))} did reach it and were left in place.`
+            : plain('');
         return {
             success: false,
-            error:
-                `Could not move ${cause}. Your integrations are all still running at the` +
-                ` previous destination, which is unchanged.${landed}`,
+            error: plainLine`Could not move ${cause}. Your integrations are all still running at the previous destination, which is unchanged.${landed}`,
             data: { destination: project.adobe, previous, move },
         };
     }

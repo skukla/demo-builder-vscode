@@ -13,6 +13,7 @@
 import { withGuardedComponentProgress } from './appBuilderComponentGuards';
 import {
     answerWithWarnings,
+    guardableOf,
     kindNoun,
     resolveComponentTarget,
     type GuardableResult,
@@ -22,6 +23,7 @@ import { undoErpSetup, type TeardownOutcome } from './erpSetupTeardown';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plainJoin, plainLine } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type {
@@ -110,7 +112,7 @@ export async function removeWithCleanup(
     );
     const removed = withCleanupNotes(
         getAppBuilderComponent(project, id)?.name ?? id,
-        await removeAppBuilderComponent(project, id, deps, { force }),
+        guardableOf(await removeAppBuilderComponent(project, id, deps, { force })),
     );
     // Said again after the removal, for an agent: it never saw the Remove dialog.
     if (removed.success && neededMesh) {
@@ -129,7 +131,7 @@ export async function removeWithCleanup(
  * why and offers Remove anyway (the `removalStopped` a stopped teardown sets).
  */
 async function stopForSetup(context: HandlerContext, project: Project, id: string, undone: TeardownOutcome): Promise<GuardableResult> {
-    const why = `Its store setup was not fully undone, so nothing was removed. ${undone.failed.join(' ')}`;
+    const why = plainLine`Its store setup was not fully undone, so nothing was removed. ${plainJoin(undone.failed.map((line) => notYetPlain(line)))}`;
     const state = getAppBuilderComponent(project, id);
     if (state) await context.stateManager.saveProject(setAppBuilderComponent(project, id, { ...state, removalStopped: why }));
     await postComponentsSnapshot(context);

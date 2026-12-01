@@ -17,7 +17,7 @@ import {
     listAppBuilderComponents,
     setAppBuilderComponent,
 } from '@/core/state/appBuilderComponentState';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import {
     sendAppBuilderComponentStatusUpdate,
@@ -39,7 +39,7 @@ import type { MessageHandler } from '@/types/handlers';
  * `InlineRenameField` cancels an empty value before any host commit runs, so
  * only THIS path — a VS Code input box, with no such guard — must reject it.
  */
-function validateRenameInput(value: string, takenNames: string[]): string | undefined {
+function validateRenameInput(value: string, takenNames: string[]): PlainText | undefined {
     const trimmed = value.trim();
     if (trimmed === '') {
         return plain('Enter a name.');
@@ -69,7 +69,7 @@ async function resolveRenameName(
     payloadName: string | undefined,
     currentLabel: string,
     takenNames: string[],
-): Promise<{ name: string } | { error: string } | { cancelled: true }> {
+): Promise<{ name: string } | { error: PlainText } | { cancelled: true }> {
     if (payloadName !== undefined) {
         const error = validateRenameInput(payloadName, takenNames);
         return error ? { error } : { name: payloadName.trim() };

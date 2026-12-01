@@ -14,6 +14,7 @@ jest.mock('@/features/app-builder/services/runtimeUndeclaredActions', () => ({
     deleteUndeclaredActions: (...args: unknown[]) => mockDeleteUndeclaredActions(...args),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { runGuards } from '@/features/dashboard/handlers/appBuilderComponentHandlers';
 import { handleDeleteUndeclaredRuntimeCode } from '@/features/dashboard/handlers/runtimePackageHandlers';
@@ -81,7 +82,7 @@ describe('handleDeleteUndeclaredRuntimeCode', () => {
     });
 
     it('stops at a failed guard (signed out, wrong org)', async () => {
-        jest.mocked(runGuards).mockResolvedValueOnce({ error: 'Sign in to Adobe.', code: ErrorCode.AUTH_REQUIRED });
+        jest.mocked(runGuards).mockResolvedValueOnce({ error: plain('Sign in to Adobe.'), code: ErrorCode.AUTH_REQUIRED });
 
         const result = await handleDeleteUndeclaredRuntimeCode(contextWith(projectWithPair()), {
             componentId: 'erp-integration',

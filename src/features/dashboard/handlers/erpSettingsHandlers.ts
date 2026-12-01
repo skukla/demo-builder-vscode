@@ -7,7 +7,7 @@
  */
 import { type ErpCallPayload, errorText, openErpCall, shapeErpRow } from './erpCall';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { ErpIntegrationClient } from '@/features/app-builder/services/erpIntegrationClient';
 import { erpListIdOf } from '@/features/app-builder/services/erpList';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -54,7 +54,7 @@ export const handleGetErpSettings: MessageHandler<GetErpSettingsPayload> = async
             data: { id: call.id, erp: shapeErpRow(call.erp), website: website ?? null, settings },
         };
     } catch (error) {
-        return { success: false, error: `Could not read the ERP settings: ${errorText(error)}` };
+        return { success: false, error: plainLine`Could not read the ERP settings: ${notYetPlain(errorText(error))}` };
     }
 };
 
@@ -77,14 +77,14 @@ export const handleSetErpSettings: MessageHandler<SetErpSettingsPayload> = async
     if (!listId) {
         return {
             success: false,
-            error: 'Name the ERP (erp) whose own settings to change.',
+            error: notYetPlain('Name the ERP (erp) whose own settings to change.'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
     if (!payload?.values || typeof payload.values !== 'object') {
         return {
             success: false,
-            error: 'values is required: the settings to change, by name.',
+            error: notYetPlain('values is required: the settings to change, by name.'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -116,7 +116,7 @@ export const handleSetErpSettings: MessageHandler<SetErpSettingsPayload> = async
             },
         };
     } catch (error) {
-        return { success: false, error: `Could not change the ERP settings: ${errorText(error)}` };
+        return { success: false, error: plainLine`Could not change the ERP settings: ${notYetPlain(errorText(error))}` };
     }
 };
 

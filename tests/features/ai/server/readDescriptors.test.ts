@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { descriptorFor, shapeOf, shaped } from './readDescriptors.testUtils';
 
+import { notYetPlain } from '@/core/utils/plainText';
 import { READ_DESCRIPTORS } from '@/features/ai/server/readDescriptors';
 import { dashboardHandlers } from '@/features/dashboard/handlers/dashboardHandlers';
 import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
@@ -150,7 +151,7 @@ describe('datapack list rows drop dashboard-only fields', () => {
     );
 
     it('passes an error response straight through rather than shaping it', () => {
-        const out = shapeOf('find_datapacks')({ success: false, error: 'service down' }, {});
+        const out = shapeOf('find_datapacks')({ success: false, error: notYetPlain('service down') }, {});
         expect(out).toMatch(/service down/);
     });
 
@@ -379,7 +380,7 @@ describe('probe_shared_demo', () => {
     });
 
     it('answers a refusal as the default error line', () => {
-        expect(shapeOf('probe_shared_demo')({ success: false, error: 'owner and repo are required' }, {})).toBe(
+        expect(shapeOf('probe_shared_demo')({ success: false, error: notYetPlain('owner and repo are required') }, {})).toBe(
             'Error: owner and repo are required',
         );
     });

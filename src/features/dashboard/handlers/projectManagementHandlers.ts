@@ -11,7 +11,7 @@
 
 import * as vscode from 'vscode';
 import { handleRequestStatus } from './statusHandlers';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { MessageHandler } from '@/types/handlers';
@@ -64,7 +64,7 @@ export const handleEditProject: MessageHandler = async (context) => {
 export const handleRenameProject: MessageHandler<{ newName: string }> = async (context, data) => {
     const newName = data?.newName;
     if (!newName) {
-        return { success: false, error: 'New name is required', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('New name is required'), code: ErrorCode.CONFIG_INVALID };
     }
 
     const project = await context.stateManager.getCurrentProject();
@@ -97,7 +97,7 @@ export const handleExportProjectSettings: MessageHandler<{
 }> = async (context, data) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { exportProjectSettingsToFile } = await import(
@@ -115,7 +115,7 @@ export const handleExportProjectSettings: MessageHandler<{
         );
         return {
             success: false,
-            error: error instanceof Error ? error.message : 'Failed to export project settings',
+            error: error instanceof Error ? notYetPlain(error.message) : plain('Failed to export project settings'),
         };
     }
 };

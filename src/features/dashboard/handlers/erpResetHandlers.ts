@@ -18,7 +18,7 @@
 import { guardOrBlock, type GuardableResult } from './appBuilderComponentHandlers';
 import { errorText, openErpCall, shapeErpRow, type ErpCall, type ErpCallPayload } from './erpCall';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { PlainError, plain, plainLine, plainName, plainOf, rawBehind } from '@/core/utils/plainText';
+import { PlainError, notYetPlain, plain, plainLine, plainName, plainOf, rawBehind } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { mergeMappings, type ErpMappingReport } from '@/features/app-builder/services/erpFillMapping';
@@ -194,8 +194,8 @@ export const handleResetErpRecords: MessageHandler<ErpCallPayload & { progress?:
                         return {
                             success: true,
                             report: done,
-                            ...(done.warning ? { warning: done.warning } : {}),
-                            ...(done.note ? { note: done.note } : {}),
+                            ...(done.warning ? { warning: notYetPlain(done.warning) } : {}),
+                            ...(done.note ? { note: notYetPlain(done.note) } : {}),
                         };
                     } catch (error) {
                         // A PlainError says its sentence, its raw words to the log; the other
@@ -204,7 +204,7 @@ export const handleResetErpRecords: MessageHandler<ErpCallPayload & { progress?:
                         if (raw) context.logger.warn(`[ERP] Reset stopped: ${raw}`);
                         return {
                             success: false,
-                            error: `The ERP reset did not finish: ${plainOf(error) ?? errorText(error)}`,
+                            error: plainLine`The ERP reset did not finish: ${plainOf(error) ?? notYetPlain(errorText(error))}`,
                         };
                     }
                 },

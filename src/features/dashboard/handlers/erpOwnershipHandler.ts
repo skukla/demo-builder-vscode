@@ -10,7 +10,7 @@
 
 import { type ErpCallPayload, errorText, openErpCall } from './erpCall';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { readErpOwnershipOptionsShared } from '@/features/project-creation/services/erpOwnershipOptionsShared';
 import { readErpOwnershipOptionsForProject } from '@/features/project-creation/services/erpOwnershipSync';
@@ -44,7 +44,7 @@ export const handleGetErpOwnershipOptions: MessageHandler<ErpCallPayload> = asyn
         );
         if ('refusal' in options) {
             context.logger.warn(`[ERP] Add another ERP could not read the store (${took()}): ${options.refusal}`);
-            return { success: false, error: options.refusal };
+            return { success: false, error: notYetPlain(options.refusal) };
         }
         context.logger.info(`[ERP] Add another ERP read the store: ${options.products.length} products (${took()})`);
         return { success: true, data: options };

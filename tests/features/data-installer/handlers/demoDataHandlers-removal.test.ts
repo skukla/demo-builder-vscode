@@ -32,6 +32,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import { memoryFiles } from '../services/demoBuilderEngine/demoBuilderEngine.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { PROJECT_RECORDS, sandbox } from '../services/demoDataWipe/wipe.testUtils';
 
 const mockedSettle = settleChangesBeforeRemoval as jest.MockedFunction<
@@ -115,7 +116,7 @@ it('keeps the project naming its datapack, and writes nothing, when the changes 
     const { handlers, context, stateManager, store, current } = setUp();
     const token = ((await handlers['check-demo-data'](context)).data as ClearCheck).token;
     mockedSettle.mockResolvedValueOnce({
-        response: { success: false, error: 'The library is not answering.' },
+        response: { success: false, error: plain('The library is not answering.') },
     });
 
     const res = await handlers['clear-demo-data'](context, { token, confirm: true });

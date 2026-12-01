@@ -38,7 +38,7 @@ import { readHeldInstall, refuse } from './heldInstall';
 import { type StartImportPayload, startDatapackImport } from './importStart';
 import { failure } from './packSave';
 import { openProjectStore } from './storeChangesHandlers';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -63,8 +63,8 @@ interface UpdatePlan {
 }
 
 const WORDS = {
-    notHeld: 'Update works on the datapack this project uses.',
-    noRecord: 'Demo Builder has no record of installing this datapack, so it cannot update it.',
+    notHeld: plain('Update works on the datapack this project uses.'),
+    noRecord: plain('Demo Builder has no record of installing this datapack, so it cannot update it.'),
 };
 
 /** Whether the project records a failed install of the version it holds (`installFailure.ts`). */
@@ -145,7 +145,7 @@ function chosenTypes(changed: readonly string[], behind: readonly string[], aske
     if (asked === undefined) return [...changed];
     const unknown = asked.filter((type) => !changed.includes(type) && !behind.includes(type));
     if (unknown.length > 0) {
-        return { response: { success: false, error: `Nothing changed in ${unknown.join(', ')}. The data types to update are ${changed.join(', ')}.` } };
+        return { response: { success: false, error: plainLine`Nothing changed in ${plainList(unknown.map((type) => notYetPlain(type)))}. The data types to update are ${plainList(changed.map((type) => notYetPlain(type)))}.` } };
     }
     if (asked.length === 0) return { response: { success: false, error: plain('Choose at least one data type to update.') } };
     return [...asked];

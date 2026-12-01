@@ -12,7 +12,7 @@
  */
 
 import * as vscode from 'vscode';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { DRAFT_BLOCK_EXAMPLES_PROMPT } from '@/features/dashboard/services/draftBlockExamplesPrompt';
 import type { AiPrompt, Project } from '@/types/base';
@@ -177,7 +177,7 @@ export async function handleSaveAiPrompt(
     payload?: { prompt?: AiPrompt },
 ): Promise<HandlerResponse> {
     if (!payload || !isValidPromptPayload(payload.prompt)) {
-        return { success: false, error: 'Invalid prompt payload', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('Invalid prompt payload'), code: ErrorCode.CONFIG_INVALID };
     }
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
@@ -248,7 +248,7 @@ export async function handleDeleteAiPrompt(
     payload?: { promptId?: string },
 ): Promise<HandlerResponse> {
     if (!payload || typeof payload.promptId !== 'string' || payload.promptId.length === 0) {
-        return { success: false, error: 'Invalid promptId', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: notYetPlain('Invalid promptId'), code: ErrorCode.CONFIG_INVALID };
     }
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
@@ -290,7 +290,7 @@ export async function handleCopyAiPrompt(
 ): Promise<HandlerResponse> {
     const prompt = payload?.prompt;
     if (typeof prompt !== 'string' || prompt.length === 0) {
-        return { success: false, error: 'Invalid prompt payload', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('Invalid prompt payload'), code: ErrorCode.CONFIG_INVALID };
     }
     await vscode.env.clipboard.writeText(prompt);
     // A success: a ✅ line that goes by itself (owner, 2026-10-15).

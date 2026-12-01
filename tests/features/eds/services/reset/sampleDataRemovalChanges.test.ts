@@ -48,7 +48,7 @@ beforeEach(() => {
 
 describe("removeProjectSampleDataOutcome, when the demo's pack is not the SC's (Save As, 2026-11-03)", () => {
     const sentence = 'You changed 2 things since it was installed.';
-    const needsName = { response: { success: false, error: 'Name it.', code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } };
+    const needsName = { response: { success: false, error: plain('Name it.'), code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } };
 
     it('asks for a name, with what changed, then saves under it and removes', async () => {
         mockedSettle.mockResolvedValueOnce(needsName).mockResolvedValueOnce({});
@@ -118,7 +118,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     });
 
     it('removes nothing when that name is refused, and says why, asking nothing again', async () => {
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'You already have a datapack named My Copy.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('You already have a datapack named My Copy.'), code: ErrorCode.CHANGES_NEED_ANSWER } });
 
         const why = await keptReason(project(), context(), jest.fn(), { given: { saveAs: 'My Copy' } });
 
@@ -129,7 +129,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
 
     it("with no answer given, reads as today: the SC's own pack is saved into, another keeps its data", async () => {
         const sentence = 'You changed 2 things since it was installed.';
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'Name it.', code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('Name it.'), code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
 
         const why = await keptReason(project(), context(), jest.fn(), { given: undefined });
 
@@ -141,7 +141,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     // step-05 S7: the agent's reset stops on this, so the outcome says it was the missing answer.
     it('marks the data kept for want of an answer, so a caller can refuse rather than go on', async () => {
         const sentence = 'You changed 2 things since it was installed.';
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'Name it.', code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('Name it.'), code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
 
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined })).resolves.toStrictEqual({
             kept: `${sentence} They were not answered.`,
@@ -192,7 +192,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     });
 
     it('CONTROL: a refused answer keeps the data without that mark: it was answered', async () => {
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'You already have a datapack named My Copy.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('You already have a datapack named My Copy.'), code: ErrorCode.CHANGES_NEED_ANSWER } });
 
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: { saveAs: 'My Copy' } })).resolves.toStrictEqual({
             kept: 'You already have a datapack named My Copy.',
@@ -216,7 +216,7 @@ describe('removeProjectSampleDataOutcome: what stays and what goes', () => {
     });
 
     it('removes nothing when the changes could not be saved, says why, and does not throw', async () => {
-        mockedSettle.mockResolvedValue({ response: { success: false, error: 'The library is not answering.', code: ErrorCode.CHANGES_NOT_SAVED } });
+        mockedSettle.mockResolvedValue({ response: { success: false, error: plain('The library is not answering.'), code: ErrorCode.CHANGES_NOT_SAVED } });
         const logger = createMockLogger();
 
         await expect(keptReason(project(), createMockHandlerContext({ logger }), jest.fn())).resolves.toBe('The library is not answering.');
@@ -298,7 +298,7 @@ describe('the project record after the removal', () => {
         ['ran and did not succeed', () => mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'failed', reason: 'Commerce refused 2 products.' })],
         ['was skipped', () => mockedRemove.mockResolvedValueOnce({ ran: false, skipped: true, reason: 'The service holds no data for this datapack.' })],
         ['threw', () => mockedRemove.mockRejectedValueOnce(new Error('socket hang up'))],
-        ['never started: the changes could not be saved', () => mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'The library is not answering.', code: ErrorCode.CHANGES_NOT_SAVED } })],
+        ['never started: the changes could not be saved', () => mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('The library is not answering.'), code: ErrorCode.CHANGES_NOT_SAVED } })],
     ])('keeps the pack named when the removal %s', async (_case, arrange) => {
         arrange();
         const context = createMockHandlerContext({ logger: createMockLogger() });

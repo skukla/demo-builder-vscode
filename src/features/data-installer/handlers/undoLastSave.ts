@@ -25,7 +25,7 @@ import { projectsUsing } from './datapackInUse';
 import { deleteVersionWithLayer } from './datapackLibraryHandlers';
 import { failure } from './datapackZipHandlers';
 import { type StartImportPayload, startDatapackImport } from './importStart';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText, notYetPlain, plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -53,7 +53,7 @@ const NO_EARLIER = plain('There is no earlier save to go back to.');
 const NOT_ON_NEWEST = plain('This project uses an earlier save, not the last one, so there is no last save to undo here.');
 const NO_RECORD = plain('Demo Builder has no record of installing this datapack, so its last save cannot be taken out.');
 
-const refuse = (error: string): { response: HandlerResponse } => ({
+const refuse = (error: PlainText): { response: HandlerResponse } => ({
     response: { success: false, error, code: ErrorCode.INVALID_OPERATION },
 });
 
@@ -176,8 +176,7 @@ export const undoLastSaveHandlers = defineHandlers({
         if ('response' in plan) return plan.response;
         if (payload?.confirm !== true) {
             return refuse(
-                `Commerce goes back to ${plan.displayName} as it was before your last save. ` +
-                    'Anything you changed since is lost. Send confirm:true to proceed.',
+                notYetPlain(`Commerce goes back to ${plan.displayName} as it was before your last save. Anything you changed since is lost. Send confirm:true to proceed.`),
             ).response;
         }
         const ready = plan;

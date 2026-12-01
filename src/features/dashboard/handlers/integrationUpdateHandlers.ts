@@ -27,6 +27,7 @@
  */
 
 import {
+    guardableOf,
     guardOrBlock,
     postComponentsSnapshot,
     refreshProjectStatus,
@@ -35,7 +36,7 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import {
     componentNameOf,
@@ -179,7 +180,7 @@ export async function updateIntegrationPairFor(
     });
     await postComponentsSnapshot(context);
     await refreshProjectStatus(context);
-    return result;
+    return guardableOf(result);
 }
 
 /** A card can update when it is deployed, or when its last deploy failed. */
@@ -203,7 +204,7 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
         if (!canUpdate(state.status)) {
             return {
                 success: false,
-                error: `"${id}" is not deployed; deploy it instead of updating it.`,
+                error: plainLine`"${notYetPlain(id)}" is not deployed; deploy it instead of updating it.`,
                 code: ErrorCode.INVALID_OPERATION,
             };
         }

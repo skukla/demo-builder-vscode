@@ -16,6 +16,7 @@
 
 import { runPendingBlockLibraryWork, type BlockLibraryWorkParts } from './configureBlockLibraryExecutor';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plainJoin, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { OperationOutcome, ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
 import { ensureDaLiveAuth, getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
@@ -71,11 +72,8 @@ export interface ConfigureRepublishOutcome extends OperationOutcome {
 }
 
 /** The config reached GitHub and the live storefront still serves the old one. */
-export function cdnLagWarning(cdnError: string): string {
-    return (
-        'The storefront configuration reached GitHub, but the live storefront still ' +
-        `serves the previous one: ${cdnError}`
-    );
+export function cdnLagWarning(cdnError: string): PlainText {
+    return plainLine`The storefront configuration reached GitHub, but the live storefront still serves the previous one: ${notYetPlain(cdnError)}`;
 }
 
 /**
@@ -88,13 +86,15 @@ function lastWord(
     libraryLines: BlockLibraryWorkLine[],
     storePageLines: readonly string[],
 ): Pick<OperationOutcome, 'warning' | 'details'> {
-    const problems = libraryLines.filter((line) => line.level !== 'info').map((line) => line.text);
+    const problems = libraryLines
+        .filter((line) => line.level !== 'info')
+        .map((line) => notYetPlain(line.text));
     if (published.success && published.cdnError) problems.push(cdnLagWarning(published.cdnError));
     // What it did, one line each: a list, not a paragraph (walk F212).
     const done = [...libraryLines.filter((line) => line.level === 'info').map((line) => line.text), ...storePageLines];
     return {
-        ...(problems.length > 0 ? { warning: problems.join(' ') } : {}),
-        ...(done.length > 0 ? { details: done } : {}),
+        ...(problems.length > 0 ? { warning: plainJoin(problems) } : {}),
+        ...(done.length > 0 ? { details: done.map(notYetPlain) } : {}),
     };
 }
 
@@ -163,7 +163,7 @@ export async function republishFromConfigure(
     const storePages = await replacePagesAfterStoreChange(project, parts, published, report);
     return {
         success: published.success,
-        ...(published.error ? { error: published.error } : {}),
+        ...(published.error ? { error: notYetPlain(published.error) } : {}),
         published,
         ...(storePages ? { storePages: storePages.sentence, storePageLines: storePages.lines } : {}),
         libraryLines,

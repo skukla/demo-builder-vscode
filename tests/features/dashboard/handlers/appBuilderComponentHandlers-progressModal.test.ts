@@ -19,6 +19,7 @@ import {
     withComponentProgress,
 } from './appBuilderComponentHandlers.testUtils';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain } from '@/core/utils/plainText';
 import { handleGetOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { AppBuilderComponentState } from '@/types/base';
 
@@ -108,7 +109,7 @@ describe('withComponentProgress — started from the integrations screen', () =>
     it('ends with failed and the reason', async () => {
         await withComponentProgress(options('modal'), async () => ({
             success: false,
-            error: 'Adobe refused this',
+            error: notYetPlain('Adobe refused this'),
         }));
 
         expect(mockSendOperationProgress).toHaveBeenLastCalledWith({
@@ -132,7 +133,7 @@ describe('withComponentProgress — started from the integrations screen', () =>
         const { mockContext } = setupModalMocks();
         await withComponentProgress(options('modal'), async () => ({
             success: false,
-            error: 'boom',
+            error: notYetPlain('boom'),
         }));
 
         await expect(

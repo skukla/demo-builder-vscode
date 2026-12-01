@@ -33,7 +33,7 @@ import { handleRefreshBlockLibraryHeadless } from './refreshBlockLibraryHandler'
 import { handleStartStorefrontSetup, handleCancelStorefrontSetup } from './storefrontSetup/storefrontSetupHandlers';
 import { handleGetStoreStructure } from './storeStructureHandler';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { resolvePaasAdminPair } from '@/features/components/services/commerceCredentialStore';
 import type { StoreDiscoveryParams } from '@/types/commerceStore';
@@ -223,7 +223,7 @@ async function buildAccsDiscoveryParams(
             success: false,
             error: plain('Authentication not available.'),
         });
-        return { success: false, error: 'AuthManager not available' };
+        return { success: false, error: notYetPlain('AuthManager not available') };
     }
 
     const authResult = await ensureAdobeIOAuth({

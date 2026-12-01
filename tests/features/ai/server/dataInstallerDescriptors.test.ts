@@ -16,6 +16,7 @@
 import {
     DATA_INSTALLER_DESCRIPTORS,
 } from '@/features/ai/server/dataInstallerDescriptors';
+import { notYetPlain } from '@/core/utils/plainText';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerResponse } from '@/types/handlers';
@@ -199,7 +200,7 @@ describe('list_datapack_export_items paging', () => {
     });
 
     it('passes a failure through untouched', () => {
-        const out = JSON.parse(shape()({ success: false, error: 'nope' }, {}));
+        const out = JSON.parse(shape()({ success: false, error: notYetPlain('nope') }, {}));
         expect(out).toEqual({ success: false, error: 'nope' });
     });
 

@@ -18,7 +18,7 @@
 import { guardOrBlock, type GuardableResult } from './appBuilderComponentHandlers';
 import { openErpCall, shapeErpRow, type ErpCallPayload } from './erpCall';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { mergeMappings, type ErpMappingReport } from '@/features/app-builder/services/erpFillMapping';
@@ -33,9 +33,9 @@ import type { HandlerResponse, MessageHandler } from '@/types/handlers';
 
 type FillOutcome = GuardableResult & {
     /** Prices a fill could not publish: the progress window's last word (AB-26z). */
-    warning?: string;
+    warning?: PlainText;
     /** Prices still being published: said as a plain success. */
-    note?: string;
+    note?: PlainText;
     loaded?: Array<{
         erp: string;
         name: string;
@@ -99,13 +99,13 @@ export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?:
                         'load',
                     );
                     if (applied.status === 'failed') {
-                        return { success: false, error: `Loading demo data into ${erpName} did not finish: ${applied.detail}` };
+                        return { success: false, error: plainLine`Loading demo data into ${plainName(erpName)} did not finish: ${notYetPlain(applied.detail)}` };
                     }
                     const failed = applied.fills.find((fill) => fill.status === 'failed');
                     if (failed && failed.status === 'failed') {
                         return {
                             success: false,
-                            error: `Loading demo data into ${failed.name} did not finish: ${failed.detail}`,
+                            error: plainLine`Loading demo data into ${plainName(failed.name)} did not finish: ${notYetPlain(failed.detail)}`,
                         };
                     }
                     const loaded: NonNullable<FillOutcome['loaded']> = [];
@@ -124,7 +124,8 @@ export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?:
                     // A mapping not saved, prices not published, after a fill that stood, and what
                     // the ownership pass says the SC still has to do: said, never a failure. Prices
                     // still being published: a note, nothing to do.
-                    const warning = [fillWarnings(loaded), ...applied.notes].filter(Boolean).join(' ') || undefined;
+                    const said = [fillWarnings(loaded), ...applied.notes].filter((line): line is string => Boolean(line));
+                    const warning = said.length > 0 ? plainJoin(said.map((line) => notYetPlain(line))) : undefined;
                     const note = fillNotes(loaded);
                     const mapping = mergeMappings(mappings);
                     return {
@@ -132,7 +133,7 @@ export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?:
                         loaded: payload?.erp ? [...loaded].sort((a) => (a.erp === call.erp?.id ? -1 : 0)) : loaded,
                         ...(mapping ? { mapping } : {}),
                         ...(warning ? { warning } : {}),
-                        ...(note ? { note } : {}),
+                        ...(note ? { note: notYetPlain(note) } : {}),
                     };
                 },
             );

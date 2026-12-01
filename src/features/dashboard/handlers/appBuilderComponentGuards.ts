@@ -14,7 +14,7 @@ import { withComponentProgress, type GuardableResult } from './appBuilderCompone
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -31,7 +31,7 @@ import type { OperationPosition } from '@/types/webviewPayloads';
  */
 /** A guard refusal: the message to show, plus a code when the UI can act on it. */
 export interface GuardFailure {
-    error: string;
+    error: PlainText;
     /** AUTH_REQUIRED lets a picker offer "Sign In with Adobe" instead of Retry. */
     code?: ErrorCode;
 }
@@ -108,7 +108,9 @@ export async function runGuards(
     const permission = await authManager.testDeveloperPermissions();
     if (!permission.hasPermissions) {
         return {
-            error: permission.error || 'Developer or System Admin role required for App Builder.',
+            error: permission.error
+                ? notYetPlain(permission.error)
+                : plain('Developer or System Admin role required for App Builder.'),
         };
     }
 

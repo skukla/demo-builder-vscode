@@ -8,7 +8,7 @@
  */
 
 import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { narrateOutcomeToModal, progressSurfaceOf, pushOperationProgress } from '@/core/vscode/operationProgress';
 import { withModalAsking } from '@/core/vscode/operationPrompt';
@@ -48,7 +48,11 @@ export const handleImportFromFile: MessageHandler<ImportFromFilePayload> = narra
             ? await importDemoBundle(context, picked.fsPath, report)
             : await importSettingsFromUri(context, picked);
         const answer = result.data as { success?: boolean; error?: string } | undefined;
-        if (id && answer?.success === false) return { success: false, error: answer.error ?? plain('The file could not be imported.') };
+        if (id && answer?.success === false) {
+            const error =
+                answer.error === undefined ? plain('The file could not be imported.') : notYetPlain(answer.error);
+            return { success: false, error };
+        }
         return result;
     },
     (payload) => payload?.id,
@@ -73,7 +77,7 @@ export const handleCopyFromExisting: MessageHandler<CopyFromExistingPayload> = n
         // project's settings must say so there rather than end on a tick.
         const copied = result.data as { success?: boolean; error?: string } | undefined;
         if (copied?.success === false && copied.error !== 'cancelled') {
-            return { success: false, error: copied.error };
+            return { success: false, error: copied.error === undefined ? undefined : notYetPlain(copied.error) };
         }
         return result;
     },
@@ -90,7 +94,7 @@ export const handleExportProject: MessageHandler<{ projectPath: string }> = asyn
     if (!payload?.projectPath) {
         return {
             success: false,
-            error: 'No project path provided',
+            error: plain('No project path provided'),
         };
     }
 
@@ -99,7 +103,7 @@ export const handleExportProject: MessageHandler<{ projectPath: string }> = asyn
     } catch {
         return {
             success: false,
-            error: 'Invalid project path',
+            error: plain('Invalid project path'),
         };
     }
 

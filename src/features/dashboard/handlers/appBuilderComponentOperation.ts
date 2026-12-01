@@ -10,11 +10,11 @@
  */
 
 import * as vscode from 'vscode';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
-import type { RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
+import type { RunnerResult, RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
 import type { CommerceDetachResult } from '@/features/app-builder/services/erpDetach';
 import {
     sendAppBuilderComponentStatusUpdate,
@@ -66,7 +66,7 @@ export async function resolveComponentTarget(
             ok: false,
             error: {
                 success: false,
-                error: 'AppBuilderComponent id is required',
+                error: notYetPlain('AppBuilderComponent id is required'),
                 code: ErrorCode.CONFIG_INVALID,
             },
         };
@@ -89,7 +89,7 @@ export async function resolveComponentTarget(
  */
 export type GuardableResult = {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** Set when the refusal is actionable (AUTH_REQUIRED → the UI offers sign-in). */
     code?: ErrorCode;
     blocked?: boolean;
@@ -109,12 +109,22 @@ export type GuardableResult = {
      */
     warnings?: string[];
     /** The one line the modal's success view shows: `warnings` joined, unless the run set its own. */
-    warning?: string;
+    warning?: PlainText;
     /** What the SC need only know, nothing to act on (prices still being published); a plain success. */
-    note?: string;
+    note?: PlainText;
     /** Set by `removeAppBuilderComponent`: the Adobe workspaces it deleted. */
     workspacesDeleted?: string[];
 };
+
+/**
+ * A runner's result as a guardable one: the runner's `error` is raw text, not yet plain at its
+ * source, so it is marked here (PL-124 slice 4); everything else passes through. The runner's errors
+ * are still raw strings (slice 5 types them), so they are marked whole.
+ */
+export function guardableOf<R extends RunnerResult>(result: R): Omit<R, 'error'> & { error?: PlainText } {
+    const { error, ...rest } = result;
+    return error === undefined ? rest : { ...rest, error: notYetPlain(error) };
+}
 
 /**
  * Answer a finished operation, carrying its warnings to the SC and to `data.warning`
@@ -158,7 +168,7 @@ export function kindNoun(kind: AppBuilderComponentKind | undefined): string {
 function withWarningsJoined<T extends GuardableResult>(result: T): T {
     const warnings = (result.warnings ?? []).filter(Boolean);
     if (!result.success || result.warning || warnings.length === 0) return result;
-    return { ...result, warning: warnings.join(' ') };
+    return { ...result, warning: plainJoin(warnings.map((line) => notYetPlain(line))) };
 }
 
 /**

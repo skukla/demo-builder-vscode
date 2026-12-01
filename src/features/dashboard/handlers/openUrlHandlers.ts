@@ -64,7 +64,7 @@ export const handleOpenLiveSite: MessageHandler = async (context, data) => {
     const url = payload?.url;
     if (!url) {
         context.logger.warn('[Dashboard] openLiveSite called without URL');
-        return { success: false, error: 'No URL provided', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('No URL provided'), code: ErrorCode.CONFIG_INVALID };
     }
 
     // Validate URL before opening (security: prevents malicious URL injection)
@@ -95,7 +95,7 @@ export const handleOpenDaLive: MessageHandler = async (context, data) => {
 
     if (!payload?.url) {
         context.logger.warn('[Dashboard] openDaLive called without URL');
-        return { success: false, error: 'No URL provided', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('No URL provided'), code: ErrorCode.CONFIG_INVALID };
     }
 
     // Validate URL before opening (security: prevents malicious URL injection)
@@ -369,7 +369,7 @@ function resolveDevConsoleUrl(
 export const handleGetProjectUrls: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const urls: Record<string, string> = {};

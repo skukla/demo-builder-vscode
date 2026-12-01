@@ -11,7 +11,7 @@
 import type { EdsResetResult } from './edsResetParams';
 import { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
-import { plain, plainLine } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { updateMeshState } from '@/features/mesh/services/meshDeployBaseline';
@@ -75,7 +75,7 @@ async function deployMeshAndPersist(
             filesReset,
             contentCopied,
             meshRedeployed: false,
-            error: `Reset completed but mesh redeployment failed: ${(meshError as Error).message}`,
+            error: plainLine`Reset completed but mesh redeployment failed: ${notYetPlain((meshError as Error).message)}`,
             errorType: 'MESH_REDEPLOY_FAILED',
         };
     }

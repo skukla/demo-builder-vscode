@@ -21,7 +21,7 @@ import { postComponentsSnapshot } from './appBuilderComponentPush';
 import { failedInWords } from './failedInWords';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { normalizeRepositoryName } from '@/core/validation/normalizers';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askForDetailsDuringOperation, withModalAsking } from '@/core/vscode/operationPrompt';
@@ -74,7 +74,7 @@ async function offerOpenOnGitHub(name: string, url: string): Promise<void> {
 const notify: Say = (message) => void vscode.window.showErrorMessage(message);
 
 /** A refusal, said in a notification too when nobody is waiting on the answer. */
-function refuse(error: string, say: Say = notify): HandlerResponse {
+function refuse(error: PlainText, say: Say = notify): HandlerResponse {
     say(error);
     return { success: false, error, code: ErrorCode.INVALID_OPERATION };
 }
@@ -235,16 +235,16 @@ async function choiceFromAnswers(
     context: HandlerContext,
     login: string,
     answers: PromotePayload,
-): Promise<RepositoryChoice | string> {
+): Promise<RepositoryChoice | PlainText> {
     if (answers.confirm !== true) {
-        return 'Saving to GitHub creates a public repository. Ask the user, then call again with confirm: true.';
+        return notYetPlain('Saving to GitHub creates a public repository. Ask the user, then call again with confirm: true.');
     }
     const repoName = normalizeRepositoryName(answers.repoName ?? '');
-    if (!repoName) return 'Enter a repository name.';
+    if (!repoName) return plain('Enter a repository name.');
     if (!answers.owner || answers.owner === login) return { repoName };
     const orgs = await getGitHubServices(context.context.secrets).tokenService.getUserOrgs();
     if (!orgs.includes(answers.owner)) {
-        return `${answers.owner} is not ${login}'s account or one of their organisations.`;
+        return plainLine`${plainName(answers.owner)} is not ${plainName(login)}'s account or one of their organisations.`;
     }
     return { owner: answers.owner, repoName };
 }
@@ -280,7 +280,7 @@ async function promote(
         void vscode.window.showErrorMessage(message);
     };
     const refusal = promotionRefusal(project, id);
-    if (refusal) return refuse(refusal, say);
+    if (refusal) return refuse(notYetPlain(refusal), say);
     const login = await gitHubLogin(context);
     if (!login) return refuse(plain('Sign in to GitHub first, then save the app again.'), say);
 
@@ -328,7 +328,7 @@ export const handleUnpromoteAppBuilderComponent: MessageHandler<{ id?: string; c
     if (!target.ok) return target.error;
     const { id, project } = target;
     const refusal = unpromotionRefusal(project, id);
-    if (refusal) return refuse(refusal);
+    if (refusal) return refuse(notYetPlain(refusal));
 
     const state = getAppBuilderComponent(project, id);
     const fullName = `${state?.source.owner}/${state?.source.repo}`;

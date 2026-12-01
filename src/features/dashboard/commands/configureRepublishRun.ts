@@ -23,7 +23,7 @@ import {
 } from './configureStorefrontRepublish';
 import { ProjectDashboardWebviewCommand } from './showDashboard';
 import { CONFIGURE_REPUBLISH_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain, plainLine, plainOf } from '@/core/utils/plainText';
+import { plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
@@ -48,7 +48,7 @@ async function republishOrFail(
     project: Project,
     parts: BlockLibraryWorkParts,
     report: ReportStage,
-): Promise<ConfigureRepublishOutcome | { success: false; error: string }> {
+): Promise<ConfigureRepublishOutcome | { success: false; error: PlainText }> {
     try {
         return await republishFromConfigure(project, parts, report);
     } catch (error) {
@@ -69,7 +69,7 @@ function show(line: BlockLibraryWorkLine): void {
 
 /** The notification path: each library's line, then the run's own. */
 function tellInNotifications(
-    outcome: ConfigureRepublishOutcome | { success: false; error: string },
+    outcome: ConfigureRepublishOutcome | { success: false; error: PlainText },
     showSuccess: (message: string) => void,
 ): void {
     if (!('published' in outcome)) {
@@ -93,7 +93,7 @@ function tellInNotifications(
  */
 async function recordPublished(
     project: Project,
-    outcome: ConfigureRepublishOutcome | { success: false; error: string },
+    outcome: ConfigureRepublishOutcome | { success: false; error: PlainText },
     parts: BlockLibraryWorkParts,
 ): Promise<void> {
     if (!('published' in outcome) || !outcome.published.success) return;

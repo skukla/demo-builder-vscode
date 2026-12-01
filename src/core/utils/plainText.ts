@@ -8,15 +8,18 @@
  * translator module's own words through {@link translated}. eslint bans `as PlainText` outside this
  * module, and limits `translated` to the translator modules, so the compiler refuses raw text at
  * every such field. The raw text is not lost: it goes to the log and, where a door has one, to a
- * separate `detail` field for an agent. A datapack removal's outcome has none: it carries only plain
- * words (`tests/sop/plain-text-debt.test.ts`), and its raw reason is in the Debug Logs alone.
+ * separate `agentDetail` field for an agent. A datapack removal's outcome has none: it carries
+ * only plain words (`tests/sop/plain-text-debt.test.ts`), and its raw reason is in the Debug Logs
+ * alone.
  *
  * Moved to core from the data installer (release walk F221, where it began) when the rule became
  * the whole extension's. The data installer's Commerce translations sit on top of it.
  *
- * {@link notYetPlain} is the named debt: text that is not yet typed at its source (a handler's
- * `error`, until PL-102 slice 4), translated where the cause is known and otherwise passed through as
- * today. Its calls are counted by `tests/sop/plain-text-debt.test.ts` against a ceiling that only
+ * {@link notYetPlain} is the named debt: text that is not yet typed at its source (raw text, words
+ * only an agent reads, a `string` from another module), translated where the cause is known and
+ * otherwise passed through as today. Wrap only the raw piece of a sentence of ours
+ * (`plainLine\`ours ${notYetPlain(raw)}\``): a known raw phrase replaces the whole text it is
+ * given. Its calls are counted by `tests/sop/plain-text-debt.test.ts` against a ceiling that only
  * falls.
  *
  * Pure, with no Node or VS Code import: the webview bundles draw from it too.

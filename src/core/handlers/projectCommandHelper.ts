@@ -30,7 +30,7 @@ export async function executeCommandForProject(
     commandId: string,
 ): Promise<HandlerResponse> {
     if (!projectPath) {
-        return { success: false, error: 'Project path is required' };
+        return { success: false, error: plain('Project path is required') };
     }
 
     // Opened, so the command knows which project to operate on.

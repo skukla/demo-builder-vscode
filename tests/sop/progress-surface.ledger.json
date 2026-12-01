@@ -22,7 +22,7 @@
         "src/commands/ResetAllCommand.ts:29": "Gates: delete all Demo Builder data and state? The most destructive thing the extension offers.",
         "src/commands/migrateStorefrontNames.ts:144": "Gates: rename these storefronts? The detail lists exactly which ones, so the SC answers with the list in front of them.",
         "src/core/base/baseCommand.ts:249": "The generic confirm every command asks through. It gates whatever its caller is about to do; the callers are where the decision is named.",
-        "src/core/vscode/operationPrompt.ts:160": "Gates: sign in (or answer another question the work needs) before an agent's call can go on. Modal like the agent's consent dialogs, so a question an agent asks is never a corner notification (owner, 2026-09-21).",
+        "src/core/vscode/operationPrompt.ts:161": "Gates: sign in (or answer another question the work needs) before an agent's call can go on. Modal like the agent's consent dialogs, so a question an agent asks is never a corner notification (owner, 2026-09-21).",
         "src/features/eds/commands/cleanupDaLiveSites.ts:164": "Gates: delete these DA.live sites? Named in the detail: the pages come off the live site and the content does not come back.",
         "src/features/eds/commands/manageGitHubRepos.ts:260": "Gates: delete these GitHub repositories? Named in the detail, and they do not come back.",
         "src/features/eds/handlers/storefrontSetup/storefrontSetupHandlers.ts:74": "Gates: cancel setup, knowing the GitHub repo and DA.live content created so far will be deleted? The cost of stopping is not obvious without asking.",
@@ -45,6 +45,6 @@
         "src/features/eds/handlers/daLive/daLiveSignedOutNotice.ts:44": "Gates: sign in to DA.live again, now that signing in to Adobe again signed the SC out of it. Never awaited, so the work it interrupted carries on behind it (owner, 2026-10-31).",
         "src/commands/commandManager.ts:406": "Gates: sign in to Adobe again when already signed in (the org-switch recovery), which opens the browser and can also sign the SC out of DA.live. Asked only from the Sign In command (owner, 2026-10-31).",
         "src/commands/commandManager.ts:467": "Gates: sign in to GitHub again when already signed in, which opens the browser. Asked only from the Sign In command (owner, 2026-10-31).",
-        "src/features/dashboard/handlers/destinationHandlers.ts:324": "Gates: move the project to another Adobe project, which removes each integration with a workspace of its own from the old one (uninstalled from Commerce, workspace deleted). Only when no progress window hosts the move (an Edit asks this before anything runs); the Integrations screen's change of destination asks it in the progress window instead (owner, 2026-10-31)."
+        "src/features/dashboard/handlers/destinationHandlers.ts:322": "Gates: move the project to another Adobe project, which removes each integration with a workspace of its own from the old one (uninstalled from Commerce, workspace deleted). Only when no progress window hosts the move (an Edit asks this before anything runs); the Integrations screen's change of destination asks it in the progress window instead (owner, 2026-10-31)."
     }
 }

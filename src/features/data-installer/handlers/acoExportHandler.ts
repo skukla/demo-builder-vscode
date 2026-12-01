@@ -19,7 +19,7 @@ import { type AcoCommerce, AcoExportError } from '../services/acoExport/acoStore
 import { writePackToStore } from '../services/datapackTransfer';
 import { resolveDatapackWriteAccess } from './datapackWriteGate';
 import { openLibraryWriter } from './libraryWriter';
-import { plain, rawBehind } from '@/core/utils/plainText';
+import { notYetPlain, plain, rawBehind } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { commerceClientForProject } from '@/features/project-creation/services/erpFillForProject';
 import type { Project } from '@/types/base';
@@ -94,7 +94,9 @@ export async function startAcoExport(
     if (stray.length > 0)
         return {
             success: false,
-            error: `An ACO datapack is made from this project's own store, so ${stray.join(' and ')} cannot be sent with aco.`,
+            error: notYetPlain(
+                `An ACO datapack is made from this project's own store, so ${stray.join(' and ')} cannot be sent with aco.`,
+            ),
             code: ErrorCode.INVALID_OPERATION,
         };
     const name = payload?.datapackName;
@@ -112,7 +114,7 @@ export async function startAcoExport(
             return { success: false, error: mismatch.error, code: ErrorCode.ORG_MISMATCH };
     }
     const library = await openLibraryWriter(context);
-    if (!library.ok) return { success: false, error: library.reason };
+    if (!library.ok) return { success: false, error: notYetPlain(library.reason) };
     const { writer } = library;
     const id = { name, version };
     try {

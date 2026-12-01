@@ -653,6 +653,28 @@ a time, so each field typed spends one recorded rise for every area it touches. 
 one for app-builder, authentication, mesh, prerequisites and project-creation;
 `OperationOutcome` and `HandlerResponse.error` will each spend their own.
 
+**Slice 4 results, `HandlerResponse.error` and `OperationOutcome` (2026-12-01, loop):** typed in one
+change, since the outcome is mostly fed by handler answers. About 290 compiler sites in about 100 files,
+marked by five helpers working by area and reviewed by area twice (six reviews, fixes, six more
+reviews, fixes). The debt ceiling rose 27 -> 243 (recorded per area in `plain-text-debt.test.ts`);
+`endOf` and `narrateOutcomeToModal` no longer mark what is now typed. Two visible changes, both
+accepted as the toolkit's own behaviour: a count of 1,000 or more in an ERP sentence now carries a
+thousands comma (`plainLine` formats numbers; "A downtime lasts 1 to 1,440 minutes."), and a lone
+known network phrase from the datapack store ("socket hang up") reads "No answer came in time." with
+the raw words kept for the agent as `agentDetail`. The reviews' lessons, applied: a sentence of ours with a raw tail is
+`plainLine\`ours ${notYetPlain(raw)}\``, never `notYetPlain(\`ours ${raw}\`)`, because
+`notYetPlain` replaces the WHOLE text when any part is a known raw string (a network error), which
+swallowed our prefix and retry steps; joined lists mark each piece and use `plainJoin`; words only
+an agent reads (`confirm:true`, tool and field names, developer guards) go through `notYetPlain`, not
+`plain`, as slice 2 left them; a value already typed `PlainText` is not wrapped again.
+
+**For slice 5 (from the shared-files review):** `notYetPlain` now wraps both raw text and some
+sentences of ours built at run time, and the own-sentences scan does not look inside it. Slice 5 must
+not turn every `notYetPlain` into `plainFailure` blindly, or those sentences would read "Demo Builder
+couldn't tell what went wrong." Each site is decided: a sentence of ours becomes `plainLine` with
+`plainFailure` only on its raw part (and the raw words as `agentDetail`); pure raw text becomes
+`plainFailure` plus `agentDetail`.
+
 ### Slice 6: old records still read safely (built before slice 5)
 
 Projects on disk hold raw text in three places: `datapackInstallFailure.reason`

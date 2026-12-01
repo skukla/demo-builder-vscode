@@ -10,7 +10,7 @@
  */
 
 import type { OrgAwareAuthManager } from './detectProjectOrgMismatch';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -30,7 +30,7 @@ export async function orgGuard(
     context: Pick<HandlerContext, 'logger'>,
     project: Project,
     authManager: OrgAwareAuthManager,
-): Promise<{ error: string } | undefined> {
+): Promise<{ error: PlainText } | undefined> {
     const { detectProjectOrgMismatch } = await import('./detectProjectOrgMismatch');
     const orgContext = await detectProjectOrgMismatch(authManager, project, context.logger);
     if (orgContext && !orgContext.reachable) {

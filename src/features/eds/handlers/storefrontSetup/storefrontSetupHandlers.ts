@@ -20,7 +20,7 @@ import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './stor
 import { announceStop, removeWhatSetupMade } from './storefrontSetupStop';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { hasMeshInDependencies } from '@/core/constants';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { claimCreationStop } from '@/features/project-creation/handlers/creationStop';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
 import { ErrorCode } from '@/types/errorCodes';
@@ -205,7 +205,7 @@ async function runStorefrontSetup(
                 message: 'Authentication required',
                 error: plain('Please authenticate with Adobe before starting storefront setup'),
             } satisfies StorefrontSetupErrorPayload);
-            return { success: false, error: 'AuthenticationService not available' };
+            return { success: false, error: notYetPlain('AuthenticationService not available') };
         }
 
         const adobeResult = await ensureAdobeIOAuth({
@@ -322,7 +322,7 @@ async function runStorefrontSetup(
             message: 'Storefront setup failed',
             error: errorMessage,
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: errorMessage };
+        return { success: false, error: notYetPlain(errorMessage) };
     }
 }
 
@@ -337,10 +337,11 @@ async function stoppedAnswer(
     nobodyToAsk: boolean,
 ): Promise<HandlerResponse> {
     context.logger.info('[Storefront Setup] Stopped; removing what it made');
-    const { left } = await removeWhatSetupMade(context, edsConfig, result, nobodyToAsk);
+    const { left, shown } = await removeWhatSetupMade(context, edsConfig, result, nobodyToAsk);
     if (left.length) context.logger.warn(`[Storefront Setup] Left after the stop: ${left.join('; ')}`);
-    const error = left.length
-        ? `Storefront setup stopped. Not removed: ${left.join('; ')}`
+    // Joined with '; ' as before: plainJoin (a space) and plainList (a comma) would change the words.
+    const error = shown.length
+        ? plainLine`Storefront setup stopped. Not removed: ${shown.reduce((all, one) => plainLine`${all}; ${one}`)}`
         : plain('Storefront setup stopped. What it made was removed.');
     return { success: false, error, code: ErrorCode.CANCELLED, data: { left } };
 }
