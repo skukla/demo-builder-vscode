@@ -103,7 +103,9 @@ describe('a clean-up that does not finish', () => {
 
         const result = await removeAppBuilderComponent(pairedProject(), 'erp-integration', deps);
 
-        expect(result.error).toContain('(socket hang up)');
+        // Only the network's words are translated; the sentence saying what was left stays.
+        expect(result.error).toContain('could not be uninstalled from Commerce (No answer came in time);');
+        expect(result.code).toBe('COMPONENT_REMOVAL_STOPPED');
     });
 
     // AB-18: a project whose credential uses a profile the SC is not a developer on

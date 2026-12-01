@@ -9,7 +9,7 @@
  * @module features/app-builder/services/appBuilderDeploySteps
  */
 
-import type { AppBuilderComponentRunnerDeps, RunnerResult } from './appBuilderComponentRunner';
+import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner';
 import { identityOf, recordDeployOutcome, type DeployOutcome } from './appBuilderDeployOutcome';
 import type { AppManagementInstallOptions } from './appManagementUpgrade';
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
@@ -17,13 +17,11 @@ import { buildOrgTargetFromProjectAdobe } from '@/core/shell/orgContextEnv';
 import { recordInstallation } from '@/core/state/appBuilderComponentState';
 import { reconcileComponentSelections } from '@/core/state/componentSelectionReconcile';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, PlainError, rawBehind } from '@/core/utils/plainText';
-import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
+import { notYetPlain, plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import type { TransformedComponentDefinition } from '@/types/components';
-import type { Logger } from '@/types/logger';
 
 /**
  * The org-context target a component's Adobe calls run under.
@@ -192,7 +190,7 @@ export async function republishIfProvided(
     project: Project,
     id: string,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     const state = project.appBuilderComponents?.[id];
     if (!state || !providesStorefrontVar(state)) {
         return undefined;
@@ -203,41 +201,13 @@ export async function republishIfProvided(
         logger: deps.logger,
     });
     if (!published.success) {
-        return `The storefront was not republished: ${published.error ?? 'the republish did not finish'}`;
+        const why = published.error ? notYetPlain(published.error) : plain('the republish did not finish');
+        return plainLine`The storefront was not republished: ${why}`;
     }
     if (published.cdnError) {
-        return `The storefront still serves its previous config.json: ${published.cdnError}`;
+        return plainLine`The storefront still serves its previous config.json: ${notYetPlain(published.cdnError)}`;
     }
     return undefined;
-}
-
-/** A finished add or deploy, carrying the warnings it has (left-behind code, republish). */
-export function withWarnings(...warnings: Array<string | undefined>): RunnerResult {
-    const said = warnings.filter((warning): warning is string => Boolean(warning));
-    return { success: true, ...(said.length > 0 ? { warnings: said } : {}) };
-}
-
-/**
- * What the SC reads for a failure: a sentence of ours as written (a PlainError's), Adobe's
- * permission and outage refusals in plain words, anything else as it was written. The raw words
- * behind a plain sentence still reach Debug Logs.
- */
-export function readableFailure(failure: Error | string, logger: Logger): string {
-    if (failure instanceof PlainError) {
-        const raw = rawBehind(failure);
-        if (raw) logger.warn(`[AppBuilderComponent Runner] ${raw}`);
-        return failure.plain;
-    }
-    const reason = typeof failure === 'string' ? failure : failure.message;
-    const said = explainAdobeAccessFailure(reason);
-    if (!said) return reason;
-    logger.warn(`[AppBuilderComponent Runner] Adobe refused: ${reason}`);
-    return said;
-}
-
-/** What a run answers for an id the project does not have. */
-export function notFound(id: string): RunnerResult {
-    return { success: false, error: `AppBuilderComponent "${id}" not found.` };
 }
 
 /**
@@ -274,7 +244,7 @@ export async function listSystemsAfterDeploy(
     project: Project,
     entry: AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!deps.listSystems) return undefined;
     const integrationId =
         entry.kind === 'integration'
@@ -292,7 +262,8 @@ export async function listSystemsAfterDeploy(
         `[AppBuilderComponent Runner] ${integrationId} was not sent its ERP list: ${reason}`,
     );
     const name = project.appBuilderComponents?.[integrationId]?.name ?? integrationId;
-    return `${name} was not told about its ERPs (${reason.replace(/\.$/u, '')}). Redeploy it to send the list again.`;
+    const why = plainClause(notYetPlain(reason));
+    return plainLine`${plainName(name)} was not told about its ERPs (${why}). Redeploy it to send the list again.`;
 }
 
 /**

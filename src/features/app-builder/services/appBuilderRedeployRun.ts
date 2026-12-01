@@ -15,12 +15,10 @@ import {
     errorOutcome,
     installIfAppManagement,
     listSystemsAfterDeploy,
-    readableFailure,
     republishIfProvided,
     targetFor,
-    notFound,
-    withWarnings,
 } from './appBuilderDeploySteps';
+import { notFound, readableFailure, withWarnings } from './appBuilderRunAnswers';
 import { catalogEntryFor, entryFromState } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
 import { resolveDeployInputs, resolveDisplayName } from './deployInputs';
@@ -29,7 +27,7 @@ import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { clearUpdateAvailable, runsOlderCode } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { toError } from '@/types/typeGuards';
 
@@ -165,7 +163,7 @@ export async function updateAppBuilderComponent(
         project.componentInstances?.[id]?.repoUrl,
     );
     if (fetched.status === 'refused' || fetched.status === 'failed') {
-        return { success: false, error: fetched.detail };
+        return { success: false, error: notYetPlain(fetched.detail) };
     }
     // A current clone is not a current APP. An earlier Update that fetched the code
     // and then failed to deploy left the clone current, and this shortcut answered
@@ -190,7 +188,7 @@ export async function updateAppBuilderComponent(
         if (!dependencies.success) {
             return {
                 success: false,
-                error: `${fetched.detail} Its dependencies did not install: ${dependencies.error ?? 'no reason given'}`,
+                error: plainLine`${notYetPlain(fetched.detail)} Its dependencies did not install: ${dependencies.error === undefined ? plain('no reason given') : notYetPlain(dependencies.error)}`,
             };
         }
     }

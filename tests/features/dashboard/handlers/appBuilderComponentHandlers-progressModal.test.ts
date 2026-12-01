@@ -19,7 +19,7 @@ import {
     withComponentProgress,
 } from './appBuilderComponentHandlers.testUtils';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { handleGetOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { AppBuilderComponentState } from '@/types/base';
 
@@ -96,7 +96,7 @@ describe('withComponentProgress — started from the integrations screen', () =>
     it("ends with the run's notes as the modal's warning, so the SC reads them there", async () => {
         await withComponentProgress(options('modal'), async () => ({
             success: true,
-            warnings: ['Tailspin ERP owns every product again.', 'Tailspin ERP: 2 products are sellable again.'],
+            warnings: [plain('Tailspin ERP owns every product again.'), plain('Tailspin ERP: 2 products are sellable again.')],
         }));
 
         expect(mockSendOperationProgress).toHaveBeenLastCalledWith({

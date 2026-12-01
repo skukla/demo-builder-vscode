@@ -53,8 +53,8 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 57,
     modalWarnings: 20,
     messageFields: 178,
-    handedOn: 317,
-    callsNotFollowed: 38,
+    handedOn: 315,
+    callsNotFollowed: 36,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -78,7 +78,7 @@ const INVARIANT_CEILING = 52;
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 46,
     eds: 90,
-    'app-builder': 51,
+    'app-builder': 37,
     mesh: 10,
     updates: 75,
     'project-creation': 29,
@@ -160,7 +160,9 @@ function readAt(file: string, text: string): string[] {
 describe('every own failure sentence is listed', () => {
     it('CONTROL: the scan reads a real corpus and finds sites in it', () => {
         expect(files.length).toBeGreaterThan(1500);
-        expect(sites.length).toBeGreaterThan(1000);
+        // A floor that proves the scan read the tree, not a count: it falls as sentences become plain
+        // (999 after slice 4, 2026-12-01).
+        expect(sites.length).toBeGreaterThan(900);
     });
 
     it.each(Object.entries(AREA_UNMARKED_CEILINGS))(
@@ -233,10 +235,13 @@ describe('every own failure sentence is listed', () => {
         expect(
             readAt(repair, "this.showWarning( 'Site configuration was repaired, but")
         ).toStrictEqual(['ownLiteral helperArgument']);
-        // `const reason = …` is the row; `error: reason` handed on twice is not counted again.
-        const add = 'src/features/app-builder/services/appBuilderAddRun.ts';
-        expect(readAt(add, 'error: reason')).toStrictEqual([]);
-        expect(readAt(add, 'reason = inFlight')).toStrictEqual(['ownLiteral reasonField']);
+        // `const reason = …` is the row; `error: reason` handed on is not counted again. Planted,
+        // since slice 4 made the tree's last example of both in one file (the add runner) plain.
+        const planted = scanSource(
+            'src/features/eds/planted.ts',
+            "function f(x: string) { const reason = `Nothing of ${x} was removed.`; return { error: reason }; }",
+        ).map((s) => `${s.kind} ${s.sink}`);
+        expect(planted).toStrictEqual(['ownLiteral reasonField']);
     });
 
     it('CONTROL: a constant is read where it is used: ours in this file, decided elsewhere if imported', () => {

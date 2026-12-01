@@ -20,7 +20,7 @@ import {
 import { deriveOwPackage } from './owPackageName';
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import type { MeshDeploymentResult } from '@/features/mesh/services/types';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
@@ -32,6 +32,12 @@ async function commitToShip(
     deps: AppBuilderComponentRunnerDeps,
 ): Promise<string | undefined> {
     return deps.readCloneCommit ? deps.readCloneCommit(componentPath) : undefined;
+}
+
+/** A deploy's notes as one warning, each raw note marked on its own; undefined when there are none. */
+function warningOf(...notes: Array<string | undefined>): PlainText | undefined {
+    const said = notes.filter((note): note is string => Boolean(note));
+    return said.length > 0 ? plainJoin(said.map((note) => notYetPlain(note))) : undefined;
 }
 
 /**
@@ -47,7 +53,7 @@ export async function dispatchDeploy(
     componentPath: string,
     deps: AppBuilderComponentRunnerDeps,
     options?: { workspaceJustMade?: boolean },
-): Promise<{ ok: true; outcome: DeployOutcome; warning?: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; outcome: DeployOutcome; warning?: PlainText } | { ok: false; error: string }> {
     if (entry.kind === 'mesh') {
         // The .env must exist before `aio api-mesh` reads it, and it is rewritten
         // on every deploy — a redeploy after a credential change in Configure must
@@ -163,7 +169,7 @@ export async function dispatchDeploy(
     );
     if (!result.success) return { ok: false, error: result.error || plain('App deployment failed.') };
     const leftovers = await deleteLeftBehindActions(project, entry, componentPath, deps, options);
-    const warning = [events?.note, leftovers].filter(Boolean).join(' ');
+    const warning = warningOf(events?.note, leftovers);
     return {
         ok: true,
         outcome: {

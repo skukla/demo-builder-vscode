@@ -77,8 +77,11 @@ const ROOT = join(__dirname, '..', '..');
  *   `narrateOutcomeToModal` no longer mark what is now typed). Each marks raw text, a sentence only
  *   an agent reads (tool and field names, `confirm:true`), or the raw piece of a sentence of ours
  *   (an id, a path, a value typed `string` read from another module), passed through as before.
+ * - 243 -> 268 on 2026-12-01, the App Builder runners' `RunnerResult.error` and `warnings` typed:
+ *   app-builder 3 -> 24 (the add, redeploy and remove runners, the teardown's stop reasons and the
+ *   deploy's warnings, each on its raw piece), dashboard 115 -> 119 (the removal's own notes).
  */
-const CEILING = 243;
+const CEILING = 268;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

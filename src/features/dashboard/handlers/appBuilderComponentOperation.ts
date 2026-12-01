@@ -14,7 +14,7 @@ import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plai
 import { stageLine } from '@/core/utils/stageLine';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
-import type { RunnerResult, RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
+import type { RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
 import type { CommerceDetachResult } from '@/features/app-builder/services/erpDetach';
 import {
     sendAppBuilderComponentStatusUpdate,
@@ -107,7 +107,7 @@ export type GuardableResult = {
      * What the operation could not finish, in plain words: a removal's leftovers,
      * or an add's/deploy's storefront republish whose CDN publish did not land.
      */
-    warnings?: string[];
+    warnings?: PlainText[];
     /** The one line the modal's success view shows: `warnings` joined, unless the run set its own. */
     warning?: PlainText;
     /** What the SC need only know, nothing to act on (prices still being published); a plain success. */
@@ -115,16 +115,6 @@ export type GuardableResult = {
     /** Set by `removeAppBuilderComponent`: the Adobe workspaces it deleted. */
     workspacesDeleted?: string[];
 };
-
-/**
- * A runner's result as a guardable one: the runner's `error` is raw text, not yet plain at its
- * source, so it is marked here (PL-124 slice 4); everything else passes through. The runner's errors
- * are still raw strings (slice 5 types them), so they are marked whole.
- */
-export function guardableOf<R extends RunnerResult>(result: R): Omit<R, 'error'> & { error?: PlainText } {
-    const { error, ...rest } = result;
-    return error === undefined ? rest : { ...rest, error: notYetPlain(error) };
-}
 
 /**
  * Answer a finished operation, carrying its warnings to the SC and to `data.warning`
@@ -168,7 +158,7 @@ export function kindNoun(kind: AppBuilderComponentKind | undefined): string {
 function withWarningsJoined<T extends GuardableResult>(result: T): T {
     const warnings = (result.warnings ?? []).filter(Boolean);
     if (!result.success || result.warning || warnings.length === 0) return result;
-    return { ...result, warning: plainJoin(warnings.map((line) => notYetPlain(line))) };
+    return { ...result, warning: plainJoin(warnings) };
 }
 
 /**

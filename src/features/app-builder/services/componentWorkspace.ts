@@ -30,7 +30,7 @@
 
 import { catalogEntryFor, pairedEntry } from './componentEntry';
 import type { RuntimeNamespaceEnv } from './runtimeNamespace';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { pairedInstanceId, systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
@@ -332,7 +332,7 @@ export interface WorkspaceReleaseDeps {
 /** The workspaces deleted, by the name a person reads, and what could not be. */
 export interface WorkspaceRelease {
     deleted: string[];
-    warnings: string[];
+    warnings: PlainText[];
 }
 
 /** Delete each workspace; each deleted one's namespace is then watched until it is gone. */
@@ -355,9 +355,7 @@ export async function releaseWorkspaces(
                     failure.error,
             );
             release.warnings.push(
-                `The ${label} workspace could not be deleted, so anything still deployed ` +
-                    `in it keeps running: ` +
-                    `${failure.error}`,
+                plainLine`The ${plainName(label)} workspace could not be deleted, so anything still deployed in it keeps running: ${notYetPlain(failure.error)}`,
             );
             continue;
         }

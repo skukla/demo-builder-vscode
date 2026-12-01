@@ -17,6 +17,7 @@
 import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner';
 import { stoppedAfterUndeploy, type checkRuntimeLeftovers } from './appBuilderComponentTeardown';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
 /**
@@ -121,8 +122,9 @@ export function withRegistration(
     if (registration.note) {
         checked.cleanup.note = [checked.cleanup.note, registration.note].filter(Boolean).join(' ');
     }
-    const stopped = registration.reason
-        ? stoppedAfterUndeploy([checked.stopped?.error, registration.reason].filter(Boolean).join(' '))
-        : checked.stopped;
+    const reasons = registration.reason
+        ? [checked.stopped?.error, notYetPlain(registration.reason)].filter((r): r is PlainText => Boolean(r))
+        : [];
+    const stopped = registration.reason ? stoppedAfterUndeploy(plainJoin(reasons)) : checked.stopped;
     return { ...checked, ...(stopped ? { stopped } : {}), registrationLeft: registration.registrationLeft };
 }

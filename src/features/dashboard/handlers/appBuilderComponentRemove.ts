@@ -13,7 +13,6 @@
 import { withGuardedComponentProgress } from './appBuilderComponentGuards';
 import {
     answerWithWarnings,
-    guardableOf,
     kindNoun,
     resolveComponentTarget,
     type GuardableResult,
@@ -23,7 +22,16 @@ import { undoErpSetup, type TeardownOutcome } from './erpSetupTeardown';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plainJoin, plainLine } from '@/core/utils/plainText';
+import {
+    notYetPlain,
+    plain,
+    plainClause,
+    plainJoin,
+    plainLine,
+    plainList,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type {
@@ -112,14 +120,15 @@ export async function removeWithCleanup(
     );
     const removed = withCleanupNotes(
         getAppBuilderComponent(project, id)?.name ?? id,
-        guardableOf(await removeAppBuilderComponent(project, id, deps, { force })),
+        await removeAppBuilderComponent(project, id, deps, { force }),
     );
     // Said again after the removal, for an agent: it never saw the Remove dialog.
     if (removed.success && neededMesh) {
         return { ...removed, warnings: [...(removed.warnings ?? []), MESH_NEEDED_NOTE] };
     }
     if (removed.success && undone && undone.failed.length > 0) {
-        const left = `Its store setup was not fully undone: ${undone.failed.join(' ')}`;
+        const failed = plainJoin(undone.failed.map((line) => notYetPlain(line)));
+        const left = plainLine`Its store setup was not fully undone: ${failed}`;
         return { ...removed, warnings: [...(removed.warnings ?? []), left] };
     }
     if (!removed.success || !integrationId) return removed;
@@ -166,8 +175,10 @@ async function applyOwnershipAfterRemove(
     );
     const said =
         applied.status === 'applied'
-            ? applied.notes
-            : [`Ownership was not applied across the remaining ERPs: ${applied.detail} Use Fill ERPs from Commerce on the integration's card.`];
+            ? applied.notes.map((note) => notYetPlain(note))
+            : [
+                  plainLine`Ownership was not applied across the remaining ERPs: ${notYetPlain(applied.detail)} Use Fill ERPs from Commerce on the integration's card.`,
+              ];
     return { ...removed, warnings: [...(removed.warnings ?? []), ...said] };
 }
 
@@ -177,11 +188,9 @@ async function applyOwnershipAfterRemove(
  */
 function withCleanupNotes(displayName: string, removed: GuardableResult): GuardableResult {
     if (!removed.success) return removed;
-    const notes = [
-        runtimeWarning(displayName, removed.runtimeCleanup),
-        detachWarning(displayName, removed.commerceDetach),
-        ...(removed.warnings ?? []),
-    ].filter((note): note is string => Boolean(note));
+    const own = [runtimeWarning(displayName, removed.runtimeCleanup), detachWarning(displayName, removed.commerceDetach)]
+        .filter((note): note is PlainText => Boolean(note));
+    const notes = [...own, ...(removed.warnings ?? [])];
     return notes.length > 0 ? { ...removed, warnings: notes } : removed;
 }
 
@@ -253,32 +262,36 @@ function workspaceNote(deleted: string[] | undefined): { workspaces?: string } {
 }
 
 /** The unfinished Runtime cleanup, said out loud (AB-7), or undefined. */
-function runtimeWarning(displayName: string, cleanup: RuntimeCleanupSummary | undefined): string | undefined {
+function runtimeWarning(displayName: string, cleanup: RuntimeCleanupSummary | undefined): PlainText | undefined {
     const stillRunning = cleanup?.failed ?? [];
     if (!cleanup || (stillRunning.length === 0 && cleanup.verified)) {
         return undefined;
     }
+    const name = plainName(displayName);
     if (cleanup.goneWithWorkspace) {
-        const what = stillRunning.length > 0 ? `${stillRunning.length} item(s) Runtime would not delete` : 'what could not be checked';
-        return (
-            `${displayName} was removed. ${what} go with the ${cleanup.goneWithWorkspace} workspace, ` +
-            'which Adobe finishes deleting in about 10 minutes.'
-        );
+        const what =
+            stillRunning.length > 0
+                ? plainLine`${stillRunning.length} item(s) Runtime would not delete`
+                : plain('what could not be checked');
+        return plainLine`${name} was removed. ${what} go with the ${plainName(cleanup.goneWithWorkspace)} workspace, which Adobe finishes deleting in about 10 minutes.`;
     }
-    const detail =
-        stillRunning.length > 0
-            ? `${stillRunning.length} item(s) are still deployed: ${stillRunning.join(', ')}`
-            : (cleanup.note ?? 'the Runtime namespace could not be listed');
-    return (
-        `${displayName} was removed, but its Runtime cleanup did not finish — ${detail}. ` +
-        `Ask the agent to run list_runtime_packages before reusing this project.`
-    );
+    return plainLine`${name} was removed, but its Runtime cleanup did not finish — ${runtimeDetail(stillRunning, cleanup.note)}. Ask the agent to run list_runtime_packages before reusing this project.`;
+}
+
+/** What is still in Runtime, or why it could not be listed; only the raw pieces are marked. */
+function runtimeDetail(stillRunning: string[], note: string | undefined): PlainText {
+    if (stillRunning.length > 0) {
+        const items = plainList(stillRunning.map((item) => notYetPlain(item)));
+        return plainLine`${stillRunning.length} item(s) are still deployed: ${items}`;
+    }
+    return note === undefined ? plain('the Runtime namespace could not be listed') : plainClause(notYetPlain(note));
 }
 
 /** What of the ERP integration's Commerce writes could not be undone, or undefined. */
-function detachWarning(displayName: string, detach: CommerceDetachResult | undefined): string | undefined {
+function detachWarning(displayName: string, detach: CommerceDetachResult | undefined): PlainText | undefined {
     if (detach?.status !== 'failed') {
         return undefined;
     }
-    return `${displayName} was removed, but not everything it changed in Commerce was undone. ${detach.detail ?? ''}`.trim();
+    const said = plainLine`${plainName(displayName)} was removed, but not everything it changed in Commerce was undone.`;
+    return detach.detail ? plainLine`${said} ${notYetPlain(detach.detail)}` : said;
 }

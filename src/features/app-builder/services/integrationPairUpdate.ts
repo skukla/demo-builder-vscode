@@ -22,6 +22,7 @@
 import type { AppBuilderComponentRunnerDeps, RunnerResult } from './appBuilderComponentRunner';
 import { updateAppBuilderComponent } from './appBuilderRedeployRun';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
@@ -121,8 +122,11 @@ export async function updateIntegrationPair(
             const failedName = componentNameOf(project, memberId);
             await releaseWaiting(project, rest, failedName, deps);
             const left = rest.map((restId) => componentNameOf(project, restId)).join(' and ');
-            const why = last.error ?? 'no reason given';
-            return { success: false, error: `${failedName} did not update, so ${left} was left as it is: ${why}` };
+            const why = last.error ?? plain('no reason given');
+            return {
+                success: false,
+                error: plainLine`${plainName(failedName)} did not update, so ${plainName(left)} was left as it is: ${why}`,
+            };
         }
     }
     return last;

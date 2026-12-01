@@ -27,7 +27,6 @@
  */
 
 import {
-    guardableOf,
     guardOrBlock,
     postComponentsSnapshot,
     refreshProjectStatus,
@@ -180,7 +179,7 @@ export async function updateIntegrationPairFor(
     });
     await postComponentsSnapshot(context);
     await refreshProjectStatus(context);
-    return guardableOf(result);
+    return result;
 }
 
 /** A card can update when it is deployed, or when its last deploy failed. */

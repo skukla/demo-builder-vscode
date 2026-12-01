@@ -29,7 +29,6 @@
 
 import {
     buildToolchainConsent,
-    guardableOf,
     guardOrBlock,
     postComponentsSnapshot,
     refreshProjectStatus,
@@ -447,7 +446,7 @@ async function deployUnlessDone(
         (message, subMessage) => report(message, subMessage),
         buildToolchainConsent(context, false),
     );
-    return guardableOf(await addAppBuilderComponent(plan.project, plan.entry, deps));
+    return addAppBuilderComponent(plan.project, plan.entry, deps);
 }
 
 /**

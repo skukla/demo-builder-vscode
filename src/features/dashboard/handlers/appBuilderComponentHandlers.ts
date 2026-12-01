@@ -36,7 +36,6 @@ import { withGuardedComponentProgress } from './appBuilderComponentGuards';
 import {
     answerWithWarnings,
     buildToolchainConsent,
-    guardableOf,
     kindNoun,
     resolveComponentTarget,
     type GuardableResult,
@@ -69,7 +68,6 @@ export {
 export { guardOrBlock, runGuards, type GuardFailure } from './appBuilderComponentGuards';
 export {
     buildToolchainConsent,
-    guardableOf,
     resolveComponentTarget,
     withComponentProgress,
     type GuardableResult,
@@ -133,7 +131,7 @@ async function deployById(
                 (message, subMessage, position) => report(message, subMessage, position),
                 buildToolchainConsent(context, refreshCli),
             );
-            return guardableOf(await deployAppBuilderComponent(project, id, deps));
+            return deployAppBuilderComponent(project, id, deps);
         },
     );
     const status = result.success ? 'deployed' : 'error';

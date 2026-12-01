@@ -217,7 +217,7 @@ describe('applyIntegrationUpdates', () => {
     it('a failed update is a failure in plain words, and the next pair still runs', async () => {
         const ctx = makeCtx();
         ctx.updateIntegrationPair
-            .mockResolvedValueOnce({ success: false, error: 'The folder has changes of its own (a.js).' })
+            .mockResolvedValueOnce({ success: false, error: plain('The folder has changes of its own (a.js).') })
             .mockResolvedValueOnce({ success: true });
 
         const result = await applyIntegrationUpdates(

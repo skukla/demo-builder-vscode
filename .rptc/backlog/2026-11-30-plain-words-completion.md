@@ -32,3 +32,7 @@ five reviews kept finding more.
 
 Folds in DI-26 (engine job errors) and DI-27 (creation install failure stored raw). No Show Details
 control (owner, 2026-11-30).
+
+## Shipped so far
+
+- 2026-12-01  Slice 4 part 2 on loop/2026-11-30-plain-words (22ee3dd4f): HandlerResponse.error and the progress window's error/warning/note/details typed PlainText; ~290 sites marked, reviewed twice by area on Opus; debt ceiling 27 -> 243 by area. Left for the rest of slice 4: RunnerResult.error and the runners' warnings list, then screen props and the notifications wrapper.

@@ -80,6 +80,15 @@ export function plainList(items: readonly PlainText[]): PlainText {
     return translated(items.join(', '));
 }
 
+/**
+ * A plain sentence without its closing full stop, to sit inside another one:
+ * plainLine`It could not be checked (${plainClause(why)}).` reads "(No answer came in time)." and not
+ * "(No answer came in time.)." when `why` was translated.
+ */
+export function plainClause(line: PlainText): PlainText {
+    return translated(line.replace(/\.$/u, ''));
+}
+
 /** When nothing says what went wrong (owner decision 2, 2026-11-19). */
 export const COULDNT_TELL = plain("Demo Builder couldn't tell what went wrong.");
 

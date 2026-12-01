@@ -9,6 +9,7 @@ import {
     notYetPlain,
     plain,
     PlainError,
+    plainClause,
     plainFailure,
     plainLine,
     plainList,
@@ -61,6 +62,14 @@ describe('building plain sentences', () => {
         expect(plainList([plainName('site-a'), plainName('site-b'), plainName('site-c')])).toBe('site-a, site-b, site-c');
         expect(plainList([plainName('site-a')])).toBe('site-a');
         expect(plainList([])).toBe('');
+    });
+
+    it('sets a sentence inside another without a doubled full stop', () => {
+        const why = notYetPlain('socket hang up');
+        expect(plainLine`It could not be checked (${plainClause(why)}).`).toBe(
+            'It could not be checked (No answer came in time).'
+        );
+        expect(plainClause(plainName('no stop here'))).toBe('no stop here');
     });
 
     it('knows nothing it was not taught', () => {

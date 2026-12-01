@@ -14,7 +14,6 @@ import { withGuardedComponentProgress } from './appBuilderComponentGuards';
 import {
     answerWithWarnings,
     buildToolchainConsent,
-    guardableOf,
     kindNoun,
     type GuardableResult,
 } from './appBuilderComponentOperation';
@@ -289,7 +288,7 @@ export async function addWithSteps(
         (message, subMessage, position) => report(message, subMessage, position),
         buildToolchainConsent(context, options.refreshCli),
     );
-    return guardableOf(await addAppBuilderComponent(project, entry, deps));
+    return addAppBuilderComponent(project, entry, deps);
 }
 
 /**
