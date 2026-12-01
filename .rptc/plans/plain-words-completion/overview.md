@@ -255,7 +255,8 @@ the handler's own body; 7 return words written elsewhere, which fall in the coun
 or a call not followed). Typing `SimpleResult.error` gives 19 errors: 18 are ledger rows and 1 hands
 on a field. (Measured before the returned-words and const reading were added; those only add rows.)
 
-**The tool** (owner decision 7): `npm run plain:words`, the `plain_words` toolbox tool. It prints the
+**The tool** (owner decision 7): the `plain_words` toolbox tool (`scan`, `ledger-sync`, `gaps`,
+`split N`, `mark`, `unmark`; R-276). Its `scan` prints the
 plain sentences (42 today: 31 `plain`, 10 plainLine, 1 `PlainError` constant; plus 5 `plainName`);
 our own sentences not yet plain, at least 1,728, with raw text handed on (244), words decided
 elsewhere (128), classes (42) and invariants (52) beside them rather than inside; the counted gaps

@@ -354,6 +354,7 @@ const MUTATION: readonly Instrument[] = [
         what: 'Stryker mutation testing over a 4-module pilot scope — the only instrument that measures whether the tests would CATCH a defect rather than whether they executed a line',
         runs: 'npm run test:mutation',
         resultKind: 'report',
+        writes: true,
     },
     {
         id: 'ledger',
@@ -373,6 +374,7 @@ const MUTATION: readonly Instrument[] = [
         what: "Stryker over ONE module — 3 minutes instead of the sample's 16, so a survivor can be killed and re-measured inside a working session rather than a release cut",
         runs: 'npm run test:mutation:focus',
         resultKind: 'report',
+        writes: true,
         unwiredReason:
             'a working-session step on one chosen module; it starts Stryker, so it is never swept',
     },
@@ -383,6 +385,7 @@ const MUTATION: readonly Instrument[] = [
         what: 'the BOUNDED focused measurement, and the way a working session measures: refuses a group over 400 mutants, kills the whole Stryker tree at a 12-minute limit, cleans up on every exit path and records what it is doing in reports/mutation/run-status.json',
         runs: 'npm run test:mutation:measure -- <src/module.ts>',
         resultKind: 'gate',
+        writes: true,
         unwiredReason:
             'a working-session step on a chosen module; it starts Stryker, so it is never swept',
     },
@@ -506,6 +509,7 @@ const NPM_CHECKS: readonly Instrument[] = [
         resultKind: 'gate',
         what: 'did the external contracts EDS builds on move since the last release',
         runs: 'npm run eds:drift',
+        writes: true,
         unwiredReason:
             'needs interactive credentials; wired into CI it would fail on missing env and get disabled',
     },
@@ -516,15 +520,17 @@ const NPM_CHECKS: readonly Instrument[] = [
         resultKind: 'gate',
         what: 'datapack contract drift',
         runs: 'npm run data-installer:drift',
+        writes: true,
         unwiredReason: 'needs interactive credentials — same reason as eds:drift',
     },
     {
         id: 'plain:words',
         kind: 'npm-script',
         cadence: 'on-demand',
-        what: "where Demo Builder's failure words stand: every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks (middle dots, a library's own words, Title Case, sentences written twice) and the debt counts (PL-124)",
+        what: "Demo Builder's failure words (PL-124). Subcommands: scan, ledger-sync, gaps, split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks and the debt counts; ledger-sync writes the own-sentences ledger in step with the code; gaps lists unmarked sentences by file; split groups them for helpers (reflect proposal R-276)",
         runs: 'npm run plain:words',
         resultKind: 'report',
+        writes: true,
         unwiredReason:
             "a working-session step: each plain-words slice runs it to prove its area done (owner decision 7, 2026-11-30); the enforced half is tests/sop/own-sentences.test.ts, which runs in every jest run",
     },

@@ -38,7 +38,7 @@ neighbours:
   ai-gate: { key: "export function (\w+)", from: "src/features/project-creation/services/aiBundle/aiToolingGate.ts", in: "src/**", min: 4 }
 tools:
   compile: { run: npm run compile, about: "Build the extension and its webview bundles (the esbuild production build)" }
-  ledger: { run: python3 scripts/ledger.py, about: "List, check, add, remove or move rows of the mutation, errors and progress ledgers, keeping each file's format; --dry-run previews" }
+  ledger: { run: python3 scripts/ledger.py, about: "List, check, add, remove or move rows of the mutation, errors and progress ledgers, keeping each file's format; --dry-run previews", copy: false }
   # Generated from tests/sop/toolingRegistry.ts by tests/sop/toolboxTools.ts; toolbox-tools.test.ts holds them equal.
   # Reach them with run_tool (no arguments lists them) or job_start. copy: false = writes tracked files.
   clones_check: { run: npm run clones:check, about: "the duplication burn-down: every duplicate block in tests/ is fixed or carries a written reason, and a reason for code that no longer duplicates has to leave", listed: false }
@@ -72,11 +72,11 @@ tools:
   validate_test_guidelines: { run: npm run validate:test-guidelines, about: "test files that break the documented guidelines (its own export detector was buggy while unrun)", listed: false }
   eds_drift: { run: npm run eds:drift, about: "did the external contracts EDS builds on move since the last release", listed: false, copy: false }
   data_installer_drift: { run: npm run data-installer:drift, about: "datapack contract drift", listed: false, copy: false }
-  plain_words: { run: npm run plain:words, about: "where Demo Builder's failure words stand: every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks (middle dot...", listed: false }
-  program_metrics: { run: node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs, about: "the convergence program's impact meter — one dated snapshot; impact is the diff between two", listed: false }
-  craft_census: { run: node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs, about: "every suite classified against the accepted test-craft patterns and double styles (ADR-016)", listed: false }
-  test_census: { run: node .rptc/plans/pattern-conformance-audit/harness/test-census.mjs, about: "for each ADR-015 queue file, can its tests OBJECT to a bad refactor, or would they pass regardless", listed: false }
-  classify: { run: node .rptc/plans/pattern-conformance-audit/harness/classify.mjs, about: "fills the audit ledger with one verdict per (unit, pattern)", listed: false }
+  plain_words: { run: node scripts/plainWords.mjs, about: "Demo Builder's failure words (PL-124). Subcommands: scan, ledger-sync, gaps, split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and...", listed: false, copy: false }
+  program_metrics: { run: node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs, about: "the convergence program's impact meter — one dated snapshot; impact is the diff between two", listed: false, copy: false }
+  craft_census: { run: node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs, about: "every suite classified against the accepted test-craft patterns and double styles (ADR-016)", listed: false, copy: false }
+  test_census: { run: node .rptc/plans/pattern-conformance-audit/harness/test-census.mjs, about: "for each ADR-015 queue file, can its tests OBJECT to a bad refactor, or would they pass regardless", listed: false, copy: false }
+  classify: { run: node .rptc/plans/pattern-conformance-audit/harness/classify.mjs, about: "fills the audit ledger with one verdict per (unit, pattern)", listed: false, copy: false }
   webview_visual_baseline: { run: bash .claude/skills/webview-visual-baseline/serve.sh, about: "computed-style fingerprint of every webview — the baseline that makes an ADR-018 CSS change provable. `serve.sh` is the ONE launcher (--build/--restage/--sto...", listed: false, copy: false }
   sweep: { run: npm run sweep, about: "Every scripted periodic check, from the registry. About 15 minutes: start it with job_start", listed: false, copy: false }
   test_divergence_scan: { run: node .claude/skills/test-divergence-scan/scan.mjs tests, about: "How many different ways the suite builds the same fake", listed: false, copy: false }

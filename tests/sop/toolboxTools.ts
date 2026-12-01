@@ -36,19 +36,19 @@ export interface ToolboxTool {
 /** The two tools declared by hand before this list existed; both stay listed. */
 export const LISTED_BY_HAND: readonly string[] = ['compile', 'ledger'];
 
-/** Registry instruments that write tracked files, so they must not run on a copy. */
-const WRITES_TRACKED = new Set([
-    'health',
-    'css:cycle',
-    'test:mutation:sweep',
-    'mutation-test-pilot',
-    'test:mutation:focus',
-    'test:mutation:measure',
-    'validate:convention-proofs',
-    'eds:drift',
-    'data-installer:drift',
-    'webview-visual-baseline',
-]);
+/**
+ * The two PERIODIC instruments that write tracked files. Every other writer is marked
+ * `writes: true` in the registry, and that flag alone gives it `copy: false`. These two cannot
+ * carry the flag: `writes: true` keeps a periodic instrument out of the sweep (`isSweepable`), and
+ * the sweep is where they run. `health` appends to a time series; `validate:convention-proofs`
+ * records its run.
+ */
+const WRITES_TRACKED_UNFLAGGED = new Set(['health', 'validate:convention-proofs']);
+
+/** Whether a job of this instrument must run on the real tree, not a copy. */
+function writesTracked(instrument: (typeof INSTRUMENTS)[number]): boolean {
+    return instrument.writes === true || WRITES_TRACKED_UNFLAGGED.has(instrument.id);
+}
 
 /**
  * Commands a registry entry states for a person, rewritten for the toolbox. A
@@ -60,6 +60,8 @@ const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     ledger: null,
     'test:mutation:measure': 'npm run test:mutation:measure --',
     'webview-visual-baseline': 'bash .claude/skills/webview-visual-baseline/serve.sh',
+    // The script itself: through `npm run` without `--`, npm keeps flags like `--json` for itself.
+    'plain:words': 'node scripts/plainWords.mjs',
 };
 
 /** Runners that are not instruments themselves but are how instruments get run. */
@@ -133,7 +135,7 @@ export function toolboxTools(): ToolboxTool[] {
             name: toolName(instrument.id),
             run,
             about: aboutOf(instrument.what),
-            ...(WRITES_TRACKED.has(instrument.id) ? { copy: false as const } : {}),
+            ...(writesTracked(instrument) ? { copy: false as const } : {}),
         });
     }
     return [...fromRegistry, ...RUNNERS];
