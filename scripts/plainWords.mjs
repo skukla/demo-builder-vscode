@@ -25,8 +25,10 @@
  *
  * The jobs (reflect proposal R-276; `scripts/lib/plainWordsCommands.js`):
  *   plain_words ledger-sync [--dry-run]  write the ledger's `own` map in step with the scan, both ways
- *   plain_words gaps [--area A]          our sentences not yet plain, file by file
- *   plain_words split N [--area A] [--out DIR]   the gaps list in N groups that share no file
+ *   plain_words gaps [--area A]          our sentences not yet plain and notYetPlain uses,
+ *                                        file by file
+ *   plain_words split N [--area A] [--out DIR]   the gaps list in N groups that share no
+ *                                        file, each family (feature, first name word) kept whole
  *   plain_words mark FILE:LINE...        mark our sentences there plain (add --dry-run)
  *   plain_words unmark FILE:LINE...      take the plain mark off there (add --dry-run)
  *
@@ -86,7 +88,7 @@ function read() {
         plainLib.plainSentencesIn(file, sourceFile)
     );
     const debt = tree.parsed
-        .filter(({ file }) => file !== 'src/core/utils/plainText.ts')
+        .filter(({ file }) => file !== plainLib.DEBT_DEFINED_IN)
         .reduce((sum, { sourceFile }) => sum + plainLib.debtUses(sourceFile.text), 0);
     const drift = own.compareWithLedger(ledger, tree.sites);
     return { files: files.length, sites, sentences, debt, drift, gaps: tree.gaps };

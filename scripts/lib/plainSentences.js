@@ -210,13 +210,37 @@ function ownRuleBreaks(sites) {
 }
 
 /**
+ * The file that defines `notYetPlain`: its definition and doc comment are not uses, so every count
+ * of the debt leaves it out (`plain-text-debt.test.ts`, the report and the worklist alike).
+ */
+const DEBT_DEFINED_IN = 'src/core/utils/plainText.ts';
+
+const DEBT_USE = /\bnotYetPlain\(|\(notYetPlain\)/gu;
+
+/**
+ * The line of each use of `notYetPlain` in a source, one entry per use (two on a line, two
+ * entries): a call, or the function handed on (`.map(notYetPlain)`).
+ */
+function debtLines(source) {
+    return [...source.matchAll(DEBT_USE)].map(
+        (m) => source.slice(0, m.index).split('\n').length
+    );
+}
+
+/**
  * Each use of `notYetPlain` in a source: a call, or the function handed on (`.map(notYetPlain)`).
  * `tests/sop/plain-text-debt.test.ts` counts its ceiling with this, so the two cannot disagree.
  */
 function debtUses(source) {
-    const calls = source.match(/\bnotYetPlain\(/gu) ?? [];
-    const handedOn = source.match(/\(notYetPlain\)/gu) ?? [];
-    return calls.length + handedOn.length;
+    return debtLines(source).length;
 }
 
-module.exports = { ruleBreaks, plainSentencesIn, duplicates, ownRuleBreaks, debtUses };
+module.exports = {
+    ruleBreaks,
+    plainSentencesIn,
+    duplicates,
+    ownRuleBreaks,
+    debtUses,
+    debtLines,
+    DEBT_DEFINED_IN,
+};

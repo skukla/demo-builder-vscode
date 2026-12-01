@@ -19,10 +19,13 @@ import {
 } from '../../scripts/lib/ownSentences';
 import { markSource, unmarkSource } from '../../scripts/lib/plainWordsMarks';
 import {
+    familyOf,
     gapsByFile,
     ledgerText,
     splitWork,
     syncLedger,
+    weightOf,
+    withDebt,
     type WorkEntry,
 } from '../../scripts/lib/plainWordsWork';
 
@@ -231,6 +234,65 @@ describe('split', () => {
     it('refuses a group count that is not a whole number above 0', () => {
         expect(() => splitWork(work, 0)).toThrow(RangeError);
         expect(() => splitWork(work, 1.5)).toThrow(RangeError);
+    });
+
+    // Measured 2026-12-01: split by file alone put the dashboard's ERP handlers in all three
+    // groups, so three helpers would each have retyped the same shared ERP builders.
+    it('PLANTED: keeps a family whole, even when that unbalances the groups', () => {
+        const dash = (name: string, count: number) =>
+            entry(`src/features/dashboard/handlers/${name}`, count);
+        const family = [dash('erpAddHandler.ts', 3), dash('erpCall.ts', 3)];
+        const hook = entry('src/features/dashboard/ui/hooks/useErpAssignOptions.ts', 1);
+
+        const groups = splitWork([...family, hook, dash('consoleApiHandlers.ts', 2)], 2);
+
+        expect(groups.map((g) => [g.families, g.weight])).toStrictEqual([
+            [['dashboard:erp'], 7],
+            [['dashboard:console'], 2],
+        ]);
+    });
+
+    it('names a family by feature and first name word, skipping a hook\'s "use"', () => {
+        expect(
+            [
+                'src/features/dashboard/handlers/erpAddHandler.ts',
+                'src/features/dashboard/ui/hooks/useErpAssignOptions.ts',
+                'src/features/dashboard/ui/components/ManageApisModal.tsx',
+                'src/features/eds/services/erpThing.ts',
+                'src/core/utils/plainText.ts',
+                'src/features/mesh/services/APIHandler.ts',
+                'src/features/mesh/ui/steps/index.ts',
+            ].map(familyOf)
+        ).toStrictEqual([
+            'dashboard:erp',
+            'dashboard:erp',
+            'dashboard:manage',
+            'eds:erp',
+            'src/core/utils:plain',
+            'mesh:api',
+            'mesh:steps',
+        ]);
+    });
+});
+
+describe('withDebt', () => {
+    const one = sitesOf(SOURCE)[0];
+
+    it("PLANTED: adds each file's notYetPlain uses to its weight, and lists a file with only those", () => {
+        const listed: WorkEntry[] = [{ file: 'a.ts', sentences: [one] }];
+
+        const list = withDebt(listed, { 'a.ts': [4, 9], 'b.ts': [1, 2, 2, 3, 8] });
+
+        expect(list.map((e) => [e.file, e.debt, e.debtLines, weightOf(e)])).toStrictEqual([
+            ['a.ts', 2, [4, 9], 3],
+            ['b.ts', 5, [1, 2, 2, 3, 8], 5],
+        ]);
+        expect(listed[0]).not.toHaveProperty('debt');
+    });
+
+    it('CONTROL: no uses leaves the list as it was', () => {
+        const listed: WorkEntry[] = [{ file: 'a.ts', sentences: [one] }];
+        expect(withDebt(listed, {})).toStrictEqual(listed);
     });
 });
 

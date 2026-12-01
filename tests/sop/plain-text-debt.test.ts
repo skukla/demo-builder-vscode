@@ -19,7 +19,7 @@ import { join } from 'path';
 import { workingTreeFiles } from './architectureScan';
 // Each use of `notYetPlain`: a call, or the function handed on (`.map(notYetPlain)`). Shared with
 // the `plain_words` tool, so the two counts cannot disagree.
-import { debtUses } from '../../scripts/lib/plainSentences';
+import { DEBT_DEFINED_IN, debtLines, debtUses } from '../../scripts/lib/plainSentences';
 import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 
@@ -100,7 +100,6 @@ const ROOT = join(__dirname, '..', '..');
  *   typed `string` in every result builder and in the core `resultOutcome`.
  */
 const CEILING = 292;
-const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';
@@ -110,7 +109,7 @@ function verdict(uses: number): string {
 describe('the plain-words debt', () => {
     it('never grows, and its ceiling falls with it', () => {
         const uses = workingTreeFiles('src')
-            .filter((f) => /\.tsx?$/.test(f) && f !== DEFINED_IN)
+            .filter((f) => /\.tsx?$/.test(f) && f !== DEBT_DEFINED_IN)
             .reduce((sum, f) => sum + debtUses(readFileSync(join(ROOT, f), 'utf8')), 0);
         expect({ uses, verdict: verdict(uses) }).toEqual({
             uses,
@@ -125,6 +124,7 @@ describe('the plain-words debt', () => {
             'const b = lines.map(notYetPlain);',
         ].join('\n');
         expect(debtUses(source)).toBe(2);
+        expect(debtLines(source)).toStrictEqual([2, 3]);
     });
 });
 

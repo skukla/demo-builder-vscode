@@ -90,35 +90,100 @@ function gapsByFile(sites, fileGaps = {}, areaOf = () => '', area = undefined) {
     return [...byFile.values()].sort((a, b) => a.file.localeCompare(b.file));
 }
 
-/** How much work a file is: its listed sentences, and one for each shape the scan only counts. */
-function weightOf(entry) {
-    const counted = Object.values(entry.gaps ?? {}).reduce((sum, n) => sum + n, 0);
-    return entry.sentences.length + counted;
+/**
+ * The worklist with each file's `notYetPlain` uses added: `debt` (how many) and `debtLines` (the
+ * line of each, one entry per use). They are most of the work left, and invisible to the
+ * own-sentences scan, which reads only sentences that were never marked. A file with uses and no
+ * listed sentence joins the list. `debtByFile` maps a file to its lines (`debtLines` in
+ * `plainSentences.js`); it holds only the files wanted, and only files with one use or more.
+ */
+function withDebt(worklist, debtByFile) {
+    const byFile = new Map(worklist.map((entry) => [entry.file, { ...entry }]));
+    for (const [file, lines] of Object.entries(debtByFile)) {
+        if (!byFile.has(file)) byFile.set(file, { file, sentences: [] });
+        Object.assign(byFile.get(file), { debt: lines.length, debtLines: lines });
+    }
+    return [...byFile.values()].sort((a, b) => a.file.localeCompare(b.file));
 }
 
 /**
- * The worklist split into `groups` sets of files that share no file, balanced by work: heaviest
- * file first, each into the lightest group so far. Never an empty group: with fewer files than
- * groups, there are as many groups as files.
+ * How much work a file is: its listed sentences, its `notYetPlain` uses, and one for each shape
+ * the scan only counts.
+ */
+function weightOf(entry) {
+    const counted = Object.values(entry.gaps ?? {}).reduce((sum, n) => sum + n, 0);
+    return entry.sentences.length + (entry.debt ?? 0) + counted;
+}
+
+/**
+ * The family a file belongs to: its feature and the first word of its name, so `erpAddHandler.ts`,
+ * `erpCall.ts` and `useErpAssignOptions.ts` are one family (`dashboard:erp`). A hook's `use` is
+ * skipped. Files of one family usually share builders, so one helper should change them all.
+ */
+function familyOf(file) {
+    const parts = file.split('/');
+    const feature = parts[1] === 'features' ? parts[2] : parts.slice(0, -1).join('/');
+    // An `index` file names nothing: its folder is its family.
+    const base = parts[parts.length - 1].replace(/\.\w+$/u, '');
+    const name = base === 'index' && parts.length > 1 ? parts[parts.length - 2] : base;
+    // A run of capitals is one word: `APIHandler` starts with `API`.
+    const words = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/gu) ?? [''];
+    const first = words[0] === 'use' && words.length > 1 ? words[1] : words[0];
+    return `${feature}:${first.toLowerCase()}`;
+}
+
+/** The worklist as families, each with its files and its total weight. */
+function familiesOf(worklist) {
+    const byFamily = new Map();
+    for (const entry of worklist) {
+        const name = familyOf(entry.file);
+        if (!byFamily.has(name)) byFamily.set(name, { name, weight: 0, files: [] });
+        const family = byFamily.get(name);
+        family.files.push(entry);
+        family.weight += weightOf(entry);
+    }
+    return [...byFamily.values()];
+}
+
+/**
+ * The worklist split into `groups` sets of files that share no file, balanced by work, with each
+ * family (`familyOf`) kept whole in one group: heaviest family first, each into the lightest group
+ * so far. A family heavier than a fair share still stays whole. Never an empty group: with fewer
+ * families than groups, there are as many groups as families.
  */
 function splitWork(worklist, groups) {
     if (!Number.isInteger(groups) || groups < 1) {
         throw new RangeError('split needs a whole number of groups, 1 or more.');
     }
-    const bins = Array.from({ length: Math.min(groups, worklist.length) }, () => ({
+    const families = familiesOf(worklist);
+    const bins = Array.from({ length: Math.min(groups, families.length) }, () => ({
         weight: 0,
+        families: [],
         files: [],
     }));
-    const heaviestFirst = [...worklist].sort(
-        (a, b) => weightOf(b) - weightOf(a) || a.file.localeCompare(b.file)
+    const heaviestFirst = families.sort(
+        (a, b) => b.weight - a.weight || a.name.localeCompare(b.name)
     );
-    for (const item of heaviestFirst) {
+    for (const family of heaviestFirst) {
         const lightest = bins.reduce((min, bin) => (bin.weight < min.weight ? bin : min));
-        lightest.files.push(item);
-        lightest.weight += weightOf(item);
+        lightest.families.push(family.name);
+        lightest.files.push(...family.files);
+        lightest.weight += family.weight;
     }
-    for (const bin of bins) bin.files.sort((a, b) => a.file.localeCompare(b.file));
+    for (const bin of bins) {
+        bin.files.sort((a, b) => a.file.localeCompare(b.file));
+        bin.families.sort();
+    }
     return bins;
 }
 
-module.exports = { syncLedger, ledgerText, gapsByFile, splitWork, weightOf, UNMARKED };
+module.exports = {
+    syncLedger,
+    ledgerText,
+    gapsByFile,
+    withDebt,
+    familyOf,
+    splitWork,
+    weightOf,
+    UNMARKED,
+};

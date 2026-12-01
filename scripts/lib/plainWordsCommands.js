@@ -12,6 +12,7 @@ const path = require('path');
 const own = require('./ownSentences');
 const work = require('./plainWordsWork');
 const marks = require('./plainWordsMarks');
+const plainLib = require('./plainSentences');
 
 const LEDGER_PATH = 'tests/sop/own-sentences.ledger.json';
 
@@ -74,10 +75,26 @@ function printForAPerson({ goneInvariants, unreasoned, notAnInvariant }) {
     for (const key of notAnInvariant) console.log(`  not a plain Error with our words only: "${key}"`);
 }
 
+/**
+ * The line of each `notYetPlain` use in each wanted file, counted as the debt test counts them:
+ * the same match (`debtLines`, behind `debtUses`) and the defining file left out. Read from the
+ * scan's own parse (`tree.parsed`), as the report counts the debt.
+ */
+function debtByFile(parsed, area) {
+    const out = {};
+    for (const { file, sourceFile } of parsed) {
+        if (file === plainLib.DEBT_DEFINED_IN || (area && own.areaOf(file) !== area)) continue;
+        const lines = plainLib.debtLines(sourceFile.text);
+        if (lines.length) out[file] = lines;
+    }
+    return out;
+}
+
 function worklist(root, area) {
     const { ledger, tree } = scan(root);
     const sites = tree.sites.map((s) => ({ ...s, kind: own.ledgerKind(ledger, s) }));
-    return work.gapsByFile(sites, tree.gapsByFile, own.areaOf, area);
+    const listed = work.gapsByFile(sites, tree.gapsByFile, own.areaOf, area);
+    return work.withDebt(listed, debtByFile(tree.parsed, area));
 }
 
 const GAP_WORDS = {
@@ -95,12 +112,20 @@ function gapNote(gaps) {
     return parts.length ? `; counted but not listed: ${parts.join(', ')}` : '';
 }
 
+function debtNote(entry) {
+    return entry.debt ? `, ${entry.debt} notYetPlain use(s)` : '';
+}
+
 function entryText(entry) {
-    const head = `${entry.file}  (${entry.sentences.length} not yet plain${gapNote(entry.gaps)})`;
+    const plainCount = `${entry.sentences.length} not yet plain`;
+    const counts = `${plainCount}${debtNote(entry)}${gapNote(entry.gaps)}`;
+    const head = `${entry.file}  (${counts})`;
     const rows = entry.sentences.map(
         (s) => `  ${s.line}  ${s.kind}  ${s.sink}  ${s.text.replace(/\s+/g, ' ').slice(0, 160)}`
     );
-    return [head, ...rows].join('\n');
+    const lines = entry.debtLines ?? [];
+    const debt = lines.length ? [`  notYetPlain at lines ${lines.join(', ')}`] : [];
+    return [head, ...rows, ...debt].join('\n');
 }
 
 function gaps(root, argv) {
@@ -110,7 +135,9 @@ function gaps(root, argv) {
     if (opts.json) return console.log(JSON.stringify(list, null, 2));
     for (const entry of list) console.log(`${entryText(entry)}\n`);
     const sentences = list.reduce((n, e) => n + e.sentences.length, 0);
-    console.log(`${list.length} file(s), ${sentences} sentence(s) not yet plain.`);
+    const debt = list.reduce((n, e) => n + (e.debt ?? 0), 0);
+    const files = `${list.length} file(s)`;
+    console.log(`${files}, ${sentences} sentence(s) not yet plain, ${debt} notYetPlain use(s).`);
 }
 
 function split(root, argv) {
@@ -122,13 +149,21 @@ function split(root, argv) {
     const bins = work.splitWork(worklist(root, opts.area), groups);
     if (opts.out) writeGroups(opts.out, bins);
     if (opts.json) return console.log(JSON.stringify(bins, null, 2));
-    if (!bins.length) return console.log('Nothing to split: no sentence is waiting.');
+    if (!bins.length) {
+        return console.log('Nothing to split: no sentence and no notYetPlain use is waiting.');
+    }
     bins.forEach((bin, i) => {
-        console.log(`Group ${i + 1}: ${bin.files.length} file(s), weight ${bin.weight}`);
+        console.log(
+            `Group ${i + 1}: ${bin.files.length} file(s), weight ${bin.weight}, ` +
+                `families ${bin.families.join(', ')}`
+        );
         for (const entry of bin.files) console.log(`  ${entry.file}`);
     });
     if (opts.out) console.log(`Wrote group-1.md to group-${bins.length}.md in ${opts.out}.`);
-    console.log('The groups share no file. Helpers leave the ledger alone; run ledger-sync once they are done.');
+    console.log(
+        'The groups share no file, and a family (feature and first name word) stays in one ' +
+            'group. Helpers leave the ledger alone; run ledger-sync once they are done.'
+    );
 }
 
 /** One `group-N.md` per group, after removing every group file an earlier split left there. */

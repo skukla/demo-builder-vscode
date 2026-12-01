@@ -29,6 +29,12 @@ export function plainSentencesIn(file: string, source: string): PlainSentence[];
 /** Each use of `notYetPlain` in a source: a call, or the function handed on. */
 export function debtUses(source: string): number;
 
+/** The line of each use of `notYetPlain`, one entry per use. */
+export function debtLines(source: string): number[];
+
+/** The file that defines `notYetPlain`, left out of every count of the debt. */
+export const DEBT_DEFINED_IN: string;
+
 export function duplicates(sentences: readonly PlainSentence[]): Array<{ text: string; at: string[] }>;
 
 export function ownRuleBreaks(

@@ -24,10 +24,16 @@ export interface WorkEntry {
     readonly file: string;
     readonly sentences: LedgerSite[];
     readonly gaps?: Gaps;
+    /** The file's `notYetPlain` uses (`withDebt`). */
+    readonly debt?: number;
+    /** The line of each of those uses, one entry per use. */
+    readonly debtLines?: number[];
 }
 
 export interface WorkGroup {
     readonly weight: number;
+    /** The families kept whole in this group (`familyOf`), such as `dashboard:erp`. */
+    readonly families: string[];
     readonly files: WorkEntry[];
 }
 
@@ -47,6 +53,13 @@ export function gapsByFile(
     areaOf?: (file: string) => string,
     area?: string
 ): WorkEntry[];
+
+export function withDebt(
+    worklist: readonly WorkEntry[],
+    debtByFile: Readonly<Record<string, readonly number[]>>
+): WorkEntry[];
+
+export function familyOf(file: string): string;
 
 export function weightOf(entry: WorkEntry): number;
 

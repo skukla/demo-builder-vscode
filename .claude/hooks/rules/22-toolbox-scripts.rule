@@ -80,8 +80,9 @@ the script: run_tool with ["plain_words", <subcommand>, ...args].
 
   scan [--drift | --list plain|own|breaks | --area A | --json]   the report
   ledger-sync [--dry-run]       write the own-sentences ledger in step with the code
-  gaps [--area A] [--json]      our sentences not yet plain, file by file
-  split N [--area A] [--out DIR]   the gaps list in N groups that share no file
+  gaps [--area A] [--json]      our sentences not yet plain and notYetPlain uses, file by file
+  split N [--area A] [--out DIR]   the gaps list in N groups that share no file,
+                                   each family (feature, first name word) kept whole
   mark FILE:LINE... [--dry-run]    mark our sentences there plain
   unmark FILE:LINE... [--dry-run]  take the plain mark off there
 
