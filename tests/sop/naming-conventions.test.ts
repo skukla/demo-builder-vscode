@@ -34,8 +34,8 @@ const srcDir = path.join(repoRoot, 'src');
 /**
  * A PascalCase `.tsx` whose same-named export is deliberately absent.
  *
- * Shrink-only, and each row says why it is not a defect. Both are the same
- * shape: a file named for its SUBJECT rather than for one export.
+ * Shrink-only, and each row says why it is not a defect. The shape they share:
+ * a file named for its SUBJECT rather than for one export.
  */
 const COMPONENT_NAME_EXEMPTIONS: Record<string, string> = {
     'src/features/authentication/ui/components/AdobeEntityFields.tsx':

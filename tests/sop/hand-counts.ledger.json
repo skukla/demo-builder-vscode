@@ -19,7 +19,7 @@
         "docs/architecture/adr/016-test-strategy.md": 1,
         "docs/architecture/adr/017-webview-architecture.md": 2,
         "docs/architecture/adr/023-error-handling.md": 1,
-        "docs/development/handbook.md": 14,
+        "docs/development/handbook.md": 2,
         "docs/development/sop/consistency-patterns.md": 1,
         "docs/development/sop/testing-guide.md": 1,
         "docs/systems/mcp-server.md": 2,
