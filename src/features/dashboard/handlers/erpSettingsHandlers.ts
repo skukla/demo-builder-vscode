@@ -1,13 +1,15 @@
 /**
  * An ERP's own settings for agents (AB-16j): read what one ERP owns and, per website, its sales
  * organisation (getErpSettings), and change them (setErpSettings). Split from
- * erpIntegrationHandlers to keep that file within its size limit; it shares that file's
- * openErpCall / shapeErpRow / errorText so both verbs resolve the pair and the sign-in the same
- * way. The read is guard-free; the write goes through the integration's `erp/erps` PATCH.
+ * erpIntegrationHandlers to keep that file within its size limit; like that file it uses
+ * openErpCall and shapeErpRow, so both verbs resolve the pair and the sign-in the same way, and
+ * failedInWords for a failure. The read is guard-free; the write goes through the integration's
+ * `erp/erps` PATCH.
  */
-import { type ErpCallPayload, errorText, openErpCall, shapeErpRow } from './erpCall';
+import { type ErpCallPayload, logOwnershipReasons, openErpCall, shapeErpRow } from './erpCall';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { ErpIntegrationClient } from '@/features/app-builder/services/erpIntegrationClient';
 import { erpListIdOf } from '@/features/app-builder/services/erpList';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -54,7 +56,7 @@ export const handleGetErpSettings: MessageHandler<GetErpSettingsPayload> = async
             data: { id: call.id, erp: shapeErpRow(call.erp), website: website ?? null, settings },
         };
     } catch (error) {
-        return { success: false, error: plainLine`Could not read the ERP settings: ${notYetPlain(errorText(error))}` };
+        return failedInWords(context, plain('Could not read the ERP settings'), error);
     }
 };
 
@@ -77,14 +79,16 @@ export const handleSetErpSettings: MessageHandler<SetErpSettingsPayload> = async
     if (!listId) {
         return {
             success: false,
-            error: notYetPlain('Name the ERP (erp) whose own settings to change.'),
+            error: plain('Choose the ERP whose own settings to change.'),
+            agentDetail: 'Name the ERP (erp) whose own settings to change.',
             code: ErrorCode.INVALID_OPERATION,
         };
     }
     if (!payload?.values || typeof payload.values !== 'object') {
         return {
             success: false,
-            error: notYetPlain('values is required: the settings to change, by name.'),
+            error: plain('Name the settings to change.'),
+            agentDetail: 'values is required: the settings to change, by name.',
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -103,6 +107,7 @@ export const handleSetErpSettings: MessageHandler<SetErpSettingsPayload> = async
                   'settings',
               )
             : undefined;
+        if (ownership) logOwnershipReasons(context, ownership);
         return {
             success: true,
             // `erp` is the ERP as every ERP tool answers it (component id and name); `entry.id`
@@ -116,7 +121,7 @@ export const handleSetErpSettings: MessageHandler<SetErpSettingsPayload> = async
             },
         };
     } catch (error) {
-        return { success: false, error: plainLine`Could not change the ERP settings: ${notYetPlain(errorText(error))}` };
+        return failedInWords(context, plain('Could not change the ERP settings'), error);
     }
 };
 

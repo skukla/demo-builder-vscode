@@ -98,8 +98,14 @@ const ROOT = join(__dirname, '..', '..');
  *   only an agent reads moved to `agentDetail`; names and ids go through `plainName`. The one left
  *   is the result window's outcome (`datapackResultWords.tsx`), cut from a result title, which is
  *   typed `string` in every result builder and in the core `resultOutcome`.
+ * - 292 -> 242 on 2026-12-01, slice 5 step 2a, the dashboard's ERP group: every ERP door
+ *   (fill, assign, reset, add, settings, attribute sets, the ERP's own API, the add's look)
+ *   and three small doors (AI prompts, the demo bundle, a deploy elsewhere). The sentences they
+ *   passed on are now typed where they are written: the Commerce connection's refusal carries an
+ *   SC sentence beside the agent's words (`RestRefusal`), and project creation's ERP services
+ *   (fill, ownership, list, mapping, prices) say `PlainText`, their raw words in a `reason`.
  */
-const CEILING = 292;
+const CEILING = 242;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

@@ -12,6 +12,7 @@
 
 import { commerceGetForProject } from './erpFillForProject';
 import { listedErpNames, readErpRules, type ListedErpName } from './erpRules';
+import type { RestRefusal } from '@/features/ai/server/commerceRestClient';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import { listProducts, listWebsites } from '@/features/app-builder/services/erpFillReaders';
@@ -79,7 +80,7 @@ export async function readErpOwnershipOptionsForProject(
     authManager: AuthenticationService,
     credentials: CredentialStore | undefined,
     fetchImpl: typeof fetch = globalThis.fetch,
-): Promise<ErpOwnershipOptions | { refusal: string }> {
+): Promise<ErpOwnershipOptions | RestRefusal> {
     const integration = project.appBuilderComponents?.[integrationId];
     const get = await commerceGetForProject(project, authManager, credentials, fetchImpl);
     if ('refusal' in get) return get;

@@ -21,11 +21,12 @@ import { fetchWorkspaceS2SCredential } from './runtimeCredentials';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type CachedOrgRef } from '@/core/shell/orgContextEnv';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
 type Workspace = NonNullable<AppBuilderComponentState['workspace']>;
 
-/** Reads one workspace's credential; throws with the reason it could not. */
+/** Reads one workspace's credential; throws with the reason it could not (a `PlainError` when it is ours). */
 export type ErpCredentialRead = (workspace: Workspace) => Promise<ErpAuth>;
 
 /**
@@ -45,7 +46,8 @@ export function erpCredentialReader(
         const target = { ...buildOrgTargetFromProjectAdobe(project.adobe, cachedOrg), workspaceId: workspace.id };
         const credential = await withOrgContext(target, () => fetchWorkspaceS2SCredential(commandManager, demoBuilderNode()));
         if (!credential) {
-            throw new Error(`the ${workspace.name} workspace has no OAuth server-to-server credential`);
+            const said = plainLine`The ${plainName(workspace.name)} workspace has no OAuth server-to-server credential.`;
+            throw new PlainError(said, `the ${workspace.name} workspace has no OAuth server-to-server credential`);
         }
         return credential;
     };

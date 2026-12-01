@@ -688,7 +688,8 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
             'answer says the rule applied ' +
             '(data.owns, data.existingOwns, each with the rule in words) and which website mappings ' +
             'its fill filled and kept (data.mapping). A new ERP whose starting colour is another ' +
-            "ERP's is given the first theme no other ERP shows (data.theme). Ask the user which rule " +
+            "ERP's is given the first theme no other ERP shows (data.theme); when data.warning says " +
+            'its look was not checked or changed, set it with set_erp_appearance. Ask the user which rule ' +
             'before running it. The ERP integration is added once; add_integration refuses a ' +
             'second. Remove one ERP with remove_integration on its id. Takes a few minutes. ' +
             'WITHOUT confirm it previews what every ERP will own (data.preview; data.next when the ' +

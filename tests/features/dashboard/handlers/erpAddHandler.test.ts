@@ -365,22 +365,20 @@ describe('handleAddErp', () => {
 
             const result = await handleAddErp(mockContext, { confirm: true, id: 'erp-integration', name: 'Brand B ERP', owns: { mode: 'all' } });
 
-            expect(result).toEqual({
-                success: false,
-                error:
-                    "Brand B ERP is deployed and listed, but brand-b's ownership was not saved: ERP erps answered 500: boom. " +
-                    'Add it again with the same name to finish.',
-            });
+            // The integration's words reach the log, not the screen (PL-124 slice 5).
+            const said = "Brand B ERP is deployed and listed, but which products each ERP owns was not saved. The integration didn't take them.";
+            expect(result).toMatchObject({ success: false, error: `${said} Add it again with the same name to finish.`, agentDetail: "brand-b's ownership was not saved: ERP erps answered 500: boom" });
+            expect(String((mockContext.logger.warn as jest.Mock).mock.calls)).toContain('ERP erps answered 500: boom');
             expect(mockApply).not.toHaveBeenCalled();
         });
 
         it('a store the narrowing could not be read from (a website rule) fails the add the same way', async () => {
-            mockReadOptions.mockResolvedValue({ refusal: 'No Commerce credential on this project.' });
+            mockReadOptions.mockResolvedValue({ refusal: 'No Commerce credential on this project.', shown: 'This project has no Commerce store address.' });
             const { mockContext } = setup();
 
             const result = await handleAddErp(mockContext, { confirm: true, id: 'erp-integration', name: 'Brand B ERP', owns: { mode: 'websites', websites: ['tailspin'] } });
 
-            expect(result).toMatchObject({ success: false, error: expect.stringContaining('No Commerce credential on this project.') });
+            expect(result).toMatchObject({ success: false, error: expect.stringContaining('This project has no Commerce store address.') });
             expect(mockApply).not.toHaveBeenCalled();
         });
     });
@@ -483,14 +481,14 @@ describe('handleAddErp', () => {
     });
 
     it('a fill that did not finish still adds the ERP, and says so', async () => {
-        mockApply.mockResolvedValue({ status: 'failed', detail: 'Commerce answered 401 for products' });
+        mockApply.mockResolvedValue({ status: 'failed', detail: "Commerce didn't accept the sign-in. Sign in to Adobe again.", reason: 'Commerce answered 401 for products' });
         const { mockContext } = setup();
 
         const result = await handleAddErp(mockContext, { confirm: true, id: 'erp-integration', name: 'Brand B ERP', owns: OWN_ATTRIBUTE });
 
         expect(result).toMatchObject({
             success: true,
-            data: { warning: "Demo data did not load: Commerce answered 401 for products. Use Fill ERPs from Commerce on the integration's card." },
+            data: { warning: "Demo data did not load: Commerce didn't accept the sign-in. Sign in to Adobe again. Use Fill ERPs from Commerce on the integration's card." },
         });
     });
 
@@ -605,14 +603,14 @@ describe('handleAddErp', () => {
     it("a credential the list could not carry still adds the ERP, and says so beside the fill's note", async () => {
         const warning = "Brand B ERP's credential could not be read; the integration cannot reach it: boom.";
         mockSync.mockResolvedValue({ status: 'registered', ids: ['erp', 'demo-erp-2'], warnings: [warning] });
-        mockApply.mockResolvedValue({ status: 'failed', detail: 'Commerce answered 401 for products' });
+        mockApply.mockResolvedValue({ status: 'failed', detail: "Commerce didn't accept the sign-in. Sign in to Adobe again.", reason: 'Commerce answered 401 for products' });
         const { mockContext } = setup();
 
         const result = await handleAddErp(mockContext, { confirm: true, id: 'erp-integration', name: 'Brand B ERP', owns: OWN_ATTRIBUTE });
 
         expect(result).toMatchObject({
             success: true,
-            data: { warning: `${warning} Demo data did not load: Commerce answered 401 for products. Use Fill ERPs from Commerce on the integration's card.` },
+            data: { warning: `${warning} Demo data did not load: Commerce didn't accept the sign-in. Sign in to Adobe again. Use Fill ERPs from Commerce on the integration's card.` },
         });
     });
 

@@ -152,7 +152,8 @@ describe('handleGetErpStatus', () => {
         const result = await handleGetErpStatus(mockContext, { id: 'erp-integration' });
         expect(result).toEqual({
             success: false,
-            error: 'Could not read the ERP status: ERP status answered 502: bad gateway',
+            error: 'Could not read the ERP status.',
+            agentDetail: 'ERP status answered 502: bad gateway',
         });
     });
 });
@@ -389,7 +390,8 @@ describe('handleLookupErpRecord', () => {
 
         expect(result).toEqual({
             success: false,
-            error: expect.stringContaining('the ERP answered 503'),
+            error: 'Could not look up the record.',
+            agentDetail: expect.stringContaining('the ERP answered 503'),
         });
     });
 });
@@ -535,11 +537,14 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
             success: false,
             code: ErrorCode.CONFIG_INVALID,
         });
-        mockCallErpApi.mockResolvedValue({ refusal: 'An ERP route is <action>[/<rest>]' });
+        // As callErpApi refuses a malformed route: our sentence, the route's form for the agent.
+        mockCallErpApi.mockResolvedValue({ refusal: "That isn't a route the ERP has.", agentDetail: 'An ERP route is <action>[/<rest>]' });
         expect(
             await handleReadErpApi(mockContext, { id: 'erp-integration', path: '../x' })
         ).toMatchObject({
             success: false,
+            error: "That isn't a route the ERP has.",
+            agentDetail: 'An ERP route is <action>[/<rest>]',
             code: ErrorCode.CONFIG_INVALID,
         });
     });
@@ -560,7 +565,8 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
             })
         ).toEqual({
             success: false,
-            error: 'The ERP answered 409 for POST orders/1/confirm: order already confirmed',
+            error: "The ERP didn't accept the request.",
+            agentDetail: 'The ERP answered 409 for POST orders/1/confirm: order already confirmed',
         });
 
         mockCallErpApi.mockResolvedValue({
@@ -579,7 +585,7 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
         });
     });
 
-    it("an ERP that cannot be reached is answered with the network's own words: only an agent reads it", async () => {
+    it("an ERP that cannot be reached is said in our words, the network's own words in agentDetail", async () => {
         mockCallErpApi.mockRejectedValue(new Error('getaddrinfo ENOTFOUND ns.adobeioruntime.net'));
         const { mockContext } = setupMocks(pairProject());
 
@@ -587,7 +593,8 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'Could not reach the ERP: getaddrinfo ENOTFOUND ns.adobeioruntime.net',
+            error: 'Could not reach the ERP.',
+            agentDetail: 'getaddrinfo ENOTFOUND ns.adobeioruntime.net',
         });
     });
 
@@ -600,7 +607,7 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
         expect(result).toEqual({
             success: false,
             error: 'Could not reach the ERP: No answer came in time.',
-            agentDetail: 'Could not reach the ERP: fetch failed',
+            agentDetail: 'fetch failed',
         });
     });
 });

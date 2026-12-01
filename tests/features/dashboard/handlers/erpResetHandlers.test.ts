@@ -114,9 +114,11 @@ describe('handleResetErpRecords', () => {
 
         const result = await handleResetErpRecords(mockContext, { id: 'erp-integration' });
 
+        // The orders by number on the screen; why each stayed open (Commerce's words) for an agent.
         expect(result).toEqual({
             success: false,
-            error: 'The ERP reset did not finish: Nordwind integration could not close off 1 order(s): 000000042 (Commerce timed out). Nothing was wiped; cancel or finish them in Commerce, then reset again.',
+            error: 'The ERP reset did not finish: Nordwind integration could not close off 1 order(s): 000000042. Nothing was wiped; cancel or finish them in Commerce, then reset again.',
+            agentDetail: 'Nordwind integration could not close off 1 order(s): 000000042 (Commerce timed out).',
         });
         // The ERPs are untouched: the reset is run again once the order is dealt with.
         expect(mockCallErpApi).not.toHaveBeenCalled();
@@ -203,6 +205,7 @@ describe('handleResetErpRecords', () => {
         expect(result).toEqual({
             success: false,
             error: "The ERP reset did not finish: Couldn't wipe Nordwind.",
+            agentDetail: "Nordwind's wipe answered 503: database unavailable",
         });
         const warned = (mockContext.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
         expect(warned.some((line) => line.includes("Nordwind's wipe answered 503: database unavailable"))).toBe(true);
@@ -212,32 +215,37 @@ describe('handleResetErpRecords', () => {
     it('a fill that stops after the wipe says the ERP was wiped but not filled', async () => {
         const { mockContext } = setupMocks(pairProject());
         allowDeveloperRole();
+        // As the fill answers now (PL-124 slice 5): our sentence, the raw words in `reason`.
         mockFillErpForProject.mockResolvedValue({
             status: 'failed',
-            detail: 'Commerce answered 401 for products',
+            detail: "Commerce's records were not all copied into the ERP.",
+            reason: 'Commerce answered 401 for products',
         });
         const result = await handleResetErpRecords(mockContext, { id: 'erp-integration' });
         expect(result).toEqual({
             success: false,
-            error: 'The ERP reset did not finish: Nordwind was wiped but not filled again: Commerce answered 401 for products',
+            error: "The ERP reset did not finish: Nordwind was wiped but not filled again: Commerce's records were not all copied into the ERP.",
+            agentDetail: 'Nordwind was wiped but not filled again: Commerce answered 401 for products',
         });
     });
 
     it("answers a reset whose prices were not published as done, with the fill's warning (AB-26z)", async () => {
         const { mockContext } = setupMocks(pairProject());
         allowDeveloperRole();
-        const warning =
-            'Demo data loaded; prices were not published: ERP prices answered 500: boom. Fill ERPs from Commerce again to retry.';
+        const warning = 'Demo data loaded; prices were not published. Fill ERPs from Commerce again to retry.';
         mockFillErpForProject.mockResolvedValue({
             status: 'filled',
             erpId: 'demo-erp',
             result: { partners: 3, products: 40, skipped: 0 },
             warning,
+            reason: 'ERP prices answered 500: boom',
         });
 
         const result = await handleResetErpRecords(mockContext, { id: 'erp-integration' });
 
-        expect(result).toMatchObject({ success: true, data: { warning } });
+        // The cause by ERP for an agent and the log, never in the warning (PL-124 slice 5).
+        expect(result).toMatchObject({ success: true, data: { warning, agentDetail: 'Nordwind: ERP prices answered 500: boom' } });
+        expect(String((mockContext.logger.warn as jest.Mock).mock.calls)).toContain('Nordwind: ERP prices answered 500: boom');
         expect(result.data).not.toHaveProperty('note');
     });
 

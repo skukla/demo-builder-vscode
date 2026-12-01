@@ -20,8 +20,8 @@
  * @module features/project-creation/handlers/creationRun
  */
 
-import { creationReporter } from './creationProgress';
 import { startCreationLimit } from './creationLimit';
+import { creationReporter } from './creationProgress';
 import { claimCreationStop, creationCancelledError } from './creationStop';
 import { executeProjectCreation } from './executor';
 import { creationPath } from './executorPreflight';

@@ -56,14 +56,21 @@ import {
  * `PlainText` handed on as it is: the org guard's answer (`demoDataStore.ts`), the library's
  * refusal (`acoExportHandler.ts`), a store refusal's sentence (`storeRefused(...)`), the clear
  * refusals spread whole (`demoDataClear.ts`, `demoDataInstanceClear.ts`), and the engine's
- * refusal of kinds, its plain sentence beside the agent's words (`engine.ts`).
+ * refusal of kinds, its plain sentence beside the agent's words (`engine.ts`). A third
+ * (2026-12-01, PL-124 slice 5 step 2a, the dashboard's ERP group): `handedOn` 319 -> 331 and
+ * `callsNotFollowed` 37 -> 39, the same shape: a sentence the compiler now types `PlainText`
+ * handed on whole, the Commerce connection's SC sentence (`rest.shown`, `options.shown`,
+ * `commerce.shown`), an ERP service's `detail`, `notes` and `warning`, a check's answer
+ * (`selectionProblem`, `plan.refusal`), and a sentence of ours handed to `thenKnownCause` to add
+ * a known cause. After the reviews' fixes, also the raw words a step keeps beside its sentence
+ * (`reason`, for an agent and the log). `handedOn` was 326 before the reviews' fixes.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 56,
     modalWarnings: 0,
     messageFields: 159,
-    handedOn: 319,
-    callsNotFollowed: 37,
+    handedOn: 331,
+    callsNotFollowed: 39,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -87,12 +94,12 @@ const INVARIANT_CEILING = 52;
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
     eds: 89,
-    'app-builder': 37,
+    'app-builder': 35,
     mesh: 8,
     updates: 75,
-    'project-creation': 29,
+    'project-creation': 27,
     prerequisites: 4,
-    dashboard: 7,
+    dashboard: 4,
     'projects-dashboard': 7,
     ai: 153,
     mcp: 27,

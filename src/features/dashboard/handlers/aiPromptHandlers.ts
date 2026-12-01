@@ -12,7 +12,7 @@
  */
 
 import * as vscode from 'vscode';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { DRAFT_BLOCK_EXAMPLES_PROMPT } from '@/features/dashboard/services/draftBlockExamplesPrompt';
 import type { AiPrompt, Project } from '@/types/base';
@@ -248,7 +248,7 @@ export async function handleDeleteAiPrompt(
     payload?: { promptId?: string },
 ): Promise<HandlerResponse> {
     if (!payload || typeof payload.promptId !== 'string' || payload.promptId.length === 0) {
-        return { success: false, error: notYetPlain('Invalid promptId'), code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('Choose the prompt to delete.'), agentDetail: 'Invalid promptId', code: ErrorCode.CONFIG_INVALID };
     }
     const project = await context.stateManager.getCurrentProject();
     if (!project) {

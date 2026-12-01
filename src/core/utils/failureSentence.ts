@@ -30,3 +30,18 @@ export function failureSentence(
     const cause = plainOf(error) ?? known(error);
     return cause ? plainLine`${stem}: ${cause}` : plainLine`${stem}.`;
 }
+
+/**
+ * A whole sentence of ours, then the cause as its own sentence when it is known, else the
+ * sentence alone: "Commerce refused 1 of 2 product saves. No answer came in time." The form
+ * for a sentence that already ends in a full stop, where `failureSentence` takes a stem.
+ *
+ * @param sentence - our sentence, with its full stop
+ * @param error - what was thrown or answered
+ * @param known - the area's translator for causes it knows (default: the core's `knownPlain`)
+ * @returns the sentence a person reads
+ */
+export function thenKnownCause(sentence: PlainText, error: unknown, known: KnownCause = knownPlain): PlainText {
+    const cause = plainOf(error) ?? known(error);
+    return cause ? plainLine`${sentence} ${cause}` : sentence;
+}

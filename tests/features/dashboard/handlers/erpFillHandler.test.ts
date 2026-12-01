@@ -138,12 +138,17 @@ describe('handleLoadErpDemoData', () => {
     });
 
     it('stops with the Commerce refusal when the project cannot sign a Commerce call', async () => {
-        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.' });
+        // The connection's two sentences (`RestRefusal`): the SC's on the screen, the agent's in agentDetail.
+        mockResolveRestTarget.mockResolvedValue({
+            refusal: 'Error: Adobe sign-in required.',
+            shown: "Demo Builder couldn't open this project's Commerce store. Sign in to Adobe again.",
+        });
         const { mockContext } = setup();
         const result = await handleLoadErpDemoData(mockContext, { id: 'erp-integration' });
         expect(result).toStrictEqual({
             success: false,
-            error: 'Loading demo data into Northwind ERP did not finish: Adobe sign-in required.',
+            error: "Loading demo data into Northwind ERP did not finish: Demo Builder couldn't open this project's Commerce store. Sign in to Adobe again.",
+            agentDetail: 'Adobe sign-in required.',
         });
         expect(mockFillErp).not.toHaveBeenCalled();
     });
@@ -152,10 +157,15 @@ describe('handleLoadErpDemoData', () => {
         mockFillErp.mockRejectedValue(new Error('Commerce answered 401 for products'));
         const { mockContext } = setup();
         const result = await handleLoadErpDemoData(mockContext, { id: 'erp-integration' });
+        // Raw words never on the screen (PL-124 slice 5); kept as they came for an agent. The data
+        // installer's Commerce translator is not used here: it would blame Commerce for the ERP's own refusals.
         expect(result).toStrictEqual({
             success: false,
-            error: 'Loading demo data into Northwind ERP did not finish: Commerce answered 401 for products',
+            error: "Loading demo data into Northwind ERP did not finish: Commerce's records were not all copied into the ERP.",
+            agentDetail: 'Commerce answered 401 for products',
         });
+        // And to the log, by ERP (`logOwnershipReasons`).
+        expect(String((mockContext.logger.warn as jest.Mock).mock.calls)).toContain('Northwind ERP: Commerce answered 401 for products');
     });
 });
 
@@ -247,7 +257,7 @@ describe('handleLoadErpDemoData — several ERPs', () => {
             success: true,
             data: {
                 warning:
-                    'Brand B ERP: Demo data loaded; prices were not published: ERP prices answered 502: bad gateway. Fill ERPs from Commerce again to retry.',
+                    'Brand B ERP: Demo data loaded; prices were not published. Fill ERPs from Commerce again to retry.',
             },
         });
     });
@@ -379,8 +389,8 @@ describe('handleLoadErpDemoData — mapping', () => {
         });
 
         const warning =
-            'Demo data loaded; the mapping for the website Bodea was not saved: ERP erps answered 500: store unavailable. Fill ERPs from Commerce again to retry. ' +
-            'Demo data loaded; prices were not published: ERP prices answered 500: down. Fill ERPs from Commerce again to retry.';
+            'Demo data loaded; the mapping for the website Bodea was not saved. Fill ERPs from Commerce again to retry. ' +
+            'Demo data loaded; prices were not published. Fill ERPs from Commerce again to retry.';
         expect(result).toMatchObject({ success: true, data: { warning } });
         expect(mockContext.sendMessage).toHaveBeenLastCalledWith('operationProgress', {
             id: 'erp-integration',

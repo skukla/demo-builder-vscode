@@ -59,7 +59,7 @@ describe('a dashboard refusal of ours reaches the screen word for word (PL-124 2
     });
 });
 
-describe('failedInWords: our stem on the screen, a sentence of ours after it, raw words to the log', () => {
+describe('failedInWords: our stem on the screen, a sentence of ours after it, raw words to the log and an agent', () => {
     const STEM = plain('Could not read the products');
 
     it('raw words: answers the stem as a sentence and logs the raw words', () => {
@@ -67,7 +67,7 @@ describe('failedInWords: our stem on the screen, a sentence of ours after it, ra
 
         const answer = failedInWords(context, STEM, new Error(RAW));
 
-        expect(answer).toEqual({ success: false, error: 'Could not read the products.' });
+        expect(answer).toEqual({ success: false, error: 'Could not read the products.', agentDetail: RAW });
         expect(warned(context).some((line) => line.includes(RAW))).toBe(true);
     });
 
@@ -77,7 +77,7 @@ describe('failedInWords: our stem on the screen, a sentence of ours after it, ra
 
         const answer = failedInWords(context, STEM, new PlainError(ours, RAW));
 
-        expect(answer).toEqual({ success: false, error: `Could not read the products: ${ours}` });
+        expect(answer).toEqual({ success: false, error: `Could not read the products: ${ours}`, agentDetail: RAW });
         expect(warned(context).some((line) => line.includes(RAW))).toBe(true);
     });
 });

@@ -13,7 +13,7 @@
 
 import { readAllPages } from './erpFillReaders';
 import { OWNER_CODE } from './erpOwnerAttributeSets';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { CommerceGet } from '@/types/commerceWire';
 import type {
     AttributeSetWithoutOwner,
@@ -239,7 +239,7 @@ export function ownedRowOfAssign(row: AssignProductRow, websiteCodeById: Readonl
 }
 
 /** A selection's own words, for a refusal or a log line. */
-export function selectionProblem(selection: ErpProductSelection | undefined): string | undefined {
+export function selectionProblem(selection: ErpProductSelection | undefined): PlainText | undefined {
     if (!selection) return plain('Select products by category, brand, SKU prefix or a list of SKUs.');
     if (selection.by === 'category' && !Number.isInteger(selection.categoryId)) return plain('Select a category.');
     if (selection.by === 'brand' && !selection.brand?.trim()) return plain('Select a brand.');

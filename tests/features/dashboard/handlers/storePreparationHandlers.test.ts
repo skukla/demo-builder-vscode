@@ -232,7 +232,11 @@ describe('prepareCommerceStore', () => {
         mockPreview.mockRejectedValue(new Error('Commerce answered 500 for store/storeConfigs'));
         const { context } = setup();
         const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
-        expect(result).toEqual({ success: false, error: 'Could not read what the store needs.' });
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not read what the store needs.',
+            agentDetail: 'Commerce answered 500 for store/storeConfigs',
+        });
         const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
         expect(warned.some((line) => line.includes('Commerce answered 500 for store/storeConfigs'))).toBe(true);
     });
@@ -242,7 +246,11 @@ describe('prepareCommerceStore', () => {
         mockPreview.mockRejectedValue(new PlainError(ours, 'Commerce answered 404 for store/websites'));
         const { context } = setup();
         const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
-        expect(result).toEqual({ success: false, error: `Could not read what the store needs: ${ours}` });
+        expect(result).toEqual({
+            success: false,
+            error: `Could not read what the store needs: ${ours}`,
+            agentDetail: 'Commerce answered 404 for store/websites',
+        });
         const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
         expect(warned.some((line) => line.includes('Commerce answered 404 for store/websites'))).toBe(true);
     });

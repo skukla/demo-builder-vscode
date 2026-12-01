@@ -137,11 +137,11 @@ describe('start-datapack-export with aco', () => {
     });
 
     it("passes the client's refusal on as it is", async () => {
-        mockedClient.mockResolvedValue({ refusal: 'No Commerce credential for this project.' });
+        // The connection's two sentences (`RestRefusal`), handed on together.
+        const refused = { refusal: 'No Commerce credential for this project.', shown: plain('This project has no Commerce store address.') };
+        mockedClient.mockResolvedValue(refused);
         await send({});
-        await expect(mockedExport.mock.calls[0][0].commerce()).resolves.toEqual({
-            refusal: 'No Commerce credential for this project.',
-        });
+        await expect(mockedExport.mock.calls[0][0].commerce()).resolves.toEqual(refused);
     });
 
     it('writes the pack into the LIBRARY, with no update', async () => {

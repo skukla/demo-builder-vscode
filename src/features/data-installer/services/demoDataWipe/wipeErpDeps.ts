@@ -42,6 +42,8 @@ function refillOf(context: HandlerContext, holder: Project, integrationId: strin
         if (!authManager) return { failed: NO_SIGN_IN };
         const getAuth = () => resolveAppManagementAuth(holder, authManager);
         const outcomes = await fillEveryErp(holder, integrationId, { authManager, credentials: context.context?.secrets, getAuth, onProgress });
+        // Our words for the wipe's answer; each fill's raw words to the log (PL-124 slice 5).
+        for (const o of outcomes) if (o.reason) context.logger.warn(`[Data Installer] ${o.name} was not filled again cleanly: ${o.reason}`);
         const summary = summarizeFills(outcomes);
         if (summary.status === 'failed') return { failed: summary.detail };
         const warning = fillWarnings(outcomes.map((o) => ({ name: o.name, ...(o.status === 'filled' ? { warning: o.warning } : {}) })));

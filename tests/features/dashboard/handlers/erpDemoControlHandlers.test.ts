@@ -139,7 +139,7 @@ describe('getErpDemoControls', () => {
 
         const result = await handleGetErpDemoControls(mockContext, { id: 'erp-integration' });
 
-        expect(result).toEqual({ success: false, error: 'Could not reach the ERP.' });
+        expect(result).toEqual({ success: false, error: 'Could not reach the ERP.', agentDetail: 'getaddrinfo ENOTFOUND ns.adobeioruntime.net' });
         const warned = (mockContext.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
         expect(warned.some((line) => line.includes('getaddrinfo ENOTFOUND ns.adobeioruntime.net'))).toBe(true);
     });
@@ -202,7 +202,8 @@ describe('setErpAppearance', () => {
         expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('an ERP that refuses is answered in its own words, not thrown', async () => {
+    // PL-124 slice 5: the ERP's own answer is for an agent; the screen says our sentence.
+    it('an ERP that refuses is answered in our words, its own for an agent, not thrown', async () => {
         erpAnswers(503, { error: 'Nordwind is in maintenance until 15:00 UTC.' });
         const { mockContext } = setupMocks(project());
 
@@ -212,7 +213,8 @@ describe('setErpAppearance', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Nordwind is in maintenance until 15:00 UTC.');
+        expect(result.error).toBe("The ERP didn't accept the request.");
+        expect(result.agentDetail).toContain('Nordwind is in maintenance until 15:00 UTC.');
     });
 });
 

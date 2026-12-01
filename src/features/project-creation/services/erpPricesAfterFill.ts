@@ -6,12 +6,14 @@
  * @module features/project-creation/services/erpPricesAfterFill
  */
 
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { ErpActionStillRunningError } from '@/features/app-builder/services/erpActionRun';
-import { clause } from '@/features/app-builder/services/erpFillMapping';
+import { retryAfterFill } from '@/features/app-builder/services/erpFillMapping';
 import {
     ErpIntegrationApiError,
     type ErpIntegrationClient,
 } from '@/features/app-builder/services/erpIntegrationClient';
+import { toError } from '@/types/typeGuards';
 
 /** The prices the integration published after a fill: tier prices written, removed, kept, and companies skipped. */
 export interface ErpPricesPublished {
@@ -19,11 +21,6 @@ export interface ErpPricesPublished {
     removed: number;
     unchanged: number;
     skipped: number;
-}
-
-/** The warning for prices that did not get published after a fill that did: the SC retries. */
-function pricesWarning(reason: string): string {
-    return `Demo data loaded; ${reason}. Fill ERPs from Commerce again to retry.`;
 }
 
 /**
@@ -40,8 +37,9 @@ const ANSWER_CUT_OFF = 504;
  * do, so no plumbing words (owner, 2026-10-09: the first wording named Runtime, a 60-second
  * limit and a ledger, and showed as a warning for something going fine).
  */
-const STILL_PUBLISHING_NOTE =
-    'Demo data loaded. Prices are still being published and will finish by themselves in a few minutes.';
+const STILL_PUBLISHING_NOTE = plain(
+    'Demo data loaded. Prices are still being published and will finish by themselves in a few minutes.',
+);
 
 /** Whether the publish is still running: a cut-off answer, or a follow that ran out of time. */
 function stillPublishing(error: unknown): boolean {
@@ -52,8 +50,10 @@ function stillPublishing(error: unknown): boolean {
 /** What the prices step says after a fill: counts, a warning to act on, or a note to know. */
 interface PricesAfterFill {
     prices?: ErpPricesPublished;
-    warning?: string;
-    note?: string;
+    warning?: PlainText;
+    note?: PlainText;
+    /** The raw words behind `warning`, for an agent and the log; never shown. */
+    reason?: string;
 }
 
 /**
@@ -90,17 +90,13 @@ async function publishedOrSaid(
             skipped: report.skipped.length,
         };
         if (report.failed.length === 0) return { prices };
-        const companies =
-            report.failed.length === 1 ? '1 company' : `${report.failed.length} companies`;
-        return {
-            prices,
-            warning: pricesWarning(
-                `prices for ${companies} were not published: ${clause(report.failed[0].error)}`,
-            ),
-        };
+        const count = report.failed.length;
+        const companies = count === 1 ? plain('1 company') : plainLine`${count} companies`;
+        const what = plainLine`prices for ${companies} were not published`;
+        const first = report.failed[0].error;
+        return { prices, warning: retryAfterFill(what, first), reason: String(first) };
     } catch (error) {
         if (stillPublishing(error)) return { note: STILL_PUBLISHING_NOTE };
-        const message = error instanceof Error ? error.message : String(error);
-        return { warning: pricesWarning(`prices were not published: ${clause(message)}`) };
+        return { warning: retryAfterFill(plain('prices were not published'), error), reason: toError(error).message };
     }
 }

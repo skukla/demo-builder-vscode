@@ -13,18 +13,18 @@
  */
 
 import { guardOrBlock, postComponentsSnapshot, type GuardableResult } from './appBuilderComponentHandlers';
-import { openErpCall, sentence, shapeErpRow, type ErpCall } from './erpCall';
+import { logOwnershipReasons, openErpCall, openErpCommerce, shapeErpRow, type ErpCall } from './erpCall';
 import { failedInWords } from './failedInWords';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { thenKnownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { productBulkFollow } from '@/features/app-builder/services/commerceBulk';
 import { selectionProblem } from '@/features/app-builder/services/erpAssignSelection';
 import {
     assignmentRecord,
-    openCommerce,
     planErpAssignment,
     planUndo,
     readErpAssignOptions,
@@ -55,7 +55,8 @@ async function openAssign(
     verb: PlainText,
 ): Promise<Opened | { error: HandlerResponse }> {
     if (!payload?.erp) {
-        return { error: { success: false, error: notYetPlain('Name the ERP (erp) to assign products to.'), code: ErrorCode.CONFIG_INVALID } };
+        const error = plain('Choose the ERP to assign products to.');
+        return { error: { success: false, error, agentDetail: 'Name the ERP (erp) to assign products to.', code: ErrorCode.CONFIG_INVALID } };
     }
     const call = await openErpCall(context, payload, verb);
     if ('error' in call) return call;
@@ -65,11 +66,9 @@ async function openAssign(
         const error = plainLine`"${integration}" and ${erpNamed(erp, plain('the ERP'))} must both be deployed to ${verb}.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
-    if (!context.authManager) {
-        return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
-    }
-    const commerce = await openCommerce(call.project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { error: { success: false, error: notYetPlain(commerce.refusal), code: ErrorCode.CONFIG_INVALID } };
+    const opened = await openErpCommerce(context, call, verb);
+    if ('error' in opened) return opened;
+    const { commerce } = opened;
     return {
         call,
         target: { project: call.project, integrationId: call.id, erpId: erp.id },
@@ -104,12 +103,13 @@ export const handleGetErpAssignOptions: MessageHandler<ErpAssignRequestPayload> 
 };
 
 /** What did not go right in the write, in words; the write that did land stands. */
-function bulkNotes(outcome: CommerceBulkOutcome): PlainText[] {
+function bulkNotes(context: HandlerContext, outcome: CommerceBulkOutcome): PlainText[] {
     const notes: PlainText[] = [];
     if (outcome.failed.length > 0) {
-        const first = notYetPlain(sentence(outcome.failed[0].message));
+        // Commerce's own words go to the log, not the note; a cause the house knows is said.
+        context.logger.warn(`[ERP] Commerce refused ${outcome.failed.length} product saves; first: ${outcome.failed[0].message}`);
         const [refused, total] = [outcome.failed.length, outcome.total];
-        notes.push(plainLine`Commerce refused ${refused} of ${total} product saves (first: ${first})`);
+        notes.push(thenKnownCause(plainLine`Commerce refused ${refused} of ${total} product saves.`, outcome.failed[0].message));
     }
     if (outcome.timedOut) {
         notes.push(plainLine`${outcome.open} product saves were still queued in Commerce when Demo Builder stopped waiting; they finish by themselves. Run Fill ERPs from Commerce once they have.`);
@@ -126,7 +126,7 @@ function previewNotes(preview: ErpAssignPreview): PlainText[] {
         notes.push(plainLine`${count} products were not written: their attribute set (${sets}) has no erp_owner. Add it, then assign again.`);
     }
     if (preview.unknownSkus.length > 0) {
-        const skus = plainList(preview.unknownSkus.slice(0, 5).map((sku) => notYetPlain(sku)));
+        const skus = plainList(preview.unknownSkus.slice(0, 5).map((sku) => plainName(sku)));
         const more = preview.unknownSkus.length > 5 ? plain(' and more') : plain('');
         notes.push(plainLine`Commerce has no enabled product for ${skus}${more}.`);
     }
@@ -173,9 +173,10 @@ async function passAfterWrite(
         },
         'assign',
     );
-    if (applied.status === 'failed') return { notes: [plainLine`The ERPs were not filled with what they now own: ${notYetPlain(sentence(applied.detail))} Use Fill ERPs from Commerce.`] };
+    logOwnershipReasons(context, applied);
+    if (applied.status === 'failed') return { notes: [plainLine`The ERPs were not filled with what they now own: ${applied.detail} Use Fill ERPs from Commerce.`] };
     return {
-        notes: applied.notes.map((line) => notYetPlain(line)),
+        notes: applied.notes,
         ownership: { erps: applied.erps.map((erp) => ({ erp: erp.erp, name: erp.name, owns: erp.ownsNow })), unowned: applied.unowned },
     };
 }
@@ -203,7 +204,7 @@ async function runAssign(
     if (refused) return refused;
     report(OPERATION_STAGES.assigningErpProducts.label, 'Reading the products and each ERP\'s rule');
     const plan = await planErpAssignment(opened.target, opened.deps, selection);
-    if ('refusal' in plan) return { success: false, error: notYetPlain(plan.refusal) };
+    if ('refusal' in plan) return { success: false, error: plan.refusal };
     const { preview, toWrite, value } = plan;
     if (toWrite.length === 0) {
         const notes = previewNotes(preview);
@@ -215,7 +216,7 @@ async function runAssign(
     const bulk = await writeOwnerValues(opened.deps.commerce, toWrite.map((row) => ({ sku: row.sku, value })), productBulkFollow((step) => report(stage, step)));
     await saveErpRecord(context, opened, assignmentRecord(toWrite, value, new Date().toISOString()));
     const pass = await passAfterWrite(context, opened, report, toWrite.map((row) => row.sku));
-    const warning = plainJoin([...bulkNotes(bulk), ...previewNotes(preview), ...pass.notes]);
+    const warning = plainJoin([...bulkNotes(context, bulk), ...previewNotes(preview), ...pass.notes]);
     return { success: true, preview, bulk, written: bulk.complete, ownership: pass.ownership, ...(warning ? { warning } : {}) };
 }
 
@@ -248,13 +249,13 @@ export const handleAssignErpProducts: MessageHandler<ErpAssignRequestPayload> = 
     async (context, payload): Promise<HandlerResponse> => {
         const selection = payload?.selection;
         const problem = selectionProblem(selection);
-        if (problem || !selection) return { success: false, error: problem === undefined ? undefined : notYetPlain(problem), code: ErrorCode.CONFIG_INVALID };
+        if (problem || !selection) return { success: false, error: problem, code: ErrorCode.CONFIG_INVALID };
         const opened = await openAssign(context, payload, ASSIGN_PRODUCTS);
         if ('error' in opened) return opened.error;
         if (payload?.confirm !== true) {
             try {
                 const plan = await planErpAssignment(opened.target, opened.deps, selection);
-                if ('refusal' in plan) return { success: false, error: notYetPlain(plan.refusal), code: ErrorCode.INVALID_OPERATION };
+                if ('refusal' in plan) return { success: false, error: plan.refusal, code: ErrorCode.INVALID_OPERATION };
                 return { success: true, data: { preview: plan.preview, confirmed: false } };
             } catch (error) {
                 return readFailed(context, READ_THE_PRODUCTS, error);
@@ -294,7 +295,7 @@ async function runUndo(
     }
     await saveErpRecord(context, opened, undefined);
     const pass = bulk ? await passAfterWrite(context, opened, report, plan.restore.map((entry) => entry.sku)) : { notes: [] };
-    const warning = plainJoin([...(bulk ? bulkNotes(bulk) : []), ...changed, ...pass.notes]);
+    const warning = plainJoin([...(bulk ? bulkNotes(context, bulk) : []), ...changed, ...pass.notes]);
     const written = bulk ? bulk.complete : 0;
     return { success: true, bulk, written, ownership: pass.ownership, ...(warning ? { warning } : {}) };
 }

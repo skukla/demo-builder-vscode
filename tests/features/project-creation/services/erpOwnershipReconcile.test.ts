@@ -260,9 +260,11 @@ describe('applyErpOwnership', () => {
                 {
                     erp: 'demo-erp',
                     discontinued: 0,
-                    note: 'Tailspin ERP: 2 products it no longer owns could not be marked discontinued: The ERP answered 400: salesStatus must be sellable or blocked',
+                    note: 'Tailspin ERP: 2 products it no longer owns could not be marked discontinued.',
                 },
             ],
+            // The ERP's own words, by ERP, for an agent and the log; never in the note (PL-124 slice 5).
+            reasons: ['Tailspin ERP: The ERP answered 400: salesStatus must be sellable or blocked'],
         });
     });
 
@@ -318,7 +320,7 @@ describe('applyErpOwnership', () => {
         const result = await applyErpOwnership(project(['demo-erp']), 'erp-integration', deps(), 'remove');
 
         expect(result).toMatchObject({
-            erps: [{ erp: 'demo-erp', discontinued: 0, restored: 0, note: 'Tailspin ERP: 1 product it no longer owns could not be marked discontinued, and 1 product it owns again could not be made sellable: The ERP answered 500' }],
+            erps: [{ erp: 'demo-erp', discontinued: 0, restored: 0, note: 'Tailspin ERP: 1 product it no longer owns could not be marked discontinued and 1 product it owns again could not be made sellable.' }],
         });
     });
 
@@ -360,11 +362,15 @@ describe('applyErpOwnership', () => {
     });
 
     it('a store that could not be read is a failed outcome with the reason, and nothing runs', async () => {
-        mockRead.mockResolvedValue({ refusal: 'No Commerce credential on this project.' });
+        mockRead.mockResolvedValue({ refusal: 'No Commerce credential on this project.', shown: 'This project has no Commerce store address.' });
 
         const result = await applyErpOwnership(project(), 'erp-integration', deps(), 'add');
 
-        expect(result).toStrictEqual({ status: 'failed', detail: 'No Commerce credential on this project.' });
+        expect(result).toStrictEqual({
+            status: 'failed',
+            detail: 'This project has no Commerce store address.',
+            reason: 'No Commerce credential on this project.',
+        });
         expect(mockFillEvery).not.toHaveBeenCalled();
     });
 });

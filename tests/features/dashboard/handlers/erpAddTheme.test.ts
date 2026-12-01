@@ -102,8 +102,8 @@ describe('giveAddedErpItsOwnTheme', () => {
         expect(result).toEqual({
             warning:
                 "Accuform's look was not checked against the other ERPs: " +
-                'The ERP answered 503 for GET health: down for maintenance. ' +
-                'Set it with set_erp_appearance or on its Settings screen.',
+                "The ERP didn't accept the request. " +
+                'Set it on its Settings screen.',
         });
     });
 
@@ -120,8 +120,8 @@ describe('giveAddedErpItsOwnTheme', () => {
         expect(result).toEqual({
             warning:
                 'Accuform looks like another ERP and its theme could not be changed to harbour: ' +
-                'The ERP answered 500 for PATCH settings: boom. ' +
-                'Set it with set_erp_appearance or on its Settings screen.',
+                "The ERP didn't accept the request. " +
+                'Set it on its Settings screen.',
         });
     });
 

@@ -86,12 +86,31 @@ describe('addErpOwnerToAttributeSets', () => {
 
     it('a refusal before any set changed names the refused set, and nothing is recorded', async () => {
         const said = 'Default: The attribute with "erp_owner" attributeCode does not exist.';
-        mockAdd.mockResolvedValue({ changed: [], error: said });
+        mockAdd.mockResolvedValue({ changed: [], error: said, stoppedAt: 'Default' });
         const { context } = setup();
         const result = await handleAddErpOwnerToAttributeSets(context, { id: 'erp-integration', confirm: true });
-        // The set's name is one the SC sees in Commerce Admin, so Commerce's answer reads as it is (PL-124).
-        expect(result).toMatchObject({ success: false, error: `Commerce refused: ${said}` });
+        // The set by the name the SC sees in Commerce Admin; Commerce's answer for an agent (PL-124 slice 5).
+        expect(result).toMatchObject({ success: false, error: "Commerce didn't change the attribute set Default.", agentDetail: said });
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
+    });
+
+    it('a stop after some sets changed keeps them, warns by the set, and gives the raw words to an agent and the log', async () => {
+        const said = 'Bodea Plans: fetch failed';
+        mockMissing.mockResolvedValue([DEFAULT_SET, { id: 15, name: 'Bodea Plans' }]);
+        mockAdd.mockResolvedValue({ changed: [{ id: 4, name: 'Default' }], error: said, stoppedAt: 'Bodea Plans' });
+        const { context } = setup();
+        const result = await handleAddErpOwnerToAttributeSets(context, { id: 'erp-integration', confirm: true });
+        // A cause the house knows (no answer in time) follows the set; inside `data`, an agent's answer keeps its shape.
+        expect(result).toStrictEqual({
+            success: true,
+            data: {
+                confirmed: true,
+                added: [{ id: 4, name: 'Default' }],
+                warning: 'Stopped at the attribute set Bodea Plans. No answer came in time.',
+                agentDetail: said,
+            },
+        });
+        expect(String((context.logger.warn as jest.Mock).mock.calls)).toContain(said);
     });
 });
 

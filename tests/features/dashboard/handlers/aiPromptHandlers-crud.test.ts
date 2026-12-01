@@ -77,7 +77,8 @@ describe('aiHandlers — prompt CRUD & scope', () => {
 
             expect(result).toEqual({
                 success: false,
-                error: 'Invalid promptId',
+                error: 'Choose the prompt to delete.',
+                agentDetail: 'Invalid promptId',
                 code: ErrorCode.CONFIG_INVALID,
             });
             expect(getCurrentProject).not.toHaveBeenCalled();
@@ -100,7 +101,8 @@ describe('aiHandlers — prompt CRUD & scope', () => {
 
             expect(result).toEqual({
                 success: false,
-                error: 'Invalid promptId',
+                error: 'Choose the prompt to delete.',
+                agentDetail: 'Invalid promptId',
                 code: ErrorCode.CONFIG_INVALID,
             });
             expect(saveProject).not.toHaveBeenCalled();

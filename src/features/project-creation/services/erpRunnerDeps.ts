@@ -12,6 +12,7 @@
  * @module features/project-creation/services/erpRunnerDeps
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type { AppBuilderComponentRunnerDeps } from '@/features/app-builder/services/appBuilderComponentRunner';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
@@ -28,6 +29,7 @@ import {
 import { syncErpList, unlistErp } from '@/features/project-creation/services/erpListSync';
 import { prepareStoreOnAdd } from '@/features/project-creation/services/erpStorePreparation';
 import type { Project } from '@/types/base';
+import type { Logger } from '@/types/logger';
 
 /** What the ERP deps need from the host: a subset of `RunnerDepsContext`, by structure. */
 export type ErpRunnerContext = Parameters<typeof erpEventsEnvResolver>[0] & {
@@ -38,7 +40,15 @@ export type ErpRunnerContext = Parameters<typeof erpEventsEnvResolver>[0] & {
     commandManager: Parameters<typeof erpCredentialReader>[0];
     /** Saves the project the preparation recorded on (`RunnerDepsContext.saveProject`). */
     saveProject: (project: Project) => Promise<void>;
+    /** Where a step's raw words go: the runner shows and logs our sentence (`RunnerDepsContext.logger`). */
+    logger: Pick<Logger, 'warn'>;
 };
+
+/** The sentence the runner shows and logs, its raw words logged here first (PL-124 slice 5). */
+function saidAndLogged(ctx: ErpRunnerContext, failed: { detail: PlainText; reason?: string }): PlainText {
+    if (failed.reason) ctx.logger.warn(`[ERP] ${failed.reason}`);
+    return failed.detail;
+}
 
 /** The signed-in identity every per-app call carries, built per project. */
 export type AuthFor = (project: Project) => () => Promise<AppManagementAuth | undefined>;
@@ -68,22 +78,26 @@ export function erpRunnerDeps(
 ): ErpDeps {
     return {
         // Every ERP is filled once the install stands (AB-26y); an added one leaves the list first (AB-16).
-        fillSystem: async (project, entry, onStep) =>
-            summarizeFills(
-                await fillEveryErp(project, entry.id, {
-                    authManager: ctx.authManager,
-                    credentials: ctx.secrets,
-                    getAuth: authFor(project),
-                    onProgress: onStep,
-                }),
-            ),
+        fillSystem: async (project, entry, onStep) => {
+            const fills = await fillEveryErp(project, entry.id, {
+                authManager: ctx.authManager,
+                credentials: ctx.secrets,
+                getAuth: authFor(project),
+                onProgress: onStep,
+            });
+            // Every fill's raw words to the log, a stop's and prices or a mapping that did not land.
+            for (const fill of fills) if (fill.reason) ctx.logger.warn(`[ERP] ${fill.name}: ${fill.reason}`);
+            return summarizeFills(fills);
+        },
         // The store prepared before that fill (owner, 2026-10-22), recorded as Prepare records it.
         prepareStore: async (project, entry, onStep) =>
             preparesStoreOnAdd(entry)
                 ? prepareStoreOnAdd(project, entry, { authManager: ctx.authManager, credentials: ctx.secrets, saveProject: ctx.saveProject }, onStep)
                 : { status: 'prepared' },
-        unlistSystem: async (project, integrationId, erpId) =>
-            unlistErp(project, integrationId, erpId, await authFor(project)()),
+        unlistSystem: async (project, integrationId, erpId) => {
+            const failed = await unlistErp(project, integrationId, erpId, await authFor(project)());
+            return failed ? saidAndLogged(ctx, failed) : undefined;
+        },
         // After an integration or one of its ERPs deploys, the integration is sent the list
         // again, each added ERP with the credential its own workspace answers (AB-51).
         listSystems: async (project, integrationId) => {
@@ -94,7 +108,7 @@ export function erpRunnerDeps(
                     ctx.getCachedOrganization(),
                 ),
             });
-            return outcome.status === 'failed' ? outcome.detail : undefined;
+            return outcome.status === 'failed' ? saidAndLogged(ctx, outcome) : undefined;
         },
         // The clean-ups ahead of a remove (appBuilderComponentTeardown): first the ERP
         // integration's undo of its Commerce writes …

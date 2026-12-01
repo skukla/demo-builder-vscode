@@ -6,7 +6,6 @@
  */
 
 import type * as vscode from 'vscode';
-import type { PlainText } from '@/core/utils/plainText';
 import type { CustomBlockLibrary } from './blockLibraries';
 import type { ComponentSelection } from './components';
 import type { Logger } from './logger';
@@ -15,6 +14,7 @@ import type { CreationPauseNotice } from './webview';
 import type { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
 import type { ErrorLogger } from '@/core/logging/errorLogger';
 import type { StepLogger } from '@/core/logging/stepLogger';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ProgressUnifier } from '@/core/utils/progressUnifier/ProgressUnifier';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import type { ComponentRegistryManager } from '@/features/components/services/ComponentRegistryManager';

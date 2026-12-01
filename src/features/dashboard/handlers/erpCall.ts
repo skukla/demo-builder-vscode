@@ -15,7 +15,7 @@ import { resolveComponentTarget } from './appBuilderComponentHandlers';
 import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import {
     callErpApi,
@@ -26,6 +26,8 @@ import { erpListIdOf } from '@/features/app-builder/services/erpList';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import { resolveAppManagementAuth } from '@/features/project-creation/services/appBuilderComponentRunnerDeps';
+import { openCommerce, type CommerceClient } from '@/features/project-creation/services/erpAssignProducts';
+import type { ApplyOwnershipOutcome } from '@/features/project-creation/services/erpOwnershipReconcile';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -71,7 +73,7 @@ export async function openErpCall(
         return {
             error: {
                 success: false,
-                error: plainLine`Integration "${notYetPlain(id)}" not found.`,
+                error: plainLine`Integration "${plainName(id)}" not found.`,
                 code: ErrorCode.PROJECT_NOT_FOUND,
             },
         };
@@ -111,11 +113,6 @@ export interface ErpRouteRequest {
     method: ImsCallMethod;
     route: string;
     body?: unknown;
-    /**
-     * An agent-only door (readErpApi, writeErpApi): a network failure answers with its own words,
-     * as before PL-124. A screen's door leaves this out and gets our sentence.
-     */
-    reasonAsGiven?: true;
 }
 
 /**
@@ -135,27 +132,23 @@ export async function callOwnErp(
     if ('error' in call) return call;
     const erp = call.erp;
     if (!erp) {
-        const error = plainLine`"${notYetPlain(call.id)}" has no ERP in this project.`;
+        const error = plainLine`"${plainName(call.id)}" has no ERP in this project.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     const { method, route, body } = request;
     try {
         const answer = await callErpApi(erp.deployedUrls, call.auth, method, route, body);
         if ('refusal' in answer) {
-            return {
-                error: { success: false, error: notYetPlain(answer.refusal), code: ErrorCode.CONFIG_INVALID },
-            };
+            const { refusal, agentDetail } = answer;
+            return { error: { success: false, error: refusal, ...(agentDetail ? { agentDetail } : {}), code: ErrorCode.CONFIG_INVALID } };
         }
         if (!answer.ok) {
-            const said = `${answer.status} for ${method} ${route}: ${answer.detail}`;
-            return { error: keepingRawWords(plainLine`The ERP answered ${notYetPlain(said)}`, `The ERP answered ${said}`) };
+            // The ERP's own answer goes to the agent and the log; the screen gets our sentence.
+            const answered = `The ERP answered ${answer.status} for ${method} ${route}: ${answer.detail}`;
+            return { error: failedInWords(context, plain("The ERP didn't accept the request"), answered) };
         }
         return { call, erp, body: answer.body };
     } catch (error) {
-        if (request.reasonAsGiven) {
-            const raw = errorText(error);
-            return { error: keepingRawWords(plainLine`Could not reach the ERP: ${notYetPlain(raw)}`, `Could not reach the ERP: ${raw}`) };
-        }
         return { error: failedInWords(context, plain('Could not reach the ERP'), error) };
     }
 }
@@ -188,16 +181,45 @@ export function shapeErpRow(erp: ErpCall['erp']) {
     };
 }
 
-/** A reason as a sentence: ending in a full stop, whether or not it came with one. */
-export function sentence(text: string): string {
-    return /[.!?]$/u.test(text) ? text : `${text}.`;
+/**
+ * The project's signed Commerce client for an ERP door, or the refusal in the SC's words with the
+ * agent's beside it (`RestRefusal`). Shared by "Assign products" and the attribute-set fix.
+ *
+ * @param verb - what the sign-in is needed for, in the refusal's words
+ */
+export async function openErpCommerce(context: HandlerContext, call: ErpCall, verb: PlainText): Promise<{ commerce: CommerceClient } | { error: HandlerResponse }> {
+    if (!context.authManager) {
+        return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
+    }
+    const commerce = await openCommerce(call.project, context.authManager, context.context?.secrets);
+    if ('refusal' in commerce) {
+        return { error: { success: false, error: commerce.shown, agentDetail: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
+    }
+    return { commerce };
+}
+
+/**
+ * Log the raw words an ownership pass kept beside its sentences (`ApplyOwnershipOutcome`): its
+ * failure's, its notes', and each fill's (a stop, or prices or a mapping that did not land). A
+ * screen shows the sentences only, so without this the raw words would reach no one. Shared by
+ * every ERP door that runs the pass.
+ */
+export function logOwnershipReasons(context: HandlerContext, applied: ApplyOwnershipOutcome): void {
+    const fills = applied.status === 'applied' ? applied.fills : [];
+    const reasons = [
+        ...(applied.status === 'failed' ? [applied.reason] : (applied.reasons ?? [])),
+        ...fills.map((fill) => (fill.reason ? `${fill.name}: ${fill.reason}` : undefined)),
+    ];
+    for (const reason of reasons) if (reason) context.logger.warn(`[ERP] ${reason}`);
+}
+
+/** A step that stopped: our sentence for the screen, the raw words to the log and an agent. */
+export function stoppedWith(context: HandlerContext, error: PlainText, reason: string | undefined): { success: false; error: PlainText; agentDetail?: string } {
+    if (reason) context.logger.warn(`[ERP] ${reason}`);
+    return { success: false, error, ...(reason ? { agentDetail: reason } : {}) };
 }
 
 export function errorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-/** A failure answer; the agent keeps the raw words only when the shown ones were translated. */
-function keepingRawWords(shown: PlainText, raw: string): HandlerResponse {
-    return { success: false, error: shown, ...(shown === raw ? {} : { agentDetail: raw }) };
-}

@@ -13,7 +13,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { failedInWords } from './failedInWords';
+import { plain } from '@/core/utils/plainText';
 import { assertPathInsideSync } from '@/core/validation/PathSafetyValidator';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { recordSharedInFile } from '@/features/data-installer/services/sharedInFiles';
@@ -117,7 +118,7 @@ export const handleExportDemoBundle: MessageHandler<ExportDemoBundleRequest> = a
             target = picked;
         }
     } catch (error) {
-        return { success: false, error: notYetPlain((error as Error).message) };
+        return failedInWords(context, plain('The demo bundle cannot be saved there'), error);
     }
 
     try {
@@ -143,8 +144,7 @@ export const handleExportDemoBundle: MessageHandler<ExportDemoBundleRequest> = a
         };
     } catch (error) {
         // TODO: split GitHub's failure from Node's file-write failure in one try.
-        context.logger.error(`[Export] bundle failed: ${(error as Error).message}`);
-        return { success: false, error: notYetPlain((error as Error).message) };
+        return failedInWords(context, plain('The demo bundle was not saved'), error);
     }
 };
 

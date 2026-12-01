@@ -16,9 +16,10 @@
  */
 
 import { guardOrBlock, type GuardableResult } from './appBuilderComponentHandlers';
-import { errorText, openErpCall, shapeErpRow, type ErpCall, type ErpCallPayload } from './erpCall';
+import { openErpCall, shapeErpRow, type ErpCall, type ErpCallPayload } from './erpCall';
+import { failedInWords } from './failedInWords';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { PlainError, notYetPlain, plain, plainLine, plainName, plainOf, rawBehind } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { mergeMappings, type ErpMappingReport } from '@/features/app-builder/services/erpFillMapping';
@@ -44,8 +45,10 @@ interface ErpResetReport {
     undone: ErpDetachReport;
     erps: Array<{ id: string; name: string; wiped: unknown; loaded: ErpFillForProjectResult }>;
     mapping?: ErpMappingReport;
-    warning?: string;
-    note?: string;
+    warning?: PlainText;
+    note?: PlainText;
+    /** The raw words behind `warning`, by ERP, for an agent; they reach the log too. */
+    agentDetail?: string;
 }
 
 /**
@@ -73,11 +76,12 @@ async function resetErp(
     const erps: ErpResetReport['erps'] = [];
     const said: FillSaid[] = [];
     const mappings: Array<ErpMappingReport | undefined> = [];
+    const reasons: string[] = [];
     for (const erp of call.erps) {
         const name = erp.name ?? erp.id;
         report(stage, `Wiping ${name}`);
         const wipe = await callErpApi(erp.deployedUrls, call.auth, 'POST', 'admin/wipe', undefined);
-        if ('refusal' in wipe) throw new Error(`${name}: ${wipe.refusal}`);
+        if ('refusal' in wipe) throw new PlainError(plainLine`${plainName(name)}: ${wipe.refusal}`);
         if (!wipe.ok) throw new PlainError(plainLine`Couldn't wipe ${plainName(name)}.`, `${name}'s wipe answered ${wipe.status}: ${wipe.detail}`);
         const filled = await fillErpForProject(
             call.project,
@@ -91,8 +95,10 @@ async function resetErp(
             },
             erp.id,
         );
-        if (filled.status === 'failed')
-            throw new Error(`${name} was wiped but not filled again: ${filled.detail}`);
+        if (filled.status === 'failed') {
+            const why = filled.reason ?? filled.detail;
+            throw new PlainError(plainLine`${plainName(name)} was wiped but not filled again: ${filled.detail}`, `${name} was wiped but not filled again: ${why}`);
+        }
         erps.push({
             id: erp.id,
             name,
@@ -101,6 +107,11 @@ async function resetErp(
         });
         said.push({ name, warning: filled.warning, note: filled.note });
         mappings.push(filled.mapping);
+        // Logged at once: a later ERP that throws would otherwise take this one's cause with it.
+        if (filled.reason) {
+            reasons.push(`${name}: ${filled.reason}`);
+            context.logger.warn(`[ERP] ${name}: ${filled.reason}`);
+        }
     }
     const warning = fillWarnings(said);
     const note = fillNotes(said);
@@ -111,6 +122,7 @@ async function resetErp(
         ...(mapping ? { mapping } : {}),
         ...(warning ? { warning } : {}),
         ...(note ? { note } : {}),
+        ...(reasons.length ? { agentDetail: reasons.join('; ') } : {}),
     };
 }
 
@@ -142,11 +154,14 @@ async function closeOffAndDetach(
             plainLine`${named} did not close off the orders; nothing was wiped. Update it, then reset again.`,
         );
     }
-    if (undone.closed.failed.length > 0) {
-        const named = undone.closed.failed.map((f) => `${f.orderId} (${f.error})`).join(', ');
-        throw new Error(
-            `${name} could not close off ${undone.closed.failed.length} order(s): ${named}. ` +
-                'Nothing was wiped; cancel or finish them in Commerce, then reset again.',
+    const { failed } = undone.closed;
+    if (failed.length > 0) {
+        // The orders by number on screen; why each stayed open (Commerce's words) to the log.
+        const orders = plainName(failed.map((f) => f.orderId).join(', '));
+        const raw = failed.map((f) => `${f.orderId} (${f.error})`).join(', ');
+        throw new PlainError(
+            plainLine`${named} could not close off ${failed.length} order(s): ${orders}. Nothing was wiped; cancel or finish them in Commerce, then reset again.`,
+            `${name} could not close off ${failed.length} order(s): ${raw}.`,
         );
     }
     return undone;
@@ -183,7 +198,7 @@ export const handleResetErpRecords: MessageHandler<ErpCallPayload & { progress?:
                     inModal: progressSurfaceOf(payload) === 'modal',
                     cardLabel: `${erpName} records`,
                 },
-                async (report): Promise<GuardableResult & { report?: ErpResetReport }> => {
+                async (report): Promise<GuardableResult & { report?: ErpResetReport; agentDetail?: string }> => {
                     const refused = await guardOrBlock(context, call.project, (message) =>
                         report(message),
                     );
@@ -194,23 +209,18 @@ export const handleResetErpRecords: MessageHandler<ErpCallPayload & { progress?:
                         return {
                             success: true,
                             report: done,
-                            ...(done.warning ? { warning: notYetPlain(done.warning) } : {}),
-                            ...(done.note ? { note: notYetPlain(done.note) } : {}),
+                            ...(done.warning ? { warning: done.warning } : {}),
+                            ...(done.note ? { note: done.note } : {}),
                         };
                     } catch (error) {
-                        // A PlainError says its sentence, its raw words to the log; the other
-                        // reasons (a fill's detail, the orders named) read as before (PL-124).
-                        const raw = error instanceof PlainError ? rawBehind(error) : undefined;
-                        if (raw) context.logger.warn(`[ERP] Reset stopped: ${raw}`);
-                        return {
-                            success: false,
-                            error: plainLine`The ERP reset did not finish: ${plainOf(error) ?? notYetPlain(errorText(error))}`,
-                        };
+                        // Our sentence when the step wrote one, else the stem alone; the raw words
+                        // go to the log and to an agent (`failedInWords`).
+                        return failedInWords(context, plain('The ERP reset did not finish'), error);
                     }
                 },
             );
             if (result.blocked || !result.success) {
-                return { success: false, error: result.error };
+                return { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
             }
             // Prices a fill could not publish, or is still publishing: said beside the report,
             // never a failed reset (AB-26z).
@@ -230,6 +240,8 @@ export const handleResetErpRecords: MessageHandler<ErpCallPayload & { progress?:
                     ...(mapping ? { mapping } : {}),
                     ...(warning ? { warning } : {}),
                     ...(note ? { note } : {}),
+                    // Inside `data` on a success: an agent tool answers `data` alone (`defaultShape`).
+                    ...(result.report?.agentDetail ? { agentDetail: result.report.agentDetail } : {}),
                 },
             };
         },

@@ -13,8 +13,8 @@ import { addIntegrationFlowHandlers } from './addIntegrationFlowHandlers';
 // registry, so importing the barrel here was a genuine runtime cycle
 // (registry -> index -> registry) that worked on evaluation-order luck.
 import { checkGitHubApp } from './checkGitHubAppHandler';
-import { handleCreationPauseAnswer } from './creationPause';
 import { handleCreateProject } from './createHandler';
+import { handleCreationPauseAnswer } from './creationPause';
 import { handleCheckErpIntegrationHolder } from './erpIntegrationHolderHandler';
 import { handleValidate } from './validateHandler';
 import * as lifecycle from './wizardLifecycleHandlers';

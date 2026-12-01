@@ -20,7 +20,7 @@
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { loadOtherProjects } from '@/core/state/otherProjects';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { removeAppBuilderComponent } from '@/features/app-builder/services/appBuilderRemoveRun';
 import {
@@ -99,8 +99,7 @@ export async function replaceDeployedElsewhere(
     );
     const removed = await removeAppBuilderComponent(other, componentId, deps);
     if (removed.success) return undefined;
-    // The removal's error is the runner's raw string until slice 5 types it.
-    const why = removed.error === undefined ? plain('Its removal did not finish.') : notYetPlain(removed.error);
+    const why = removed.error ?? plain('Its removal did not finish.');
     const [owner, held, added] = [plainName(otherName), plainName(name), plainName(entry.name)];
     return {
         error: plainLine`${owner}'s ${held} is still deployed in ${plainName(title)}, so ${added} was not added. ${why}`,

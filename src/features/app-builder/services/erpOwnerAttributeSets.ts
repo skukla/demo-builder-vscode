@@ -151,10 +151,20 @@ export async function groupFor(get: CommerceGet, setId: number): Promise<number>
     return Number(pick.attribute_group_id);
 }
 
-/** What an add or a removal did: the sets it changed, and why it stopped when it did. */
+/**
+ * What an add or a removal did: the sets it changed, and why it stopped when it did: `error` in
+ * Commerce's words ("<set name>: <reason>", for an agent and the log), `stoppedAt` the set's name
+ * for a screen's own sentence.
+ */
 export interface SetsChanged {
     changed: Array<{ id: number; name: string }>;
     error?: string;
+    stoppedAt?: string;
+}
+
+/** The stop at one set: its name and Commerce's words. */
+function stoppedAt(changed: SetsChanged['changed'], name: string, error: unknown): SetsChanged {
+    return { changed, error: `${name}: ${error instanceof Error ? error.message : String(error)}`, stoppedAt: name };
 }
 
 /**
@@ -178,7 +188,7 @@ export async function addOwnerToSets(
             });
             changed.push({ id: set.id, name: set.name });
         } catch (error) {
-            return { changed, error: `${set.name}: ${error instanceof Error ? error.message : String(error)}` };
+            return stoppedAt(changed, set.name, error);
         }
     }
     return { changed };
@@ -195,7 +205,7 @@ export async function removeOwnerFromSets(
             await send('DELETE', `products/attribute-sets/${set.id}/attributes/${OWNER_CODE}`, undefined);
             changed.push({ id: set.id, name: set.name });
         } catch (error) {
-            return { changed, error: `${set.name}: ${error instanceof Error ? error.message : String(error)}` };
+            return stoppedAt(changed, set.name, error);
         }
     }
     return { changed };

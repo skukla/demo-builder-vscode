@@ -16,9 +16,9 @@
  */
 
 import { guardOrBlock, type GuardableResult } from './appBuilderComponentHandlers';
-import { openErpCall, shapeErpRow, type ErpCallPayload } from './erpCall';
+import { logOwnershipReasons, openErpCall, shapeErpRow, type ErpCallPayload } from './erpCall';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { mergeMappings, type ErpMappingReport } from '@/features/app-builder/services/erpFillMapping';
@@ -40,9 +40,11 @@ type FillOutcome = GuardableResult & {
         erp: string;
         name: string;
         result: ErpFillForProjectResult;
-        warning?: string;
-        note?: string;
+        warning?: PlainText;
+        note?: PlainText;
     }>;
+    /** The raw words behind a failure or a note, for an agent; never shown. */
+    agentDetail?: string;
     /** The website mappings the fills filled and kept (AB-26y); absent when none ran the step. */
     mapping?: ErpMappingReport;
 };
@@ -98,15 +100,15 @@ export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?:
                         { authManager, credentials: context.context?.secrets, getAuth: async () => call.auth, onProgress },
                         'load',
                     );
+                    logOwnershipReasons(context, applied);
                     if (applied.status === 'failed') {
-                        return { success: false, error: plainLine`Loading demo data into ${plainName(erpName)} did not finish: ${notYetPlain(applied.detail)}` };
+                        const error = plainLine`Loading demo data into ${plainName(erpName)} did not finish: ${applied.detail}`;
+                        return { success: false, error, ...(applied.reason ? { agentDetail: applied.reason } : {}) };
                     }
                     const failed = applied.fills.find((fill) => fill.status === 'failed');
                     if (failed && failed.status === 'failed') {
-                        return {
-                            success: false,
-                            error: plainLine`Loading demo data into ${plainName(failed.name)} did not finish: ${notYetPlain(failed.detail)}`,
-                        };
+                        const error = plainLine`Loading demo data into ${plainName(failed.name)} did not finish: ${failed.detail}`;
+                        return { success: false, error, ...(failed.reason ? { agentDetail: failed.reason } : {}) };
                     }
                     const loaded: NonNullable<FillOutcome['loaded']> = [];
                     const mappings: Array<ErpMappingReport | undefined> = [];
@@ -124,23 +126,29 @@ export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?:
                     // A mapping not saved, prices not published, after a fill that stood, and what
                     // the ownership pass says the SC still has to do: said, never a failure. Prices
                     // still being published: a note, nothing to do.
-                    const said = [fillWarnings(loaded), ...applied.notes].filter((line): line is string => Boolean(line));
-                    const warning = said.length > 0 ? plainJoin(said.map((line) => notYetPlain(line))) : undefined;
+                    const said = [fillWarnings(loaded), ...applied.notes].filter((line): line is PlainText => Boolean(line));
+                    const warning = said.length > 0 ? plainJoin(said) : undefined;
                     const note = fillNotes(loaded);
                     const mapping = mergeMappings(mappings);
+                    // The ownership pass's raw words and each fill's (prices or a mapping that did not land).
+                    const fillReasons = applied.fills.flatMap((fill) => (fill.reason ? [`${fill.name}: ${fill.reason}`] : []));
+                    const reasons = [...(applied.reasons ?? []), ...fillReasons].join('; ');
                     return {
                         success: true,
                         loaded: payload?.erp ? [...loaded].sort((a) => (a.erp === call.erp?.id ? -1 : 0)) : loaded,
                         ...(mapping ? { mapping } : {}),
                         ...(warning ? { warning } : {}),
-                        ...(note ? { note: notYetPlain(note) } : {}),
+                        ...(note ? { note } : {}),
+                        ...(reasons ? { agentDetail: reasons } : {}),
                     };
                 },
             );
+            const agentDetail = outcome.agentDetail ? { agentDetail: outcome.agentDetail } : {};
             if (outcome.blocked || !outcome.success)
-                return { success: false, error: outcome.error };
+                return { success: false, error: outcome.error, ...agentDetail };
             const loaded = outcome.loaded ?? [];
             const { warning, note, mapping } = outcome;
+            // Inside `data` on a success: an agent tool answers `data` alone (`defaultShape`).
             return {
                 success: true,
                 data: {
@@ -150,6 +158,7 @@ export const handleLoadErpDemoData: MessageHandler<ErpCallPayload & { progress?:
                     ...(mapping ? { mapping } : {}),
                     ...(warning ? { warning } : {}),
                     ...(note ? { note } : {}),
+                    ...agentDetail,
                 },
             };
         },

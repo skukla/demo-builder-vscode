@@ -15,7 +15,7 @@
  * @module features/app-builder/services/pairNames
  */
 
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 
@@ -81,7 +81,7 @@ export const MAX_ERP_NAME = 40;
  * @param takenNames - the names already in the project (`takenSystemNames`)
  * @returns the problem in words
  */
-export function erpNameProblem(name: string | undefined, takenNames: readonly string[]): string | undefined {
+export function erpNameProblem(name: string | undefined, takenNames: readonly string[]): PlainText | undefined {
     const trimmed = name?.trim() ?? '';
     if (!trimmed) return plain('Name the ERP, e.g. "Brand B ERP".');
     if (trimmed.length > MAX_ERP_NAME) return plainLine`An ERP name is at most ${MAX_ERP_NAME} characters.`;

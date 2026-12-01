@@ -20,12 +20,13 @@ function rawOf(error: unknown): string | undefined {
 }
 
 /**
- * Answer a failure with `failureSentence` (core), and log the raw words behind it.
+ * Answer a failure with `failureSentence` (core); the raw words behind it go to the log and to
+ * an agent (`agentDetail`), never to the screen.
  *
  * @param stem - our words without a full stop, e.g. "Could not read the products"
  */
 export function failedInWords(context: HandlerContext, stem: PlainText, error: unknown): HandlerResponse {
     const raw = rawOf(error);
     if (raw) context.logger.warn(`[Dashboard] ${stem}: ${raw}`);
-    return { success: false, error: failureSentence(stem, error) };
+    return { success: false, error: failureSentence(stem, error), ...(raw ? { agentDetail: raw } : {}) };
 }

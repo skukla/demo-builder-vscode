@@ -150,12 +150,17 @@ describe('handleExportDemoBundle', () => {
         expect(mockSave).not.toHaveBeenCalled();
 
         const outside = await handleExportDemoBundle(contextFor(edsProject(dir), false), { path: '../escape.zip' });
-        expect(outside.success).toBe(false);
+        expect(outside).toMatchObject({ success: false, error: 'The demo bundle cannot be saved there.' });
         expect(fs.existsSync(path.join(dir, '..', 'escape.zip'))).toBe(false);
     });
 
-    it("passes GitHub's failure through", async () => {
+    it("says the bundle was not saved, GitHub's words for an agent", async () => {
         repoArchive.downloadRepoArchive.mockRejectedValue(new Error('Failed to download archive: HTTP 404'));
-        expect(await handleExportDemoBundle(contextFor(edsProject(dir), false), undefined)).toEqual({ success: false, error: 'Failed to download archive: HTTP 404' });
+        // Our sentence on the screen, GitHub's words for an agent (PL-124 slice 5).
+        expect(await handleExportDemoBundle(contextFor(edsProject(dir), false), undefined)).toEqual({
+            success: false,
+            error: 'The demo bundle was not saved.',
+            agentDetail: 'Failed to download archive: HTTP 404',
+        });
     });
 });

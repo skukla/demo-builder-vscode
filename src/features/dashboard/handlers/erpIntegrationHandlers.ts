@@ -23,13 +23,13 @@ import { resolveComponentTarget } from './appBuilderComponentHandlers';
 import {
     callOwnErp,
     erpsOf,
-    errorText,
     openErpCall,
     shapeErpRow,
     type ErpCallPayload,
 } from './erpCall';
+import { failedInWords } from './failedInWords';
 import { openPrivateBrowser } from '@/core/utils/browserUtils';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { catalogEntryFor } from '@/features/app-builder/services/componentEntry';
 import {
@@ -79,7 +79,7 @@ export const handleGetErpStatus: MessageHandler<ErpCallPayload> = async (
             },
         };
     } catch (error) {
-        return { success: false, error: plainLine`Could not read the ERP status: ${notYetPlain(errorText(error))}` };
+        return failedInWords(context, plain('Could not read the ERP status'), error);
     }
 };
 
@@ -197,7 +197,7 @@ export const handleLookupErpRecord: MessageHandler<LookupErpRecordPayload> = asy
         );
         return { success: true, data: { id: call.id, erp: shapeErpRow(call.erp), lookup } };
     } catch (error) {
-        return { success: false, error: plainLine`Could not look up the record: ${notYetPlain(errorText(error))}` };
+        return failedInWords(context, plain('Could not look up the record'), error);
     }
 };
 
@@ -230,7 +230,7 @@ export const handleFollowErpOrder: MessageHandler<{ id?: string; orderNumber?: s
             data: { id: call.id, erp: shapeErpRow(call.erp), orderNumber, trace },
         };
     } catch (error) {
-        return { success: false, error: plainLine`Could not follow the order: ${notYetPlain(errorText(error))}` };
+        return failedInWords(context, plain('Could not follow the order'), error);
     }
 };
 
@@ -268,7 +268,7 @@ async function callErpRoute(
     const reached = await callOwnErp(
         context,
         payload,
-        { method, route, body: payload?.body, reasonAsGiven: true },
+        { method, route, body: payload?.body },
         verb,
     );
     if ('error' in reached) return reached.error;
@@ -307,7 +307,8 @@ export const handleWriteErpApi: MessageHandler<
     if (!ERP_WRITE_METHODS.includes(method)) {
         return Promise.resolve({
             success: false,
-            error: notYetPlain('method must be POST, PUT, PATCH or DELETE. For reads use run_erp_rest.'),
+            error: plain('Choose POST, PUT, PATCH or DELETE.'),
+            agentDetail: 'method must be POST, PUT, PATCH or DELETE. For reads use run_erp_rest.',
             code: ErrorCode.CONFIG_INVALID,
         });
     }

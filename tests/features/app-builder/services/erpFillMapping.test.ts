@@ -5,10 +5,12 @@
  * the mapping"). A value already set is kept and reported, never overwritten.
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     fillErpMapping,
     mappingNotes,
     mergeMappings,
+    retryAfterFill,
     type ErpMappingDeps,
     type ErpSalesOrganization,
 } from '@/features/app-builder/services/erpFillMapping';
@@ -195,7 +197,7 @@ describe('mappingNotes', () => {
 
         expect(notes).toStrictEqual({
             said: "Filled the integration's mapping from the ERP: the website Main Website sells under sales organization 1000.",
-            warning: 'Demo data loaded; the mapping for the website Europe was not saved: boom. Fill ERPs from Commerce again to retry.',
+            warning: 'Demo data loaded; the mapping for the website Europe was not saved. Fill ERPs from Commerce again to retry.',
         });
     });
 
@@ -217,8 +219,23 @@ describe('mappingNotes', () => {
 
         expect(notes).toStrictEqual({
             warning:
-                'Demo data loaded; the mapping for the website base was not saved: boom. Fill ERPs from Commerce again to retry.',
+                'Demo data loaded; the mapping for the website base was not saved. Fill ERPs from Commerce again to retry.',
         });
+    });
+});
+
+// PL-124 slice 5: the step's raw words are never shown; a cause the house knows is.
+describe('retryAfterFill', () => {
+    it('says what did not happen and the retry, and leaves raw words out', () => {
+        expect(retryAfterFill(plain('prices were not published'), new Error('ERP prices answered 502: bad gateway'))).toBe(
+            'Demo data loaded; prices were not published. Fill ERPs from Commerce again to retry.',
+        );
+    });
+
+    it('says a known cause between the two', () => {
+        expect(retryAfterFill(plain('prices were not published'), new Error('fetch failed'))).toBe(
+            'Demo data loaded; prices were not published. No answer came in time. Fill ERPs from Commerce again to retry.',
+        );
     });
 });
 
