@@ -12,7 +12,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 /**
  * The canonical AuthenticationService fake (ADR-016).
  *
- * This used to be a hand-rolled object with FOUR methods, and the six suites here
+ * This used to be a hand-rolled object with FOUR methods, and the suites here
  * bolted the rest on at the call site (`context.authManager.getWorkspaces =
  * jest.fn()`). That works at runtime — JavaScript adds the property — and it costs
  * the compiler's opinion entirely: eight such assignments in

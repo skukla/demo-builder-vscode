@@ -95,7 +95,7 @@ the next person meet the real call. Both are defensible; silence is not.
 **A mock the SPEC imports cannot be shared, only deleted or kept.** A `jest.mock`
 hoists above the imports of the module it appears in and no further, so moving one to
 a shared `testUtils` registers it too late. That cost 23 failing tests to learn in the
-`deployMesh` family, on `fs/promises`.
+`deployMesh` family, on `fs/promises` (2026-08-31).
 
 ## What it does NOT find
 

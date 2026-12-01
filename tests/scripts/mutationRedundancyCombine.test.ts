@@ -121,7 +121,7 @@ describe('judging a test across every module it ran for', () => {
         expect(result.testsByFile).toStrictEqual({ 'tests/a.test.ts': 1 });
     });
 
-    it('tells two tests with the same name apart by their file', () => {
+    it('tells tests with the same name apart by their file', () => {
         writeReport('a.json', {
             module: 'src/a.ts',
             suites: { 'tests/a.test.ts': ['works'], 'tests/a-edges.test.ts': ['works'] },
@@ -151,7 +151,7 @@ describe('the cover and what falls outside it', () => {
         expect(names(result.overlap)).toStrictEqual(['narrow']);
     });
 
-    it('keeps both of two tests that each hold a mutant the other misses', () => {
+    it('keeps both tests when each holds a mutant the other misses', () => {
         writeReport('a.json', {
             module: 'src/a.ts',
             suites: { 'tests/a.test.ts': ['left', 'right'] },

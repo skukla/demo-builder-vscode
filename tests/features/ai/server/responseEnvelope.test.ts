@@ -7,7 +7,7 @@
  * and a tool that answers in some other shape breaks that silently: the SDK does
  * not validate output, so the failure surfaces as a model misreading a result.
  *
- * ## Why this is two tests and not one
+ * ## Why the surface is checked in two halves, not as one
  *
  * The surface has two halves with different risks, and a single check would
  * either miss one or invoke every tool against live services to cover both.

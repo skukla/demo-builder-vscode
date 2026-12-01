@@ -4,10 +4,7 @@
  * Tests the quick authentication status check handler.
  * This handler uses cached data only (no API calls) for fast checks.
  *
- * Tests: 18
- * - Happy path: 8 tests
- * - Error handling: 4 tests
- * - Edge cases: 6 tests
+ * Covers the happy path, error handling and edge cases.
  */
 
 import { handleCheckAuth } from '@/features/authentication/handlers/authenticationHandlers';

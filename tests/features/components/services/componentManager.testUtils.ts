@@ -1,12 +1,12 @@
 /**
  * Shared setup for the `componentManager` suite family.
  *
- * `fs/promises` STAYS IN EACH SPEC and cannot move. Deleting it fails 41 tests, so it
- * is load-bearing — but each spec imports `fs/promises` itself, and a `jest.mock`
- * only hoists above the imports of the module it appears in. Moved to a shared file
- * it registers too late and the spec has already bound the real module. Measured in
- * the deployMesh family, where exactly that failed 23 tests on
- * `access.mockResolvedValue is not a function`.
+ * `fs/promises` STAYS IN EACH SPEC and cannot move. Deleting it failed 41 tests on
+ * 2026-08-31, so it is load-bearing — but each spec imports `fs/promises` itself,
+ * and a `jest.mock` only hoists above the imports of the module it appears in.
+ * Moved to a shared file it registers too late and the spec has already bound the
+ * real module. Measured in the deployMesh family, where exactly that failed 23 tests on
+ * 2026-08-31 with `access.mockResolvedValue is not a function`.
  *
  *   A shared harness can own a mock for a module the SUBJECT imports, but not for
  *   one the SPEC imports.

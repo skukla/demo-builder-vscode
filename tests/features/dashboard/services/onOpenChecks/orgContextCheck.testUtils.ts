@@ -1,5 +1,5 @@
 /**
- * Shared setup for the org-context check's two suites.
+ * Shared setup for the org-context check's suites.
  *
  * `orgContextCheck.test.ts` drives the REAL detectProjectOrgMismatch;
  * `orgContextCheck-detectorCalls.test.ts` mocks it to see which calls happen at

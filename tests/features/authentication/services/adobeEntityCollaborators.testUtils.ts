@@ -55,7 +55,8 @@ export interface EntityCollaboratorsHarness {
  * The entity collaborators with every dependency stubbed to its quiet default: no SDK, an
  * empty cache, and a `parseJSON` that behaves like the real one.
  *
- * 46 lines, identical in two suites down to a trailing comma. The SDK reports
+ * Until 2026-09-02 these 46 lines sat in two suites, identical down to a trailing
+ * comma. The SDK reports
  * NOT initialised on purpose — the fetcher is SDK-first with a CLI fallback, so
  * this default sends every test down the fallback unless it says otherwise.
  */

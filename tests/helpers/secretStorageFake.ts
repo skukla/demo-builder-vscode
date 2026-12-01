@@ -11,7 +11,8 @@
  * IT REMEMBERS, deliberately. A bare `jest.fn()` for `get` returns undefined
  * forever, so a suite that stores a token and reads it back — which is what
  * credential code DOES — has to hand-roll a Map anyway. Three DaLive auth suites
- * each grew their own for `globalState` before `createStatefulGlobalState` existed;
+ * each grew their own for `globalState` before `createStatefulGlobalState` existed
+ * (2026-09-01);
  * this starts where that ended up rather than repeating the arc.
  *
  * The store is returned alongside, because a test asserting "the token was saved"

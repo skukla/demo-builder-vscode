@@ -160,8 +160,8 @@ export function uncoveredModules(report) {
  * @param uncovered  `uncoveredModules(report)` for the run just finished
  * REFUSED, PER MODULE (PL-71). Two widens fail rather than measure, and both were met
  * in one day (2026-10-10). More than {@link WIDEN_LIMIT} importers: a core utility
- * brought 384 suites, and 60- and 72-suite widens hit the 12-minute limit with no
- * result, leaving the focus widened for the next run; 17 finished in 1.4 minutes. And
+ * brought 384 suites on 2026-10-10, and 60- and 72-suite widens hit the 12-minute limit
+ * with no result, leaving the focus widened for the next run; 17 finished in 1.4 minutes. And
  * an importer in the OTHER test environment: one React suite among node ones puts the
  * whole focus under jsdom, where `setImmediate` does not exist and the dry run dies. A
  * refused module is named with its reason and the rest of the widen goes ahead.

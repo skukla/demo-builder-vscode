@@ -4,7 +4,7 @@
  *
  * The load-bearing property for `open_url` is that it takes a TARGET and never a
  * URL, so the set of places it can send the user's browser is exactly the set
- * `get_project_urls` reports. Two tests here defend that from opposite sides: the
+ * `get_project_urls` reports. The tests here defend that from opposite sides: the
  * enum is pinned against the handler's own output, and an unknown target is
  * rejected by the schema rather than reaching the opener.
  */

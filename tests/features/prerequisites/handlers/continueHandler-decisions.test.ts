@@ -2,7 +2,7 @@
  * continueHandler — the DECISIONS it makes, read through the payloads it sends
  * and the state it records.
  *
- * The other four suites drive the handler and assert that it survived. This one
+ * The other continueHandler suites drive the handler and assert that it survived. This one
  * constrains the choices inside it: how fnm's output is parsed, when a per-node
  * probe happens at all, what a per-major status entry contains, how `canInstall`
  * is composed from four independent facts, and what the completion tally counts.

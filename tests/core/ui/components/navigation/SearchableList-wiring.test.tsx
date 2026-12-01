@@ -1,7 +1,7 @@
 /**
  * What SearchableList hands DOWN, which is most of what it decides.
  *
- * The three sibling suites read the rendered list, and that is the wrong end
+ * The sibling suites read the rendered list, and that is the wrong end
  * for most of this component's decisions: the row's `textValue`, the scroll
  * hook's arguments and the refresh state all leave through a collaborator's
  * props. `textValue` is stripped before it reaches the DOM by the shared

@@ -319,7 +319,7 @@ layer for months.
 **When both hold, just do it**: use the existing component, run the consumer's tests
 unchanged (a behaviour-preserving refactor proves itself by not moving them), and say
 what you did. `ServiceGroupList` → `ConfigSection` is the reference — 78 tests, zero
-edits to any of them.
+edits to any of them (2026-08-05).
 
 **When only the first holds**, state the finding with file:line and the verdict, and
 let the user choose. Do not file a backlog item for a two-line fix.
@@ -484,9 +484,9 @@ wrong — build the object the callee declares and let it fail at compile time.
 **A mock cannot see a malformed CALL.** All four of those survived because the collaborator
 was mocked, and a mock answers the same whatever it is handed, so a caller passing a
 wrong-shaped argument is indistinguishable from a correct one. Twelve tests stayed green
-across all four. When the thing under test is HOW a collaborator is invoked — a dispatch
-field, a scoped id, which client is passed — assert the ARGUMENT, or drive the real
-collaborator with `jest.requireActual`. Asserting the outcome tests the mock.
+across all four (2026-08-13 to 2026-08-17). When the thing under test is HOW a collaborator
+is invoked — a dispatch field, a scoped id, which client is passed — assert the ARGUMENT, or
+drive the real collaborator with `jest.requireActual`. Asserting the outcome tests the mock.
 
 **A shape written where the compiler cannot read it WILL be invented.** This is
 not a discipline problem and cannot be fixed by another rule: "never write a

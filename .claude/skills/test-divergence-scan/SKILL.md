@@ -84,7 +84,7 @@ mistake after it was fixed.
 
 So this is a **risk** finding, not a defect finding. Say it that way. The
 mechanism has bitten once (`projectStatusTool.test.ts` guessed the Project shape
-and three tests failed against the real accessors), it is documented in
+and three tests failed against the real accessors; recorded 2026-08-28), it is documented in
 `mcp-tool-authoring` and `webview-test-authoring`, and it is currently contained.
 
 Reporting nine defects here would have been wrong, and the only thing that

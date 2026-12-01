@@ -1,7 +1,7 @@
 /**
  * CommerceStep — what it WRITES, and what it re-derives.
  *
- * The two sibling suites render the step and read the DOM, which a memoised value
+ * The sibling suites render the step and read the DOM, which a memoised value
  * answers identically whether or not it is stale. This one asserts the two things
  * that reading the output cannot see:
  *

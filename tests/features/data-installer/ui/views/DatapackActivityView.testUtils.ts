@@ -1,9 +1,9 @@
 /**
- * The shared setup all three DatapackActivityView suites install.
+ * The shared setup every DatapackActivityView suite installs.
  *
  * They differed by one key: the first-frame suite also stubbed `postMessage`.
  * The superset is safe — a suite that never calls it is unaffected — and one
- * definition beats three that drift.
+ * definition beats a copy per suite that drifts.
  *
  * The fixtures moved here when the third suite arrived: `resolveWith` encodes
  * the TWO-request shape this view has (the project target, then the log scoped

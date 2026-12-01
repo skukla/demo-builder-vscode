@@ -8,7 +8,7 @@
  * socket and never answered a handshake. The whole agent surface was dead.
  *
  * Nothing offline saw it. Not tsc (the server parameter is `any`), not eslint,
- * and not the tool's own seven passing tests — because every suite here uses a
+ * and not the tool's own passing tests — because every suite here uses a
  * fake server whose `registerTool` ignores the schema argument:
  *
  *     registerTool: (name, _def, handler) => tools.set(name, handler)

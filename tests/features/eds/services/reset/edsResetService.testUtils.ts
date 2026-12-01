@@ -22,9 +22,10 @@
  * So this harness owns NO mocks, which is unusual and worth stating rather than
  * leaving to look like an omission. Three of the six are SPEC-imported, and a
  * `jest.mock` only hoists above the imports of the module it appears in — the rule
- * the deployMesh family taught by failing 23 tests. The other three exist in two to
- * five different spellings because each suite scripts a different return for the
- * scenario it drives; a shared union would be re-scripted by every test.
+ * the deployMesh family taught by failing 23 tests (recorded 2026-08-31). The
+ * other three exist in two to five different spellings because each suite
+ * scripts a different return for the scenario it drives; a shared union would be
+ * re-scripted by every test.
  *
  * What it owns instead is the FIXTURES: the mesh deps fake every suite built its own
  * const for, the reset-target project, and a handler context that was written out

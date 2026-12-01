@@ -31,10 +31,11 @@
  *      the mock looks essential; probe the SET.
  *   3. A mock the SPEC imports cannot move to a shared file at all. A `jest.mock`
  *      only hoists above the imports of the module it appears in, so moving one
- *      registers it too late — 23 tests failed on that in the deployMesh family.
+ *      registers it too late — 23 tests failed on that in the deployMesh family
+ *      on 2026-08-31.
  *
  * And the counter-example, because "shared setup is usually dead" is a common
- * case and not a rule: aiContextWriter's four suites shared 74 lines of FIXTURES,
+ * case and not a rule: on 2026-08-31 aiContextWriter's four suites shared 74 lines of FIXTURES,
  * byte-identical and all load-bearing. That is what extraction is for.
  */
 
@@ -112,8 +113,8 @@ function isRealFamily(key: string, members: string[]): boolean {
     if (hasSource) return true;
 
     // EVERY member must name a subject, and they must agree. "Some of them
-    // agree" is not enough: `sop/credential` has two suites, one naming a module
-    // and one naming none, and a one-element set trivially agrees with itself.
+    // agree" is not enough: in `sop/credential` one suite names a module and
+    // another names none, and a one-element set trivially agrees with itself.
     const named = members.map(subjectOf).filter(Boolean);
     return named.length === members.length && new Set(named).size === 1;
 }

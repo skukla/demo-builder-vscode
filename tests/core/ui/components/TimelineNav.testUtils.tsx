@@ -1,9 +1,9 @@
 /**
  * Shared setup for the TimelineNav suites.
  *
- * All three suites render the same three-step rail through a Spectrum
- * Provider and reach for steps by the same testid, so the render wrapper, the
- * step fixtures and the element accessors live here rather than three times.
+ * Every suite in the family renders the same three-step rail through a Spectrum
+ * Provider and reaches for steps by the same testid, so the render wrapper, the
+ * step fixtures and the element accessors live here rather than once per suite.
  */
 
 import { Provider, defaultTheme } from '@adobe/react-spectrum';

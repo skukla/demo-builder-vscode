@@ -323,12 +323,12 @@ export async function executeStorefrontSetupPhases(
     /**
      * One seam for the whole bundle, rather than one per service.
      *
-     * `createSetupServices` builds SIX collaborators, three of which are stateless
-     * classes that suites could only supply by mocking their modules — ADR-016 counts
-     * four suites here module-mocking `ConfigurationService` and four mocking
-     * `GitHubAppService`, plus `HelixService` on top. Taking the bundle rather than
-     * each member means one optional parameter retires all three walls at once, and a
-     * suite hands in exactly the members it asserts on.
+     * `createSetupServices` builds the collaborators, three of which are stateless
+     * classes that suites could only supply by mocking their modules — ADR-016's mock-wall
+     * table (measured 2026-08-29) lists this file for the `ConfigurationService`,
+     * `GitHubAppService` and `HelixService` that suites then module-mocked. Taking the bundle
+     * rather than each member means one optional parameter retires all three walls at
+     * once, and a suite hands in exactly the members it asserts on.
      */
     // Merged, not replaced: a caller (in practice a suite) supplies only the
     // collaborators it cares about and the rest are built as usual. An all-or-nothing

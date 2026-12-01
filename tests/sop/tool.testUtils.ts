@@ -1,7 +1,7 @@
 /**
  * How the MCP tool surface is read OUT OF SOURCE, shared by the tool enforcers.
  *
- * Two suites need the same thing — every registered tool, paired with the text of
+ * The tool enforcers need the same thing — every registered tool, paired with the text of
  * its OWN declaration — and they need it derived independently of whatever the
  * generators believe. `tool-catalog-gating` uses it to check the published catalog
  * states every confirm gate; `tool-auth-declarations` uses it to check the declared

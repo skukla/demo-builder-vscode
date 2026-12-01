@@ -565,9 +565,10 @@ describe('a cast at a call boundary is a silenced type error', () => {
      * silent no-op in production that every test agreed with — because a mock
      * answers the same whatever it is handed, so a wrong-shaped argument is
      * indistinguishable from a correct one. Twelve tests stayed green across all
-     * four. The failures: the import handler resolving every real project to `''`,
-     * reset never offering sample-data removal, removal unable to resolve
-     * credentials, and the poller handed a client with no `getJobStatus`.
+     * four, found between 2026-08-13 and 2026-08-17. The failures: the import
+     * handler resolving every real project to `''`, reset never offering
+     * sample-data removal, removal unable to resolve credentials, and the poller
+     * handed a client with no `getJobStatus`.
      *
      * `src/` is clean at 904 files, so this is a hard rule with no ledger. If a cast
      * is needed to pass something, the shape is wrong — build the object the callee

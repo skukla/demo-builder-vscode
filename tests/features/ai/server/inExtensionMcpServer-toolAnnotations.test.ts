@@ -83,10 +83,10 @@ function registerProbes(srv: {
 }
 
 /*
- * Two tests here drove the DRY RUN — that a read-NAMED tool declaring a write is
- * blocked, and that a tool declaring nothing fails CLOSED. Both left with the
- * dry run on 2026-08-26 (AI-3b); nothing consumes the fail-closed property any
- * more. If the dry run comes back, they come back with it — the declarations
+ * Until 2026-08-26 (AI-3b), two tests here drove the DRY RUN — that a read-NAMED
+ * tool declaring a write is blocked, and that a tool declaring nothing fails
+ * CLOSED. Both left with the dry run; nothing consumes the fail-closed property
+ * any more. If the dry run comes back, they come back with it — the declarations
  * they guarded are all still here.
  *
  * What remains gates the CHAT's opening line, which follows the same rule.

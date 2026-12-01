@@ -10,7 +10,7 @@
  * refuses to give up. That is not a leftover pile — it is a SORTED one. A cast that
  * resists removal marks a place where the test and the code genuinely disagree, and
  * four production defects in this repo lived in exactly that gap: a field the callee
- * dispatches on, wrong or absent, with twelve tests agreeing.
+ * dispatches on, wrong or absent, with the tests agreeing.
  *
  * Reading 1,275 casts is not a plan. Reading a ranked list of files, each with the
  * compiler's own explanation of what breaks, is.

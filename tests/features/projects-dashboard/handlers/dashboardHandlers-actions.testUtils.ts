@@ -1,10 +1,10 @@
 /**
- * The module wall the two ACTION suites share — `dashboardHandlers-projectActions`
+ * The module wall the ACTION suites share — `dashboardHandlers-projectActions`
  * and `dashboardHandlers-settingsActions`.
  *
  * Separate from `dashboardHandlers.testUtils` on purpose. That wall exists for the
- * three suites that exercise `handleGetProjects` and its mesh enrichment, and mocks
- * the mesh/staleness pair those need. These two suites never reach mesh; they reach
+ * suites that exercise `handleGetProjects` and its mesh enrichment, and mocks
+ * the mesh/staleness pair those need. These suites never reach mesh; they reach
  * the DELEGATION seam — settings transfer, deletion, rename, reset — and handing
  * either family the other's wall is the failure the first file's own header warns
  * about.

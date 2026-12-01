@@ -92,7 +92,7 @@ export interface AgentAlertCopy {
      * would default the answer, and the default would be wrong for whichever
      * tool someone forgot.
      *
-     * TWO tests, and a tool must pass BOTH:
+     * A tool must pass BOTH of these tests:
      *
      * 1. **Repeating it is recoverable.** Anything whose consequence says "can't
      *    be undone" fails here immediately.

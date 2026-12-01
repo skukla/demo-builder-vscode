@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: [PL-125]
 value: med
-status: backlog
+status: built
 ---
 
 # Teach the Hand-Count Scanner the Words It Misses
@@ -40,3 +40,7 @@ the suite cannot keep them out either.
 - "these three flags", "The three actions" and "The three pushes" in
   `tests/features/eds/ui/hooks/useGitHubAuth.test.tsx`.
 - "Target Coverage: 75%+" lines are goals, not counts. The new nouns must not flag them.
+
+## Shipped so far
+
+- 2026-12-01  The scanner now reads "suites" in code comments too and has a "tests" row; 159 sites in 127 files cleared in the same change (dropped, or kept as history with the event's date). The broader words (cases, flags, actions, pushes, declarations, categories) were measured and left out on the owner's choice.

@@ -358,7 +358,7 @@ coverage was high. Five mutants survived anyway:
 - the trailing `+ '\n'` deleted
 
 Every one is a real input a hand-edited `.env` produces, and not one test noticed.
-Five targeted tests took it to 100%. **The lesson is not that those tests were
+Five targeted tests took it to 100% (2026-08-30). **The lesson is not that those tests were
 careless — it is that reading your own tests cannot find this, and coverage will
 not tell you.**
 

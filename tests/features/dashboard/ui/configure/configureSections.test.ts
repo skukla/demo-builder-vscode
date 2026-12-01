@@ -212,7 +212,7 @@ describe('buildConfigureSections', () => {
     /**
      * The PLAIN service-group path — the one a non-connection group takes.
      *
-     * The two tests above that look like they cover it do not: `adobe-commerce`
+     * The tests above that look like they cover it do not: `adobe-commerce`
      * is a CONNECTION group, so it is sliced instead, and `catalog-service` has
      * one field that is always complete and never in error. So the counting and
      * the error rule were only ever read on inputs that could not tell a right

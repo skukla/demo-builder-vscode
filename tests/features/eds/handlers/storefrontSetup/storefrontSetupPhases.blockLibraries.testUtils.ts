@@ -1,19 +1,21 @@
 /**
- * The mock wall the two BLOCK-LIBRARY suites share, and only those two.
+ * The mock wall the BLOCK-LIBRARY suites share, and only they.
  *
- * `storefrontSetupPhases` has four suites. All four declare the same six module
- * mocks, but the BODIES only agree in pairs: customBlockLibraries and tracking
- * are byte-identical across all six, while configService and recovery each differ. So this file serves the pair, not the family — the family harness
- * (`storefrontSetupPhases.testUtils.ts`) keeps what all four agree on.
+ * On 2026-09-02 the `storefrontSetupPhases` suites then in the family declared the
+ * same six module mocks, but the BODIES only agreed in pairs: customBlockLibraries
+ * and tracking were byte-identical across all six, while configService and recovery
+ * each differed. So this file
+ * serves the block-library suites, not the family — the family harness
+ * (`storefrontSetupPhases.testUtils.ts`) keeps what every suite agrees on.
  *
  * IT TESTS A CLAIM. The family harness records that four of these "cannot move"
  * because the SPEC imports them, citing a deployMesh family that lost 23 tests
- * trying. The rule behind that is real — `jest.mock` hoists above the imports of
- * the module it appears in, not across modules — but the conclusion was one step
- * too strong. A mock CAN live here provided this file is imported before the
- * spec's own import of the mocked module, because requiring this module runs its
- * hoisted registrations at that moment. The handles are re-exported below so a
- * spec need not import the real module at all, which removes the ordering
+ * trying on 2026-08-31. The rule behind that is real — `jest.mock` hoists
+ * above the imports of the module it appears in, not across modules — but the
+ * conclusion was one step too strong. A mock CAN live here provided this file is
+ * imported before the spec's own import of the mocked module, because requiring
+ * this module runs its hoisted registrations at that moment. The handles are
+ * re-exported below so a spec need not import the real module at all, which removes the ordering
  * question entirely.
  */
 
@@ -73,7 +75,7 @@ import { executeEdsPipeline } from '@/features/eds/services/edsPipeline';
 /**
  * Exported ALREADY TYPED as mocks.
  *
- * Both suites otherwise repeat the same block of
+ * The block-library suites otherwise repeat the same block of
  * `x as jest.MockedFunction<typeof x>` casts to reach `mockResolvedValue`. Doing
  * it once here removes that block and the six casts in it.
  */

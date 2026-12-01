@@ -8,7 +8,7 @@
  * instruction to duplicate; five suites duly carried it verbatim until
  * 2026-09-02.
  *
- * Two suites deliberately differ and do NOT import that module:
+ * Some suites deliberately differ and do NOT import that module:
  * `installHandler-byId` mocks nothing, and `installHandler-plugins` declares its
  * own set.
  */

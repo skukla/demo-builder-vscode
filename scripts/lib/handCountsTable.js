@@ -30,6 +30,15 @@ function grepCount(root, pattern, dir) {
     }
 }
 
+/** The tracked jest suites under tests/. */
+const testFiles = (root) =>
+    execFileSync('git', ['ls-files', '--', 'tests/*.test.ts', 'tests/*.test.tsx'], {
+        cwd: root,
+        encoding: 'utf8',
+    })
+        .split('\n')
+        .filter(Boolean);
+
 /**
  * The functions that each apply the AI-bundle gate: CLAUDE.md's "Hit every surface" names them,
  * and tests/sop/claude-md-handbook-agreement.test.ts checks it does. One list, read by both.
@@ -84,16 +93,18 @@ const COUNTABLE_ROWS = [
     },
     {
         // "Two suites call the real activate()" names test suites of any kind, not only enforcers.
+        // Read in code comments too since PL-126: "(5 suites)" headers on shared test setup
+        // were the commonest count the scan missed.
         thing: 'test suites',
-        nouns: ['suites'],
-        scopes: { suites: ['markdown', 'titles'] },
-        count: (root) =>
-            execFileSync('git', ['ls-files', '--', 'tests/*.test.ts', 'tests/*.test.tsx'], {
-                cwd: root,
-                encoding: 'utf8',
-            })
-                .split('\n')
-                .filter(Boolean).length,
+        nouns: ['suites', 'test suites'],
+        count: (root) => testFiles(root).length,
+    },
+    {
+        // A stand-in, as for handler maps: "Coverage: 30 tests" counts the tests of whichever
+        // file the sentence is about, so no one number is the truth; this only proves tests exist.
+        thing: 'tests',
+        nouns: ['tests'],
+        count: (root) => testFiles(root).length,
     },
     {
         thing: 'skills',

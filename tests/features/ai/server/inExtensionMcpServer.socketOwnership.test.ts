@@ -98,8 +98,8 @@ jest.setTimeout(30_000);
  * nothing, which is the entire reason this exists; a starved worker no longer
  * fails at all.
  *
- * The contention itself is a real finding and is filed separately: three suites
- * in this repo now fail only under full-suite load.
+ * The contention itself is a real finding and is filed separately: on 2026-09-03,
+ * three suites in this repo failed only under full-suite load.
  */
 const STEP_BUDGET_MS = 20_000;
 

@@ -9,7 +9,8 @@
  * identical from the happy path and is exactly the class of fault this transport
  * has shipped before: a request that never resolves and a log that says nothing.
  *
- * Split from the three existing suites, which together are already 1,181 lines.
+ * Split on 2026-09-05 from the three existing suites, which together were then
+ * 1,181 lines.
  */
 
 import {

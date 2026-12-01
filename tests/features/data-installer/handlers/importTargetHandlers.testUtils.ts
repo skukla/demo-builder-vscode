@@ -1,5 +1,5 @@
 /**
- * The harness the two `importTargetHandlers` suites share.
+ * The harness the `importTargetHandlers` suites share.
  *
  * Both handlers are READS: no write client, no job runner, so there is no
  * module wall here — only a handler context around one project (or none).

@@ -1804,7 +1804,7 @@ breaks the code on purpose and reports what nothing noticed.
 > subject takes that fake by constructor; probed one at a time the mock looks essential, so
 > probe the SET. And a mock the SPEC imports cannot move to a shared file at all — a
 > `jest.mock` only hoists above the imports of the module it appears in, which cost 23
-> failing tests to learn.
+> failing tests to learn on 2026-08-31.
 
 > **Convention.** A test file that carries its own `jest.mock('vscode', factory)` says, in a
 > `// Own vscode mock:` comment within three lines above it, what the shared mock cannot do

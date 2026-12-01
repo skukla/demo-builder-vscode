@@ -1,7 +1,7 @@
 /**
  * The canonical fake of what `executeEdsPipeline` returns (ADR-016 § Fixtures).
  *
- * WHY IT EXISTS. Thirty-three suites wrote the result by hand as untyped
+ * WHY IT EXISTS. Until 2026-10-20, thirty-three suites wrote the result by hand as untyped
  * `mockResolvedValue({...})` literals. When EDS-55 made `warnings` a required field, the
  * typechecker caught the few literals that happened to be typed and none of the rest;
  * the reset suites then failed at run time on a field their fakes never had, and the

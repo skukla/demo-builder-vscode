@@ -32,7 +32,7 @@
  *
  * Measured 2026-08-31, deleting one field at a time:
  *
- *   githubRepo                3 tests fail without it
+ *   githubRepo                3 tests fail without it (2026-08-31)
  *   commerce.instance.url     1 test fails
  *   liveUrl                   nothing fails
  *   selectedPackage           nothing fails
@@ -93,7 +93,7 @@ export function makeEdsStorefrontInstance(
  *
  * The instance path is DERIVED from the project path rather than fixed, so a
  * caller overriding `path` cannot end up with a project at one root holding a
- * component at another. Seven suites in this directory each carried their own
+ * component at another. Several suites in this directory each carried their own
  * copy of this shape for exactly that reason — their project root differs from
  * this file's default — and deriving it is what let them share one builder.
  */

@@ -1,7 +1,7 @@
 /**
  * ToolManager — shared test fixtures.
  *
- * The two suites in this family (`toolManager.test.ts` for the happy paths,
+ * The suites in this family (`toolManager.test.ts` for the happy paths,
  * `toolManager-decisions.test.ts` for the argument-level decisions) both need the
  * same three things: where the manager puts things on disk, a credential set that
  * passes validation, and a shell result typed to the real contract.

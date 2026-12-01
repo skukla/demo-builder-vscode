@@ -6,8 +6,8 @@
  * module it appears in, not across modules. Pinned by
  * `tests/sop/mock-wall-import-order.test.ts`.
  *
- * WHY THREE AND NOT EIGHT. Four suites here mock the same eight modules and
- * agree on far fewer than that list suggests. These three are the ones all four
+ * WHY THREE AND NOT EIGHT. On 2026-09-02, four suites here mocked the same eight
+ * modules and agreed on far fewer than that list suggests. These three are the ones all four
  * install identically (bodies compared with comments stripped, 2026-09-02).
  * PageHeader, PageFooter and StoreConfigFieldRow differ per suite. The two
  * store-discovery hooks were briefly here and came out: `validation` mocks

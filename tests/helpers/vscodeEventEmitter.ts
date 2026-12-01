@@ -1,8 +1,8 @@
 /**
  * A working `vscode.EventEmitter` for suites that mock `vscode` wholesale.
  *
- * Three DaLiveAuthService suites build their own minimal `vscode` mock. When the
- * service gained `onDidSignIn`, all three broke on `EventEmitter is not a
+ * On 2026-08-15, three DaLiveAuthService suites built their own minimal `vscode`
+ * mock. When the service gained `onDidSignIn`, all three broke on `EventEmitter is not a
  * constructor` — the constructor runs for every instantiation, so a missing
  * class fails the whole suite, not just the tests that use the event.
  *

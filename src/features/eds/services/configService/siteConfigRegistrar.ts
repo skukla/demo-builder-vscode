@@ -44,7 +44,7 @@ import type { Logger } from '@/types/logger';
  * in exactly what gets used. The real service satisfies it, so every production
  * caller is unchanged — and a suite that wants to drive the registrar no longer
  * has to `jest.mock` the service module to stop a construction it never asserts
- * on (ADR-016's mock wall, listed for three suites that reach this function).
+ * on (ADR-016's mock wall, listed for the suites that reach this function).
  */
 export interface RegistrarConfigService {
     registerSite(params: SiteRegistrationParams): Promise<ConfigServiceResult>;

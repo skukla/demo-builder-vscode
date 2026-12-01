@@ -7,8 +7,8 @@
  *   jest.mock('vscode')          REDUNDANT. `jest.config.js` already maps
  *                                `^vscode$` to `tests/__mocks__/vscode.ts` through
  *                                moduleNameMapper, in both projects. The automock
- *                                line does nothing, and all 31 tests pass without
- *                                it in any of the four.
+ *                                line does nothing, and every test passes without
+ *                                it in any of the suites.
  *   jest.mock('@/core/state')    DEAD. Every suite builds its own StateManager
  *                                fake and hands it to the command; nothing reads
  *                                the automocked module.
@@ -28,7 +28,7 @@
  * but most of it was duplicated NOTHING.
  *
  * WHAT STAYS LOCAL. `@/features/eds`, `edsHelpers` and `showDashboard` are mocked
- * by two or three suites each with genuinely different return values — one suite
+ * by some of the suites, each with genuinely different return values — one suite
  * scripts a storefront-staleness result, another a republish outcome. A shared
  * default would be a value every test overrode.
  *

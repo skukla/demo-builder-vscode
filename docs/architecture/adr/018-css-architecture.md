@@ -313,7 +313,8 @@ Nothing caught it, and two things that should have made it worse rather than
 better: the visual-baseline harness serves those two files next to its own HTML,
 so the relative `@import` resolved THERE and every measurement included a reset
 production did not have; and two tests asserted that `index.css` *contains*
-`@import`, so they agreed with the mechanism while the mechanism did nothing.
+`@import`, so they agreed with the mechanism while the mechanism did nothing (found
+2026-09-09).
 
 **A stylesheet is imported by the entry that needs it.** That is ADR-017 §6 stated
 for the base layers specifically: the bundler follows it, the reach check can see

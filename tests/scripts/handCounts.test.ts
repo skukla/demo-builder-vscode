@@ -241,6 +241,19 @@ describe('code comments and test titles', () => {
         ).toStrictEqual(['1: eight entries', '4: 22 hook rules']);
     });
 
+    it('PLANTED: flags counts of test suites and tests in a comment (PL-126)', () => {
+        const source = [
+            ' * Shared setup for the `deployMesh` suite family (5 suites).',
+            ' * Coverage: 30 tests across the handlers.',
+            ' * 45 test suites mock this specifier.',
+        ].join('\n');
+        expect(
+            scanComments(`/**\n${source}\n */`, 'tests/x.testUtils.ts').map(
+                (h) => `${h.line}: ${h.cardinal} ${h.noun}`
+            )
+        ).toStrictEqual(['2: 5 suites', '3: 30 tests', '4: 45 test suites']);
+    });
+
     it('reads `#` comments in shell and rule files, and block comments in CSS', () => {
         expect(
             found(scanComments('# Guards the 22 hook rules.\necho 22 hook rules', 'a.rule'))
