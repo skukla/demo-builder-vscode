@@ -3,13 +3,13 @@
 Every path-keyed rule matches on `tool_input.file_path`, which only the Write and
 Edit tools carry. An agent editing through a redirect, an in-place stream editor, or
 a heredoc'd python sends a Bash payload with no path at all — so for most of
-2026-09-10 all fifteen routing rules were silent for the session's main editing
-style. `router.sh` now extracts the paths a Bash command WRITES to and evaluates the
-rules again for each: as Write when the path is new, Edit when it exists.
+2026-09-10 every path-keyed rule was silent for the session's main editing style.
+`router.sh` now extracts the paths a Bash command WRITES to and evaluates the rules
+again for each: as Write when the path is new, Edit when it exists.
 
 The false-positive half matters as much as the firing half. A plain read, a search
-whose redirect targets the scratchpad, and a test run must all stay quiet; four of
-the nine cases exist for that.
+whose redirect targets the scratchpad, and a test run must all stay quiet; several of
+the cases exist for that.
 
 ONE BUG THIS FOUND, and it was the case the whole extractor exists for: `router.sh`
 flattens newlines out of the command, so a heredoc arrives as a single line and a

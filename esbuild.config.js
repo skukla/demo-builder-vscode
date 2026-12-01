@@ -85,7 +85,7 @@ const LAYER_ORDER = '@layer reset, vendor, theme, overrides;';
  *
  * Our rules sit in `@layer theme`. Spectrum's arrive unlayered, and an UNLAYERED
  * normal declaration beats a LAYERED one however specific the layered rule is —
- * which is why this codebase carries ~1,300 `!important`. Wrapping Spectrum in
+ * which is why this codebase carries so many `!important`. Wrapping Spectrum in
  * `@layer vendor` puts it below `theme`, so our rules win on their own merits and
  * the `!important` can eventually go.
  *

@@ -6,11 +6,12 @@
  * moved. Writes nothing — it never touches the repo, so there is nothing to
  * sanitize and no fixture to accidentally overwrite.
  *
- * WHY THIS EXISTS. The 265 tests in this feature are fully offline: parser tests
+ * WHY THIS EXISTS. The tests in this feature are fully offline: parser tests
  * `require` committed fixtures, client tests inject a stub `fetch`. So if the
  * service changes tomorrow, every test stays green and the client mis-parses live
- * data. The runtime drift canary in `dataInstallerClient.ts` checks eight
- * top-level keys and would have caught NONE of the seven documented divergences.
+ * data. The runtime drift canary (`EXPECTED_KEYS` in `dataInstallerTransport.ts`)
+ * checks only a key or two per endpoint, and on 2026-08-13 it would have caught
+ * NONE of the seven divergences documented then.
  * This closes that hole — it is the only thing we own that can say the contract
  * still holds.
  *

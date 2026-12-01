@@ -98,7 +98,7 @@ const rows = parse();
  * `tests/sop/` is listed separately because it is the set the gap report reasons about
  * — a suite there with no convention naming it is a finding. Enforcers elsewhere are
  * only ever RESOLVED (does the path a convention names exist?), never gap-reported,
- * since `tests/` at large is 1,200 files of ordinary coverage.
+ * since `tests/` at large is ordinary coverage.
  */
 const sopSuites = readdirSync(join(ROOT, 'tests/sop'))
     .filter((f) => f.endsWith('.test.ts'))

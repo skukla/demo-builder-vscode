@@ -1,7 +1,7 @@
 /**
  * Jest config for the FOCUSED mutation run — one module at a time.
  *
- * The sample (`jest.pl22.config.js`) runs twelve modules' tests and takes ~16
+ * The sample (`jest.pl22.config.js`) runs every sample module's tests and takes ~16
  * minutes. That is the right cadence for a release check and the wrong one for
  * working a module: killing a survivor and re-measuring should cost minutes.
  *

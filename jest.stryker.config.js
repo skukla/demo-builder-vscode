@@ -3,19 +3,19 @@
  *
  * WHY THIS EXISTS. Stryker's dry run executes the test suite once before any
  * mutant, then re-runs the related tests once PER MUTANT. Pointed at the repo's
- * real `jest.config.js` it therefore ran all 1198 suites in a bare node child
+ * real `jest.config.js` it therefore ran the whole suite in a bare node child
  * process — where an unhandled promise rejection is FATAL (node >= 15), not a
  * warning. One leaked rejection anywhere in the suite kills the run and reports
  * "Something went wrong in the initial test run", which names neither the test
  * nor the reason.
  *
  * That is not a Stryker problem to work around; it is the wrong scope. The pilot
- * measures four modules, so it should run four modules' tests. Scoping here makes
+ * measures a few modules, so it should run only their tests. Scoping here makes
  * the run fast AND makes any crash attributable to the files under test.
  *
  * Keep `testMatch` in step with `mutate` in `stryker.config.json` — one entry per
  * mutated module. `tests/sop/tooling-registry.test.ts` does not police this pair;
- * if you add a fifth module, add its suite here by hand.
+ * if you add a module, add its suite here by hand.
  *
  * The one real bug this already found is worth keeping in mind when adding files:
  * `componentUpdater-core.test.ts` awaited one promise while a second, already

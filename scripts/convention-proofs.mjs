@@ -1897,11 +1897,11 @@ function run(cmd, args, cwd) {
 /**
  * Which assertions failed, by name.
  *
- * ATTRIBUTION IS THE POINT, and it is the same lesson the hook proofs learned: 25
- * rules share one router, so "something blocked" says nothing about which rule
- * answered, and they attribute by message instead. Here, six suites back MORE THAN ONE
- * convention — `architecture-rules.test.ts` backs ten — so "the suite went red" does
- * not say which rule caught the violation. Ten proofs against that suite could all be
+ * ATTRIBUTION IS THE POINT, and it is the same lesson the hook proofs learned: every
+ * hook rule shares one router, so "something blocked" says nothing about which rule
+ * answered, and they attribute by message instead. Here, several suites back MORE THAN
+ * ONE convention — `architecture-rules.test.ts` backs many — so "the suite went red" does
+ * not say which rule caught the violation. The proofs against that suite could all be
  * passing for the same reason, or for a reason unrelated to the convention they claim:
  * a syntax error in the planted file turns the suite red just as well.
  *

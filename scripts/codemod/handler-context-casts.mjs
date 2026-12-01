@@ -12,8 +12,8 @@
  *   () => ({ sendMessage }) as unknown as HandlerContext;       partial, arrow body
  *   return { logger, stateManager } as unknown as HandlerContext;  partial, return
  *
- * Each is a partial literal standing in for a 20-member interface, and
- * `tests/helpers/handlerContextTestHelpers.ts` already covers it — 165 suites use
+ * Each is a partial literal standing in for the whole interface, and
+ * `tests/helpers/handlerContextTestHelpers.ts` already covers it — other suites use
  * that builder and these hand-roll instead.
  *
  * WHAT IT DELIBERATELY SKIPS, because these are not the same job:

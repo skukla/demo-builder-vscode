@@ -164,8 +164,8 @@ evaluate "$TOOL" "$CMD" "$FILE" "$CONTENT" || exit 2
 
 # THEN THE SHELL WRITES. Every path-keyed rule matches on `tool_input.file_path`,
 # which only Write and Edit carry — so an agent editing through `cat >`, `sed -i` or
-# a heredoc'd python sends a Bash payload with no path, and all fifteen routing rules
-# stay silent. That is not hypothetical: on 2026-09-10 rule 49 did not fire on an
+# a heredoc'd python sends a Bash payload with no path, and every path-keyed rule
+# stays silent. That is not hypothetical: on 2026-09-10 rule 49 did not fire on an
 # edit to a 910-line handler, because the edit went through python, and the same was
 # true of every other path rule for most of that session's work.
 #
