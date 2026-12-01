@@ -176,13 +176,19 @@ function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     };
 }
 
-/** A read that failed is never "nothing changed". */
+/**
+ * A read that failed is never "nothing changed". The person reads why, in plain words: every
+ * response `readChanges` answers is already plain (the store-read `failure`, the org guard, the
+ * write-access gate), and some say what to do ("Use Switch IMS Org"). The instruction meant only
+ * for an agent goes in `detail` (PL-124 slice 3). `HandlerResponse.error` is not typed plain until
+ * slice 4, so this sentence stays an unmarked row in the own-sentences ledger until then.
+ */
 function couldNotCheck(response: HandlerResponse): HandlerResponse {
+    const why = response.error ? ` ${response.error}` : '';
     return {
         ...response,
-        error:
-            `Could not check what changed since this datapack was installed: ${response.error ?? 'no reason given.'} Nothing was uninstalled. ` +
-            'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
+        error: `Couldn't check what changed since this datapack was installed.${why} Nothing was uninstalled.`,
+        detail: 'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
     };
 }
 

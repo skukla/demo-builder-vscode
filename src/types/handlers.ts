@@ -238,6 +238,13 @@ export interface HandlerResponse {
     data?: unknown;
     error?: string;
     message?: string;
+    /**
+     * For agents only (PL-124): raw text and words meant only for an agent ("Call again with
+     * changes:\"drop\""). No webview reads it off this type
+     * (`tests/sop/agent-detail-off-screen.test.ts`; a webview typing an answer inline is not
+     * covered), and an agent's failure warning shows `error` only (`agentOutcome.ts`).
+     */
+    detail?: string;
     [key: string]: unknown;
 }
 

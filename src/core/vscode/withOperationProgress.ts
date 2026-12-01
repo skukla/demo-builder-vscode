@@ -41,6 +41,11 @@ export interface OperationOutcome {
      * window through `notYetPlain`. A producer may already hand a `PlainText` (a string).
      */
     error?: string;
+    /**
+     * For agents only (PL-124): raw text and words meant only for an agent. No webview reads it
+     * off this type (`tests/sop/agent-detail-off-screen.test.ts`).
+     */
+    detail?: string;
     /** What a run that succeeded could not do, for the SC to act on; the modal's success view says it. */
     warning?: string;
     /** What a run that succeeded leaves the SC to know, nothing to act on; said as a plain success. */

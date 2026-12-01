@@ -541,6 +541,10 @@ meant.
 > `tests/sop/own-sentences.test.ts` against `own-sentences.ledger.json` (PL-124), in both
 > directions; `npm run plain:words` (the `plain_words` toolbox tool) reports the plain sentences,
 > the own sentences not yet plain, and the wording rules a plain sentence breaks.
+> Raw text and words meant only for an agent ("Call again with changes:\"drop\"") travel in a
+> response's `detail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
+> which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` asks the
+> type checker over every webview bundle whether a `detail` read belongs to one of those types.
 
 > **Convention.** A progress notification's title is an "-ing" verb and its object, and
 > says nothing else: "Deploying API Mesh", never "Demo Builder", never "Loading…", never
@@ -2123,7 +2127,7 @@ it is, and the count of unenforced rules is stated rather than hidden.
 Conventions decay unless something checks them. Four layers do:
 
 - **Hooks** stop a bad action as it happens — 21 rules in `.claude/hooks/rules/`
-- **Enforcer suites** fail the build when code drifts — 75 in `tests/sop/`
+- **Enforcer suites** fail the build when code drifts — 76 in `tests/sop/`
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 
