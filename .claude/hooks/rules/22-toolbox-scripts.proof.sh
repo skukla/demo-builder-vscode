@@ -54,12 +54,23 @@ runcmd "sh -c '$NL -- check errors'"       "inside sh -c, single quotes"        
 runcmd "node --no-warnings $PW gaps"       "a node flag before the script"      plain_words
 runcmd "cd scripts && node plain""Words.mjs gaps" "run from inside scripts/"    plain_words
 runcmd "npm run --silent led""ger -- list progress" "an npm flag before the script" ledger
+runcmd "node \"$PW\" gaps"                 "a quoted script path"               plain_words
+runcmd "python3 '$LP' check errors"        "a quoted ledger.py path"            ledger
+runcmd "bash -c 'node \"$PW\" gaps'"       "a quoted path inside bash -c '…'"   plain_words
+runcmd "bash -c \"node '$PW' gaps\""       "a quoted path inside bash -c \"…\"" plain_words
+runcmd "npm run \"plain"":words\" -- gaps" "a quoted npm script name"           plain_words
+runcmd "npm run 'led""ger'"                "a quoted ledger script name"        ledger
+runcmd "grep -rn 'led""ger' docs"          "grep for the bare word ledger"      -
+runcmd "npm run test -- -t 'led""ger'"     "a quoted test filter named ledger"  -
+runcmd "npm run test -- -t led""ger"       "a test filter named ledger"         -
+runcmd "npm run test -- -t plain"":words"  "a test filter named plain:words"    -
+runcmd "npm run sweep -- \"led""ger\""     "a quoted argument to another script" -
 
 echo
 echo "=== what it gets wrong, pinned so a change is seen (see the rule header) ==="
 runcmd "cd repo
 node $PW gaps"                             "missed: a run on the second line"   -
-runcmd "node \"$PW\" gaps"                 "missed: a quoted script path"       -
+runcmd "node \"/a b/$PW\" gaps"            "missed: a quoted path with a space" -
 runcmd "cat > notes.md <<'EOF'
 | tool | node $PW |
 EOF"                                       "refused: a table row in a heredoc"  plain_words
@@ -68,6 +79,7 @@ echo
 echo "=== a command that only mentions them is left alone ==="
 runcmd "grep -n \"$NL\" CLAUDE.md"         "grep for the npm words"             -
 runcmd "cat $PW"                           "reading the script"                 -
+runcmd "grep -rn \"$PW\" docs"             "grep for the quoted path"           -
 runcmd "sed -n 1,40p $LP"                  "reading the ledger script"          -
 runcmd "git commit -m \"docs: use $NL\""   "a commit message naming it"         -
 runcmd "echo 'run node $PW by hand'"       "an echo in single quotes"           -

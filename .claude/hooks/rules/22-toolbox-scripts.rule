@@ -9,16 +9,18 @@
 #
 # Blocks every time. A command is a piece of the line between `;`, `&`, `|` and brackets that
 # starts with `node` (and names plainWords.mjs), `npm run` (with plain:words or ledger as the
-# script) or `python` (with ledger.py). Quoted text is dropped first, so a grep, a commit message
-# or an echo that names the script is left alone, except the quoted command of a `bash -c` /
-# `sh -c` / `zsh -c`, which is read as a command. The owner can still run a script by hand,
-# outside the agent.
+# SCRIPT NAME, right after `npm run` and its flags) or `python` (with ledger.py). So
+# `npm run test -- -t ledger` is a test run, not a ledger run. Quoted text is dropped first, so a
+# grep, a commit message or an echo that names the script is left alone. Two exceptions: a
+# quoted word that is just the script (`node "scripts/plainWords.mjs"`, or `npm run "ledger"` in
+# the script-name place) keeps its text, and the quoted command of a `bash -c` / `sh -c` /
+# `zsh -c` is read as a command. The owner can still run a script by hand, outside the agent.
 #
 # What it gets wrong, each pinned by a proof case so a change is seen:
 # - Missed: a run on the SECOND line of a multi-line command. The router hands every rule the
 #   command with its newlines turned into spaces, so `cd x` + newline + the run reads as one
 #   piece starting with `cd`. Splitting on newlines would read every heredoc line as a command.
-# - Missed: a quoted script path (`node "scripts/plainWords.mjs"`): the quotes take the path away.
+# - Missed: a quoted path with a space in it (`node "/a b/scripts/plainWords.mjs"`).
 # - Refused although it is not a run: heredoc text with `;`, `&`, `|` or a bracket just before
 #   the script, such as a Markdown table row `| tool | node scripts/plainWords.mjs |`. Write such
 #   a file with the Write tool, which this rule never sees.
@@ -35,9 +37,13 @@ toolbox_tool_of() {
         seg="${BASH_REMATCH[1]}"
     done
     # Flags may sit between the program and the script: `node --no-warnings …`, `npm run -s …`.
+    # For npm the script name is the first word after `npm run` that is not a flag.
+    if [[ "$seg" =~ ^npm\ run(\ -[^[:space:]]+)*\ (ledger|plain:words)([[:space:]]|$) ]]; then
+        [ "${BASH_REMATCH[2]}" = ledger ] && echo ledger || echo plain_words
+        return
+    fi
     case "$seg" in
-        "node "*"plainWords.mjs"*|"npm run "*"plain:words"*) echo plain_words ;;
-        "npm run ledger"|"npm run ledger "*|"npm run "*" ledger"|"npm run "*" ledger "*) echo ledger ;;
+        "node "*"plainWords.mjs"*) echo plain_words ;;
         "python"*" "*"ledger.py"*) echo ledger ;;
     esac
 }
@@ -48,10 +54,15 @@ rule_match() {
         *plainWords.mjs*|*plain:words*|*"npm run"*ledger*|*ledger.py*) ;;
         *) return 1 ;;
     esac
-    local cmd seg inner
-    # The quoted command of a `bash -c "…"` is a command; every other quoted text is not.
-    inner=$(printf '%s' "$2" | sed -nE "s/.*(bash|sh|zsh) -c (['\"])([^'\"]*)['\"].*/\3/p")
-    cmd=$(printf '%s' "$2" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
+    local raw cmd seg inner
+    # A quoted word that IS the script (`node "scripts/plainWords.mjs"`, `npm run "ledger"`)
+    # keeps its text; a quoted sentence that only mentions it is dropped below.
+    raw=$(printf '%s' "$2" \
+        | sed -E "s/[\"']([^\"' ]*(plainWords\.mjs|ledger\.py))[\"']/\1/g" \
+        | sed -E "s/(npm run( -[^ ]+)* )[\"'](ledger|plain:words)[\"']/\1\3/g")
+    # Then the quoted command of a `bash -c "…"` is a command; every other quoted text is not.
+    inner=$(printf '%s' "$raw" | sed -nE "s/.*(bash|sh|zsh) -c (['\"])([^'\"]*)['\"].*/\3/p")
+    cmd=$(printf '%s' "$raw" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
     cmd="$cmd;$inner"
     toolbox_hit=""
     while IFS= read -r seg; do
