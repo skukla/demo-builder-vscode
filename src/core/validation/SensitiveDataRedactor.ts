@@ -19,12 +19,18 @@
 const SENSITIVE_PATTERNS = [
     // === AUTHENTICATION TOKENS === (CWE-798: Use of Hard-coded Credentials)
 
-    // GitHub tokens (all 5 types: ghp_=personal, gho_=OAuth, ghu_=user-to-server, ghs_=server-to-server, ghr_=refresh)
-    { pattern: /ghp_[a-zA-Z0-9]{32}/g, replacement: '<redacted>' },
-    { pattern: /gho_[a-zA-Z0-9]{32}/g, replacement: '<redacted>' },
-    { pattern: /ghu_[a-zA-Z0-9]{32}/g, replacement: '<redacted>' },
-    { pattern: /ghs_[a-zA-Z0-9]{32}/g, replacement: '<redacted>' },
-    { pattern: /ghr_[a-zA-Z0-9]{32}/g, replacement: '<redacted>' },
+    // GitHub tokens: fine-grained personal (github_pat_, two segments joined by `_`), then the
+    // classic prefixes (ghp_=personal, gho_=OAuth, ghu_=user-to-server, ghs_=server-to-server,
+    // ghr_=refresh). Fine-grained comes first: the generic long-string patterns below would
+    // redact only its tail and leave the prefix and the short segment in the log. The classic
+    // bodies are matched at 32 characters OR MORE: an exact {32} left the rest of a longer
+    // body in the log.
+    { pattern: /github_pat_[A-Za-z0-9_]{20,}/g, replacement: '<redacted>' },
+    { pattern: /ghp_[a-zA-Z0-9]{32,}/g, replacement: '<redacted>' },
+    { pattern: /gho_[a-zA-Z0-9]{32,}/g, replacement: '<redacted>' },
+    { pattern: /ghu_[a-zA-Z0-9]{32,}/g, replacement: '<redacted>' },
+    { pattern: /ghs_[a-zA-Z0-9]{32,}/g, replacement: '<redacted>' },
+    { pattern: /ghr_[a-zA-Z0-9]{32,}/g, replacement: '<redacted>' },
 
     // JWT tokens (eyJ prefix = base64-encoded {"alg":...})
     { pattern: /eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/g, replacement: '<redacted>' },

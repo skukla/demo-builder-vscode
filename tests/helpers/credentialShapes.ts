@@ -28,6 +28,19 @@ export function githubTokenShape(body = '0123456789abcdef0123456789abcdef'): str
 }
 
 /**
+ * A GitHub fine-grained personal access token's shape: the `github_pat_` marker, a
+ * 22-character segment, an underscore and a 59-character segment.
+ *
+ * Assembled from parts for the same reason as `githubTokenShape`; the segments are
+ * repeated ascending characters, obviously synthetic.
+ */
+export function githubFineGrainedTokenShape(): string {
+    const segment = (length: number): string =>
+        '0123456789abcdefghij'.repeat(Math.ceil(length / 20)).slice(0, length);
+    return ['github', 'pat', segment(22), segment(59)].join('_');
+}
+
+/**
  * A password-shaped value for tests that must prove something about the CHARACTERS in a
  * password — that a `#` mid-value is data rather than a comment, say.
  *
