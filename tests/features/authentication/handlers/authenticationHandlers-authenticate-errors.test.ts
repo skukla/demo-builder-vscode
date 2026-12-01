@@ -71,16 +71,24 @@ describe('authenticationHandlers - handleAuthenticate - Error Handling', () => {
 			);
 		});
 
-		it('should send error message when exception occurs', async () => {
+		// The wizard's sign-in request does not read the answer, so the screen learns the wait is
+		// over only from auth-status; without it the screen stays busy.
+		it('tells the sign-in screen the wait is over when sign-in fails to start', async () => {
 			const error = new Error('Authentication failed');
 			(mockContext.authManager!.isAuthenticated as jest.Mock).mockRejectedValue(error);
 
-			await handleAuthenticate(mockContext);
+			const result = await handleAuthenticate(mockContext);
 
-			expect(mockContext.sendMessage).toHaveBeenLastCalledWith('authError', {
-				error: 'Authentication failed',
+			expect(result).toStrictEqual({ success: false, code: 'UNKNOWN' });
+			expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
+				authenticated: false,
+				isAuthenticated: false,
+				isChecking: false,
+				error: 'failed',
 				code: 'UNKNOWN',
+				subMessage: 'Demo Builder could not start the sign-in. Please try again.',
 			});
+			expect(mockContext.sendMessage).not.toHaveBeenCalledWith('authError', expect.anything());
 		});
 
 		it('should reset isAuthenticating flag on error', async () => {

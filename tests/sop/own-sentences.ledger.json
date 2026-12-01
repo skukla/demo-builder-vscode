@@ -331,7 +331,7 @@
         "src/features/app-builder/services/setupConfigChecks.ts | return `Error: Commerce answered something that is not ${what}.`;": "ownLiteral",
         "src/features/app-builder/services/setupConfigChecks.ts | new Error(answer)": "passedOn",
         "src/features/authentication/handlers/authenticationHandlers.ts | error: 'timeout'": "ownLiteral",
-        "src/features/authentication/handlers/authenticationHandlers.ts | error: 'Authentication failed'": "ownLiteral",
+        "src/features/authentication/handlers/authenticationHandlers.ts | error: 'failed'": "ownLiteral",
         "src/features/authentication/handlers/deleteAdobeProjectHandler.ts | error: NOT_PROJECT_OWNER_MESSAGE": "passedOn",
         "src/features/authentication/handlers/projectHandlers.ts | new Error(`Invalid project ID: ${toError(validationError).message}`)": "ownTemplateRaw",
         "src/features/authentication/handlers/projectHandlers.ts | new Error(`ORG_MISMATCH: cannot select project in org ${currentOrg.id}`)": "ownLiteral",

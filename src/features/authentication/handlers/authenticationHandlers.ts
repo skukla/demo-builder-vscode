@@ -536,12 +536,16 @@ export async function handleAuthenticate(
             error as Error,
         );
 
-        // SECURITY: Never expose internal state details to UI - use generic message
-        await context.sendMessage('authError', {
-            error: 'Authentication failed',
+        // The sign-in screen is told the wait is over, or it stays busy: the wizard's request does
+        // not read the answer. SECURITY: the raw error goes to the log only.
+        await context.sendMessage('auth-status', {
+            authenticated: false,
+            isAuthenticated: false,
+            isChecking: false,
+            error: 'failed',
             code: ErrorCode.UNKNOWN,
+            subMessage: 'Demo Builder could not start the sign-in. Please try again.',
         });
-
         return { success: false, code: ErrorCode.UNKNOWN };
     }
 }

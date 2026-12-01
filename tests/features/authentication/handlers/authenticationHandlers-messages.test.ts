@@ -337,13 +337,11 @@ describe('authenticationHandlers - Message Patterns', () => {
                 const internalError = new Error('State mismatch: auth=true but no token');
                 (mockContext.authManager!.isAuthenticated as jest.Mock).mockRejectedValue(internalError);
 
-                await handleAuthenticate(mockContext);
+                const result = await handleAuthenticate(mockContext);
 
-                // Should not expose internal state details
-                expect(mockContext.sendMessage).toHaveBeenCalledWith('authError', {
-                    error: 'Authentication failed',
-                    code: 'UNKNOWN',
-                });
+                // Should not expose internal state details: the answer carries only the code
+                expect(result).toStrictEqual({ success: false, code: 'UNKNOWN' });
+                expect(JSON.stringify((mockContext.sendMessage as jest.Mock).mock.calls)).not.toContain('State mismatch');
 
                 // Detailed error goes to logs only
                 expect(mockContext.logger.error).toHaveBeenCalled();
