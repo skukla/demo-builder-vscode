@@ -12,6 +12,7 @@
 
 import { withBrowserSignInNotice } from './browserSignInNotice';
 import { signInWasCancelled } from './signInSession';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { SingleFlight } from '@/core/utils/singleFlight';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
@@ -49,14 +50,14 @@ export async function ensureAdobeIOAuth(options: {
     logger: Logger;
     logPrefix?: string;
     projectContext?: Record<string, unknown>;
-    warningMessage?: string;
+    warningMessage?: PlainText;
 }): Promise<AdobeAuthResult> {
     const {
         authManager,
         logger,
         logPrefix = '[Auth]',
         projectContext = {},
-        warningMessage = 'Adobe sign-in required to continue.',
+        warningMessage = plain('Adobe sign-in required to continue.'),
     } = options;
 
     if (await authManager.isAuthenticated()) {
@@ -77,7 +78,7 @@ async function promptAndSignIn(
     logger: Logger,
     logPrefix: string,
     projectContext: Record<string, unknown>,
-    warningMessage: string,
+    warningMessage: PlainText,
 ): Promise<AdobeAuthResult> {
     logger.warn(`${logPrefix} Adobe I/O token expired or missing`);
 
@@ -93,7 +94,7 @@ async function promptAndSignIn(
     logger.info(`${logPrefix} awaiting the sign-in prompt in the VS Code window`);
     let timedOut = false;
     let waitTimer: ReturnType<typeof setTimeout> | undefined;
-    const asked = askDuringOperation({ title: 'Sign In to Adobe', message: warningMessage }, 'Sign In', 'Cancel');
+    const asked = askDuringOperation({ title: plain('Sign In to Adobe'), message: warningMessage }, 'Sign In', 'Cancel');
     const selection = await Promise.race([
         asked,
         new Promise<undefined>((resolve) => {

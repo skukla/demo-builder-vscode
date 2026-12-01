@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import { resetAiOnboardingState } from './openInClaude';
 import { BaseCommand } from '@/core/base/baseCommand';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainJoin } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 
 /**
@@ -20,16 +21,18 @@ export class ResetAiOnboardingCommand extends BaseCommand {
         try {
             const isDevelopment = this.context.extensionMode === vscode.ExtensionMode.Development;
             if (!isDevelopment) {
-                vscode.window.showWarningMessage(
+                showPlainWarning(
                     plain('Reset AI Onboarding is only available in development mode.'),
                 );
                 return;
             }
 
-            const confirm = await vscode.window.showWarningMessage(
-                'Reset the AI onboarding state? Clears the clipboard-fallback tip flag and the '
-                + 'pending-launch record, plus legacy flags and settings from the retired extension '
-                + 'surface. Projects, Adobe auth, and other settings are untouched.',
+            const confirm = await showPlainWarning(
+                plainJoin([
+                    plain('Reset the AI onboarding state?'),
+                    plain('Clears the clipboard-fallback tip flag and the pending-launch record, plus legacy flags and settings from the retired extension surface.'),
+                    plain('Projects, Adobe auth, and other settings are untouched.'),
+                ]),
                 { modal: true },
                 'Yes, Reset AI Onboarding',
                 'Cancel',

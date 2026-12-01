@@ -7,7 +7,7 @@
 import * as vscode from 'vscode';
 import { getEndpoint as getEndpointHelper } from '../services/meshEndpoint';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
@@ -99,8 +99,8 @@ export async function ensureAuthenticated(
     // Webview surface: a person is looking at this, so offer the way there.
     const selection = await askDuringOperation(
         {
-            title: 'Sign In to Adobe',
-            message: `Sign in to Adobe from the project dashboard to ${operationName}.`,
+            title: plain('Sign In to Adobe'),
+            message: plainLine`Sign in to Adobe from the project dashboard to ${notYetPlain(operationName)}.`,
         },
         'Open Dashboard',
     );

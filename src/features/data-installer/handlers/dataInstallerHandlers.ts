@@ -167,7 +167,7 @@ async function authorize(
             authManager,
             logger: context.logger,
             logPrefix: LOG_PREFIX,
-            warningMessage: 'Adobe sign-in required to browse Data Installer datapacks.',
+            warningMessage: plain('Adobe sign-in required to browse Data Installer datapacks.'),
         });
         if (!authResult.authenticated) {
             return refuse(plain('Adobe sign-in is required.'), ErrorCode.AUTH_REQUIRED);

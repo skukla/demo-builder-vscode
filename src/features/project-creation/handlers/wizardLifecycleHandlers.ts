@@ -10,7 +10,6 @@
 import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
-import * as vscode from 'vscode';
 import { stopCreation } from './creationStop';
 import { creationPath } from './executorPreflight';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
@@ -18,6 +17,7 @@ import { swapWebviewSurface } from '@/core/base/swapWebviewSurface';
 import { openUrl } from '@/core/utils/browserUtils';
 import { notYetPlain, plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
+import { showPlainError } from '@/core/vscode/plainNotice';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, HandlerContext } from '@/types/handlers';
@@ -140,7 +140,7 @@ export async function handleOpenProject(context: HandlerContext): Promise<Simple
         context.panel?.dispose();
     } catch (error) {
         context.logger.error('[Project Creation] Error returning to projects', error as Error);
-        vscode.window.showErrorMessage(plain('Failed to return to projects list.'));
+        showPlainError(plain('Failed to return to projects list.'));
     }
 
     return { success: true };

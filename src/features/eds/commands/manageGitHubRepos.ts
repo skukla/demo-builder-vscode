@@ -20,7 +20,17 @@ import {
 } from '../services/storefront/storefrontCodeRemoval';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getLogger } from '@/core/logging/debugLogger';
-import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
+import {
+    notYetPlain,
+    plain,
+    plainJoin,
+    plainLine,
+    plainList,
+    plainName,
+    PlainError,
+    type PlainText,
+} from '@/core/utils/plainText';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { signInToGitHub, type GitHubSignInTokenStore } from '@/features/eds/handlers/edsGitHubHandlers';
 import type { Logger } from '@/types/logger';
@@ -90,31 +100,34 @@ export async function deleteGitHubRepos(repos: string[], deps: RepoBatchDeps): P
  */
 export function describeRepoOutcome(outcome: RepoBatchOutcome): {
     level: 'success' | 'warning' | 'error';
-    message: string;
+    message: PlainText;
 } {
     const { deleted, failed, codeLeft, kept } = outcome;
+    // The repository names, as `owner/repo` ids, in one comma list.
+    const repoList = (rows: ReadonlyArray<{ repo: string }>) => plainList(rows.map((r) => notYetPlain(r.repo)));
     if (kept.length > 0) {
         // One sentence for the lot: the reason is the same, and it says what to do.
-        const names = kept.map((k) => k.repo).join(', ');
-        const done = deleted.length > 0 ? `Deleted ${deleted.length}. ` : '';
-        const broken = failed.length > 0 ? ` Failed: ${failed.map((f) => f.repo).join(', ')}.` : '';
-        return { level: 'warning', message: `${done}Kept ${names}. ${kept[0].reason}${broken}` };
+        const done = deleted.length > 0 ? plainLine`Deleted ${deleted.length}. ` : plain('');
+        const broken = failed.length > 0 ? plainLine` Failed: ${repoList(failed)}.` : plain('');
+        const message = plainLine`${done}Kept ${repoList(kept)}. ${notYetPlain(kept[0].reason)}${broken}`;
+        return { level: 'warning', message };
     }
     if (deleted.length === 0) {
         return {
             level: 'error',
-            message: `Failed to delete all ${failed.length} repositories.`,
+            message: plainLine`Failed to delete all ${failed.length} repositories.`,
         };
     }
     if (failed.length > 0) {
         return {
             level: 'warning',
-            message: `Deleted ${deleted.length}, failed ${failed.length}: ${failed.map((f) => f.repo).join(', ')}`,
+            message: plainLine`Deleted ${deleted.length}, failed ${failed.length}: ${repoList(failed)}`,
         };
     }
-    const count = `Deleted ${deleted.length} repositor${deleted.length !== 1 ? 'ies' : 'y'}`;
+    const count = plainLine`Deleted ${deleted.length} repositor${plain(deleted.length !== 1 ? 'ies' : 'y')}`;
     if (codeLeft.length > 0) {
-        return { level: 'warning', message: `${count}. ${codeLeft.map((c) => `${c.repo}: ${c.summary}`).join(' ')}` };
+        const left = plainJoin(codeLeft.map((c) => plainLine`${notYetPlain(c.repo)}: ${notYetPlain(c.summary)}`));
+        return { level: 'warning', message: plainLine`${count}. ${left}` };
     }
     return { level: 'success', message: count };
 }
@@ -129,7 +142,7 @@ export function describeRepoOutcome(outcome: RepoBatchOutcome): {
  */
 export async function signInForRepoManagement(tokenService: GitHubSignInTokenStore, logger: Logger): Promise<boolean> {
     const signInButton = 'Sign In';
-    const selection = await vscode.window.showWarningMessage(
+    const selection = await showPlainWarning(
         plain('GitHub authentication required to manage repositories.'),
         signInButton,
     );
@@ -140,7 +153,7 @@ export async function signInForRepoManagement(tokenService: GitHubSignInTokenSto
         return !('error' in outcome);
     } catch (error) {
         logger.error('[GitHub Manage] Authentication failed:', error as Error);
-        vscode.window.showErrorMessage(plain('GitHub authentication failed. Please try again.'));
+        showPlainError(plain('GitHub authentication failed. Please try again.'));
         return false;
     }
 }
@@ -165,14 +178,14 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
         }
 
         if (!token) {
-            vscode.window.showErrorMessage(plain('GitHub authentication required.'));
+            showPlainError(plain('GitHub authentication required.'));
             return;
         }
 
         // Step 2: Load ALL user repositories from GitHub API + Demo Builder linkage info
         const stateManager = ServiceLocator.getStateManager();
         if (!stateManager) {
-            vscode.window.showErrorMessage(plain('Extension not fully initialized. Please try again.'));
+            showPlainError(plain('Extension not fully initialized. Please try again.'));
             return;
         }
 
@@ -246,16 +259,17 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
         const reposToDelete = selectedItems.map((item) => item.repoFullName);
         const confirmMessage =
             reposToDelete.length === 1
-                ? `Delete repository "${reposToDelete[0]}"?`
-                : `Delete ${reposToDelete.length} repositories?`;
+                ? plainLine`Delete repository "${plainName(reposToDelete[0])}"?`
+                : plainLine`Delete ${reposToDelete.length} repositories?`;
 
-        const confirmDetail =
-            'WARNING: This will permanently delete the selected repositories from GitHub. ' +
-            'All code, issues, pull requests, and releases will be lost. ' +
-            "A storefront's code on aem.live is removed with its repository. " +
-            'This action cannot be undone.';
+        const confirmDetail = plainJoin([
+            plain('WARNING: This will permanently delete the selected repositories from GitHub.'),
+            plain('All code, issues, pull requests, and releases will be lost.'),
+            plain("A storefront's code on aem.live is removed with its repository."),
+            plain('This action cannot be undone.'),
+        ]);
 
-        const confirmed = await vscode.window.showWarningMessage(
+        const confirmed = await showPlainWarning(
             confirmMessage,
             { modal: true, detail: confirmDetail },
             'Delete Permanently',
@@ -296,8 +310,8 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
         // goes by itself (owner, 2026-10-15). The other outcomes stay messages that wait.
         const told = describeRepoOutcome(outcome);
         if (told.level === 'success') showSuccessInStatusBar(told.message);
-        else if (told.level === 'warning') vscode.window.showWarningMessage(told.message);
-        else vscode.window.showErrorMessage(told.message);
+        else if (told.level === 'warning') showPlainWarning(told.message);
+        else showPlainError(told.message);
 
         logger.info(
             `[GitHub Manage] Complete - Deleted: ${outcome.deleted.length}, Failed: ${outcome.failed.length}, ` +
@@ -305,6 +319,6 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
         );
     } catch (error) {
         logger.error('[GitHub Manage Command] Error:', error as Error);
-        vscode.window.showErrorMessage(plain('Failed to manage GitHub repositories.'));
+        showPlainError(plain('Failed to manage GitHub repositories.'));
     }
 }

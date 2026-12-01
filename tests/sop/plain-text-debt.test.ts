@@ -85,8 +85,15 @@ const ROOT = join(__dirname, '..', '..');
  *   authentication 9 -> 12, project-creation 5 -> 8, data-installer 60 -> 62, projects-dashboard
  *   6 -> 8, components 4 -> 5, dashboard 119 -> 120. Each is a prop, state or answer typed `string`
  *   that reaches one of the three, marked where it is handed in.
+ * - 287 -> 355 on 2026-12-01, VS Code's error and warning pop-ups moved behind the plain-words
+ *   door (`core/vscode/plainNotice.ts`), so each pop-up's raw piece is marked where it is shown:
+ *   dashboard 120 -> 132, ai 0 -> 10, lifecycle 1 -> 10, eds 30 -> 39, commands 0 -> 7,
+ *   authentication 12 -> 16, extension 0 -> 3, core/vscode 0 -> 2, data-installer 62 -> 64,
+ *   mesh 7 -> 9, project-creation 8 -> 10, updates 2 -> 8. Each is an error message, an id, a
+ *   path, the agent's own words, or a sentence built in another module and handed over as a
+ *   `string` (the patch report, the BYOM warning).
  */
-const CEILING = 287;
+const CEILING = 355;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

@@ -18,10 +18,10 @@
  * @module features/eds/handlers/forgetAddedDemoHandler
  */
 
-import * as vscode from 'vscode';
 import { getGitHubServices } from './edsHelpers';
 import { gitHubSourceProblem } from '@/core/utils/githubUrlParser';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ZIP_COMMIT_MESSAGE } from '@/features/eds/services/storefront/zipImportCommit';
 import {
     addedDemoKey,
@@ -108,10 +108,11 @@ export async function isDeletableZipRepository(
 }
 
 /** The sentence the confirmation and the agent's refusal share. */
-export function projectsSentence(count: number): string {
-    if (count === 0) return 'No project on this computer was built on it.';
-    const noun = count === 1 ? 'project' : 'projects';
-    return `${count} ${noun} on this computer ${count === 1 ? 'was' : 'were'} built on it and will keep working.`;
+export function projectsSentence(count: number): PlainText {
+    if (count === 0) return plain('No project on this computer was built on it.');
+    const noun = plain(count === 1 ? 'project' : 'projects');
+    const verb = plain(count === 1 ? 'was' : 'were');
+    return plainLine`${count} ${noun} on this computer ${verb} built on it and will keep working.`;
 }
 
 /**
@@ -161,13 +162,14 @@ export async function handleForgetAddedDemo(
     const deletable = !storefrontOf && (await isDeletableZipRepository(context, source));
     const count = await countProjectsBuiltOn(context, source);
 
+    const repoId = notYetPlain(repo);
     const detail = storefrontOf
-        ? `${repo} is the storefront of your project "${storefrontOf}"; the card goes, the project and its repository stay.`
+        ? plainLine`${repoId} is the storefront of your project "${plainName(storefrontOf)}"; the card goes, the project and its repository stay.`
         : deletable
-          ? `${projectsSentence(count)} Deleting ${repo}, the repository made from its zip file, would leave them without reset and updates until they are pointed at another source.`
+          ? plainLine`${projectsSentence(count)} Deleting ${repoId}, the repository made from its zip file, would leave them without reset and updates until they are pointed at another source.`
           : projectsSentence(count);
-    const choice = await vscode.window.showWarningMessage(
-        `Remove "${name}" from your Welcome step?`,
+    const choice = await showPlainWarning(
+        plainLine`Remove "${plainName(name)}" from your Welcome step?`,
         { modal: true, detail },
         FORGET,
         ...(deletable ? [FORGET_AND_DELETE] : []),
@@ -179,8 +181,8 @@ export async function handleForgetAddedDemo(
         return { success: true, result: await forgetDemo(context, source, false) };
     }
 
-    const confirmed = await vscode.window.showWarningMessage(
-        `Delete ${repo} from GitHub? This cannot be undone.`,
+    const confirmed = await showPlainWarning(
+        plainLine`Delete ${repoId} from GitHub? This cannot be undone.`,
         { modal: true },
         DELETE_REPOSITORY,
     );
@@ -189,8 +191,8 @@ export async function handleForgetAddedDemo(
         return { success: true, result: { ...result, deletedRepository: false } };
     }
     if (deleteError) {
-        void vscode.window.showWarningMessage(
-            `The demo was forgotten, but ${repo} could not be deleted: ${deleteError}`,
+        void showPlainWarning(
+            plainLine`The demo was forgotten, but ${repoId} could not be deleted: ${notYetPlain(deleteError)}`,
         );
     }
     return { success: true, result };

@@ -15,9 +15,10 @@
 import * as vscode from 'vscode';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
 import { BASELINE_API } from '@/core/constants';
-import { PlainError, notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { PlainError, notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
@@ -128,19 +129,20 @@ function validateDeletePayload(
     return undefined;
 }
 
+const DELETE_DETAIL_WHAT = plain('Permanently deletes this Adobe I/O project, its event registrations, ');
+const DELETE_DETAIL_WHERE = plain('and event providers from Adobe Developer Console. This cannot be undone.');
+
 /**
  * Native modal confirmation; resolves true only on an explicit "Delete Project".
  * The detail always names the validated, immutable `projectId` so the user can
  * verify WHAT gets deleted even if the (webview-supplied) title were misleading.
  */
 async function confirmDeletion(title: string, projectId: string): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-        `Delete "${title}"?`,
+    const choice = await showPlainWarning(
+        plainLine`Delete "${plainName(title)}"?`,
         {
             modal: true,
-            detail: 'Permanently deletes this Adobe I/O project, its event registrations, '
-                + 'and event providers from Adobe Developer Console. This cannot be undone.'
-                + `\n\nProject ID: ${projectId}`,
+            detail: plainLine`${DELETE_DETAIL_WHAT}${DELETE_DETAIL_WHERE}\n\nProject ID: ${notYetPlain(projectId)}`,
         },
         DELETE_CONFIRM_LABEL,
     );
@@ -195,23 +197,26 @@ function describeRemoved(result: ConsoleProjectTeardownResult): string {
     return `${registrations} event registration(s) and ${providers} event provider(s) removed`;
 }
 
+const FAILURE_ADVICE = plain(
+    'The project was NOT deleted. Already-removed items stay removed; run Delete again to retry.',
+);
+
 /**
  * Failure warning: names every failed item WITH Adobe's reason for it; the delete is
  * safely retryable. The reason was collected per item and dropped here until
  * 2026-10-09, when "Read-only project cannot be deleted" reached the owner as
  * `Failed: project "Kukla Bodea Mesh"` and nothing else.
  */
-function buildFailureMessage(result: ConsoleProjectTeardownResult, title: string): string {
-    const failed = result.items
-        .filter((item) => item.outcome === 'failed')
-        .map((item) => {
-            const name = `${item.kind} "${item.label ?? item.id}"`;
-            return item.error ? `${name} (${item.error})` : name;
-        })
-        .join(', ');
-    return `Could not delete Adobe project "${title}". Failed: ${failed}. `
-        + 'The project was NOT deleted. Already-removed items stay removed; '
-        + 'run Delete again to retry.';
+function buildFailureMessage(result: ConsoleProjectTeardownResult, title: string): PlainText {
+    const failed = plainList(
+        result.items
+            .filter((item) => item.outcome === 'failed')
+            .map((item) => {
+                const name = plainLine`${notYetPlain(item.kind)} "${notYetPlain(item.label ?? item.id)}"`;
+                return item.error ? plainLine`${name} (${notYetPlain(item.error)})` : name;
+            }),
+    );
+    return plainLine`Could not delete Adobe project "${plainName(title)}". Failed: ${failed}. ${FAILURE_ADVICE}`;
 }
 
 /** Post-teardown finalization: refresh and outcome toast. */
@@ -228,7 +233,7 @@ async function finalizeTeardown(
         context.debugLogger.debug(`[Project] Deleted Adobe project "${target.title}": ${describeRemoved(result)}`);
         showSuccessInStatusBar(`Deleted Adobe project "${target.title}"`);
     } else {
-        void vscode.window.showWarningMessage(buildFailureMessage(result, target.title));
+        void showPlainWarning(buildFailureMessage(result, target.title));
     }
 }
 

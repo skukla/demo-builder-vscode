@@ -16,6 +16,7 @@ import { validateDaLiveTokenStrict } from '../../services/daLive/daLiveTokenVali
 import { getDaLiveAuthService } from '../edsServiceCache';
 import { plain } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
+import { showPlainError } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -408,7 +409,9 @@ async function validateAndStoreToken(
             // Only when nothing else is telling them: the modal shows the reason
             // under the field it belongs to.
             if (!modalIsAsking()) {
-                await vscode.window.showErrorMessage(validation.error ?? plain('Token validation failed'));
+                await showPlainError(
+                    validation.error ?? plain('Token validation failed'),
+                );
             }
             return { success: false, error: validation.error };
         }
@@ -440,7 +443,7 @@ async function validateAndStoreToken(
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         context.logger.error(`[DA.live Auth] Authentication error: ${errorMessage}`);
         if (!modalIsAsking()) {
-            await vscode.window.showErrorMessage(plain('Authentication failed.'));
+            await showPlainError(plain('Authentication failed.'));
         }
         return { success: false, error: errorMessage };
     }

@@ -20,6 +20,7 @@
  */
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import type { BlockLibraryEntry } from '@/features/eds/services/blockCollectionHelpers';
 import {
@@ -54,7 +55,7 @@ export interface BlockLibraryWorkDeps {
 /** One line for the SC, and how loudly to say it. */
 export interface BlockLibraryWorkLine {
     level: 'info' | 'warning' | 'error';
-    text: string;
+    text: PlainText;
 }
 
 /** What a run did: the lines to show, and whether the storefront repository changed. */
@@ -89,15 +90,18 @@ export function hasPendingBlockLibraryWork(project: Project): boolean {
  * pressing its action will add and remove. Empty when none are pending; starts
  * with a space so it can follow the notification's own sentence.
  */
-export function describePendingBlockLibraryWork(project: Project): string {
+export function describePendingBlockLibraryWork(project: Project): PlainText {
     const { install, remove } = findPendingBlockLibraryWork(project);
-    const names = (libraries: Array<{ name: string }>): string =>
-        libraries.map((library) => library.name).join(', ');
+    const names = (libraries: Array<{ name: string }>): PlainText =>
+        plainList(libraries.map((library) => plainName(library.name)));
     const parts = [
-        ...(install.length > 0 ? [`add ${names(install)}`] : []),
-        ...(remove.length > 0 ? [`remove ${names(remove)}`] : []),
+        ...(install.length > 0 ? [plainLine`add ${names(install)}`] : []),
+        ...(remove.length > 0 ? [plainLine`remove ${names(remove)}`] : []),
     ];
-    return parts.length > 0 ? ` Block libraries: ${parts.join('; ')}.` : '';
+    if (parts.length === 0) return plain('');
+    // Joined with "; ", which no plainText helper writes: each part is already plain.
+    const joined = parts.reduce((all, part) => plainLine`${all}; ${part}`);
+    return plainLine` Block libraries: ${joined}.`;
 }
 
 function removalLevel(outcome: BlockLibraryUninstallOutcome): BlockLibraryWorkLine['level'] {
@@ -106,8 +110,9 @@ function removalLevel(outcome: BlockLibraryUninstallOutcome): BlockLibraryWorkLi
     return incomplete ? 'warning' : 'info';
 }
 
-function failure(verb: string, error: unknown): BlockLibraryWorkLine {
-    return { level: 'error', text: `Failed to ${verb}: ${sanitizeErrorForLogging(error as Error)}` };
+function failure(verb: PlainText, error: unknown): BlockLibraryWorkLine {
+    const sanitized = sanitizeErrorForLogging(error as Error);
+    return { level: 'error', text: plainLine`Failed to ${verb}: ${notYetPlain(sanitized)}` };
 }
 
 /**
@@ -141,7 +146,7 @@ export async function applyPendingBlockLibraryWork(
             });
         } catch (error) {
             deps.uninstall.logger.error(`[Configure] Block library removal failed: ${library.name}`, error as Error);
-            lines.push(failure(`remove ${library.name}`, error));
+            lines.push(failure(plainLine`remove ${plainName(library.name)}`, error));
         }
     }
     for (const library of install) {
@@ -153,7 +158,7 @@ export async function applyPendingBlockLibraryWork(
             lines.push({ level: 'info', text: describeInstallOutcome(outcome) });
         } catch (error) {
             deps.updateContext.logger.error(`[Configure] Block library install failed: ${library.name}`, error as Error);
-            lines.push(failure(`install ${library.name}`, error));
+            lines.push(failure(plainLine`install ${plainName(library.name)}`, error));
         }
     }
     return { lines, storefrontChanged, addedBlockIds };

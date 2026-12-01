@@ -100,7 +100,7 @@ export async function deployMeshHeadless(
         project,
         logger,
         logPrefix: '[Mesh Deployment]',
-        warningMessage: 'Adobe sign-in required to deploy mesh.',
+        warningMessage: plain('Adobe sign-in required to deploy mesh.'),
     });
     if (!preflight.ready) {
         return {

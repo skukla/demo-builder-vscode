@@ -61,7 +61,7 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
             projectId: project.adobe?.projectId,
             workspace: project.adobe?.workspace,
         },
-        warningMessage: 'Adobe sign-in required to read store structure.',
+        warningMessage: plain('Adobe sign-in required to read store structure.'),
     });
     if (!authResult.authenticated) {
         return {

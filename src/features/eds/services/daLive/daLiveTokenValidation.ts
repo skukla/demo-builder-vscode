@@ -11,7 +11,7 @@
  */
 
 import { decodeJwtPayload } from '@/core/utils/jwtPayload';
-import { plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /**
  * What the STRICT check answers.
@@ -22,7 +22,7 @@ import { plain, plainLine } from '@/core/utils/plainText';
  * fallbacks were already unreachable — the compiler now says so instead of a comment.
  */
 export type StrictTokenValidation =
-    | { valid: false; error?: string }
+    | { valid: false; error?: PlainText }
     | { valid: true; expiresAt: number; email?: string };
 
 /**
@@ -32,7 +32,7 @@ export interface DaLiveTokenValidationResult {
     /** Whether the token is valid */
     valid: boolean;
     /** Error message if validation failed */
-    error?: string;
+    error?: PlainText;
     /** Email extracted from token payload */
     email?: string;
     /** Token expiration timestamp (ms since epoch) */

@@ -531,4 +531,13 @@ describe('describeUninstallOutcome', () => {
                 'The removed blocks were not taken off DA.live (not signed in to DA.live).',
         );
     });
+
+    it('keeps which library was removed when the DA.live error is a network one: only that piece is translated', () => {
+        const text = describeUninstallOutcome({ ...base, removedBlockIds: ['a'], daLiveError: 'fetch failed' }, 'demo');
+
+        expect(text).toBe(
+            'Removed 1 block that Acme Blocks added to demo. ' +
+                'The removed blocks were not taken off DA.live (No answer came in time).',
+        );
+    });
 });

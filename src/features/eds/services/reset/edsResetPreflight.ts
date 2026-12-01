@@ -15,7 +15,7 @@
 
 import type { GitHubAppService } from '../github/githubAppService';
 import type { EdsResetResult } from './edsResetParams';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -71,7 +71,7 @@ export async function checkAdobeAuth(
             projectId: project.adobe?.projectId,
             workspace: project.adobe?.workspace,
         },
-        warningMessage: 'Your Adobe sign-in has expired. Sign in to continue.',
+        warningMessage: plain('Your Adobe sign-in has expired. Sign in to continue.'),
     });
 
     if (result.authenticated) return null;
@@ -234,10 +234,11 @@ export async function askToInstallApp(
 ): Promise<EdsResetResult | null> {
     const appWarning = await askDuringOperation(
         {
-            title: 'Install the AEM Code Sync App',
-            message:
-                'The AEM Code Sync GitHub App is not installed on this repository. ' +
-                'Without it, code changes will not sync to the CDN and the site may not work correctly.',
+            title: plain('Install the AEM Code Sync App'),
+            message: plainJoin([
+                plain('The AEM Code Sync GitHub App is not installed on this repository.'),
+                plain('Without it, code changes will not sync to the CDN and the site may not work correctly.'),
+            ]),
         },
         'Install App',
         'Continue Anyway',
@@ -248,8 +249,8 @@ export async function askToInstallApp(
 
         const afterInstall = await askDuringOperation(
             {
-                title: 'Finish Installing the App',
-                message: 'Once the app is installed, choose Continue to go on with the reset.',
+                title: plain('Finish Installing the App'),
+                message: plain('Once the app is installed, choose Continue to go on with the reset.'),
             },
             'Continue',
             'Cancel',

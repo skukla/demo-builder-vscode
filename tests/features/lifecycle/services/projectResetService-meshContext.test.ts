@@ -46,6 +46,12 @@ jest.mock('@/core/auth/adobeAuthGuard', () => ({
     ensureAdobeIOAuth: (...args: unknown[]) => mockEnsureAdobeIOAuth(...args),
 }));
 
+// The warning goes through the pop-up door, which is this test's own fake of what the SC is shown.
+const mockShowPlainWarning = jest.fn();
+jest.mock('@/core/vscode/plainNotice', () => ({
+    showPlainWarning: (...args: unknown[]) => mockShowPlainWarning(...args),
+}));
+
 // withOrgContext records the target then runs the callback (no global mutation).
 const mockWithOrgContext = jest.fn((_target: unknown, fn: () => Promise<unknown>) => fn());
 jest.mock('@/core/shell/orgContextEnv', () => ({
@@ -115,7 +121,6 @@ function createContext(): HandlerContext {
 
 /** The shared stage reporter: (stage, step?, position?) — PL-59. */
 const report = jest.fn();
-const vscode = { window: { showWarningMessage: jest.fn() } } as unknown as typeof import('vscode');
 
 // =============================================================================
 // Tests
@@ -145,7 +150,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -163,7 +167,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -192,7 +195,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -221,7 +223,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -242,7 +243,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -260,7 +260,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             createContext(),
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -278,7 +277,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[Dashboard]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -311,7 +309,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -332,7 +329,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             createContext(),
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -358,7 +354,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 context,
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -373,7 +368,7 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             });
             expect(project.status).toBe('ready');
             expect(context.stateManager.saveProject).toHaveBeenCalledWith(project);
-            expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+            expect(mockShowPlainWarning).toHaveBeenCalledWith(
                 '"test-project" reset successfully, but mesh redeployment failed: ' +
                     "Couldn't deploy the API Mesh. You can redeploy manually from the dashboard."
             );
@@ -391,7 +386,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -413,7 +407,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -431,7 +424,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -450,7 +442,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -471,7 +462,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -479,7 +469,7 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             const line =
                 'Could not reach GraphQL endpoint: https://shop.example.test/graphql\n' +
                 'The server returned an error. Check that the URL in your .env file is correct.';
-            expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+            expect(mockShowPlainWarning).toHaveBeenCalledWith(
                 `"test-project" reset successfully, but mesh redeployment failed: ${line} ` +
                     'You can redeploy manually from the dashboard.'
             );
@@ -497,7 +487,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             context,
             '[ProjectReset]',
             report,
-            vscode,
             executor,
             authManagerFake
         );
@@ -558,7 +547,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );
@@ -581,7 +569,6 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 createContext(),
                 '[ProjectReset]',
                 report,
-                vscode,
                 executor,
                 authManagerFake
             );

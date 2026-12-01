@@ -25,7 +25,7 @@ import { getLatestBranchCommit } from './githubApiClient';
 import { installBlockLibraryFiles, type UpdateContext } from './updateCore';
 import { COMPONENT_IDS } from '@/core/constants';
 import { refOfSource } from '@/core/releases/componentRelease';
-import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
+import { PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
@@ -120,16 +120,18 @@ export function describePendingInstall(library: BlockLibraryEntry): string {
  *   (Configure's progress modal), for the short form
  * @returns the sentence
  */
-export function describeInstallOutcome(outcome: BlockLibraryInstallOutcome, projectName?: string): string {
+export function describeInstallOutcome(outcome: BlockLibraryInstallOutcome, projectName?: string): PlainText {
     const count = outcome.blockIds.length;
-    const blocks = `${count} block${count === 1 ? '' : 's'}`;
+    const name = plainName(outcome.name);
+    const blocks = count === 1 ? plainLine`${count} block` : plainLine`${count} blocks`;
     if (!projectName) {
-        return count === 0 ? `${outcome.name} was already there.` : `Added ${outcome.name} (${blocks}).`;
+        return count === 0 ? plainLine`${name} was already there.` : plainLine`Added ${name} (${blocks}).`;
     }
+    const project = plainName(projectName);
     if (count === 0) {
-        return `${outcome.name} is already in ${projectName}.`;
+        return plainLine`${name} is already in ${project}.`;
     }
-    return `Added ${blocks} from ${outcome.name} to ${projectName}.`;
+    return plainLine`Added ${blocks} from ${name} to ${project}.`;
 }
 
 /**

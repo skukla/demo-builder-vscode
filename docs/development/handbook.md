@@ -547,6 +547,12 @@ meant.
 > read of `agentDetail` in a webview bundle, whatever the value's type. The name is used for nothing
 > else: the owner chose it over `detail`, which screens use for a row's second line and which sits one
 > letter from `OperationOutcome.details`, the lines a success view shows.
+> VS Code's error and warning pop-ups are screens too, and VS Code's own `showErrorMessage` and
+> `showWarningMessage` take any string, so the compiler cannot refuse raw text there. They go
+> through one door, `src/core/vscode/plainNotice.ts` (`showPlainError`, `showPlainWarning`, and
+> `showPlainQuestion` for a modal whose buttons carry VS Code's close flag), whose message and
+> `detail` line are `PlainText` (PL-124 slice 4): `tests/sop/plain-notices.test.ts` fails on any
+> direct use of the two VS Code calls anywhere else in `src/`.
 
 > **Convention.** A progress notification's title is an "-ing" verb and its object, and
 > says nothing else: "Deploying API Mesh", never "Demo Builder", never "Loading…", never
@@ -2129,7 +2135,7 @@ it is, and the count of unenforced rules is stated rather than hidden.
 Conventions decay unless something checks them. Four layers do:
 
 - **Hooks** stop a bad action as it happens — 21 rules in `.claude/hooks/rules/`
-- **Enforcer suites** fail the build when code drifts — 76 in `tests/sop/`
+- **Enforcer suites** fail the build when code drifts — 77 in `tests/sop/`
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 

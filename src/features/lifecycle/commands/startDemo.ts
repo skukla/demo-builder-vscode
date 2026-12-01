@@ -10,10 +10,11 @@ import { fnmTerminalCommand } from '@/core/shell/nodeFolder';
 import { ProcessCleanup } from '@/core/shell/processCleanup';
 import { updateFrontendState } from '@/core/state/frontendEnvDrift';
 import { ExecutionLock } from '@/core/utils/executionLock';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validateNodeVersion } from '@/core/validation/validators/NodeVersionValidator';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { getComponentIds, getComponentInstancesByType, getComponentInstanceValues } from '@/types/typeGuards';
 import type { DemoStateChangedPayload } from '@/types/webviewPayloads';
 
@@ -198,7 +199,9 @@ export class StartDemoCommand extends BaseCommand {
             // Port must be a number between 1 and 65535
             if (!Number.isInteger(port) || port < 1 || port > 65535) {
                 this.logger.error(`[Start Demo] Invalid port number: ${port}`);
-                await this.showError(`Invalid port number: ${port}. Must be between 1 and 65535.`);
+                await this.showError(
+                    plainLine`Invalid port number: ${notYetPlain(String(port))}. Must be between 1 and 65535.`,
+                );
                 return;
             }
 
@@ -234,8 +237,8 @@ export class StartDemoCommand extends BaseCommand {
                 this.logger.warn(`[Start Demo] Port ${port} is in use by: ${processInfo}`);
                 
                 // Ask user if they want to stop the process
-                const action = await vscode.window.showWarningMessage(
-                    `Port ${port} in use by ${processInfo}. Stop it and start demo?`,
+                const action = await showPlainWarning(
+                    plainLine`Port ${notYetPlain(String(port))} in use by ${notYetPlain(processInfo)}. Stop it and start demo?`,
                     'Stop & Start',
                     'Cancel',
                 );
@@ -251,13 +254,17 @@ export class StartDemoCommand extends BaseCommand {
                     const portFreed = await this.killProcessOnPort(port);
                     if (!portFreed) {
                         this.logger.error(`[Start Demo] Could not free port ${port}`);
-                        await this.showError(`Could not stop process on port ${port}. Try stopping it manually.`);
+                        await this.showError(
+                            plainLine`Could not stop process on port ${notYetPlain(String(port))}. Try stopping it manually.`,
+                        );
                         return;
                     }
                     this.logger.info('[Start Demo] Process stopped successfully');
                 } catch (error) {
                     this.logger.error('[Start Demo] Failed to stop process:', error as Error);
-                    await this.showError(`Failed to stop process on port ${port}. Try stopping it manually.`);
+                    await this.showError(
+                        plainLine`Failed to stop process on port ${notYetPlain(String(port))}. Try stopping it manually.`,
+                    );
                     return;
                 }
             }
@@ -286,7 +293,9 @@ export class StartDemoCommand extends BaseCommand {
                     validateNodeVersion(nodeVersion);
                 } catch {
                     this.logger.error(`[Start Demo] Invalid Node version: ${nodeVersion}`);
-                    await this.showError(`Invalid Node version "${nodeVersion}". Must be a number like 18, 20, or semver like 20.11.0`);
+                    await this.showError(
+                        plainLine`Invalid Node version "${notYetPlain(String(nodeVersion))}". Must be a number like 18, 20, or semver like 20.11.0`,
+                    );
                     return;
                 }
 

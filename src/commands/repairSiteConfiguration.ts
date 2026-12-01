@@ -27,7 +27,8 @@ import * as vscode from 'vscode';
 import { NO_PROJECT_LOADED } from './commandRefusals';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/daLive/daLiveAuthGuard';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
@@ -130,8 +131,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // Pushed to GitHub, but the CDN did not take it: the storefront is not current.
         if (result.success && result.cdnError) {
             await this.showWarning(
-                'Site configuration was repaired, but the live storefront still serves the previous ' +
-                    `settings: ${result.cdnError}`,
+                plainLine`Site configuration was repaired, but the live storefront still serves the previous settings: ${notYetPlain(result.cdnError)}`,
             );
             return;
         }
@@ -141,7 +141,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
             return;
         }
         await this.showWarning(
-            `Site configuration was repaired, but the republish failed: ${result.error}`,
+            plainLine`Site configuration was repaired, but the republish failed: ${notYetPlain(String(result.error))}`,
         );
     }
 
@@ -158,11 +158,13 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         }
 
         if (result.status !== 'not_authorized') {
-            await this.showWarning(`Could not repair the site configuration: ${result.error}`);
+            await this.showWarning(
+                plainLine`Could not repair the site configuration: ${notYetPlain(String(result.error))}`,
+            );
             return;
         }
 
-        const choice = await vscode.window.showWarningMessage(
+        const choice = await showPlainWarning(
             plainLine`You hold no admin role on ${plainName(result.site ?? '')}, so the site configuration cannot be repaired from here. Someone who holds it must grant you access first.`,
             'Manage Site Access',
             'Close',

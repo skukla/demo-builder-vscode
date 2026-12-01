@@ -17,7 +17,6 @@
  * @module features/dashboard/handlers/destinationHandlers
  */
 
-import * as vscode from 'vscode';
 import { postComponentsSnapshot, runGuards } from './appBuilderComponentHandlers';
 import { recordDestination } from './projectDestinationRecord';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -26,6 +25,7 @@ import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { notYetPlain, plain, plainLine, plainList, plainName } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { moveAppBuilderComponentsToDestination } from '@/features/app-builder/services/appBuilderComponentRelocation';
 import { ownWorkspaceGroups } from '@/features/app-builder/services/componentRelocation';
@@ -310,16 +310,14 @@ export async function confirmLeavingAdobeProject(
     const from =
         project.adobe?.projectTitle ?? project.adobe?.projectName ?? 'the previous Adobe project';
     const to = nextProject.title ?? nextProject.name ?? nextProject.id;
-    const names = groups.map((group) => group.workspace.title ?? group.workspace.name).join(', ');
-    const theirs = groups.length > 1 ? 'their workspaces' : 'its workspace';
-    const title = `Move this project to ${to}?`;
-    const detail =
-        `${names} will be removed from ${from} — uninstalled from Commerce and ` +
-        `${theirs} deleted — then added again in ${to}.`;
+    const names = plainList(groups.map((group) => notYetPlain(group.workspace.title ?? group.workspace.name)));
+    const theirs = groups.length > 1 ? plain('their workspaces') : plain('its workspace');
+    const title = plainLine`Move this project to ${notYetPlain(to)}?`;
+    const detail = plainLine`${names} will be removed from ${notYetPlain(from)} — uninstalled from Commerce and ${theirs} deleted — then added again in ${notYetPlain(to)}.`;
     if (modalIsAsking()) {
         return (await askDuringOperation({ title, message: detail }, 'Move', 'Cancel')) === 'Move';
     }
-    const choice = await vscode.window.showWarningMessage(title, { modal: true, detail }, 'Move');
+    const choice = await showPlainWarning(title, { modal: true, detail }, 'Move');
     return choice === 'Move';
 }
 

@@ -20,8 +20,9 @@ import * as vscode from 'vscode';
 import { StandalonePanelCommand } from '@/commands/standalonePanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import type { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { handleGetOperationProgress, handleOpenDebugLogs } from '@/core/vscode/operationProgress';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { handleTakeClearRequest, requestClearWindow } from '@/features/data-installer/handlers/clearWindowRequest';
 import { dataInstallerHandlers } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
@@ -71,16 +72,16 @@ const arrivalHandlers: HandlerMap = {
 };
 
 /** The refusal when no project is open, by window. */
-const NO_PROJECT: Record<ClearWindowKind, string> = {
-    project: 'Open a project before clearing its demo data.',
-    instance: 'Open a project before clearing its Commerce instance.',
+const NO_PROJECT: Record<ClearWindowKind, PlainText> = {
+    project: plain('Open a project before clearing its demo data.'),
+    instance: plain('Open a project before clearing its Commerce instance.'),
 };
 
 /** The refusal when the project has no Commerce backend. */
 const NO_BACKEND = plain('This project has no Adobe Commerce backend, so there is nothing to clear.');
 
 /** Why a Clear window cannot open for this project, or undefined when it can. */
-function refusalOf(window: ClearWindowKind, project: Project | undefined): string | undefined {
+function refusalOf(window: ClearWindowKind, project: Project | undefined): PlainText | undefined {
     if (!project) return NO_PROJECT[window];
     return commerceBackendOf(project) ? undefined : NO_BACKEND;
 }
@@ -128,7 +129,7 @@ export class ShowDataInstallerCommand extends StandalonePanelCommand<DataInstall
     public async openClearWindow(window: ClearWindowKind): Promise<void> {
         const refusal = refusalOf(window, await this.stateManager.getCurrentProject());
         if (refusal) {
-            void vscode.window.showWarningMessage(refusal);
+            void showPlainWarning(refusal);
             return;
         }
         const open = BaseWebviewCommand.getActivePanel(WEBVIEW_ID) !== undefined;

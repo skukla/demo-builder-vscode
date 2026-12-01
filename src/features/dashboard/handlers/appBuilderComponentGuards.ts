@@ -9,12 +9,12 @@
  * @module features/dashboard/handlers/appBuilderComponentGuards
  */
 
-import * as vscode from 'vscode';
 import { withComponentProgress, type GuardableResult } from './appBuilderComponentOperation';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -59,7 +59,7 @@ export async function guardOrBlock(
     }
     // A modal-hosted operation shows the refusal in its modal; a warning as well
     // would be a second surface saying the same thing.
-    if (progress !== 'modal') vscode.window.showWarningMessage(guardError.error);
+    if (progress !== 'modal') showPlainWarning(guardError.error);
     return {
         success: false,
         error: guardError.error,
@@ -91,7 +91,7 @@ export async function runGuards(
         },
         // Every App Builder operation passes this guard, reads included — so it names
         // what is needed, not an action ("to manage…" read wrong for a list).
-        warningMessage: 'Sign in to Adobe to continue.',
+        warningMessage: plain('Sign in to Adobe to continue.'),
     });
     if (!authResult.authenticated) {
         // TYPED so UI surfaces can offer a SIGN-IN action; a Retry cannot fix this.

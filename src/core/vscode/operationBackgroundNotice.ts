@@ -17,7 +17,9 @@
 
 import * as vscode from 'vscode';
 import { showSelfClosingNotice } from './selfClosingNotice';
+import { notYetPlain, plainLine } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 
@@ -113,7 +115,7 @@ function endNotice(titles: NoticeTitles, payload: OperationProgressPayload): voi
     const done = payload.title ?? titles.doneTitle;
     if (payload.state === 'succeeded' && payload.warning) {
         // Something the SC must act on: a warning, which stays.
-        void vscode.window.showWarningMessage(`${titles.warnedTitle ?? done}. ${payload.warning}`);
+        void showPlainWarning(plainLine`${notYetPlain(titles.warnedTitle ?? done)}. ${payload.warning}`);
         return;
     }
     if (payload.state === 'succeeded' && payload.note) {
@@ -125,9 +127,9 @@ function endNotice(titles: NoticeTitles, payload: OperationProgressPayload): voi
         void showSelfClosingNotice(done);
         return;
     }
-    const failed = payload.error ? `${titles.failedTitle}. ${payload.error}` : titles.failedTitle;
-    void vscode.window
-        .showWarningMessage(failed, 'Open Debug Logs')
+    const failedTitle = notYetPlain(titles.failedTitle);
+    const failed = payload.error ? plainLine`${failedTitle}. ${payload.error}` : failedTitle;
+    void showPlainWarning(failed, 'Open Debug Logs')
         .then((choice) => {
             if (choice) void vscode.commands.executeCommand('demoBuilder.showDebugLogs');
         });

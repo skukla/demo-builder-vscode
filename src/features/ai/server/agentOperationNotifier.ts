@@ -37,9 +37,10 @@ import { asRawText } from './mcpToolResult';
 import { narrationForCall } from './toolNarration';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { withHandBackSinks, type HandBack } from '@/core/utils/agentPhaseChannel';
-import { plainOf } from '@/core/utils/plainText';
+import { notYetPlain, plainLine, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -166,9 +167,9 @@ export function createAgentConsentGate(
         // Cancel/Escape, which also resolves `undefined`.
         let timedOut = false;
         const choice = await Promise.race([
-            vscode.window.showWarningMessage(
-                prompt?.title ?? `${agentNotice(toolName)}?`,
-                { modal: true, detail: prompt?.detail || undefined },
+            showPlainWarning(
+                notYetPlain(prompt?.title ?? `${agentNotice(toolName)}?`),
+                { modal: true, detail: prompt?.detail ? notYetPlain(prompt.detail) : undefined },
                 ...buttons,
             ),
             new Promise<undefined>((resolve) =>
@@ -234,13 +235,13 @@ function landOutcome(title: string, toolName: string, outcome: AgentOutcome, log
         return;
     }
     if (outcome.kind === 'needsUser') {
-        void vscode.window.showWarningMessage(
-            `${agentNotice(title)} is waiting on you: ${outcome.text}.`,
+        void showPlainWarning(
+            plainLine`${notYetPlain(agentNotice(title))} is waiting on you: ${notYetPlain(outcome.text)}.`,
         );
         return;
     }
     logger.warn(`[MCP] agent operation ${toolName} answered a failure: ${outcome.text}`);
-    void vscode.window.showWarningMessage(`${agentNotice(title)} failed: ${outcome.text}`);
+    void showPlainWarning(plainLine`${notYetPlain(agentNotice(title))} failed: ${notYetPlain(outcome.text)}`);
 }
 
 /**
@@ -249,11 +250,11 @@ function landOutcome(title: string, toolName: string, outcome: AgentOutcome, log
  */
 function showHandBack(handBack: HandBack): void {
     const buttons = handBack.action ? [handBack.action.label] : [];
-    void vscode.window
-        .showWarningMessage(
-            `${agentNotice('Waiting for you')}: ${handBack.title}. ${handBack.detail}`,
-            ...buttons,
-        )
+    const lead = notYetPlain(agentNotice('Waiting for you'));
+    void showPlainWarning(
+        plainLine`${lead}: ${notYetPlain(handBack.title)}. ${notYetPlain(handBack.detail)}`,
+        ...buttons,
+    )
         .then((choice) => {
             if (handBack.action && choice === handBack.action.label) {
                 void vscode.env.openExternal(vscode.Uri.parse(handBack.action.url));
@@ -308,9 +309,8 @@ export function createAgentOperationNotifier(
                     // carries a sentence of ours when the error has one; a
                     // library's or a server's words stay in the log (PL-124).
                     const said = plainOf(error);
-                    void vscode.window.showWarningMessage(
-                        said ? `${agentNotice(title)} failed: ${said}` : `${agentNotice(title)} failed.`,
-                    );
+                    const who = notYetPlain(agentNotice(title));
+                    void showPlainWarning(said ? plainLine`${who} failed: ${said}` : plainLine`${who} failed.`);
                     throw error;
                 }
             },

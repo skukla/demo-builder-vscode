@@ -230,7 +230,7 @@ async function buildAccsDiscoveryParams(
         authManager: context.authManager,
         logger: context.logger,
         logPrefix: '[Store Discovery]',
-        warningMessage: 'Adobe sign-in required for store discovery.',
+        warningMessage: plain('Adobe sign-in required for store discovery.'),
     });
     if (!authResult.authenticated) {
         await context.sendMessage('store-discovery-result', {

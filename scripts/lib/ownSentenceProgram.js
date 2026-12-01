@@ -25,7 +25,8 @@ const { callResolver } = require('./ownSentenceImports');
 
 const SINK_FIELDS = new Set(['error', 'reason']);
 const FAILURE_LISTS = new Set(['errors', 'warnings']);
-const POP_UPS = new Set(['showErrorMessage', 'showWarningMessage']);
+// VS Code's own calls, and the plain-words door they now go through (`core/vscode/plainNotice.ts`).
+const POP_UPS = new Set(['showErrorMessage', 'showWarningMessage', 'showPlainError', 'showPlainWarning']);
 const LOG_CALLEE = /(^|\.)(logger|debugLogger|console|log)\.(debug|info|warn|error|trace|log)$/;
 /** The module that makes plain words: its helpers are not wording functions. */
 const PLAIN_TEXT_MODULE = 'src/core/utils/plainText.ts';
@@ -184,8 +185,10 @@ function helperArguments(call, at) {
 
 /** An error or warning pop-up that is not a modal question: its first argument is shown. */
 function isPopUp(node) {
-    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
-    return POP_UPS.has(node.expression.name.text) && !isModal(node);
+    if (!ts.isCallExpression(node)) return false;
+    const callee = node.expression;
+    const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : ts.isIdentifier(callee) ? callee.text : '';
+    return POP_UPS.has(name) && !isModal(node);
 }
 
 /** The expressions at one node that become a failure's words, if any. */

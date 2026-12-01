@@ -21,6 +21,7 @@ import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
+import { showPlainError } from '@/core/vscode/plainNotice';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { republishSteps } from '@/features/eds/services/storefront/republishSteps';
 import { ErrorCode } from '@/types/errorCodes';
@@ -154,13 +155,13 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
     const daLiveSite = edsInstance?.metadata?.daLiveSite as string | undefined;
 
     if (!repoFullName) {
-        vscode.window.showErrorMessage(NO_REPOSITORY);
+        showPlainError(NO_REPOSITORY);
         return { success: false, error: NO_REPOSITORY };
     }
 
     const [repoOwner, repoName] = repoFullName.split('/');
     if (!repoOwner || !repoName) {
-        vscode.window.showErrorMessage(BAD_REPOSITORY);
+        showPlainError(BAD_REPOSITORY);
         return { success: false, error: BAD_REPOSITORY };
     }
 
@@ -254,7 +255,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 context.logger.error('[Dashboard] Republish failed', error as Error);
                 // A modal shows the reason itself, with Debug Logs beside it.
                 if (progressSurfaceOf(payload) !== 'modal') {
-                    vscode.window.showErrorMessage(republishFailed(error));
+                    showPlainError(republishFailed(error));
                 }
                 return { success: false, error: republishFailed(error) };
             }

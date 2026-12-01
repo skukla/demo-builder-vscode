@@ -48,7 +48,16 @@ import type { ProgressTracker } from './shared';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, PlainError, plainLine } from '@/core/utils/plainText';
+import {
+    notYetPlain,
+    PlainError,
+    plain,
+    plainJoin,
+    plainLine,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { addWithSteps, refuseAdd } from '@/features/dashboard/handlers/appBuilderComponentAdd';
 import { runGuards } from '@/features/dashboard/handlers/appBuilderComponentGuards';
 import type { GuardableResult } from '@/features/dashboard/handlers/appBuilderComponentOperation';
@@ -188,7 +197,7 @@ async function applyInPlace(
     warnings.push(...ending.warnings);
     project.lastModified = new Date();
     await context.stateManager.saveProject(project);
-    if (warnings.length > 0) void vscode.window.showWarningMessage(warnings.join(' '));
+    if (warnings.length > 0) void showPlainWarning(plainJoin(warnings.map(notYetPlain)));
     if (ending.notes.length > 0) void vscode.window.showInformationMessage(ending.notes.join(' '));
     // The sentinel the wizard's progress screen finishes on, with what the Edit left to finish.
     await reportProjectCreated(progressTracker, project, context.logger, 'Changes applied');
@@ -258,9 +267,12 @@ async function addOne(
  * before it stays in the repository's history).
  */
 async function confirmStorefrontReset(): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-        'Reset the storefront to the new package?',
-        { modal: true, detail: "Its code and content are replaced. Hand edits stay in the repository's history." },
+    const choice = await showPlainWarning(
+        plain('Reset the storefront to the new package?'),
+        {
+            modal: true,
+            detail: plain("Its code and content are replaced. Hand edits stay in the repository's history."),
+        },
         'Reset Storefront',
     );
     return choice === 'Reset Storefront';
@@ -268,10 +280,14 @@ async function confirmStorefrontReset(): Promise<boolean> {
 
 /** The confirmation before an Edit removes integrations: one modal, every name in it. */
 async function confirmRemovalModal(names: string[]): Promise<boolean> {
-    const it = names.length === 1 ? 'it' : 'them';
-    const choice = await vscode.window.showWarningMessage(
-        `Remove ${names.join(' and ')}?`,
-        { modal: true, detail: `This undeploys ${it}. You can add ${it} back later.` },
+    const it = names.length === 1 ? plain('it') : plain('them');
+    // Joined with " and " between every pair, as before (no helper writes that exact separator).
+    const all = names
+        .map(plainName)
+        .reduce<PlainText>((joined, name, i) => (i === 0 ? name : plainLine`${joined} and ${name}`), plain(''));
+    const choice = await showPlainWarning(
+        plainLine`Remove ${all}?`,
+        { modal: true, detail: plainLine`This undeploys ${it}. You can add ${it} back later.` },
         'Remove',
     );
     return choice === 'Remove';

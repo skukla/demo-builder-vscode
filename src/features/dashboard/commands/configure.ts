@@ -13,7 +13,8 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { resolveAdminExperience } from '@/core/utils/commerceAdmin';
-import { PlainError, plain, plainLine, plainOf } from '@/core/utils/plainText';
+import { PlainError, notYetPlain, plain, plainLine, plainOf } from '@/core/utils/plainText';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { getComponentRegistryManager } from '@/features/components/services/componentRegistryInstance';
 import { withEnvVarKeys } from '@/features/components/services/componentTransforms';
 import { loadDeclaredSecretFlags } from '@/features/components/services/declaredSecretStore';
@@ -396,7 +397,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             this.logger.error('[Configure] Failed to save configuration:', error as Error);
             // Our own sentence after the colon; another failure's words are in the log above.
             const said = plainOf(error);
-            await vscode.window.showErrorMessage(
+            await showPlainError(
                 said ? plainLine`Failed to save configuration: ${said}` : plain('Failed to save configuration.'),
             );
             return {
@@ -623,8 +624,10 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             'demoBuilder._internal.markStorefrontNotificationShown',
         );
 
-        const selection = await vscode.window.showWarningMessage(
-            storefrontPrompt(project, true) + describePendingBlockLibraryWork(project),
+        const prompt = storefrontPrompt(project, true);
+        const pending = describePendingBlockLibraryWork(project);
+        const selection = await showPlainWarning(
+            plainLine`${prompt}${pending}`,
             'Apply Changes',
             'Later',
         );
@@ -717,7 +720,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             : plain('Configuration saved. Redeploy mesh to apply changes.');
 
         const selection = await (isRunning
-            ? vscode.window.showWarningMessage(message, apply, 'Later')
+            ? showPlainWarning(message, apply, 'Later')
             : vscode.window.showInformationMessage(message, apply, 'Later'));
 
         if (selection === apply) {
@@ -808,12 +811,12 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                 projectId: project?.adobe?.projectId,
                 workspace: project?.adobe?.workspace,
             },
-            warningMessage: `Adobe sign-in required to ${operationDescription}.`,
+            warningMessage: plainLine`Adobe sign-in required to ${notYetPlain(operationDescription)}.`,
         });
 
         if (!authResult.authenticated) {
             if (!authResult.cancelled) {
-                vscode.window.showErrorMessage(
+                showPlainError(
                     plain('Sign-in failed or was cancelled. Please try again.'),
                 );
             }

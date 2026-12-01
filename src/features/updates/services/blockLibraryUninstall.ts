@@ -21,7 +21,17 @@
 
 import { sameRepo } from './blockLibraryInstall';
 import { COMPONENT_IDS } from '@/core/constants';
-import { PlainError, plain } from '@/core/utils/plainText';
+import {
+    notYetPlain,
+    PlainError,
+    plain,
+    plainClause,
+    plainJoin,
+    plainLine,
+    plainList,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
@@ -265,24 +275,27 @@ export async function applyBlockLibraryUninstall(
     return outcome;
 }
 
-function describeLeftBlock(block: LeftBlock): string {
-    if (block.reason === 'shared') return `${block.id} (also in ${block.sharedWith})`;
-    if (block.reason === 'changed') return `${block.id} (changed since it was added)`;
-    return `${block.id} (could not be compared with the library)`;
+function describeLeftBlock(block: LeftBlock): PlainText {
+    const id = notYetPlain(block.id);
+    if (block.reason === 'shared') return plainLine`${id} (also in ${plainName(String(block.sharedWith))})`;
+    if (block.reason === 'changed') return plainLine`${id} (changed since it was added)`;
+    return plainLine`${id} (could not be compared with the library)`;
 }
 
 /**
  * The first sentence: what went. With a project's display name where the line may be one
  * of several projects'; without one (the short form) where the screen already names it.
  */
-function removedSentence(name: string, count: number, projectName: string | undefined): string {
-    const blocks = `${count} block${count === 1 ? '' : 's'}`;
+function removedSentence(libraryName: string, count: number, projectName: string | undefined): PlainText {
+    const name = plainName(libraryName);
+    const blocks = count === 1 ? plainLine`${count} block` : plainLine`${count} blocks`;
     if (!projectName) {
-        return count === 0 ? `${name} had no blocks left to remove.` : `Removed ${name} (${blocks}).`;
+        return count === 0 ? plainLine`${name} had no blocks left to remove.` : plainLine`Removed ${name} (${blocks}).`;
     }
+    const project = plainName(projectName);
     return count === 0
-        ? `${name} had no blocks left to remove from ${projectName}.`
-        : `Removed ${blocks} that ${name} added to ${projectName}.`;
+        ? plainLine`${name} had no blocks left to remove from ${project}.`
+        : plainLine`Removed ${blocks} that ${name} added to ${project}.`;
 }
 
 /**
@@ -296,21 +309,22 @@ function removedSentence(name: string, count: number, projectName: string | unde
 export function describeUninstallOutcome(
     outcome: BlockLibraryUninstallOutcome,
     projectName?: string,
-): string {
+): PlainText {
     const count = outcome.removedBlockIds.length;
     const sentences = [removedSentence(outcome.name, count, projectName)];
     if (outcome.leftBlocks.length > 0) {
-        sentences.push(
-            `Left ${outcome.leftBlocks.length} in place: ${outcome.leftBlocks.map(describeLeftBlock).join(', ')}.`,
-        );
+        const left = plainList(outcome.leftBlocks.map(describeLeftBlock));
+        sentences.push(plainLine`Left ${outcome.leftBlocks.length} in place: ${left}.`);
     }
     if (outcome.leftEntries.length > 0) {
-        const noun = outcome.leftEntries.length === 1 ? 'entry' : 'entries';
-        const named = outcome.leftEntries.map((entry) => `${entry.id} (${entry.file})`).join(', ');
-        sentences.push(`Left ${outcome.leftEntries.length} authoring ${noun} changed by hand: ${named}.`);
+        const noun = outcome.leftEntries.length === 1 ? plain('entry') : plain('entries');
+        const named = plainList(
+            outcome.leftEntries.map((entry) => plainLine`${notYetPlain(entry.id)} (${notYetPlain(entry.file)})`),
+        );
+        sentences.push(plainLine`Left ${outcome.leftEntries.length} authoring ${noun} changed by hand: ${named}.`);
     }
     if (outcome.daLiveError) {
-        sentences.push(`The removed blocks were not taken off DA.live (${outcome.daLiveError}).`);
+        sentences.push(plainLine`The removed blocks were not taken off DA.live (${plainClause(notYetPlain(outcome.daLiveError))}).`);
     }
-    return sentences.join(' ');
+    return plainJoin(sentences);
 }

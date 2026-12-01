@@ -119,7 +119,7 @@ export async function redeployApiMesh(
         logger: context.logger,
         logPrefix: '[EdsReset]',
         warningMessage:
-            'Your Adobe sign-in has expired. Sign in to redeploy the API Mesh.',
+            plain('Your Adobe sign-in has expired. Sign in to redeploy the API Mesh.'),
     });
 
     if (!preflight.ready) {

@@ -13,7 +13,6 @@
  * @module features/eds/handlers/storefrontSetup/storefrontSetupHandlers
  */
 
-import * as vscode from 'vscode';
 import { ensureDaLiveAuth, explainAbsentOverlay, resolveByomOverlayConfig } from '../edsHelpers';
 import { rehydratePackageDerivedConfig } from './storefrontSetupConfigRehydration';
 import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './storefrontSetupPhases';
@@ -21,6 +20,7 @@ import { announceStop, removeWhatSetupMade } from './storefrontSetupStop';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { hasMeshInDependencies } from '@/core/constants';
 import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { claimCreationStop } from '@/features/project-creation/handlers/creationStop';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
 import { ErrorCode } from '@/types/errorCodes';
@@ -69,8 +69,8 @@ export async function handleCancelStorefrontSetup(
     context.logger.info('[Storefront Setup] Cancel requested');
 
     if (partialState?.repoCreated || partialState?.contentCopied) {
-        const confirm = await vscode.window.showWarningMessage(
-            'Cancelling will delete the GitHub repository and DA.live content created so far. Continue?',
+        const confirm = await showPlainWarning(
+            plain('Cancelling will delete the GitHub repository and DA.live content created so far. Continue?'),
             { modal: true },
             'Yes, Cancel',
         );
@@ -212,7 +212,7 @@ async function runStorefrontSetup(
             authManager: context.authManager,
             logger: context.logger,
             logPrefix: '[Storefront Setup]',
-            warningMessage: 'Adobe sign-in required for storefront setup.',
+            warningMessage: plain('Adobe sign-in required for storefront setup.'),
         });
         if (!adobeResult.authenticated) {
             await context.sendMessage('storefront-setup-error', {

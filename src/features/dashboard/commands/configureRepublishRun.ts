@@ -23,8 +23,9 @@ import {
 } from './configureStorefrontRepublish';
 import { ProjectDashboardWebviewCommand } from './showDashboard';
 import { CONFIGURE_REPUBLISH_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
 import type { Project } from '@/types/base';
@@ -62,8 +63,8 @@ async function republishOrFail(
 }
 
 function show(line: BlockLibraryWorkLine): void {
-    if (line.level === 'error') vscode.window.showErrorMessage(line.text);
-    else if (line.level === 'warning') vscode.window.showWarningMessage(line.text);
+    if (line.level === 'error') showPlainError(line.text);
+    else if (line.level === 'warning') showPlainWarning(line.text);
     else vscode.window.showInformationMessage(line.text);
 }
 
@@ -73,15 +74,15 @@ function tellInNotifications(
     showSuccess: (message: string) => void,
 ): void {
     if (!('published' in outcome)) {
-        vscode.window.showErrorMessage(outcome.error);
+        showPlainError(outcome.error);
         return;
     }
     outcome.libraryLines.forEach(show);
     const { published } = outcome;
     if (!published.success) {
-        vscode.window.showErrorMessage(`Failed to republish storefront: ${published.error}`);
+        showPlainError(plainLine`Failed to republish storefront: ${notYetPlain(String(published.error))}`);
     } else if (published.cdnError) {
-        vscode.window.showWarningMessage(cdnLagWarning(published.cdnError));
+        showPlainWarning(cdnLagWarning(published.cdnError));
     } else {
         showSuccess(outcome.storePages ?? 'Storefront configuration republished successfully');
     }

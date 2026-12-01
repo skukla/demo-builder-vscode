@@ -11,8 +11,8 @@
  * @module features/project-creation/handlers/executorEditRename
  */
 
-import * as vscode from 'vscode';
 import { plainLine, plainName } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { handleRenameProject } from '@/features/projects-dashboard/handlers/dashboardHandlers';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
@@ -37,7 +37,7 @@ export async function renameAfterEdit(
     if (result.success) return;
     // The Edit itself is saved; only the name did not change.
     context.logger.warn(`[Project Edit] Rename to "${config.editRenameTo}" failed: ${result.error ?? 'unknown'}`);
-    void vscode.window.showWarningMessage(
+    void showPlainWarning(
         plainLine`Your changes were saved, but the project could not be renamed to "${plainName(config.editRenameTo)}". Rename it on the dashboard or in project configuration.`,
     );
 }

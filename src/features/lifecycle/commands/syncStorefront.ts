@@ -32,7 +32,7 @@ import { COMPONENT_IDS } from '@/core/constants';
 import { PollingService } from '@/core/shell/pollingService';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { reportStep } from '@/core/utils/operationStepChannel';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainJoin } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     askDuringOperation,
@@ -188,7 +188,7 @@ export class SyncStorefrontCommand extends BaseCommand {
         });
 
         if (rulesetRejection) {
-            await this.showError(rulesetRejection.message, rulesetRejection);
+            await this.showError(notYetPlain(rulesetRejection.message), rulesetRejection);
             return { success: false, error: rulesetRejection.message };
         }
 
@@ -265,11 +265,12 @@ export class SyncStorefrontCommand extends BaseCommand {
         // Conflict path — open Source Control, poll until clear, decide based on user action.
         const action = await askDuringOperation(
             {
-                title: 'Resolve the Conflicts',
-                message:
-                    'Demo Builder pulled the latest changes and found conflicts that need your input. ' +
-                    'Resolve each conflict in the Source Control panel (Accept Current / Incoming / Both buttons), ' +
-                    'then click Continue. Cancel undoes the pull and leaves your storefront exactly as it was.',
+                title: plain('Resolve the Conflicts'),
+                message: plainJoin([
+                    plain('Demo Builder pulled the latest changes and found conflicts that need your input.'),
+                    plain('Resolve each conflict in the Source Control panel (Accept Current / Incoming / Both buttons),'),
+                    plain('then click Continue. Cancel undoes the pull and leaves your storefront exactly as it was.'),
+                ]),
             },
             'Continue',
             'Cancel and Reset',

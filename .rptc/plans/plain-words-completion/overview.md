@@ -668,6 +668,16 @@ swallowed our prefix and retry steps; joined lists mark each piece and use `plai
 an agent reads (`confirm:true`, tool and field names, developer guards) go through `notYetPlain`, not
 `plain`, as slice 2 left them; a value already typed `PlainText` is not wrapped again.
 
+**Slice 4 results, the rest (2026-12-01, loop):** the App Builder runners' `RunnerResult.error`
+and `warnings` (part 3), the three shared feedback components' text props (part 4), and VS Code's
+error and warning pop-ups behind one door, `src/core/vscode/plainNotice.ts`, with
+`tests/sop/plain-notices.test.ts` refusing any direct call (part 5). The own-sentences scan reads
+the door's calls as pop-ups. Two sentence builders still hand the door a `string` and are marked
+whole where they are shown: the patch report's toast (`formatUnappliedToast`) and the BYOM overlay
+warning (`byomRegistrationFailureMessage`, built at run time from another helper). Their words are
+all ours, so no network phrase can swap them; typing them at the source reaches two other screens
+and is left to slice 5. The debt ceiling stands at 355.
+
 **For slice 5 (from the shared-files review):** `notYetPlain` now wraps both raw text and some
 sentences of ours built at run time, and the own-sentences scan does not look inside it. Slice 5 must
 not turn every `notYetPlain` into `plainFailure` blindly, or those sentences would read "Demo Builder

@@ -9,9 +9,9 @@
  * @module features/dashboard/handlers/appBuilderComponentOperation
  */
 
-import * as vscode from 'vscode';
 import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import type { RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
@@ -137,7 +137,7 @@ export function answerWithWarnings(
     const present = warnings.filter((warning): warning is string => Boolean(warning));
     if (present.length > 0) {
         const warning = present.join(' ');
-        if (progress !== 'modal') vscode.window.showWarningMessage(warning);
+        if (progress !== 'modal') showPlainWarning(plainJoin(present.map(notYetPlain)));
         return { success: true, data: { ...data, warning } };
     }
     return { success: true, data: Object.keys(data).length > 0 ? data : undefined };

@@ -68,7 +68,7 @@ export async function ensureMeshPreflightAuth(
         logger,
         logPrefix: '[Mesh Setup]',
         projectContext: { ...adobeConfig },
-        warningMessage: 'Adobe sign-in required to set up the API Mesh.',
+        warningMessage: plain('Adobe sign-in required to set up the API Mesh.'),
     });
     if (!authenticated) {
         logger.warn('[Mesh Setup] Adobe sign-in did not complete — mesh deployment will likely fail');

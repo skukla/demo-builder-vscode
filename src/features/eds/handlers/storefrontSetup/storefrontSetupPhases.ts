@@ -13,7 +13,6 @@
  * @module features/eds/handlers/storefrontSetup/storefrontSetupPhases
  */
 
-import * as vscode from 'vscode';
 import { authoredSheetRefresh } from '../../services/catalogMenu/authoredSheetRefresh';
 import { createCatalogMenuSite } from '../../services/catalogMenu/catalogMenuSiteDeps';
 import { ConfigurationService } from '../../services/configService/configurationService';
@@ -47,7 +46,8 @@ import {
 } from './storefrontSetupProgress';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { notYetPlain, plain, PlainError } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { projectTargetsStorefront } from '@/features/eds/services/storefrontIdentityGuard';
@@ -448,7 +448,8 @@ export async function executeStorefrontSetupPhases(
         if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
 
         // Single toast covering canonical + block + content patches.
-        await reportUnapplied(patchReport, logger, vscode.window.showWarningMessage);
+        // `reportUnapplied` hands over its toast as a `string` that names raw patch ids and targets.
+        await reportUnapplied(patchReport, logger, (toast) => void showPlainWarning(notYetPlain(toast)));
 
         await context.sendMessage('storefront-setup-progress', {
             phase: 'complete',
