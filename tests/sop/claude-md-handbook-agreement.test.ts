@@ -25,6 +25,7 @@
 import { execSync } from 'child_process';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { AI_BUNDLE_SEAMS } from '../../scripts/lib/handCounts';
 
 const ROOT = join(__dirname, '..', '..');
 /**
@@ -164,13 +165,9 @@ describe('every skill the writer can deliver has a template', () => {
 describe('the AI-bundle gate seams named in CLAUDE.md all still exist', () => {
     // "Change all or none" is only useful if the list is the real list. A seam that
     // gets renamed and quietly dropped from the doc turns a change-all-or-none rule
-    // into a change-three-of-four rule, which is the exact defect it prevents.
-    const SEAMS = [
-        'buildMcpConfig',
-        'installAiDefaultsMcpTools',
-        'componentInstallationOrchestrator',
-        'handleRegenerateAiFiles',
-    ];
+    // into a change-three-of-four rule, which is the exact defect it prevents. The list is the
+    // one the hand-count scan reads too (scripts/lib/handCounts.js).
+    const SEAMS = AI_BUNDLE_SEAMS;
 
     it('CONTROL: the seam names are real symbols in src/', () => {
         for (const s of SEAMS) {
