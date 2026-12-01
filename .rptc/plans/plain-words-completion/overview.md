@@ -768,7 +768,7 @@ treatments, chosen by what the marked text is:
 
 | The marked text is | It becomes |
 |---|---|
-| A raw error from a library or service | `failureSentence(stem, error)` (`src/core/utils/failureSentence.ts`): our words for what failed, followed by the cause only when a translator knows it. The raw words go to `agentDetail` and the log. Handlers in the dashboard already use it through `failedInWords`. |
+| A raw error from a library or service | `failureSentence(stem, error)` (`src/core/utils/failureSentence.ts`): our words for what failed, followed by the cause only when it is known. The raw words go to `agentDetail` and the log. Dashboard handlers already reach it through `failedInWords`. |
 | A sentence of ours built in another module and passed as `string` | Typed `PlainText` where it is written, so the mark at the use disappears. The patch report and the BYOM warning (decision 15) are this kind: `reportUnapplied`'s callback (`patchReportHelper.ts`) and `surfaceOverlayRegistrationFailure` (`byomOverlay.ts`) take and build `PlainText`, with patch and site names through `plainName`. |
 | Words only an agent should read (tool names, `confirm:true`) | Moved to `agentDetail`. The screen gets a sentence of ours. |
 | An id, a path or a name inside a sentence of ours | `plainName` on that piece alone. |
@@ -776,14 +776,31 @@ treatments, chosen by what the marked text is:
 **The translator keeps sentences of ours (decision 14).** Only one record on disk shows stored
 text through a translator: the failed install's `reason` (`src/types/datapack.ts`, slice 6). When
 the data installer's pass-through goes, an old `reason` that is a sentence of ours would otherwise
-read `COULDNT_TELL`. Design: a generated list of the data installer's own literal sentences, built
-from the slice-1 inventory, and a test that regenerates it and fails when the list and the code
-disagree. The record read keeps a `reason` that matches the list word for word. It translates
-anything else (Commerce's words, as today) or falls back.
-*Turned down:* recognising ours by shape (a capital letter, a full stop, no path or brace). That
-would keep raw messages that happen to be one tidy sentence, such as "Request failed.", which is
-the very text the plan exists to stop. *Also turned down:* a list of every area's sentences. No
-other area's words are stored on disk, so a wider list would only add weight.
+read `COULDNT_TELL`. The sentences an old writer could have stored are few and already named: the
+two constants in `installFailure.ts` (`DID_NOT_FINISH`, `DID_NOT_START`) and the engine's own stop
+sentences, which slice 2a marked `plain(...)` where they are written. The record read keeps a
+`reason` equal to one of those, imported from where it is defined (a constant not yet exported is
+exported, nothing is copied). It translates anything else (Commerce's words, as today) or falls back.
+*Turned down:* a generated list of the data installer's sentences, which would be a new generator,
+a new file and a new test for a handful of sentences that already have names. *Also turned down:*
+recognising ours by shape (a capital letter, a full stop, no path or brace). That would keep raw
+messages that happen to be one tidy sentence, such as "Request failed.", the very text the plan
+exists to stop.
+
+**Reuse first (owner, 2026-12-01).** Slice 5 adds as little new code as it can. Each commit uses
+what is already there, and every new function names in its commit message the existing one it
+was checked against and why that one did not fit. The reviewer brief asks for that check
+explicitly. What already exists for each job:
+
+| Job | Existing code to use |
+|---|---|
+| Our words for what failed, plus a cause | `failureSentence` (core), and `failedInWords` for dashboard answers. It reads only `plainOf` today, so it gains one optional parameter for the area's translator (default `knownPlain`) instead of a second helper. |
+| An area's known causes | The translators already written: the data installer's `plainFailure` and `describeApiFailure`, mesh's `knownMeshFailure` and `knownApiAccessFailure`, updates' `failureWords` and `describeStepFailure`, project creation's `creationErrorText`, the engine's `bulkRefusalWords`. No new translator unless an area has none. |
+| A sentence built in another module | Its existing builder, retyped to return `PlainText`. More than a dozen still return `string`, among them `missingPagesSentence`, `codeNotServedSentence`, `brokenLinksSentence`, `restoredSentence`, `changesSentence`, `deleteSentence`, `websitesInWords`, `erpSentence`, `elsewhereWords`, `jobWords` and `whenItGoesLiveSentence`. |
+| Words only an agent reads | The `agentDetail` field slice 3 added to `HandlerResponse`, `SimpleResult`, `OperationOutcome` and the failed-install record. |
+| A name, an id, a list, a joined line | `plainName`, `plainLine`, `plainList`, `plainAnd`, `plainJoin`, `plainClause` in `plainText.ts`. |
+| The ban at the end | The existing debt test (`tests/sop/plain-text-debt.test.ts`), turned from a ceiling into a ban, and the own-sentences scan, kept. Only `tests/sop/user-facing-errors.test.ts` and its ledger are deleted, because the type now does their job. |
+| Counting, the ledger, splitting the work | The `plain_words` tool, once R-276 lands. No scratch scripts. |
 
 **Order: one commit per area, each reviewed on Opus before the next starts.**
 1. **Data installer** (64). It holds the translator, the pass-through and the old-record case, so it
