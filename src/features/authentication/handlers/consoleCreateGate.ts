@@ -14,6 +14,8 @@
  * @module features/authentication/handlers/consoleCreateGate
  */
 
+import { plain, type PlainText } from '@/core/utils/plainText';
+import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -28,16 +30,18 @@ export interface ConsoleCreatePayload {
 }
 
 /** The refusal copy, verbatim per noun, so a grep for the message still finds it. */
-const CREATE_COPY: Record<ConsoleCreateNoun, { forbidden: string; nameRequired: string }> = {
+const CREATE_COPY: Record<ConsoleCreateNoun, { forbidden: PlainText; nameRequired: PlainText }> = {
     project: {
-        forbidden:
+        forbidden: plain(
             'You do not have permission to create projects in this organization. Select an existing project instead.',
-        nameRequired: 'Project name is required.',
+        ),
+        nameRequired: plain('Project name is required.'),
     },
     workspace: {
-        forbidden:
+        forbidden: plain(
             'You do not have permission to create workspaces in this organization. Select an existing workspace instead.',
-        nameRequired: 'Workspace name is required.',
+        ),
+        nameRequired: plain('Workspace name is required.'),
     },
 };
 
@@ -68,7 +72,7 @@ export async function gateConsoleCreate(
 ): Promise<ConsoleCreateGate> {
     const { authManager } = context;
     if (!authManager) {
-        return { refusal: { success: false, error: 'Authentication not available' } };
+        return { refusal: { success: false, error: AUTH_NOT_AVAILABLE } };
     }
 
     const name = (payload?.name ?? '').trim();

@@ -24,8 +24,10 @@ import { deriveAdobeEntityName, toAdobeTitle } from './adobeEntityName';
 import { ensureSDKReady } from './adobeEntityReads';
 import type { AdobeSDKClient } from './adobeSDKClient';
 import type { AuthCacheManager } from './authCacheManager';
+import { SDK_NOT_READY } from './authenticationErrors';
 import type { AdobeProject, AdobeWorkspace, ConsoleOpFailure, RawAdobeProject, SDKResponse } from './types';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain } from '@/core/utils/plainText';
 
 /** What renaming an Adobe project answers: done, or Adobe's reason for refusing. */
 export type RemoteRenameResult = { ok: true } | { ok: false; error: string };
@@ -69,11 +71,11 @@ export class AdobeConsoleProjectOps {
         // Input validation — enforce constraints regardless of caller.
         if (!title || title.length > 200) {
             this.debugLogger.error('[Entity Fetcher] Invalid project title (empty or >200 chars)');
-            return { error: 'Project title must be 1–200 characters.' };
+            return { error: plain('Project title must be 1–200 characters.') };
         }
         if (description.length > 500) {
             this.debugLogger.error('[Entity Fetcher] Invalid project description (>500 chars)');
-            return { error: 'Project description must be at most 500 characters.' };
+            return { error: plain('Project description must be at most 500 characters.') };
         }
 
         try {
@@ -86,12 +88,12 @@ export class AdobeConsoleProjectOps {
             const orgId = target?.orgId ?? this.cacheManager.getCachedOrganization()?.id;
             if (!orgId) {
                 this.debugLogger.debug('[Entity Fetcher] Cannot create project: missing org ID');
-                return { error: 'No organization selected.' };
+                return { error: plain('No organization selected.') };
             }
 
             if (!this.sdkClient.isInitialized()) {
                 this.debugLogger.debug('[Entity Fetcher] SDK not available for project creation');
-                return { error: 'Console SDK is not available — sign in to Adobe first.' };
+                return { error: SDK_NOT_READY };
             }
 
             // `who_created` is deliberately NOT sent. Adobe stamps it with the calling
@@ -133,7 +135,7 @@ export class AdobeConsoleProjectOps {
                 this.debugLogger.error(
                     '[Entity Fetcher] Project created but no projectId in response',
                 );
-                return { error: 'Console accepted the create but returned no project id.' };
+                return { error: plain('Console accepted the create but returned no project id.') };
             }
 
             this.debugLogger.info('[Entity Fetcher] App Builder project created successfully');

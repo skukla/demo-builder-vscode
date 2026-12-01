@@ -7,6 +7,13 @@
  * - Protocol injection
  */
 
+import { plain, PlainError } from '@/core/utils/plainText';
+
+/** A TypeError from any realm: what `new URL` throws for text that is not a URL. */
+function isTypeError(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'TypeError';
+}
+
 /**
  * Check if hostname is a private IPv4 address (SOP §10 compliance)
  *
@@ -108,22 +115,22 @@ export function validateURL(url: string, allowedProtocols: string[] = ['https'])
             hostname === '[::ffff:127.0.0.1]' ||
             hostname === '[::ffff:0.0.0.0]'
         ) {
-            throw new Error('URLs pointing to localhost are not allowed');
+            throw new PlainError(plain('URLs pointing to localhost are not allowed'));
         }
 
         // Check for private IPv4 ranges (SOP §10: using predicate)
         if (isPrivateIPv4(hostname)) {
-            throw new Error('URLs pointing to local/private networks are not allowed');
+            throw new PlainError(plain('URLs pointing to local/private networks are not allowed'));
         }
 
         // Check for private IPv6 ranges (fc00::/7, fe80::/10)
         if (hostname.startsWith('[fc') || hostname.startsWith('[fd') || hostname.startsWith('[fe80:')) {
-            throw new Error('URLs pointing to private IPv6 networks are not allowed');
+            throw new PlainError(plain('URLs pointing to private IPv6 networks are not allowed'));
         }
 
         // Additional check: prevent cloud metadata endpoints (common SSRF target)
         if (hostname === '169.254.169.254' || hostname === '[fd00:ec2::254]') {
-            throw new Error('URLs pointing to cloud metadata endpoints are not allowed');
+            throw new PlainError(plain('URLs pointing to cloud metadata endpoints are not allowed'));
         }
 
     } catch (error) {
@@ -132,9 +139,10 @@ export function validateURL(url: string, allowedProtocols: string[] = ['https'])
             throw error;
         }
 
-        // Handle URL parse errors
-        if (error instanceof TypeError) {
-            throw new Error('Invalid URL format');
+        // Handle URL parse errors. By name, not `instanceof`: `URL` can throw another realm's
+        // TypeError (it does under Jest), which is no `instanceof` here, and Node's words got through.
+        if (isTypeError(error)) {
+            throw new PlainError(plain('Invalid URL format'));
         }
 
         throw error;

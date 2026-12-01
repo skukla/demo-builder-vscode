@@ -7,6 +7,8 @@
  */
 
 import { classifyTransience } from '@/core/errors';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -115,8 +117,8 @@ export async function handleSelectWorkspace(
         // Presence only — this handler runs no shell command, so the id never
         // reaches a command line (unlike the workspace id validated above).
         if (!projectId) {
-            throw new Error(
-                'No project selected - cannot select workspace without project context',
+            throw new PlainError(
+                plain('No project selected - cannot select workspace without project context'),
             );
         }
 
@@ -184,7 +186,8 @@ export async function handleCreateAdobeWorkspace(
         context.logger.info(`[Workspace] Created workspace: ${workspace.name}`);
         return { success: true, data: workspace, workspaces };
     } catch (error) {
+        // The raw words go to the log here; the wizard reads ours.
         context.logger.error('[Workspace] Failed to create workspace:', error as Error);
-        return { success: false, error: `Failed to create workspace: ${toError(error).message}` };
+        return { success: false, error: failureSentence(plain('Failed to create workspace'), error) };
     }
 }

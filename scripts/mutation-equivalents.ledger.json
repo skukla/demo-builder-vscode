@@ -1101,7 +1101,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 611,
+            "line": 613,
             "mutants": 1,
             "category": "block",
             "reason": "The catch in readDaLiveToken holds only `return undefined;`, and a function that falls off the end of an empty catch also returns undefined, so the mutant is behaviourally identical. The explicit return cannot be deleted: tsconfig sets noImplicitReturns, which rejects a path that returns nothing when another path returns a value. The suite pins the outcome \u2014 a throwing auth service yields no DA.live token and the sync still runs.",
@@ -6910,7 +6910,7 @@
             "anchors": [
                 "if (edsStorefront) {"
             ],
-            "line": 53,
+            "line": 54,
             "mutants": 2,
             "category": "branch",
             "reason": "The whole block is three logger.debug calls describing the EDS metadata for troubleshooting. Both branch outcomes produce the same wizard command and the same response; only the debug transcript differs.",
@@ -6923,7 +6923,7 @@
             "anchors": [
                 "if (edsStorefront.metadata) {"
             ],
-            "line": 55,
+            "line": 56,
             "mutants": 3,
             "category": "branch",
             "reason": "Nested inside the debug-only block above: its body is three more logger.debug lines. Nothing downstream reads anything it computes.",
@@ -6936,7 +6936,7 @@
             "anchors": [
                 "if (settings.edsConfig) {"
             ],
-            "line": 68,
+            "line": 69,
             "mutants": 2,
             "category": "branch",
             "reason": "Body is four logger.debug calls echoing the already-extracted edsConfig. The settings object handed to the wizard is identical either way.",
@@ -6949,7 +6949,7 @@
             "anchors": [
                 "if (!payload?.projectPath || !payload?.newName) {"
             ],
-            "line": 115,
+            "line": 116,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Two optional chains on one line; only the SECOND is unreachable. Dropping the '?' on payload?.newName throws only when payload is undefined, and short-circuiting means the left operand already returned in that case. No input reaches it. The first chain on the same line IS killed, by the absent-payload test.",
@@ -7294,7 +7294,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 586,
+            "line": 587,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a logger.error plus a showErrorMessage whose text is built from the error. Activation's own tests assert showErrorMessage was NOT called on every success path, which is the observable half; the wording of the message when it IS called is the rest. Re-anchored 2026-10-19 (574 -> 576): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (576 -> 579): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (580 -> 563): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (563 -> 568): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (568 -> 569): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -8806,7 +8806,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 167,
+            "line": 172,
             "mutants": 1,
             "category": "block",
             "reason": "The else body is a single logger.warn. Emptying it changes which log line prints and nothing else: componentInstance.version is already left unset on this path, and the install result is identical either way.",
@@ -8819,7 +8819,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 232,
+            "line": 237,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger.debug. Emptying it leaves detectedVersion untouched and falls through to the commit-hash strategy exactly as before; only the log line differs.",
@@ -9315,7 +9315,7 @@
             "anchors": [
                 "if (!value || value.trim() === '') return valid();"
             ],
-            "line": 175,
+            "line": 180,
             "mutants": 2,
             "category": "other",
             "reason": "Two mutants land on the trim half of the lowercase validator's blank guard: Stryker drops the .trim() (leaving value === \"\") and, separately, replaces the whole value.trim() === '' comparison with false. Both leave only the !value half doing any guarding, and both are unobservable for the same reason: they can differ only for a value that is non-empty but whitespace only, and for exactly those values the rest of the function reaches the same answer anyway \u2014 whitespace has no case, so value !== value.toLowerCase() is false and the validator returns valid either way. Every other input takes an identical path, because an empty or missing value is caught by !value first. There is no string, and no sequence of calls, for which the guarded and unguarded forms produce different results.",
@@ -9328,7 +9328,7 @@
             "anchors": [
                 ".replace(/[\\s_]+/g, '-')       // Convert spaces and underscores to hyphens"
             ],
-            "line": 83,
+            "line": 85,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker drops the + from the whitespace/underscore class, so each such character becomes its own hyphen instead of a run becoming one. The very next steps make that unobservable: every run of hyphens is collapsed back to a single hyphen by the .replace(/-+/g, '-') two lines below, and the leading-run strip after it removes any hyphen left at the front. So 'a  b' reaches 'a--b' under the mutant and 'a-b' under the original, and both leave the collapse step as 'a-b'. No input can survive to the return value with a different number of hyphens, because nothing between the two steps can introduce a character that would keep them apart.",
@@ -9341,7 +9341,7 @@
             "anchors": [
                 "existingNames: string[] = [],"
             ],
-            "line": 160,
+            "line": 164,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the default empty list of existing project names with a one-element list holding the constant 'Stryker was here'. That default is read at exactly one place \u2014 existingNames.includes(trimmedName) at the end of the function \u2014 and a name only reaches that line after passing PROJECT_NAME_PATTERN, which admits lowercase letters, digits and hyphens only. 'Stryker was here' contains capitals and spaces, so no name that reaches the includes() call can ever equal it, and the two defaults return the same answer for every possible argument.",
@@ -9829,7 +9829,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 84,
+            "line": 85,
             "mutants": 1,
             "category": "block",
             "reason": "Step 5's catch body is a single logger.warn. The reset is deliberately non-fatal here \u2014 a global-state clear that fails must not stop the directory deletion \u2014 and that is the clause, not the body. With the body emptied every later step still runs and every assertion in the three suites still holds, so nothing but the warning's text distinguishes them.",
@@ -9842,7 +9842,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 94,
+            "line": 95,
             "mutants": 1,
             "category": "block",
             "reason": "Step 5b's catch body is a single logger.warn, and the AI-onboarding reset is non-fatal by design so that a failure there cannot block the directory deletion. Emptying the body leaves the same control flow and the same state; only the warning's wording differs, which is what the ratchet refuses to reward.",
@@ -9855,7 +9855,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 122,
+            "line": 123,
             "mutants": 1,
             "category": "block",
             "reason": "Step 7's catch body is a single logger.warn. DA.live auth reset is non-fatal for the same reason as the steps around it, and the resetAll call it guards is pinned by 'resets DA.live auth for this context'. With the body emptied the command behaves identically, so no assertion short of the warning's text can separate them.",
@@ -10264,7 +10264,7 @@
             "anchors": [
                 "if (!project) continue;"
             ],
-            "line": 110,
+            "line": 115,
             "mutants": 1,
             "category": "branch",
             "reason": "Without the guard a null project reaches findStorefrontNameMismatch, which dereferences project.componentInstances and throws straight into the enclosing try/catch \u2014 which logs and continues to the next project. Same candidates, same migrations, same summary.",
@@ -10277,7 +10277,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 114,
+            "line": 119,
             "mutants": 1,
             "category": "block",
             "reason": "The scan's catch body is a single logger.warn and nothing else. Emptying it still swallows the load error, still leaves the project out of the candidate list, and still moves on to the next path \u2014 the candidate count, the migrations run and both summary toasts are byte-identical either way.",
@@ -10290,7 +10290,7 @@
             "anchors": [
                 "outcomes.push({"
             ],
-            "line": 198,
+            "line": 203,
             "mutants": 1,
             "category": "other",
             "reason": "MigrationOutcome's projectName and error are read ONLY by reportResults' logger. An empty object still lands in outcomes, still fails the o.success filter, and still produces the same counts in both toasts.",
@@ -10303,7 +10303,7 @@
             "anchors": [
                 "const message = (error as Error).message ?? 'unknown error';"
             ],
-            "line": 214,
+            "line": 219,
             "mutants": 1,
             "category": "other",
             "reason": "The message is stored on the outcome and logged; no toast carries it, so swapping the nullish fallback for && changes only what the log says.",
@@ -10316,10 +10316,10 @@
             "anchors": [
                 "outcomes.push({"
             ],
-            "line": 215,
+            "line": 220,
             "mutants": 1,
             "category": "other",
-            "reason": "The throw path's outcome record, same as line 197: counted by length and by the success filter, its fields read only by the logger.",
+            "reason": "The throw path's outcome record, same as the outcome record above it: counted by length and by the success filter, its fields read only by the logger.",
             "decision": "Only the per-project log line changes.",
             "recorded": "2026-09-06",
             "source": "Planted 2026-09-06 as 'outcomes.push({})' with the 30-test family green."
@@ -10329,7 +10329,7 @@
             "anchors": [
                 "for (const o of failed) {"
             ],
-            "line": 242,
+            "line": 247,
             "mutants": 1,
             "category": "block",
             "reason": "The loop body is one logger.error per failed project. Emptying it leaves both summary toasts and every collaborator call identical.",
@@ -10342,7 +10342,7 @@
             "anchors": [
                 "logger.error(`${LOG_PREFIX} FAILED ${o.projectName}: ${o.error ?? 'unknown error'}`);"
             ],
-            "line": 243,
+            "line": 248,
             "mutants": 1,
             "category": "other",
             "reason": "The nullish fallback sits entirely inside an argument to logger.error, in the loop whose whole body is already recorded as unobservable one line above. Nothing outside the log channel reads o.error: the failure toast reports counts only, and the outcome objects are consumed by two length filters.",
@@ -13518,7 +13518,7 @@
             "anchors": [
                 "const message = (error as Error).message || '';"
             ],
-            "line": 85,
+            "line": 87,
             "mutants": 3,
             "category": "branch",
             "reason": "ensureWorkspaceRuntimeNamespace's catch: `message` feeds only the already-provisioned test and the warn line's text, so its fallback (two condition flips and the operator swap) changes which log line prints and nothing a caller receives; the method resolves undefined on every path.",
@@ -13531,7 +13531,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 84,
+            "line": 86,
             "mutants": 1,
             "category": "block",
             "reason": "ensureWorkspaceRuntimeNamespace's catch body emptied: the rejection is still caught (the catch clause stays) and the body only logs, so the method still resolves undefined, the caller's create still answers the workspace, and no Console call changes.",
@@ -13544,7 +13544,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 252,
+            "line": 254,
             "mutants": 1,
             "category": "block",
             "reason": "ensureProjectWorkspacesHaveRuntime's catch body emptied: the listing failure is still caught (the catch clause stays) and the body only logs a warning, so createProject still answers the created project and no Console call or injected call changes.",
@@ -13864,7 +13864,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 300,
+            "line": 302,
             "mutants": 1,
             "category": "block",
             "reason": "The catch block of getSubscribedServices holds a debug log line and \"return undefined\". Emptying it removes the log line and lets the async function fall off its end, which resolves undefined all the same: the caller receives the identical \"unknown\" answer, and nothing else in the block has an effect. Verified by planting an empty catch block: all four adobeOrgServices suites (66 tests) stay green, including the two that pin undefined for a failed credential read and a failed properties read.",
@@ -14075,7 +14075,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 185,
+            "line": 186,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (debugLogger.warn that the agent-trace file sink is unavailable). That the catch EXISTS is tested: extension-activationSeams 'degrades to channel-only when the storage path cannot be created' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (181 -> 183): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (183 -> 181): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (182 -> 177): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (177 -> 178): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (178 -> 179): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14088,7 +14088,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 303,
+            "line": 304,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.error that seeding the default AI prompts failed). That the catch EXISTS is tested: extension-activationSeams 'does not abort activation when seeding fails' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (292 -> 294): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (294 -> 292): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (293 -> 288): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (288 -> 289): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (289 -> 290): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14645,10 +14645,10 @@
             "anchors": [
                 ".replace(/[\\s_]+/g, '-')       // Convert spaces and underscores to hyphens"
             ],
-            "line": 37,
+            "line": 39,
             "mutants": 1,
             "category": "other",
-            "reason": "The same step as line 83, in normalizeIdentifierName: Stryker drops the + from the whitespace/underscore class, so each such character becomes its own hyphen instead of a run becoming one. The collapse two lines below turns every run of hyphens back into one, and the step between them only deletes characters, so it cannot keep two hyphens apart. Verified by planting the mutation with the suite green, and by comparing the original and the mutated function over all 299,593 strings of up to six characters drawn from space, underscore, hyphen, tab, dot, a letter, a digit and a symbol: zero differences.",
+            "reason": "The same step as in normalizeRepositoryName, here in normalizeIdentifierName: Stryker drops the + from the whitespace/underscore class, so each such character becomes its own hyphen instead of a run becoming one. The collapse two lines below turns every run of hyphens back into one, and the step between them only deletes characters, so it cannot keep two hyphens apart. Verified by planting the mutation with the suite green, and by comparing the original and the mutated function over all 299,593 strings of up to six characters drawn from space, underscore, hyphen, tab, dot, a letter, a digit and a symbol: zero differences.",
             "decision": "none - the + says what is meant and the collapse behind it is the safety net, not the intent",
             "recorded": "2026-10-10",
             "source": "PL-70 batch MUT-04"

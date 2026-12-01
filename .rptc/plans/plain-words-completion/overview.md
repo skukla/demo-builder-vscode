@@ -478,6 +478,49 @@ left for slice 3 where no webview sends that message (the ERP reads and writes, 
   controls, and Commerce's attribute-set refusal (it names the set). Also the rename refusal naming
   a folder built from the title, and the undo-preparation refusals (the step is named by its id).
 
+**Slice 2e results, part 2 (2026-11-30, `feature/pl-124-slice-2e-2`):** every other area: Adobe
+sign-in, the commands, lifecycle, components, `extension.ts`, types, core, the AI tools and the MCP
+code. Every area the scan sees now holds a pin in `own-sentences.test.ts`, and a new test fails
+when an area with an unmarked sentence has none. Sign-in, commands, lifecycle, components,
+`extension.ts` and types went from 169 unmarked to 82; core marked 34 of 92; the AI tools and MCP
+code keep nearly all of theirs.
+- **Agent-only areas:** the AI tools' and MCP code's answers reach only an agent (tool refusals,
+  `confirm:true`, field checks, raw input repeated back); no webview reads them, so they wait for
+  slice 3. The AI area marks the engine's "not installed" warning, and when an agent's tool throws,
+  its toast says "Agent: <title> failed: <our sentence>" or "…failed." in place of the raw message.
+- **Shared:** `failureSentence` moved from the dashboard's handlers to `core/utils/failureSentence.ts`
+  when Adobe project and workspace creation needed it too; the critical-error notification
+  (`errorLogger`) uses it as well. `PROJECT_NOT_FOUND` moved to `core/handlers/
+  projectCommandHelper.ts`, its second writer. Sign-in's repeated sentences are one constant each
+  (`DIFFERENT_ORG`, `SDK_NOT_READY`, `NO_ORG_OR_PROJECT`, `AUTH_NOT_AVAILABLE`), and the commands'
+  "No project loaded." is `NO_PROJECT_LOADED`. `AdobeOrgMismatchError` and `ReleaseUnreadableError`
+  extend `PlainError`; `ProjectNameValidator` throws `PlainError`.
+- **Words that changed:** only sentences that embedded raw text: the DA.live sign-in command, Open
+  Component, the Configure restart, Migrate Storefront Names' sign-in, Open in Claude, the
+  Modernization Agent, extension start-up, the reset's mesh redeploy (now the deploy's own sentence),
+  Adobe project and workspace creation, the critical-error notification, and the configuration read.
+  Each door logs the raw text. Four thrown errors now carry a sentence of ours beside their raw
+  message (the Adobe lists, the API subscription, the component download, the project selection
+  reply); only doors that read the sentence show it. The select-project door's error push shows it;
+  the request's own reply still carries the message (slice 3). One sentence of ours changed that held no raw text: get-projects shows an org mismatch
+  in the class's own user sentence (`DIFFERENT_ORG`, which it already carried as `userMessage`)
+  instead of its developer message about the CLI. A CLI listing failure on get-projects shows the
+  generic "Failed to load projects. Please try again.", as before; it used to show the CLI's raw
+  words when they named an organization.
+- **Fixed on the way:** the Adobe CLI fallback read 401 and 403 by substring (a request id holding
+  "401" took the session-expired path). `URLValidator` now checks a parse error by name rather than
+  `instanceof TypeError`, which missed the TypeError Jest's separate context throws (the extension
+  host was not affected).
+- **Left as they read today:** codes the code parses (`AUTH_EXPIRED:`, `ORG_MISMATCH:`, `'timeout'`);
+  the shell, transport and timeout text in core, which callers word themselves (a sentence there would
+  override the mesh deploy's own cause); sentences with a status code inside our words (the two
+  "(409)" and the "(401)" session line), which marking would break; sentences naming a port, PID, path,
+  Node version or id the SC needs; mixed raw-and-ours reasons (refresh block library, repair site
+  configuration, the Console create refusal, teardown and delete lists); log-only and "check the logs"
+  lines; strings typed `string` at a source in another folder (`TimeoutError.userMessage`,
+  `HandBack.title`, `signInToGitHub`'s error); and the agent toast when a tool RETURNS its failure,
+  whose text is read out of the tool's answer, which mixes agent-only words with raw text (slice 3).
+
 **Proven by:** for each sub-slice, a test that every own-sentence site the slice-1 ledger lists for
 that area now survives `plainFailure` word for word: `plainFailure(thrown)` equals the sentence, never
 `COULDNT_TELL`. For 2a, DI-26's first test: "an engine refusal of Demo Builder's own shows word for

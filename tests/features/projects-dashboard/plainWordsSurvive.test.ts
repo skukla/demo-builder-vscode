@@ -18,9 +18,9 @@ jest.mock('@/core/utils/sleep', () => ({ sleep: jest.fn().mockResolvedValue(unde
 
 import { createMockHandlerContext } from '../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../helpers/projectFake';
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
 import { COULDNT_TELL, PlainError, plain, plainFailure, rawBehind } from '@/core/utils/plainText';
 import { answerConnectionChange, type ConnectionAnswerDeps } from '@/features/dashboard/commands/configureConnectionAnswer';
-import { PROJECT_NOT_FOUND } from '@/features/projects-dashboard/handlers/projectFromPath';
 import { SIGN_IN_TO_CHECK } from '@/features/projects-dashboard/handlers/projectsBatchHandlers';
 import { AUTH_FAILED, AUTH_REQUIRED } from '@/features/projects-dashboard/services/deleteSignInRefusals';
 import { deleteProjectFiles } from '@/features/projects-dashboard/services/projectFilesDeletion';

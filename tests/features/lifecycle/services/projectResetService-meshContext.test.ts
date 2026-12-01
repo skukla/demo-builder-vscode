@@ -70,7 +70,9 @@ jest.mock('@/features/mesh/services/meshDeployBaseline', () => ({
 }));
 
 const mockGetMeshComponentInstance = jest.fn();
+// The real guards stay: the mesh failure words (meshDeploymentFailure) read `toError`.
 jest.mock('@/types/typeGuards', () => ({
+    ...jest.requireActual('@/types/typeGuards'),
     getMeshComponentInstance: (...args: unknown[]) => mockGetMeshComponentInstance(...args),
 }));
 
@@ -85,6 +87,7 @@ import { createMockAuthenticationService } from '../../../helpers/authentication
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import { createMockProject } from '../../../helpers/projectFake';
+import { plain } from '@/core/utils/plainText';
 
 // =============================================================================
 // Helpers
@@ -345,7 +348,7 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
     });
 
     describe('when the deploy fails', () => {
-        it('lands the project on ready, warns the SC, and returns the early result', async () => {
+        it('lands the project on ready, warns the SC in our words, logs the CLI words, and returns the early result', async () => {
             mockDeployMeshComponent.mockResolvedValue({ success: false, error: 'aio exploded' });
             const project = createProject();
             const context = createContext();
@@ -360,19 +363,22 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 authManagerFake
             );
 
+            // The CLI's words no longer reach the SC (PL-124): they reach the log.
             expect(result).toEqual({
                 redeployed: false,
                 earlyReturn: {
                     success: true,
-                    error: 'Reset completed but mesh redeployment failed: aio exploded',
+                    error: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
                 },
             });
             expect(project.status).toBe('ready');
             expect(context.stateManager.saveProject).toHaveBeenCalledWith(project);
             expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-                '"test-project" reset successfully, but mesh redeployment failed: aio exploded. ' +
-                    'You can redeploy manually from the dashboard.'
+                '"test-project" reset successfully, but mesh redeployment failed: ' +
+                    "Couldn't deploy the API Mesh. You can redeploy manually from the dashboard."
             );
+            const logged = (context.logger.error as jest.Mock).mock.calls.map((args: unknown[]) => args.map(String).join(' '));
+            expect(logged.some((line) => line.includes('aio exploded'))).toBe(true);
             const { updateMeshState } = require('@/features/mesh/services/meshDeployBaseline');
             expect(updateMeshState).not.toHaveBeenCalled();
         });
@@ -391,7 +397,29 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             );
 
             expect(result?.earlyReturn?.error).toBe(
-                'Reset completed but mesh redeployment failed: Mesh deployment failed'
+                "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh."
+            );
+        });
+
+        it("the deploy's own sentence travels to the SC when it said one (said, slice 2c)", async () => {
+            mockDeployMeshComponent.mockResolvedValue({
+                success: false,
+                error: 'raw build output',
+                said: plain('The mesh could not reach Commerce.'),
+            });
+
+            const result = await handleMeshRedeployment(
+                createProject(),
+                createContext(),
+                '[ProjectReset]',
+                report,
+                vscode,
+                executor,
+                authManagerFake
+            );
+
+            expect(result?.earlyReturn?.error).toBe(
+                'Reset completed but mesh redeployment failed: The mesh could not reach Commerce.'
             );
         });
 
@@ -410,7 +438,7 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
 
             expect(result?.redeployed).toBe(false);
             expect(result?.earlyReturn?.error).toBe(
-                'Reset completed but mesh redeployment failed: Mesh deployment failed'
+                "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh."
             );
         });
 
@@ -428,8 +456,34 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             );
 
             expect(result?.earlyReturn?.error).toBe(
-                'Reset completed but mesh redeployment failed: socket hang up'
+                "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh."
             );
+        });
+
+        it('an unreachable source keeps its own line, address included, with one full stop', async () => {
+            mockDeployMeshComponent.mockResolvedValue({
+                success: false,
+                error: 'Failed to fetch introspection from https://shop.example.test/graphql: GraphQLError',
+            });
+
+            const result = await handleMeshRedeployment(
+                createProject(),
+                createContext(),
+                '[ProjectReset]',
+                report,
+                vscode,
+                executor,
+                authManagerFake
+            );
+
+            const line =
+                'Could not reach GraphQL endpoint: https://shop.example.test/graphql\n' +
+                'The server returned an error. Check that the URL in your .env file is correct.';
+            expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+                `"test-project" reset successfully, but mesh redeployment failed: ${line} ` +
+                    'You can redeploy manually from the dashboard.'
+            );
+            expect(result?.earlyReturn?.error).toBe(`Reset completed but mesh redeployment failed: ${line}`);
         });
     });
 

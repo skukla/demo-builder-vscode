@@ -10,6 +10,7 @@
  */
 
 import type { OrgAwareAuthManager } from './detectProjectOrgMismatch';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -34,7 +35,7 @@ export async function orgGuard(
     const orgContext = await detectProjectOrgMismatch(authManager, project, context.logger);
     if (orgContext && !orgContext.reachable) {
         return {
-            error: 'Project uses a different Adobe organization. Use "Switch IMS Org" to continue.',
+            error: plain('Project uses a different Adobe organization. Use "Switch IMS Org" to continue.'),
         };
     }
     return undefined;

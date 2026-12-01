@@ -25,6 +25,7 @@ import {
     createActivationContext,
     mockHasProject,
     mockGetCurrentProject,
+    mockInitialize,
 } from './extension.testUtils';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
@@ -102,6 +103,21 @@ describe('activate() past the workspace-trust gate', () => {
             await activate(createActivationContext());
 
             expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+        });
+
+        it('a failed activation reads in our words, with the reason in the log (PL-124)', async () => {
+            mockInitialize.mockRejectedValueOnce(new Error('EACCES: state file unreadable'));
+
+            await activate(createActivationContext());
+
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Demo Builder activation failed.');
+            const { getLogger } = jest.requireMock<{ getLogger: jest.Mock<{ error: jest.Mock }> }>(
+                '@/core/logging/debugLogger',
+            );
+            const logged = getLogger.mock.results
+                .flatMap((result) => (result.type === 'return' ? result.value.error.mock.calls : []))
+                .map((args: unknown[]) => args.map(String).join(' '));
+            expect(logged.some((line: string) => line.includes('EACCES: state file unreadable'))).toBe(true);
         });
     });
 

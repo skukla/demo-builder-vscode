@@ -53,8 +53,8 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 181,
-    handedOn: 353,
-    callsNotFollowed: 48,
+    handedOn: 352,
+    callsNotFollowed: 47,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -70,7 +70,10 @@ const INVARIANT_CEILING = 52;
  * 113, and mesh, 12 of 28, for the same reasons (the plan's slice 2c results). Slice 2d
  * (2026-11-30): updates, 75 of 116, project creation, 32 of 66, and prerequisites, 4 of 8 (the
  * plan's slice 2d results). Slice 2e part 1 (2026-11-30): the dashboard, 115 of 206, and the
- * projects list, 21 of 59 (the plan's slice 2e results). Each may only fall.
+ * projects list, 21 of 59 (the plan's slice 2e results). Slice 2e part 2 (2026-11-30): every
+ * other area, so every area the scan sees now holds a pin. The AI tools and the MCP code keep most
+ * of theirs because only an agent reads them (slice 3); the rest are in the plan's part 2 results.
+ * Each may only fall.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 78,
@@ -82,6 +85,25 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     prerequisites: 4,
     dashboard: 115,
     'projects-dashboard': 21,
+    ai: 157,
+    mcp: 27,
+    'mcp-server': 2,
+    authentication: 45,
+    commands: 12,
+    lifecycle: 9,
+    components: 13,
+    extension: 2,
+    types: 1,
+    'core/communication': 3,
+    'core/config': 1,
+    'core/handlers': 1,
+    'core/logging': 1,
+    'core/shell': 16,
+    'core/state': 4,
+    'core/ui': 2,
+    'core/utils': 6,
+    'core/validation': 20,
+    'core/vscode': 4,
 };
 
 /** An area's own sentences not yet marked plain. */
@@ -148,8 +170,14 @@ describe('every own failure sentence is listed', () => {
         }
     );
 
-    it('CONTROL: an area slice 2 has not reached counts far above every pin', () => {
-        expect(unmarkedIn('ai')).toBeGreaterThan(Math.max(...Object.values(AREA_UNMARKED_CEILINGS)));
+    it('slice 2: every area with an unmarked sentence of ours holds a pin', () => {
+        const areas = [...new Set(sites.map((s) => s.area))].filter((a) => unmarkedIn(a) > 0);
+        expect(areas.filter((a) => !(a in AREA_UNMARKED_CEILINGS))).toStrictEqual([]);
+    });
+
+    it('CONTROL: the count reads the real tree: a busy area counts many, an unknown area none', () => {
+        expect(unmarkedIn('ai')).toBeGreaterThan(100);
+        expect(unmarkedIn('no-such-area')).toBe(0);
     });
 
     it('slice 2a: the datapack library sentence the plan names is marked plain, so no longer a site', () => {
@@ -201,9 +229,9 @@ describe('every own failure sentence is listed', () => {
 
     it('CONTROL: a pop-up through the base command class is a site, and a sentence counts once', () => {
         // `this.showWarning` is BaseCommand's (src/core/base/baseCommand.ts), reached via `extends`.
-        const configure = 'src/commands/configure.ts';
+        const repair = 'src/commands/repairSiteConfiguration.ts';
         expect(
-            readAt(configure, "this.showWarning('No project found to configure.')")
+            readAt(repair, "this.showWarning( 'Site configuration was repaired, but")
         ).toStrictEqual(['ownLiteral helperArgument']);
         // `const reason = …` is the row; `error: reason` handed on twice is not counted again.
         const add = 'src/features/app-builder/services/appBuilderAddRun.ts';
@@ -212,8 +240,10 @@ describe('every own failure sentence is listed', () => {
     });
 
     it('CONTROL: a constant is read where it is used: ours in this file, decided elsewhere if imported', () => {
-        const reader = 'src/core/state/projectFileReader.ts';
-        expect(readAt(reader, 'error: NOT_')).toStrictEqual(Array(4).fill('ownLiteral errorField'));
+        // Agent-only refusals (slice 3), so still sites: two consts written and used in one file.
+        const events = 'src/features/ai/server/eventProviderTools.ts';
+        expect(readAt(events, 'error: NO_WORKSPACE')).toStrictEqual(['ownLiteral errorField']);
+        expect(readAt(events, 'error: WRONG_ORG')).toStrictEqual(['ownLiteral errorField']);
         const mesh = 'src/features/mesh/handlers/deleteHandler.ts';
         expect(readAt(mesh, 'MESH_DEPLOY_ALREADY_RUNNING')).toStrictEqual(['passedOn errorField']);
         const remove = 'src/features/dashboard/handlers/appBuilderComponentRemove.ts';
@@ -237,11 +267,10 @@ describe('every own failure sentence is listed', () => {
     });
 
     it('CONTROL: reads failure lists', () => {
-        // The storefront's lists were marked in slice 2b; the project reader's are not yet.
+        // Slice 2e marked the project reader's newer-version warning; the unknown-settings one names
+        // the file's own fields, so it is still a site.
         const reader = 'src/core/state/projectFileReader.ts';
-        expect(readAt(reader, 'warnings.push(')).toStrictEqual(
-            Array(2).fill('ownLiteral failureList')
-        );
+        expect(readAt(reader, 'warnings.push(')).toStrictEqual(['ownLiteral failureList']);
     });
 
     it('CONTROL: words passed to a failure helper are sites', () => {
@@ -253,11 +282,11 @@ describe('every own failure sentence is listed', () => {
         markedIn(handlers, "refuse(plain('Adobe sign-in is required.')");
         expect(readAt(records, 'The records could not be read.')).toStrictEqual([]);
         markedIn(records, "plain('The records could not be read.')");
-        // Slice 2b marked the storefront's; a command's helper argument is still a site.
+        // Slices 2b and 2e marked most; a command's sentence naming a port number is still a site.
         expect(
             readAt(
-                'src/commands/ResetAiOnboardingCommand.ts',
-                "this.showError('Failed to reset AI onboarding'"
+                'src/features/lifecycle/commands/startDemo.ts',
+                'this.showError(`Invalid port number'
             )
         ).toStrictEqual(['ownLiteral helperArgument']);
     });
@@ -290,8 +319,7 @@ describe('every own failure sentence is listed', () => {
                 "new PackRowsError(problems, 'would be')"
             )
         ).toContain('passedOn thrown');
-        // The storefront and App Builder classes became PlainError in slices 2b and 2c; these
-        // still take a message.
+        // Most of our classes became PlainError in slices 2b, 2c and 2e; these still take a message.
         expect(
             readAt(
                 'src/features/lifecycle/services/projectResetService.ts',
@@ -299,7 +327,10 @@ describe('every own failure sentence is listed', () => {
             )
         ).toStrictEqual(['passedOn thrown']);
         expect(
-            readAt('src/core/releases/componentRelease.ts', 'new ReleaseUnreadableError(repo)')
+            readAt(
+                'src/features/app-builder/services/erpIntegrationClient.ts',
+                'new ErpIntegrationApiError(action, answer.status, answer.detail)'
+            )
         ).toStrictEqual(['passedOn thrown']);
     });
 

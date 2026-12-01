@@ -5,6 +5,8 @@
  * These ensure consistent, safe naming across the extension.
  */
 
+import { plain, type PlainText } from '@/core/utils/plainText';
+
 /**
  * GitHub repository name validation pattern.
  * - Must start with a letter or number
@@ -116,10 +118,12 @@ export function isValidRepositoryName(name: string): boolean {
  * getRepositoryNameError('valid-name')
  * // returns undefined
  */
-export function getRepositoryNameError(name: string): string | undefined {
-    if (!name) return 'Repository name is required';
+export function getRepositoryNameError(name: string): PlainText | undefined {
+    if (!name) return plain('Repository name is required');
     if (!REPO_NAME_PATTERN.test(name)) {
-        return 'Repository name must start with a letter or number and contain only letters, numbers, hyphens, underscores, or periods';
+        return plain(
+            'Repository name must start with a letter or number and contain only letters, numbers, hyphens, underscores, or periods',
+        );
     }
     return undefined;
 }

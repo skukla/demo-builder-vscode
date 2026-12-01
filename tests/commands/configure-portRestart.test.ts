@@ -29,7 +29,11 @@ function projectOnPort(status: 'running' | 'stopped'): Project {
     });
 }
 
-async function changePortTo3001(project: Project, answer: string | undefined): Promise<void> {
+async function changePortTo3001(
+    project: Project,
+    answer: string | undefined,
+    logger = createMockLogger(),
+): Promise<void> {
     (vscode.window.showQuickPick as jest.Mock).mockResolvedValue({ value: 'port' });
     (vscode.window.showInputBox as jest.Mock).mockResolvedValue('3001');
     (vscode.window.showInformationMessage as jest.Mock).mockImplementation(
@@ -42,7 +46,7 @@ async function changePortTo3001(project: Project, answer: string | undefined): P
     await new ConfigureCommand(
         createMockExtensionContext(),
         stateManager,
-        createMockLogger()
+        logger
     ).execute();
 }
 
@@ -73,14 +77,14 @@ describe('Change Frontend Port, then Restart Now', () => {
         );
     });
 
-    it('says so when the restart fails', async () => {
+    it('says so in our words when the restart fails, with the reason in the log', async () => {
         (vscode.commands.executeCommand as jest.Mock).mockRejectedValue(new Error('port in use'));
+        const logger = createMockLogger();
 
-        await changePortTo3001(projectOnPort('running'), 'Restart Now');
+        await changePortTo3001(projectOnPort('running'), 'Restart Now', logger);
 
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Failed to restart demo: port in use',
-            'OK'
-        );
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to restart demo.', 'OK');
+        const logged = (logger.error as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('port in use'))).toBe(true);
     });
 });

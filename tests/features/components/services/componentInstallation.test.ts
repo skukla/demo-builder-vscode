@@ -32,6 +32,7 @@ import {
     resetDoubles,
 } from './componentInstallation.testUtils';
 import type { TransformedComponentDefinition } from '@/types/components';
+import { plainFailure } from '@/core/utils/plainText';
 
 beforeEach(resetDoubles);
 
@@ -188,6 +189,15 @@ describe('installGitComponent — the clone seam', () => {
         mockExecute.mockResolvedValue({ code: 128, stdout: '', stderr: 'repository not found' });
 
         await expect(install()).rejects.toThrow(/Git clone failed: repository not found/);
+    });
+
+    it('a failed clone reads "Failed to download <name>." and keeps git\'s words as the message (PL-124)', async () => {
+        mockExecute.mockResolvedValue({ code: 128, stdout: '', stderr: 'fatal: repository not found' });
+
+        const thrown = await install().catch((error: unknown) => error);
+
+        expect(plainFailure(thrown)).toBe('Failed to download EDS Storefront.');
+        expect((thrown as Error).message).toContain('fatal: repository not found');
     });
 
     it('reports success and returns the instance when the clone lands', async () => {

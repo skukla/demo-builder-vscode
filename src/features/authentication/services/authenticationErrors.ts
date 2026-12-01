@@ -16,7 +16,25 @@
  * @module features/authentication/services/authenticationErrors
  */
 import type { FailureShape } from '@/core/errors';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
+
+/** An operation that needs another Adobe organization than the one signed in. */
+export const DIFFERENT_ORG = plain(
+    'This operation needs a different Adobe organization. Select the correct organization to continue.',
+);
+
+/** The Console SDK has not started: there is no Adobe session to make it with. */
+export const SDK_NOT_READY = plain('Console SDK is not available — sign in to Adobe first.');
+
+/** A Console write with no organization and project to write into. */
+export const NO_ORG_OR_PROJECT = plain('No organization or project selected.');
+
+/**
+ * The handler context carries no auth service. Shared by the Console create gate and the rename and
+ * delete handlers, which refuse the same way.
+ */
+export const AUTH_NOT_AVAILABLE = plain('Authentication not available');
 
 /**
  * The Adobe CLI is pointed at a different organization than the operation needs.
@@ -25,12 +43,11 @@ import { ErrorCode } from '@/types/errorCodes';
  * recoverable inside the app, and telling someone to go and run a CLI command sends
  * them somewhere the extension was about to take them anyway.
  */
-export class AdobeOrgMismatchError extends Error implements FailureShape {
+export class AdobeOrgMismatchError extends PlainError implements FailureShape {
     public readonly code = ErrorCode.ORG_MISMATCH;
 
-    public readonly userMessage =
-        'This operation needs a different Adobe organization. ' +
-        'Select the correct organization to continue.';
+    /** The sentence a person reads: the same as {@link PlainError.plain}. */
+    public readonly userMessage = DIFFERENT_ORG;
 
     /** Recoverable in the app, through the org-context guard rather than a retry. */
     public readonly recoverable = true;
@@ -38,7 +55,7 @@ export class AdobeOrgMismatchError extends Error implements FailureShape {
     constructor(
         message = 'Adobe CLI is targeting a different organization than this operation needs.',
     ) {
-        super(message);
+        super(DIFFERENT_ORG, message);
         this.name = 'AdobeOrgMismatchError';
 
         if (Error.captureStackTrace) {

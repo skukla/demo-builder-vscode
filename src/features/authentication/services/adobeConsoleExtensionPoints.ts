@@ -18,6 +18,7 @@
 import type { AdobeSDKClient } from './adobeSDKClient';
 import type { AuthCacheManager } from './authCacheManager';
 import { explainMissingDeveloperAccess } from './authenticationErrorFormatter';
+import { NO_ORG_OR_PROJECT, SDK_NOT_READY } from './authenticationErrors';
 import type { ConsoleOpFailure } from './types';
 import { getLogger } from '@/core/logging/debugLogger';
 
@@ -146,9 +147,9 @@ export class AdobeConsoleExtensionPoints {
         } catch (error) {
             return this.registryFailure('reach', error);
         }
-        if (!orgId || !projectId) return { error: 'No organization or project selected.' };
+        if (!orgId || !projectId) return { error: NO_ORG_OR_PROJECT };
         if (!this.sdkClient.isInitialized()) {
-            return { error: 'Console SDK is not available — sign in to Adobe first.' };
+            return { error: SDK_NOT_READY };
         }
         const client = this.sdkClient.getClient() as EndpointsClient;
         return { client, orgId, projectId, workspaceId };

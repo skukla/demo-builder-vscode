@@ -5,6 +5,11 @@
  * Provides a functional approach to building complex validators.
  */
 
+import { plain, plainLine } from '@/core/utils/plainText';
+
+/** The URL validator's own refusal, for a value that is not an http(s) URL. */
+const INVALID_URL = plain('Invalid URL format. Must start with http:// or https://');
+
 /**
  * Result of a validation check
  */
@@ -35,7 +40,7 @@ const invalid = (error: string): ValidationResult => ({ valid: false, error });
 export const required = (message?: string): Validator => {
     return (value: string): ValidationResult => {
         if (value === null || value === undefined || value.trim() === '') {
-            return invalid(message || 'This field is required');
+            return invalid(message || plain('This field is required'));
         }
         return valid();
     };
@@ -49,7 +54,7 @@ export const required = (message?: string): Validator => {
 export const minLength = (min: number, message?: string): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.length < min) {
-            return invalid(message || `Must be at least ${min} characters`);
+            return invalid(message || plainLine`Must be at least ${min} characters`);
         }
         return valid();
     };
@@ -63,7 +68,7 @@ export const minLength = (min: number, message?: string): Validator => {
 export const maxLength = (max: number, message?: string): Validator => {
     return (value: string): ValidationResult => {
         if (value && value.length > max) {
-            return invalid(message || `Must be at most ${max} characters`);
+            return invalid(message || plainLine`Must be at most ${max} characters`);
         }
         return valid();
     };
@@ -116,7 +121,7 @@ export const url = (message?: string): Validator => {
 
         // Check protocol first
         if (!value.startsWith('http://') && !value.startsWith('https://')) {
-            return invalid(message || 'Invalid URL format. Must start with http:// or https://');
+            return invalid(message || INVALID_URL);
         }
 
         // Validate URL format using native URL constructor
@@ -124,7 +129,7 @@ export const url = (message?: string): Validator => {
             new URL(value);
             return valid();
         } catch {
-            return invalid(message || 'Invalid URL format. Must start with http:// or https://');
+            return invalid(message || INVALID_URL);
         }
     };
 };
@@ -151,7 +156,7 @@ export const alphanumeric = (message?: string, allowSpaces: boolean = false): Va
         if (!value || value.trim() === '') return valid();
         const regex = allowSpaces ? /^[a-zA-Z0-9-_ ]+$/ : /^[a-zA-Z0-9-_]+$/;
         if (!regex.test(value)) {
-            return invalid(message || 'Only letters, numbers, hyphens, and underscores allowed');
+            return invalid(message || plain('Only letters, numbers, hyphens, and underscores allowed'));
         }
         return valid();
     };
@@ -174,7 +179,7 @@ export const lowercase = (message?: string): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.trim() === '') return valid();
         if (value !== value.toLowerCase()) {
-            return invalid(message || 'Must be lowercase');
+            return invalid(message || plain('Must be lowercase'));
         }
         return valid();
     };
@@ -227,7 +232,7 @@ export const email = (message?: string): Validator => {
         // Simple email regex - matches most common email formats
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(value)) {
-            return invalid(message || 'Invalid email format');
+            return invalid(message || plain('Invalid email format'));
         }
         return valid();
     };

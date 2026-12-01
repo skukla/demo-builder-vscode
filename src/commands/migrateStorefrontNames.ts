@@ -28,7 +28,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { getLogger } from '@/core/logging/debugLogger';
-import { plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import {
@@ -78,10 +78,15 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
         };
         const authResult = await ensureDaLiveAuth(handlerContext, LOG_PREFIX);
         if (!authResult.authenticated) {
-            const message = authResult.cancelled
-                ? 'DA.live sign-in cancelled — no storefronts were migrated.'
-                : `DA.live sign-in required to migrate storefronts: ${authResult.error ?? 'authentication failed'}`;
-            await this.showError(message);
+            if (authResult.cancelled) {
+                await this.showError(plain('DA.live sign-in cancelled — no storefronts were migrated.'));
+                return;
+            }
+            // The sign-in's own reason goes to the log with the sentence (showError).
+            await this.showError(
+                plain('DA.live sign-in required to migrate storefronts.'),
+                new Error(authResult.error ?? 'authentication failed'),
+            );
             return;
         }
 

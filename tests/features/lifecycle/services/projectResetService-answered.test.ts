@@ -502,7 +502,7 @@ describe('the answered reset — the ending', () => {
 
         await expect(run()).resolves.toEqual({
             success: true,
-            warnings: ['Reset completed but mesh redeployment failed: aio exploded'],
+            warnings: ["Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh."],
         });
         // No success notice on top of the warning the mesh leg already showed.
         expect(withProgress).not.toHaveBeenCalled();
@@ -596,7 +596,7 @@ describe('executeProjectReset — the same reset with no dialog and no notificat
 
         await expect(runCore().outcome).resolves.toEqual({
             success: true,
-            error: 'Reset completed but mesh redeployment failed: aio exploded',
+            error: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
             meshRedeployed: false,
         });
     });
