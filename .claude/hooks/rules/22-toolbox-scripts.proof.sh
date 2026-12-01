@@ -1,6 +1,11 @@
 #!/bin/bash
 # Markers this run's router drops go to a folder of its own, removed on exit (PL-86).
-PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"; trap 'rm -rf "$PROOF_TMP"' EXIT
+PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"
+# An idle process list for the jest-concurrent rule (15): a case like `npm run test -- -t ledger`
+# starts jest, and when this proof runs INSIDE jest (rule-proofs.test.ts, the pre-push gate) that
+# rule would see the live run and block it, so the case reads "other". Same seam as 10-jest-pipe.
+_IDLE_PS="$PROOF_TMP/idle-ps.txt"; printf '%s\n' "99999 /bin/zsh -l" > "$_IDLE_PS"
+trap 'rm -rf "$PROOF_TMP"' EXIT
 # Proves 22-toolbox-scripts.rule refuses a hand-typed run of plainWords.mjs or ledger.py, names
 # the right tool for each, and leaves alone every command that only MENTIONS them.
 #
@@ -21,7 +26,7 @@ runcmd() {
   local cmd="$1" label="$2" expect="$3" session="${4:-toolbox-$RANDOM$RANDOM$$}"
   local payload out got verdict
   payload=$(C="$cmd" S="$session" python3 -c 'import json,os;print(json.dumps({"tool_name":"Bash","tool_input":{"command":os.environ["C"]},"session_id":os.environ["S"]}))')
-  out=$(printf '%s' "$payload" | bash .claude/hooks/router.sh 2>&1)
+  out=$(printf '%s' "$payload" | DBV_JEST_PS="$_IDLE_PS" bash .claude/hooks/router.sh 2>&1)
   got=$(fired_rule "$out")
   verdict="OK"; [ "$got" != "$expect" ] && verdict="*** WRONG ***"
   printf '%-58s expect=%-12s got=%-12s %s\n' "$label" "$expect" "$got" "$verdict"
