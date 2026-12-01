@@ -111,7 +111,7 @@ model**, reconciled by a drift gate:
    boilerplate checkout — the large majority, including the surfaces the hand list
    currently misses.
 2. **Declare** a tiny explicit residual for what derivation provably cannot see:
-   the three Helix **platform conventions** (`/metadata`, `/redirects`, `/sitemap`)
+   the Helix **platform conventions** (`/metadata`, `/redirects`, `/sitemap`)
    and any content-only entry points. This residual is small, stable, and
    documented as *why* each entry can't be derived — not a general-purpose dumping
    ground.
@@ -152,7 +152,7 @@ This does not replace either existing mechanism — it strengthens the backstop:
   including a latent `/customer/nav`-class orphan. It duplicates information that
   already lives authoritatively in the boilerplate, and depends on a developer
   remembering to update it when Adobe changes the storefront.
-- **Pure derivation, no residual.** Insufficient: it provably cannot see the three
+- **Pure derivation, no residual.** Insufficient: it provably cannot see the
   Helix platform conventions (referenced nowhere in the storefront repo) or
   content-only entry points. A small declared residual is unavoidable — the goal is
   to *minimize and justify* it, not eliminate it.

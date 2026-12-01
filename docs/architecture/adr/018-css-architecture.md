@@ -1,10 +1,11 @@
 # ADR-018: CSS architecture — vendor in the lowest layer, and `!important` is not a mechanism
 
 **Status:** ACCEPTED for NEW code (owner-ratified 2026-08-29). The MIGRATION of
-existing CSS under §§1–2 is **not yet authorised** — see the evidence bar below.
+existing CSS under §§1–2 is **not yet authorised** — see the evidence bar below. (The bar was later met, and the
+migration ran on 2026-09-09 and 2026-09-10.)
 **Ratifying the RULES and authorising the MIGRATION are separate decisions.**
 All six sections are safe to adopt as rules for NEW code today. Migrating the
-8,044 existing lines under §§1–2 is NOT yet supported by the evidence — see
+existing CSS under §§1–2 is NOT yet supported by the evidence — see
 "The evidence bar for MIGRATING existing CSS" below, which names four specific
 gaps found by auditing this ADR's own measurements before asking for it.
 **Scope:** every stylesheet under `src/`, and vendor CSS as the build injects it.
@@ -66,8 +67,8 @@ rule and reads none of them.
 measurement was taken with the wrong order, so it measured the reset beating
 Spectrum across every surface at once — not the cost of layering vendor CSS.
 Both surfaces measured since move ZERO. What the number to beat actually is, on
-the six remaining entries, is now unknown and has to be re-measured rather than
-inherited.
+the six entries that remained on 2026-09-09, was then unknown and had to be re-measured
+rather than inherited.
 
 with `node_modules` CSS wrapped in `@layer vendor` by `cssInjectionPlugin` at
 build time, and the order statement prepended to every injected sheet (layer
@@ -148,7 +149,7 @@ stricter than its enforcer is one people follow only by accident. It also pinned
 provides.
 
 **The residual risk, stated rather than waved away.** `bundleStylesheets` reads
-class names statically, and 95 sites per bundle assemble them at runtime where it
+class names statically, and some sites per bundle assemble them at runtime where it
 cannot look. That blind spot is real and bounded, and is ratcheted by
 `dynamicClassSiteCeiling`. It argues for keeping that ratchet tight, not for
 keeping half the CSS in one file.
@@ -164,8 +165,8 @@ takes no exemptions, and an entry in it reads as reopening the ban.
 
 ### 4. A class a component uses must be defined somewhere
 
-Enforced today as `classesDefinedNowhere`, with 19 known cases seeded so the set
-cannot grow (PL-20). Two were fixed on sight because they were visible bugs:
+Enforced as `classesDefinedNowhere`, seeded with 19 known cases on 2026-08-29 so the
+set cannot grow (PL-20). Two were fixed on sight because they were visible bugs:
 `.text-orange-700` on warning text and `.text-red-500` on an error icon, both
 rendering with no colour at all.
 
@@ -325,14 +326,14 @@ it, and an `@import` inside a stylesheet is visible to neither.
 Named rather than omitted, because a document that hides its gaps is worse than
 one that has them.
 
-- **The exact `!important` residue.** §2 says the count should collapse; it does
-  not say to what. Each of the 7 elements that moved needs adjudicating, and only
-  then is the surviving set known.
-- **Whether `utilities.css` gets split, and along what seam.** 6,217 lines
-  is over the ceiling, but the file interleaves `@layer theme`, `@layer overrides`,
-  `@layer theme` again and unlayered content, so "split it" is not yet a
+- **The exact `!important` residue.** §2 said the count should collapse without
+  saying to what. Settled on 2026-09-10, when it reached zero.
+- **Whether `utilities.css` gets split, and along what seam.** Settled by the
+  2026-09-09 migration, which moved its feature CSS into feature sheets; it was 6,217
+  lines when this was asked. It still interleaves `@layer theme`, `@layer overrides`,
+  `@layer theme` again and unlayered content, which is why "split it" was not a
   well-formed instruction.
-- **The 19 classes defined nowhere** (PL-20) — each is either a rule nobody wrote
+- **The classes defined nowhere** (PL-20, `classesDefinedNowhere`) — each is either a rule nobody wrote
   or dead markup, and only a person can say which.
 
 ## SUPERSEDED 2026-09-08 — the migration measurement was wrong
@@ -365,7 +366,7 @@ ADR's own self-audit predicted exactly that ("467 declarations live in propertie
 the fingerprint does not capture") and under-estimated it.
 
 **The evidence bar it set has been met.** Fixtures now render real content on every
-surface; the fingerprint captures 26 properties; interaction states
+surface; the fingerprint captures the properties `capturedProperties` pins; interaction states
 (hover/focus/active) are captured by `capture-interactions.js`. Two conditions
 remain and both need a human: someone looks at every moved element, and the result
 is confirmed in the Extension Development Host.
@@ -469,7 +470,8 @@ carry no risk. §§5–6 are judgement calls stated with their reasons, and are 
 ones most worth arguing with. §§1–2 as rules cost nothing: nobody should be
 writing `!important` to beat Spectrum in new CSS whatever we do about the old.
 
-**Migration of existing CSS: NOT authorised.** The evidence bar above
+**Migration of existing CSS: NOT authorised** (as of 2026-08-29; the bar was later met
+and the migration ran). The evidence bar above
 lists what is missing, and the honest summary is that the measurement was run on
 a corpus where the surfaces that stayed clean are the surfaces with the least
 rendered, and against a property list that cannot see 108 of the `!important`

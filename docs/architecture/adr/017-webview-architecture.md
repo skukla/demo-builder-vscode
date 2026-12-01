@@ -56,7 +56,7 @@ is a change to this ADR, not a local decision.
 ### 3. The message channel is a RATIFIED singleton
 
 `webviewClient` (`src/core/ui/utils/WebviewClient.ts`) is a module-level
-singleton, imported directly by the code that needs it — 41 files today. This is
+singleton, imported directly by the code that needs it. This is
 **allowed, deliberately**, and it is the one place this ADR diverges from
 ADR-015's instincts.
 
@@ -74,8 +74,8 @@ This discharges `WebviewClient`'s construction-ledger row by **ruling on it**.
 It is no longer listed as debt, because it is no longer debt.
 
 **What ratifying it obliges us to do:** name one canonical way to fake it in
-tests. 92 suites mock this module across two import paths — 66 mock
-`@/core/ui/utils/WebviewClient`, 26 mock `@/core/ui/utils/vscode-api`. Both work
+tests. On 2026-08-29, 92 suites mocked this module across two import paths — 66 mocked
+`@/core/ui/utils/WebviewClient`, 26 mocked `@/core/ui/utils/vscode-api`. Both work
 only because `vscode-api` re-exports the same instance (`vscode-api.ts:12`).
 Nothing states that and nothing enforces it, which is the kind of subtlety that
 reads as a broken mock when it breaks. See ADR-016 § Fixtures and fakes.
@@ -149,10 +149,11 @@ cascade and that would be a different bug from the one being fixed.
 
 Two limits, stated because a clean result should not imply more than it means:
 
-- **123 class lists cannot be read statically** (was 151). These are template
+- **Some class lists cannot be read statically** (`dynamicClassSiteCeiling` in
+  `tests/sop/webview-architecture-rules.exemptions.json` holds the count). These are template
   literals whose class list is assembled at runtime. Note the number counts
-  SITES PER BUNDLE, not files — a shared component in five bundles contributes
-  five, so the distinct count is far smaller. Of the 36 distinct sites found,
+  SITES PER BUNDLE, not files — a shared component counts once for every
+  bundle that renders it, so the distinct count is far smaller. Of the 36 distinct sites found,
   23 were `className={someProp}` pass-throughs whose real class is checked at
   the CALL site and were never blind spots; 10 of the remainder were converted
   to `cn()` calls, which the check reads. What is left is one genuinely dynamic
@@ -161,7 +162,7 @@ Two limits, stated because a clean result should not imply more than it means:
 - **A class defined in NO stylesheet is a SEPARATE rule**, `classesDefinedNowhere`,
   enforced beside this one against its own ledger. It is a different defect with
   a different fix — the rule was never written, or the markup is dead — and only
-  a person can say which. 19 remain, seeded so the set cannot grow; the triage is
+  a person can say which. It was seeded with 19 on 2026-08-29 so the set cannot grow; the triage is
   PL-20. Two were fixed on sight because they were visible bugs: `.text-orange-700`
   on warning text and `.text-red-500` on an error icon, both rendering with no
   colour at all.
@@ -194,8 +195,8 @@ third had no name until now:
 The middle row is the one that was missing. `Modal`, `IntegrationCard` and the
 icon-label pattern are not features and not base layer: they are the shared
 component library, and their CSS belongs beside them and reaches only the
-surfaces that render them. `modal.css` (5 entries), `integration-cards.css` (3)
-and `icon-label.css` (3) are that row done properly.
+surfaces that render them. `modal.css`, `integration-cards.css`
+and `icon-label.css` are that row done properly.
 
 **The rule, and it is checkable:** a non-base stylesheet under
 `src/core/ui/styles/` may hold a class used by a **shared component**, or by **more
@@ -260,7 +261,7 @@ check, not to reclassify the rule.
 
 ## Consequences
 
-- ADR-015 no longer judges 291 webview files by rules that never considered them.
+- ADR-015 no longer judges the webview files (291 on 2026-08-29) by rules that never considered them.
 - The hook rule has a home where someone would look for it.
 - `WebviewClient` leaves the construction ledger — decided, not deferred.
 - Every section is now enforced except §§1–2 and §5's prop rule, which are
@@ -277,7 +278,7 @@ document claiming two runtimes) stays in place.
 
 **Thread the message client through props from each entry.** Consistent with
 ADR-015 and wrong here: it would add a prop to most of the component tree to vary
-something that cannot vary, and 92 test suites already fake it at the module
+something that cannot vary, and the test suites already fake it at the module
 level successfully. Rejected on section 3's constraint.
 
 **Introduce a React context for the client.** Same objection, plus it would be
