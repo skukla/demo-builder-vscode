@@ -121,7 +121,7 @@ flag.
 
 What a bare create gives you, measured three times on throwaway projects: **one
 workspace (Production), no Runtime namespace, no subscribed services.** What the Console
-UI's template flow gives you is visible in Kukla Bodea, which was made that way — its
+UI's template flow gives you is visible in Acme Bodea, which was made that way — its
 machine name is Adobe-generated (`214BrownArmadillo`) — and which has Production AND
 Stage, with a Runtime namespace on Production.
 

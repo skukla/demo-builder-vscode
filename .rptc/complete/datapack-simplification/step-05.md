@@ -35,9 +35,9 @@ Open, `prototype-conventions.md`, overview Phase 6, the walked J7 (`mockups/flow
   `projectResetService.ts` 471 (service 400).
 
 ## Map (today -> decided)
-- Reset from a project's menu: VS Code dialogs -> the batch window, one row, "Reset Kukla Luma?".
+- Reset from a project's menu: VS Code dialogs -> the batch window, one row, "Reset Acme Luma?".
 - Delete from a project's menu: dialog, QuickPick or progress-window question -> the batch delete
-  window, one row, "Delete Kukla Luma?".
+  window, one row, "Delete Acme Luma?".
 - Several projects: "Reset 3 Projects?", unchanged.
 - Datapack changes: a second step for packs not the SC's, with Discard -> the button opens "Save
   Your Changes First?": one row per datapack with changes (the SC's own included), columns
@@ -116,8 +116,8 @@ Open, `prototype-conventions.md`, overview Phase 6, the walked J7 (`mockups/flow
   `wipePlan.ts:27`.
 
 ## Product questions (P5-Q1 to P5-Q9, each with a recommendation)
-- P5-Q1 One project's words besides the title: button "Reset"/"Delete"; run "Resetting Kukla Luma";
-  result "Kukla Luma Reset"/"Kukla Luma Deleted" (rule 21). J7-3 still shows "Delete 1 Project".
+- P5-Q1 One project's words besides the title: button "Reset"/"Delete"; run "Resetting Acme Luma";
+  result "Acme Luma Reset"/"Acme Luma Deleted" (rule 21). J7-3 still shows "Delete 1 Project".
 - P5-Q2 The project dashboard's Reset and Delete (only the list was walked): Reset opens the same
   window on the dashboard; Delete opens the projects list on its one-row window, since the dashboard
   closes when its project goes.

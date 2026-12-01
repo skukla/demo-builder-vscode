@@ -448,10 +448,10 @@ describe('installAppManagementApp — the default client', () => {
             expect(result.status).toBe('installed');
             const urls = fetchMock.mock.calls.map((c) => c[0]);
             expect(urls[0]).toBe(
-                'https://285361-kuklabodeamesh5ngv-stage.adobeioruntime.net/api/v1/web/app-management/association'
+                'https://285361-acmebodeamesh5ngv-stage.adobeioruntime.net/api/v1/web/app-management/association'
             );
             expect(urls[1]).toBe(
-                'https://285361-kuklabodeamesh5ngv-stage.adobeioruntime.net/api/v1/web/app-management/installation'
+                'https://285361-acmebodeamesh5ngv-stage.adobeioruntime.net/api/v1/web/app-management/installation'
             );
         } finally {
             global.fetch = originalFetch;

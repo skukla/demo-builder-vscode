@@ -671,7 +671,7 @@ meant.
 > "Repository ready" — and the ellipsis is what tells them apart at a glance. It
 > belongs to the action, not to the line it sits on, so a sub-step still running
 > takes one and reads as part of a larger whole ("Verifying the library previewed…"),
-> while the second line that merely names its target does not: "skukla/kukla-bodea…"
+> while the second line that merely names its target does not: "skukla/acme-bodea…"
 > says nothing true. Measured 2026-09-20 — 66 of 71 first lines already follow it,
 > and of the second lines, 6 of 8 actions carry one against 0 of 23 targets. The
 > remaining exceptions end in a live count ("Publishing to CDN (12/40)"), where the

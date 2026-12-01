@@ -26,7 +26,7 @@ is; the Adobe row has no choice at all. Nothing an SC who does not read code can
 
 ## Measured 2026-10-20
 
-- Tailspin (`skukla/kukla-tailspin`, from `org-e/tailspin`), Adobe 71a67e0 to the tested
+- Tailspin (`skukla/acme-tailspin`, from `org-e/tailspin`), Adobe 71a67e0 to the tested
   48bed04: one clash, `blocks/header/header.js`, with the update's own keep-list (the
   label sheets under `placeholders/` are already left alone; without that list a second
   clash appears in `placeholders/checkout.json`). The clash is about 10 lines: Person B's

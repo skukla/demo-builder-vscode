@@ -304,10 +304,10 @@ describe('populateEdsMetadata — a project imported from a demo bundle', () => 
     const IMPORTED: ProjectCreationConfig = {
         ...CONFIG,
         selectedPackage: 'bodea',
-        importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/kukla-bodea' },
+        importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/acme-bodea' },
         edsConfig: {
             ...CONFIG.edsConfig!,
-            bundleImport: { commit: 'import-commit', contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' } },
+            bundleImport: { commit: 'import-commit', contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' } },
         },
     };
 
@@ -318,9 +318,9 @@ describe('populateEdsMetadata — a project imported from a demo bundle', () => 
 
         expect(target.importedFrom).toStrictEqual({
             bundleName: 'Bodea Summit',
-            sourceRepository: 'sender/kukla-bodea',
+            sourceRepository: 'sender/acme-bodea',
             commit: 'import-commit',
-            contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' },
+            contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' },
         });
         expect(target.demo).toBeUndefined();
         // Read as a brand project: the brand's template is the update record (decision 3).
@@ -347,7 +347,7 @@ describe('populateEdsMetadata — a project imported from a demo bundle', () => 
         // The import record keeps only the import: the base lives where updates read it.
         expect(target.importedFrom).toStrictEqual({
             bundleName: 'Bodea Summit',
-            sourceRepository: 'sender/kukla-bodea',
+            sourceRepository: 'sender/acme-bodea',
             commit: 'import-commit',
         });
     });

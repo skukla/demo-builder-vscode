@@ -131,7 +131,7 @@ describe('installGitComponent — the clone seam', () => {
 
         const [command, options] = cloneCall();
         expect(command).toBe(
-            'git clone -b "main" "https://github.com/skukla/kukla-bodea" "/projects/demo/components/eds-storefront"'
+            'git clone -b "main" "https://github.com/skukla/acme-bodea" "/projects/demo/components/eds-storefront"'
         );
         expect(options).toEqual({
             timeout: TIMEOUTS.LONG,
@@ -205,7 +205,7 @@ describe('installGitComponent — the clone seam', () => {
 
         expect(result.success).toBe(true);
         expect(result.component?.status).toBe('cloning');
-        expect(result.component?.repoUrl).toBe('https://github.com/skukla/kukla-bodea');
+        expect(result.component?.repoUrl).toBe('https://github.com/skukla/acme-bodea');
         expect(result.component?.path).toBe(COMPONENT_PATH);
     });
 });
@@ -218,7 +218,7 @@ describe('installGitComponent — tag resolution', () => {
             json: async () => [{ tag_name: 'v9.9.9', prerelease: true }],
         });
         const def = makeDef({
-            source: { url: 'https://github.com/skukla/kukla-bodea', gitOptions: { tag: 'v1.0.0' } },
+            source: { url: 'https://github.com/skukla/acme-bodea', gitOptions: { tag: 'v1.0.0' } },
         });
 
         await install(def);
@@ -229,7 +229,7 @@ describe('installGitComponent — tag resolution', () => {
     it('a resolved tag replaces the branch flag entirely', async () => {
         const def = makeDef({
             source: {
-                url: 'https://github.com/skukla/kukla-bodea',
+                url: 'https://github.com/skukla/acme-bodea',
                 branch: 'main',
                 gitOptions: { tag: 'v1.0.0' },
             },
@@ -243,7 +243,7 @@ describe('installGitComponent — tag resolution', () => {
 
     it('falls back to the configured tag when the release lookup fails', async () => {
         const def = makeDef({
-            source: { url: 'https://github.com/skukla/kukla-bodea', gitOptions: { tag: 'v1.0.0' } },
+            source: { url: 'https://github.com/skukla/acme-bodea', gitOptions: { tag: 'v1.0.0' } },
         });
 
         await install(def);

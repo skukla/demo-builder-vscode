@@ -18,12 +18,12 @@ import { makeAddedDemo, makeDemoPackage, makeStorefront } from '../../../../help
 import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 
-const OWN = { owner: 'steve', repo: 'kukla-bodea', daLiveOrg: 'skukla', daLiveSite: 'kukla-bodea' };
-const CONTENT = { org: 'skukla', site: 'kukla-bodea', indexPath: '/sitemap.json' };
+const OWN = { owner: 'steve', repo: 'acme-bodea', daLiveOrg: 'skukla', daLiveSite: 'acme-bodea' };
+const CONTENT = { org: 'skukla', site: 'acme-bodea', indexPath: '/sitemap.json' };
 
 function edsProject(overrides: Partial<Project> = {}): Project {
     return createMockProject({
-        name: 'kukla-bodea',
+        name: 'acme-bodea',
         selectedPackage: 'bodea',
         selectedStack: 'eds-accs',
         componentInstances: {
@@ -35,7 +35,7 @@ function edsProject(overrides: Partial<Project> = {}): Project {
                 // Copied from a real project file (~/.demo-builder/projects/bodea): the
                 // metadata names the repository and the DA.live org; the site IS the
                 // repository name and is not stored.
-                metadata: { githubRepo: 'steve/kukla-bodea', daLiveOrg: 'skukla' },
+                metadata: { githubRepo: 'steve/acme-bodea', daLiveOrg: 'skukla' },
             },
         },
         componentConfigs: {
@@ -66,8 +66,8 @@ describe('ownStorefrontOf', () => {
     it('honours a legacy daLiveSite when an unmigrated project still carries one', () => {
         const project = edsProject();
         const instance = project.componentInstances![COMPONENT_IDS.EDS_STOREFRONT]!;
-        instance.metadata = { ...instance.metadata, daLiveSite: 'kukla-bodea-content' };
-        expect(ownStorefrontOf(project)?.daLiveSite).toBe('kukla-bodea-content');
+        instance.metadata = { ...instance.metadata, daLiveSite: 'acme-bodea-content' };
+        expect(ownStorefrontOf(project)?.daLiveSite).toBe('acme-bodea-content');
     });
 });
 
@@ -151,7 +151,7 @@ describe('describeProject', () => {
         const file = describeProject(edsProject({ componentConfigs: {} }), { name: '', description: '' }, CONTENT, {
             packages: CATALOG,
         });
-        expect(file.name).toBe('kukla-bodea');
+        expect(file.name).toBe('acme-bodea');
         expect(file).not.toHaveProperty('description');
         expect(file).not.toHaveProperty('configDefaults');
         expect(file).not.toHaveProperty('datapack');
@@ -324,7 +324,7 @@ describe('packageChecks', () => {
     const repo = (fullName: string, isPrivate: boolean, defaultBranch = 'main') => ({ fullName, isPrivate, defaultBranch, htmlUrl: '', cloneUrl: '', id: 1, name: fullName.split('/')[1] });
 
     it('says, as what colleagues get, that the code is open, the pages are there, and the sample data is available', async () => {
-        const repoOps = { getRepository: jest.fn().mockResolvedValue(repo('steve/kukla-bodea', false)) };
+        const repoOps = { getRepository: jest.fn().mockResolvedValue(repo('steve/acme-bodea', false)) };
         const checks = await packageChecks(edsProject({ datapack: { name: 'bodea', version: 'main' } }), OWN, { indexFound: true, pageCount: 157 }, {
             repoOps,
             datapackAvailability: async () => ({ where: 'installer', displayName: 'Bodea' }),
@@ -363,7 +363,7 @@ describe('packageChecks', () => {
 
     // Asked of both stores by name AND version (research project-export-datapacks, item 3).
     it('asks for the pack the project records, version and store included', async () => {
-        const repoOps = { getRepository: jest.fn().mockResolvedValue(repo('steve/kukla-bodea', false)) };
+        const repoOps = { getRepository: jest.fn().mockResolvedValue(repo('steve/acme-bodea', false)) };
         const datapackAvailability = jest.fn(async () => ({ where: 'library-shared' as const, displayName: 'Acme' }));
         const pack = { name: 'acme-1a2b3c', version: '20261029-183000', store: 'library' as const };
 
@@ -376,7 +376,7 @@ describe('packageChecks', () => {
     // Names, not codes (F227): the pack by the name the SC gave it, and a title the screen shows.
     // F229: and what Share Datapack needs to share it, the pack the project records.
     it("warns, by the pack's name, when it is in the SC's library where colleagues can't read it, with its fix", async () => {
-        const repoOps = { getRepository: jest.fn().mockResolvedValue(repo('steve/kukla-bodea', false)) };
+        const repoOps = { getRepository: jest.fn().mockResolvedValue(repo('steve/acme-bodea', false)) };
         const checks = await packageChecks(edsProject({ datapack: { name: 'acme', version: '1', store: 'library' } }), OWN, { indexFound: true }, {
             repoOps,
             datapackAvailability: async () => ({ where: 'library-yours-only', displayName: 'Release Save Test 2' }),

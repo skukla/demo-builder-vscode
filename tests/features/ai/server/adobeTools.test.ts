@@ -304,12 +304,12 @@ describe('registerAdobeTools', () => {
         });
         const server = fakeServer();
         registerAdobeTools(server, ctxFactoryWith(auth));
-        setAdobeTarget({ orgId: 'org-1', projectId: 'proj-gone', projectName: 'Kukla Mesh Test' });
+        setAdobeTarget({ orgId: 'org-1', projectId: 'proj-gone', projectName: 'Acme Mesh Test' });
 
         const out = await server.call('list_workspaces');
 
         expect(String(out.error)).toMatch(/not found.*deleted/i);
-        expect(out.selected).toBe('Kukla Mesh Test');
+        expect(out.selected).toBe('Acme Mesh Test');
         expect(String(out.recovery)).toMatch(/list_adobe_projects/);
     });
 

@@ -47,7 +47,7 @@ export type ErpRow = AppBuilderComponentState & { id: string };
 /** What an ERP verb is sent: the integration's id, and which of its ERPs when it serves several. */
 export interface ErpCallPayload {
     id?: string;
-    /** An ERP's component id (`demo-erp-2`) or its list id (`kukla`, as get_erp_status answers it); absent = the integration's first. */
+    /** An ERP's component id (`demo-erp-2`) or its list id (`acme`, as get_erp_status answers it); absent = the integration's first. */
     erp?: string;
 }
 

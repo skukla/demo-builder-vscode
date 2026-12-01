@@ -136,7 +136,7 @@ function batchControls(open = false): ProjectsBatchControls {
     mockRequest.mockImplementation(() => new Promise(() => undefined));
     const { result } = renderHook(() => useProjectsBatch(jest.fn()));
     if (open) {
-        act(() => result.current.start('reset', [{ path: '/p/kukla', name: asDisplayName('Kukla Luma') }]));
+        act(() => result.current.start('reset', [{ path: '/p/acme', name: asDisplayName('Acme Luma') }]));
     }
     return result.current;
 }

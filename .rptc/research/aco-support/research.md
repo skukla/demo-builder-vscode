@@ -14,7 +14,7 @@ Sources (all read 2026-10-04):
 - S6 `https://experienceleague.adobe.com/en/docs/commerce/optimizer/setup/catalog-view` (updated 2026-08-18)
 - S7 `https://experienceleague.adobe.com/en/docs/commerce/aco-optimizer-connector/b2b-shared-catalog-projection` (updated 2026-10-01)
 - L1 `buildright-aco/node_modules/@adobe-commerce/aco-ts-sdk/dist/index.js` (Adobe's own SDK, v1.1.0, read as code)
-- Repo root below = `/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system`.
+- Repo root below = `/Users/acme/Documents/Repositories/app-builder/adobe-demo-system`.
 
 ## 1. How an EDS storefront talks to ACO
 

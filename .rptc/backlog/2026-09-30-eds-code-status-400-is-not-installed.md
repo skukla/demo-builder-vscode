@@ -16,9 +16,9 @@ status: shipped
 Filed 2026-09-30 from the AB-53 rebuild, where a project created through `create_project`
 reported "AEM Code Sync verified" and "Code synchronized", and then served a storefront with no
 code: `config.json`, `scripts/scripts.js` and `fstab.yaml` all 404 on
-`main--kukla-tailspin--skukla.aem.live` while the DA.live pages published fine.
+`main--acme-tailspin--skukla.aem.live` while the DA.live pages published fine.
 
-## What was measured (2026-09-30, skukla/kukla-tailspin, a repo generated from a template)
+## What was measured (2026-09-30, skukla/acme-tailspin, a repo generated from a template)
 
 - `GET admin.hlx.page/status/{owner}/{repo}/main` answered 200 with
   `code: {"status":400,"permissions":["delete","delete-forced","read","write"]}` and **no

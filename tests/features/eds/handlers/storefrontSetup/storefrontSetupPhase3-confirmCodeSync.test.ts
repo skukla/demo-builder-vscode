@@ -4,10 +4,10 @@
  * Every earlier check in this pipeline asked before there was anything to ask
  * about. `admin.hlx.page/status` reports on the SITE, and in Helix 5 a site is a
  * Configuration Service record created by `registerConfigurationService`.
- * Measured on skukla/kukla-bodea 2026-08-20:
+ * Measured on skukla/acme-bodea 2026-08-20:
  *
  *   14:33:27.865  [ConfigAccess] access indeterminate (404)   <- no site
- *   14:33:34.018  PUT /config/skukla/sites/kukla-bodea.json -> 201 OK
+ *   14:33:34.018  PUT /config/skukla/sites/acme-bodea.json -> 201 OK
  *   ... and /status went 404 -> 401, aem.page 404 -> 200
  *
  * Two things are pinned here.
@@ -58,8 +58,8 @@ import { PREVIEW_CODE_APP_NOT_ON_REPO_ERROR } from '../../../../helpers/helixAdm
 
 const REPO: RepoInfo = {
     repoOwner: 'skukla',
-    repoName: 'kukla-bodea',
-    repoUrl: 'https://github.com/skukla/kukla-bodea',
+    repoName: 'acme-bodea',
+    repoUrl: 'https://github.com/skukla/acme-bodea',
 };
 
 /** Records the sequence whose ORDER is the thing under test. */
@@ -70,7 +70,7 @@ const makeServices = (): SetupServices => makePhase3Services(() => order.push('p
 
 const EDS_CONFIG = {
     daLiveOrg: 'skukla',
-    daLiveSite: 'kukla-bodea',
+    daLiveSite: 'acme-bodea',
     repoMode: 'existing',
     githubAuth: { user: { login: 'skukla' } },
 } as unknown as StorefrontSetupStartPayload['edsConfig'];
@@ -339,7 +339,7 @@ describe('what the phase reports and calls', () => {
 
         expect(services.helixService.previewCode).toHaveBeenCalledWith(
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             '/*',
             'main'
         );
@@ -358,7 +358,7 @@ describe('what the phase reports and calls', () => {
             success: false,
             error: expect.stringContaining('helix 503'),
             repoOwner: 'skukla',
-            repoName: 'kukla-bodea',
+            repoName: 'acme-bodea',
         });
         expect(messages(context)).toMatch(/Code not published to the CDN: helix 503/);
         expect(messages(context)).not.toMatch(/Code synchronized/);
@@ -375,7 +375,7 @@ describe('who the DA.live site is opened up to', () => {
         expect(mockConfigurePermissions).toHaveBeenCalledWith(
             services.daLiveTokenProvider,
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             'k@adobe.com',
             expect.anything()
         );
@@ -394,7 +394,7 @@ describe('who the DA.live site is opened up to', () => {
         expect(mockConfigurePermissions).toHaveBeenCalledWith(
             expect.anything(),
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             'gh@example.com',
             expect.anything()
         );
@@ -405,7 +405,7 @@ describe('who the DA.live site is opened up to', () => {
         (services.daLiveAuthService.getUserEmail as jest.Mock).mockResolvedValue(undefined);
         const config = {
             daLiveOrg: 'skukla',
-            daLiveSite: 'kukla-bodea',
+            daLiveSite: 'acme-bodea',
             repoMode: 'existing',
         } as unknown as StorefrontSetupStartPayload['edsConfig'];
 
@@ -459,7 +459,7 @@ describe('the App-required payload', () => {
 
         expect(appRequiredPayload(context)).toEqual({
             owner: 'skukla',
-            repo: 'kukla-bodea',
+            repo: 'acme-bodea',
             installUrl: 'https://github.com/apps/aem-code-sync',
             message: expect.any(String),
         });
@@ -469,7 +469,7 @@ describe('the App-required payload', () => {
         const context = makeContext();
         const config = {
             daLiveOrg: 'skukla',
-            daLiveSite: 'kukla-bodea',
+            daLiveSite: 'acme-bodea',
             repoMode: 'existing',
         } as unknown as StorefrontSetupStartPayload['edsConfig'];
 
@@ -496,7 +496,7 @@ describe('the App-required payload', () => {
 /**
  * EDS-23 — the code endpoint decides, because `/status` cannot.
  *
- * On skukla/kukla-tailspin `/status` answered an inner 400 while the App did NOT
+ * On skukla/acme-tailspin `/status` answered an inner 400 while the App did NOT
  * cover the repository, and again after it did. The code POST this phase already
  * makes said which: `x-error: [admin] github bot not installed on repository.`
  * That answer earns the same pause as an inner 404 (EDS-20), and the pause ends
@@ -517,9 +517,9 @@ describe('the code endpoint says the App is not on the repository', () => {
         expect(mockResolve).not.toHaveBeenCalled();
         expect(appRequiredPayload(context)).toEqual({
             owner: 'skukla',
-            repo: 'kukla-bodea',
+            repo: 'acme-bodea',
             installUrl: 'https://github.com/apps/aem-code-sync',
-            message: expect.stringContaining('skukla/kukla-bodea'),
+            message: expect.stringContaining('skukla/acme-bodea'),
         });
         expect(result).toBeNull();
         expect(messages(context)).toMatch(/^Resuming$/m);
@@ -536,7 +536,7 @@ describe('the code endpoint says the App is not on the repository', () => {
 
         expect(services.helixService.previewCode).toHaveBeenCalledTimes(3);
         for (const call of (services.helixService.previewCode as jest.Mock).mock.calls) {
-            expect(call).toEqual(['skukla', 'kukla-bodea', '/*', 'main']);
+            expect(call).toEqual(['skukla', 'acme-bodea', '/*', 'main']);
         }
         // /status reads the same 400 before and after — it must not end this wait.
         expect(services.githubAppService.isAppInstalled).not.toHaveBeenCalled();
@@ -552,7 +552,7 @@ describe('the code endpoint says the App is not on the repository', () => {
         await run(context, services);
 
         expect(messages(context)).toMatch(
-            /Code not published to the CDN — the AEM Code Sync GitHub App is not on skukla\/kukla-bodea/
+            /Code not published to the CDN — the AEM Code Sync GitHub App is not on skukla\/acme-bodea/
         );
     });
 

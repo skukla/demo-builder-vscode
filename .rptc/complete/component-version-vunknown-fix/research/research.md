@@ -335,7 +335,7 @@ This ensures:
 Based on the configuration:
 - **citisignal-nextjs**: `https://github.com/skukla/citisignal-nextjs` (master branch)
 - **commerce-mesh**: `https://github.com/skukla/commerce-mesh` (master branch)
-- **integration-service**: `https://github.com/skukla/kukla-integration-service`
+- **integration-service**: `https://github.com/skukla/acme-integration-service`
 
 All use shallow clones (`gitOptions.shallow: true`) which means only the latest commit is fetched. Git tags should still be available if the HEAD commit is tagged.
 

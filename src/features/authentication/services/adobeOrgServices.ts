@@ -250,7 +250,7 @@ export class AdobeOrgServices {
      * Every service a credential is subscribed to, WITH the product profiles each
      * holds — what a subscribe must carry forward, because Adobe's subscribe call
      * REPLACES a credential's whole list (a deploy that sent only what it needed
-     * removed ACCS-REST-API and its profile from Kukla Bodea / Stage, 2026-09-19).
+     * removed ACCS-REST-API and its profile from Acme Bodea / Stage, 2026-09-19).
      *
      * `sdkList` from `getIntegration`, then `getSDKProperties` per service for its
      * `licenseConfigs`. Never throws: ANY failed read answers `undefined` — unknown —

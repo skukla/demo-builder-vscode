@@ -34,7 +34,7 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
   `erp_owner` product attribute stands. (Successful handler runs do not show in the Runtime
   run list, so the logged line itself could not be read; the two failures that do show are the
   known write-back echo.) The diagnostic log on the integration's main can go at the B8 merge.
-- Bodea clean-up: Kukla Studios' $120 test charge reimbursed (balance 0). Recorded in
+- Bodea clean-up: Acme Studios' $120 test charge reimbursed (balance 0). Recorded in
   `fresh-start.md`.
 - B8 started. The integration's work branch took main's three commits (all already superseded
   there: the cancel fix in its per-ERP form, two diagnostic logs dropped), passed 644 tests and
@@ -150,7 +150,7 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
 in Commerce, proven live for both ERPs. Contoso, the second ERP, now answers the integration, and
 a mixed order was split correctly across both. The failing Bodea carts are fixed.
 
-- **AB-26z built and proven live.** A Northwind price list for Kukla Studios put 150 (and 140
+- **AB-26z built and proven live.** A Northwind price list for Acme Studios put 150 (and 140
   from 10 units) into its shared catalog; the catalog service showed 150 to that company's buyers
   about five minutes later; deactivating the list removed both within two minutes; another
   company's hand-set price was untouched. The old cart webhooks were removed by a normal app
@@ -160,7 +160,7 @@ a mixed order was split correctly across both. The failing Bodea carts are fixed
 - **AB-16a built and proven live.** Each ERP is signed in with its own credential. Contoso's
   health reads reachable (it answered 401 before). Order 3000000021: Northwind got only the
   access point (0000001011), Contoso only the server (0000001000). A Contoso price list reached
-  Kukla Studios' catalog and was removed again.
+  Acme Studios' catalog and was removed again.
 - **Found and filed, not blocking:** AB-16g (Northwind's customer pairings were lost; a data load
   restored them; cause not found), AB-16h (integration paths that still reach only the first
   ERP), AB-16i (an added ERP's own events never reach the integration). AB-16h and AB-16i are

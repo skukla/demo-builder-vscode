@@ -297,7 +297,7 @@ describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integra
                     source: { owner: 'skukla', repo: 'commerce-erp-integration' },
                 },
                 'demo-erp': { kind: 'system', status: 'deployed', name: 'Tailspin ERP', usedBy: 'erp-integration', source: { owner: 'skukla', repo: 'demo-erp' } },
-                'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Kukla ERP', usedBy: 'erp-integration', catalogId: 'demo-erp', source: { owner: 'skukla', repo: 'demo-erp' } },
+                'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Acme ERP', usedBy: 'erp-integration', catalogId: 'demo-erp', source: { owner: 'skukla', repo: 'demo-erp' } },
             },
         });
     }

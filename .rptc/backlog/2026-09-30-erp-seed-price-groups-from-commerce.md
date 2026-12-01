@@ -20,7 +20,7 @@ Commerce already holds instead of blind. The ERP stays the pricing master afterw
 Before this, `fillErp` (`demo-builder-vscode/src/features/app-builder/services/erpFill.ts`)
 seeds products, companies, credit and structure — never price groups or price lists —
 and `company-sync.js` never sets a partner's `priceGroup`. So Bodea's three custom shared
-catalogs (ServerSavvy Solutions g16, Platinum Buyer g17, Kukla Studios g19) and their tier
+catalogs (ServerSavvy Solutions g16, Platinum Buyer g17, Acme Studios g19) and their tier
 prices are invisible to the ERP; a reset/fill strands them. Found live during AB-26e §8.
 
 ## The mapping (approved design, AB-42)

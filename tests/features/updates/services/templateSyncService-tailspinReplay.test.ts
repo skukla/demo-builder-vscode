@@ -8,11 +8,13 @@
  * on 3 files and the colleague's update (org-e/tailspin 5ac7b52 → 9e2b4d2) on 2. After it:
  * exactly one, `blocks/header/header.js` (PersonB's own edit), and none.
  *
- * Set up the folder once (read-only clones of public repositories; the two Adobe commits are
- * fetched by full sha because Adobe's nightly rewrite force-pushes them off `main`):
+ * Set up the folder once (read-only clones; the two Adobe commits are fetched by full sha
+ * because Adobe's nightly rewrite force-pushes them off `main`). The first repository, the
+ * owner's Tailspin storefront, is not public under the name below: clone it from wherever you
+ * have it into that folder name.
  *
  *   D=/tmp/g6-replay
- *   git clone -q https://github.com/skukla/kukla-tailspin.git $D/skukla_kukla-tailspin
+ *   git clone -q <the owner's Tailspin storefront repo> $D/skukla_acme-tailspin
  *   git clone -q https://github.com/org-e/tailspin.git $D/org_e_tailspin
  *   git init -q --bare $D/b2b && cd $D/b2b \
  *     && git fetch -q https://github.com/adobe-commerce/boilerplate-b2b-template.git \
@@ -70,7 +72,7 @@ function tailspin(): Project {
                 name: 'EDS Storefront',
                 status: 'ready',
                 metadata: {
-                    githubRepo: 'skukla/kukla-tailspin',
+                    githubRepo: 'skukla/acme-tailspin',
                     daLiveOrg: 'skukla',
                     templateOwner: 'org-e',
                     templateRepo: 'tailspin',
@@ -111,7 +113,7 @@ function service(): TemplateSyncService {
     );
 }
 
-const pushedHead = () => runGit(home, path.join(root, 'github', 'skukla/kukla-tailspin.git'), 'rev-parse', 'main');
+const pushedHead = () => runGit(home, path.join(root, 'github', 'skukla/acme-tailspin.git'), 'rev-parse', 'main');
 
 function record(name: string, result: TemplateSyncResult): void {
     const out = process.env.TAILSPIN_REPLAY_OUT;
@@ -127,7 +129,7 @@ function record(name: string, result: TemplateSyncResult): void {
         home = path.join(root, 'home');
         fs.mkdirSync(home);
         const dir = SOURCE as string;
-        bareCopy(path.join(dir, 'skukla_kukla-tailspin'), 'skukla/kukla-tailspin');
+        bareCopy(path.join(dir, 'skukla_acme-tailspin'), 'skukla/acme-tailspin');
         bareCopy(path.join(dir, 'org_e_tailspin'), 'org-e/tailspin');
         bareCopy(path.join(dir, 'b2b'), 'adobe-commerce/boilerplate-b2b-template');
     });

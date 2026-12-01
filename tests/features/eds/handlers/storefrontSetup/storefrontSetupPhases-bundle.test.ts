@@ -96,7 +96,7 @@ import { createMockPipelineResult } from '../../../../helpers/pipelineResultFake
 
 const mockExecuteEdsPipeline = executeEdsPipeline as jest.MockedFunction<typeof executeEdsPipeline>;
 
-const SENDER_PAGES = { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' };
+const SENDER_PAGES = { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' };
 
 function bundleOnDisk(): string {
     const zip = new AdmZip();

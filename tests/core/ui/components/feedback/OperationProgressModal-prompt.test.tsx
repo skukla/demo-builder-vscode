@@ -242,14 +242,14 @@ it('still offers Run in Background when nothing is being asked', async () => {
 
 // The target under a short title, not inside a long one that wrapped (2026-10-28).
 describe('an operation with a subject', () => {
-    const WITH_SUBJECT = { ...OPERATION, title: 'Changing Destination', subject: 'Kukla Test App 2, Production' };
+    const WITH_SUBJECT = { ...OPERATION, title: 'Changing Destination', subject: 'Acme Test App 2, Production' };
 
     it('titles the modal short and shows the subject on its own line', () => {
         progress = { id: OPERATION.id, state: 'running', stage: 'Redeploying' };
         render(<OperationProgressModal operation={WITH_SUBJECT} onRetry={jest.fn()} onClose={jest.fn()} />);
 
         expect(screen.getByRole('dialog', { name: 'Changing Destination' })).toBeInTheDocument();
-        expect(screen.getByText('Kukla Test App 2, Production')).toBeInTheDocument();
+        expect(screen.getByText('Acme Test App 2, Production')).toBeInTheDocument();
     });
 
     it('names the subject in the background notification', async () => {
@@ -260,7 +260,7 @@ describe('an operation with a subject', () => {
 
         expect(mockPostMessage).toHaveBeenCalledWith('backgroundOperation', {
             id: OPERATION.id,
-            title: 'Changing Destination: Kukla Test App 2, Production',
+            title: 'Changing Destination: Acme Test App 2, Production',
             doneTitle: 'Bodea Republished',
             failedTitle: "Couldn't Republish Bodea",
         });

@@ -568,7 +568,7 @@ describe('a sign-in check that throws', () => {
 });
 
 describe('rename_adobe_project', () => {
-    const ARGS = { projectId: 'proj-9', projectName: 'Kukla Test', title: ' Kukla Bodea ' };
+    const ARGS = { projectId: 'proj-9', projectName: 'Acme Test', title: ' Acme Bodea ' };
 
     it('trims the project id it renames', async () => {
         mockRenameHandler.mockResolvedValue({ success: true });
@@ -578,7 +578,7 @@ describe('rename_adobe_project', () => {
         expect(mockRenameHandler).toHaveBeenCalledWith(expect.anything(), {
             orgId: 'org-1',
             projectId: 'proj-9',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
         expect(out.projectId).toBe('proj-9');
     });
@@ -609,9 +609,9 @@ describe('rename_adobe_project', () => {
         expect(mockRenameHandler).toHaveBeenCalledWith(expect.anything(), {
             orgId: 'org-1',
             projectId: 'proj-9',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
-        expect(out).toStrictEqual({ renamed: true, projectId: 'proj-9', title: 'Kukla Bodea' });
+        expect(out).toStrictEqual({ renamed: true, projectId: 'proj-9', title: 'Acme Bodea' });
     });
 
     it("answers the handler's refusal", async () => {

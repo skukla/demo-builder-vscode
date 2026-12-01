@@ -11,7 +11,7 @@ After this plan is approved, context will be cleared. To restore full RPTC conte
 This re-loads the five RPTC skills + frontend-design, re-activates Serena, and resumes at **Phase 3 (Implementation)**. Phases 1–2 are complete. The approved plan lives here and at `.rptc/plans/project-builder-ux-rewrite/commerce-v6.md` (persist a copy on re-entry).
 
 **Worktree (all work happens here):**
-`/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system/demo-builder-vscode.worktrees/feature/project-builder-ux` — branch `feature/project-builder-ux`. `cd` in before any work.
+`/Users/acme/Documents/Repositories/app-builder/adobe-demo-system/demo-builder-vscode.worktrees/feature/project-builder-ux` — branch `feature/project-builder-ux`. `cd` in before any work.
 
 ---
 

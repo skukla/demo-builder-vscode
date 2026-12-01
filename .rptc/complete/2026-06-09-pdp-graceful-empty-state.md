@@ -28,7 +28,7 @@ related: BYOM PDP routing (Phase 1 ship 2026-06-09)
 >
 > Proven live on the bodea demo 2026-08-23: published a PDP for a fake SKU
 > (RED: 200 from the content bus, empty product block), synced the guard
-> (`kukla-bodea@9a62e26`), same URL then redirected to the native 404 (GREEN);
+> (`acme-bodea@9a62e26`), same URL then redirected to the native 404 (GREEN);
 > throwaway page deleted, path 404s again. One propagation note: browsers with
 > a cached `pdp.js` keep the old behavior until script cache expiry — ordinary
 > EDS code-deploy propagation.

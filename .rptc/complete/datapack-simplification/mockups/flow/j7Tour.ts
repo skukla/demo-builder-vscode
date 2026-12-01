@@ -11,7 +11,7 @@
 import type { TourStop } from './j1Tour';
 
 export const J7_TOUR: TourStop[] = [
-    { point: 'project-menu', press: 'project-menu', commerce: 'clean', say: 'The projects list. Open Kukla Luma\'s menu.' },
+    { point: 'project-menu', press: 'project-menu', commerce: 'clean', say: 'The projects list. Open Acme Luma\'s menu.' },
     { point: 'menu-reset', press: 'menu-reset', say: 'Choose Reset.' },
     { point: 'batch-question', press: 'run-reset', say: 'The batch window, with one row: "Reset 1 Project?". Press Reset 1 Project.', decided: [['J7-1', [0, 1, 2]]] },
     { point: 'batch-run', onGone: true, say: 'The run: a row per project.', decided: [['J7-1', [3]]] },
@@ -21,7 +21,7 @@ export const J7_TOUR: TourStop[] = [
     { point: 'save-and-reset', press: 'save-and-reset', say: 'The datapacks have changes, so "Save Your Changes First?" follows, as for Replace and Uninstall: My Luma saves to itself, Bodea as My Bodea. Press Save and Reset.', decided: [['J7-2', [2]]] },
     { point: 'batch-run', onGone: true, say: 'The three run side by side.', decided: [['J7-2', [3]]] },
     { point: 'batch-result', press: 'close', say: '"Projects Reset". Press Close.' },
-    { point: 'project-menu', press: 'project-menu', commerce: 'clean', say: 'Open Kukla Luma\'s menu again.' },
+    { point: 'project-menu', press: 'project-menu', commerce: 'clean', say: 'Open Acme Luma\'s menu again.' },
     { point: 'menu-delete', press: 'menu-delete', say: 'Choose Delete.' },
     { point: 'batch-question', say: '"Delete 1 Project?": a column per thing it may take, each box naming what it deletes, all unticked. That is the end of J7.', decided: [['J7-3', [0, 1, 2]]] },
 ];

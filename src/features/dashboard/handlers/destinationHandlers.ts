@@ -158,7 +158,7 @@ export async function applyDestination(
     // The machine name is not decoration: an App Management install sends it, and a
     // destination stored without one leaves the project unable to install any such
     // integration. The failure surfaces days later as "missing workspaceName", naming
-    // a field the SC has never seen (Kukla Bodea, moved 2026-09-18, found 2026-09-20).
+    // a field the SC has never seen (Acme Bodea, moved 2026-09-18, found 2026-09-20).
     // Refused here rather than resolved, so the caller that omitted it is the thing
     // that gets fixed.
     if (!nextWorkspace.name) {

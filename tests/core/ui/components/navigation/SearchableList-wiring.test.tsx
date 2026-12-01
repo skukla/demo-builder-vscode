@@ -135,9 +135,9 @@ describe('what the scroll hook is told', () => {
     });
 
     it('passes the filter text, so a new filter re-centres the selected row', () => {
-        render(<SearchableList {...defaultProps} searchQuery="Kukla" />);
+        render(<SearchableList {...defaultProps} searchQuery="Acme" />);
 
-        expect(scrollArgs[0]).toMatchObject({ filterQuery: 'Kukla' });
+        expect(scrollArgs[0]).toMatchObject({ filterQuery: 'Acme' });
     });
 });
 

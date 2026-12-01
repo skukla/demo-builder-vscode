@@ -357,7 +357,7 @@ Owner walk, 2026-11-10:
 - Items 1 and 2: reset and delete stay the approved batch window, `ProjectsBatchModal`, unchanged,
   with no Commerce radio (owner, 2026-11-12: "We already have a modal experience we've approved
   for mass action, deletes, and resets."), with two changes (owner, 2026-11-12). One project opens
-  the same window with one row, titled by name ("Reset Kukla Luma?", "Delete Kukla Luma?"), not
+  the same window with one row, titled by name ("Reset Acme Luma?", "Delete Acme Luma?"), not
   today's VS Code dialogs; several are counted ("Reset 3 Projects?"). And the Datapack Changes step
   goes: when datapacks have changes, the window's button runs into the "Save Your Changes First?"
   question Replace and Uninstall use, one row per datapack under Datapack and Save As, a filled-in name field on every row (the

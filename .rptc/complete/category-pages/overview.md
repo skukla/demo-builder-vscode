@@ -109,7 +109,7 @@ table). Read it two ways:
 Needs: steps 1–4, plus the wiring in step 6 (or a one-off script calling
 `applyCatalogMenu` with a DA.live/Helix page adapter). Then look at:
 
-1. `https://main--kukla-tailspin--skukla.aem.live/nav.plain.html` has the line and the
+1. `https://main--acme-tailspin--skukla.aem.live/nav.plain.html` has the line and the
    block; `/safety-signs.plain.html` has the `<h1>` and the `product-list-page` row.
 2. The header as a guest and as a Northgate buyer: menus differ the way the
    2026-10-01 table says they should (guest sees fewer, or none).

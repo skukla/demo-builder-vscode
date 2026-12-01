@@ -169,11 +169,11 @@ describe('useIntegrationCards', () => {
         };
         const input = source({
             components: { 'erp-integration': erp },
-            destination: { projectTitle: 'Kukla Tailspin', workspaceTitle: 'Production' },
+            destination: { projectTitle: 'Acme Tailspin', workspaceTitle: 'Production' },
         });
         const { result } = renderHook(() => useIntegrationCards(input));
 
         const step = result.current[0].setupChecklist?.find((item) => item.id === 'app-management-listing');
-        expect(step?.enter).toStrictEqual(['Kukla Tailspin', 'Tailspin ERP']);
+        expect(step?.enter).toStrictEqual(['Acme Tailspin', 'Tailspin ERP']);
     });
 });

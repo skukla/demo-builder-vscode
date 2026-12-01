@@ -31,7 +31,7 @@ Two faults, both on storefronts created before the fix for each existed.
    publishes at Helix's cleaned path (`nfpa-printed-1200`). Every tap on a SKU with `_`
    went through the 404 page and the smart-404 redirect.
 
-Fault 1 was repaired on Tailspin by hand on 2026-10-22 (`skukla/kukla-tailspin` `1e2c163`,
+Fault 1 was repaired on Tailspin by hand on 2026-10-22 (`skukla/acme-tailspin` `1e2c163`,
 the extension's own `alignNotFoundImportMap` run on the real files). After it: no error
 screen; "Loading product..." then the product.
 

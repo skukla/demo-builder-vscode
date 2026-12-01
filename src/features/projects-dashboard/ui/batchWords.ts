@@ -3,8 +3,8 @@
  *
  * Several projects are named by kind and count: "Reset 3 Projects?", "Resetting Projects",
  * "Projects Reset" (the window-header convention, owner 2026-11-04). One project, opened from its
- * card or row, is named instead (decisions J7-1; step-05 P5-Q1): "Reset Kukla Luma?", the button
- * the bare verb, "Resetting Kukla Luma", and "Kukla Luma Reset", the thing first (rule 21).
+ * card or row, is named instead (decisions J7-1; step-05 P5-Q1): "Reset Acme Luma?", the button
+ * the bare verb, "Resetting Acme Luma", and "Acme Luma Reset", the thing first (rule 21).
  *
  * @module features/projects-dashboard/ui/batchWords
  */

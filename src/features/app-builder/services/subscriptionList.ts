@@ -5,7 +5,7 @@
  * WHY A MERGE. Adobe's subscribe call REPLACES a credential's whole service list.
  * The subscriber used to send only the services the deploy needed, so every other
  * service — and every product profile — was removed. Measured live on 2026-09-19: an
- * ERP redeploy took ACCS-REST-API and its one Commerce profile off Kukla Bodea /
+ * ERP redeploy took ACCS-REST-API and its one Commerce profile off Acme Bodea /
  * Stage, and the integration after it could not put them back. So the list is built
  * from the credential's CURRENT subscriptions, carried unchanged, and only what is
  * missing is added. A service leaves only when a caller names it in `removing`

@@ -262,10 +262,10 @@ interface ConfirmCodeSyncOptions {
  * Every earlier check in this pipeline asked before there was anything to ask
  * about. `admin.hlx.page/status` reports on the SITE, and in Helix 5 a site is a
  * Configuration Service record — created by the `registerConfigurationService`
- * call immediately above this one. Measured on skukla/kukla-bodea 2026-08-20:
+ * call immediately above this one. Measured on skukla/acme-bodea 2026-08-20:
  *
  *   14:33:27.865  [ConfigAccess] access indeterminate (404)   <- no site
- *   14:33:34.018  PUT /config/skukla/sites/kukla-bodea.json -> 201 OK
+ *   14:33:34.018  PUT /config/skukla/sites/acme-bodea.json -> 201 OK
  *   ... and /status went 404 -> 401, aem.page 404 -> 200
  *
  * So this is the first and only moment an App verdict means anything. Before

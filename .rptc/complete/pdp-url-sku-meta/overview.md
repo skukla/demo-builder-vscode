@@ -5,7 +5,7 @@ Supersedes: ADR-007's `_HH` SKU encoding.
 
 ## The defect
 
-Measured 2026-10-06 on `main--kukla-tailspin--skukla.aem.live`, read-only:
+Measured 2026-10-06 on `main--acme-tailspin--skukla.aem.live`, read-only:
 every product whose SKU has only letters, digits and hyphens has a live page (39
 of 39); every product whose SKU has anything else 404s (10 of 10, all with `_`).
 

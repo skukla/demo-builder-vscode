@@ -61,7 +61,7 @@ const LEDGER: Readonly<Record<string, Reason>> = {
  * ERP Products' no-list title, and the datapack job summary, records, create flow (2), dry run,
  * job result and run windows' titles); Add a Demo's and Add Integration's titles, counted before as
  * `Modal.title` and still counted, now on their Steps windows; and one new site, the projects batch
- * window's small clean result ("Kukla Luma Reset", a project name), split from the run's one
+ * window's small clean result ("Acme Luma Reset", a project name), split from the run's one
  * `Modal.title`. The batch's failed-read title was written out as a literal (`UNREAD_TITLE`).
  * 75 -> 77 on 2026-11-16 (walk F150): the datapack run window shows a question the job asks, as
  * the house progress window does, so its title and its answer buttons are the question's own

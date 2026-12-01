@@ -56,7 +56,7 @@ function pairProject(name: string, erpName: string, adobeProjectId = 'adobe-1'):
     return createMockProject({
         name,
         path: `/projects/${name}`,
-        adobe: { projectId: adobeProjectId, organization: 'org', projectTitle: 'KuklaTailspin' },
+        adobe: { projectId: adobeProjectId, organization: 'org', projectTitle: 'AcmeTailspin' },
         appBuilderComponents: {
             'erp-integration': state('integration', 'ERP Integration', { systems: ['demo-erp'] }),
             'demo-erp': state('system', erpName, { usedBy: 'erp-integration' }),
@@ -69,7 +69,7 @@ function adding(erpName = 'Tailspin ERP'): Project {
     return createMockProject({
         name: 'tailspin-copy',
         path: '/projects/tailspin-copy',
-        adobe: { projectId: 'adobe-1', organization: 'org', projectTitle: 'KuklaTailspin' },
+        adobe: { projectId: 'adobe-1', organization: 'org', projectTitle: 'AcmeTailspin' },
         componentConfigs: { 'demo-erp': { ERP_DISPLAY_NAME: erpName } },
     });
 }
@@ -111,7 +111,7 @@ describe('replaceDeployedElsewhere', () => {
         );
         // Not forced: a removal that stops, stops the add.
         expect(mockRemove).toHaveBeenCalledWith(other, 'erp-integration', { _deps: true });
-        expect(report).toHaveBeenCalledWith('Undeploying the app', "Replacing tailspin's Tailspin ERP in KuklaTailspin");
+        expect(report).toHaveBeenCalledWith('Undeploying the app', "Replacing tailspin's Tailspin ERP in AcmeTailspin");
     });
 
     it("saves the other project's record in place, never as the current project", async () => {
@@ -135,7 +135,7 @@ describe('replaceDeployedElsewhere', () => {
 
         expect(result).toEqual({
             error:
-                "tailspin's Tailspin ERP is still deployed in KuklaTailspin, so ERP Integration was not added. " +
+                "tailspin's Tailspin ERP is still deployed in AcmeTailspin, so ERP Integration was not added. " +
                 'Nothing was removed. Commerce still has it.',
         });
     });

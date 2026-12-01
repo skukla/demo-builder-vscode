@@ -94,7 +94,7 @@ the URL fallback was the only source, and the fallback is lossy.
 
 ## Evidence
 
-- 2026-10-06, `main--kukla-tailspin--skukla.aem.live`: 39/39 plain SKUs 200,
+- 2026-10-06, `main--acme-tailspin--skukla.aem.live`: 39/39 plain SKUs 200,
   10/10 `_` SKUs 404; `…/rre-805-5fwhite-5fon-5fcharcoalgray` 200 rendering
   "Page not found".
 - `productSearch(phrase:"", filter:[{attribute:"url_key", eq:…}])` resolves the

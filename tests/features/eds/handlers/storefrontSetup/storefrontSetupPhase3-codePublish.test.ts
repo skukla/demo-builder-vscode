@@ -42,7 +42,7 @@ import {
     PREVIEW_CODE_SITE_NOT_FOUND_ERROR,
 } from '../../../../helpers/helixAdminFixtures';
 
-const REPO: RepoInfo = { repoOwner: 'skukla', repoName: 'kukla-bodea' };
+const REPO: RepoInfo = { repoOwner: 'skukla', repoName: 'acme-bodea' };
 
 /** Records the sequence whose ORDER is the thing under test. */
 let order: string[];
@@ -52,7 +52,7 @@ const makeServices = (): SetupServices => makePhase3Services(() => order.push('p
 
 const EDS_CONFIG = {
     daLiveOrg: 'skukla',
-    daLiveSite: 'kukla-bodea',
+    daLiveSite: 'acme-bodea',
     repoMode: 'new',
     githubAuth: { user: { login: 'skukla' } },
 } as unknown as StorefrontSetupStartPayload['edsConfig'];

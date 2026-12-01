@@ -26,13 +26,13 @@ jest.mock('@/features/eds/services/reset/edsResetParams', () => ({
 
 const project = createMockProject({ name: 'tailspin' });
 const fileOps = {} as Parameters<typeof restoreDemoBuilderPieces>[1];
-const OVERLAY = 'https://overlay.test/render-pdp?org=kukla&site=kukla-tailspin';
+const OVERLAY = 'https://overlay.test/render-pdp?org=acme&site=acme-tailspin';
 
 beforeEach(() => {
     jest.clearAllMocks();
     mockExtract.mockReturnValue({
         success: true,
-        params: { repoOwner: 'skukla', repoName: 'kukla-tailspin', daLiveOrg: 'kukla', daLiveSite: 'kukla-tailspin' },
+        params: { repoOwner: 'skukla', repoName: 'acme-tailspin', daLiveOrg: 'acme', daLiveSite: 'acme-tailspin' },
     });
     mockBringUpToDate.mockResolvedValue({ smart404: { installed: true }, current: true });
 });
@@ -43,13 +43,13 @@ describe('restoreDemoBuilderPieces', () => {
 
         await restoreDemoBuilderPieces(project, fileOps, createMockLogger(), resolve);
 
-        expect(resolve).toHaveBeenCalledWith(undefined, 'kukla', 'kukla-tailspin');
-        expect(mockBringUpToDate).toHaveBeenCalledWith(fileOps, 'skukla', 'kukla-tailspin', OVERLAY, expect.anything(), 'kukla', 'kukla-tailspin');
+        expect(resolve).toHaveBeenCalledWith(undefined, 'acme', 'acme-tailspin');
+        expect(mockBringUpToDate).toHaveBeenCalledWith(fileOps, 'skukla', 'acme-tailspin', OVERLAY, expect.anything(), 'acme', 'acme-tailspin');
     });
 
     it('with no resolver, uses what the project row names (outside VS Code, as the patch canary runs)', async () => {
         await restoreDemoBuilderPieces(project, fileOps, createMockLogger());
 
-        expect(mockBringUpToDate).toHaveBeenCalledWith(fileOps, 'skukla', 'kukla-tailspin', undefined, expect.anything(), 'kukla', 'kukla-tailspin');
+        expect(mockBringUpToDate).toHaveBeenCalledWith(fileOps, 'skukla', 'acme-tailspin', undefined, expect.anything(), 'acme', 'acme-tailspin');
     });
 });

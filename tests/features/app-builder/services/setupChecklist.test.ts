@@ -144,8 +144,8 @@ describe('the App Management listing step', () => {
     });
 
     it('names the real project and workspace once they are known', () => {
-        const items = withAdobeNames(setupChecklistOf('erp-integration', {}) ?? [], { project: 'Kukla Tailspin', workspace: 'Tailspin ERP' });
-        expect(listing(items)?.enter).toStrictEqual(['Kukla Tailspin', 'Tailspin ERP']);
+        const items = withAdobeNames(setupChecklistOf('erp-integration', {}) ?? [], { project: 'Acme Tailspin', workspace: 'Tailspin ERP' });
+        expect(listing(items)?.enter).toStrictEqual(['Acme Tailspin', 'Tailspin ERP']);
     });
 
     it('leaves out a name it does not know rather than showing its placeholder', () => {

@@ -203,7 +203,7 @@ describe('importDemoBundle', () => {
         expect(args.importedSettings).toStrictEqual({
             ...SETUP,
             title: 'Bodea Summit',
-            importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/kukla-bodea' },
+            importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/acme-bodea' },
         });
         expect(result).toMatchObject({ success: true, data: { success: true } });
     });

@@ -66,7 +66,7 @@ function cwdOf(cwd) {
  * conclusions — a repeat that inherits the previous repeat's notes is not a
  * second sample.
  */
-const MEMORY_DIR = `${homedir()}/.claude/projects/-Users-kukla--demo-builder-projects/memory`;
+const MEMORY_DIR = `${homedir()}/.claude/projects/-Users-acme--demo-builder-projects/memory`;
 
 function snapshotMemory() {
     if (!existsSync(MEMORY_DIR)) return null;

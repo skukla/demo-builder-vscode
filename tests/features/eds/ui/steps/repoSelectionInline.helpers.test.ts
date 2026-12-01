@@ -19,7 +19,7 @@
  * the mid-pipeline checks still run. What it withholds is the *destructive*
  * default, never the user's ability to proceed.
  *
- * DEFAULT BRANCH. Reported 2026-08-19: `skukla/kukla-bodea` (default branch
+ * DEFAULT BRANCH. Reported 2026-08-19: `skukla/acme-bodea` (default branch
  * `master`, no `main`) was selected and Code Sync failed forever. Every EDS path
  * assumes `main` — the Helix status URL, `DEFAULT_BRANCH`, and the reset's
  * `git clone --depth 1 --branch main`. SOFTENED 2026-08-20 from a block to a
@@ -58,10 +58,10 @@ function valid(readiness: RepoReadinessState | undefined, resetOn: boolean) {
 /** A selected repo, on whichever branch. */
 function onBranch(defaultBranch?: string): GitHubRepoItem {
     return {
-        id: 'skukla/kukla-bodea',
-        name: 'kukla-bodea',
-        fullName: 'skukla/kukla-bodea',
-        htmlUrl: 'https://github.com/skukla/kukla-bodea',
+        id: 'skukla/acme-bodea',
+        name: 'acme-bodea',
+        fullName: 'skukla/acme-bodea',
+        htmlUrl: 'https://github.com/skukla/acme-bodea',
         defaultBranch,
     };
 }

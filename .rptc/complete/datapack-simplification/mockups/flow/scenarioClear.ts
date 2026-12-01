@@ -168,7 +168,7 @@ export const INSTANCE_WEBSITES: InstanceWebsite[] = [
     {
         code: 'base',
         name: 'Main Website',
-        projects: ['Kukla Luma', 'Luma Test'],
+        projects: ['Acme Luma', 'Luma Test'],
         total: 2_131,
         rows: [
             { type: 'Products', happens: '2,060 removed', examples: ['Joust Duffle Bag', 'Demo Hoodie', 'Test Mug'], more: 2_057 },
@@ -201,7 +201,7 @@ export const INSTANCE_WEBSITES: InstanceWebsite[] = [
     },
 ];
 
-/** "Kukla Luma and Luma Test", "Bodea, Bodea Copy and 2 more": two names, then a count. */
+/** "Acme Luma and Luma Test", "Bodea, Bodea Copy and 2 more": two names, then a count. */
 export function namesLine(names: readonly string[]): string {
     if (names.length <= 2) return names.join(' and ');
     return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;

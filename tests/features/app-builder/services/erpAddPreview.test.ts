@@ -70,13 +70,13 @@ describe('previewErpAdd', () => {
     // rule naming another ERP's tag keeps its exact words, so the odd setup stays visible.
     // The preview itself keeps the exact rule and the SKUs: an agent works with those.
     it("the dialog's lines say an ERP's own tag in the SC's words, any other attribute exactly", () => {
-        const kukla: ErpOwnsEntry & { name: string } = { erp: 'kukla', name: 'Kukla ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
+        const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
         const accuform: ErpOwnsEntry & { name: string } = { erp: 'accuform', name: 'Accuform ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
-        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [kukla] }, accuform);
+        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [acme] }, accuform);
 
-        expect(previewLines(preview, [kukla, accuform], NAMED)).toStrictEqual([
+        expect(previewLines(preview, [acme, accuform], NAMED)).toStrictEqual([
             // Both claim A-1 and A-2: each counts them, and the overlap line says so.
-            { who: 'Kukla ERP', count: '2 products', says: 'Products whose erp_owner is accuform' },
+            { who: 'Acme ERP', count: '2 products', says: 'Products whose erp_owner is accuform' },
             { who: 'Accuform ERP', count: '2 products', says: 'Products assigned to it' },
             { who: 'None', count: '3 products', says: 'Products no ERP owns' },
             { who: 'Two ERPs', count: '2 products', says: 'Their orders are refused until a rule changes' },
@@ -123,8 +123,8 @@ describe('previewErpAdd', () => {
     });
 
     it('counts products two product rules both claim, and what nobody owns', () => {
-        const kukla: ErpOwnsEntry & { name: string } = { erp: 'kukla', name: 'Kukla ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
-        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [kukla] }, {
+        const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
+        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [acme] }, {
             erp: 'accuform',
             name: 'Accuform ERP',
             owns: { mode: 'attribute', attribute: 'erp_owner=accuform' },

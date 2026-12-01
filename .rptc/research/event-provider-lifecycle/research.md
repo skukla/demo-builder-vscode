@@ -18,7 +18,7 @@ to a first-class, project-scoped surface (UI + MCP) instead of a teardown intern
 
 ## 1. Ground truth — the Commerce Integration Starter Kit
 
-Clone: `/Users/kukla/.demo-builder/projects/bodea/components/commerce-integration-starter-kit`
+Clone: `/Users/acme/.demo-builder/projects/bodea/components/commerce-integration-starter-kit`
 (v4.0.0, `package.json:3`).
 
 ### 1.1 The onboarding scripts are gone — v4 is declarative + App Management

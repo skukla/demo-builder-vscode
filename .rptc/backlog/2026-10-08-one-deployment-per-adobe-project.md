@@ -17,7 +17,7 @@ Filed 2026-10-08.
 ## What happened
 
 Two Demo Builder projects, `tailspin` and its copy `tailspin-copy`, each deployed the
-ERP integration into the SAME Adobe project (KuklaTailspinXjap) in two workspaces, and
+ERP integration into the SAME Adobe project (AcmeTailspinXjap) in two workspaces, and
 both installed into the same Commerce. Commerce's Orders grid showed the integration's
 two columns twice, both labelled with the Adobe project's title. Verified on the
 owner's machine, 2026-10-08.
@@ -111,7 +111,7 @@ Run through the running extension's MCP tools on the release-candidate build
 believed from the tool's own answer.
 
 **Before.** Both project records held a deployed pair into Adobe project
-KuklaTailspinXjap. Adobe's registry held the three points (`commerce/extensibility/1`,
+AcmeTailspinXjap. Adobe's registry held the three points (`commerce/extensibility/1`,
 `commerce/configuration/1`, `commerce/backend-ui/2`) on BOTH workspaces. Commerce held
 ONE set of ERP state, not two: one placement webhook, and it pointed at the ORIGINAL
 tailspin workspace even though the copy had deployed two days later; eight
@@ -133,18 +133,18 @@ TailspinERP workspace deleted; the registry answers 404 for it; the copy's recor
   instance, since what it undoes is theirs too?
 
 **Deleting the copy project** (`delete_project` with the repo and the DA.live site, 38
-seconds): local files gone, GitHub repo `skukla/kukla-tailspin-test` deleted (it predated
+seconds): local files gone, GitHub repo `skukla/acme-tailspin-test` deleted (it predated
 the copy by 15 hours; a test repo). DA.live content reported deleted; Helix refused to
 list the published pages (HTTP 401), so NOTHING was unpublished.
 
-- **Finding 2: the pages are still live.** `main--kukla-tailspin-test--skukla.aem.live/`
+- **Finding 2: the pages are still live.** `main--acme-tailspin-test--skukla.aem.live/`
   and `/signs` answer 200 after the delete, and so does the aem.page preview.
   `get_auth_status` says DA.live is NOT signed in on this host, which is the 401. The
   tool answered `contentDeleted: true` in the same breath, which cannot be verified from
   outside (DA.live's list and content endpoints are 401 anonymously). A delete that
   needs a DA.live session should say so BEFORE it runs, not report half a deletion
   after. Owner's step to finish: sign in to DA.live, then
-  `cleanup_dalive_site org=skukla site=kukla-tailspin-test githubRepo=skukla/kukla-tailspin-test`
+  `cleanup_dalive_site org=skukla site=acme-tailspin-test githubRepo=skukla/acme-tailspin-test`
   (whether Helix unpublishes a site whose code repo is already deleted is untested).
 
 **Removing tailspin's pair** (`remove_integration`, four minutes): Runtime verified

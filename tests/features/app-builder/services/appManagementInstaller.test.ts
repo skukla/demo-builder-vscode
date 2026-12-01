@@ -80,10 +80,10 @@ describe('buildAppData', () => {
     it('maps the persisted Adobe context onto the spec-required eight fields', () => {
         expect(buildAppData(paasProject(), 'app')).toEqual({
             consumerOrgId: '285361',
-            orgName: 'Kukla Org',
+            orgName: 'Acme Org',
             projectId: 'p-1',
-            projectName: 'KuklaBodeaMesh5NgV',
-            projectTitle: 'Kukla Bodea Mesh',
+            projectName: 'AcmeBodeaMesh5NgV',
+            projectTitle: 'Acme Bodea Mesh',
             workspaceId: 'w-1',
             workspaceName: 'Stage',
             workspaceTitle: 'Stage',
@@ -96,7 +96,7 @@ describe('buildAppData', () => {
         delete project.adobe?.workspaceTitle;
         const data = buildAppData(project, 'app');
         expect(data).toMatchObject({
-            projectTitle: 'KuklaBodeaMesh5NgV',
+            projectTitle: 'AcmeBodeaMesh5NgV',
             workspaceTitle: 'Stage',
         });
     });

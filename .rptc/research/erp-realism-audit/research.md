@@ -1,8 +1,8 @@
 # ERP realism audit — demo-erp against SAP S/4HANA and Dynamics 365 Business Central
 
-Date: 2026-09-23. Repo audited: `/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system/demo-erp`
+Date: 2026-09-23. Repo audited: `/Users/acme/Documents/Repositories/app-builder/adobe-demo-system/demo-erp`
 (read at commit on disk, not committed to). Companion read for context:
-`/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system/commerce-erp-integration/README.md`.
+`/Users/acme/Documents/Repositories/app-builder/adobe-demo-system/commerce-erp-integration/README.md`.
 
 **The bar being tested.** An SC opens the ERP screen in front of someone who uses SAP or
 Dynamics every working day. Nothing on screen should make that person think "that is not an

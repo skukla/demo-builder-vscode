@@ -37,7 +37,7 @@ five held-out prompts. It produced this instead, which is worth more.
 
 ## What the re-measurement found (2026-08-25, 48 sessions)
 
-Derived from the raw `~/.claude/projects/-Users-kukla--demo-builder-projects*`
+Derived from the raw `~/.claude/projects/-Users-acme--demo-builder-projects*`
 transcripts by counting `tool_use` blocks, rather than by reading the asks. That
 matters: the first pass judged usage from what the producer TYPED, and a session
 whose ask never mentions the extension can still route through six of its tools.
