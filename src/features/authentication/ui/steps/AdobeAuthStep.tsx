@@ -96,12 +96,19 @@ function authFailureWords(noAppBuilder: boolean): PlainText {
     return plain("Couldn't connect to Adobe services. Check your internet connection.");
 }
 
-/** What a sign-in that did not land says: the account has no App Builder, or the connection failed. */
+/** The heading names the cause: no App Builder, a sign-in that could not start, or the connection. */
+function authErrorTitle(code: ErrorCode | undefined): string {
+    if (code === ErrorCode.AUTH_NO_APP_BUILDER) return 'Insufficient Privileges';
+    if (code === ErrorCode.UNKNOWN) return 'Sign-In Failed';
+    return 'Connection Issue';
+}
+
+/** What a sign-in that did not land says; its heading comes from `authErrorTitle`. */
 function authErrorView({ state, authSubMessage, checkAuthentication, handleLogin }: AuthViewInputs): StatusDisplayProps {
     const noAppBuilder = state.adobeAuth.code === ErrorCode.AUTH_NO_APP_BUILDER;
     return {
         variant: noAppBuilder ? 'warning' : 'error',
-        title: noAppBuilder ? 'Insufficient Privileges' : 'Connection Issue',
+        title: authErrorTitle(state.adobeAuth.code),
         message: authSubMessage ? notYetPlain(authSubMessage) : authFailureWords(noAppBuilder),
         centerMessage: true,
         maxWidth: '520px',
