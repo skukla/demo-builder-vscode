@@ -7,8 +7,8 @@ description: The release-cut read of the test suite's STRATEGY — not whether t
 
 `gate` proves the tests PASS. This proves they are worth passing.
 
-It runs three instruments over the whole suite and reconciles their output. All
-three are already registered in `tests/sop/toolingRegistry.ts`; this skill is the
+It runs the instruments below over the whole suite and reconciles their output.
+All of them are already registered in `tests/sop/toolingRegistry.ts`; this skill is the
 release-cut procedure that runs them together and — the load-bearing part — says
 which of their numbers mean something.
 
@@ -47,7 +47,8 @@ Then read the output against the table below before acting on any number.
 
 This is why the skill exists. Three of these columns have been measured and found
 NOT to track defects, and each cost real time before that was established. Do not
-open a worklist from a column marked *not a defect metric*.
+open a worklist from a column marked *not a defect metric*. The counts in the Why column
+were measured on 2026-08-30; run the scan for today's.
 
 | Signal | Verdict | Why |
 |---|---|---|
@@ -79,18 +80,19 @@ can move the number the wrong way, the number is describing style.
 
 That test is not hypothetical — it is how `logicInTests` was caught. Extracting a
 duplicated block into a helper is unambiguously an improvement, and it ADDS a
-function to a test file, which the detector counts against you. Two instruments in
-the same program then give opposite verdicts on the same commit.
+function to a test file, which the detector counts against you. The program's
+instruments then give opposite verdicts on the same commit.
 
 ## Reconciling the three
 
 They answer different questions and their totals are not comparable:
 
-- **craft-census** — 1198 suites, all of them. Denominator: every suite.
-- **test-census** — only the conversion queue (12 files). `WITNESS: 12` means every
-  queued file has a suite that would fail if the conversion broke its collaborator
-  calls. That is the precondition for converting it, not a quality score.
-- **check-ledger** — 1001 rows across four patterns, reconciled against the
+- **craft-census** — every tracked suite (`git ls-files`); it prints the total.
+  Denominator: every suite.
+- **test-census** — only the conversion queue. A `WITNESS` count equal to the queue
+  size means every queued file has a suite that would fail if the conversion broke its
+  collaborator calls. That is the precondition for converting it, not a quality score.
+- **check-ledger** — every ledger row, pattern by pattern, reconciled against the
   denominators in `denominators.sh`. It is a COMPLETENESS check: it does not care
   whether a verdict is good, only that every unit has one and every `exempt`
   carries evidence rather than an IOU.
@@ -104,7 +106,7 @@ Standard repo rule: a census hit is a LEAD. Open the file before sentencing it.
 Verified and in reach → fix in the same turn; verified and out of reach → name it
 with `file:line` and let the owner choose.
 
-For the one lane that is unambiguously worth working — `module-wall` (73) — the
+For the one lane that is unambiguously worth working — `module-wall` — the
 per-file recipe is the batch recipe in
 `.rptc/plans/architecture-test-convergence/overview.md`: witness check FIRST, then
 convert, then simplify the suite, then delete the ledger rows, then gate. Reversing
@@ -115,5 +117,5 @@ that order ratifies silent breakage as the baseline.
 - `gate` — do the tests pass (run this first; a red suite makes every census moot)
 - `code-duplication-scan` — copy-paste in the tests, and its false-positive class
 - `test-divergence-scan` — how many different ways the suite builds the same fake
-- `tests/sop/toolingRegistry.ts` — all three instruments' registered rows
+- `tests/sop/toolingRegistry.ts` — the instruments' registered rows
 - ADR-016 — the three-tier test strategy these censuses measure against

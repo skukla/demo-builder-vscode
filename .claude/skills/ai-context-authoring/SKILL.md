@@ -29,7 +29,7 @@ reverts that file to overwrite behavior — the review grep is "zero direct writ
 skillsWriter/aiContextWriter/mcpConfigWriter". The tier API lives in
 `aiBundleService.ts` (`refreshMcpConfigs` = tier 1 configs, `refreshContextAndSkills`
 = tier 2 content, `generateAIContextFiles` = both + stamp); tier 3 stays
-`installAiDefaultsMcpTools`. The three Playwright-driven skills
+`installAiDefaultsMcpTools`. The Playwright-driven skills
 (`SKILL_MCP_TOOL_DEPENDENCIES` in `@/types/ai`) are written only when
 `@playwright/mcp` is installed, and removed (with proof) when it is not.
 
@@ -65,11 +65,11 @@ NOT a fifth seam: it lives inside `aiDefaultsEntryApplies` via an injected resol
 Orchestrated by `generateAIContextFiles` (creation phase 6 + regenerate + update post-step).
 
 **Name no agent outside the engine seam** (ADR-025). The bundle serves Claude Code, Copilot
-CLI and Copilot in VS Code alike: `.mcp.json` is the one file all three read, `AGENTS.md`
-is read by all three, and anything agent-specific — a user-level config path, a hook
+CLI and Copilot in VS Code alike: `.mcp.json` is the one file they all read, `AGENTS.md`
+is read by all of them, and anything agent-specific — a user-level config path, a hook
 format, a launch command — is a field on the descriptor in
 `src/features/ai/engine/agentEngine.ts`, read by asking `describeEngine`. A writer that
-hard-codes `~/.claude.json` or a Claude-only hook shape has quietly opted the other two
+hard-codes `~/.claude.json` or a Claude-only hook shape has quietly opted the others
 out.
 
 ## Test pins that move

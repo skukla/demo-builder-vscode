@@ -31,8 +31,8 @@ for the traps.
 ## 0. The double style: what a webview test hands in
 
 [ADR-016](../../../docs/architecture/adr/016-test-strategy.md) is the law for all tests
-here; this section is only what it means on the webview side. Read it once for the three
-tiers and the four fixture rules.
+here; this section is only what it means on the webview side. Read it once for its
+tiers and fixture rules.
 
 **Deps-object fakes are the target double style** (ADR-016 § Decision, tier 1). A webview
 component gets its dependencies as PROPS — that is ADR-017's rule, and it is also what

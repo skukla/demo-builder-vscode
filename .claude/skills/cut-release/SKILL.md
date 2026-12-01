@@ -86,7 +86,7 @@ decide what (if anything) to fix before tagging.
   floor in `unprompted-baseline.json` documents each exclusion.
 - **`test-strategy-scan`** — the strategy read of the test suite (~1 min, offline): runs
   the craft / queue / ledger censuses together and interprets them. Invoke the SKILL, not
-  the three scripts — its value is the verdict table saying which columns track defects.
+  the census scripts — its value is the verdict table saying which columns track defects.
   Two that did not (`logicInTests`, `throw-style`) were RETIRED 2026-08-30 rather than
   footnoted, so every flag the census still emits is worth acting on; the surviving
   caveat is jscpd's overlapping-range self-clones, which are not duplication at all.
@@ -95,8 +95,8 @@ decide what (if anything) to fix before tagging.
   unreconciled ledger and a pipe will report the pipe's 0.
 - **`node .claude/skills/test-divergence-scan/scan.mjs tests`** — how many
   DIFFERENT ways the suite builds the same fake (~2s, offline). Not duplication —
-  divergence: 26 distinct StateManager fakes across 48 uses is nobody knowing what
-  the fake should look like. Baseline table lives in the skill; compare against it.
+  divergence: on 2026-08-28, 26 distinct StateManager fakes across 48 uses was nobody
+  knowing what the fake should look like. Baseline table lives in the skill; compare against it.
   Exit 2 means a probe matched nothing — BROKEN, not clean.
 - **`bash .claude/skills/rptc-hygiene-scan/scan.sh`** — (also inside `npm run sweep`) rot in the RPTC record itself
   (~2s, offline): backlog links that do not resolve, items with no index entry, plans that

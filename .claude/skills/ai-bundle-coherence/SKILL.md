@@ -11,7 +11,7 @@ node .claude/skills/ai-bundle-coherence/scan.mjs --self-test   # prove it can fa
 ```
 
 Exit 0 when every project is coherent; 1 with findings; the self-test plants
-three defects in a temp project and fails loudly if any goes undetected.
+defects in a temp project and fails loudly if any goes undetected.
 
 ## The two halves, and why they are split
 

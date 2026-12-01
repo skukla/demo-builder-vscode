@@ -14,7 +14,7 @@ sixteen lines nobody dares delete.
 
 The same question was asked twice in 2026-08 and answered the same way both times.
 
-- **28 suites** module-mocked a stateless service. Twenty-two needed the mock
+- **28 suites** had module-mocked a stateless service. Twenty-two needed the mock
   DELETED, not injected — the collaborator was constructed once and never called.
 - **Eleven split-suite families** were then merged into shared harnesses.
   **79 of their shared mocks were dead**, removed from every suite that carried them
@@ -76,8 +76,8 @@ without the mock" means nothing if it was already failing.
 The last two exist because of specific wrong answers. Three verdicts in one session
 were garbage from a run that never happened — a shell quirk sent the runner one bad
 pattern, it matched nothing, and the non-zero exit read as "tests failed, therefore
-needed". And removing one mock dropped 34 tests to `6 passed, 6 total`, which reads
-like a smaller failure and is actually three suites not running at all.
+needed". And removing one mock dropped 34 tests to `6 passed, 6 total`, which read
+like a smaller failure and was actually three suites not running at all.
 
 ## Triage — `DEAD` is a lead, not a verdict
 

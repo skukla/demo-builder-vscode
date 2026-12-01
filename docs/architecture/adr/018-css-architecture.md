@@ -1,13 +1,11 @@
 # ADR-018: CSS architecture — vendor in the lowest layer, and `!important` is not a mechanism
 
-**Status:** ACCEPTED for NEW code (owner-ratified 2026-08-29). The MIGRATION of
-existing CSS under §§1–2 is **not yet authorised** — see the evidence bar below. (The bar was later met, and the
-migration ran on 2026-09-09 and 2026-09-10.)
-**Ratifying the RULES and authorising the MIGRATION are separate decisions.**
-All six sections are safe to adopt as rules for NEW code today. Migrating the
-existing CSS under §§1–2 is NOT yet supported by the evidence — see
-"The evidence bar for MIGRATING existing CSS" below, which names four specific
-gaps found by auditing this ADR's own measurements before asking for it.
+**Status:** Accepted (new code 2026-08-29; the migration of existing CSS 2026-12-01, after it ran on 2026-09-09 and 2026-09-10).
+**Ratifying the RULES and authorising the MIGRATION were separate decisions.** On
+2026-08-29 all six sections were adopted as rules for new code, and migrating existing CSS
+was held back until its evidence bar was met. That bar, four gaps found by auditing this ADR's
+own measurements, was replaced by "SUPERSEDED 2026-09-08 — the migration measurement was
+wrong" below.
 **Scope:** every stylesheet under `src/`, and vendor CSS as the build injects it.
 **Relationship:** ADR-017 §6 rules WHICH BUNDLE a stylesheet reaches. This rules
 WHAT WINS once it is there.
@@ -470,14 +468,14 @@ carry no risk. §§5–6 are judgement calls stated with their reasons, and are 
 ones most worth arguing with. §§1–2 as rules cost nothing: nobody should be
 writing `!important` to beat Spectrum in new CSS whatever we do about the old.
 
-**Migration of existing CSS: NOT authorised** (as of 2026-08-29; the bar was later met
-and the migration ran). The evidence bar above
-lists what is missing, and the honest summary is that the measurement was run on
+**Migration of existing CSS: not authorised on 2026-08-29; authorised on 2026-12-01** (owner),
+after the bar was met and the migration ran. As of 2026-08-29, the evidence bar (since
+replaced by the SUPERSEDED section above) listed what was missing, and the honest summary is that the measurement was run on
 a corpus where the surfaces that stayed clean are the surfaces with the least
 rendered, and against a property list that cannot see 108 of the `!important`
 declarations the sweep would delete.
 
-Roughly a day of work closes it, and that work is phase 4's step 0 regardless.
+On 2026-08-29 roughly a day of work was expected to close it, as phase 4's step 0.
 
 ## Reference notes
 

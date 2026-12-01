@@ -71,8 +71,8 @@ Plain jest answers it by recycling workers (`workerIdleMemoryLimit: '256MB'` in
 recycling, so its workers grew until four of them died on 2026-10-10, twenty minutes into
 a nine-module run of 1,112 mutants against 176 suites.
 
-All three Stryker configs now set `maxTestRunnerReuse: 50`: each test runner process is
-restarted after 50 mutant runs (the option and its meaning are in
+Every Stryker config (`stryker*.json`) now sets `maxTestRunnerReuse: 50`: each test runner
+process is restarted after 50 mutant runs (the option and its meaning are in
 `node_modules/@stryker-mutator/core/schema/stryker-schema.json`; 0, the default, means
 never). 50 is a conservative choice, not a measured optimum: a restart costs a few seconds
 and a one-module run of under 200 mutants on four workers never reaches it. Do not edit
@@ -175,8 +175,8 @@ it was built for.
 consumer's suite gets measured at all — 165 modules the runner used to refuse. The order
 matters and is not a preference: keying everything on the graph multiplies a sweep's work
 24.5x (4.8 hours to ~76) and bought no accuracy on the two modules run under both rules.
-Only 15 modules are still refused, and for those nothing imports them either. Reasoning and
-the four Stryker runs behind it: `.rptc/complete/unmeasured-fifth/attribution-design.md`.
+On 2026-09-08 only 15 modules were still refused, and nothing imported those either.
+Reasoning and the four Stryker runs behind it: `.rptc/complete/unmeasured-fifth/attribution-design.md`.
 
 **When the mirror finds a suite that leaves mutants UNCOVERED, widen — once, on evidence.**
 
@@ -315,8 +315,8 @@ regression — and the regression was a genuine finding.
 
 ## The pilot's 93% does NOT generalise — 2026-08-30, PL-22
 
-`npm run test:mutation:sample` mutates seven modules chosen by a deterministic stride
-across all 423 source files that have a test, plus `envMerge.ts` as a control.
+On 2026-08-30 `npm run test:mutation:sample` mutated seven modules chosen by a deterministic
+stride across all 423 source files that had a test, plus `envMerge.ts` as a control.
 
 **59.29%**, 1,329 mutants, 16m15s, 372 survivors, 169 uncovered.
 
@@ -375,7 +375,7 @@ Three things a surviving mutant can mean. Decide which before acting:
    guarding against something that cannot happen. Both are cheap to settle by
    reading the callers; do not guess which from the report.
 
-The 11 current survivors, classified as leads for whoever picks this up:
+The 11 survivors on 2026-08-30, classified as leads for whoever picks this up:
 
 - **`sanitization.ts` L61** — the replacement string in
   `value.replace(/[\n\r[\]()]/g, '')` can be mutated freely. Nothing asserts those
@@ -389,10 +389,10 @@ The 11 current survivors, classified as leads for whoever picks this up:
 
 ## Scope is deliberate — do not point this at the repo
 
-Stryker runs the related tests once per mutant. Over 1198 suites that is hours,
+Stryker runs the related tests once per mutant. Over the whole suite that is hours,
 not seconds, and the pilot exists to be run often enough to matter.
 
-`jest.stryker.config.js` narrows the run to the four suites covering the four
+`jest.stryker.config.js` narrows the run to the suites covering the
 mutated modules. That is not only a speed choice — **it is what makes a crash
 attributable.** Pointed at the full `jest.config.js`, the dry run executed the
 whole suite inside a bare node child process, where an unhandled promise rejection
