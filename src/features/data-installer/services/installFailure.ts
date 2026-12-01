@@ -20,8 +20,9 @@
  * @module features/data-installer/services/installFailure
  */
 
+import { plainFailure } from '../plainFailure';
 import type { SampleDataResult } from './projectDatapackInstall';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackInstallFailed, DatapackInstallFailure } from '@/types/datapack';
 import type { StateManager } from '@/types/state';
@@ -41,23 +42,51 @@ function liveFailure(project: Project): DatapackInstallFailure | undefined {
 }
 
 /**
+ * Why an install failed, both ways (PL-124, DI-27): `shown` for screens, `reason` for agents and
+ * the log (the run's own words, or the sentence itself when the run gave none).
+ */
+export interface InstallFailed {
+    shown: PlainText;
+    reason: string;
+}
+
+/**
+ * A failure's words from what a run said: its own sentence when Demo Builder wrote one (`said`),
+ * else its raw reason translated; the raw reason kept for agents.
+ *
+ * @param raw - the run's own words, if any
+ * @param said - Demo Builder's sentence for it, if any
+ * @param fallback - said when the run gave neither
+ */
+function failureFrom(
+    raw: string | undefined,
+    said: PlainText | undefined,
+    fallback: PlainText,
+): InstallFailed {
+    // A blank reason is no reason, for both fields.
+    const words = raw?.trim() ? raw : undefined;
+    const shown = said ?? (words ? plainFailure(words) : fallback);
+    return { shown, reason: words ?? shown };
+}
+
+/**
  * Why a creation run failed, or nothing when it did not (P4-Q11: partly installed is failed).
  *
  * @param result - what the creation install reported
- * @returns the reason to record, or undefined for a success or a skip
+ * @returns the failure to record, or undefined for a success or a skip
  */
-export function creationFailureReason(result: SampleDataResult): string | undefined {
+export function creationFailure(result: SampleDataResult): InstallFailed | undefined {
     if (result.skipped) return undefined;
-    if (!result.ran) return result.reason ?? DID_NOT_START;
+    if (!result.ran) return failureFrom(result.reason, result.said, DID_NOT_START);
     if (result.outcome === 'success') return undefined;
-    return result.reason ?? DID_NOT_FINISH;
+    return failureFrom(result.reason, result.said, DID_NOT_FINISH);
 }
 
 /** One more failed try of the recorded pack, or a first record when `starts`. */
 function failed(
     project: Project,
     pack: DatapackId,
-    reason: string,
+    failure: InstallFailed,
     at: Date,
     starts: boolean,
 ): boolean {
@@ -69,7 +98,8 @@ function failed(
     project.datapackInstallFailure = {
         name: pack.name,
         version: pack.version,
-        reason,
+        reason: failure.reason,
+        shown: failure.shown,
         at: at.toISOString(),
         retries,
     };
@@ -88,20 +118,20 @@ function succeeded(project: Project, pack: DatapackId): boolean {
  *
  * @param project - the project being created; its record may change
  * @param pack - the datapack installed
- * @param reason - why it failed, from {@link creationFailureReason}; undefined for a success
+ * @param failure - why it failed, from {@link creationFailure}; undefined for a success
  * @param at - when it ended
  * @returns whether the record changed, so the caller knows to save
  */
 export function recordCreationInstall(
     project: Project,
     pack: DatapackId,
-    reason: string | undefined,
+    failure: InstallFailed | undefined,
     at: Date,
 ): boolean {
     // Creation may have settled on another pack first (`settleArrivingPack`).
     const dropped = dropStaleFailure(project);
     const changed =
-        reason === undefined ? succeeded(project, pack) : failed(project, pack, reason, at, true);
+        failure === undefined ? succeeded(project, pack) : failed(project, pack, failure, at, true);
     return dropped || changed;
 }
 
@@ -114,12 +144,12 @@ export function recordCreationInstall(
 export function recordLaterInstall(
     project: Project,
     pack: DatapackId,
-    reason: string | undefined,
+    failure: InstallFailed | undefined,
     at: Date,
 ): boolean {
-    return reason === undefined
+    return failure === undefined
         ? succeeded(project, pack)
-        : failed(project, pack, reason, at, false);
+        : failed(project, pack, failure, at, false);
 }
 
 /**
@@ -134,13 +164,17 @@ export function dropStaleFailure(project: Project): boolean {
 }
 
 /**
- * What `get-datapack-import-target` adds: the failure of the project's datapack, if any.
+ * What `get-datapack-import-target` adds: the failure of the project's datapack, if any. A record
+ * from before `shown` existed is read through the translator.
  *
  * @param project - the open project, if any
  */
 export function installFailedOf(project: Project | undefined): DatapackInstallFailed | undefined {
     const record = project ? liveFailure(project) : undefined;
-    return record ? { reason: record.reason, retries: record.retries } : undefined;
+    if (!record) return undefined;
+    const shown = record.shown ?? plainFailure(record.reason);
+    const raw = record.reason !== shown ? { agentDetail: record.reason } : {};
+    return { shown, retries: record.retries, ...raw };
 }
 
 /**
@@ -150,17 +184,17 @@ export function installFailedOf(project: Project | undefined): DatapackInstallFa
  * @param stateManager - reads and saves the open project
  * @param projectPath - the project the install started from; another open project is left alone
  * @param pack - the datapack installed
- * @param reason - why it failed; undefined for a success
+ * @param failure - why it failed; undefined for a success
  * @param at - when it ended
  */
 export async function recordInstallEnd(
     stateManager: Pick<StateManager, 'getCurrentProject' | 'saveProject'>,
     projectPath: string,
     pack: DatapackId,
-    reason: string | undefined,
+    failure: InstallFailed | undefined,
     at: Date,
 ): Promise<void> {
     const project = await stateManager.getCurrentProject();
     if (!project || projectPath === '' || project.path !== projectPath) return;
-    if (recordLaterInstall(project, pack, reason, at)) await stateManager.saveProject(project);
+    if (recordLaterInstall(project, pack, failure, at)) await stateManager.saveProject(project);
 }

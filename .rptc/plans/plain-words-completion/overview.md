@@ -629,6 +629,18 @@ test's new ceiling recorded per area; a rendering test per changed component tha
 **Reviewed as:** mostly mechanical. The reviewer reads only the residue the compiler surfaced. UI
 sub-slices also get a `webview-visual-baseline` run (no layout change is intended).
 
+**Slice 4 results, data installer part 1: the failed install, DI-27 (2026-11-30, loop):** the stored
+failure (`DatapackInstallFailure`) keeps `reason` (the run's raw words, so old records still load) and
+gains `shown: PlainText`. `installFailedOf` answers `{shown, retries, agentDetail?}`: the Datapacks
+screen's failed line draws `shown`, Fix with AI and agents get the raw words. A record from before
+`shown` is translated where it is read (slice 6 adds the save-back of decision 5). Creation's step
+line and pause say `shown` (or "The datapack could not be installed." when the phase itself broke);
+the agent's pause, `create_project` and `continue_project_creation` carry the raw words as
+`agentDetail`, the wizard's Fix with AI prompt uses them, and the log keeps them. A later install's
+record says what its notification said (`noticeFailure`). Slice 3's DI-27 agent half is done with
+it. Known: the data installer's translator still passes unknown non-Commerce text through until
+slice 5, so a failure in words that are not Commerce's still shows them.
+
 ### Slice 6: old records still read safely (built before slice 5)
 
 Projects on disk hold raw text in three places: `datapackInstallFailure.reason`

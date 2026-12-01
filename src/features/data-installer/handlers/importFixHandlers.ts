@@ -94,7 +94,7 @@ export function fixInstallFailedPrompt(
     const tries = failed.retries === 1 ? '1 retry has' : `${failed.retries} retries have`;
     return [
         `Installing the datapack ${pack.name}@${pack.version} into the Commerce instance of the Demo Builder project ${projectName ?? 'that is open'} failed, and ${tries} not helped.`,
-        `- ${failed.reason}`,
+        `- ${failed.agentDetail ?? failed.shown}`,
         '',
         FIX_INSTALL_STEPS,
     ].join('\n');

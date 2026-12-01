@@ -35,14 +35,14 @@ import { creationLimitOf } from './creationLimit';
 import type { CreationReporter } from './creationProgress';
 import { creationCancelledError } from './creationStop';
 import { FIX_WITH_AI, failedButtonLabel } from '@/core/utils/fixWithAi';
-import { PlainError, plain, rawBehind } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import {
     type StepFailure,
     stepFailureOfError,
 } from '@/features/project-creation/services/stepFailure';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
-import type { CreationPause } from '@/types/webview';
+import type { CreationPause, CreationPauseNotice } from '@/types/webview';
 
 /** Runs the failed step again. */
 export const RETRY = 'Retry';
@@ -129,8 +129,9 @@ export async function untilDone(
             `[Project Creation] ${deps.step} failed, waiting for the SC: ${failure.reason}`,
         );
         // The screen shows a plain sentence; the words behind it go to the log (PL-124).
-        const raw = failure.error instanceof PlainError ? rawBehind(failure.error) : undefined;
-        if (raw) deps.context.logger.warn(`[Project Creation] ${deps.step}: ${raw}`);
+        if (failure.agentDetail) {
+            deps.context.logger.warn(`[Project Creation] ${deps.step}: ${failure.agentDetail}`);
+        }
         const answer = await waitForAnswer(deps, failure, retries);
         if (answer === SKIP_STEP) {
             deps.context.logger.info(`[Project Creation] ${deps.step} skipped`);
@@ -174,23 +175,29 @@ async function waitForAnswer(
     const limit = creationLimitOf(deps.signal);
     limit?.hold();
     try {
-        return await ask(deps, pause);
+        return await ask(deps, pause, failure.agentDetail);
     } finally {
         limit?.release();
     }
 }
 
-/** Show the pause and wait; Fix with AI opens the AI and keeps waiting. */
-async function ask(deps: PauseDeps, pause: CreationPause): Promise<string> {
+/**
+ * Show the pause and wait; Fix with AI opens the AI and keeps waiting. The screen gets the pause;
+ * only the agent's copy carries the run's own words (PL-124).
+ */
+async function ask(deps: PauseDeps, pause: CreationPause, agentDetail?: string): Promise<string> {
     const answer = nextAnswer(deps);
     deps.reporter.pause(pause, deps.step);
-    deps.context.sharedState.onCreationPause?.({ ...pause, step: deps.step });
+    const notice: CreationPauseNotice = { ...pause, step: deps.step };
+    if (agentDetail) notice.agentDetail = agentDetail;
+    deps.context.sharedState.onCreationPause?.(notice);
     try {
         for (let next = answer; ; next = nextAnswer(deps)) {
             const pressed = await next;
             if (pressed === SKIP_STEP && !pause.canSkip) continue;
             if (pressed !== FIX_WITH_AI) return pressed;
-            await openFixWithAi(deps, pause.reason);
+            // From the run's own words when the failure carries them, as the agent's pause does.
+            await openFixWithAi(deps, agentDetail ?? pause.reason);
         }
     } finally {
         deps.context.sharedState.creationPauseAnswer = undefined;

@@ -34,7 +34,7 @@ function serve() {
 }
 
 /** Start an agent's creation whose one step fails once, as create_project does. */
-function startPausingCreation() {
+function startPausingCreation(agentDetail?: string) {
     const context = createMockHandlerContext();
     let failed = false;
     const ended = untilDone(
@@ -47,7 +47,7 @@ function startPausingCreation() {
         async () => {
             if (failed) return undefined;
             failed = true;
-            return { reason: 'The settings files could not be written.' };
+            return { reason: 'The settings files could not be written.', ...(agentDetail ? { agentDetail } : {}) };
         },
     ).then(() => asText({ created: true, name: 'agent-demo' }));
     return untilAgentHearsBack(context, 'agent-demo', ended);
@@ -75,6 +75,21 @@ describe('continue_project_creation', () => {
         const raw = await tool.raw({ projectName: 'agent-demo', answer: 'Check Again' });
         expect(JSON.parse(raw)).toStrictEqual({ created: true, name: 'agent-demo' });
         expectWithinCeiling('continue_project_creation', raw);
+    });
+
+    // PL-124 (DI-27): a step that failed with raw words hands them to the agent beside the reason.
+    it("answers paused with the run's own words as agentDetail when the step had them", async () => {
+        const tool = serve();
+
+        const paused = JSON.parse((await startPausingCreation('EACCES: permission denied, open /p/.env')).content[0].text);
+        expect(paused).toEqual(
+            expect.objectContaining({
+                reason: 'The settings files could not be written.',
+                agentDetail: 'EACCES: permission denied, open /p/.env',
+            }),
+        );
+
+        await tool.raw({ projectName: 'agent-demo', answer: 'Check Again' });
     });
 
     it('refuses when no creation of that project is waiting', async () => {

@@ -21,6 +21,7 @@ import { RETRIES_BEFORE_FIX } from '@/core/utils/fixWithAi';
 import { PackActions } from '@/features/data-installer/ui/components/PackActions';
 import type { HeldFailure } from '@/features/data-installer/ui/hooks/useProjectHolding';
 import { SHARE_CONSENT } from '@/features/data-installer/shareWording';
+import { plain } from '@/core/utils/plainText';
 
 
 const LIBRARY = makeDetail({ store: 'library', shared: false });
@@ -525,7 +526,7 @@ const FAILED_DETAIL: DatapackDetail = {
 };
 
 const FAILED: HeldFailure = {
-    reason: "Commerce didn't answer in time",
+    shown: plain("Commerce didn't answer in time"),
     retries: 0,
     commerceInstance: 'https://store.example.test',
     scope: { websiteCode: 'base', storeCode: 'default' },

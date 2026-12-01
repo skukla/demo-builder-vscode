@@ -938,7 +938,7 @@
         "src/features/project-creation/handlers/executorAppBuilderPhase.ts | new Error(result.error || 'App Builder integration deployment failed')": "passedOn",
         "src/features/project-creation/handlers/executorComponentLoading.ts | new Error( `Stack \"${typedConfig.selectedStack}\" not found. Please check stacks.json configuration.`, )": "ownLiteral",
         "src/features/project-creation/handlers/executorComponentLoading.ts | new Error(errorMsg)": "ownLiteral",
-        "src/features/project-creation/handlers/executorDatapackPhase.ts | reason = error instanceof Error ? error.message : String(error)": "rethrowRaw",
+        "src/features/project-creation/handlers/executorDatapackPhase.ts | reason: raw": "rethrowRaw",
         "src/features/project-creation/handlers/executorEditApply.ts | new Error(refused.error)": "passedOn",
         "src/features/project-creation/handlers/executorEditApply.ts | error: `\"${id}\" is not in the catalog. Nothing was added.`": "ownLiteral",
         "src/features/project-creation/handlers/executorEditDatapack.ts | (line: string, why: string | undefined): string => (why ? `${line}: ${why}` : `${line}.`)": "ownLiteral",

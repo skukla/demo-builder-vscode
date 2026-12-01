@@ -290,14 +290,14 @@ describe('a failed install of the project\'s datapack', () => {
     it('reports its reason and retries when the record names the project\'s datapack', async () => {
         const data = await target({ ...ACCS_PROJECT, datapack: FAILED_PACK, datapackInstallFailure: DATAPACK_INSTALL_FAILURE });
 
-        expect(data.installFailed).toStrictEqual({ reason: DATAPACK_INSTALL_FAILURE.reason, retries: 0 });
+        expect(data.installFailed).toStrictEqual({ shown: DATAPACK_INSTALL_FAILURE.reason, retries: 0 });
         expect(data.datapack).toStrictEqual(FAILED_PACK);
     });
 
     it('reports it when no instance is derivable too', async () => {
         const data = await target({ name: 'demo', datapack: FAILED_PACK, datapackInstallFailure: DATAPACK_INSTALL_FAILURE });
 
-        expect(data.installFailed).toStrictEqual({ reason: DATAPACK_INSTALL_FAILURE.reason, retries: 0 });
+        expect(data.installFailed).toStrictEqual({ shown: DATAPACK_INSTALL_FAILURE.reason, retries: 0 });
     });
 
     it('says nothing for a record about another datapack', async () => {

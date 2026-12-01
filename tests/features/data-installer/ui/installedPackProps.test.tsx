@@ -7,6 +7,7 @@
 
 import type { HeldFailure } from '@/features/data-installer/ui/hooks/useProjectHolding';
 import { installedPackProps } from '@/features/data-installer/ui/installedPackProps';
+import { plain } from '@/core/utils/plainText';
 import type { ProjectDatapack } from '@/types/datapack';
 
 const HELD: ProjectDatapack = { name: 'my-luma', version: '20261112-120000', store: 'library' };
@@ -49,7 +50,7 @@ describe('installedPackProps', () => {
     // Step-04 S8 (J6-2): a failed install of the held version offers Retry, not Restore; Uninstall
     // stays while Demo Builder recorded what that install put in.
     describe('a failed install of the held datapack', () => {
-        const FAILED: HeldFailure = { reason: 'Products could not be installed.', retries: 0, commerceInstance: 'https://store.example.test' };
+        const FAILED: HeldFailure = { shown: plain('Products could not be installed.'), retries: 0, commerceInstance: 'https://store.example.test' };
         const heldVersion = { name: HELD.name, version: HELD.version };
 
         it('is failed in place of Restore, with Uninstall while there is an install record', () => {

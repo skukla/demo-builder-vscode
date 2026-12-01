@@ -360,6 +360,8 @@ export interface CreationPause {
 /** A pause as an agent hears it: the step it is on, as well as why and the answers. */
 export interface CreationPauseNotice extends CreationPause {
     step: string;
+    /** The run's own words behind the reason, for the agent only (PL-124). */
+    agentDetail?: string;
 }
 
 export interface FormValidation {

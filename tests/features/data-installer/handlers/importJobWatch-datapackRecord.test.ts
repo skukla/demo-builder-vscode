@@ -232,7 +232,7 @@ describe('a failed creation install, after later installs', () => {
         await importHandlers['start-datapack-import'](context, PAYLOAD);
         await settle();
 
-        expect(saved.at(-1)).toStrictEqual({ ...FAILURE, reason: 'Still refused.', at: expect.any(String), retries: 1 });
+        expect(saved.at(-1)).toStrictEqual({ ...FAILURE, reason: 'Still refused.', shown: 'Still refused.', at: expect.any(String), retries: 1 });
     });
 
     it('drops it when another datapack is installed in its place', async () => {

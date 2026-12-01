@@ -698,7 +698,8 @@ creation step, not storefront setup before it, which has its own 30-minute wait 
 AEM Code Sync GitHub App; Stop ends that wait.
 
 A step that fails pauses the creation rather than ending it (F307), as the wizard's
-creation screen does. The call answers `paused: true` with the step, the reason and the
+creation screen does. The call answers `paused: true` with the step, the reason (plain words), the
+run's own words behind it as `agentDetail` when there are any (PL-124), and the
 answers it can give (`Retry` or `Check Again`, and `Skip This Step` once a fix attempt
 has failed too and the project's code is on disk), every step before it done, while the run waits. The agent fixes the
 cause with its tools and answers with `continue_project_creation`, which hands the answer
@@ -879,7 +880,8 @@ datapack"), and since step-07 A3 (owner answer Q5) so do the tool names: `instal
 `mark_demo_builder_datapack`, whose argument is `demoBuilder`. There are no aliases for the old names.
 A creation install that does not end in success, a partly installed one included, is recorded on
 the project (step-04 S7, `installFailure.ts`), and `get_datapack_import_target` answers
-`installFailed: {reason, retries}` while the project names that datapack. A later
+`installFailed: {shown, retries, agentDetail?}` while the project names that datapack (`shown` in plain
+words; `agentDetail` the run's own words, when they differ from it, PL-124 DI-27). A later
 `install_datapack` of it clears the record on success and adds one to `retries` on failure;
 the project naming another datapack, or none, drops it. A project file never carries it.
 A project's datapack records the store that holds it (`installer` or `library`): creation, a copy

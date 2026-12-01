@@ -28,7 +28,7 @@ import { andList } from './andList';
 
 declare const PLAIN: unique symbol;
 
-/** Words fit for a person's screen. Made only by the functions in this module. */
+/** Words fit for a person's screen. Made only by the functions in `src/core/utils/plainText.ts`. */
 export type PlainText = string & { readonly [PLAIN]: true };
 
 /** A literal, and only a literal: a string built at run time is `never` here. */

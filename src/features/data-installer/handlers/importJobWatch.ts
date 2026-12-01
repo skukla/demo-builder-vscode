@@ -22,7 +22,7 @@ import { nodeRecordFiles } from '../services/demoBuilderEngine/installRecord';
 import { addUpdateBehind } from '../services/demoBuilderEngine/installRecordUpdate';
 import { type ImportJobResult, watchImportJob } from '../services/importJobRunner';
 import type { ImportRequest } from '../services/importRequest';
-import { dropStaleFailure, recordInstallEnd } from '../services/installFailure';
+import { dropStaleFailure, type InstallFailed, recordInstallEnd } from '../services/installFailure';
 import { rememberedPackName } from '../services/packNames';
 import { type DataTypeStatus, IMPORT_PROGRESS_MESSAGE, type ImportJobRecord, type JobPurpose, type ValidationResult } from '../types';
 import { progressLabel, summarizeProgress } from '../ui/importProgress';
@@ -423,7 +423,7 @@ async function clearDatapackOnProject(context: HandlerContext, projectPath: stri
 async function settleProjectAfterJob(
     context: HandlerContext,
     record: ImportJobRecord,
-    result: Pick<ImportJobResult, 'outcome' | 'reason' | 'leftInStore'>,
+    result: Pick<ImportJobResult, 'outcome' | 'reason' | 'leftInStore' | 'stoppedAt' | 'shown'>,
     projectPath: string,
 ): Promise<void> {
     const pack = { name: record.datapackName, version: record.version };
@@ -431,7 +431,9 @@ async function settleProjectAfterJob(
         if (result.outcome === 'success' && !result.leftInStore) await clearDatapackOnProject(context, projectPath, pack);
         return;
     }
-    const failed = result.outcome === 'success' ? undefined : (result.reason ?? JOB_DID_NOT_FINISH);
+    // The record says what the notification said; the run's own words stay for agents (DI-27).
+    const shown = noticeFailure(record, result);
+    const failed: InstallFailed | undefined = result.outcome === 'success' ? undefined : { shown, reason: result.reason ?? shown };
     await settleInstallFailure(context, projectPath, pack, failed);
     // An update that did not finish (step-07 U1): its types stay on the update note, so Update offers them again.
     if (record.purpose === 'update' && failed !== undefined) await noteUpdateLeft(context, projectPath, pack, record.dataTypes);
@@ -451,7 +453,7 @@ async function noteUpdateLeft(context: HandlerContext, projectPath: string, pack
  * failure, another failure of it bumps its retries (`installFailure.ts`). Never fatal: the job has
  * ended either way.
  */
-async function settleInstallFailure(context: HandlerContext, projectPath: string, pack: DatapackId, failed: string | undefined): Promise<void> {
+async function settleInstallFailure(context: HandlerContext, projectPath: string, pack: DatapackId, failed: InstallFailed | undefined): Promise<void> {
     try {
         await recordInstallEnd(context.stateManager, projectPath, pack, failed, new Date());
     } catch (error) {

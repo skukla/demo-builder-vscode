@@ -184,7 +184,7 @@ server IS — transport, lifecycle, scoping, security — is in
 
 | Tool | | What it does |
 |---|---|---|
-| `continue_project_creation` |  | Answer a project creation that paused on a failed step: create_project, create_project_from_file or copy_project answered paused:true with the step, the reason and its answers. Fix the cause first, th |
+| `continue_project_creation` |  | Answer a project creation that paused on a failed step: create_project, create_project_from_file or copy_project answered paused:true with the step, the reason (and agentDetail, the words the run itse |
 
 ## `src/features/ai/server/copyProjectTool.ts`
 
