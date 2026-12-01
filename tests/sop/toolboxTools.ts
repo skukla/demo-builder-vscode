@@ -48,6 +48,8 @@ const WRITES_TRACKED = new Set([
     'eds:drift',
     'data-installer:drift',
     'webview-visual-baseline',
+    // ledger-sync, mark and unmark write the ledger and source files (R-276).
+    'plain:words',
 ]);
 
 /**
@@ -60,6 +62,8 @@ const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     ledger: null,
     'test:mutation:measure': 'npm run test:mutation:measure --',
     'webview-visual-baseline': 'bash .claude/skills/webview-visual-baseline/serve.sh',
+    // The script itself: through `npm run` without `--`, npm keeps flags like `--json` for itself.
+    'plain:words': 'node scripts/plainWords.mjs',
 };
 
 /** Runners that are not instruments themselves but are how instruments get run. */

@@ -12,19 +12,28 @@
  *   only), and the same sentence written in two places;
  * - the debt: `notYetPlain` uses, and the ledger's rows by kind.
  *
- * Usage:
- *   npm run plain:words                       the summary, for a person
- *   npm run plain:words -- --list plain       every plain sentence and where it lands
- *   npm run plain:words -- --list own         every own sentence not yet plain (add --area eds)
- *   npm run plain:words -- --list breaks      every rule break, with the Title Case ones
- *   npm run plain:words -- --drift            code and ledger out of step: rows to add or delete
- *   npm run plain:words -- --json             everything, for an agent
+ * Agents call it as the `plain_words` pipeline tool (run_tool), never by hand: a hook refuses a
+ * hand-typed run (`.claude/hooks/rules/22-toolbox-scripts.rule`, reflect proposal R-277).
  *
- * A report: it always exits 0 (2 on a bad argument), so read its output, not its exit code. The
+ * The report (`scan`, also what no subcommand means):
+ *   plain_words scan                     the summary, for a person
+ *   plain_words scan --list plain        every plain sentence and where it lands
+ *   plain_words scan --list own          every own sentence not yet plain (add --area eds)
+ *   plain_words scan --list breaks       every rule break, with the Title Case ones
+ *   plain_words scan --drift             code and ledger out of step: rows to add or delete
+ *   plain_words scan --json              everything, for an agent
+ *
+ * The jobs (reflect proposal R-276; `scripts/lib/plainWordsCommands.js`):
+ *   plain_words ledger-sync [--dry-run]  write the ledger's `own` map in step with the scan, both ways
+ *   plain_words gaps [--area A]          our sentences not yet plain, file by file
+ *   plain_words split N [--area A] [--out DIR]   the gaps list in N groups that share no file
+ *   plain_words mark FILE:LINE...        mark our sentences there plain (add --dry-run)
+ *   plain_words unmark FILE:LINE...      take the plain mark off there (add --dry-run)
+ *
+ * The report always exits 0 (2 on a bad argument), so read its output, not its exit code. The
  * enforced half is the jest suite.
  */
 
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,9 +41,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const own = require('./lib/ownSentences.js');
 const plainLib = require('./lib/plainSentences.js');
+const jobs = require('./lib/plainWordsCommands.js');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LEDGER_PATH = 'tests/sop/own-sentences.ledger.json';
 const KINDS = [
     'ownLiteral',
     'ownTemplateRaw',
@@ -71,9 +80,7 @@ function parseArgs(argv) {
 
 /** One read of the tree (each file parsed once), the ledger applied. */
 function read() {
-    const files = own.sourceFiles(ROOT);
-    const ledger = JSON.parse(readFileSync(join(ROOT, LEDGER_PATH), 'utf8'));
-    const tree = own.scanTree(ROOT, files);
+    const { files, ledger, tree } = jobs.scan(ROOT);
     const sites = tree.sites.map((s) => ({ ...s, kind: own.ledgerKind(ledger, s) }));
     const sentences = tree.parsed.flatMap(({ file, sourceFile }) =>
         plainLib.plainSentencesIn(file, sourceFile)
@@ -142,7 +149,7 @@ function areaTable(byArea) {
 function driftLine(d) {
     const n = d.addUnderOwn.length + d.wrongKind.length + d.deleteRows.length;
     if (n === 0) return 'Ledger: in step with the code.';
-    return `Ledger: out of step (${d.addUnderOwn.length} new, ${d.wrongKind.length} changed kind, ${d.deleteRows.length} gone). Run with --drift.`;
+    return `Ledger: out of step (${d.addUnderOwn.length} new, ${d.wrongKind.length} changed kind, ${d.deleteRows.length} gone). See it with scan --drift; write it with ledger-sync.`;
 }
 
 function printSummary(s) {
@@ -236,14 +243,43 @@ function printDrift(d) {
     for (const key of d.deleteRows) console.log(`  gone: "${key}"`);
 }
 
-const args = parseArgs(process.argv.slice(2));
-const reading = read();
-const summary = summarise(reading);
-if (args.json) {
-    const payload = args.list
-        ? { ...summary, sentences: reading.sentences, sites: reading.sites }
-        : summary;
-    console.log(JSON.stringify(payload, null, 2));
-} else if (args.drift) printDrift(summary.ledgerDrift);
-else if (args.list) printList(reading, summary, args);
-else printSummary(summary);
+const SUBCOMMANDS = ['scan', ...Object.keys(jobs.COMMANDS)];
+
+/**
+ * Run a job subcommand and return undefined, or return the report's arguments (no subcommand
+ * means `scan`). A job never calls process.exit on success: that can drop a large `--json`
+ * answer still being written to a pipe.
+ */
+function runJob(argv) {
+    const [name, ...rest] = argv;
+    if (!name || name.startsWith('--') || name === 'scan') return name === 'scan' ? rest : argv;
+    const job = jobs.COMMANDS[name];
+    try {
+        if (!job) throw new jobs.UsageError(`unknown subcommand ${name}.`);
+        job(ROOT, rest);
+    } catch (error) {
+        if (!(error instanceof jobs.UsageError)) throw error;
+        process.stderr.write(
+            `plain:words: ${error.message} Subcommands: ${SUBCOMMANDS.join(', ')}. See the header of scripts/plainWords.mjs.\n`
+        );
+        process.exitCode = 2;
+    }
+    return undefined;
+}
+
+function report(argv) {
+    const args = parseArgs(argv);
+    const reading = read();
+    const summary = summarise(reading);
+    if (args.json) {
+        const payload = args.list
+            ? { ...summary, sentences: reading.sentences, sites: reading.sites }
+            : summary;
+        console.log(JSON.stringify(payload, null, 2));
+    } else if (args.drift) printDrift(summary.ledgerDrift);
+    else if (args.list) printList(reading, summary, args);
+    else printSummary(summary);
+}
+
+const reportArgs = runJob(process.argv.slice(2));
+if (reportArgs) report(reportArgs);

@@ -438,6 +438,8 @@ describe('every rule is reachable through the pre-filter', () => {
         // first run and found by their own proofs, which is the fourth and fifth
         // time that gate has been the actual bug.
         'push-no-verify': () => run(bash(`git push --no-verify origin develop`), fresh()),
+        // `npm run ledger` carries neither `.mjs` nor `scripts/`: it needs its own gate token.
+        'toolbox-scripts': () => run(bash('npm run ledger -- check mutation'), fresh()),
         'webview-handler': () => run(edit(path.join(REPO2, 'src/types/messages.ts')), fresh()),
         'appbuilder-component': () =>
             run(edit(path.join(REPO2, 'src/features/components/config/app-builder-components.json')), fresh()),
@@ -482,6 +484,30 @@ describe('every rule is reachable through the pre-filter', () => {
         // code 0 here means the pre-filter swallowed it — the rule never ran.
         expect({ id, code: r.code }).toEqual({ id, code: 2 });
         expect(r.stderr.trim().length).toBeGreaterThan(0);
+    });
+});
+
+describe('a declared pipeline tool is run through the toolbox (R-277)', () => {
+    it('refuses a hand-typed run of plainWords.mjs and names the tool and its subcommands', () => {
+        const r = run(bash('node scripts/plainWords.mjs gaps --area eds'), fresh());
+        expect({
+            code: r.code,
+            namesTool: r.stderr.includes('run_tool with ["plain_words"'),
+            namesGapRule: r.stderr.includes('the tool is missing a subcommand'),
+        }).toEqual({ code: 2, namesTool: true, namesGapRule: true });
+    });
+
+    it('refuses npm run ledger and names the ledger tool', () => {
+        const r = run(bash('npm run ledger -- list progress'), fresh());
+        expect({ code: r.code, namesTool: r.stderr.includes('declared pipeline tool `ledger`') }).toEqual({
+            code: 2,
+            namesTool: true,
+        });
+    });
+
+    it('CONTROL: reading the script, or quoting its name, still passes', () => {
+        expect(run(bash('cat scripts/plainWords.mjs'), fresh()).code).toBe(0);
+        expect(run(bash('grep -n "npm run ledger" CLAUDE.md'), fresh()).code).toBe(0);
     });
 });
 

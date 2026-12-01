@@ -522,9 +522,10 @@ const NPM_CHECKS: readonly Instrument[] = [
         id: 'plain:words',
         kind: 'npm-script',
         cadence: 'on-demand',
-        what: "where Demo Builder's failure words stand: every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks (middle dots, a library's own words, Title Case, sentences written twice) and the debt counts (PL-124)",
+        what: "Demo Builder's failure words (PL-124). Subcommands: scan, ledger-sync, gaps, split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks and the debt counts; ledger-sync writes the own-sentences ledger in step with the code; gaps lists unmarked sentences by file; split groups them for helpers (reflect proposal R-276)",
         runs: 'npm run plain:words',
         resultKind: 'report',
+        writes: true,
         unwiredReason:
             "a working-session step: each plain-words slice runs it to prove its area done (owner decision 7, 2026-11-30); the enforced half is tests/sop/own-sentences.test.ts, which runs in every jest run",
     },

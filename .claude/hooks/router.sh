@@ -68,6 +68,10 @@ case "$payload" in
     *Descriptors.ts*|*mcp-server.ts*) ;;
     # 21-push-no-verify. NECESSARY: the rule only fires on a push.
     *"git push"*) ;;
+    # 22-toolbox-scripts. The script paths are already admitted by `.mjs` and `scripts/`;
+    # the npm spellings carry neither, so they need their own tokens (`npm run -` admits a
+    # flag before the script name, as in `npm run --silent ledger`).
+    *"npm run ledger"*|*plain:words*|*"npm run -"*|*ledger.py*) ;;
     # 38/39/42/43/44/49 (added 2026-09-10). The four directory tokens are the kinds
     # 49-god-file has a limit for, and they also admit 42/43/44, whose files all sit
     # under services/. Broad on purpose: correctness before the ~55ms python parse

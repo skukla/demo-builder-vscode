@@ -18,7 +18,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { workingTreeFiles } from './architectureScan';
 // Each use of `notYetPlain`: a call, or the function handed on (`.map(notYetPlain)`). Shared with
-// the plain-words tool (`npm run plain:words`), so the two counts cannot disagree.
+// the `plain_words` tool, so the two counts cannot disagree.
 import { debtUses } from '../../scripts/lib/plainSentences';
 import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';

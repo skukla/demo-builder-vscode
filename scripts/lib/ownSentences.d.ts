@@ -32,6 +32,8 @@ export interface OwnSite {
     /** The fixed words the site writes (each `${…}` as `${}`), '' when it writes none of its own. */
     readonly words: string;
     readonly text: string;
+    /** Character offsets of the words expression; absent on a class or a raw return. */
+    readonly wordsAt?: { readonly start: number; readonly end: number };
     /** `file | text`, with ` #2` for a repeat in the same file. No line number. */
     readonly key: string;
 }
@@ -62,6 +64,8 @@ export interface Gaps {
 export interface TreeReading {
     readonly sites: OwnSite[];
     readonly gaps: Gaps;
+    /** Each file with any gap, by path. */
+    readonly gapsByFile: Readonly<Record<string, Gaps>>;
 }
 
 /** Whole-tree facts (error classes, failure helpers, raw-text helpers). Opaque to callers. */

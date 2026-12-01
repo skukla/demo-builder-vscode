@@ -94,7 +94,9 @@ function isSiteConst(expr) {
 function wordsSite(expr, sink, facts, passOn = words.AT_A_FIELD) {
     if (!expr || isSiteConst(expr)) return undefined;
     const kind = words.wordsKind(expr, passOn, facts.rawCalls);
-    return kind && { kind, sink, words: words.fixedWords(expr) };
+    // `wordsAt`: where the words expression sits, so `plainWordsMarks.js` can wrap exactly it.
+    const wordsAt = { start: expr.getStart(), end: expr.getEnd() };
+    return kind && { kind, sink, words: words.fixedWords(expr), wordsAt };
 }
 
 function errorSite(node, facts) {
@@ -254,7 +256,8 @@ function sourceFiles(root) {
 
 /**
  * One read of the tree: every site, every known gap counted, and the parsed files for whoever needs
- * them next (the plain-sentence listing), so nothing is parsed twice.
+ * them next (the plain-sentence listing), so nothing is parsed twice. `gapsByFile` holds each file
+ * with any gap, for `plain_words gaps`.
  */
 function scanTree(root, files) {
     const sources = files.map((file) => ({
@@ -264,11 +267,15 @@ function scanTree(root, files) {
     const facts = program.programFacts(sources);
     const sites = [];
     const gaps = emptyGaps();
+    const gapsByFile = {};
     for (const { file, sourceFile } of facts.parsed) {
         sites.push(...scanParsed(file, sourceFile, facts));
-        gapsIn(file, sourceFile, facts, gaps);
+        const mine = emptyGaps();
+        gapsIn(file, sourceFile, facts, mine);
+        for (const [shape, count] of Object.entries(mine)) gaps[shape] += count;
+        if (Object.values(mine).some(Boolean)) gapsByFile[file] = mine;
     }
-    return { sites, gaps, parsed: facts.parsed };
+    return { sites, gaps, gapsByFile, parsed: facts.parsed };
 }
 
 /** Every site in the given files. */

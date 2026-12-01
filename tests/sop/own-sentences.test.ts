@@ -19,7 +19,7 @@
  * `own-sentences.invariants.ts`.
  *
  * BOTH DIRECTIONS FAIL. A new site must be listed (better: write it as a `PlainError`, which is not a
- * site), and a listed site that is gone must leave the list. `npm run plain:words` reports the same
+ * site), and a listed site that is gone must leave the list. The `plain_words` tool reports the same
  * reading for a person; `--drift` prints the rows to add or delete.
  */
 
@@ -37,6 +37,7 @@ import {
     type OwnSentencesLedger,
     type OwnSite,
 } from '../../scripts/lib/ownSentences';
+import { UNMARKED } from '../../scripts/lib/plainWordsWork';
 import {
     duplicates,
     ownRuleBreaks,
@@ -47,7 +48,7 @@ import {
 /**
  * The shapes the scan knows it does not list, as counted on 2026-11-30. Each may only fall: a rise
  * means a new failure sentence written where the scan cannot see it. Below the pin, lower it.
- * `npm run plain:words` prints the same counts. One recorded rise (2026-12-01, PL-124 slice 4):
+ * The `plain_words` tool prints the same counts. One recorded rise (2026-12-01, PL-124 slice 4):
  * `handedOn` 315 -> 316, `operationPrompt.ts` handing the door a question's message the compiler
  * now types `PlainText` (it was a `notYetPlain(...)` call before); the scan reads no types.
  */
@@ -108,13 +109,9 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'core/vscode': 0,
 };
 
-/** An area's own sentences not yet marked plain. */
+/** An area's own sentences not yet marked plain: the same kinds `plain_words gaps` lists. */
 function unmarkedIn(area: string): number {
-    return sites.filter(
-        (s) =>
-            s.area === area &&
-            ['ownLiteral', 'ownTemplateRaw', 'customClass'].includes(ledgerKind(LEDGER, s))
-    ).length;
+    return sites.filter((s) => s.area === area && UNMARKED.has(ledgerKind(LEDGER, s))).length;
 }
 
 const LEDGER = JSON.parse(
@@ -383,7 +380,7 @@ describe('every own failure sentence is listed', () => {
             sites
         );
         // A new site: write it as a PlainError (not a site), or add `"<key>": "<kind>"` under `own`.
-        // A stale row: delete it. `npm run plain:words -- --drift` prints both.
+        // A stale row: delete it. The `plain_words` tool's `ledger-sync` writes both; `scan --drift` prints them.
         expect({
             addUnderOwn: Object.fromEntries(unlisted.map((s) => [s.key, s.kind])),
             wrongKind,

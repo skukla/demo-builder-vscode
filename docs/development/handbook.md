@@ -539,8 +539,10 @@ meant.
 > raw text fields are listed there by type, so `npm run typecheck:tests` fails when one is added.
 > Every place Demo Builder writes its own failure sentence is listed by
 > `tests/sop/own-sentences.test.ts` against `own-sentences.ledger.json` (PL-124), in both
-> directions; `npm run plain:words` (the `plain_words` toolbox tool) reports the plain sentences,
-> the own sentences not yet plain, and the wording rules a plain sentence breaks.
+> directions; the `plain_words` toolbox tool reports the plain sentences, the own sentences not
+> yet plain, and the wording rules a plain sentence breaks, and writes the ledger in step
+> (`ledger-sync`), lists and splits the work (`gaps`, `split N`) and marks sentences (`mark`,
+> `unmark`).
 > Raw text and words meant only for an agent ("Call again with changes:\"drop\"") travel in a
 > response's `agentDetail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
 > which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` fails on any
@@ -2134,12 +2136,12 @@ it is, and the count of unenforced rules is stated rather than hidden.
 
 Conventions decay unless something checks them. Four layers do:
 
-- **Hooks** stop a bad action as it happens — 21 rules in `.claude/hooks/rules/`
+- **Hooks** stop a bad action as it happens — 22 rules in `.claude/hooks/rules/`
 - **Enforcer suites** fail the build when code drifts — 77 in `tests/sop/`
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 
-**This handbook states 150 conventions. 147 of them are enforced; 3 are not.**
+**This handbook states 151 conventions. 148 of them are enforced; 3 are not.**
 
 The last one to get there was "vendor CSS sits in the lowest cascade layer", and it was
 outstanding because it was **not yet true**: `@layer vendor` existed in no bundle, so a
@@ -2301,6 +2303,15 @@ not.
 > the toolbox list would drift from the registry the way the instrument list once
 > drifted from the disk.
 > Enforced by `tests/sop/toolbox-tools.test.ts`.
+
+> **Convention.** An agent never types a script that is a declared toolbox tool into the
+> shell: `scripts/plainWords.mjs` is `plain_words` and `scripts/ledger.py` is `ledger`. When
+> the tool cannot do the job, the missing subcommand is reported, not scripted around.
+> *Why:* both tools were declared and never called, while the scripts behind them were typed
+> by hand many times; when a job was missing, a throwaway script was written beside them, and
+> most of the plain-words count mistakes came from those scripts (reflect proposal R-277).
+> Enforced by `.claude/hooks/rules/22-toolbox-scripts.rule`, which blocks every time and
+> leaves alone a command that only names the script (a grep, a commit message, a read).
 
 > **Convention.** A module path named in a document resolves. A citation must reach a
 > file or directory; an `import` in a code example must reach something importable.

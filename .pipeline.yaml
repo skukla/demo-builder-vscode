@@ -72,7 +72,7 @@ tools:
   validate_test_guidelines: { run: npm run validate:test-guidelines, about: "test files that break the documented guidelines (its own export detector was buggy while unrun)", listed: false }
   eds_drift: { run: npm run eds:drift, about: "did the external contracts EDS builds on move since the last release", listed: false, copy: false }
   data_installer_drift: { run: npm run data-installer:drift, about: "datapack contract drift", listed: false, copy: false }
-  plain_words: { run: npm run plain:words, about: "where Demo Builder's failure words stand: every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks (middle dot...", listed: false }
+  plain_words: { run: node scripts/plainWords.mjs, about: "Demo Builder's failure words (PL-124). Subcommands: scan, ledger-sync, gaps, split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and...", listed: false, copy: false }
   program_metrics: { run: node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs, about: "the convergence program's impact meter — one dated snapshot; impact is the diff between two", listed: false }
   craft_census: { run: node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs, about: "every suite classified against the accepted test-craft patterns and double styles (ADR-016)", listed: false }
   test_census: { run: node .rptc/plans/pattern-conformance-audit/harness/test-census.mjs, about: "for each ADR-015 queue file, can its tests OBJECT to a bad refactor, or would they pass regardless", listed: false }
