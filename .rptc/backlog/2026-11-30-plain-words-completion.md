@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: backlog
+status: active
 ---
 
 # Plain words everywhere: finish PL-102 in the safe order
@@ -32,3 +32,20 @@ five reviews kept finding more.
 
 Folds in DI-26 (engine job errors) and DI-27 (creation install failure stored raw). No Show Details
 control (owner, 2026-11-30).
+
+## Shipped so far
+
+- 2026-11-30  Slice 2b committed 4fd4d56e8 on feature/pl-124-slice-2b, pushed. Follow-up agreed with the owner (2026-11-30): delete the unused ToolManager (class, ToolManagerError, its 3 test files, mentions in 5 tests and ADR-016/ADR-023/handbook) as a separate small change after 2b.
+- 2026-11-30  ToolManager deletion: owner decided 2026-11-30 NOT to do it on develop. PL-60's ACO commit 35a054624 (on aco/aco-loader-and-config and both loop/2026-10-31-aco-* branches) already deletes it and more; it lands with the ACO work. Only the six unused EDS types (EdsProjectConfig, EdsProjectSetupResult, EdsProgressCallback, HelixConfigResult, CodeSyncStatus, EdsPartialState) go on develop, branch refactor/eds-unused-types.
+- 2026-11-30  Slice 2c committed 848ec8e81 on feature/pl-124-slice-2c, merged to develop 87f4368c2 and pushed (gate green). App Builder 59 of 113 and mesh 12 of 28 sentences left unmarked for stated reasons; apiLabel shared by the API picker and the refusals (owner 2026-11-30); creation logs the raw text behind a plain sentence. Next: 2d (project creation, updates, prerequisites).
+- 2026-11-30  Slice 2d committed 680105247 on feature/pl-124-slice-2d, merged to develop e513dae43 and pushed (gate green). Updates 75 of 116, project creation 32 of 66, prerequisites 4 of 8 left unmarked for stated reasons; updates list reads PlainError sentences through failureWords; TemplateSyncStepError's raw message is git's output. Next: 2e (dashboard, projects list, authentication, AI tools, core).
+- 2026-11-30  Slice 2e part 1 (dashboard, projects list) committed 7017bf2a0 on feature/pl-124-slice-2e, merged to develop 9fc37c5ba, pushed (gate green). Dashboard 115 of 206, projects list 21 of 59 left unmarked for stated reasons; failedInWords keeps a sentence of ours after the stem; agent-only answers keep raw reasons. Next: 2e part 2 (authentication, AI tools, core, lifecycle, mcp, components, commands).
+- 2026-12-01  Slice 2e part 2 shipped: 70dd07d20, merged to develop as 66da65dc6, pushed with the gate passing. Every area now holds an unmarked-sentence pin. Sign-in, commands, lifecycle, components, extension.ts and types go from 169 unmarked to 82; core marks 34 of 92. The AI tools and MCP code wait for slice 3. Found on the way: the dashboard reads stacks.json from project-creation/config (moved to components/config), so the stack name never shows; fixing it as its own commit.
+- 2026-12-01  Loop 2026-11-30: slice 3 part 1 on loop/2026-11-30-plain-words (eaec9136d, pushed, gate passed): detail field on HandlerResponse, SimpleResult, OperationOutcome; rule agent-detail-off-screen with controls; couldNotCheck keeps its plain reason and moves the agent instruction to detail; Activity tab's shownOf typed PlainText. Three opus reviews, 14 points: 11 fixed, 3 declined or deferred (detail/details naming to the owner; reset path instruction and DI-27 to part 2). Not merged to develop.
+- 2026-11-30  refactor(eds): delete six storefront types nothing uses (`1ba4cb29e`)
+- 2026-11-30  feat(plain-words): mark the data installer's own sentences plain at their source (PL-124 slice 2a) (`51623192f`)
+- 2026-11-30  feat(plain-words): the scan reads pop-ups and wording returns; figures labelled honestly (PL-124 slice 1) (`86aace7a6`)
+- 2026-11-30  feat(plain-words): a tool and a ledger for Demo Builder's own failure sentences (PL-124 slice 1) (`a9aa12605`)
+- 2026-11-30  docs(backlog): PL-124 files the plain-words completion plan; no Show Details control (`74215b226`)
+- 2026-12-01  Loop 2026-11-30 closed: slice 3 part 1 shipped on the loop branch (eaec9136d), report and slice 4 measurement c6d06e9d8 (.rptc/handoff/2026-11-30-loop-report.md). Slices 3 part 2, 4, 6, 5 remain. Four owner questions in the report: merge, when to move the 139 raw sites, rename detail to agentDetail, slice 4 order.
+- 2026-12-01  Loop: agentDetail rename ddf66f8de merged to develop (d90681e7f, with slice 3 part 1). DI-27 f31fb3e8c on loop/2026-11-30-plain-words (pushed, gate passed, not merged): stored install failure gains shown (plain) beside raw reason; screens draw shown; agents, Fix with AI and the log get the raw words; old records translated on read. Three opus reviews, 16 points, all fixed.

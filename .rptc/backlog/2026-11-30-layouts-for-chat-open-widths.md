@@ -49,3 +49,7 @@ them the chat-open case.
    pattern; windows and drawers that follow a resize. Enforced by a test, and the baseline captures
    700 and 1000.
 4. Then each screen, smallest first.
+
+## Shipped so far
+
+- 2026-11-30  docs(rptc): PL-123 chat-open layouts, the beta.154 walk since beta.153, the plain-words completion plan (`cfaa7c784`)

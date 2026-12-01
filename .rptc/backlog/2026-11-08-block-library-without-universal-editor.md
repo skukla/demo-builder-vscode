@@ -31,3 +31,4 @@ Research: `.rptc/research/ue-retirement-component-definition/research.md`.
 - 2026-11-29  feat(eds): leave blocks an author never places out of the palette (`f26547508`)
 - 2026-11-24  feat(eds): ship a tested example for every library block (`5bc084fc9`)
 - 2026-11-23  docs(backlog): EDS-71 records the update fix and what a reset keeps (`2576a154d`)
+- 2026-11-29  docs(rptc): beta.154 release tests start with the EDS-71 live cycle (`348037a01`)

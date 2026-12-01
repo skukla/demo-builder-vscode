@@ -74,3 +74,7 @@ Tests:
 - The wizard's Sign In Again and change account behave as before.
 
 Filed 2026-11-30 from a colleague's bug report.
+
+## Shipped so far
+
+- 2026-11-30  docs(backlog): file the 2026-11-30 field reports (EDS-85, AI-85 to AI-87) (`202d896fc`)

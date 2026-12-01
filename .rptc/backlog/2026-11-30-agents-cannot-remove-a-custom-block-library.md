@@ -46,3 +46,7 @@ with a hand-written script and searched the bundled `extension.js` for `configur
 Related: [[EDS-39]] (block libraries on Configure, the same gap in the buttons).
 
 Filed 2026-11-30 from a colleague's bug report.
+
+## Shipped so far
+
+- 2026-11-30  docs(backlog): file the 2026-11-30 field reports (EDS-85, AI-85 to AI-87) (`202d896fc`)
