@@ -39,7 +39,7 @@ the exception — orchestrating is their job.
 
 ## Much of the behaviour is data
 
-Twelve schema-backed JSON registries describe what the extension supports —
+Schema-backed JSON registries describe what the extension supports —
 components, stacks, demo packages, prerequisites, block libraries. Adding support for
 something is usually a row, not a class. Each has a schema beside it, validated by
 `tests/templates/config-contracts.test.ts`.

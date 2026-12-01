@@ -48,9 +48,9 @@ specific phrase for the ones that print prose.
 
 ## Where this still applies
 
-Six modules run `aio console org list` or `workspace list` today:
-`diagnosticsChecks.ts`, `adobeOrgReads.ts`, `adobeWorkspaceReads.ts`,
-`authenticationService.ts`, `ensureOrgContext.ts`, and `onOpenChecks/orgContextCheck.ts`.
+`diagnosticsChecks.ts`, `adobeOrgReads.ts` and `adobeWorkspaceReads.ts` run
+`aio console org list` or `workspace list`; `authenticationService.ts` reaches it through
+`getOrganizations()`.
 
 **They do not all handle it the same way**, so check the call site you are changing
 rather than assuming the pattern is already there.

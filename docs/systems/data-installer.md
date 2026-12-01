@@ -337,11 +337,11 @@ Luma's 2,046 would have taken hours. Now:
 
 ## What agents are not given
 
-Six read tools. Three groups are held back deliberately — the most reviewable
+Three groups are held back deliberately — the most reviewable
 judgement in this feature:
 
-- **Changing or deleting a pack.** The catalog is shared infrastructure with 23
-  entries other teams depend on, `delete-datapack` cascades, there is no undo and no
+- **Changing or deleting a pack.** The catalog is shared infrastructure (23
+  entries other teams depended on, 2026-10-01), `delete-datapack` cascades, there is no undo and no
   ownership guard. One agent typo removes a colleague's demo. Writing into it at all is not
   offered to agents (D7, datapack-simplification Phase 8): our accounts cannot write there, and the
   screen hides it too (`INSTALLER_WRITES_SHOWN`). `create_datapack` saves into the SC's own
@@ -473,8 +473,8 @@ per kind (products, gift cards, categories, cart rules, customers, companies, cu
 catalogs, attributes, attribute sets), and clicking one opens that kind's checklist. Each kind is listed when first opened,
 from the project's store with its own credential (`list-datapack-export-items`, `storeItems.ts`),
 scoped to its website where Commerce scopes the thing, Commerce's own left out. The cards show at
-once, and a kind with none is greyed out without a click: `count-datapack-export-items` reads all ten
-kinds' `total_count` at once (`pageSize=1`, `storeItems.ts`), reads only, with no agent tool since
+once, and a kind with none is greyed out without a click: `count-datapack-export-items` reads every
+kind's `total_count` at once (`pageSize=1`, `storeItems.ts`), reads only, with no agent tool since
 `list_datapack_export_items` answers per kind. Only a count of none is shown or acted on. Cart rules
 and companies are scoped in code after their read, so theirs count the whole store and grey only when
 the whole store has none; a failed count says nothing. Any other card stays clickable until its list
