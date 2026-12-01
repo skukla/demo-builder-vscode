@@ -4,7 +4,7 @@ Every tool this repo can run, what question each one answers, and the trap each 
 carries. Written so an orchestration can be assembled from it without guessing.
 
 **Two catalogs already existed and neither covers this.**
-[`docs/systems/mcp-tools.md`](../systems/mcp-tools.md) lists the 114 MCP tools the
+[`docs/systems/mcp-tools.md`](../systems/mcp-tools.md) lists the MCP tools the
 extension exposes to agents; `tests/sop/toolingRegistry.ts` lists the quality
 instruments — scans, enforcer suites, hooks. Neither says which tool to reach for
 when you need to change 500 files safely, which is the gap that produced a day of
@@ -87,7 +87,7 @@ unnecessary casts in a single feature directory.
 here.** typescript-eslint v8 recommends it, and measured on this repo it took a
 directory from **4 seconds to over 10 minutes** (killed, never finished). It
 resolves a project per file through the TS language service: right for an editor,
-wrong for a repo with 1,200 test files already listed in one tsconfig. Use
+wrong for a repo whose test files are already listed in one tsconfig. Use
 `project: './tsconfig.test.json'`. Never set both — that is a hard parser error.
 
 **Trap 2 — the autofix is not blindly safe.** On
@@ -145,7 +145,7 @@ formatTouched(touched);                              // prettier gets the last w
 | `NEVER_TOUCH` refuses `tests/helpers/` and `tests/sop/` | a converter in the builders' home rewrites a builder into a call to ITSELF (twice here, a hundred suites down); the enforcers are the backstop and must not be rewritten by the thing they back |
 | `saveTouched` defaults to a DRY RUN | writing has to be asked for |
 
-`npm run codemod:selftest` proves it still works — twelve checks plus a deliberately
+`npm run codemod:selftest` proves it still works — a set of checks plus a deliberately
 false one, so a run reporting zero failures means the checker is broken.
 `tests/sop/codemod-harness.test.ts` runs it on every build.
 
@@ -231,7 +231,7 @@ mocked code is the hard case, not the careless one.
 | `ts-prune` | unused exports | `bash .claude/skills/dead-code-scan/scan.sh src` |
 | `cloc` | size census | via `scripts/healthSnapshot.mjs` |
 
-All three are ADVISORY. `ts-prune` reports entry points and DI-registered symbols as
+These scans are ADVISORY. `ts-prune` reports entry points and DI-registered symbols as
 unused; read it, do not obey it. Their numbers feed
 `npm run health` / `health:write`, which appends a reading to
 `reports/health/history.json` — a time series, never a target.
@@ -255,7 +255,7 @@ string from memory.
 ## Build — `esbuild`
 
 ```bash
-npm run compile         # production, extension + 9 webview bundles
+npm run compile         # production, extension + every webview bundle
 npm run watch:all       # background during iteration; then Cmd+R in the dev host
 npm run package         # vsce package
 ```
@@ -334,8 +334,8 @@ For any change repeating across more than ~10 sites:
 **Two things never to do in shell:** counting and comparison. Every silent zero on
 2026-09-01 came from there — `grep -c … || echo 0` capturing `"0\n0"`, a `$VAR` that
 zsh refused to word-split, a `[^|\n]` that excluded the letter *n*. Write it in
-Python and give it a positive control. Three hook rules now block the specific
-shapes; the habit is what stops the fourth.
+Python and give it a positive control. Hook rules now block the specific
+shapes; the habit is what stops the next one.
 
 ---
 

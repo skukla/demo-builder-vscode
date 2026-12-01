@@ -77,8 +77,8 @@ it were shared.
 
 **SC** — a Solution Consultant: the person this extension is for. They build,
 reset and re-run customer demos, often several a week. Every "user" in this
-codebase is an SC unless it says otherwise. The word appears in 37 files here and
-was, before this entry, spelled out in exactly one of them — a test comment.
+codebase is an SC unless it says otherwise. The word appears all over this codebase
+and, before this entry, was spelled out in exactly one place — a test comment.
 
 | Word | Here it means | Not to be confused with |
 |---|---|---|
@@ -223,7 +223,7 @@ without producing a signal.
 - `spectrum-webview-ui` — load-bearing Spectrum/webview UI gotchas (dimension-token scale, Menu sections/submenus, Flex-450px, box-sizing, dashboard notices)
 - `webview-test-authoring` — write/fix a React/Spectrum webview test: mock preamble, `advanceTimers` contract, hoist-safe `.testUtils` extraction, div-role card queries, mocked-vs-bundled-JSON trap (test-side counterpart to `spectrum-webview-ui`)
 - `dream` was retired at the dev-pipeline rollout (2026-11-16): `/dev-pipeline:reflect` does its job — mine past sessions for repeated mistakes and manual steps, record proposals, apply only what the owner accepts (runs at release cuts; records in `.rptc/dream/`)
-- `codebase-sweep` — dream's sibling for the CODE: runs the four scans together, triages against measured baselines, proposes cleanups (runs at release cuts; proposes, never applies). Duplication is the one defect class with no automatic hook, because deciding whether two things SHOULD be one needs judgment — this is where that judgment gets scheduled.
+- `codebase-sweep` — dream's sibling for the CODE: runs the scans together, triages against measured baselines, proposes cleanups (runs at release cuts; proposes, never applies). Duplication is the one defect class with no automatic hook, because deciding whether two things SHOULD be one needs judgment — this is where that judgment gets scheduled.
 - `debug-log-triage` — parse a pasted Debug Logs dump: the structured stdout/stderr block above a blank error carries the truth; benign-noise catalog; channel→feature map
 - `adobe-docs-lookup` — route an Adobe docs question to the source that has it (App Builder concepts live on developer.adobe.com, which NO doc MCP indexes) + recover from `-32002` / 401 MCP session failures
 - `component-extraction-scan` — find UI markup duplicated across ≥3 sites that should be one component (inverse of the SOP God-file scan)
@@ -237,7 +237,7 @@ without producing a signal.
 - `reuse-first` — the same question asked BEFORE the duplicate exists: find the house component/hook/pattern that already does the job. Enforced by a PreToolUse rule (`30-reuse-first.rule`), so it fires when you create a file under a `ui/` directory rather than at a release cut
 - `ai-coverage-scan` — which extension features an AGENT can actually reach: the gap between the human surface (handler types behind every webview button) and the agent surface (MCP tools), which dispatch into the same handler maps
 - `agent-gap-scan` — the same gap read from the other end: what agents ACTUALLY did in real session transcripts — tools nobody calls, jobs done with Bash because no tool existed, tools that failed. No instrumentation; it reads Claude Code's own transcripts
-- `test-divergence-scan` — how many DIFFERENT ways the suite builds the same fake. The sibling of the duplication scans aimed at TESTS: not copy-paste, but divergence nobody agreed to (31 Project shapes across 30 suites, measured 2026-11-21). HandlerContext is its control — 269 suites share a builder and none hand-rolls one, which is what happens when the builder exists. An object handed INTO a builder is its overrides and is not counted
+- `test-divergence-scan` — how many DIFFERENT ways the suite builds the same fake. The sibling of the duplication scans aimed at TESTS: not copy-paste, but divergence nobody agreed to (31 Project shapes across 30 suites, measured 2026-11-21). HandlerContext is its control — every suite that builds one uses the shared builder and none hand-rolls it, which is what happens when the builder exists. An object handed INTO a builder is its overrides and is not counted
 - `code-duplication-scan` — find copy-paste LOGIC duplication (jscpd) that should be one shared function (logic counterpart to component-extraction-scan)
 - `dead-mock-scan` — jest.mock calls that do NOTHING. Two halves: a static, exact one (a bare
   automock of a module `moduleNameMapper` already redirects — the line is a no-op) and a scoped
