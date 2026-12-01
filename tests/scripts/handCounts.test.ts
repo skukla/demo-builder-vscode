@@ -10,6 +10,8 @@ import {
     ledgerKeys,
     scanComments,
     scanMarkdown,
+    scanRepo,
+    scansFor,
     scanTitles,
 } from '../../scripts/lib/handCounts';
 import { join } from 'path';
@@ -314,5 +316,45 @@ describe('the countable things', () => {
 
     it('reads the ledger keys from the tests/sop ledgers', () => {
         expect(ledgerKeys(ROOT)).toEqual(expect.arrayContaining(['godFileCandidates']));
+    });
+});
+
+describe('the whole-repo scan', () => {
+    it.each([
+        ['docs/development/handbook.md', ['markdown']],
+        ['.rptc/CLAUDE.md', ['markdown']],
+        ['src/core/constants.ts', ['comments']],
+        ['src/core/ui/styles/index.css', ['comments']],
+        ['.claude/hooks/rules/34-css-baseline.rule', ['comments']],
+        ['tests/core/constants.test.ts', ['comments', 'titles']],
+    ])('reads %s', (file, scans) => {
+        expect(scansFor(file)).toStrictEqual(scans);
+    });
+
+    it.each([
+        'docs/research/2026-08-01-x.md',
+        'CHANGELOG.md',
+        '.rptc/plans/x/overview.md',
+        'scripts/overnight/BURNDOWN.md',
+        'src/features/project-creation/templates/AGENTS.md',
+        'tests/scripts/handCounts.test.ts',
+        'scripts/lib/handCounts.js',
+        'package.json',
+    ])('leaves %s out', (file) => {
+        expect(scansFor(file)).toStrictEqual([]);
+    });
+
+    it('tags each hit with its file and runs every scan a file gets', () => {
+        const texts: Record<string, string> = {
+            'docs/a.md': 'There are 22 hook rules.',
+            'tests/a.test.ts': "// It has 37 skills.\nit('has 15 handlers', () => {});",
+            'CHANGELOG.md': 'There are 22 hook rules.',
+        };
+        const hits = scanRepo(Object.keys(texts), (f) => texts[f]);
+        expect(hits.map((h) => `${h.file}: ${h.cardinal} ${h.noun}`)).toStrictEqual([
+            'docs/a.md: 22 hook rules',
+            'tests/a.test.ts: 37 skills',
+            'tests/a.test.ts: 15 handlers',
+        ]);
     });
 });

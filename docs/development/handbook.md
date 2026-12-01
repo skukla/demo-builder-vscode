@@ -2326,6 +2326,20 @@ not.
 > code a reader would copy.
 > Enforced by `tests/sop/doc-module-refs.test.ts`.
 
+> **Convention.** No sentence states how many of something the repo has now. Name the
+> source, link the generated index, or date the number; history stays. A typed count fails
+> even when it is right.
+> *Why:* a count typed into prose is true the day it is written, and nothing ties it to the
+> thing it counts, so it goes wrong with no error anywhere. The tests that used to pin such
+> counts to the disk made the drift loud but not cheaper: adding one enforcer meant retyping
+> the same totals in several documents. The owner ruled on 2026-12-01 that no count anywhere
+> should be hand-maintained. The scan reads Markdown prose, code comments and test titles for
+> a number before a countable noun, from a table whose rows each read their true number from
+> the source. The counts already in the repo when this landed are a per-file worklist in
+> `tests/sop/hand-counts.ledger.json`, which only shrinks. A count of something outside the
+> repo goes in the suite's `DELIBERATE` map with its reason.
+> Enforced by `tests/sop/no-hand-counts.test.ts`.
+
 > **Convention.** Delete obsolete code. No deprecated stubs, no accepted-but-ignored
 > options. [CLAUDE.md](../../CLAUDE.md) · Enforced by measurement — `.claude/skills/dead-code-scan`.
 > *Why:* a deprecated stub still has to be read, understood and skipped by everyone who meets it.

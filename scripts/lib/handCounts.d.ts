@@ -36,3 +36,16 @@ export function ledgerKeys(root: string): string[];
 export function scanMarkdown(text: string, opts?: ScanOptions): HandCount[];
 export function scanComments(text: string, file: string, opts?: ScanOptions): HandCount[];
 export function scanTitles(text: string, file: string, opts?: ScanOptions): HandCount[];
+
+/** One hit from a whole-repo scan, with the repo-relative file it is in. */
+export interface RepoHandCount extends HandCount {
+    readonly file: string;
+}
+
+/** Which scans read a repo-relative file; `[]` when the file is out of scope. */
+export function scansFor(file: string): Array<'markdown' | 'comments' | 'titles'>;
+export function scanRepo(
+    files: readonly string[],
+    read: (file: string) => string,
+    opts?: ScanOptions
+): RepoHandCount[];

@@ -12,7 +12,7 @@ were wrong within an hour of being written. This one is derived from the
 handbook's own callouts and checked against the enforcers on disk in both
 directions, so it cannot.
 
-- **151** conventions, **148** enforced
+- **152** conventions, **149** enforced
 - **31** name the decision record behind them
 - **6** name a procedure — an SOP or a skill
 - **1** have all three layers
@@ -221,6 +221,7 @@ it means the rule rests on somebody noticing.
 | Every instrument with a command is also a dev-pipeline toolbox tool, declared in `.pipeline.yaml` exactly as `tests/sop/toolboxTools.ts` derives it from the registry, so an agent runs it through `run_tool` or `job_start` instead of a shell. |  |  | `toolbox-tools.test.ts` |
 | An agent never types a script that is a declared toolbox tool into the shell: `scripts/plainWords.mjs` is `plain_words` and `scripts/ledger.py` is `ledger`. When the tool cannot do the job, the missing subcommand is reported, not scripted around. |  |  | `22-toolbox-scripts.rule` |
 | A module path named in a document resolves. A citation must reach a file or directory; an `import` in a code example must reach something importable. |  |  | `doc-module-refs.test.ts` |
+| No sentence states how many of something the repo has now. Name the source, link the generated index, or date the number; history stays. A typed count fails even when it is right. |  |  | `no-hand-counts.test.ts` |
 | Delete obsolete code. No deprecated stubs, no accepted-but-ignored options. Enforced by measurement — `.claude/skills/dead-code-scan`. |  | [procedure](../../.claude/skills/dead-code-scan/SKILL.md) | *named in prose* |
 | Secrets live in VS Code settings, never in code. This repository is public. Enforced by `.claude/hooks/rules/20-secret-files.rule`, which blocks a write of any `.env` file or secret-shaped content headed for the repo tree; GitGuardian scans every push as the second line. |  |  | `20-secret-files.rule`<br>`GitGuardian` |
 | Commit to `develop`. Reach `master` only through a release. . |  | [procedure](../../.claude/skills/cut-release/SKILL.md) | *named in prose* |

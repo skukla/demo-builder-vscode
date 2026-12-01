@@ -359,6 +359,19 @@ const PROOFS = [
         },
     },
     {
+        id: 'hand-counts',
+        convention: 'No sentence states how many of something the repo has now',
+        enforcer: 'tests/sop/no-hand-counts.test.ts',
+        expects: /no file has more hand-typed counts than its ceiling/,
+        // One typed count in a file the ledger does not list.
+        plant: {
+            path: 'docs/zzProofCount.md',
+            content: ['# Planted by convention-proofs.mjs', '', 'There are 22 hook rules.', ''].join(
+                '\n'
+            ),
+        },
+    },
+    {
         id: 'stable-hook-arguments',
         convention: 'A value handed to a hook that depends on it must be stable across renders',
         enforcer: 'tests/sop/stable-hook-arguments.test.ts',

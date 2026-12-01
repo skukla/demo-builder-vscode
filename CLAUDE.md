@@ -456,6 +456,11 @@ all). A correction that names a second dead identifier is the same defect wearin
 fix's clothes. Found 2026-08-31 by `tests/sop/cited-identifiers.test.ts`, which is the
 enforced version of this rule.
 
+**Never type how many of something the repo has.** Name the source, link the generated
+index, or date the number. A typed count is right the day it is written and goes stale with
+no error anywhere; `tests/sop/no-hand-counts.test.ts` fails on a new one even when the number
+is right (owner, 2026-12-01).
+
 **A comment describing what ANOTHER module does is a claim, not documentation.** Nothing
 keeps it true — not the compiler, not the tests, not a scan — and it reads to the next
 person as verified fact. Before writing one, name the code that makes it true and cite it;

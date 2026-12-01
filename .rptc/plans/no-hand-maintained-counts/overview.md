@@ -42,7 +42,8 @@ index, or date the number (history stays). A hit fails even when the number is r
    rows each carry a `count()` from the source of truth (CONTROL: every count() > 0), in a sentence
    that is not history (ISO date in the sentence, a "Measured/On/As of <date>" paragraph, or a past
    marker; vetoed by today/now/currently/so far). Skips generated files and spans, fenced code,
-   docs/research, CHANGELOG, the rest of .rptc, project templates.
+   docs/research, CHANGELOG, the rest of .rptc, `scripts/overnight/` run notes (records, like
+   .rptc; added in step 3), project templates.
 3. **The repo suite, its worklist ledger and the convention, one commit**
    (`tests/sop/no-hand-counts.test.ts`, shrink-only `tests/sop/hand-counts.ledger.json` checked both
    ways, a `DELIBERATE` map with reasons for counts of things outside the repo; handbook §10 callout,

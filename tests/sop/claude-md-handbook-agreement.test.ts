@@ -126,13 +126,19 @@ const PAIRED: ReadonlyArray<{ rule: string; claudeMd: string; handbook: string }
         claudeMd: 'positive control',
         handbook: 'declares a control',
     },
+    // Added 2026-12-01 (PL-125): the owner's rule that no count is hand-maintained.
+    {
+        rule: 'no hand-typed count of what the repo has now',
+        claudeMd: 'never type how many of something the repo has',
+        handbook: 'no sentence states how many of something the repo has now',
+    },
 ];
 
 /*
  * The prose counts that used to be pinned here (stacks, demo packages, the convention totals,
  * ai-context-authoring's skill counts, "four seams", the bundle count, "three sub-steps") were
- * removed with the numbers on 2026-12-01 (PL-125 step 1); PL-125 step 3 adds the check that bans a
- * typed count rather than matching it. What stays below checks NAMES: the bundle list against
+ * removed with the numbers on 2026-12-01 (PL-125 step 1); `no-hand-counts.test.ts` bans a typed
+ * count rather than matching it. What stays below checks NAMES: the bundle list against
  * the build config in both directions; the area ids pinned exactly at the source, with the doc
  * required to name each (one way); and the seam names (a hand-kept list) one way only.
  */
