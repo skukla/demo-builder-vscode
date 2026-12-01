@@ -35,7 +35,7 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import {
     componentNameOf,
@@ -106,7 +106,7 @@ function orgListWithoutSignIn(authManager: AuthenticationService): OrgAwareAuthM
     return {
         getOrganizations: async () => {
             const orgs = await (await authManager.getEntityServices()).orgReads.getOrganizationsSdkOnly();
-            if (!orgs) throw new Error('The Adobe organizations could not be read without a sign-in.');
+            if (!orgs) throw new PlainError(plain('The Adobe organizations could not be read without a sign-in.'));
             return orgs;
         },
     };
@@ -203,7 +203,7 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
         if (!canUpdate(state.status)) {
             return {
                 success: false,
-                error: plainLine`"${notYetPlain(id)}" is not deployed; deploy it instead of updating it.`,
+                error: plainLine`"${plainName(id)}" is not deployed; deploy it instead of updating it.`,
                 code: ErrorCode.INVALID_OPERATION,
             };
         }

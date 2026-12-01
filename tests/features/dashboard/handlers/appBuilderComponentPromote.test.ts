@@ -387,6 +387,17 @@ describe('the agent door: answers as arguments, no dialogs', () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
+    it('without confirm, says why in our words and tells only the agent how to go on', async () => {
+        const result = await handlePromoteAppBuilderComponent(setup().context, { id: 'my-app', repoName: 'order-sync' });
+
+        expect(result).toMatchObject({
+            success: false,
+            error: 'Saving to GitHub creates a public repository, so it needs a yes first. Nothing was created.',
+            agentDetail: 'Ask the user, then call again with confirm: true.',
+        });
+        expect(result.error).not.toContain('confirm');
+    });
+
     it('deletes with confirm: true and no modal', async () => {
         const { context } = setup(PROMOTED);
 

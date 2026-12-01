@@ -17,7 +17,7 @@
  */
 
 import { getProvidedEnvVars } from '@/core/state/appBuilderComponentState';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { pairedInstanceId, systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import { classifyEnvSchema } from '@/features/project-creation/services/envVarClassifier';
 import type {
@@ -132,15 +132,25 @@ function refusalFor(
     name: string,
     value: unknown,
     type: 'text' | 'secret',
-): string | undefined {
-    if (!field || field.type !== type) return `"${name}" is not a ${type} setting of this integration.`;
-    if (typeof value !== 'string') return `"${field.label}" must be text.`;
+): PlainText | undefined {
+    if (!field || field.type !== type) {
+        const kind = type === 'text' ? plain('text') : plain('secret');
+        return plainLine`"${plainName(name)}" is not a ${kind} setting of this integration.`;
+    }
+    const label = plainName(field.label);
+    if (typeof value !== 'string') return plainLine`"${label}" must be text.`;
     if (value.length > MAX_SETTING_LENGTH) {
-        return `"${field.label}" is longer than ${MAX_SETTING_LENGTH} characters.`;
+        return plainLine`"${label}" is longer than ${MAX_SETTING_LENGTH} characters.`;
     }
     const mayBeBlank = type === 'text' && field.default !== undefined;
-    if (!mayBeBlank && value.trim().length === 0) return `"${field.label}" cannot be empty.`;
+    if (!mayBeBlank && value.trim().length === 0) return plainLine`"${label}" cannot be empty.`;
     return undefined;
+}
+
+/** Why a save cannot be applied: our sentence for the screen, and a hint only an agent reads. */
+export interface SettingsRefusal {
+    shown: PlainText;
+    agentDetail?: string;
 }
 
 type TypedPair = [name: string, value: unknown, type: 'text' | 'secret'];
@@ -158,20 +168,27 @@ export function validateSettingsChange(
     entry: AppBuilderComponentCatalogEntry,
     catalog: AppBuilderComponentCatalogEntry[],
     change: ComponentSettingsChange,
-): string | undefined {
+): SettingsRefusal | undefined {
     const editable = new Map(editableSettingsOf(entry, catalog).map((envVar) => [envVar.name, envVar]));
     const pairs = [...entriesOfType(change.values, 'text'), ...entriesOfType(change.secrets, 'secret')];
-    if (pairs.length === 0) return plain('Nothing to save.');
+    if (pairs.length === 0) return { shown: plain('Nothing to save.') };
     const fixedName = pairNameSetting(entry, catalog);
     for (const [name, value, type] of pairs) {
         if (name === fixedName) {
-            return plain('The name is fixed when the pair is added. To use a different name, remove it and add it again.');
+            return {
+                shown: plain(
+                    'The name is fixed when the pair is added. To use a different name, remove it and add it again.',
+                ),
+            };
         }
         if (name === ownNameSetting(entry)) {
-            return "The integration's name changes by renaming it (the pencil beside its name, or rename_integration).";
+            return {
+                shown: plain("The integration's name changes by renaming it (the pencil beside its name)."),
+                agentDetail: 'Rename the integration with rename_integration.',
+            };
         }
         const refusal = refusalFor(editable.get(name), name, value, type);
-        if (refusal) return refusal;
+        if (refusal) return { shown: refusal };
     }
     return undefined;
 }

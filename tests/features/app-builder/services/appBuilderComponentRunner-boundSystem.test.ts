@@ -29,7 +29,7 @@ import { removeAppBuilderComponent } from '@/features/app-builder/services/appBu
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { createDeps, createProject } from './appBuilderComponentRunner.testUtils';
 import { createSuccessResult } from '../../../helpers/commandResultFake';
-import { notYetPlain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 
 const SYSTEM: AppBuilderComponentCatalogEntry = {
     id: 'demo-erp',
@@ -357,7 +357,7 @@ describe('removing the pair', () => {
     it("undoes the integration's Commerce writes before its uninstall and undeploy, once, and hands the result back", async () => {
         const project = pairedProject();
         const order: string[] = [];
-        const detached = { status: 'detached' as const, detail: 'Undid 2 company changes and cleared 1 ERP order number in Commerce.' };
+        const detached = { status: 'detached' as const, detail: plain('Undid 2 company changes and cleared 1 ERP order number in Commerce.') };
         const deps = createDeps({
             catalog: [SYSTEM, INTEGRATION],
             detachFromCommerce: jest.fn(async () => {
@@ -383,7 +383,11 @@ describe('removing the pair', () => {
     });
 
     it('a failed undo stops the pair with nothing removed; removing anyway removes both and says so', async () => {
-        const failed = { status: 'failed' as const, detail: "The ERP's changes in Commerce were not undone: offline" };
+        const failed = {
+            status: 'failed' as const,
+            detail: plain("The ERP's changes in Commerce were not undone."),
+            reason: 'offline',
+        };
         const deps = createDeps({
             catalog: [SYSTEM, INTEGRATION],
             detachFromCommerce: jest.fn(async () => failed),

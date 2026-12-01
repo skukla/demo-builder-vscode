@@ -16,7 +16,8 @@
  */
 
 import { guardOrBlock, type GuardableResult } from './appBuilderComponentHandlers';
-import { logOwnershipReasons, openErpCall, shapeErpRow, type ErpCallPayload } from './erpCall';
+import { openErpCall, shapeErpRow, type ErpCallPayload } from './erpCall';
+import { logOwnershipReasons } from './ownershipReasons';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';

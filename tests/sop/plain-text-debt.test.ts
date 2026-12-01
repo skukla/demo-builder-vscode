@@ -104,8 +104,15 @@ const ROOT = join(__dirname, '..', '..');
  *   passed on are now typed where they are written: the Commerce connection's refusal carries an
  *   SC sentence beside the agent's words (`RestRefusal`), and project creation's ERP services
  *   (fill, ownership, list, mapping, prices) say `PlainText`, their raw words in a `reason`.
+ * - 242 -> 186 on 2026-12-01, slice 5 step 2c, the dashboard's App Builder group: adding,
+ *   removing, saving to GitHub, the App Management install state, settings, Adobe APIs, the
+ *   setup checklist, the store preparation and Runtime. Four sites stay, each named where it is:
+ *   the installer's detail, the store preparation's refused lines (shown by the preparation and
+ *   by a removal's undo) and a removal's Runtime note (which carries the Commerce Admin
+ *   registration sentence) mix our sentences, with their remedy, and the service's words, so
+ *   they are typed in the App Builder step.
  */
-const CEILING = 242;
+const CEILING = 186;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

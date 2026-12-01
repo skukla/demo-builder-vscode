@@ -30,7 +30,7 @@ import { resolveApiRowStates } from '@/core/state/apiRowState';
 import { applyDesiredApis, resolveDesiredApis } from '@/core/state/componentApiPicks';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainList, plainOf, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainList, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import { deriveAllowedDomain } from '@/features/app-builder/services/allowedDomain';
 import { fetchApiAccessRows } from '@/features/app-builder/services/apiAccessRows';
@@ -49,7 +49,7 @@ import {
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
-import type { HandlerContext, MessageHandler } from '@/types/handlers';
+import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
 
 /** Adobe sdk codes are alphanumeric (e.g. GraphQLServiceSDK); tolerate _ and -. */
@@ -148,19 +148,27 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
     }
 };
 
-/** Validate a list of sdk codes; returns an error message or undefined. */
+const NO_API_LIST = plain('No list of Adobe APIs came with the request.');
+
+/** A refused list: our sentence on screen, and the shape an agent should send in `agentDetail`. */
+function refusedCodes(error: PlainText, agentDetail?: string): HandlerResponse {
+    return { success: false, error, code: ErrorCode.CONFIG_INVALID, ...(agentDetail ? { agentDetail } : {}) };
+}
+
+/** Validate a list of sdk codes; returns the refusal to answer, or undefined. */
 function validateSdkCodes(
     apis: unknown,
     { allowEmpty }: { allowEmpty: boolean },
-): PlainText | undefined {
+): HandlerResponse | undefined {
     if (!Array.isArray(apis) || !apis.every((a) => typeof a === 'string')) {
-        return notYetPlain('apis must be an array of Adobe sdk codes');
+        return refusedCodes(NO_API_LIST, 'apis must be an array of Adobe sdk codes');
     }
     if (apis.length === 0 && !allowEmpty) {
-        return notYetPlain('apis must be a non-empty array of Adobe sdk codes');
+        return refusedCodes(NO_API_LIST, 'apis must be a non-empty array of Adobe sdk codes');
     }
     const invalid = apis.filter((a) => !SDK_CODE_RE.test(a));
-    return invalid.length > 0 ? plainLine`Invalid sdk code(s): ${plainList(invalid.map(notYetPlain))}` : undefined;
+    if (invalid.length === 0) return undefined;
+    return refusedCodes(plainLine`Invalid sdk code(s): ${plainList(invalid.map(plainName))}`);
 }
 
 /**
@@ -170,19 +178,18 @@ function validateSdkCodes(
  * `computeRequiredApis(catalog, desired)`, always-on codes are always re-included
  * and any extra NOT in `desired` is dropped — so a shorter `desired` removes.
  * Persist happens only AFTER a successful subscribe (a failed reconcile must not
- * poison later ones). `forAgent`: only an agent reaches the caller (add), so a failure keeps
- * Adobe's own words until slice 3 gives agents their own field (PL-124).
+ * poison later ones). A failure answers in our words; Adobe's own go to the log and an agent.
  */
 async function reconcileExtras(
     context: HandlerContext,
     project: Project,
     desiredExtras: string[],
     componentId?: string,
-    forAgent = false,
 ): Promise<{
     success: boolean;
     error?: PlainText;
     code?: ErrorCode;
+    agentDetail?: string;
     data?: { subscribed?: SubscribedApi[]; notSubscribed?: string[] };
 }> {
     // The one guard every door shares (PL-104 fix 15): picks for an integration the
@@ -191,7 +198,7 @@ async function reconcileExtras(
     if (componentId && !project.appBuilderComponents?.[componentId]) {
         return {
             success: false,
-            error: plainLine`This project has no integration "${notYetPlain(componentId)}".`,
+            error: plainLine`This project has no integration "${plainName(componentId)}".`,
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -301,25 +308,22 @@ async function reconcileExtras(
         if (notSubscribed.length > 0) {
             return {
                 success: false,
-                error: plainLine`Adobe did not subscribe ${plainList(notSubscribed.map(notYetPlain))}: the service offers no credential type Demo Builder manages. Add it in the Adobe Developer Console (Project → Workspace → Add API).`,
+                error: plainLine`Adobe did not subscribe ${plainList(notSubscribed.map(plainName))}: the service offers no credential type Demo Builder manages. Add it in the Adobe Developer Console (Project → Workspace → Add API).`,
                 data: { subscribed, notSubscribed },
             };
         }
         return { success: true, data: { subscribed } };
     } catch (err) {
-        if (forAgent) {
-            return {
-                success: false,
-                error: plainLine`Could not subscribe API(s): ${notYetPlain(toError(err).message)} — if this service needs a product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).`,
-            };
-        }
-        // A PlainError's sentence of ours as it is, else the product-profile sentence; raw to the log.
-        context.logger.warn(`[Console APIs] Could not subscribe API(s): ${toError(err).message}`);
+        // A PlainError's sentence of ours as it is, else the product-profile sentence; raw to
+        // the log and to an agent.
+        const raw = toError(err).message;
+        context.logger.warn(`[Console APIs] Could not subscribe API(s): ${raw}`);
         return {
             success: false,
             error: plainOf(err) ?? plain(
                 'Could not subscribe the API(s). If this service needs a product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
             ),
+            agentDetail: raw,
         };
     }
 }
@@ -373,9 +377,7 @@ export const handleAddConsoleApis: MessageHandler<{
 }> = async (context, payload) => {
     const apis = payload?.apis;
     const codeError = validateSdkCodes(apis, { allowEmpty: false });
-    if (codeError) {
-        return { success: false, error: codeError, code: ErrorCode.CONFIG_INVALID };
-    }
+    if (codeError) return codeError;
 
     const loaded = await loadProjectAndGuard(context);
     if (loaded.refusal) return loaded.refusal;
@@ -386,7 +388,7 @@ export const handleAddConsoleApis: MessageHandler<{
         ? (project.componentApiPicks?.[componentId] ?? [])
         : resolveDesiredApis(project);
     const merged = [...new Set([...current, ...(apis as string[])])];
-    const result = await reconcileExtras(context, project, merged, componentId, true);
+    const result = await reconcileExtras(context, project, merged, componentId);
     if (result.success) {
         context.logger.info(
             `[Console APIs] Added ${(apis as string[]).join(', ')} (union now ${merged.length} extras)`,
@@ -408,9 +410,7 @@ export const handleSetConsoleApis: MessageHandler<{ apis?: string[]; componentId
 ) => {
     const apis = payload?.apis;
     const codeError = validateSdkCodes(apis, { allowEmpty: true });
-    if (codeError) {
-        return { success: false, error: codeError, code: ErrorCode.CONFIG_INVALID };
-    }
+    if (codeError) return codeError;
 
     const loaded = await loadProjectAndGuard(context);
     if (loaded.refusal) return loaded.refusal;

@@ -6,8 +6,9 @@
  * failedInWords for a failure. The read is guard-free; the write goes through the integration's
  * `erp/erps` PATCH.
  */
-import { type ErpCallPayload, logOwnershipReasons, openErpCall, shapeErpRow } from './erpCall';
+import { type ErpCallPayload, openErpCall, shapeErpRow } from './erpCall';
 import { failedInWords } from './failedInWords';
+import { logOwnershipReasons } from './ownershipReasons';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { plain } from '@/core/utils/plainText';
 import { ErpIntegrationClient } from '@/features/app-builder/services/erpIntegrationClient';

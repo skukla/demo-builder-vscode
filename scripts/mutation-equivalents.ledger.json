@@ -6774,7 +6774,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 261,
+            "line": 264,
             "mutants": 7,
             "category": "branch",
             "reason": "The three-way tail of withComponentProgress writes one USER-log line per outcome and nothing else \u2014 no return value changes, no channel is pushed. Forcing any branch, or emptying any body, changes only which line prints, which is what the ratchet exists to refuse to reward. The outcome itself is asserted through the returned result and the row-status pushes.",
@@ -13617,7 +13617,7 @@
             "anchors": [
                 "const componentId = payload?.componentId;"
             ],
-            "line": 384,
+            "line": 386,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The add handler's twin of the ledgered set-handler line: the payload cannot be undefined by the time this line runs, because the handler's first act is validateSdkCodes(payload?.apis, ...), and an undefined payload yields undefined apis, which is not an array, so it returns the CONFIG_INVALID refusal before reaching here. Dropping the optional changes nothing for any input the handler accepts.",

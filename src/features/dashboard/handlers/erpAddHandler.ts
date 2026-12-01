@@ -37,7 +37,8 @@ import {
 } from './appBuilderComponentHandlers';
 import { previewErpAddAnswer } from './erpAddPreviewAnswer';
 import { giveAddedErpItsOwnTheme, type ErpAddTheme } from './erpAddTheme';
-import { logOwnershipReasons, stoppedWith } from './erpCall';
+import { stoppedWith } from './erpCall';
+import { logOwnershipReasons } from './ownershipReasons';
 import { replaceDeployedElsewhere } from './replaceDeployedElsewhere';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { thenKnownCause } from '@/core/utils/failureSentence';

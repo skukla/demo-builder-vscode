@@ -178,11 +178,15 @@ export async function cleanUpBeforeUndeploy(target: TeardownTarget, deps: Teardo
     const unfinished: Unfinished[] = [];
     const commerceDetach = await detachIfErpIntegration(target, deps);
     if (commerceDetach?.status === 'failed') {
+        if (commerceDetach.reason) {
+            const raw = commerceDetach.reason;
+            deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} Commerce undo failed: ${raw}`);
+        }
         unfinished.push({
             what:
                 commerceDetach.detail === undefined
                     ? plainLine`Not everything ${name} changed in Commerce was undone`
-                    : notYetPlain(commerceDetach.detail.replace(/\.$/, '')),
+                    : plainClause(commerceDetach.detail),
             leaves: plain('those changes in Commerce'),
         });
     }

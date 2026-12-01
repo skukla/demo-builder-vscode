@@ -19,6 +19,7 @@ import {
 } from './appBuilderComponentOperation';
 import { postComponentsSnapshot, refreshProjectStatus } from './appBuilderComponentPush';
 import { undoErpSetup, type TeardownOutcome } from './erpSetupTeardown';
+import { logOwnershipReasons } from './ownershipReasons';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -33,7 +34,6 @@ import {
     type PlainText,
 } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
-import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type {
     RuntimeCleanupSummary,
 } from '@/features/app-builder/services/appBuilderComponentRunner';
@@ -105,7 +105,7 @@ export async function removeWithCleanup(
     // removal stops and the card offers Remove anyway, which goes ahead and says what is left.
     const undone = await undoErpSetup(context, project, id, report);
     if (undone && undone.failed.length > 0 && !force) return stopForSetup(context, project, id, undone);
-    if (undone) context.logger.info(`[ERP] Removing ${id}: ${[...undone.done, ...undone.failed].join(' ') || 'nothing to undo in the store'}`);
+    if (undone) context.logger.info(`[ERP] Removing ${id}: ${[...undone.done, ...undone.failed, ...undone.reasons].join(' ') || 'nothing to undo in the store'}`);
     // Undeploy is a slow cloud op — telegraph it, or the grid sits frozen
     // while `aio app undeploy` runs with nothing on screen saying so.
     report(OPERATION_STAGES.removing.label);
@@ -127,12 +127,11 @@ export async function removeWithCleanup(
         return { ...removed, warnings: [...(removed.warnings ?? []), MESH_NEEDED_NOTE] };
     }
     if (removed.success && undone && undone.failed.length > 0) {
-        const failed = plainJoin(undone.failed.map((line) => notYetPlain(line)));
-        const left = plainLine`Its store setup was not fully undone: ${failed}`;
+        const left = plainLine`Its store setup was not fully undone: ${plainJoin(undone.failed)}`;
         return { ...removed, warnings: [...(removed.warnings ?? []), left] };
     }
     if (!removed.success || !integrationId) return removed;
-    return applyOwnershipAfterRemove(removed, project, integrationId, report, context.context?.secrets);
+    return applyOwnershipAfterRemove(context, removed, project, integrationId, report);
 }
 
 /**
@@ -140,11 +139,14 @@ export async function removeWithCleanup(
  * why and offers Remove anyway (the `removalStopped` a stopped teardown sets).
  */
 async function stopForSetup(context: HandlerContext, project: Project, id: string, undone: TeardownOutcome): Promise<GuardableResult> {
-    const why = plainLine`Its store setup was not fully undone, so nothing was removed. ${plainJoin(undone.failed.map((line) => notYetPlain(line)))}`;
+    const why = plainLine`Its store setup was not fully undone, so nothing was removed. ${plainJoin(undone.failed)}`;
+    // Commerce's own words behind the stop, for an agent and the log; the card shows ours.
+    const reasons = undone.reasons.join(' ');
+    if (reasons) context.logger.warn(`[ERP] Removal of ${id} stopped: ${reasons}`);
     const state = getAppBuilderComponent(project, id);
     if (state) await context.stateManager.saveProject(setAppBuilderComponent(project, id, { ...state, removalStopped: why }));
     await postComponentsSnapshot(context);
-    return { success: false, error: why, code: ErrorCode.COMPONENT_REMOVAL_STOPPED };
+    return { success: false, error: why, code: ErrorCode.COMPONENT_REMOVAL_STOPPED, ...(reasons ? { agentDetail: reasons } : {}) };
 }
 
 /**
@@ -154,12 +156,13 @@ async function stopForSetup(context: HandlerContext, project: Project, id: strin
  * owns. What the pass says joins the removal's warnings; the removal stands either way.
  */
 async function applyOwnershipAfterRemove(
+    context: HandlerContext,
     removed: GuardableResult,
     project: Project,
     integrationId: string,
     report: (message: string, subMessage?: string) => void,
-    credentials: CredentialStore | undefined,
 ): Promise<GuardableResult> {
+    const credentials = context.context?.secrets;
     if (systemsUsedBy(project, integrationId, getAppBuilderComponentCatalog()).length === 0) return removed;
     const authManager = ServiceLocator.getAuthenticationService();
     const applied = await applyErpOwnership(
@@ -173,11 +176,13 @@ async function applyOwnershipAfterRemove(
         },
         'remove',
     );
+    // The pass's raw words, for an agent and the log; the warnings say ours.
+    logOwnershipReasons(context, applied);
     const said =
         applied.status === 'applied'
-            ? applied.notes.map((note) => notYetPlain(note))
+            ? applied.notes
             : [
-                  plainLine`Ownership was not applied across the remaining ERPs: ${notYetPlain(applied.detail)} Use Fill ERPs from Commerce on the integration's card.`,
+                  plainLine`Ownership was not applied across the remaining ERPs: ${applied.detail} Use Fill ERPs from Commerce on the integration's card.`,
               ];
     return { ...removed, warnings: [...(removed.warnings ?? []), ...said] };
 }
@@ -207,7 +212,8 @@ async function reportRemoveOutcome(
         // The stop is saved on the record; the card shows it and offers Remove
         // anyway once the snapshot arrives. The code tells an agent the same.
         await postComponentsSnapshot(context);
-        return { success: false, error: result.error, code: result.code };
+        const { agentDetail } = result;
+        return { success: false, error: result.error, code: result.code, ...(agentDetail ? { agentDetail } : {}) };
     }
     // The entry left the persisted map — without a snapshot the card lingers.
     await postComponentsSnapshot(context);
@@ -278,10 +284,15 @@ function runtimeWarning(displayName: string, cleanup: RuntimeCleanupSummary | un
     return plainLine`${name} was removed, but its Runtime cleanup did not finish — ${runtimeDetail(stillRunning, cleanup.note)}. Ask the agent to run list_runtime_packages before reusing this project.`;
 }
 
-/** What is still in Runtime, or why it could not be listed; only the raw pieces are marked. */
+/**
+ * What is still in Runtime by name, or why it could not be listed. The note mixes the check's
+ * own words with our sentence about the Commerce Admin registration (`withRegistration`,
+ * appBuilderRemovalRegistration.ts), which the SC needs; typing it where it is written is the
+ * App Builder step of PL-124 slice 5, so it is shown as before until then.
+ */
 function runtimeDetail(stillRunning: string[], note: string | undefined): PlainText {
     if (stillRunning.length > 0) {
-        const items = plainList(stillRunning.map((item) => notYetPlain(item)));
+        const items = plainList(stillRunning.map(plainName));
         return plainLine`${stillRunning.length} item(s) are still deployed: ${items}`;
     }
     return note === undefined ? plain('the Runtime namespace could not be listed') : plainClause(notYetPlain(note));
@@ -293,5 +304,5 @@ function detachWarning(displayName: string, detach: CommerceDetachResult | undef
         return undefined;
     }
     const said = plainLine`${plainName(displayName)} was removed, but not everything it changed in Commerce was undone.`;
-    return detach.detail ? plainLine`${said} ${notYetPlain(detach.detail)}` : said;
+    return detach.detail ? plainLine`${said} ${detach.detail}` : said;
 }

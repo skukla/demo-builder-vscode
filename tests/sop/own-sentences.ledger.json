@@ -293,11 +293,7 @@
         "src/features/app-builder/services/appManagementInstaller.ts | error: `The Commerce backend has no ${contract.baseUrlKey} configured.`": "ownLiteral",
         "src/features/app-builder/services/appManagementInstaller.ts | error: `No Adobe sign-in is available to authenticate the ${verb} call.`": "ownLiteral",
         "src/features/app-builder/services/appManagementUpgrade.ts | reason = attempt.failure?.message ?? attempt.failure?.key ?? 'no reason given'": "rethrowRaw",
-        "src/features/app-builder/services/appRepoPromotion.ts | return `No integration \"${id}\" in this project.`;": "ownLiteral",
-        "src/features/app-builder/services/appRepoPromotion.ts | return `No integration \"${id}\" in this project.`; #2": "ownLiteral",
         "src/features/app-builder/services/appRepoPromotion.ts | new Error(`No integration \"${id}\" in this project.`)": "ownLiteral",
-        "src/features/app-builder/services/appRepoPromotion.ts | new Error(refusal)": "passedOn",
-        "src/features/app-builder/services/appRepoPromotion.ts | new Error(refusal) #2": "passedOn",
         "src/features/app-builder/services/componentRelocation.ts | error: `Nothing of it was moved: ${failure.error}`": "ownTemplateRaw",
         "src/features/app-builder/services/componentRelocation.ts | return `Nothing of it was moved: ${reasons.join('; ')}.`;": "ownLiteral",
         "src/features/app-builder/services/componentWorkspace.ts | error: `Couldn't make an Adobe workspace for \"${title}\", so it was not added. ${created.error}`": "ownTemplateRaw",
@@ -389,8 +385,6 @@
         "src/features/dashboard/commands/configure.ts | error: (error as Error).message": "rethrowRaw",
         "src/features/dashboard/commands/openAi.ts | new Error('No project found')": "ownLiteral",
         "src/features/dashboard/handlers/dashboardHandlers.ts | reason = error instanceof Error ? error.message : String(error)": "rethrowRaw",
-        "src/features/dashboard/handlers/integrationUpdateHandlers.ts | new Error('The Adobe organizations could not be read without a sign-in.')": "ownLiteral",
-        "src/features/dashboard/services/connectionChange.ts | return ( `${displayName} is installed in the current Commerce instance, and this change points the project at another one, ` + 'where it could not be uninstalled. Nothing was applied. Tell the user, …": "ownLiteral",
         "src/features/dashboard/ui/components/share/demoPackageRequests.ts | new Error(answer.error ?? 'The details could not be saved.')": "passedOn",
         "src/features/dashboard/ui/components/share/demoPackageRequests.ts | new Error(answer.error ?? 'The details could not be removed.')": "passedOn",
         "src/features/dashboard/ui/configure/hooks/useConfigureSave.ts | new Error(result.error || 'Failed to save configuration')": "passedOn",
@@ -928,7 +922,9 @@
         "src/features/project-creation/services/erpOwnershipReconcile.ts | reason: toError(error).message #2": "rethrowRaw",
         "src/features/project-creation/services/erpOwnershipReconcile.ts | reason: toError(error).message #3": "rethrowRaw",
         "src/features/project-creation/services/erpPricesAfterFill.ts | reason: String(first)": "rethrowRaw",
-        "src/features/project-creation/services/erpPricesAfterFill.ts | reason: toError(error).message": "rethrowRaw"
+        "src/features/project-creation/services/erpPricesAfterFill.ts | reason: toError(error).message": "rethrowRaw",
+        "src/features/dashboard/handlers/appBuilderComponentGuards.ts | error: PERMISSION_DENIED_MESSAGE": "passedOn",
+        "src/features/dashboard/services/connectionChange.ts | return ( `${displayName} is installed in the current Commerce instance, and this change points the project at another one, ` + 'where it could not be uninstalled. Nothing was applied. Tell the user, …": "ownLiteral"
     },
     "internalInvariants": {
         "src/commands/bundledPanelCommand.ts | new Error('Panel must be created before getting webview content')": "Wiring check: a service, panel or handler context used before Demo Builder set it up, or after it was disposed. Only a defect in our own code reaches it; nothing an SC does can.",

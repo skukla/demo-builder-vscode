@@ -328,24 +328,25 @@ describe('both handlers refuse before they touch anything', () => {
 });
 
 describe('the status read when the app itself errors', () => {
-    it('answers with the reason rather than a bare failure', async () => {
+    it('answers in our words, the reason going to an agent', async () => {
         const { mockContext } = setupMocks(kitProject());
         mockGetInstallationState.mockRejectedValue(new Error('gateway timeout'));
 
         const result = await handleGetAppBuilderInstallStatus(mockContext, { id: 'kit-app' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('gateway timeout');
+        expect(result.error).toBe('Could not read the install state.');
+        expect(result.agentDetail).toBe('gateway timeout');
     });
 
-    it('answers with a non-Error rejection rather than [object Object]', async () => {
+    it('hands an agent a non-Error rejection rather than [object Object]', async () => {
         const { mockContext } = setupMocks(kitProject());
         mockGetInstallationState.mockRejectedValue('socket closed');
 
         const result = await handleGetAppBuilderInstallStatus(mockContext, { id: 'kit-app' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('socket closed');
+        expect(result.agentDetail).toBe('socket closed');
     });
 });
 

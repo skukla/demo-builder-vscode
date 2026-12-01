@@ -27,7 +27,7 @@ import * as path from 'path';
 import { promotionVerbOf } from './promotionEligibility';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { parseIgnoreRules, type IgnoreRule } from '@/core/utils/gitignoreRules';
-import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { GitHubRepoLifecycle } from '@/features/eds/services/github/githubRepoLifecycle';
 import { pushFiles, type TreePushOps } from '@/features/eds/services/github/githubTreePush';
 import { isNeverShipped } from '@/features/eds/services/storefront/neverShippedFiles';
@@ -109,9 +109,9 @@ export async function collectAppFiles(root: string): Promise<AppFiles> {
  * Why this component cannot be saved to a repository, or undefined when it can:
  * the card's rule (`promotionVerbOf`), plus a folder on this computer to read.
  */
-export function promotionRefusal(project: Project, id: string): string | undefined {
+export function promotionRefusal(project: Project, id: string): PlainText | undefined {
     const state = getAppBuilderComponent(project, id);
-    if (!state) return `No integration "${id}" in this project.`;
+    if (!state) return plainLine`No integration "${plainName(id)}" in this project.`;
     const verb = promotionVerbOf(id, state);
     if ('refusal' in verb) return verb.refusal;
     if (verb.verb === 'undo') {
@@ -122,9 +122,9 @@ export function promotionRefusal(project: Project, id: string): string | undefin
 }
 
 /** Why the undo cannot run, or undefined when it can: only a repository Demo Builder made. */
-export function unpromotionRefusal(project: Project, id: string): string | undefined {
+export function unpromotionRefusal(project: Project, id: string): PlainText | undefined {
     const state = getAppBuilderComponent(project, id);
-    if (!state) return `No integration "${id}" in this project.`;
+    if (!state) return plainLine`No integration "${plainName(id)}" in this project.`;
     if (!state.promotion) {
         return plain('It was not saved to GitHub by Demo Builder, so there is nothing to undo.');
     }
@@ -173,7 +173,7 @@ export async function promoteApp(
     opts: { repoName: string; owner?: string; files: Map<string, Buffer> },
 ): Promise<PromotedRepository> {
     const refusal = promotionRefusal(project, id);
-    if (refusal) throw new Error(refusal);
+    if (refusal) throw new PlainError(refusal);
     if (opts.files.size === 0) throw new PlainError(plain('The app has no files a repository would keep.'));
 
     const created = await deps.repoOps.createEmptyRepository(opts.repoName, false, opts.owner);
@@ -217,7 +217,7 @@ export async function unpromoteApp(
     id: string,
 ): Promise<void> {
     const refusal = unpromotionRefusal(project, id);
-    if (refusal) throw new Error(refusal);
+    if (refusal) throw new PlainError(refusal);
     const state = stateOf(project, id);
     const { owner, repo } = state.source;
     try {

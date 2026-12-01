@@ -28,10 +28,11 @@ import {
     withComponentProgress,
     type GuardableResult,
 } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, recordInstallation } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import type { AppBuilderComponentRunnerDeps } from '@/features/app-builder/services/appBuilderComponentRunner';
 import {
@@ -124,7 +125,7 @@ export async function resolveComponentRecord(
             ok: false,
             error: {
                 success: false,
-                error: plainLine`Integration "${notYetPlain(target.id)}" not found.`,
+                error: plainLine`Integration "${plainName(target.id)}" not found.`,
                 code: ErrorCode.PROJECT_NOT_FOUND,
             },
         };
@@ -170,7 +171,7 @@ export const handleGetAppBuilderInstallStatus: MessageHandler<{ id?: string }> =
     if (!baseUrl) {
         return {
             success: false,
-            error: plainLine`"${notYetPlain(id)}" is not an App Management app (it deploys no install API), so it has no install state.`,
+            error: plainLine`"${plainName(id)}" is not an App Management app (it deploys no install API), so it has no install state.`,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -205,8 +206,7 @@ export const handleGetAppBuilderInstallStatus: MessageHandler<{ id?: string }> =
             },
         };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { success: false, error: plainLine`Could not read the install state: ${notYetPlain(message)}` };
+        return failedInWords(context, plain('Could not read the install state'), error);
     }
 };
 
@@ -325,6 +325,9 @@ async function runInstallPass(
             recordInstallation(state, outcome);
             await context.stateManager.saveProject(project);
             if (outcome.status !== 'failed') return { success: true, detail: outcome.detail };
+            // The installer's detail mixes our sentences (with their remedy, such as pressing
+            // Install again) with the app's own words; typing it at the installer is the App
+            // Builder step of PL-124 slice 5, so it is shown as before until then.
             const error = outcome.detail === undefined ? undefined : notYetPlain(outcome.detail);
             return { success: false, error, detail: outcome.detail };
         },
@@ -340,10 +343,10 @@ async function runInstallPass(
 /** Why an integration cannot take an install pass at all, if it cannot. */
 function refuseInstallPass(id: string, state: AppBuilderComponentState): PlainText | undefined {
     if (resolveLifecycle(id, state) !== 'app-management') {
-        return plainLine`"${notYetPlain(id)}" does not install into Commerce (only App Management apps do).`;
+        return plainLine`"${plainName(id)}" does not install into Commerce (only App Management apps do).`;
     }
     if (state.status !== 'deployed') {
-        return plainLine`"${notYetPlain(id)}" is not deployed yet — deploy it first (the deploy runs the install).`;
+        return plainLine`"${plainName(id)}" is not deployed yet — deploy it first (the deploy runs the install).`;
     }
     return undefined;
 }

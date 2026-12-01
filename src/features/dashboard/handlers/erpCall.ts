@@ -27,8 +27,6 @@ import { erpListIdOf } from '@/features/app-builder/services/erpList';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import { resolveAppManagementAuth } from '@/features/project-creation/services/appBuilderComponentRunnerDeps';
-import { openCommerce, type CommerceClient } from '@/features/project-creation/services/erpAssignProducts';
-import type { ApplyOwnershipOutcome } from '@/features/project-creation/services/erpOwnershipReconcile';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -182,38 +180,6 @@ export function shapeErpRow(erp: ErpCall['erp']) {
         url: erp.url,
         lastDeployed: erp.lastDeployed,
     };
-}
-
-/**
- * The project's signed Commerce client for an ERP door, or the refusal in the SC's words with the
- * agent's beside it (`RestRefusal`). Shared by "Assign products" and the attribute-set fix.
- *
- * @param verb - what the sign-in is needed for, in the refusal's words
- */
-export async function openErpCommerce(context: HandlerContext, call: ErpCall, verb: PlainText): Promise<{ commerce: CommerceClient } | { error: HandlerResponse }> {
-    if (!context.authManager) {
-        return { error: { success: false, error: plainLine`Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
-    }
-    const commerce = await openCommerce(call.project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) {
-        return { error: { success: false, error: commerce.shown, agentDetail: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
-    }
-    return { commerce };
-}
-
-/**
- * Log the raw words an ownership pass kept beside its sentences (`ApplyOwnershipOutcome`): its
- * failure's, its notes', and each fill's (a stop, or prices or a mapping that did not land). A
- * screen shows the sentences only, so without this the raw words would reach no one. Shared by
- * every ERP door that runs the pass.
- */
-export function logOwnershipReasons(context: HandlerContext, applied: ApplyOwnershipOutcome): void {
-    const fills = applied.status === 'applied' ? applied.fills : [];
-    const reasons = [
-        ...(applied.status === 'failed' ? [applied.reason] : (applied.reasons ?? [])),
-        ...fills.map((fill) => (fill.reason ? `${fill.name}: ${fill.reason}` : undefined)),
-    ];
-    for (const reason of reasons) if (reason) context.logger.warn(`[ERP] ${reason}`);
 }
 
 /** A step that stopped: our sentence for the screen, the raw words to the log and an agent. */

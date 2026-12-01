@@ -114,6 +114,9 @@ describe('handleAddConsoleApis', () => {
                 payload as unknown as Parameters<typeof handleAddConsoleApis>[1]
             );
             expect(result.success).toBe(false);
+            // Our sentence on the screen; the shape to send is for the agent.
+            expect(result.error).toBe('No list of Adobe APIs came with the request.');
+            expect(result.agentDetail).toMatch(/apis must be/);
         }
         expect(subscribeRequiredApis).not.toHaveBeenCalled();
     });
@@ -164,9 +167,10 @@ describe('handleAddConsoleApis', () => {
         const result = await handleAddConsoleApis(context, { apis: ['NopeSDK'] });
 
         expect(result.success).toBe(false);
-        // Only an agent sends add: it keeps Adobe's own words until slice 3 (PL-124).
-        expect(result.error).toMatch(/not entitled/);
+        // Our words on the screen; Adobe's own reach the agent that sent add (PL-124).
         expect(result.error).toMatch(/Developer Console/);
+        expect(result.error).not.toMatch(/not entitled/);
+        expect(result.agentDetail).toBe('Unknown Adobe API "NopeSDK" — not entitled for this org.');
         expect(project.additionalConsoleApis).toBeUndefined();
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
         expect(context.logger.info).not.toHaveBeenCalled();

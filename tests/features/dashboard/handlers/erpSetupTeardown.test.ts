@@ -95,6 +95,7 @@ describe('undoErpSetup', () => {
         expect(out).toStrictEqual({
             done: ['Cleared the erp_owner tag on 2 products.', 'Took erp_owner out of 1 attribute set.', 'Undid 1 demo setup step.'],
             failed: [],
+            reasons: [],
         });
     });
 
@@ -119,9 +120,15 @@ describe('undoErpSetup', () => {
         expect(mockOpenCommerce).not.toHaveBeenCalled();
     });
 
+    // PL-124: the screen gets our sentence; the agent's words and Commerce's go to `reasons`.
     it("says what it could not undo: Commerce's refusal, a tag left, a step refused", async () => {
-        mockOpenCommerce.mockResolvedValueOnce({ refusal: 'No Commerce access.' });
-        expect(await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report)).toStrictEqual({ done: [], failed: ['No Commerce access.'] });
+        const shown = "Demo Builder couldn't open this project's Commerce store. Sign in to Adobe again.";
+        mockOpenCommerce.mockResolvedValueOnce({ refusal: 'Error: Adobe sign-in required.', shown });
+        expect(await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report)).toStrictEqual({
+            done: [],
+            failed: [shown],
+            reasons: ['Error: Adobe sign-in required.'],
+        });
 
         mockWrite.mockResolvedValueOnce({ total: 2, complete: 1, failed: [{ index: 0, message: 'no' }], open: 0 });
         mockUndoPreparation.mockResolvedValueOnce({ reports: [{ title: 'Price scope', state: 'rejected', rejected: ['Commerce said no.'] }], record: PREPARED, checks: {} });
@@ -130,5 +137,17 @@ describe('undoErpSetup', () => {
             '1 product keeps its erp_owner tag.',
             'Some of the demo setup was not undone (Price scope: Commerce said no.).',
         ]);
+    });
+
+    it("names the attribute set erp_owner is still in, Commerce's words apart; an error that stops it, in ours", async () => {
+        mockRemoveSets.mockResolvedValueOnce({ changed: [], error: 'Phones: Commerce answered 500', stoppedAt: 'Phones' });
+        const stopped = await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report);
+        expect(stopped?.failed).toContain('erp_owner is still in the attribute set Phones.');
+        expect(stopped?.reasons).toContain('Phones: Commerce answered 500');
+
+        mockUndoPreparation.mockRejectedValueOnce(new Error('Unexpected token < in JSON'));
+        const thrown = await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report);
+        expect(thrown?.failed).toContain('The rest of its store setup was not undone.');
+        expect(thrown?.reasons).toContain('Unexpected token < in JSON');
     });
 });

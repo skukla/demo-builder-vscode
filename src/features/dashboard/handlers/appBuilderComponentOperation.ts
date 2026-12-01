@@ -9,7 +9,7 @@
  * @module features/dashboard/handlers/appBuilderComponentOperation
  */
 
-import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
@@ -66,8 +66,9 @@ export async function resolveComponentTarget(
             ok: false,
             error: {
                 success: false,
-                error: notYetPlain('AppBuilderComponent id is required'),
+                error: plain('No integration was named, so nothing was done.'),
                 code: ErrorCode.CONFIG_INVALID,
+                agentDetail: 'AppBuilderComponent id is required: pass the integration id as `id`.',
             },
         };
     }
@@ -114,6 +115,8 @@ export type GuardableResult = {
     note?: PlainText;
     /** Set by `removeAppBuilderComponent`: the Adobe workspaces it deleted. */
     workspacesDeleted?: string[];
+    /** The raw words behind a refusal, for an agent; never shown (a stopped removal's). */
+    agentDetail?: string;
 };
 
 /**
@@ -131,13 +134,13 @@ export type GuardableResult = {
  */
 export function answerWithWarnings(
     data: Record<string, unknown>,
-    warnings: (string | undefined)[],
+    warnings: (PlainText | undefined)[],
     progress?: 'modal',
 ): HandlerResponse {
-    const present = warnings.filter((warning): warning is string => Boolean(warning));
+    const present = warnings.filter((warning): warning is PlainText => Boolean(warning));
     if (present.length > 0) {
         const warning = present.join(' ');
-        if (progress !== 'modal') showPlainWarning(plainJoin(present.map(notYetPlain)));
+        if (progress !== 'modal') showPlainWarning(plainJoin(present));
         return { success: true, data: { ...data, warning } };
     }
     return { success: true, data: Object.keys(data).length > 0 ? data : undefined };

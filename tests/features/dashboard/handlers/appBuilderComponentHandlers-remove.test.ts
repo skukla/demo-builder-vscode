@@ -37,6 +37,7 @@ import {
     setupMocks,
 } from './appBuilderComponentHandlers.testUtils';
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { MESH_NEEDED_NOTE } from '@/features/components/services/demoPackageLoader';
 
 // The store-setup undo that runs first (erpSetupTeardown); nothing to undo unless a test says.
@@ -242,7 +243,8 @@ describe('handleRemoveAppBuilderComponent', () => {
         mockTestDeveloperPermissions(true);
         const commerceDetach = {
             status: 'failed' as const,
-            detail: "The ERP's changes in Commerce were not undone: offline",
+            detail: plain("The ERP's changes in Commerce were not undone."),
+            reason: 'offline',
         };
         mockRemoveAppBuilderComponent.mockResolvedValue({ success: true, commerceDetach });
 
@@ -251,9 +253,11 @@ describe('handleRemoveAppBuilderComponent', () => {
         expect(result.success).toBe(true);
         const data = result.data as { warning?: string; commerceDetach?: unknown };
         expect(data.warning).toContain('not everything it changed in Commerce was undone');
-        expect(data.warning).toContain('offline');
+        expect(data.warning).toContain("The ERP's changes in Commerce were not undone.");
+        // The raw reason reaches an agent through commerceDetach, never the screen.
+        expect(data.warning).not.toContain('offline');
         expect(data.commerceDetach).toEqual(commerceDetach);
-        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('offline'));
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('not undone'));
     });
 
     it('hands back a finished undo without a warning', async () => {
@@ -297,7 +301,7 @@ describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integra
                     source: { owner: 'skukla', repo: 'commerce-erp-integration' },
                 },
                 'demo-erp': { kind: 'system', status: 'deployed', name: 'Tailspin ERP', usedBy: 'erp-integration', source: { owner: 'skukla', repo: 'demo-erp' } },
-                'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Kukla ERP', usedBy: 'erp-integration', catalogId: 'demo-erp', source: { owner: 'skukla', repo: 'demo-erp' } },
+                'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Harbor ERP', usedBy: 'erp-integration', catalogId: 'demo-erp', source: { owner: 'skukla', repo: 'demo-erp' } },
             },
         });
     }
@@ -361,7 +365,7 @@ describe("handleRemoveAppBuilderComponent — the ERP integration's store setup"
     it('undoes it before anything is taken down', async () => {
         const { mockContext, mockProject } = integration();
         mockTestDeveloperPermissions(true);
-        mockUndoErpSetup.mockResolvedValue({ done: ['Cleared the erp_owner tag on 3 products.'], failed: [] });
+        mockUndoErpSetup.mockResolvedValue({ done: ['Cleared the erp_owner tag on 3 products.'], failed: [], reasons: [] });
 
         await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
@@ -372,12 +376,18 @@ describe("handleRemoveAppBuilderComponent — the ERP integration's store setup"
     it('not fully undone, stops with nothing removed, and the card offers Remove anyway', async () => {
         const { mockContext } = integration();
         mockTestDeveloperPermissions(true);
-        mockUndoErpSetup.mockResolvedValue({ done: [], failed: ['3 products keep their erp_owner tag.'] });
+        mockUndoErpSetup.mockResolvedValue({
+            done: [],
+            failed: ['3 products keep their erp_owner tag.'],
+            reasons: ['Commerce answered 500 for products'],
+        });
 
         const result = await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
         expect(mockRemoveAppBuilderComponent).not.toHaveBeenCalled();
-        expect(result).toMatchObject({ success: false });
+        // Our sentence on the card; Commerce's own words reach an agent.
+        expect(result).toMatchObject({ success: false, agentDetail: 'Commerce answered 500 for products' });
+        expect(result.error).not.toContain('Commerce answered');
         const saved = (mockContext.stateManager.saveProject as jest.Mock).mock.calls.at(-1)?.[0];
         expect(saved?.appBuilderComponents?.['erp-integration']?.removalStopped).toContain('3 products keep their erp_owner tag.');
     });
@@ -385,7 +395,7 @@ describe("handleRemoveAppBuilderComponent — the ERP integration's store setup"
     it('Remove anyway goes ahead, and says what was left', async () => {
         const { mockContext } = integration();
         mockTestDeveloperPermissions(true);
-        mockUndoErpSetup.mockResolvedValue({ done: [], failed: ['3 products keep their erp_owner tag.'] });
+        mockUndoErpSetup.mockResolvedValue({ done: [], failed: ['3 products keep their erp_owner tag.'], reasons: [] });
 
         const result = await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-integration', force: true });
 

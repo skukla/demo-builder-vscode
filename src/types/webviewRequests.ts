@@ -968,6 +968,8 @@ export type SaveIntegrationSettingsResult = {
     /** Why it did not finish, in plain words (PL-124 slice 4). */
     error?: PlainText;
     code?: ErrorCode;
+    /** Words only an agent reads (a tool to use instead); never shown. */
+    agentDetail?: string;
     /** The change was stored (it may still have failed to redeploy). */
     saved?: boolean;
     /** The component's settings after the save. */

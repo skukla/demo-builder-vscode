@@ -15,7 +15,7 @@
 
 import { handleRedeployAppBuilderComponent, resolveComponentTarget } from './appBuilderComponentHandlers';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { catalogEntryFor, entryFromState } from '@/features/app-builder/services/componentEntry';
 import {
     type ComponentSettingsChange,
@@ -100,7 +100,7 @@ export async function saveIntegrationSettings(
     const catalog = settingsCatalogOf(project);
     const entry = catalog.find((candidate) => candidate.id === id);
     if (!entry || !getAppBuilderComponent(project, id)) {
-        const error = plainLine`"${notYetPlain(id)}" is not an integration in this project.`;
+        const error = plainLine`"${plainName(id)}" is not an integration in this project.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const change: ComponentSettingsChange = {
@@ -108,7 +108,10 @@ export async function saveIntegrationSettings(
         secrets: payload?.secrets ?? {},
     };
     const refusal = validateSettingsChange(entry, catalog, change);
-    if (refusal) return { success: false, error: notYetPlain(refusal), code: ErrorCode.CONFIG_INVALID };
+    if (refusal) {
+        const { shown, agentDetail } = refusal;
+        return { success: false, error: shown, code: ErrorCode.CONFIG_INVALID, ...(agentDetail ? { agentDetail } : {}) };
+    }
 
     await storeChange(context, project, id, change);
     const changed = [...Object.keys(change.values), ...Object.keys(change.secrets)];
@@ -134,7 +137,7 @@ export const handleGetIntegrationSettings: MessageHandler<{ id?: string }> = asy
     if (!target.ok) return target.error;
     const { id, project } = target;
     if (!getAppBuilderComponent(project, id)) {
-        const error = plainLine`"${notYetPlain(id)}" is not an integration in this project.`;
+        const error = plainLine`"${plainName(id)}" is not an integration in this project.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const catalog = settingsCatalogOf(project);

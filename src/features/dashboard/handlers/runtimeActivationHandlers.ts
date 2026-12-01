@@ -24,9 +24,10 @@
  */
 
 import { runGuards } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { deployWorkspaceId } from '@/features/app-builder/services/componentWorkspace';
 import {
     ACTIVATION_ID,
@@ -66,7 +67,7 @@ async function openNamespaceRead(
         return {
             error: {
                 success: false,
-                error: plainLine`This project has no integration "${notYetPlain(componentId)}".`,
+                error: plainLine`This project has no integration "${plainName(componentId)}".`,
                 code: ErrorCode.COMPONENT_NOT_FOUND,
             },
         };
@@ -138,7 +139,12 @@ export const handleListRuntimeActivations: MessageHandler<ListRuntimeActivations
     }
     const since = typeof payload?.since === 'string' && payload.since.trim() ? payload.since.trim() : undefined;
     if (since && Number.isNaN(Date.parse(since))) {
-        return { success: false, error: notYetPlain('`since` is an ISO 8601 time, e.g. 2026-09-25T13:00:00Z.'), code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: plain('The start time is not a date and time Demo Builder can read.'),
+            agentDetail: '`since` is an ISO 8601 time, e.g. 2026-09-25T13:00:00Z.',
+            code: ErrorCode.CONFIG_INVALID,
+        };
     }
     return inNamespace(context, opened, payload?.componentId, async (deps, env) => ({
         activations: (await listRuntimeActivations(deps, env, {
@@ -184,7 +190,12 @@ export const handleInvokeRuntimeAction: MessageHandler<InvokeRuntimeActionPayloa
     }
     const params = payload?.payload;
     if (params !== undefined && (typeof params !== 'object' || params === null || Array.isArray(params))) {
-        return { success: false, error: notYetPlain('`payload` is a JSON object of the action\'s parameters.'), code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: plain("The action's parameters are not in a form Demo Builder can send."),
+            agentDetail: '`payload` is a JSON object of the action\'s parameters.',
+            code: ErrorCode.CONFIG_INVALID,
+        };
     }
     const opened = await openNamespaceRead(context, payload?.componentId);
     if ('error' in opened) return opened.error;
@@ -214,7 +225,7 @@ export const handleInvokeRuntimeAction: MessageHandler<InvokeRuntimeActionPayloa
     try {
         web = await invokeWebAction(webUrl, auth, params ?? {}, fetch);
     } catch (error) {
-        return { success: false, error: plainLine`The web action did not respond: ${notYetPlain(toError(error).message)}` };
+        return failedInWords(context, plain('The web action did not respond'), error);
     }
     // The extra-logging header made Runtime keep the run; its newest activation is this one.
     return inNamespace(context, opened, payload?.componentId, async (deps, env) => {
@@ -240,7 +251,12 @@ export const handleReadRuntimeActivation: MessageHandler<{ componentId?: string;
 ): Promise<HandlerResponse> => {
     const activationId = payload?.activationId?.trim();
     if (!activationId || !ACTIVATION_ID.test(activationId)) {
-        return { success: false, error: notYetPlain('Name the activation by its 32-character id (from list_runtime_activations).'), code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: plain('Name the activation by its 32-character id.'),
+            agentDetail: 'Take the id from list_runtime_activations.',
+            code: ErrorCode.CONFIG_INVALID,
+        };
     }
     const opened = await openNamespaceRead(context, payload?.componentId);
     if ('error' in opened) return opened.error;

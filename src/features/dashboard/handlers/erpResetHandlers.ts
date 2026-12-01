@@ -199,7 +199,7 @@ export const handleResetErpRecords: MessageHandler<ErpCallPayload & { progress?:
                     inModal: progressSurfaceOf(payload) === 'modal',
                     cardLabel: `${erpName} records`,
                 },
-                async (report): Promise<GuardableResult & { report?: ErpResetReport; agentDetail?: string }> => {
+                async (report): Promise<GuardableResult & { report?: ErpResetReport }> => {
                     const refused = await guardOrBlock(context, call.project, (message) =>
                         report(message),
                     );

@@ -19,7 +19,7 @@
 import { runGuards } from './appBuilderComponentHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { deployWorkspaceId } from '@/features/app-builder/services/componentWorkspace';
 import {
     listRuntimeNames,
@@ -73,7 +73,7 @@ export const handleListRuntimePackages: MessageHandler<{ componentId?: string }>
     if (componentId && !project.appBuilderComponents?.[componentId]) {
         return {
             success: false,
-            error: plainLine`This project has no integration "${notYetPlain(componentId)}".`,
+            error: plainLine`This project has no integration "${plainName(componentId)}".`,
             code: ErrorCode.COMPONENT_NOT_FOUND,
         };
     }
@@ -138,7 +138,7 @@ async function openForDelete(
         return {
             refusal: {
                 success: false,
-                error: plainLine`This project has no integration "${notYetPlain(componentId ?? '')}".`,
+                error: plainLine`This project has no integration "${plainName(componentId ?? '')}".`,
                 code: ErrorCode.COMPONENT_NOT_FOUND,
             },
         };
@@ -171,6 +171,6 @@ export const handleDeleteUndeclaredRuntimeCode: MessageHandler<{ componentId?: s
         target,
         (): Promise<UndeclaredActionCleanup> => deleteUndeclaredActions(deps, foldersSharingWorkspace(project, componentId)),
     );
-    if (cleanup.note) return { success: false, error: notYetPlain(cleanup.note) };
+    if (cleanup.note) return { success: false, error: cleanup.note };
     return { success: true, data: cleanup };
 };

@@ -13,8 +13,10 @@
  */
 
 import { guardOrBlock, postComponentsSnapshot, type GuardableResult } from './appBuilderComponentHandlers';
-import { logOwnershipReasons, openErpCall, openErpCommerce, shapeErpRow, type ErpCall } from './erpCall';
+import { openErpCall, shapeErpRow, type ErpCall } from './erpCall';
 import { failedInWords } from './failedInWords';
+import { openProjectCommerce } from './openProjectCommerce';
+import { logOwnershipReasons } from './ownershipReasons';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { thenKnownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -66,7 +68,7 @@ async function openAssign(
         const error = plainLine`"${integration}" and ${erpNamed(erp, plain('the ERP'))} must both be deployed to ${verb}.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
-    const opened = await openErpCommerce(context, call, verb);
+    const opened = await openProjectCommerce(context, call.project, verb);
     if ('error' in opened) return opened;
     const { commerce } = opened;
     return {

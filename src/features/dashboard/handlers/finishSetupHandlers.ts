@@ -15,7 +15,7 @@
  * @module features/dashboard/handlers/finishSetupHandlers
  */
 
-import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { postStatusUpdate } from '@/features/dashboard/handlers/statusHandlers';
 import { finishSetupOf } from '@/features/dashboard/services/finishSetup';
 import { type CodeStepReads, checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
@@ -91,7 +91,7 @@ function stepNamed(
     return (
         step ?? {
             success: false,
-            error: plainLine`There is no step "${notYetPlain(String(stepId))}" ${which}.`,
+            error: plainLine`There is no step "${plainName(String(stepId))}" ${which}.`,
             code: ErrorCode.CONFIG_INVALID,
         }
     );

@@ -12,13 +12,17 @@
 
 import type { AppManagementAuth } from './appManagementClient';
 import { ErpIntegrationClient, deriveErpActionUrl } from './erpIntegrationClient';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { ErpDetachReport } from '@/types/erpIntegration';
 
 export interface CommerceDetachResult {
     /** skipped: the component deploys no detach action (it is not the ERP integration). */
     status: 'detached' | 'skipped' | 'failed';
     /** Plain-words line for the SC. */
-    detail?: string;
+    detail?: PlainText;
+    /** The raw words behind a failed detach, for an agent and the log; never shown. */
+    reason?: string;
 }
 
 export interface ErpDetachDeps {
@@ -29,20 +33,18 @@ export interface ErpDetachDeps {
     wait?: (ms: number) => Promise<void>;
 }
 
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, one: PlainText, many: PlainText): PlainText => plainLine`${n} ${n === 1 ? one : many}`;
 
 function describe(report: ErpDetachReport): CommerceDetachResult {
     const reverted = report.reverted?.reverted ?? 0;
     const cleared = report.orders?.cleared ?? 0;
     const failed = (report.reverted?.failed.length ?? 0) + (report.orders?.failed.length ?? 0);
-    const done =
-        `Undid ${count(reverted, 'company change', 'company changes')} and cleared ` +
-        `${count(cleared, 'ERP order number', 'ERP order numbers')} in Commerce.`;
+    const companies = count(reverted, plain('company change'), plain('company changes'));
+    const orders = count(cleared, plain('ERP order number'), plain('ERP order numbers'));
+    const done = plainLine`Undid ${companies} and cleared ${orders} in Commerce.`;
     if (failed > 0) {
-        return {
-            status: 'failed',
-            detail: `${done} ${count(failed, 'change', 'changes')} could not be undone and stay in Commerce.`,
-        };
+        const left = count(failed, plain('change'), plain('changes'));
+        return { status: 'failed', detail: plainLine`${done} ${left} could not be undone and stay in Commerce.` };
     }
     return { status: 'detached', detail: done };
 }
@@ -65,7 +67,7 @@ export async function detachErpWrites(
     if (!auth) {
         return {
             status: 'failed',
-            detail: "Could not sign in to undo the ERP's changes in Commerce; they stay there.",
+            detail: plain("Could not sign in to undo the ERP's changes in Commerce; they stay there."),
         };
     }
     try {
@@ -73,6 +75,7 @@ export async function detachErpWrites(
         return describe(await client.detach({}, deps.onProgress));
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        return { status: 'failed', detail: `The ERP's changes in Commerce were not undone: ${reason}` };
+        const detail = failureSentence(plain("The ERP's changes in Commerce were not undone"), error);
+        return { status: 'failed', detail, reason };
     }
 }

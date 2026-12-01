@@ -65,13 +65,17 @@ import {
  * a known cause. After the reviews' fixes, also the raw words a step keeps beside its sentence
  * (`reason`, for an agent and the log). `handedOn` was 326 before the reviews' fixes. Lowered
  * 2026-12-01 to 329 (the ERP downtime sentence, `erpDowntime.ts`): every ERP refusal on the card
- * paths now throws one of our sentences, so two handed-on refusals went.
+ * paths now throws one of our sentences, so two handed-on refusals went. A fourth rise
+ * (2026-12-01, PL-124 slice 5 step 2c, the dashboard's App Builder group): `handedOn` 329 -> 333,
+ * the same shape again: a `notYetPlain(...)` call became a sentence the compiler types
+ * `PlainText` handed on whole (a promotion refusal, the removal's list of what was not undone,
+ * a settings refusal's `shown`).
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 56,
     modalWarnings: 0,
     messageFields: 159,
-    handedOn: 329,
+    handedOn: 333,
     callsNotFollowed: 39,
 };
 
@@ -92,17 +96,19 @@ const INVARIANT_CEILING = 52;
  * other area, so every area the scan sees now holds a pin. The AI tools and the MCP code keep most
  * of theirs because only an agent reads them (slice 3); the rest are in the plan's part 2 results.
  * Each may only fall. Project creation 27 -> 26 (2026-12-01, the ERP downtime sentence): the
- * fill's import refusal is now our sentence.
+ * fill's import refusal is now our sentence. App Builder 35 -> 33 and the dashboard 4 -> 3
+ * (2026-12-01, PL-124 slice 5 step 2c, the dashboard's App Builder group): the promotion
+ * refusals and the org-list sign-in sentence are typed where they are written.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
     eds: 89,
-    'app-builder': 35,
+    'app-builder': 33,
     mesh: 8,
     updates: 75,
     'project-creation': 26,
     prerequisites: 4,
-    dashboard: 4,
+    dashboard: 3,
     'projects-dashboard': 7,
     ai: 153,
     mcp: 27,

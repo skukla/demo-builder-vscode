@@ -13,8 +13,9 @@ import { withComponentProgress, type GuardableResult } from './appBuilderCompone
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
+import { PERMISSION_DENIED_MESSAGE } from '@/features/authentication/services/organizationValidator';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -107,11 +108,9 @@ export async function runGuards(
     context.logger.debug('[Guards] 3/3 developer-permission check');
     const permission = await authManager.testDeveloperPermissions();
     if (!permission.hasPermissions) {
-        return {
-            error: permission.error
-                ? notYetPlain(permission.error)
-                : plain('Developer or System Admin role required for App Builder.'),
-        };
+        // The only reason the check gives is this sentence (organizationValidator), so the guard
+        // says it whatever the answer carries: one wording for every App Builder door.
+        return { error: PERMISSION_DENIED_MESSAGE };
     }
 
     context.logger.debug('[Guards] all passed');

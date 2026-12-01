@@ -21,7 +21,7 @@ import { postComponentsSnapshot } from './appBuilderComponentPush';
 import { failedInWords } from './failedInWords';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { normalizeRepositoryName } from '@/core/validation/normalizers';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askForDetailsDuringOperation, withModalAsking } from '@/core/vscode/operationPrompt';
@@ -57,6 +57,11 @@ function cancelled(): HandlerResponse {
 
 /** How a door tells the SC: a notification, unless a modal is already saying it. */
 type Say = (message: PlainText) => void;
+
+/** An agent's save that came without the user's yes. */
+const UNCONFIRMED_SAVE = plain(
+    'Saving to GitHub creates a public repository, so it needs a yes first. Nothing was created.',
+);
 
 /** The button on the saved-to-GitHub notification. */
 export const OPEN_ON_GITHUB = 'Open on GitHub';
@@ -128,7 +133,7 @@ async function askRepoName(suggested: string): Promise<string | undefined> {
 /** What saving does, in full: what goes, what is left out, who sees it, the undo. */
 function createDetail(name: string, app: AppFiles): PlainText {
     return plainJoin([
-        plainLine`Demo Builder pushes ${app.files.size} files of "${notYetPlain(name)}" as one commit.`,
+        plainLine`Demo Builder pushes ${app.files.size} files of "${plainName(name)}" as one commit.`,
         plainLine`${app.leftOut} are left out: secret files (.env), the Adobe workspace file (.aio),`,
         plain('build output, and whatever its .gitignore lists. Anyone can see a public repository.'),
         plain('Projects you export from now on carry this repository, so whoever imports them gets the app.'),
@@ -139,7 +144,7 @@ function createDetail(name: string, app: AppFiles): PlainText {
 /** The modal: the public repository by name, what goes, what is left out, the undo. */
 async function confirmCreate(fullName: string, name: string, app: AppFiles): Promise<boolean> {
     const choice = await showPlainWarning(
-        plainLine`Create the public GitHub repository ${notYetPlain(fullName)}?`,
+        plainLine`Create the public GitHub repository ${plainName(fullName)}?`,
         { modal: true, detail: createDetail(name, app) },
         CREATE_REPOSITORY,
     );
@@ -236,9 +241,6 @@ async function choiceFromAnswers(
     login: string,
     answers: PromotePayload,
 ): Promise<RepositoryChoice | PlainText> {
-    if (answers.confirm !== true) {
-        return notYetPlain('Saving to GitHub creates a public repository. Ask the user, then call again with confirm: true.');
-    }
     const repoName = normalizeRepositoryName(answers.repoName ?? '');
     if (!repoName) return plain('Enter a repository name.');
     if (!answers.owner || answers.owner === login) return { repoName };
@@ -280,12 +282,16 @@ async function promote(
         void showPlainError(message);
     };
     const refusal = promotionRefusal(project, id);
-    if (refusal) return refuse(notYetPlain(refusal), say);
+    if (refusal) return refuse(refusal, say);
     const login = await gitHubLogin(context);
     if (!login) return refuse(plain('Sign in to GitHub first, then save the app again.'), say);
 
     const name = getAppBuilderComponent(project, id)?.name ?? id;
     const app = await collectAppFiles(project.componentInstances?.[id]?.path ?? '');
+    // An agent's call needs the user's yes first: the screen gets our words, the agent its next step.
+    if (answers && answers.confirm !== true) {
+        return { ...refuse(UNCONFIRMED_SAVE, say), agentDetail: 'Ask the user, then call again with confirm: true.' };
+    }
     const ask = inModal ? askInModal : askInDialogs;
     const choice = answers ? await choiceFromAnswers(context, login, answers) : await ask(context, login, name, app);
     if (typeof choice === 'string') return refuse(choice, say);
@@ -328,17 +334,17 @@ export const handleUnpromoteAppBuilderComponent: MessageHandler<{ id?: string; c
     if (!target.ok) return target.error;
     const { id, project } = target;
     const refusal = unpromotionRefusal(project, id);
-    if (refusal) return refuse(notYetPlain(refusal));
+    if (refusal) return refuse(refusal);
 
     const state = getAppBuilderComponent(project, id);
     const fullName = `${state?.source.owner}/${state?.source.repo}`;
     // An agent asked the user already and says so with confirm: true; a person is asked here.
     const choice = payload?.confirm === true ? DELETE_REPOSITORY : await showPlainWarning(
-        plainLine`Delete ${notYetPlain(fullName)} from GitHub? This cannot be undone.`,
+        plainLine`Delete ${plainName(fullName)} from GitHub? This cannot be undone.`,
         {
             modal: true,
             detail: plainJoin([
-                plainLine`Demo Builder created it when you saved "${notYetPlain(state?.name ?? id)}".`,
+                plainLine`Demo Builder created it when you saved "${plainName(state?.name ?? id)}".`,
                 plain('The app on this computer stays as it is.'),
                 plain('Anything pushed to the repository since is deleted with it, and projects exported'),
                 plain('in the meantime point at a repository that will no longer exist.'),

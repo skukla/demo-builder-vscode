@@ -15,8 +15,9 @@
  */
 
 import { guardOrBlock, postComponentsSnapshot, type GuardableResult } from './appBuilderComponentHandlers';
-import { openErpCall, openErpCommerce, type ErpCall } from './erpCall';
+import { openErpCall, type ErpCall } from './erpCall';
 import { failedInWords } from './failedInWords';
+import { openProjectCommerce } from './openProjectCommerce';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { thenKnownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -49,7 +50,7 @@ interface Opened {
 async function openSets(context: HandlerContext, payload: ErpOwnerSetsRequestPayload | undefined, verb: PlainText): Promise<Opened | { error: HandlerResponse }> {
     const call = await openErpCall(context, { id: payload?.id }, verb);
     if ('error' in call) return call;
-    const opened = await openErpCommerce(context, call, verb);
+    const opened = await openProjectCommerce(context, call.project, verb);
     return 'error' in opened ? opened : { call, commerce: opened.commerce };
 }
 
@@ -92,8 +93,8 @@ function merged(previous: ErpOwnerSetsRecord | undefined, added: SetsChanged['ch
     return { at: new Date().toISOString(), sets: [...sets.values()] };
 }
 
-/** `agentDetail`: Commerce's words where a run stopped, for an agent; never shown. */
-type SetsOutcome = GuardableResult & { changed?: SetsChanged['changed']; warning?: PlainText; agentDetail?: string };
+/** A run's result: the sets it changed and its warning; `agentDetail` (GuardableResult's) carries Commerce's words where it stopped. */
+type SetsOutcome = GuardableResult & { changed?: SetsChanged['changed']; warning?: PlainText };
 
 /** Run a set change inside the progress, guarded. */
 async function inProgress(

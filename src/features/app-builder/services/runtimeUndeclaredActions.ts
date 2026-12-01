@@ -41,7 +41,7 @@ import {
     type RuntimeNamespaceDeps,
     type RuntimeNamespaceEnv,
 } from './runtimeNamespace';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { parseJSON, toError } from '@/types/typeGuards';
 
 /** The hidden partner `require-adobe-auth` deploys beside a web action, named after it. */
@@ -77,8 +77,8 @@ export interface UndeclaredActionCleanup {
     deleted: string[];
     /** The same, still deployed after Runtime refused the delete. */
     failed: string[];
-    /** Why nothing was judged, when the namespace could not be read. */
-    note?: string;
+    /** Why nothing was judged, when the namespace could not be read: a sentence of ours. */
+    note?: PlainText;
 }
 
 const label = (action: UndeclaredAction): string => `${action.packageName}/${action.actionName}`;
@@ -278,7 +278,7 @@ export async function deleteUndeclaredActions(
         found = await findLeftovers(deps, componentPaths, declared, packages);
     } catch (error) {
         deps.logger.warn(`[Runtime] Could not check for code left behind: ${toError(error).message}`);
-        return { deleted: [], failed: [], note: 'Could not check the namespace for code left behind.' };
+        return { deleted: [], failed: [], note: plain('Could not check the namespace for code left behind.') };
     }
 
     const { env, timers, actions } = found;

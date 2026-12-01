@@ -6,8 +6,8 @@ import type { AuthCacheManager } from '@/features/authentication/services/authCa
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
 
-/** User-facing message when the account lacks the Developer / System Admin role. */
-const PERMISSION_DENIED_MESSAGE = plain(
+/** The developer-permission refusal, with what the SC can do; also the App Builder guard's. */
+export const PERMISSION_DENIED_MESSAGE = plain(
     'Your account lacks Developer or System Admin role for this organization. Please select a different organization or contact your administrator to request App Builder access.',
 );
 

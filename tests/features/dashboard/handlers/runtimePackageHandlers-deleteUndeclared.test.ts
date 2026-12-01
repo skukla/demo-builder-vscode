@@ -96,7 +96,7 @@ describe('handleDeleteUndeclaredRuntimeCode', () => {
         mockDeleteUndeclaredActions.mockResolvedValue({
             deleted: [],
             failed: [],
-            note: 'Could not check the namespace for code left behind.',
+            note: plain('Could not check the namespace for code left behind.'),
         });
 
         const result = await handleDeleteUndeclaredRuntimeCode(contextWith(projectWithPair()), {

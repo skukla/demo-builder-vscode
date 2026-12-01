@@ -17,7 +17,7 @@
         "src/core/utils/browserUtils.ts:79": "Covers the two or three seconds Chrome takes to show a private window, for an open with no button to show its own spinner: a menu item, a link, a question that has closed (owner, 2026-10-31). A button shows its spinner instead and calls openInIncognito. There is no operation to narrate and nothing can fail slowly."
     },
     "blockingDialogs": {
-        "src/features/dashboard/handlers/appBuilderComponentPromote.ts:143": "Gates: create a PUBLIC GitHub repository and push the app to it? Only when no screen modal is asking; from the card the same yes is the modal's Create button.",
+        "src/features/dashboard/handlers/appBuilderComponentPromote.ts:148": "Gates: create a PUBLIC GitHub repository and push the app to it? Only when no screen modal is asking; from the card the same yes is the modal's Create button.",
         "src/commands/ResetAiOnboardingCommand.ts:36": "Gates: reset the AI onboarding surface? Destructive and asked once, before anything runs.",
         "src/commands/ResetAllCommand.ts:30": "Gates: delete all Demo Builder data and state? The most destructive thing the extension offers.",
         "src/commands/migrateStorefrontNames.ts:145": "Gates: rename these storefronts? The detail lists exactly which ones, so the SC answers with the list in front of them.",
@@ -37,7 +37,7 @@
         "src/features/eds/handlers/forgetAddedDemoHandler.ts:186": "Gates: delete the repository made from the zip file. Irreversible, so it is asked on its own, after the first choice, and only when that choice included it (develop, merged 2026-09-24).",
         "src/core/build/buildStampUi.ts:72": "Not a decision: shows which build of Demo Builder is running. Modal on purpose, because it is read when someone is unsure which build they have, and a toast that disappears is too easy to miss.",
         "src/features/authentication/handlers/deleteAdobeProjectHandler.ts:144": "Gates: permanently delete an Adobe I/O project and its event registrations and providers. Cannot be undone.",
-        "src/features/dashboard/handlers/appBuilderComponentPromote.ts:339": "Gates: delete from GitHub the repository Demo Builder created when an app was saved to one. Cannot be undone. Skipped only for an agent that sends confirm: true after asking the user (delete_app_github_repo).",
+        "src/features/dashboard/handlers/appBuilderComponentPromote.ts:345": "Gates: delete from GitHub the repository Demo Builder created when an app was saved to one. Cannot be undone. Skipped only for an agent that sends confirm: true after asking the user (delete_app_github_repo).",
         "src/features/project-creation/commands/createProject.ts:426": "Gates: throw away the changes made in this Edit and open project configuration? Asked only when the Edit has changes; leaving for Configure would discard them.",
         "src/features/dashboard/handlers/statusHandlers.ts:60": "Gates: sign in to Adobe now, which opens the browser? Asked once per expiry when the dashboard finds the sign-in expired; a no opens nothing (owner, 2026-10-17).",
         "src/features/eds/handlers/daLive/daLiveAuthPrompt.ts:159": "Gates: start a DA.live sign-in the SC asked for, by getting a token from da.live or carrying on with one already copied. A modal so it sits centred while they are in the browser (owner, 2026-10-31).",

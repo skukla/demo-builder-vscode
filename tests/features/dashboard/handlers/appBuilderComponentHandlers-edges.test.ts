@@ -186,7 +186,10 @@ describe('the same-id gate', () => {
         const result = await handleAddAppBuilderComponent(mockContext, { id: 'erp-sync' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('is already added to this project. To add another ERP, use "Add another ERP" on its card');
+        expect(result.error).toContain('is already added to this project. To add another ERP, use "Add another ERP" on its card.');
+        // The tool name is for an agent only, never on screen.
+        expect(result.error).not.toContain('add_erp');
+        expect(result.agentDetail).toBe('An agent adds another with add_erp.');
         expect(mockAddAppBuilderComponent).not.toHaveBeenCalled();
     });
 
@@ -203,6 +206,21 @@ describe('the same-id gate', () => {
 
         expect(result.success).toBe(false);
         expect(result.error).toContain('"API Mesh"');
+        expect(result.agentDetail).toBeUndefined();
+        expect(mockAddAppBuilderComponent).not.toHaveBeenCalled();
+    });
+
+    it('refuses an id the catalog does not know, in our words, with the shape for an agent', async () => {
+        const { mockContext } = setupMocks();
+        mockGetAppBuilderComponentEntry.mockReturnValue(undefined);
+
+        const result = await handleAddAppBuilderComponent(mockContext, { id: 'no-such-thing' });
+
+        expect(result).toMatchObject({
+            success: false,
+            error: "Demo Builder doesn't know that integration. Nothing was added.",
+            agentDetail: expect.stringContaining('Unknown appBuilderComponent'),
+        });
         expect(mockAddAppBuilderComponent).not.toHaveBeenCalled();
     });
 });
@@ -413,8 +431,9 @@ describe('the deploy path', () => {
 
         await expect(handleDeployAppBuilderComponent(mockContext, undefined)).resolves.toEqual({
             success: false,
-            error: 'AppBuilderComponent id is required',
+            error: 'No integration was named, so nothing was done.',
             code: expect.any(String),
+            agentDetail: expect.stringContaining('pass the integration id'),
         });
     });
 });
@@ -492,8 +511,9 @@ describe('the remove path', () => {
 
         await expect(handleRemoveAppBuilderComponent(mockContext, undefined)).resolves.toEqual({
             success: false,
-            error: 'AppBuilderComponent id is required',
+            error: 'No integration was named, so nothing was done.',
             code: expect.any(String),
+            agentDetail: expect.stringContaining('pass the integration id'),
         });
     });
 });
@@ -545,8 +565,9 @@ describe('the rename collision domain', () => {
 
         await expect(handleRenameAppBuilderComponent(mockContext, undefined)).resolves.toEqual({
             success: false,
-            error: 'AppBuilderComponent id is required',
+            error: 'No integration was named, so nothing was done.',
             code: expect.any(String),
+            agentDetail: expect.stringContaining('pass the integration id'),
         });
     });
 });
