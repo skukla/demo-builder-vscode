@@ -17,6 +17,7 @@ import { releasedRepoOf } from '@/core/releases/releasedRepos';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { nodeForInstall } from '@/core/shell/demoBuilderNode';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type {
     ComponentInstallOptions,
@@ -150,7 +151,11 @@ export class ComponentInstallation {
             );
             this.logger.trace(`[ComponentManager] Clone stderr: ${result.stderr}`);
             this.logger.trace(`[ComponentManager] Clone stdout: ${result.stdout}`);
-            throw new Error(`Git clone failed: ${result.stderr}`);
+            // git's own words stay the message (read by the install result and the log).
+            throw new PlainError(
+                plainLine`Failed to download ${plainName(componentDef.name)}.`,
+                `Git clone failed: ${result.stderr}`,
+            );
         }
 
         this.logger.debug(

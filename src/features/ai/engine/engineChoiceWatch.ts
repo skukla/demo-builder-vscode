@@ -13,6 +13,7 @@
 import * as vscode from 'vscode';
 import { resolveActiveEngine } from './activeEngine';
 import type { CommandProbe } from './agentCli';
+import { plainLine, plainName } from '@/core/utils/plainText';
 
 /** The one action on the warning. */
 export const USE_COPILOT = 'Use Copilot in VS Code';
@@ -29,7 +30,7 @@ export function watchEngineChoice(probe: CommandProbe): vscode.Disposable {
         const { descriptor, installed } = await resolveActiveEngine(probe);
         if (installed) return;
         const choice = await vscode.window.showWarningMessage(
-            `${descriptor.displayName} (the command-line tool) is not installed, so Chat cannot open it.`,
+            plainLine`${plainName(descriptor.displayName)} (the command-line tool) is not installed, so Chat cannot open it.`,
             USE_COPILOT,
         );
         if (choice === USE_COPILOT) await clearEngineChoice();

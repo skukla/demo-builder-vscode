@@ -265,10 +265,13 @@ describe('createAgentOperationNotifier', () => {
         ).rejects.toThrow('CDN said no');
 
         // "Republish" alone never said republish WHAT — the single worst line
-        // the 2026-08-25 narration audit found.
+        // the 2026-08-25 narration audit found. A plain Error's own words stay
+        // in the log, not the toast (PL-124).
         expect(mockShowWarningMessage).toHaveBeenCalledWith(
-            expect.stringContaining('Republishing the storefront failed: CDN said no')
+            'Agent: Republishing the storefront failed.'
         );
+        const warned = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('CDN said no'))).toBe(true);
         expect(mockSetStatusBarMessage).not.toHaveBeenCalled();
     });
 

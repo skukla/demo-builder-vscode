@@ -6,13 +6,10 @@
  * @module features/projects-dashboard/handlers/projectFromPath
  */
 
-import { plain } from '@/core/utils/plainText';
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import type { Project } from '@/types/base';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
-
-/** The project a path names is not on this computer: one sentence for every projects-list door. */
-export const PROJECT_NOT_FOUND = plain('Project not found');
 
 /**
  * Resolve the target project from a `{ projectPath }` payload WITHOUT touching

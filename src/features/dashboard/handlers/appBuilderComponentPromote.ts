@@ -18,8 +18,9 @@
 import * as vscode from 'vscode';
 import { resolveComponentTarget } from './appBuilderComponentOperation';
 import { postComponentsSnapshot } from './appBuilderComponentPush';
-import { failedInWords, failureSentence } from './failedInWords';
+import { failedInWords } from './failedInWords';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { normalizeRepositoryName } from '@/core/validation/normalizers';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';

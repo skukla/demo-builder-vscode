@@ -13,7 +13,13 @@
  */
 
 import type { ProjectManifest } from './projectFileLoader';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentState } from '@/types/base';
+
+/** What a half-written component's card says when its record held no reason of its own. */
+const ADD_DID_NOT_FINISH = plain(
+    'Adding this did not finish. Remove it to clean up what it made, then add it again.',
+);
 
 /** Stable id for the migrated mesh appBuilderComponent. */
 const MESH_ID = 'mesh';
@@ -146,9 +152,7 @@ export function healPartialComponents(
                         owner: source?.owner || UNKNOWN_SOURCE_OWNER,
                         repo: source?.repo || state?.catalogId || id,
                     },
-                    error:
-                        state?.error ??
-                        'Adding this did not finish. Remove it to clean up what it made, then add it again.',
+                    error: state?.error ?? ADD_DID_NOT_FINISH,
                 },
             ];
         }),

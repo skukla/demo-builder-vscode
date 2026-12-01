@@ -20,6 +20,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { ProcessCleanup } from '@/core/shell/processCleanup';
 import { ExecutionLock } from '@/core/utils/executionLock';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getComponentInstancesByType } from '@/types/typeGuards';
@@ -167,7 +168,7 @@ export class StopDemoCommand extends BaseCommand {
                         }
                         // Log error but continue - show error and don't update state
                         this.logger.warn(`[Stop Demo] Error killing process:`, error as Error);
-                        await this.showError('Failed to stop demo process', error instanceof Error ? error : new Error(String(error)));
+                        await this.showError(plain('Failed to stop demo process'), error instanceof Error ? error : new Error(String(error)));
                         // Dispose terminal anyway (attempt cleanup)
                         this.disposeTerminal(terminalName);
                         return;
@@ -209,7 +210,7 @@ export class StopDemoCommand extends BaseCommand {
             this.showStatusMessage('Demo stopped');
 
             } catch (error) {
-                await this.showError('Failed to stop demo', error as Error);
+                await this.showError(plain('Failed to stop demo'), error as Error);
             }
         });
     }

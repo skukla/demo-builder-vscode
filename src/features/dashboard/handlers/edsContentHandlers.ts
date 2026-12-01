@@ -8,9 +8,9 @@
  */
 
 import * as vscode from 'vscode';
-import { failureSentence } from './failedInWords';
 import { handleRequestStatus } from './statusHandlers';
 import { COMPONENT_IDS } from '@/core/constants';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import {
     BLOCK_LIBRARY_OPERATION_ID,

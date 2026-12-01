@@ -1,5 +1,10 @@
 import * as vscode from 'vscode';
 import { getLogger, DebugLogger } from './debugLogger';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
+
+/** A critical error's notification stem: "Demo Builder Error: <sentence>", else "Demo Builder Error." */
+const CRITICAL_STEM = plain('Demo Builder Error');
 
 export class ErrorLogger {
     private debugLogger: DebugLogger | undefined;
@@ -75,10 +80,11 @@ export class ErrorLogger {
         this.errorCount++;
         this.updateStatusBar();
         
-        // Show notification for critical errors
+        // Show notification for critical errors: a sentence of ours when the error carries one,
+        // never the raw text, which the line above already wrote to the log (PL-124).
         if (critical) {
             vscode.window.showErrorMessage(
-                `Demo Builder Error: ${errorMessage}`,
+                failureSentence(CRITICAL_STEM, error),
                 'Show Logs',
             ).then(selection => {
                 if (selection === 'Show Logs') {

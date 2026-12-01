@@ -10,6 +10,7 @@ import { fnmTerminalCommand } from '@/core/shell/nodeFolder';
 import { ProcessCleanup } from '@/core/shell/processCleanup';
 import { updateFrontendState } from '@/core/state/frontendEnvDrift';
 import { ExecutionLock } from '@/core/utils/executionLock';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validateNodeVersion } from '@/core/validation/validators/NodeVersionValidator';
@@ -166,7 +167,7 @@ export class StartDemoCommand extends BaseCommand {
             try {
             const project = await state.getCurrentProject();
             if (!project) {
-                await this.showWarning('No project found. Create a project first.');
+                await this.showWarning(plain('No project found. Create a project first.'));
                 const create = await vscode.window.showInformationMessage(
                     'No Demo Builder project found.',
                     'Create Project',
@@ -270,7 +271,7 @@ export class StartDemoCommand extends BaseCommand {
                         frontendComponent: frontendComponent,
                     });
                     this.logger.error(`[Start Demo] Frontend component not found: ${debugInfo}`);
-                    await this.showError('Frontend component not found or path not set');
+                    await this.showError(plain('Frontend component not found or path not set'));
                     return;
                 }
                 
@@ -312,7 +313,7 @@ export class StartDemoCommand extends BaseCommand {
                 if (!started) {
                     // Timeout - demo didn't start within expected time
                     this.logger.warn('[Start Demo] Demo startup timed out - port not in use');
-                    await this.showWarning('Demo startup timed out. Check the terminal for errors.');
+                    await this.showWarning(plain('Demo startup timed out. Check the terminal for errors.'));
                     // Status remains 'starting' - user can check terminal
                     return;
                 }
@@ -382,7 +383,7 @@ export class StartDemoCommand extends BaseCommand {
             await vscode.commands.executeCommand('demoBuilder._internal.restartActionTaken');
 
             } catch (error) {
-                await this.showError('Failed to start demo', error as Error);
+                await this.showError(plain('Failed to start demo'), error as Error);
             }
         });
     }

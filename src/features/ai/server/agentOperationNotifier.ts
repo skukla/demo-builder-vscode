@@ -37,6 +37,7 @@ import { asRawText } from './mcpToolResult';
 import { narrationForCall } from './toolNarration';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { withHandBackSinks, type HandBack } from '@/core/utils/agentPhaseChannel';
+import { plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import type { Logger } from '@/types/logger';
@@ -303,9 +304,12 @@ export function createAgentOperationNotifier(
                     const message = error instanceof Error ? error.message : String(error);
                     logger.warn(`[MCP] agent operation ${toolName} failed: ${message}`);
                     // A toast, not a status-bar flash: a failed live-site
-                    // mutation is the one outcome the user must not miss.
+                    // mutation is the one outcome the user must not miss. It
+                    // carries a sentence of ours when the error has one; a
+                    // library's or a server's words stay in the log (PL-124).
+                    const said = plainOf(error);
                     void vscode.window.showWarningMessage(
-                        `${agentNotice(title)} failed: ${message}`,
+                        said ? `${agentNotice(title)} failed: ${said}` : `${agentNotice(title)} failed.`,
                     );
                     throw error;
                 }

@@ -8,9 +8,9 @@
  */
 
 import * as vscode from 'vscode';
-import { PROJECT_NOT_FOUND } from './projectFromPath';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { hasMeshDeploymentRecord } from '@/core/state/appBuilderComponentState';
 import { resolveViewMode } from '@/core/state/viewModePreference';

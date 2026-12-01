@@ -21,6 +21,7 @@
  * @module features/components/services/appBuilderComponentLinks
  */
 
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
@@ -119,10 +120,12 @@ export function strandedSystem(
  * @param reusedByAdd - whether adding that integration picks this system up
  * @returns the sentence
  */
-export function strandedSystemMessage(systemName: string, integrationName: string, reusedByAdd: boolean): string {
+export function strandedSystemMessage(systemName: string, integrationName: string, reusedByAdd: boolean): PlainText {
+    const system = plainName(systemName);
+    const integration = plainName(integrationName);
     return reusedByAdd
-        ? `${systemName} came with ${integrationName}, which is not in this project. Add ${integrationName} to finish — it reuses ${systemName}.`
-        : `${systemName} came with ${integrationName}, which is not in this project, so it cannot run on its own. Remove it.`;
+        ? plainLine`${system} came with ${integration}, which is not in this project. Add ${integration} to finish — it reuses ${system}.`
+        : plainLine`${system} came with ${integration}, which is not in this project, so it cannot run on its own. Remove it.`;
 }
 
 /**

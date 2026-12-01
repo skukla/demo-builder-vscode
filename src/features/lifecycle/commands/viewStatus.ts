@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { getMeshEndpointUrl } from '@/core/state/appBuilderComponentState';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { getComponentInstancesByType, getMeshComponentInstance } from '@/types/typeGuards';
 
@@ -16,12 +17,12 @@ export class ViewStatusCommand extends BaseCommand {
             this.logProjectStatus(project);
             await this.handleUserAction(project);
         } catch (error) {
-            await this.showError('Failed to get project status', error as Error);
+            await this.showError(plain('Failed to get project status'), error as Error);
         }
     }
 
     private async handleNoProject(): Promise<void> {
-        await this.showWarning('No project found.');
+        await this.showWarning(plain('No project found.'));
         const create = await vscode.window.showInformationMessage(
             'No Demo Builder project found.',
             'Create Project',

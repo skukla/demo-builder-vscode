@@ -21,6 +21,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import {
@@ -234,7 +235,7 @@ async function runResetSteps(
     report(S.loadingComponents.label);
     const loaded = await loadComponentDefinitionsFromProject(project, context);
     if (loaded.componentDefinitions.size === 0) {
-        return { success: false, error: 'No components found for this project stack' };
+        return { success: false, error: plain('No components found for this project stack') };
     }
     context.logger.info(`${logPrefix} Found ${loaded.componentDefinitions.size} components to reset`);
 

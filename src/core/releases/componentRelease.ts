@@ -10,6 +10,7 @@
 import * as vscode from 'vscode';
 import { readNewestComponentRelease, type ReadReleaseOptions } from './readNewestRelease';
 import { releasedRepoOf } from './releasedRepos';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { UpdateChannel } from '@/types/releases';
 
 export interface ReleaseAccess {
@@ -84,9 +85,11 @@ export async function readComponentRelease(
 }
 
 /** A repository the builder owns whose newest release could not be read. */
-export class ReleaseUnreadableError extends Error {
+export class ReleaseUnreadableError extends PlainError {
     constructor(readonly repo: string) {
-        super(`Could not read the newest release of ${repo}, so nothing was changed. Try again later.`);
+        super(
+            plainLine`Could not read the newest release of ${plainName(repo)}, so nothing was changed. Try again later.`,
+        );
         this.name = 'ReleaseUnreadableError';
     }
 }

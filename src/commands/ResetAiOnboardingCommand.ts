@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { resetAiOnboardingState } from './openInClaude';
 import { BaseCommand } from '@/core/base/baseCommand';
+import { plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 
 /**
@@ -20,7 +21,7 @@ export class ResetAiOnboardingCommand extends BaseCommand {
             const isDevelopment = this.context.extensionMode === vscode.ExtensionMode.Development;
             if (!isDevelopment) {
                 vscode.window.showWarningMessage(
-                    'Reset AI Onboarding is only available in development mode.',
+                    plain('Reset AI Onboarding is only available in development mode.'),
                 );
                 return;
             }
@@ -43,7 +44,7 @@ export class ResetAiOnboardingCommand extends BaseCommand {
             // A success: a ✅ line that goes by itself (owner, 2026-10-15).
             showSuccessInStatusBar('AI onboarding reset. Click an AI prompt to see the first run again');
         } catch (error) {
-            await this.showError('Failed to reset AI onboarding', error as Error);
+            await this.showError(plain('Failed to reset AI onboarding'), error as Error);
         }
     }
 }

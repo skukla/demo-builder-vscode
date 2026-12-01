@@ -1,14 +1,15 @@
 import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthCacheManager } from '@/features/authentication/services/authCacheManager';
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
 
 /** User-facing message when the account lacks the Developer / System Admin role. */
-const PERMISSION_DENIED_MESSAGE =
-    'Your account lacks Developer or System Admin role for this organization. ' +
-    'Please select a different organization or contact your administrator to request App Builder access.';
+const PERMISSION_DENIED_MESSAGE = plain(
+    'Your account lacks Developer or System Admin role for this organization. Please select a different organization or contact your administrator to request App Builder access.',
+);
 
 /**
  * Check if message indicates a permission-related error (SOP §10 compliance)

@@ -15,6 +15,7 @@ import { ShowPromptsPickerCommand } from './showPromptsPicker';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { openUrl } from '@/core/utils/browserUtils';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { formatMinutes } from '@/core/utils/timeFormatting';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { signInToAdobe } from '@/features/authentication/handlers/signInToAdobe';
@@ -154,7 +155,7 @@ export class CommandManager {
             const currentProject = await this.stateManager.getCurrentProject();
             if (currentProject && currentProject.status === 'running') {
                 const action = await vscode.window.showWarningMessage(
-                    `Demo is currently running for "${currentProject.name}". Stop it before switching projects?`,
+                    plainLine`Demo is currently running for "${plainName(currentProject.name)}". Stop it before switching projects?`,
                     'Stop & Switch',
                     'Cancel',
                 );
@@ -420,7 +421,7 @@ export class CommandManager {
             // Success is announced by the sign-in itself (extension.ts, onDidSignIn).
             if (!ok) {
                 void vscode.window.showWarningMessage(
-                    'Adobe sign-in did not complete.',
+                    plain('Adobe sign-in did not complete.'),
                 );
             }
         });
@@ -438,11 +439,10 @@ export class CommandManager {
                 context: this.context,
                 logger: this.logger,
             });
-            // Success is announced by the sign-in flow itself (daLiveSignedInMessage).
+            // Success is announced by the sign-in flow itself (daLiveSignedInMessage). Its reason is
+            // already in the log and, when the token was refused, already shown by the flow.
             if (!result.success && !result.cancelled) {
-                void vscode.window.showWarningMessage(
-                    `DA.live sign-in failed${result.error ? `: ${result.error}` : ''}.`,
-                );
+                void vscode.window.showWarningMessage(plain('DA.live sign-in failed.'));
             }
         });
 
@@ -499,7 +499,7 @@ export class CommandManager {
             try {
                 await auth.logout();
             } catch {
-                void vscode.window.showWarningMessage('Adobe sign-out did not complete.');
+                void vscode.window.showWarningMessage(plain('Adobe sign-out did not complete.'));
             }
         });
 
@@ -623,7 +623,7 @@ export class CommandManager {
 
                 if (!component.path) {
                     vscode.window.showErrorMessage(
-                        `Component ${component.name} has no local files`,
+                        plainLine`Component ${plainName(component.name)} has no local files`,
                     );
                     return;
                 }
@@ -664,9 +664,8 @@ export class CommandManager {
                 this.logger.info(`[OpenComponent] Opened ${component.name} in Explorer`);
             } catch (error) {
                 this.logger.error('[OpenComponent] Failed to open component', error as Error);
-                vscode.window.showErrorMessage(
-                    `Failed to open component: ${error instanceof Error ? error.message : String(error)}`,
-                );
+                // The reason is in the log above.
+                vscode.window.showErrorMessage(plain('Failed to open component.'));
             }
         });
     }

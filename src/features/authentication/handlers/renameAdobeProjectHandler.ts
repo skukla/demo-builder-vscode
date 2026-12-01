@@ -13,8 +13,10 @@
 
 import { refreshProjects } from './deleteAdobeProjectHandler';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
+import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { RenameAdobeProjectRequestPayload } from '@/types/webviewRequests';
@@ -23,7 +25,7 @@ import type { RenameAdobeProjectRequestPayload } from '@/types/webviewRequests';
 const MAX_TITLE_LENGTH = 100;
 
 /** A refusal Adobe gave that has no plainer reading of its own. */
-const RENAME_FALLBACK = 'Adobe did not rename the project.';
+const RENAME_FALLBACK = plain('Adobe did not rename the project.');
 
 /** The first thing wrong with a rename request, or `undefined` when it is usable. */
 function invalidRename(
@@ -39,12 +41,12 @@ function invalidRename(
     }
     const title = (payload.title ?? '').trim();
     if (!title) {
-        return { success: false, error: 'Enter a name.', code: ErrorCode.PROJECT_INVALID };
+        return { success: false, error: plain('Enter a name.'), code: ErrorCode.PROJECT_INVALID };
     }
     if (title.length > MAX_TITLE_LENGTH) {
         return {
             success: false,
-            error: `Use ${MAX_TITLE_LENGTH} characters or fewer.`,
+            error: plainLine`Use ${MAX_TITLE_LENGTH} characters or fewer.`,
             code: ErrorCode.PROJECT_INVALID,
         };
     }
@@ -56,7 +58,7 @@ function invalidRename(
         context.logger.error('[Project] Invalid Adobe resource ID', validationError as Error);
         return {
             success: false,
-            error: 'That Adobe project id is not valid.',
+            error: plain('That Adobe project id is not valid.'),
             code: ErrorCode.PROJECT_INVALID,
         };
     }
@@ -84,7 +86,7 @@ export async function handleRenameAdobeProject(
     const invalid = invalidRename(context, payload);
     if (invalid) return invalid;
     if (!context.authManager) {
-        return { success: false, error: 'Authentication not available' };
+        return { success: false, error: AUTH_NOT_AVAILABLE };
     }
     const { orgId, projectId } = payload;
     const title = payload.title.trim();

@@ -289,15 +289,15 @@ describe('signInDaLive', () => {
         expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
     });
 
-    it('reports a failure with the reason the flow gave', async () => {
+    // The flow's reason is not repeated (PL-124): the flow logs it itself, and a refused token is
+    // already shown by the flow's own dialog.
+    it('reports a failure in our words, without the reason the flow gave', async () => {
         const h = harness();
         mockDaLiveAuthQuickPick.mockResolvedValue({ success: false, error: 'token rejected' });
 
         await h.handlerFor('demoBuilder.signInDaLive')();
 
-        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-            'DA.live sign-in failed: token rejected.'
-        );
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('DA.live sign-in failed.');
     });
 
     it('still reports a failure that names no reason', async () => {
@@ -496,9 +496,10 @@ describe('openComponent', () => {
 
         await h.handlerFor('demoBuilder.openComponent')('eds-storefront', withComponent());
 
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Failed to open component: no workbench'
-        );
+        // Our sentence on screen; the Explorer's own words reach the log (PL-124).
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to open component.');
+        const logged = (h.logger.error as jest.Mock).mock.calls.map((args: unknown[]) => args.map(String).join(' '));
+        expect(logged.some((line) => line.includes('no workbench'))).toBe(true);
     });
 });
 

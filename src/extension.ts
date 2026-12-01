@@ -18,6 +18,7 @@ import { sweepManifestFormat } from '@/core/state/manifestFormatSweep';
 import { StateManager } from '@/core/state/stateManager';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
 import { resolveMcpSocketPath } from '@/core/utils/mcpSocketPath';
+import { plain } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -369,7 +370,7 @@ export async function activate(context: vscode.ExtensionContext) {
         // Check workspace trust
         if (!vscode.workspace.isTrusted) {
             vscode.window.showWarningMessage(
-                'Demo Builder requires a trusted workspace to function properly.',
+                plain('Demo Builder requires a trusted workspace to function properly.'),
             );
             return;
         }
@@ -585,9 +586,8 @@ export async function activate(context: vscode.ExtensionContext) {
         logger.info('[Extension] Ready');
     } catch (error) {
         logger.error(`Failed to activate extension: ${error}`);
-        vscode.window.showErrorMessage(
-            `Demo Builder activation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        );
+        // The reason is in the log above.
+        vscode.window.showErrorMessage(plain('Demo Builder activation failed.'));
     }
 }
 

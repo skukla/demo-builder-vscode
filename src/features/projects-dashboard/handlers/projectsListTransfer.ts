@@ -7,7 +7,7 @@
  * @module features/projects-dashboard/handlers/projectsListTransfer
  */
 
-import { PROJECT_NOT_FOUND } from './projectFromPath';
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
 import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { narrateOutcomeToModal, progressSurfaceOf, pushOperationProgress } from '@/core/vscode/operationProgress';

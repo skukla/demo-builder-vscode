@@ -22,6 +22,7 @@ import type {
     SubscribedService,
 } from './types';
 import { getLogger } from '@/core/logging/debugLogger';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { tryWithTimeout , firstSuccess } from '@/core/utils/promiseUtils';
 import { SingleFlight } from '@/core/utils/singleFlight';
 import { sleep } from '@/core/utils/sleep';
@@ -81,7 +82,8 @@ function assertSubscribeAccepted(response: SDKResponse<unknown> | undefined): vo
         .map((d) => (d.sdkCode ? `${d.sdkCode}: ${d.message ?? `HTTP ${d.code}`}` : d.message))
         .filter(Boolean);
     const named = reasons.length > 0 ? reasons.join('; ') : refusedCodes.join(', ');
-    throw new Error(`Adobe refused the API subscription — ${named}`);
+    // The service's own reasons are the raw message, for the log and the agent (PL-124).
+    throw new PlainError(plain('Adobe refused the API subscription.'), `Adobe refused the API subscription — ${named}`);
 }
 
 /**

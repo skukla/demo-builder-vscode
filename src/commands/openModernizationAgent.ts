@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { openUrl } from '@/core/utils/browserUtils';
+import { plain } from '@/core/utils/plainText';
 
 /** Web console URL for the AEM Experience Modernization Agent. */
 const MOD_AGENT_URL = 'https://aemcoder.adobe.io';
@@ -42,9 +43,8 @@ export class OpenModernizationAgentCommand extends BaseCommand {
             this.logger.error(
                 `[Open Mod Agent] failed: ${error instanceof Error ? error.message : String(error)}`,
             );
-            await vscode.window.showErrorMessage(
-                `Failed to open Modernization Agent: ${error instanceof Error ? error.message : 'Unknown error'}`,
-            );
+            // The reason is in the log above.
+            await vscode.window.showErrorMessage(plain('Failed to open Modernization Agent.'));
         }
     }
 }

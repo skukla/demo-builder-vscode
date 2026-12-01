@@ -21,6 +21,7 @@ import { stripSecretValues } from '@/core/config/envVarKeys';
 import { UNATTRIBUTED_PICKS_KEY } from '@/core/state/componentApiPicks';
 import projectFileSchema from '@/core/state/config/project-file.schema.json';
 import sharedDemoSchema from '@/core/state/config/shared-demo.schema.json';
+import { plain } from '@/core/utils/plainText';
 import {
     PROJECT_FILE_VERSION,
     SHARED_DEMO_FILE_VERSION,
@@ -41,9 +42,9 @@ export type ReadProjectFileResult =
       }
     | { ok: false; error: string };
 
-const NOT_JSON = "This file couldn't be read. It may have been corrupted.";
-const NOT_A_PROJECT_FILE = "This doesn't appear to be a Demo Builder project file.";
-const NOT_A_DEMO_FILE = "This doesn't appear to be a Demo Builder demo description.";
+const NOT_JSON = plain("This file couldn't be read. It may have been corrupted.");
+const NOT_A_PROJECT_FILE = plain("This doesn't appear to be a Demo Builder project file.");
+const NOT_A_DEMO_FILE = plain("This doesn't appear to be a Demo Builder demo description.");
 
 export type ReadSharedDemoResult =
     | {
@@ -85,7 +86,7 @@ export function readSharedDemoDescription(text: string): ReadSharedDemoResult {
     }
     if (parsed.version > SHARED_DEMO_FILE_VERSION) {
         warnings.push(
-            "This demo's description was written for a newer Demo Builder. What this version understands was used.",
+            plain("This demo's description was written for a newer Demo Builder. What this version understands was used."),
         );
     }
     return { ok: true, description: parsed, warnings };

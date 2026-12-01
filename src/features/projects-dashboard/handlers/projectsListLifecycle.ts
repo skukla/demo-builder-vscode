@@ -8,7 +8,8 @@
  */
 
 import * as vscode from 'vscode';
-import { PROJECT_NOT_FOUND, resolveProjectFromPath } from './projectFromPath';
+import { resolveProjectFromPath } from './projectFromPath';
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
 import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { renameProjectCore } from '@/features/projects-dashboard/services/projectRenameService';

@@ -15,9 +15,11 @@
 import * as vscode from 'vscode';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
 import { BASELINE_API } from '@/core/constants';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
+import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import {
     teardownConsoleProject,
@@ -90,7 +92,7 @@ export function createTeardownDeps(authService: AuthenticationService): Teardown
         getAccessToken: async () => {
             const inspection = await authService.getTokenManager().inspectToken();
             if (!inspection.valid || !inspection.token) {
-                throw new Error('Adobe sign-in required — no valid access token available.');
+                throw new PlainError(plain('Adobe sign-in required — no valid access token available.'));
             }
             return inspection.token;
         },
@@ -247,7 +249,7 @@ export async function handleDeleteAdobeProject(
         return invalid;
     }
     if (!context.authManager) {
-        return { success: false, error: 'Authentication not available' };
+        return { success: false, error: AUTH_NOT_AVAILABLE };
     }
 
     const { projectId, orgId, projectTitle } = payload;
