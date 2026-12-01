@@ -74,7 +74,23 @@ function printForAPerson({ goneInvariants, unreasoned, notAnInvariant }) {
     for (const key of notAnInvariant) console.log(`  not a plain Error with our words only: "${key}"`);
 }
 
-function worklist(root, area) {
+/** Where `notYetPlain` is defined: its own source is not a use (as in plain-text-debt.test.ts). */
+const DEBT_DEFINED_IN = 'src/core/utils/plainText.ts';
+
+/**
+ * The sources `gaps --debt` reads: every scanned file but the one that defines `notYetPlain`.
+ * Exported so plain-text-debt.test.ts holds THIS list to its ceiling.
+ */
+function debtSources(root) {
+    return own
+        .sourceFiles(root)
+        .filter((file) => file !== DEBT_DEFINED_IN)
+        .map((file) => ({ file, text: fs.readFileSync(path.join(root, file), 'utf8') }));
+}
+
+/** The work list: unmarked sentences, or with `debt` the `notYetPlain` uses. */
+function worklist(root, area, debt = false) {
+    if (debt) return work.debtByFile(debtSources(root), own.areaOf, area);
     const { ledger, tree } = scan(root);
     const sites = tree.sites.map((s) => ({ ...s, kind: own.ledgerKind(ledger, s) }));
     return work.gapsByFile(sites, tree.gapsByFile, own.areaOf, area);
@@ -95,7 +111,16 @@ function gapNote(gaps) {
     return parts.length ? `; counted but not listed: ${parts.join(', ')}` : '';
 }
 
+const DEBT_WORDS = { call: 'call', handedOn: 'handed on' };
+
 function entryText(entry) {
+    if (entry.debt) {
+        const head = `${entry.file}  (${entry.debt.length} notYetPlain use(s))`;
+        const rows = entry.debt.map(
+            (d) => `  ${d.line}  ${DEBT_WORDS[d.kind]}  ${d.code.slice(0, 160)}`
+        );
+        return [head, ...rows].join('\n');
+    }
     const head = `${entry.file}  (${entry.sentences.length} not yet plain${gapNote(entry.gaps)})`;
     const rows = entry.sentences.map(
         (s) => `  ${s.line}  ${s.kind}  ${s.sink}  ${s.text.replace(/\s+/g, ' ').slice(0, 160)}`
@@ -104,31 +129,50 @@ function entryText(entry) {
 }
 
 function gaps(root, argv) {
-    const opts = options(argv, ['--area'], ['--json']);
+    const opts = options(argv, ['--area'], ['--json', '--debt']);
     if (opts.rest.length) throw new UsageError(`gaps takes no words (${opts.rest[0]}).`);
-    const list = worklist(root, opts.area);
+    const list = worklist(root, opts.area, opts.debt);
     if (opts.json) return console.log(JSON.stringify(list, null, 2));
+    if (opts.debt) {
+        printByArea(list);
+        const uses = list.reduce((n, e) => n + e.debt.length, 0);
+        return console.log(`${list.length} file(s), ${uses} notYetPlain use(s).`);
+    }
     for (const entry of list) console.log(`${entryText(entry)}\n`);
     const sentences = list.reduce((n, e) => n + e.sentences.length, 0);
     console.log(`${list.length} file(s), ${sentences} sentence(s) not yet plain.`);
 }
 
+/** The debt list under one heading per area (the list arrives sorted by area). */
+function printByArea(list) {
+    for (const [area, entries] of Object.entries(Object.groupBy(list, (e) => e.area))) {
+        const uses = entries.reduce((n, e) => n + e.debt.length, 0);
+        console.log(`## ${area} (${entries.length} file(s), ${uses} use(s))\n`);
+        for (const entry of entries) console.log(`${entryText(entry)}\n`);
+    }
+}
+
 function split(root, argv) {
-    const opts = options(argv, ['--area', '--out'], ['--json']);
+    const opts = options(argv, ['--area', '--out'], ['--json', '--debt']);
     const groups = Number(opts.rest[0]);
     if (opts.rest.length !== 1 || !Number.isInteger(groups) || groups < 1) {
         throw new UsageError('split needs one whole number of groups, 1 or more: split 3.');
     }
-    const bins = work.splitWork(worklist(root, opts.area), groups);
+    const bins = work.splitWork(worklist(root, opts.area, opts.debt), groups);
     if (opts.out) writeGroups(opts.out, bins);
     if (opts.json) return console.log(JSON.stringify(bins, null, 2));
-    if (!bins.length) return console.log('Nothing to split: no sentence is waiting.');
+    const waiting = opts.debt ? 'no notYetPlain use' : 'no sentence';
+    if (!bins.length) return console.log(`Nothing to split: ${waiting} is waiting.`);
     bins.forEach((bin, i) => {
         console.log(`Group ${i + 1}: ${bin.files.length} file(s), weight ${bin.weight}`);
         for (const entry of bin.files) console.log(`  ${entry.file}`);
     });
     if (opts.out) console.log(`Wrote group-1.md to group-${bins.length}.md in ${opts.out}.`);
-    console.log('The groups share no file. Helpers leave the ledger alone; run ledger-sync once they are done.');
+    console.log(
+        opts.debt
+            ? 'The groups share no file, and each weighs its notYetPlain uses.'
+            : 'The groups share no file. Helpers leave the ledger alone; run ledger-sync once they are done.'
+    );
 }
 
 /** One `group-N.md` per group, after removing every group file an earlier split left there. */
@@ -203,4 +247,4 @@ function unmark(root, argv) {
 
 const COMMANDS = { 'ledger-sync': ledgerSync, gaps, split, mark, unmark };
 
-module.exports = { COMMANDS, UsageError, LEDGER_PATH, scan };
+module.exports = { COMMANDS, UsageError, LEDGER_PATH, scan, debtSources };

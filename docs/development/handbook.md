@@ -541,8 +541,8 @@ meant.
 > `tests/sop/own-sentences.test.ts` against `own-sentences.ledger.json` (PL-124), in both
 > directions; the `plain_words` toolbox tool reports the plain sentences, the own sentences not
 > yet plain, and the wording rules a plain sentence breaks, and writes the ledger in step
-> (`ledger-sync`), lists and splits the work (`gaps`, `split N`) and marks sentences (`mark`,
-> `unmark`).
+> (`ledger-sync`), lists and splits the work (`gaps`, `split N`; with `--debt`, every
+> `notYetPlain` use instead of the unmarked sentences) and marks sentences (`mark`, `unmark`).
 > Raw text and words meant only for an agent ("Call again with changes:\"drop\"") travel in a
 > response's `agentDetail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
 > which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` fails on any

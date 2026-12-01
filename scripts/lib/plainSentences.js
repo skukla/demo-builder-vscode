@@ -209,14 +209,31 @@ function ownRuleBreaks(sites) {
         .filter((s) => s.breaks.length > 0);
 }
 
+/** The two shapes a use of `notYetPlain` takes: a call, or the function handed on. */
+const DEBT_SHAPES = [
+    { kind: 'call', pattern: /\bnotYetPlain\(/gu },
+    { kind: 'handedOn', pattern: /\(notYetPlain\)/gu },
+];
+
 /**
- * Each use of `notYetPlain` in a source: a call, or the function handed on (`.map(notYetPlain)`).
- * `tests/sop/plain-text-debt.test.ts` counts its ceiling with this, so the two cannot disagree.
+ * Where each use of `notYetPlain` sits in a source (`.map(notYetPlain)` counts as one use, the
+ * import does not): `{ line, kind }`, in source order. `plain_words gaps --debt` lists these.
  */
-function debtUses(source) {
-    const calls = source.match(/\bnotYetPlain\(/gu) ?? [];
-    const handedOn = source.match(/\(notYetPlain\)/gu) ?? [];
-    return calls.length + handedOn.length;
+function debtSites(source) {
+    const lineAt = (index) => source.slice(0, index).split('\n').length;
+    return DEBT_SHAPES.flatMap(({ kind, pattern }) =>
+        [...source.matchAll(pattern)].map((m) => ({ at: m.index, kind }))
+    )
+        .sort((a, b) => a.at - b.at)
+        .map(({ at, kind }) => ({ line: lineAt(at), kind }));
 }
 
-module.exports = { ruleBreaks, plainSentencesIn, duplicates, ownRuleBreaks, debtUses };
+/**
+ * How many uses of `notYetPlain` a source holds: `debtSites`, counted, so the listing and the
+ * count cannot disagree. `tests/sop/plain-text-debt.test.ts` counts its ceiling with this.
+ */
+function debtUses(source) {
+    return debtSites(source).length;
+}
+
+module.exports = { ruleBreaks, plainSentencesIn, duplicates, ownRuleBreaks, debtUses, debtSites };

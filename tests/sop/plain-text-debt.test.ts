@@ -20,6 +20,8 @@ import { workingTreeFiles } from './architectureScan';
 // Each use of `notYetPlain`: a call, or the function handed on (`.map(notYetPlain)`). Shared with
 // the `plain_words` tool, so the two counts cannot disagree.
 import { debtUses } from '../../scripts/lib/plainSentences';
+import { debtSources } from '../../scripts/lib/plainWordsCommands';
+import { debtByFile } from '../../scripts/lib/plainWordsWork';
 import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 
@@ -119,6 +121,18 @@ describe('the plain-words debt', () => {
             'const b = lines.map(notYetPlain);',
         ].join('\n');
         expect(debtUses(source)).toBe(2);
+    });
+
+    it('the plain_words tool lists exactly the uses this ceiling counts', () => {
+        // `plain_words gaps --debt` is slice 5's worklist. It reads its own file list
+        // (`debtSources`, the one the tool runs), so this holds that list and its counter
+        // to the ceiling.
+        const listed = debtByFile(debtSources(ROOT)).reduce(
+            (sum, entry) => sum + (entry.debt?.length ?? 0),
+            0
+        );
+
+        expect(listed).toBe(CEILING);
     });
 });
 

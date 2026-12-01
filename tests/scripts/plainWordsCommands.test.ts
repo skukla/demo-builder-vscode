@@ -140,6 +140,51 @@ describe('gaps', () => {
     });
 });
 
+describe('gaps --debt and split --debt', () => {
+    const DEBT = 'const a = notYetPlain(x);\nconst b = lines.map(notYetPlain);\n';
+    // Where notYetPlain is defined is never a use of it, as in plain-text-debt.test.ts.
+    const DEFINITION = 'export function notYetPlain(text: string) { return notYetPlain(text); }\n';
+
+    it('PLANTED: lists each use with its line, and leaves out where notYetPlain is defined', () => {
+        write(FILE, DEBT);
+        write('src/core/utils/plainText.ts', DEFINITION);
+
+        COMMANDS.gaps(root, ['--debt']);
+
+        expect(printed).toStrictEqual([
+            '## x (1 file(s), 2 use(s))\n',
+            `${FILE}  (2 notYetPlain use(s))\n  1  call  const a = notYetPlain(x);\n  2  handed on  const b = lines.map(notYetPlain);\n`,
+            '1 file(s), 2 notYetPlain use(s).',
+        ]);
+    });
+
+    it('CONTROL: a tree with no use lists no file, and split says nothing is waiting', () => {
+        write(FILE, PLAIN_ONLY);
+
+        COMMANDS.gaps(root, ['--debt']);
+        COMMANDS.split(root, ['2', '--debt']);
+
+        expect(printed).toStrictEqual([
+            '0 file(s), 0 notYetPlain use(s).',
+            'Nothing to split: no notYetPlain use is waiting.',
+        ]);
+    });
+
+    it('split --debt weighs each group by its uses', () => {
+        write(FILE, DEBT);
+        write('src/features/y/other.ts', 'notYetPlain(a);\n');
+
+        COMMANDS.split(root, ['2', '--debt']);
+
+        expect(printed.slice(0, 4)).toStrictEqual([
+            'Group 1: 1 file(s), weight 2',
+            `  ${FILE}`,
+            'Group 2: 1 file(s), weight 1',
+            '  src/features/y/other.ts',
+        ]);
+    });
+});
+
 describe('split', () => {
     const out = () => path.join(root, 'groups');
 

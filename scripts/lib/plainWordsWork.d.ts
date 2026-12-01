@@ -4,6 +4,7 @@
  */
 
 import type { Gaps, LedgerKind, OwnKind, OwnSentencesLedger, OwnSite } from './ownSentences';
+import type { DebtSite } from './plainSentences';
 
 /** A site whose kind is the ledger's (an internal invariant reads `internalInvariant`). */
 export type LedgerSite = Omit<OwnSite, 'kind'> & { readonly kind: LedgerKind };
@@ -20,10 +21,19 @@ export interface LedgerSync<L extends OwnSentencesLedger> {
     };
 }
 
+/** One `notYetPlain` use, with the trimmed source line it sits on. */
+export interface DebtUse extends DebtSite {
+    readonly code: string;
+}
+
 export interface WorkEntry {
     readonly file: string;
     readonly sentences: LedgerSite[];
     readonly gaps?: Gaps;
+    /** Present on a `--debt` worklist: the file's `notYetPlain` uses. */
+    readonly debt?: DebtUse[];
+    /** Present on a `--debt` worklist: the file's area, as the rest of the tool names it. */
+    readonly area?: string;
 }
 
 export interface WorkGroup {
@@ -44,6 +54,13 @@ export function ledgerText(ledger: OwnSentencesLedger): string;
 export function gapsByFile(
     sites: readonly LedgerSite[],
     fileGaps?: Readonly<Record<string, Gaps>>,
+    areaOf?: (file: string) => string,
+    area?: string
+): WorkEntry[];
+
+/** The `notYetPlain` uses file by file; files with none are left out. */
+export function debtByFile(
+    sources: ReadonlyArray<{ file: string; text: string }>,
     areaOf?: (file: string) => string,
     area?: string
 ): WorkEntry[];

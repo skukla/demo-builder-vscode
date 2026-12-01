@@ -26,7 +26,9 @@
  * The jobs (reflect proposal R-276; `scripts/lib/plainWordsCommands.js`):
  *   plain_words ledger-sync [--dry-run]  write the ledger's `own` map in step with the scan, both ways
  *   plain_words gaps [--area A]          our sentences not yet plain, file by file
- *   plain_words split N [--area A] [--out DIR]   the gaps list in N groups that share no file
+ *   plain_words gaps --debt [--area A]   every notYetPlain use (raw text still reaching a screen)
+ *   plain_words split N [--debt] [--area A] [--out DIR]   that list in N groups sharing no file,
+ *                                        balanced by work (with --debt, by uses)
  *   plain_words mark FILE:LINE...        mark our sentences there plain (add --dry-run)
  *   plain_words unmark FILE:LINE...      take the plain mark off there (add --dry-run)
  *

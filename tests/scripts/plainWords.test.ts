@@ -18,7 +18,9 @@ import {
     type OwnSite,
 } from '../../scripts/lib/ownSentences';
 import { markSource, unmarkSource } from '../../scripts/lib/plainWordsMarks';
+import { debtSites, debtUses } from '../../scripts/lib/plainSentences';
 import {
+    debtByFile,
     gapsByFile,
     ledgerText,
     splitWork,
@@ -231,6 +233,79 @@ describe('split', () => {
     it('refuses a group count that is not a whole number above 0', () => {
         expect(() => splitWork(work, 0)).toThrow(RangeError);
         expect(() => splitWork(work, 1.5)).toThrow(RangeError);
+    });
+});
+
+describe('the notYetPlain debt (gaps --debt, split --debt)', () => {
+    const DEBT = [
+        "import { notYetPlain, plain } from '@/core/utils/plainText';",
+        'const a = notYetPlain(x);',
+        'const b = lines.map(notYetPlain);',
+        '',
+    ].join('\n');
+
+    it('PLANTED: one call and one hand-on count as 2, each with its line, the import not at all', () => {
+        expect(debtSites(DEBT)).toStrictEqual([
+            { line: 2, kind: 'call' },
+            { line: 3, kind: 'handedOn' },
+        ]);
+        expect(debtUses(DEBT)).toBe(2);
+    });
+
+    it('lists two uses on one line in the order they are written', () => {
+        expect(debtSites('f(notYetPlain).g(notYetPlain(x));').map((d) => d.kind)).toStrictEqual([
+            'handedOn',
+            'call',
+        ]);
+    });
+
+    it('lists each file with its uses and the line each sits on', () => {
+        const list = debtByFile([{ file: FILE, text: DEBT }]);
+
+        expect(list.map((e) => [e.file, e.debt?.map((d) => [d.line, d.code])])).toStrictEqual([
+            [
+                FILE,
+                [
+                    [2, 'const a = notYetPlain(x);'],
+                    [3, 'const b = lines.map(notYetPlain);'],
+                ],
+            ],
+        ]);
+    });
+
+    it('CONTROL: a file with no use, or only the import, is left out', () => {
+        const importOnly = "import { notYetPlain } from '@/core/utils/plainText';\n";
+        expect(
+            debtByFile([
+                { file: FILE, text: importOnly },
+                { file: 'b.ts', text: 'x;\n' },
+            ])
+        ).toStrictEqual([]);
+    });
+
+    it('narrows to one area', () => {
+        const areaOf = (file: string) => (file === FILE ? 'x' : 'dashboard');
+        const sources = [
+            { file: FILE, text: DEBT },
+            { file: 'src/features/dashboard/a.ts', text: DEBT },
+        ];
+        expect(debtByFile(sources, areaOf, 'dashboard').map((e) => e.file)).toStrictEqual([
+            'src/features/dashboard/a.ts',
+        ]);
+    });
+
+    it('split balances by uses, not by files', () => {
+        // One file with 4 uses against three files with 1 each: by files it would be 2 + 2,
+        // by uses the heavy file stands alone.
+        const heavy = { file: 'heavy.ts', text: Array(4).fill('notYetPlain(a);').join('\n') };
+        const light = ['a.ts', 'b.ts', 'c.ts'].map((file) => ({ file, text: 'notYetPlain(a);' }));
+
+        const groups = splitWork(debtByFile([heavy, ...light]), 2);
+
+        expect(groups.map((g) => [g.weight, g.files.map((e) => e.file)])).toStrictEqual([
+            [4, ['heavy.ts']],
+            [3, ['a.ts', 'b.ts', 'c.ts']],
+        ]);
     });
 });
 
