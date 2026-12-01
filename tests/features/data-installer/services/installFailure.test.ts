@@ -13,7 +13,7 @@ import {
     recordInstallEnd,
     recordLaterInstall,
 } from '@/features/data-installer/services/installFailure';
-import { plain } from '@/core/utils/plainText';
+import { NO_ANSWER_IN_TIME, plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
@@ -225,6 +225,16 @@ describe('installFailedOf: the read', () => {
 
         expect(failed?.shown).not.toMatch(/V1|503|POST/);
         expect(failed?.agentDetail).toBe(raw);
+    });
+
+    // PL-124 slice 6. Not pinned yet: raw words the translator does not know (a Node ENOENT path)
+    // still pass through it (src/features/data-installer/plainFailure.ts, `if (!fromCommerce)`);
+    // slice 5 removes that, and its case joins here then.
+    it('says an old record with a known meaning in exactly those plain words', () => {
+        const raw = 'connect ETIMEDOUT 10.0.0.1:443';
+        const project = failedProject({ datapackInstallFailure: { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 } });
+
+        expect(installFailedOf(project)).toStrictEqual({ shown: NO_ANSWER_IN_TIME, retries: 0, agentDetail: raw });
     });
 
     it('gives nothing for a record about another datapack', () => {

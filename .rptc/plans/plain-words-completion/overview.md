@@ -701,6 +701,19 @@ one with an own sentence) loads, and each screen shows a known meaning or the fa
 **Reviewed as:** the CLAUDE.md "Existing projects keep working" property; the reviewer checks the
 fixture is today's real shape, typed against `DatapackInstallFailure`, not hand-written in JSON.
 
+**Slice 6 results (2026-12-01, loop):** both read paths already do the first rule: the failed install
+(`installFailedOf`, DI-27) and the Activity tab (`DatapackActivityView`) use `shown` when a record has
+one and otherwise read the raw words through the translator, with the raw words as `agentDetail`.
+`tests/features/data-installer/services/installFailure.test.ts` (`installFailedOf: the read`) pins what holds today: a known
+meaning is translated, and a newer record's sentence is used. **The "never the path" half does not
+hold yet**: the data installer's translator passes unknown text through
+(`src/features/data-installer/plainFailure.ts`, `if (!fromCommerce) return mint(text)`), so an old
+record holding a Node `ENOENT` path still shows the path. Slice 5 removes that pass-through, and its
+two cases (the path, and an old sentence of ours) join the test then. That second case is an owner
+question: after slice 5, an old record holding a good sentence of ours ("Products could not be
+installed.") reads "Demo Builder couldn't tell what went wrong." unless the translator learns to keep
+sentences it recognises as ours.
+
 ### Slice 5: unknown text becomes the fixed sentence (last)
 
 - `notYetPlain` is deleted; its calls become `plainFailure`. The ceiling goes to zero and the debt test
