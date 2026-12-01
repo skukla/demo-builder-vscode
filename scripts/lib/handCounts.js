@@ -435,8 +435,8 @@ function scansFor(file) {
 
 /**
  * Every hand-typed count in `files` (repo-relative), each tagged with its `file`. `read` returns a
- * file's text. The whole-repo suite and anything that rebuilds its ledger share this, so they agree
- * on which files are read and how.
+ * file's text. The whole-repo suite and its control share this, so they agree on which files are
+ * read and how.
  */
 function scanRepo(files, read, opts = {}) {
     const hits = [];

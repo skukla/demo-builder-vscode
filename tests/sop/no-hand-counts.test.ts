@@ -13,11 +13,10 @@
  * What counts as a hit, and which files are read, is `scripts/lib/handCounts.js` (`scanRepo`,
  * `scansFor`), tested with planted cases in `tests/scripts/handCounts.test.ts`.
  *
- * SHRINK-ONLY. The counts already in the repo when this landed are a per-file worklist in
- * `hand-counts.ledger.json`: a file may lower its count or leave the ledger, never rise, and a
- * file not listed may have none. The ledger is cleared in batches and then deleted (PL-125 steps 4
- * and 5). `DELIBERATE` below is what stays: a count of something this repo cannot read, with the
- * reason it is typed.
+ * A FLAT BAN. The counts that were in the repo when this landed sat in a shrink-only worklist
+ * ledger until they were cleared (PL-125 step 4); the ledger was then deleted (step 5), so no file
+ * may have any. `DELIBERATE` below is the only way a count stays: a count of something this repo
+ * cannot read, with the reason it is typed.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -25,7 +24,6 @@ import { ledgerKeys, scanRepo } from '../../scripts/lib/handCounts';
 import { workingTreeFiles } from './architectureScan';
 
 const ROOT = join(__dirname, '..', '..');
-const LEDGER = join(__dirname, 'hand-counts.ledger.json');
 
 /**
  * Counts that are typed on purpose, by file, as `"<cardinal> <noun>"` exactly as the scan reports
@@ -34,10 +32,10 @@ const LEDGER = join(__dirname, 'hand-counts.ledger.json');
  */
 const DELIBERATE: Readonly<Record<string, ReadonlyArray<{ count: string; reason: string }>>> = {};
 
-const ledger = JSON.parse(readFileSync(LEDGER, 'utf8')) as { ceilings: Record<string, number> };
-const hits = scanRepo(workingTreeFiles(), (file) => readFileSync(join(ROOT, file), 'utf8'), {
-    ledgerKeys: ledgerKeys(ROOT),
-});
+const FILES = workingTreeFiles();
+const OPTS = { ledgerKeys: ledgerKeys(ROOT) };
+const read = (file: string): string => readFileSync(join(ROOT, file), 'utf8');
+const hits = scanRepo(FILES, read, OPTS);
 const label = (h: { cardinal: string; noun: string }): string => `${h.cardinal} ${h.noun}`;
 type Hit = (typeof hits)[number];
 
@@ -67,41 +65,26 @@ function excuse(
 
 const { live, unused } = excuse(hits, DELIBERATE);
 
-const counts = new Map<string, number>();
-for (const h of live) counts.set(h.file, (counts.get(h.file) ?? 0) + 1);
-
 describe('no hand-typed count of what the repo has now', () => {
-    it('CONTROL: the file list reaches the docs, and the scan finds a planted count', () => {
-        expect(workingTreeFiles('docs/development/handbook.md')).toHaveLength(1);
-        expect(scanRepo(['docs/x.md'], () => 'There are 22 hook rules.')).toHaveLength(1);
-        expect(hits.length).toBeGreaterThan(0);
+    it('CONTROL: the same file list, read the same way, catches a count planted in a real file', () => {
+        // Same scope as the real scan (every working-tree file, same options), so a control that
+        // passes cannot be aimed somewhere the real scan does not read.
+        const PLANTED = 'docs/development/handbook.md';
+        expect(FILES).toContain(PLANTED);
+        const withPlant = scanRepo(
+            FILES,
+            (file) =>
+                file === PLANTED ? `${read(file)}\n\nThere are 22 hook rules.\n` : read(file),
+            OPTS
+        );
+        expect(withPlant.length - hits.length).toBe(1);
     });
 
-    it('no file has more hand-typed counts than its ceiling, and an unlisted file has none', () => {
-        const over = [...counts]
-            .filter(([file, n]) => n > (ledger.ceilings[file] ?? 0))
-            .map(([file, n]) =>
-                [
-                    `${file}: ${n} (ceiling ${ledger.ceilings[file] ?? 0})`,
-                    ...live
-                        .filter((h) => h.file === file)
-                        .map((h) => `  line ${h.line}, "${label(h)}" in: ${h.text}`),
-                ].join('\n')
-            );
+    it('no file has a hand-typed count', () => {
+        const found = live.map((h) => `${h.file}:${h.line} "${label(h)}" in: ${h.text}`);
         // Name where the number comes from, link the generated index, or date it. Most
         // sentences read fine with the number simply dropped.
-        expect(over).toStrictEqual([]);
-    });
-
-    it('the ledger only shrinks: no ceiling stands above the count on disk', () => {
-        const stale = Object.entries(ledger.ceilings)
-            .filter(([file, ceiling]) => (counts.get(file) ?? 0) < ceiling)
-            .map(
-                ([file, ceiling]) => `${file}: ceiling ${ceiling}, on disk ${counts.get(file) ?? 0}`
-            );
-        // A ceiling above the real count is room for a new count nobody chose. Lower it, or
-        // delete the row at zero.
-        expect(stale).toStrictEqual([]);
+        expect(found).toStrictEqual([]);
     });
 
     it('every DELIBERATE row still excuses a count in its file', () => {

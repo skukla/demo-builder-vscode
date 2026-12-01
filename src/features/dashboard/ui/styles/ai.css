@@ -25,7 +25,7 @@
 
 /* A PERSISTENT scrollbar. macOS paints overlay scrollbars only while you are
    scrolling, so a bounded region at rest looks like a complete list — which is
-   how 10 of 21 skills went missing with nothing to suggest more existed.
+   how skills further down the list went missing with nothing to suggest more existed.
    Nothing else in this app styles a scrollbar; this is the first.
    A bar rather than a bottom fade: a static fade keeps promising more content
    after you have reached the end, and making it honest needs scroll-position

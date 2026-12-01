@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: active
+status: built
 plan: no-hand-maintained-counts
 ---
 
@@ -54,3 +54,7 @@ entry is fine frozen. Live present-tense claims are.
 
 The inventory says the tooling registry marks the source-duplication check as run on every push,
 but CI never runs it. Unverified.
+
+## Shipped so far
+
+- 2026-12-01  Batch (j) cleared the last counts (src/ comments, handbook, .rptc/CLAUDE.md); the worklist ledger reached zero and was deleted with its code path (step 5), so the ban is flat. Follow-up for nouns the scanner misses: PL-126.

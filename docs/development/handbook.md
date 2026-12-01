@@ -499,7 +499,7 @@ meant.
 > *Why:* the extension's job at a failure is to say what went wrong and what to do about
 > it, and `Request failed with status code 403` does neither — it names a transport
 > detail and leaves an SC to guess which permission, which account, which site.
-> Translated means a per-provider formatter (three exist), a domain error's own message,
+> Translated means a per-provider formatter, a domain error's own message,
 > or an honest generic — "Could not reach Adobe Console.", or when nothing says what went
 > wrong, "Demo Builder couldn't tell what went wrong." — which is less specific and never
 > misleading. No sentence sends a person to Debug Logs; the Open Debug Logs button may (owner,
@@ -514,8 +514,8 @@ meant.
 > and a person decides which kind each site is when they retire it — a row leaving the
 > ledger is a claim that someone looked.
 >
-> 67 sites predate the rule and are ledgered; the list may only shrink, because a rule
-> arriving as 67 build failures is a rule people switch off.
+> The sites that predate the rule are ledgered; the list may only shrink, because a rule
+> arriving as a wall of build failures is a rule people switch off.
 >
 > **A result that crosses into several screens carries only the plain words, never the raw
 > line beside them.** A datapack removal's outcome (`DatapackRemoval`) feeds Reset's row,
@@ -661,7 +661,7 @@ meant.
 > A LONE read can be right — the storefront-name migration reads the raw site as its
 > detection signal, and a log line should print what was stored. What breaks is the
 > PAIR: a DA.live target assembled from both halves with one read raw. So the check
-> is about pairs, and the three entries in its ledger are places the pair is not a
+> is about pairs, and the entries in its ledger are places the pair is not a
 > target being assembled. Enforced by `tests/sop/derived-fields.test.ts`.
 
 > **Convention.** On the wizard's progress view, a trailing "…" marks an ACTION in
@@ -735,11 +735,11 @@ meant.
 > a sign-in affordance, with the re-auth action already on the status header. It reads
 > `isAuthenticated()` silently now, which is what the agent path always did.
 >
-> Five modules own the surfaces and call VS Code's progress directly because that is their
+> These modules own the surfaces and call VS Code's progress directly because that is their
 > job: `baseCommand.ts`, `progressRegister.ts`, `operationBackgroundNotice.ts`,
-> `browserSignInNotice.ts` and `agentOperationNotifier.ts`. 20 other sites predate the
-> router and are ledgered with the reason each still opens its own notification; the list
-> may only shrink. Each of the 13 blocking dialogs names the decision it gates, so a new
+> `browserSignInNotice.ts` and `agentOperationNotifier.ts`. The other sites that predate the
+> router are ledgered with the reason each still opens its own notification; the list
+> may only shrink. Each blocking dialog names the decision it gates, so a new
 > one cannot arrive without someone saying what it asks. Enforced by
 > `tests/sop/progress-surface.test.ts` against `progress-surface.ledger.json`.
 
@@ -2336,9 +2336,9 @@ not.
 > the same totals in several documents. The owner ruled on 2026-12-01 that no count anywhere
 > should be hand-maintained. The scan reads Markdown prose, code comments and test titles for
 > a number before a countable noun, from a table whose rows each read their true number from
-> the source. The counts already in the repo when this landed are a per-file worklist in
-> `tests/sop/hand-counts.ledger.json`, which only shrinks. A count of something outside the
-> repo goes in the suite's `DELIBERATE` map with its reason.
+> the source. The counts already in the repo when this landed were cleared in batches, and
+> the worklist that held them was deleted, so the ban is flat. A count of something outside
+> the repo goes in the suite's `DELIBERATE` map with its reason.
 > Enforced by `tests/sop/no-hand-counts.test.ts`.
 
 > **Convention.** Delete obsolete code. No deprecated stubs, no accepted-but-ignored

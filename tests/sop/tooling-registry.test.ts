@@ -57,7 +57,7 @@ const registered = new Map<string, Instrument>(INSTRUMENTS.map((i) => [i.id, i])
  * CLAUDE.md and the handbook used to state were pinned here. They were removed with the numbers
  * themselves on 2026-12-01 (PL-125 step 1), so the cadence table names where each layer lives
  * instead of how big it is. A typed count is to be banned rather than matched: PL-125 step 3
- * adds that check (`.rptc/plans/no-hand-maintained-counts/overview.md`).
+ * adds that check (`.rptc/complete/no-hand-maintained-counts/overview.md`).
  */
 
 describe('the tooling registry matches what is on disk', () => {

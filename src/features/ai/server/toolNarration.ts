@@ -38,12 +38,12 @@
  *
  * ## Reads get phrases too
  *
- * An earlier draft covered only the 51 tools that write, on the reasoning that
+ * An earlier draft covered only the tools that write, on the reasoning that
  * reads do not print a line in the chat. That confused a DISPLAY decision with
  * a vocabulary one. The evaluation trace renders every step in plain
  * language — "Checked whether the demo is running" is a READ, and it is the
  * plan's own example — and repeated reads are the waste that trace exists to
- * show. Leaving 52 tools wordless would just move the problem into the surface
+ * show. Leaving every read tool wordless would just move the problem into the surface
  * being built to fix it.
  *
  * Whether the live chat prints a line per read stays a separate, revisitable
