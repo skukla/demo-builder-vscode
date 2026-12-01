@@ -8,7 +8,7 @@ import { buildComponent } from '@/core/shell/buildComponent';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, PlainError, plainOf } from '@/core/utils/plainText';
+import { notYetPlain, plain, PlainError, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { MeshDeploymentResult } from '@/features/mesh/services/types';
 import type { Logger } from '@/types/logger';
@@ -270,7 +270,7 @@ export async function deployMeshComponent(
         const said = plainOf(error);
         return {
             success: false,
-            error: toError(error).message,
+            error: notYetPlain(toError(error).message),
             ...(said ? { said } : {}),
         };
     }

@@ -28,6 +28,7 @@ import { getActiveOrgContext, type OrgContextTarget } from '@/core/shell/orgCont
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { createMockAuthenticationService } from '../../../helpers/authenticationServiceFake';
+import { notYetPlain } from '@/core/utils/plainText';
 
 describe('deployMeshHeadless', () => {
     beforeEach(arrangeSuccessfulDeploy);
@@ -54,7 +55,7 @@ describe('deployMeshHeadless', () => {
     it('persists WHY a deploy failed, redacted and first-line only', async () => {
         mockDeploy.mockResolvedValue({
             success: false,
-            error: 'The specified organization, project, and workspace combination is invalid\nstack line',
+            error: notYetPlain('The specified organization, project, and workspace combination is invalid\nstack line'),
         });
         const d = deps();
 
@@ -70,7 +71,7 @@ describe('deployMeshHeadless', () => {
     it('does not persist a home path from raw CLI output', async () => {
         mockDeploy.mockResolvedValue({
             success: false,
-            error: 'failed reading /Users/someone/.demo-builder/projects/p/mesh.json',
+            error: notYetPlain('failed reading /Users/someone/.demo-builder/projects/p/mesh.json'),
         });
         const d = deps();
 
@@ -267,7 +268,7 @@ describe('deployMeshHeadless', () => {
     });
 
     it('returns a failure result without writing the endpoint state when the deploy fails', async () => {
-        mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+        mockDeploy.mockResolvedValue({ success: false, error: notYetPlain('boom') });
         const onStatus = jest.fn();
         const result = await deployMeshHeadless(deps({ onStatus }));
         expect(result.success).toBe(false);
@@ -282,7 +283,7 @@ describe('deployMeshHeadless', () => {
     // greeted a broken mesh with "Mesh Deployed" and a green dot. Starts from
     // 'deployed' because a fresh-but-unset summary would pass either way.
     it('MOVES meshStatusSummary off a prior success when the deploy fails', async () => {
-        mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+        mockDeploy.mockResolvedValue({ success: false, error: notYetPlain('boom') });
         const p = project();
         p.meshStatusSummary = 'deployed';
         const d = deps({ project: p });
@@ -357,7 +358,7 @@ describe('deployMeshHeadless', () => {
         });
 
         it('writes keyed status error when the deploy fails, preserving prior fields', async () => {
-            mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+            mockDeploy.mockResolvedValue({ success: false, error: notYetPlain('boom') });
             const p = project();
             p.appBuilderComponents = {
                 'commerce-mesh': {

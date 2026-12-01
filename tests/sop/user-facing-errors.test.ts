@@ -32,7 +32,8 @@
  *
  * So this detects the SHAPE — a user-facing failure built directly from a caught
  * error's message — and a human decides which kind each one is when they retire it. A
- * row leaving this ledger is a claim that someone looked.
+ * row leaving this ledger is a claim that someone looked, with one exception: a site moved
+ * under `notYetPlain` (PL-124 slice 4) leaves too, and `plain-text-debt.test.ts` counts it.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';

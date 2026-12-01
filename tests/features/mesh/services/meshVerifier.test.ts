@@ -8,6 +8,7 @@ import {
     type MeshCommandExecutorFake,
 } from './meshVerifier.testUtils';
 import { createSuccessResult, createFailureResult } from '../../../helpers/commandResultFake';
+import { notYetPlain } from '@/core/utils/plainText';
 
 /**
  * MeshVerifier Test Suite
@@ -515,7 +516,7 @@ describe('MeshVerifier', () => {
 
             const verificationResult = {
                 success: false,
-                error: 'Verification failed',
+                error: notYetPlain('Verification failed'),
             };
 
             await syncMeshStatus(project, verificationResult);

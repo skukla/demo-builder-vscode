@@ -53,8 +53,8 @@ const GAP_CEILINGS: Gaps = {
     uiWords: 58,
     modalWarnings: 20,
     messageFields: 181,
-    handedOn: 352,
-    callsNotFollowed: 47,
+    handedOn: 349,
+    callsNotFollowed: 46,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -78,17 +78,17 @@ const INVARIANT_CEILING = 52;
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 78,
     eds: 101,
-    'app-builder': 59,
-    mesh: 12,
+    'app-builder': 57,
+    mesh: 11,
     updates: 75,
-    'project-creation': 32,
+    'project-creation': 30,
     prerequisites: 4,
     dashboard: 115,
     'projects-dashboard': 21,
     ai: 157,
     mcp: 27,
     'mcp-server': 2,
-    authentication: 45,
+    authentication: 43,
     commands: 12,
     lifecycle: 9,
     components: 13,

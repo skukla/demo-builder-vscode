@@ -8,7 +8,7 @@
 
 import { classifyTransience } from '@/core/errors';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { notYetPlain, PlainError, plain } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -68,8 +68,8 @@ export async function handleGetWorkspaces(
         const code =
             classifyTransience(error).kind === 'timeout' ? ErrorCode.TIMEOUT : ErrorCode.UNKNOWN;
         const errorMessage = isTimeoutError(error)
-            ? error.userMessage
-            : 'Failed to load workspaces. Please try again.';
+            ? notYetPlain(error.userMessage)
+            : plain('Failed to load workspaces. Please try again.');
 
         context.logger.error('[Workspace] Failed to get workspaces:', error);
         await context.sendMessage('get-workspaces', {

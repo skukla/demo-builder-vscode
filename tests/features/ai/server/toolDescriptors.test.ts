@@ -13,6 +13,7 @@ import {
     registerDescriptorTools,
     type ToolDescriptor,
 } from '@/features/ai/server/toolDescriptors';
+import { plain } from '@/core/utils/plainText';
 import type { OperationOutcome } from '@/core/vscode/withOperationProgress';
 import type { HandlerContext, HandlerMap, HandlerResponse } from '@/types/handlers';
 import type { SimpleResult } from '@/types/results';
@@ -53,7 +54,7 @@ describe('defaultShape', () => {
     // Each response type's literal is typed to its own interface, so the field must exist there.
     describe('hands the agent agentDetail, for every response type', () => {
         const handler: HandlerResponse = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
-        const simple: SimpleResult = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
+        const simple: SimpleResult = { success: false, error: plain('The deploy failed.'), agentDetail: 'HTTP 502 from /deploy' };
         const outcome: OperationOutcome = { success: false, error: 'The deploy failed.', agentDetail: 'HTTP 502 from /deploy' };
 
         it.each([

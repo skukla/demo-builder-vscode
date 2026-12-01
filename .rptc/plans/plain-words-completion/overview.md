@@ -641,6 +641,18 @@ record says what its notification said (`noticeFailure`). Slice 3's DI-27 agent 
 it. Known: the data installer's translator still passes unknown non-Commerce text through until
 slice 5, so a failure in words that are not Commerce's still shows them.
 
+**Slice 4 results, `SimpleResult.error` (2026-11-30, loop):** typed `PlainText`; 13 sites in five
+areas. Fixed sentences are marked `plain`; raw text, and own sentences typed as plain strings (a
+timeout's `userMessage`), go through `notYetPlain`, so the debt ceiling rose 15 to 27 (recorded per
+area in `plain-text-debt.test.ts`). Where the raw words are needed downstream they also travel as
+`agentDetail`: the App Builder deploy's stale-CLI check reads them, since `notYetPlain` can replace
+the whole text with a known sentence ("No answer came in time.") and hide the signature.
+
+How "once per area" is read here (an owner question): a shared field cannot be typed for one area at
+a time, so each field typed spends one recorded rise for every area it touches. `SimpleResult` spent
+one for app-builder, authentication, mesh, prerequisites and project-creation;
+`OperationOutcome` and `HandlerResponse.error` will each spend their own.
+
 ### Slice 6: old records still read safely (built before slice 5)
 
 Projects on disk hold raw text in three places: `datapackInstallFailure.reason`

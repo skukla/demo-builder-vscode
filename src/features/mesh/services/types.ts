@@ -26,8 +26,9 @@ export type MeshDeploymentResult = DataResult<{
     endpoint: string;
 }> & {
     /**
-     * The failure in plain words when the deploy said it in ours (PL-124 slice 2c): `error` is a
-     * string, so a caller that throws it on (project creation) keeps the sentence typed here.
+     * The failure in plain words when the deploy said it in ours (PL-124 slice 2c): `error` carries
+     * the run's own words through `notYetPlain` until slice 5, so a caller that throws it on
+     * (project creation) keeps the sentence typed here.
      */
     said?: PlainText;
 };

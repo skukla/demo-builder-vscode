@@ -24,6 +24,7 @@ import {
     type MeshCommandExecutorFake,
 } from './meshVerifier.testUtils';
 import { createSuccessResult } from '../../../helpers/commandResultFake';
+import { notYetPlain } from '@/core/utils/plainText';
 
 let mockCommandManager: MeshCommandExecutorFake;
 
@@ -277,7 +278,7 @@ describe('what syncMeshStatus refuses to act on', () => {
 
         await syncMeshStatus(project, {
             success: false,
-            error: 'aio exploded',
+            error: notYetPlain('aio exploded'),
             data: { exists: true },
         });
 

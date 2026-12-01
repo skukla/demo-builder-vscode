@@ -26,6 +26,7 @@ import { deployAppComponentIsolated } from '@/features/app-builder/services/depl
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
+import { notYetPlain } from '@/core/utils/plainText';
 
 const mockApply = applyIsolatedPackages as jest.MockedFunction<typeof applyIsolatedPackages>;
 const mockDeploy = deployAppComponent as jest.MockedFunction<typeof deployAppComponent>;
@@ -108,7 +109,7 @@ describe('deployAppComponentIsolated', () => {
     });
 
     it('returns the deploy tail failure unchanged', async () => {
-        mockDeploy.mockResolvedValue({ success: false, error: 'deploy boom' });
+        mockDeploy.mockResolvedValue({ success: false, error: notYetPlain('deploy boom') });
 
         const result = await deployAppComponentIsolated(
             '/proj/components/erp',

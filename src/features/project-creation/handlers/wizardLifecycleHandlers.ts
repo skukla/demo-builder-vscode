@@ -16,7 +16,7 @@ import { creationPath } from './executorPreflight';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { swapWebviewSurface } from '@/core/base/swapWebviewSurface';
 import { openUrl } from '@/core/utils/browserUtils';
-import { plain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import { ErrorCode } from '@/types/errorCodes';
@@ -214,7 +214,7 @@ export async function handleOpenExternal(
 
     if (!url) {
         context.logger.warn('[OpenExternal] No URL provided');
-        return { success: false, error: 'URL is required' };
+        return { success: false, error: plain('URL is required') };
     }
 
     try {
@@ -225,7 +225,7 @@ export async function handleOpenExternal(
                 validateURL(url);
             } catch (validationError) {
                 context.logger.error('[OpenExternal] URL validation failed', validationError as Error);
-                return { success: false, error: 'Invalid or unsafe URL' };
+                return { success: false, error: plain('Invalid or unsafe URL') };
             }
         }
 
@@ -236,7 +236,7 @@ export async function handleOpenExternal(
         return { success: true };
     } catch (error) {
         context.logger.error('[OpenExternal] Failed to open URL', error as Error);
-        return { success: false, error: (error as Error).message };
+        return { success: false, error: notYetPlain((error as Error).message) };
     }
 }
 

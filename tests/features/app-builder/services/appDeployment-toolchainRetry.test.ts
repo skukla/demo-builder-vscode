@@ -70,7 +70,7 @@ function makeLogger() {
  * `npm install -g @adobe/aio-cli` has run, then succeeds — the measured
  * behaviour of the real machine on 2026-08-27.
  */
-function makeHealableExecutor() {
+function makeHealableExecutor(alsoSaid = '') {
     let refreshed = false;
     const execute = jest.fn().mockImplementation((command: string) => {
         if (command.startsWith('npm install -g @adobe/aio-cli')) {
@@ -87,7 +87,7 @@ function makeHealableExecutor() {
         if (command.includes('app deploy')) {
             return refreshed
                 ? Promise.resolve({ code: 0, stdout: 'Successful deployment', stderr: '' })
-                : Promise.resolve({ code: 1, stdout: '', stderr: `› Error: ${STALE_ERROR}` });
+                : Promise.resolve({ code: 1, stdout: '', stderr: `› Error: ${STALE_ERROR}${alsoSaid}` });
         }
         return Promise.resolve({ code: 0, stdout: '', stderr: '' });
     });
@@ -127,6 +127,35 @@ describe('deployAppComponent — refresh-and-retry', () => {
             1
         );
         expect(result.success).toBe(true);
+    });
+
+    // PL-124 slice 4 review: the plain sentence can replace the signature (a network word turns the
+    // whole text into "No answer came in time."); the check reads the run's own words.
+    it('still offers the refresh when the failure also names a network error', async () => {
+        const cm = makeHealableExecutor(' (request to registry failed: ECONNRESET)');
+        const consent = jest.fn().mockResolvedValue(true);
+
+        const result = await deployAppComponent('/app', cm, makeLogger(), {
+            confirmToolchainRefresh: consent,
+        });
+
+        expect(consent).toHaveBeenCalledTimes(1);
+        expect(result.success).toBe(true);
+    });
+
+    // The same input on the No branch: the fix instructions survive the translation, and the
+    // agent gets the run's words with them.
+    it('consent no, with a network word: the hint still reaches the person and the agent', async () => {
+        const cm = makeHealableExecutor(' (request to registry failed: ECONNRESET)');
+
+        const result = await deployAppComponent('/app', cm, makeLogger(), {
+            confirmToolchainRefresh: jest.fn().mockResolvedValue(false),
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error).toContain('npm install -g @adobe/aio-cli');
+        expect(result.agentDetail).toContain('ECONNRESET');
+        expect(result.agentDetail).toContain('refreshCli: true');
     });
 
     it('consent no: fails with the remedy hint appended, CLI untouched', async () => {

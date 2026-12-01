@@ -61,8 +61,16 @@ type RawTextKeys<T> = {
 const REMOVAL_RAW_TEXT: Record<RawTextKeys<DatapackRemoval>, string> = {};
 
 const ROOT = join(__dirname, '..', '..');
-/** Measured 2026-11-19, at the end of slice 2. */
-const CEILING = 15;
+/**
+ * Measured 2026-11-19, at the end of slice 2. Slice 4 (PL-124 owner decision 4) lets it rise once
+ * per area, recorded, while the failure fields are typed `PlainText`; slice 5 takes it to zero.
+ * - 15 -> 27 on 2026-11-30, `SimpleResult.error` typed: app-builder 3 (`appDeployment.ts`),
+ *   authentication 3 (`projectHandlers.ts` 2, `workspaceHandlers.ts` 1), mesh 4
+ *   (`meshDeployment.ts` 1, `meshVerifier.ts` 3), prerequisites 1 (`installHandler.ts`),
+ *   project-creation 1 (`wizardLifecycleHandlers.ts`). Each is raw text, or a sentence of ours
+ *   typed as a plain string (a timeout's `userMessage`), passed through as before.
+ */
+const CEILING = 27;
 const DEFINED_IN = 'src/core/utils/plainText.ts';
 
 function verdict(uses: number): string {

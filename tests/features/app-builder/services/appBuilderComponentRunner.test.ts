@@ -52,6 +52,7 @@ import {
     createProject,
 } from './appBuilderComponentRunner.testUtils';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { notYetPlain } from '@/core/utils/plainText';
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -701,7 +702,7 @@ describe('deploying marker and nodeVersion (live-test fixes)', () => {
         const deps = createDeps();
         deps.deployApp.mockResolvedValue({
             success: false,
-            error: 'webpack said no',
+            error: notYetPlain('webpack said no'),
         });
 
         const result = await deployAppBuilderComponent(

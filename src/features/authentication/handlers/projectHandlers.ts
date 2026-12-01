@@ -8,7 +8,7 @@
 
 import { classifyTransience } from '@/core/errors';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { PlainError, plain, plainOf, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, PlainError, plain, plainOf, type PlainText } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -181,13 +181,13 @@ const PROJECTS_DID_NOT_LOAD = plain('Failed to load projects. Please try again.'
  * whose message is the CLI's words, which used to leak through when they named an organization),
  * gets the generic sentence (PL-124 2e review F1).
  */
-function projectsLoadFailure(error: unknown): string {
-    if (isTimeoutError(error)) return error.userMessage;
+function projectsLoadFailure(error: unknown): PlainText {
+    if (isTimeoutError(error)) return notYetPlain(error.userMessage);
     if (error instanceof AdobeOrgMismatchError) return error.plain;
     if (error instanceof PlainError) return PROJECTS_DID_NOT_LOAD;
     const originalMessage = error instanceof Error ? error.message : '';
     if (originalMessage.includes('organization') || originalMessage.includes('AUTH_EXPIRED')) {
-        return originalMessage.replace('AUTH_EXPIRED: ', '');
+        return notYetPlain(originalMessage.replace('AUTH_EXPIRED: ', ''));
     }
     return PROJECTS_DID_NOT_LOAD;
 }
