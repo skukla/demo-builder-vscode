@@ -22,6 +22,7 @@ import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
+import { erpRefusal } from '@/features/app-builder/services/erpDowntime';
 import { mergeMappings, type ErpMappingReport } from '@/features/app-builder/services/erpFillMapping';
 import { ErpIntegrationClient, callErpApi } from '@/features/app-builder/services/erpIntegrationClient';
 import {
@@ -82,7 +83,7 @@ async function resetErp(
         report(stage, `Wiping ${name}`);
         const wipe = await callErpApi(erp.deployedUrls, call.auth, 'POST', 'admin/wipe', undefined);
         if ('refusal' in wipe) throw new PlainError(plainLine`${plainName(name)}: ${wipe.refusal}`);
-        if (!wipe.ok) throw new PlainError(plainLine`Couldn't wipe ${plainName(name)}.`, `${name}'s wipe answered ${wipe.status}: ${wipe.detail}`);
+        if (!wipe.ok) throw erpRefusal(wipe, `${name}'s wipe`, plainLine`Couldn't wipe ${plainName(name)}.`, name);
         const filled = await fillErpForProject(
             call.project,
             call.id,

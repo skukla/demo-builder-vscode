@@ -29,6 +29,7 @@ import {
     setup,
     type ErpFillDeps,
 } from './erpFillHandler.testUtils';
+import { PlainError } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 
 beforeEach(() => {
@@ -81,6 +82,20 @@ describe('handleLoadErpDemoData', () => {
         await expect(handedDeps().importRecords({})).rejects.toThrow(
             "The ERP's import answered 400: import needs a products array"
         );
+    });
+
+    // The downtime the SC started (owner, 2026-12-01): the import says it from its end time.
+    it("hands the fill an import that says the ERP's simulated downtime in our words", async () => {
+        const body = { status: 'ERROR', errorCode: 'ERP_MAINTENANCE', maintenanceUntil: '2026-10-02T15:00:00.000Z' };
+        mockCallErpApi.mockResolvedValue({ ok: false, status: 503, body, detail: 'in maintenance' });
+        const { mockContext } = setup();
+        await handleLoadErpDemoData(mockContext, { id: 'erp-integration' });
+
+        const thrown = await handedDeps().importRecords({}).catch((e: unknown) => e);
+
+        expect(thrown).toBeInstanceOf(PlainError);
+        expect((thrown as PlainError).plain).toMatch(/^The ERP is in downtime until (\D+ )?\d{1,2}[:.]\d{2}\D*\S+\.$/);
+        expect((thrown as PlainError).message).toBe("The ERP's import answered 503: in maintenance");
     });
 
     it("hands the fill a Commerce read over the signed target, and the integration's settings", async () => {

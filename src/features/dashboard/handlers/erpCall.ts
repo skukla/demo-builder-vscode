@@ -17,6 +17,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
+import { erpDowntimeSentence } from '@/features/app-builder/services/erpDowntime';
 import {
     callErpApi,
     deriveErpActionUrl,
@@ -49,7 +50,7 @@ export type ErpRow = AppBuilderComponentState & { id: string };
 /** What an ERP verb is sent: the integration's id, and which of its ERPs when it serves several. */
 export interface ErpCallPayload {
     id?: string;
-    /** An ERP's component id (`demo-erp-2`) or its list id (`kukla`, as get_erp_status answers it); absent = the integration's first. */
+    /** An ERP's component id (`demo-erp-2`) or its list id (`acme`, as get_erp_status answers it); absent = the integration's first. */
     erp?: string;
 }
 
@@ -145,6 +146,8 @@ export async function callOwnErp(
         if (!answer.ok) {
             // The ERP's own answer goes to the agent and the log; the screen gets our sentence.
             const answered = `The ERP answered ${answer.status} for ${method} ${route}: ${answer.detail}`;
+            const down = erpDowntimeSentence(answer, erp.name ?? erp.id);
+            if (down) return { error: stoppedWith(context, down, answered) };
             return { error: failedInWords(context, plain("The ERP didn't accept the request"), answered) };
         }
         return { call, erp, body: answer.body };

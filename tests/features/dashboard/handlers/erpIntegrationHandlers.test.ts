@@ -585,6 +585,21 @@ describe("the ERP's own API (readErpApi / writeErpApi)", () => {
         });
     });
 
+    // The downtime the SC started (owner, 2026-12-01): said from its end time, not as a refusal.
+    it("an ERP in its simulated downtime says so and until when, the ERP's own words in agentDetail", async () => {
+        const body = { status: 'ERROR', errorCode: 'ERP_MAINTENANCE', maintenanceUntil: '2026-10-02T15:00:00.000Z' };
+        mockCallErpApi.mockResolvedValue({ ok: false, status: 503, body, detail: 'in maintenance' });
+        const { mockContext } = setupMocks(pairProject());
+
+        const result = await handleReadErpApi(mockContext, { id: 'erp-integration', path: 'orders' });
+
+        expect(result).toMatchObject({
+            success: false,
+            error: expect.stringMatching(/^Nordwind is in downtime until (\D+ )?\d{1,2}[:.]\d{2}\D*\S+\.$/),
+            agentDetail: 'The ERP answered 503 for GET orders: in maintenance',
+        });
+    });
+
     it("an ERP that cannot be reached is said in our words, the network's own words in agentDetail", async () => {
         mockCallErpApi.mockRejectedValue(new Error('getaddrinfo ENOTFOUND ns.adobeioruntime.net'));
         const { mockContext } = setupMocks(pairProject());

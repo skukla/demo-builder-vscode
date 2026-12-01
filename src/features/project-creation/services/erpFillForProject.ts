@@ -31,6 +31,7 @@ import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import { catalogEntryFor } from '@/features/app-builder/services/componentEntry';
 import { listIdOf } from '@/features/app-builder/services/deployInputs';
+import { erpRefusal } from '@/features/app-builder/services/erpDowntime';
 import {
     fillErp,
     type ErpFillDeps,
@@ -171,7 +172,7 @@ function commercePost(target: RestTarget, fetchImpl: typeof fetch): CommercePost
     return (path, body) => commerceReply('POST', target, path, body, fetchImpl);
 }
 
-/** The ERP's import at its own deployed URLs; throws in the ERP's words when it refuses. */
+/** The ERP's import at its own URLs; throws our sentence when it refuses, its words the message. */
 function erpImport(
     erpUrls: Record<string, string> | undefined,
     auth: AppManagementAuth,
@@ -181,7 +182,7 @@ function erpImport(
         const answer = await callErpApi(erpUrls, auth, 'POST', 'admin/import', body, fetchImpl);
         if ('refusal' in answer) throw new PlainError(answer.refusal);
         if (!answer.ok)
-            throw new Error(`The ERP's import answered ${answer.status}: ${answer.detail}`);
+            throw erpRefusal(answer, "The ERP's import", plain("The ERP didn't take the import."));
     };
 }
 
@@ -239,9 +240,8 @@ export async function fillErpForProject(
 ): Promise<ErpFillOutcome> {
     const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
     const integration = project.appBuilderComponents?.[integrationId];
-    const resolved = fillTarget(project, integrationId, erpComponentId);
-    if (resolved && 'refusal' in resolved) return { status: 'failed', detail: resolved.refusal };
-    const target = resolved;
+    const target = fillTarget(project, integrationId, erpComponentId);
+    if (target && 'refusal' in target) return { status: 'failed', detail: target.refusal };
     const erp = target ? project.appBuilderComponents?.[target.componentId] : undefined;
     if (!integration || !target || !erp) {
         const which = erpComponentId ? plainLine`"${plainName(erpComponentId)}" ` : plain('');

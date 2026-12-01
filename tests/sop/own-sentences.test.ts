@@ -63,13 +63,15 @@ import {
  * `commerce.shown`), an ERP service's `detail`, `notes` and `warning`, a check's answer
  * (`selectionProblem`, `plan.refusal`), and a sentence of ours handed to `thenKnownCause` to add
  * a known cause. After the reviews' fixes, also the raw words a step keeps beside its sentence
- * (`reason`, for an agent and the log). `handedOn` was 326 before the reviews' fixes.
+ * (`reason`, for an agent and the log). `handedOn` was 326 before the reviews' fixes. Lowered
+ * 2026-12-01 to 329 (the ERP downtime sentence, `erpDowntime.ts`): every ERP refusal on the card
+ * paths now throws one of our sentences, so two handed-on refusals went.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 56,
     modalWarnings: 0,
     messageFields: 159,
-    handedOn: 331,
+    handedOn: 329,
     callsNotFollowed: 39,
 };
 
@@ -89,7 +91,8 @@ const INVARIANT_CEILING = 52;
  * projects list, 21 of 59 (the plan's slice 2e results). Slice 2e part 2 (2026-11-30): every
  * other area, so every area the scan sees now holds a pin. The AI tools and the MCP code keep most
  * of theirs because only an agent reads them (slice 3); the rest are in the plan's part 2 results.
- * Each may only fall.
+ * Each may only fall. Project creation 27 -> 26 (2026-12-01, the ERP downtime sentence): the
+ * fill's import refusal is now our sentence.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
@@ -97,7 +100,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'app-builder': 35,
     mesh: 8,
     updates: 75,
-    'project-creation': 27,
+    'project-creation': 26,
     prerequisites: 4,
     dashboard: 4,
     'projects-dashboard': 7,

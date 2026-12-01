@@ -14,6 +14,7 @@
  */
 
 import type { AppManagementAuth } from './appManagementClient';
+import { erpRefusal } from './erpDowntime';
 import { callErpApi } from './erpIntegrationClient';
 import { plain, PlainError } from '@/core/utils/plainText';
 
@@ -37,10 +38,8 @@ export async function listErpProducts(
     fetchImpl: typeof fetch = globalThis.fetch,
 ): Promise<ErpProductRow[]> {
     const answer = await callErpApi(deployedUrls, auth, 'GET', 'products', undefined, fetchImpl);
-    if ('refusal' in answer) throw new Error(answer.refusal);
-    if (!answer.ok) {
-        throw new PlainError(plain("The ERP didn't list its products."), `The ERP's products answered ${answer.status}: ${answer.detail}`);
-    }
+    if ('refusal' in answer) throw new PlainError(answer.refusal);
+    if (!answer.ok) throw erpRefusal(answer, "The ERP's products", plain("The ERP didn't list its products."));
     const items = (answer.body as { items?: unknown }).items;
     if (!Array.isArray(items)) throw new PlainError(plain("The ERP's products answered without items."));
     return items.flatMap((item): ErpProductRow[] => {
@@ -72,10 +71,8 @@ export async function setErpProductStatus(
         { salesStatus },
         fetchImpl,
     );
-    if ('refusal' in answer) throw new Error(answer.refusal);
-    if (!answer.ok) {
-        throw new PlainError(plain("The ERP didn't take the product's new status."), `The ERP answered ${answer.status}: ${answer.detail}`);
-    }
+    if ('refusal' in answer) throw new PlainError(answer.refusal);
+    if (!answer.ok) throw erpRefusal(answer, 'The ERP', plain("The ERP didn't take the product's new status."));
 }
 
 /** Mark one product discontinued in the ERP; throws in the ERP's words when it refuses. */

@@ -212,6 +212,23 @@ describe('handleResetErpRecords', () => {
         expect(mockFillErpForProject).not.toHaveBeenCalled();
     });
 
+    // The downtime the SC started (owner, 2026-12-01): said from its end time, not "couldn't wipe".
+    it('a wipe refused by the ERP\'s simulated downtime says the downtime, the ERP\'s own words for an agent', async () => {
+        const { mockContext } = setupMocks(pairProject());
+        allowDeveloperRole();
+        const body = { status: 'ERROR', errorCode: 'ERP_MAINTENANCE', maintenanceUntil: '2026-10-02T15:00:00.000Z' };
+        mockCallErpApi.mockResolvedValue({ ok: false, status: 503, body, detail: 'Nordwind is in maintenance' });
+
+        const result = await handleResetErpRecords(mockContext, { id: 'erp-integration' });
+
+        expect(result).toMatchObject({
+            success: false,
+            error: expect.stringMatching(/^The ERP reset did not finish: Nordwind is in downtime until (\D+ )?\d{1,2}[:.]\d{2}\D*\S+\.$/),
+            agentDetail: "Nordwind's wipe answered 503: Nordwind is in maintenance",
+        });
+        expect(mockFillErpForProject).not.toHaveBeenCalled();
+    });
+
     it('a fill that stops after the wipe says the ERP was wiped but not filled', async () => {
         const { mockContext } = setupMocks(pairProject());
         allowDeveloperRole();

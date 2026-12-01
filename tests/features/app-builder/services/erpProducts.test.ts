@@ -5,6 +5,7 @@
  * 2026-10-09), and a 400 in its words when a status is not one it knows.
  */
 
+import { PlainError } from '@/core/utils/plainText';
 import { discontinueErpProduct, listErpProducts, setErpProductStatus } from '@/features/app-builder/services/erpProducts';
 
 const AUTH = { accessToken: 'fake-test-pw-not-a-secret', imsOrgId: 'ABC@AdobeOrg' };
@@ -42,6 +43,15 @@ describe('listErpProducts', () => {
         );
     });
 
+    // An assignment reads the list first, so in a downtime the SC started this is where it stops.
+    it("says the ERP's simulated downtime in our words, its own words as the message", async () => {
+        const body = { status: 'ERROR', errorCode: 'ERP_MAINTENANCE', maintenanceUntil: '2026-10-02T15:00:00.000Z' };
+        const thrown = await listErpProducts(URLS, AUTH, answering(503, body) as unknown as typeof fetch).catch((e: unknown) => e);
+
+        expect((thrown as PlainError).plain).toMatch(/^The ERP is in downtime until (\D+ )?\d{1,2}[:.]\d{2}\D*\S+\.$/);
+        expect((thrown as PlainError).message).toContain("The ERP's products answered 503");
+    });
+
     it('refuses an ERP that deploys no products action', async () => {
         await expect(listErpProducts({}, AUTH, answering(200, {}) as unknown as typeof fetch)).rejects.toThrow(
             'The ERP deploys no "products" action.',
@@ -58,6 +68,16 @@ describe('setErpProductStatus', () => {
         const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
         expect(init.method).toBe('PATCH');
         expect(JSON.parse(String(init.body))).toStrictEqual({ salesStatus: 'sellable' });
+    });
+
+    // The downtime the SC started (owner, 2026-12-01): an assignment's status change says it.
+    it("says the ERP's simulated downtime in our words, its own words as the message", async () => {
+        const body = { status: 'ERROR', errorCode: 'ERP_MAINTENANCE', errorMessage: 'in maintenance', maintenanceUntil: '2026-10-02T15:00:00.000Z' };
+        const thrown = await setErpProductStatus(URLS, AUTH, 'A', 'sellable', answering(503, body) as unknown as typeof fetch).catch((e: unknown) => e);
+
+        expect(thrown).toBeInstanceOf(PlainError);
+        expect((thrown as PlainError).plain).toMatch(/^The ERP is in downtime until (\D+ )?\d{1,2}[:.]\d{2}\D*\S+\.$/);
+        expect((thrown as PlainError).message).toContain('The ERP answered 503');
     });
 });
 
