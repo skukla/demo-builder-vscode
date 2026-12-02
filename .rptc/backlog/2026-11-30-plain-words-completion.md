@@ -59,3 +59,4 @@ control (owner, 2026-11-30).
 - 2026-12-01  feat(plain-words): plain_words jobs, and a hook that sends scripts to their tools (`69bd7ef6c`)
 - 2026-12-01  docs(plain-words): record the owner's slice 5 decisions (PL-124) (`e20ae20b3`)
 - 2026-11-30  feat(plain-words): type SimpleResult.error as PlainText (PL-124 slice 4) (`d96af8fe7`)
+- 2026-12-02  Slice 5 step 3 (storefront) committed d03902351 on feature/pl-124-slice-5-storefront. notYetPlain uses 173 to 117, the storefront's own 39 to 0. Step 4 (App Builder and mesh, 36 uses in 23 files) is split into 4a, 4b and 4c in the plan, with the traps step 3 met. Step 5 (everything else) also takes repairSiteConfiguration.ts. EDS-86 filed.

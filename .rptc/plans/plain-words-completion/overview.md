@@ -858,6 +858,31 @@ counted until they are done:
 | `destinationHandlers.ts` | Why each integration could not move | Step 4 |
 | `datapackResultWords.tsx` | The result window's outcome line, cut from a title typed `string` | DI-28 |
 
+**Step 4, what is there (measured 2026-12-02 at `d03902351`).** 36 `notYetPlain` uses in 23 files:
+App Builder 21 in 11, mesh 8 in 6, five dashboard handlers with 1 each, and `projectResetMesh.ts`
+with 2. Another 41 of their own sentences are not typed (App Builder 33, mesh 8). Suggested parts,
+each one commit under the review limit of 60 source files:
+
+| Part | Files |
+|---|---|
+| 4a, mesh | `deployHandler`, `shared`, `checkHandler`, `subscribeHandler`, `deployMeshWithFeedback`, `meshDeployment`, `meshDeployWording`, `meshVerifier`, `errorFormatter` (mesh), and `projectResetMesh.ts` |
+| 4b, adding, deploying, moving and removing an integration | `appBuilderAddRun`, `appBuilderComponentTeardown`, `appBuilderDeployDispatch`, `appBuilderDeploySteps`, `appBuilderRedeployRun`, `appBuilderRemovalRegistration`, `appBuilderRemoveRun`, `appBuilderRunAnswers`, `appDeployment`, `componentWorkspace`, `componentRelocation`, `componentEntry`, `appRepoPromotion`, `runtimeLeftoverCleanup`; dashboard's `appBuilderComponentRemove` and `destinationHandlers` |
+| 4c, the app installer, store preparation, ERP and Runtime | `appManagementClient`, `appManagementInstaller`, `appManagementAppData`, `erpActionRun`, `erpFillMapping`, `erpFillReaders`, `erpIntegrationClient`, `erpOwnerAttributeSets`, `runtimeActivations`, `runtimeNamespace`, `apiServiceResolution`, `apiSubscriberClientAdapter`, `setupConfigChecks`, `subscriptionList`; dashboard's `appManagementInstallHandlers`, `storePreparationHandlers` and `erpSetupTeardown` |
+
+**Traps step 3 met, for steps 4 and 5:**
+- **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
+  becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the
+  message, or a timeout loses its Retry. List the readers before rewording; creation and Edit are the
+  ones missed.
+- **Our own sentence gets dropped** when it crosses a `string` field: the translator cannot tell it
+  from raw text. Type the field, or carry the sentence beside the raw one (`said`).
+- **An agent loses the reason** when the raw words move out of `error`. Follow each one to the MCP
+  tool and pass `agentDetail` on.
+- **Don't say "Nothing was changed"** unless the code proves it. A failed copy or a failed
+  re-registration leaves things half done.
+- **Old tests hold the raw text.** About 130 needed new expectations in step 3; give a test double
+  the error shape the real client throws, not a plain `Error`.
+
 Two more for step 4, which the debt test does not count: the agent's words on a forced removal
 (`agentDetail`), and the answer `testDeveloperPermissions` gives its callers.
 
