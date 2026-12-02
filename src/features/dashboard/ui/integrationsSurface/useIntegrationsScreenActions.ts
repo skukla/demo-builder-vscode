@@ -14,6 +14,7 @@ import type { ComponentOperation } from '../hooks/useComponentOperation';
 import type { OperationRunnerControls } from '@/core/ui/hooks/useOperationRunner';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DESTINATION_OPERATION_ID } from '@/core/utils/operationIds';
+import { destinationLabel } from '@/features/dashboard/services/destinationLabel';
 import type { DestinationRef } from '@/types/webviewRequests';
 
 /**
@@ -107,12 +108,7 @@ export function useIntegrationsScreenActions(
     // into the same modal every other operation here uses (PL-59 slice 5).
     const handleDestinationChosen = useCallback(
         (chosen: ChosenDestination): void => {
-            const target = [
-                chosen.project.title ?? chosen.project.name,
-                chosen.workspace.title ?? chosen.workspace.name,
-            ]
-                .filter(Boolean)
-                .join(', ');
+            const target = destinationLabel(chosen.project, chosen.workspace);
             startOperation({
                 id: DESTINATION_OPERATION_ID,
                 name: target,

@@ -165,6 +165,19 @@ describe('useIntegrationsScreenActions', () => {
         expect(start.mock.calls[0][0].name).toBe('proj');
     });
 
+    it('says a project with no name in words, as an Edit does', () => {
+        const { result, start } = setup();
+
+        act(() =>
+            result.current.handleDestinationChosen({
+                project: { id: 'p1' },
+                workspace: { id: 'w1', name: 'Stage' },
+            }),
+        );
+
+        expect(start.mock.calls[0][0].subject).toBe('the new Adobe project, Stage');
+    });
+
     it('keeps its handlers stable across renders', () => {
         const { result, rerender } = setup();
         const first = result.current;

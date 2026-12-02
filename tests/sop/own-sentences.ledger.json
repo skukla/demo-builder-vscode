@@ -685,7 +685,6 @@
         "src/features/project-creation/handlers/executorDatapackPhase.ts | reason: raw": "rethrowRaw",
         "src/features/project-creation/handlers/executorEditApply.ts | new Error(refused.error)": "passedOn",
         "src/features/project-creation/handlers/executorEditDatapack.ts | (line: string, why: string | undefined): string => (why ? `${line}: ${why}` : `${line}.`)": "ownLiteral",
-        "src/features/project-creation/handlers/executorEditDestination.ts | new Error(moved.error ?? `The project was not moved to ${plan.target}.`)": "passedOn",
         "src/features/project-creation/handlers/executorEditMode.ts | new Error('Component swap completed but no components found in project state')": "ownLiteral",
         "src/features/project-creation/handlers/executorEditMode.ts | new Error( `Failed to apply component changes: ${(error as Error).message}. ` + `The project's original components have been preserved.`, )": "ownTemplateRaw",
         "src/features/project-creation/handlers/executorEditMode.ts | new Error( `Component swap failed and rollback failed. ` + `Original components may be at: ${backupDir}. ` + `Error: ${(error as Error).message}`, )": "ownTemplateRaw",

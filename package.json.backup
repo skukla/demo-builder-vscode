@@ -25,7 +25,7 @@
     "type": "git",
     "url": "https://github.com/skukla/demo-builder-vscode"
   },
-  "author": "skukla",
+  "author": "Steve Kukla",
   "activationEvents": [
     "onStartupFinished",
     "workspaceContains:.demo-builder"

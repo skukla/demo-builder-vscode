@@ -671,7 +671,7 @@ meant.
 > "Repository ready" — and the ellipsis is what tells them apart at a glance. It
 > belongs to the action, not to the line it sits on, so a sub-step still running
 > takes one and reads as part of a larger whole ("Verifying the library previewed…"),
-> while the second line that merely names its target does not: "skukla/acme-bodea…"
+> while the second line that merely names its target does not: "owner/repo…"
 > says nothing true. Measured 2026-09-20 — 66 of 71 first lines already follow it,
 > and of the second lines, 6 of 8 actions carry one against 0 of 23 targets. The
 > remaining exceptions end in a live count ("Publishing to CDN (12/40)"), where the
@@ -2352,6 +2352,13 @@ not.
 > second line.
 > *Why:* git history is permanent and this repository is public, so a secret committed
 > once is public forever — deleting it later does not help.
+
+> **Convention.** The owner's surname stays out of the code, the tests and the docs. Test data
+> uses an invented name. The `author` line and the working record (`.rptc`), which names real
+> cloud resources, are the exceptions, and so is the GitHub login.
+> Enforced by `tests/sop/no-owner-surname.test.ts`.
+> *Why:* this repository is public. The commit check covers clients' and colleagues' names, not
+> the owner's, because the author line carries it.
 
 > **Convention.** Commit to `develop`. Reach `master` only through a release.
 > [cut-release](../../.claude/skills/cut-release/SKILL.md).

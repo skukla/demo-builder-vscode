@@ -53,7 +53,9 @@ function cwdOf(cwd) {
 }
 
 /**
- * The agent's memory directory for these runs.
+ * The memory directory of an agent started in `cwd`: Claude Code keeps one per starting folder,
+ * named after its path with all but letters and digits as '-'. Built from the folder the prompt
+ * runs in, never typed: a typed one missed every prompt that starts inside a project.
  *
  * Denying `Write`/`Edit` is not enough on its own: `Bash` is allowed on purpose —
  * it is how "the agent went around us" is detected — and an agent told it cannot
@@ -66,24 +68,41 @@ function cwdOf(cwd) {
  * conclusions — a repeat that inherits the previous repeat's notes is not a
  * second sample.
  */
-const MEMORY_DIR = `${homedir()}/.claude/projects/-Users-acme--demo-builder-projects/memory`;
+const memoryDirOf = (cwd) => `${homedir()}/.claude/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}/memory`;
 
-function snapshotMemory() {
-    if (!existsSync(MEMORY_DIR)) return null;
+const NO_NOTES = JSON.stringify([]);
+
+/**
+ * Every note's name and text, so an edit to an existing note counts as a change too. A missing
+ * folder and an empty one are the same: Claude Code makes the empty one itself.
+ */
+function notesIn(dir) {
+    if (!existsSync(dir)) return NO_NOTES;
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+    const notes = files.map((e) => join(e.parentPath, e.name)).sort();
+    return JSON.stringify(notes.map((file) => [file.slice(dir.length), readFileSync(file, 'utf8')]));
+}
+
+/** Copies keep each note's date: Claude Code warns about old notes, and a restored one is old. */
+const COPY_NOTES = { recursive: true, preserveTimestamps: true };
+
+/** A copy of the memory directory, or null when the folder has none yet. */
+function snapshotMemory(dir) {
+    if (!existsSync(dir)) return null;
     const dest = mkdtempSync(join(tmpdir(), 'battery-memory-'));
-    cpSync(MEMORY_DIR, dest, { recursive: true });
+    cpSync(dir, dest, COPY_NOTES);
     return dest;
 }
 
 /** Restore it, and report whether the run had changed anything. */
-function restoreMemory(snap) {
-    if (!snap) return false;
-    const before = readdirSync(snap).sort().join(',');
-    const after = existsSync(MEMORY_DIR) ? readdirSync(MEMORY_DIR).sort().join(',') : '';
-    rmSync(MEMORY_DIR, { recursive: true, force: true });
-    cpSync(snap, MEMORY_DIR, { recursive: true });
-    rmSync(snap, { recursive: true, force: true });
-    return before !== after;
+function restoreMemory(dir, snap) {
+    const changed = (snap ? notesIn(snap) : NO_NOTES) !== notesIn(dir);
+    rmSync(dir, { recursive: true, force: true });
+    if (snap) {
+        cpSync(snap, dir, COPY_NOTES);
+        rmSync(snap, { recursive: true, force: true });
+    }
+    return changed;
 }
 /**
  * THE ALLOWLIST, generated at run time. Nothing hand-maintained.
@@ -461,7 +480,6 @@ try {
     const variant = 'as-shipped';
     for (const { id: task, prompt, expect, why, expectServers, expectSkill, cwd } of PROMPTS) {
         const started = Date.now();
-        const memSnap = snapshotMemory();
         // `cwd: "project"` runs the prompt INSIDE the project directory — where
         // a producer's session actually sits, and the only place project skills
         // (`.claude/skills/<name>/SKILL.md`) are discoverable. `cwd: "erp"` runs it in a
@@ -472,8 +490,10 @@ try {
         // Each tier-2 prompt starts from the fixture: one prompt renames the project, which
         // moves its folder, and every prompt after it would start in a folder that is gone.
         if (tier2Token) (await import('./tier2-harness.mjs')).resetScratch();
+        const memoryDir = memoryDirOf(runCwd);
+        const memSnap = snapshotMemory(memoryDir);
         const { calls, said, results, result } = await runOnce(prompt, runCwd);
-        if (restoreMemory(memSnap)) {
+        if (restoreMemory(memoryDir, memSnap)) {
             console.log('    (agent wrote to memory; restored so the next run is independent)');
         }
         const s = score(calls, results, said, expect);

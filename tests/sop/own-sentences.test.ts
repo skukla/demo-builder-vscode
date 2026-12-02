@@ -77,12 +77,15 @@ import {
  * ours the error carries, else a cause the translator knows" became one function (`knownCause`,
  * `failureSentence.ts`); the scan reads what it returns, and its `known(error)` goes through a
  * parameter the scan cannot resolve. The compiler types that answer `PlainText | undefined`.
+ * `handedOn` lowered 2026-12-01 to 331: an Edit that moves the project no longer throws its raw
+ * "not moved" error; it names the destination the way the Integrations screen does
+ * (`destinationLabel.ts`) and throws a `PlainError`.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 56,
     modalWarnings: 0,
     messageFields: 149,
-    handedOn: 332,
+    handedOn: 331,
     callsNotFollowed: 40,
 };
 

@@ -12,7 +12,7 @@ were wrong within an hour of being written. This one is derived from the
 handbook's own callouts and checked against the enforcers on disk in both
 directions, so it cannot.
 
-- **152** conventions, **149** enforced
+- **153** conventions, **150** enforced
 - **31** name the decision record behind them
 - **6** name a procedure — an SOP or a skill
 - **1** have all three layers
@@ -224,6 +224,7 @@ it means the rule rests on somebody noticing.
 | No sentence states how many of something the repo has now. Name the source, link the generated index, or date the number; history stays. A typed count fails even when it is right. |  |  | `no-hand-counts.test.ts` |
 | Delete obsolete code. No deprecated stubs, no accepted-but-ignored options. Enforced by measurement — `.claude/skills/dead-code-scan`. |  | [procedure](../../.claude/skills/dead-code-scan/SKILL.md) | *named in prose* |
 | Secrets live in VS Code settings, never in code. This repository is public. Enforced by `.claude/hooks/rules/20-secret-files.rule`, which blocks a write of any `.env` file or secret-shaped content headed for the repo tree; GitGuardian scans every push as the second line. |  |  | `20-secret-files.rule`<br>`GitGuardian` |
+| The owner's surname stays out of the code, the tests and the docs. Test data uses an invented name. The `author` line and the working record (`.rptc`), which names real cloud resources, are the exceptions, and so is the GitHub login. Enforced by `tests/sop/no-owner-surname.test.ts`. |  |  | `no-owner-surname.test.ts` |
 | Commit to `develop`. Reach `master` only through a release. . |  | [procedure](../../.claude/skills/cut-release/SKILL.md) | *named in prose* |
 | No backticks inside a double-quoted `git commit -m`. Write the message to a file and use `git commit -F`. |  |  | *named in prose* |
 | A new React + Spectrum webview test starts from the webview-test skill. |  | [procedure](../../.claude/skills/webview-test-authoring/SKILL.md) | `40-webview-test.rule` |

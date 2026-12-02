@@ -30,6 +30,7 @@ import { withOperationProgress, type ReportStage } from '@/core/vscode/withOpera
 import { moveAppBuilderComponentsToDestination } from '@/features/app-builder/services/appBuilderComponentRelocation';
 import { ownWorkspaceGroups } from '@/features/app-builder/services/componentRelocation';
 import { componentNameOf } from '@/features/app-builder/services/integrationPairUpdate';
+import { destinationLabel, destinationProjectName } from '@/features/dashboard/services/destinationLabel';
 import {
     sendAppBuilderComponentStatusUpdate,
     sendMeshStatusUpdate,
@@ -91,10 +92,7 @@ export const handleSetProjectDestination: MessageHandler<SetProjectDestinationPa
                 };
             }
 
-            // Both names are optional on the way in: never show "undefined" in their place.
-            const projectName = nextProject.title ?? nextProject.name ?? 'the new Adobe project';
-            const workspaceName = nextWorkspace.title ?? nextWorkspace.name;
-            const target = workspaceName ? `${projectName}, ${workspaceName}` : projectName;
+            const target = destinationLabel(nextProject, nextWorkspace);
             return withOperationProgress(
                 {
                     // No card options: the destination is PROJECT-scoped, so no single card
@@ -137,7 +135,7 @@ export async function applyDestination(
     // narrowing does not survive the function boundary on its own.
     nextProject: DestinationRef & { id: string },
     nextWorkspace: DestinationRef & { id: string },
-    target: string,
+    target: PlainText,
     report: ReportStage,
     askToLeave: (project: Project, next: DestinationRef & { id: string }) => Promise<boolean> =
         confirmLeavingAdobeProject,
@@ -264,7 +262,7 @@ export async function applyDestination(
                 : plain('Redeploy it to try again: it is');
             return {
                 success: false,
-                error: plainLine`Moved to ${plainName(target)}, but ${cause} did not finish. ${redeploy} already set up in the new Adobe project.`,
+                error: plainLine`Moved to ${target}, but ${cause} did not finish. ${redeploy} already set up in the new Adobe project.`,
                 data: { destination: project.adobe, previous, move },
             };
         }
@@ -317,9 +315,7 @@ export async function confirmLeavingAdobeProject(
 
     const fromName = project.adobe?.projectTitle ?? project.adobe?.projectName;
     const from = fromName ? plainName(fromName) : plain('the previous Adobe project');
-    // A name, never the id: with neither, the sentence says which project in words.
-    const toName = nextProject.title ?? nextProject.name;
-    const to = toName ? plainName(toName) : plain('the new Adobe project');
+    const to = destinationProjectName(nextProject);
     const names = plainList(groups.map((group) => plainName(group.workspace.title ?? group.workspace.name)));
     const theirs = groups.length > 1 ? plain('their workspaces') : plain('its workspace');
     const title = plainLine`Move this project to ${to}?`;
