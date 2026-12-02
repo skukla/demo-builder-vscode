@@ -153,7 +153,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
  *
  * Pinned projects render first on the projects dashboard (alphabetical
  * within the pinned and unpinned groups). The flag is persisted to the
- * project's `.demo-builder.json` manifest via `stateManager.saveProject`.
+ * project's `.demo-builder.json` manifest via `saveProjectConfigOnly`.
  */
 export const handleSetProjectPinned: MessageHandler<{
     projectPath: string;
@@ -196,11 +196,11 @@ export const handleSetProjectPinned: MessageHandler<{
             pinned: { projectPath: payload.projectPath, pinned: payload.pinned },
             // NAME the confirming read. The tier-2 battery run (2026-08-28)
             // measured an agent burning 13 shell calls looking for this state
-            // on DISK after a successful pin — it lives in extension storage,
-            // where ls can never see it, and nothing said so.
+            // on disk after a successful pin, because nothing said where it is:
+            // in the project's manifest, which list_projects reads back.
             verify:
-                'Confirmed. Pinned state lives in extension storage (not a file) — ' +
-                're-check with list_projects, never the filesystem.',
+                "Confirmed. Whether a project is pinned is saved in its manifest (.demo-builder.json). " +
+                'To check, call list_projects: it shows pinned only on a pinned project.',
         };
     } catch (error) {
         context.logger.error(

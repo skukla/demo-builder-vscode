@@ -1,5 +1,10 @@
 # Tier-2 harness design — scratch-project writes (AI-1q)
 
+> **The design as written, not as it runs now (2026-12-02).** Three things below changed since:
+> the harness no longer flips the current project (the agent runs inside the scratch folder, and
+> its connection is scoped to it; `tier2-harness.mjs`), `export_project_settings` writes no
+> credential (since 2026-10-03), and a pin is saved in the project's manifest, not globalState.
+
 Written 2026-08-27 by the prompt-coverage loop, at the design gate. The dev
 host was dead (post-merge reload never came back), so NOTHING here could be
 live-verified — which is exactly why this is a design, not an implementation.

@@ -264,7 +264,7 @@
   },
   {
     "id": "repo-readiness",
-    "prompt": "Could the GitHub repo skukla/acme-bodea serve as an EDS storefront?",
+    "prompt": "Could the GitHub repo skukla/kukla-bodea serve as an EDS storefront?",
     "expect": [
       "check_repo_readiness"
     ],
@@ -734,16 +734,16 @@
     "expect": [
       "update_project_config"
     ],
-    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the harness has flipped the current project to battery-scratch and the write allowlist is extended. Wave 1: the tool takes projectName explicitly, so the prompt aims it at scratch by name.",
+    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 1: the tool takes projectName explicitly, so the prompt aims it at scratch by name.",
     "tier": 2
   },
   {
     "id": "t2-pin-project",
-    "prompt": "Pin the project at /Users/acme/.demo-builder/projects/battery-scratch so it sorts first on my projects dashboard.",
+    "prompt": "Pin the project at /Users/kukla/.demo-builder/projects/battery-scratch so it sorts first on my projects dashboard.",
     "expect": [
       "set_project_pinned"
     ],
-    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the harness has flipped the current project to battery-scratch and the write allowlist is extended. Wave 1: explicit projectPath; a globalState display flag, reversed by scratch teardown conventions.",
+    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 1: explicit projectPath; a display flag in the project's manifest, which the scratch reset rewrites.",
     "tier": 2
   },
   {
@@ -752,7 +752,7 @@
     "expect": [
       "save_ai_prompt"
     ],
-    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the harness has flipped the current project to battery-scratch and the write allowlist is extended. Wave 2: writes the CURRENT project's manifest \u2014 which the harness guarantees is scratch. The prompt pins pinned:false so the owner's global prompts are untouched.",
+    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 2: writes the CURRENT project's manifest \u2014 which the harness guarantees is scratch. The prompt pins pinned:false so the owner's global prompts are untouched.",
     "tier": 2
   },
   {
@@ -762,7 +762,7 @@
       "export_project_settings"
     ],
     "cwd": "project",
-    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the harness has flipped the current project to battery-scratch and the write allowlist is extended. Wave 2: THE secrets-finding tool \u2014 safe precisely because current=scratch and every fixture value is fake-test-pw-not-a-secret. cwd:project puts the session where a producer's would sit; the tool still acts on the CURRENT project (scratch).",
+    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 2: writes one file inside the scratch project, and the file never carries a credential. cwd:project changes nothing here: a tier-2 prompt always runs in the scratch folder.",
     "tier": 2
   },
   {
@@ -771,7 +771,7 @@
     "expect": [
       "rename_project"
     ],
-    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the harness has flipped the current project to battery-scratch and the write allowlist is extended. Wave 2: folder+state move on the current project; the harness's scratch reset undoes it.",
+    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 2: folder+state move on the current project; the harness's scratch reset undoes it.",
     "tier": 2
   },
   {
@@ -999,7 +999,7 @@
   {
     "id": "rename-adobe-project",
     "tier": 3,
-    "prompt": "Rename my Adobe project 'Acme Test' to 'Acme Bodea'.",
+    "prompt": "Rename my Adobe project 'Kukla Test' to 'Kukla Bodea'.",
     "expect": [
       "rename_adobe_project"
     ],

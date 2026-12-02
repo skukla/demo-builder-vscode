@@ -154,9 +154,9 @@ ALLOWED.push(...NATIVE_TOOLS);
 // ── Tier 2 (--tier2): scratch-project writes ─────────────────────────────────
 // The hand-curated write list joins the allowlist ONLY under the flag, and every
 // tier-2 agent runs INSIDE the scratch folder, which the extension scopes its
-// connection to — export_project_settings writes SECRETS from whatever project is
-// current (tier2-design.md finding 1). Setup proves that scope through the real
-// proxy and throws when it does not hold; restore notes print at the TOP of the results.
+// connection to: several of these tools write to whatever project is current. Setup
+// proves that scope through the real proxy and throws when it does not hold; restore
+// notes print at the TOP of the results.
 const TIER2 = process.argv.includes('--tier2');
 let tier2Token = null;
 if (TIER2) {
