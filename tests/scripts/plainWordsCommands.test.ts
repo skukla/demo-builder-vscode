@@ -4,16 +4,18 @@
  * file reading and writing around it, which a pure-function test cannot see.
  *
  * Each job runs against a throwaway git folder (the scan lists files with `git ls-files`), never
- * the repo. GIT_* variables are cleared while it runs: under the pre-push hook GIT_DIR points at
- * the real repo, and git would list that instead.
+ * the repo. Under the pre-push hook GIT_DIR points at the real repo. Deleting it from
+ * `process.env` here does NOT help: jest hands a suite its own copy of `process.env`, and a child
+ * process inherits the real one. On 2026-12-01 this suite's `git init` re-initialised the real
+ * repository as bare during a push, so git runs with an explicit env (`runGit`).
  */
 
-import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { compareWithLedger, scanSource } from '../../scripts/lib/ownSentences';
 import { COMMANDS, LEDGER_PATH, UsageError } from '../../scripts/lib/plainWordsCommands';
+import { runGit } from '../helpers/realGit';
 
 const FILE = 'src/features/x/thing.ts';
 const SOURCE = [
@@ -33,7 +35,6 @@ const PLAIN_ONLY = [
 
 let root: string;
 let printed: string[];
-const savedGit: Record<string, string | undefined> = {};
 
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 const write = (file: string, text: string) => {
@@ -44,20 +45,9 @@ const output = () => printed.join('\n');
 const ledgerWith = (own: Record<string, string>) =>
     `${JSON.stringify({ _what: 'kept as is', own, internalInvariants: {} }, null, 4)}\n`;
 
-beforeAll(() => {
-    for (const key of Object.keys(process.env).filter((k) => k.startsWith('GIT_'))) {
-        savedGit[key] = process.env[key];
-        delete process.env[key];
-    }
-});
-
-afterAll(() => {
-    Object.assign(process.env, savedGit);
-});
-
 beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-words-commands-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    runGit(root, root, 'init', '-q');
     printed = [];
     jest.spyOn(console, 'log').mockImplementation((...parts: unknown[]) => {
         printed.push(parts.join(' '));
