@@ -41,7 +41,7 @@ export interface ErpMappingReport {
     /** Already set, left as it was; `erpSalesOrg` when the ERP names a different one. */
     kept: Array<ErpMappingRow & { erpSalesOrg?: string }>;
     /** A sales organization naming a website Commerce does not have. */
-    skipped?: Array<ErpMappingRow & { reason: string }>;
+    skipped?: Array<ErpMappingRow & { reason: PlainText }>;
     /** A write the integration refused; the fill still stands. */
     failed?: Array<ErpMappingRow & { reason: string }>;
 }
@@ -96,7 +96,7 @@ export async function fillErpMapping(erp: string, deps: ErpMappingDeps): Promise
         const website = org.websiteCode ?? '';
         const row = { erp, website, salesOrg: org.code };
         if (!websites.includes(website)) {
-            skipped.push({ ...row, reason: `Commerce has no website "${website}"` });
+            skipped.push({ ...row, reason: plainLine`Commerce has no website "${plainName(website)}"` });
             continue;
         }
         const set = alreadySet(settings, website);

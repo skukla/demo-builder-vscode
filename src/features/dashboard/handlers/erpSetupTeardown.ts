@@ -16,11 +16,11 @@
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { productBulkFollow } from '@/features/app-builder/services/commerceBulk';
 import { listAssignableProducts } from '@/features/app-builder/services/erpAssignSelection';
 import { erpListIdOf } from '@/features/app-builder/services/erpList';
-import { removeOwnerFromSets } from '@/features/app-builder/services/erpOwnerAttributeSets';
+import { removeOwnerFromSets, stoppedSet } from '@/features/app-builder/services/erpOwnerAttributeSets';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
 import { undoPreparation, type PreparationDeps } from '@/features/app-builder/services/storePreparation/storePreparationEngine';
 import { getAppBuilderComponentCatalog, getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -90,8 +90,7 @@ async function removeSets({ commerce, project, id, report, out }: TeardownRun): 
     report(OPERATION_STAGES.undoingStoreSetup.label, 'Taking erp_owner out of attribute sets');
     const result = await removeOwnerFromSets(commerce.send, record.sets);
     if (result.error) {
-        const set = result.stoppedAt ? plainLine`the attribute set ${plainName(result.stoppedAt)}` : plain('an attribute set');
-        out.failed.push(plainLine`erp_owner is still in ${set}.`);
+        out.failed.push(plainLine`erp_owner is still in ${stoppedSet(result)}.`);
         out.reasons.push(result.error);
     }
     if (result.changed.length > 0) out.done.push(`Took erp_owner out of ${plural(result.changed.length, 'attribute set', 'attribute sets')}.`);
@@ -114,10 +113,9 @@ async function undoPrepared({ context, project, id, commerce, report, out }: Tea
         onProgress: (step, what) => report(stage, `${step.title}: ${what}`),
     };
     const outcome = await undoPreparation(steps, record, deps);
-    const rejected = outcome.reports.flatMap((step) => step.rejected.map((why) => `${step.title}: ${why}`));
-    // A step's `rejected` lines mix our sentences and Commerce's words; typing them where the setup
-    // modules write them is the App Builder step of PL-124 slice 5.
-    if (rejected.length > 0) out.failed.push(plainLine`Some of the demo setup was not undone (${notYetPlain(rejected.join('; '))}).`);
+    const rejected = outcome.reports.flatMap((step) => step.rejected.map((why) => plainLine`${plainName(step.title)}: ${why}`));
+    if (rejected.length > 0) out.failed.push(plainLine`Some of the demo setup was not undone. ${plainJoin(rejected)}`);
+    out.reasons.push(...outcome.reports.flatMap((step) => step.agentDetail ?? []));
     const undone = outcome.reports.filter((step) => step.state === 'undone').length;
     if (undone > 0) out.done.push(`Undid ${plural(undone, 'demo setup step', 'demo setup steps')}.`);
     // What an undo kept because it changed since (step 06), in the step's own one line.

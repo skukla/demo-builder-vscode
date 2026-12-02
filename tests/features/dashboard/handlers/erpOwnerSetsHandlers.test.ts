@@ -97,7 +97,7 @@ describe('addErpOwnerToAttributeSets', () => {
     it('a stop after some sets changed keeps them, warns by the set, and gives the raw words to an agent and the log', async () => {
         const said = 'Bodea Plans: fetch failed';
         mockMissing.mockResolvedValue([DEFAULT_SET, { id: 15, name: 'Bodea Plans' }]);
-        mockAdd.mockResolvedValue({ changed: [{ id: 4, name: 'Default' }], error: said, stoppedAt: 'Bodea Plans' });
+        mockAdd.mockResolvedValue({ changed: [{ id: 4, name: 'Default' }], error: said, stoppedAt: 'Bodea Plans', cause: new Error('fetch failed') });
         const { context } = setup();
         const result = await handleAddErpOwnerToAttributeSets(context, { id: 'erp-integration', confirm: true });
         // A cause the house knows (no answer in time) follows the set; inside `data`, an agent's answer keeps its shape.

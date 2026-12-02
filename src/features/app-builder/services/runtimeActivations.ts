@@ -18,8 +18,9 @@ import * as os from 'os';
 import * as path from 'path';
 import type { AppManagementAuth } from './appManagementClient';
 import { compactLogs, redactSecrets } from './runtimeLogText';
-import { commandFailure, runInNamespace, type RuntimeNamespaceDeps, type RuntimeNamespaceEnv } from './runtimeNamespace';
+import { commandFailure, runInNamespace, RUNTIME_LIST_UNREAD, type RuntimeNamespaceDeps, type RuntimeNamespaceEnv } from './runtimeNamespace';
 import type { CommandResult } from '@/core/shell/types';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { parseJSON } from '@/types/typeGuards';
 
 /** One activation as `aio runtime activation list --json` answers it (shape read live 2026-09-24). */
@@ -69,11 +70,17 @@ export interface ListActivationsOptions {
     includeTriggers?: boolean;
 }
 
+/** A start time that is not a date and time; the handler refuses it in the same words. */
+export const START_TIME_UNREAD = plain('The start time is not a date and time Demo Builder can read.');
+
 /** The CLI's `--since` takes epoch milliseconds; an unreadable time is refused, not ignored. */
 function sinceMs(since: string): number {
     const ms = Date.parse(since);
     if (Number.isNaN(ms)) {
-        throw new Error(`"${since}" is not a time (use ISO 8601, e.g. 2026-09-25T13:00:00Z).`);
+        throw new PlainError(
+            START_TIME_UNREAD,
+            `"${since}" is not a time (use ISO 8601, e.g. 2026-09-25T13:00:00Z).`,
+        );
     }
     return ms;
 }
@@ -102,7 +109,7 @@ export async function listRuntimeActivations(
     }
     const parsed = parseJSON<RawActivation[]>(result.stdout.trim());
     if (!Array.isArray(parsed)) {
-        throw new Error(`${command}: the answer was not a list`);
+        throw new PlainError(RUNTIME_LIST_UNREAD, `${command}: the answer was not a list`);
     }
     const rows = shapeActivations(parsed);
     return rows.filter(
@@ -129,6 +136,7 @@ function shapeActivations(parsed: RawActivation[]): RuntimeActivationRow[] {
 
 /** An activation id is 32 hex characters; anything else never reaches the CLI. */
 export const ACTIVATION_ID = /^[0-9a-f]{32}$/u;
+export const ACTIVATION_ID_WORDS = plain('Name the activation by its 32-character id.');
 
 /** The record as `aio runtime activation get` prints it (shape read live 2026-09-25). */
 interface ActivationRecord {
@@ -196,7 +204,7 @@ export async function readRuntimeActivation(
     activationId: string,
 ): Promise<ActivationRead> {
     if (!ACTIVATION_ID.test(activationId)) {
-        throw new Error('An activation id is 32 hex characters.');
+        throw new PlainError(ACTIVATION_ID_WORDS);
     }
     const record = await getActivation(deps, env, activationId);
     const path = annotation(record, 'path');
@@ -276,6 +284,9 @@ export interface RuntimeInvocation {
 
 /** An action name is `<package>/<action>` or a bare action, in the characters Runtime allows. */
 export const RUNTIME_ACTION_NAME = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?$/u;
+export const ACTION_NAME_WORDS = plain(
+    'An action name is <package>/<action>, in letters, digits, dots, dashes and underscores.',
+);
 
 /**
  * Run one deployed action, blocking, with the payload as its parameters, and answer the
@@ -297,7 +308,7 @@ export async function invokeRuntimeAction(
     payload: Record<string, unknown> = {},
 ): Promise<RuntimeInvocation> {
     if (!RUNTIME_ACTION_NAME.test(action)) {
-        throw new Error('An action name is <package>/<action>, in letters, digits, dots, dashes and underscores.');
+        throw new PlainError(ACTION_NAME_WORDS);
     }
     const paramFile = path.join(os.tmpdir(), `demo-builder-invoke-${process.pid}-${Date.now()}.json`);
     await fsPromises.writeFile(paramFile, JSON.stringify(payload), 'utf8');

@@ -136,8 +136,11 @@ const ROOT = join(__dirname, '..', '..');
  *   app-builder 21 -> 0, dashboard 5 -> 3. Each step that fails says its own sentence; the CLI's, git's,
  *   npm's and Adobe's words travel beside it in `agentDetail` (or `reason`, or `error` beside `said`),
  *   and creation and Edit still offer Retry by them.
+ * - 83 -> 80 on 2026-12-02, slice 5 step 4c, the app installer, the demo setup, ERP and Runtime:
+ *   dashboard 3 -> 0. A setup step's refusals and the installer's detail are sentences of ours where
+ *   they are written, Commerce's and the app's words beside them (`reasons`, `reason`, `agentDetail`).
  */
-const CEILING = 83;
+const CEILING = 80;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

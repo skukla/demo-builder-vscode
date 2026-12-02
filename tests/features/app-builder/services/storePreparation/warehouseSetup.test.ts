@@ -117,7 +117,8 @@ describe('apply', () => {
             return null;
         });
         const applied = await warehouseSetup.apply({ commerce, websiteCode: 'acme', erpNames: ['Tailspin ERP'] });
-        expect(applied.rejected).toEqual(['Create acme Stock: Commerce answered 400 for inventory/stocks: no']);
+        expect(applied.rejected).toEqual(["Couldn't create acme Stock."]);
+        expect(applied.reasons).toEqual(["Couldn't create acme Stock: Commerce answered 400 for inventory/stocks: no"]);
         expect(applied.record).toEqual({ kind: 'warehouse', createdSources: ['tailspin_warehouse'], links: [] });
     });
 });
@@ -292,6 +293,10 @@ describe('undo', () => {
         commerce.get.mockRejectedValue(new Error('Commerce answered 503 for inventory/sources'));
         const undone = await warehouseSetup.undo({ commerce, ...DEPS }, MADE_RECORD);
         expect(commerce.send).not.toHaveBeenCalled();
-        expect(undone).toEqual({ changes: [], rejected: ["Read the store's warehouses: Commerce answered 503 for inventory/sources"] });
+        expect(undone).toEqual({
+            changes: [],
+            rejected: ["Couldn't read the store's warehouses."],
+            reasons: ["Couldn't read the store's warehouses: Commerce answered 503 for inventory/sources"],
+        });
     });
 });

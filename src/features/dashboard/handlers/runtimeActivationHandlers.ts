@@ -27,11 +27,15 @@ import { runGuards } from './appBuilderComponentHandlers';
 import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
 import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { deployWorkspaceId } from '@/features/app-builder/services/componentWorkspace';
 import {
+    ACTION_NAME_WORDS,
     ACTIVATION_ID,
+    ACTIVATION_ID_WORDS,
     RUNTIME_ACTION_NAME,
+    START_TIME_UNREAD,
     invokeRuntimeAction,
     invokeWebAction,
     listRuntimeActivations,
@@ -99,7 +103,7 @@ async function inNamespace<T>(
         return { success: true, data };
     } catch (error) {
         context.logger.warn(`[Runtime] Could not read the namespace: ${toError(error).message}`);
-        return { success: false, error: READ_FAILED };
+        return { success: false, error: READ_FAILED, ...agentDetailOf(error) };
     }
 }
 
@@ -119,10 +123,6 @@ export interface ListRuntimeActivationsPayload {
     includeTriggers?: boolean;
 }
 
-const ACTION_NAME_WORDS = plain(
-    'An action name is <package>/<action>, in letters, digits, dots, dashes and underscores.',
-);
-
 /**
  * Handle 'listRuntimeActivations' — recent activations in a Runtime namespace,
  * newest first: the project workspace's, or the workspace an integration deploys into.
@@ -141,7 +141,7 @@ export const handleListRuntimeActivations: MessageHandler<ListRuntimeActivations
     if (since && Number.isNaN(Date.parse(since))) {
         return {
             success: false,
-            error: plain('The start time is not a date and time Demo Builder can read.'),
+            error: START_TIME_UNREAD,
             agentDetail: '`since` is an ISO 8601 time, e.g. 2026-09-25T13:00:00Z.',
             code: ErrorCode.CONFIG_INVALID,
         };
@@ -253,7 +253,7 @@ export const handleReadRuntimeActivation: MessageHandler<{ componentId?: string;
     if (!activationId || !ACTIVATION_ID.test(activationId)) {
         return {
             success: false,
-            error: plain('Name the activation by its 32-character id.'),
+            error: ACTIVATION_ID_WORDS,
             agentDetail: 'Take the id from list_runtime_activations.',
             code: ErrorCode.CONFIG_INVALID,
         };

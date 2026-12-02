@@ -2,10 +2,12 @@
  * the demo setup's Apply (AB-77): what Demo Builder recorded when it applied a catalog entry's
  * setup steps to Commerce, so a step's Undo can put each one back, step by step.
  *
- * Shared between the extension and the webviews, so it imports nothing.
+ * Shared between the extension and the webviews, so it imports only the plain-words type.
  *
  * @module types/storePreparation
  */
+
+import type { PlainText } from '@/core/utils/plainText';
 
 /** One setting as it was before a config setup wrote it. */
 export interface CommerceConfigPrevious {
@@ -149,8 +151,10 @@ export interface PreparationStepReport {
      * Absent when the step's title says it already.
      */
     summary?: string;
-    /** What Commerce refused, by item, in its words. */
-    rejected: string[];
+    /** What Commerce refused, by item, in our words. */
+    rejected: PlainText[];
+    /** The raw words behind `rejected` and a check that could not tell, for an agent; never shown. */
+    agentDetail?: string[];
     /** What stays by hand after the step, if anything. */
     manual?: string;
     /** What the step's check found in the store just now, in its words: shown beside the state. */
@@ -174,7 +178,7 @@ export interface AddPreparationRead {
 }
 
 /** The add's preview: what it read, or why the store could not be read now. */
-export type AddPreparationPreview = AddPreparationRead | { unread: string };
+export type AddPreparationPreview = AddPreparationRead | { unread: PlainText };
 
 /** The answer `addAppBuilderComponent` gives without `confirm` for an entry that prepares the store. */
 export interface AddPreparationAnswer {

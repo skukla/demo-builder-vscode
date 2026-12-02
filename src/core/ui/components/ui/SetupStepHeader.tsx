@@ -65,8 +65,9 @@ export interface StepStatusView {
     plan?: boolean;
 }
 
-/** The check's finding without its own "Could not check:" lead, which the banner's title says. */
-const findingOf = (item: SetupChecklistItem): string | undefined => item.note?.replace(/^Could not check: /u, '');
+/** The check's finding without its own "Could not check" lead, which the banner's title says; none when that is all it says. */
+const findingOf = (item: SetupChecklistItem): string | undefined =>
+    item.note?.replace(/^Could not check(: |\.$)/u, '') || undefined;
 
 /** How a done step got done: Demo Builder applied it, its check found it, or the SC said so. */
 function doneLine(item: SetupChecklistItem): string {

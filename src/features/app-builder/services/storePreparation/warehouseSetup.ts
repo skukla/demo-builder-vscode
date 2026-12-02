@@ -21,11 +21,11 @@
  * @module features/app-builder/services/storePreparation/warehouseSetup
  */
 
-import { errorText, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
+import { notItsRecord, refusalsOf, refuse, type Refusals, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
 import { andList } from '@/core/utils/andList';
 import { readWebsiteName } from '@/core/utils/commerceNames';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import type {
     CommerceGet,
@@ -158,7 +158,7 @@ export const warehouseSetup: StepSetup = {
         const plan = planFor(inventory, deps, await readWebsiteName(get, deps.websiteCode));
         const nameOf = sourceNamer(inventory.sources, plan.newSources);
         const changes: string[] = [];
-        const rejected: string[] = [];
+        const refused: Refusals = { rejected: [] };
         const record: WarehouseStepRecord = { kind: 'warehouse', createdSources: [], links: [] };
         for (const source of plan.newSources) {
             try {
@@ -166,32 +166,34 @@ export const warehouseSetup: StepSetup = {
                 record.createdSources.push(source.code);
                 changes.push(`Created ${source.name}`);
             } catch (error) {
-                rejected.push(`Create ${source.name}: ${errorText(error)}`);
+                refuse(refused, plainLine`Couldn't create ${plainName(source.name)}`, error);
             }
         }
-        const outcome = { changes, rejected, nameOf };
+        const outcome = { changes, refused, nameOf };
         await enableSources(deps, plan, record, outcome);
-        const stockId = await ensureStock(deps, plan, record, changes, rejected);
+        const stockId = await ensureStock(deps, plan, record, outcome);
         if (stockId !== undefined) await linkSources(deps, { plan, inventory, stockId }, record, outcome);
         await recordSourcesAsLeft(get, record);
         const wrote =
             record.createdSources.length > 0 || record.createdStock || record.links.length > 0 || (record.enabledSources?.length ?? 0) > 0;
-        return { changes, rejected, ...(wrote ? { record } : {}), manual: MOVE_STOCK_MANUAL };
+        return { changes, ...refusalsOf(refused), ...(wrote ? { record } : {}), manual: MOVE_STOCK_MANUAL };
     },
     async undo(deps, record: StorePreparationStepRecord): Promise<SetupUndone> {
-        if (record.kind !== 'warehouse') return { changes: [], rejected: [`The record is not a warehouse record (${record.kind}).`] };
+        if (record.kind !== 'warehouse') return notItsRecord(record.kind);
+        const refused: Refusals = { rejected: [] };
         let inventory: Inventory;
         try {
             inventory = await readInventory(deps.commerce.get);
         } catch (error) {
-            return { changes: [], rejected: [`Read the store's warehouses: ${errorText(error)}`] };
+            refuse(refused, plain("Couldn't read the store's warehouses"), error);
+            return { changes: [], ...refusalsOf(refused) };
         }
-        const undo: UndoRun = { commerce: deps.commerce, record, inventory, ...undoNamers(inventory, record), changes: [], rejected: [], kept: [] };
+        const undo: UndoRun = { commerce: deps.commerce, record, inventory, ...undoNamers(inventory, record), changes: [], refused, kept: [] };
         await unlinkOwn(undo);
         await deleteStockUnlessHolding(undo);
         await switchOffUnchanged(undo);
-        const { changes, rejected, kept, remaining } = undo;
-        return { changes, rejected, ...(kept.length > 0 ? { kept: kept.join(' ') } : {}), ...(remaining ? { remaining } : {}) };
+        const { changes, kept, remaining } = undo;
+        return { changes, ...refusalsOf(refused), ...(kept.length > 0 ? { kept: kept.join(' ') } : {}), ...(remaining ? { remaining } : {}) };
     },
 };
 
@@ -203,7 +205,7 @@ interface UndoRun {
     sourceName: (code: string) => string;
     stockName: (id: number) => string;
     changes: string[];
-    rejected: string[];
+    refused: Refusals;
     kept: string[];
     /** A kept stock, still recorded so a later undo deletes it once it holds no source. */
     remaining?: WarehouseStepRecord;
@@ -217,7 +219,7 @@ async function unlinkOwn(undo: UndoRun): Promise<void> {
         await undo.commerce.send('POST', 'inventory/stock-source-links-delete', { links: present.map((l) => ({ stock_id: l.stockId, source_code: l.sourceCode })) });
         undo.changes.push(...present.map((l) => `Took ${undo.sourceName(l.sourceCode)} out of ${undo.stockName(l.stockId)}`));
     } catch (error) {
-        undo.rejected.push(`Take the warehouses out of the stock: ${errorText(error)}`);
+        refuse(undo.refused, plain("Couldn't take the warehouses out of the stock"), error);
     }
 }
 
@@ -238,7 +240,7 @@ async function deleteStockUnlessHolding(undo: UndoRun): Promise<void> {
         await undo.commerce.send('DELETE', `inventory/stocks/${stock.id}`, undefined);
         undo.changes.push(`Deleted ${stock.name}`);
     } catch (error) {
-        undo.rejected.push(`Delete ${stock.name}: ${errorText(error)}`);
+        refuse(undo.refused, plainLine`Couldn't delete ${plainName(stock.name)}`, error);
     }
 }
 
@@ -270,7 +272,7 @@ async function switchOff(undo: UndoRun, code: string): Promise<void> {
         const name = await setSourceEnabled(undo.commerce, code, false);
         undo.changes.push(`Switched off ${name ?? undo.sourceName(code)} (Commerce can't delete a warehouse)`);
     } catch (error) {
-        undo.rejected.push(`Switch off ${undo.sourceName(code)}: ${errorText(error)}`);
+        refuse(undo.refused, plainLine`Couldn't switch off ${plainName(undo.sourceName(code))}`, error);
     }
 }
 
@@ -300,7 +302,7 @@ async function recordSourcesAsLeft(get: CommerceGet, record: WarehouseStepRecord
 /** Where an apply's lines go, and how it names a source in them. */
 interface Outcome {
     changes: string[];
-    rejected: string[];
+    refused: Refusals;
     nameOf: (code: string) => string;
 }
 
@@ -330,7 +332,7 @@ async function enableSources(deps: SetupDeps, plan: Plan, record: WarehouseStepR
             record.enabledSources = [...(record.enabledSources ?? []), code];
             outcome.changes.push(`Switched ${outcome.nameOf(code)} back on`);
         } catch (error) {
-            outcome.rejected.push(`Switch ${outcome.nameOf(code)} back on: ${errorText(error)}`);
+            refuse(outcome.refused, plainLine`Couldn't switch ${plainName(outcome.nameOf(code))} back on`, error);
         }
     }
 }
@@ -356,7 +358,7 @@ async function linkSources(
             record.links.push({ stockId, sourceCode: code });
             outcome.changes.push(`Added ${line}`);
         } catch (error) {
-            outcome.rejected.push(`Add ${line}: ${errorText(error)}`);
+            refuse(outcome.refused, plainLine`Couldn't add ${plainName(line)}`, error);
         }
     }
 }
@@ -369,7 +371,7 @@ function undoNamers(inventory: Inventory, record: WarehouseStepRecord): { source
 }
 
 /** The stock the links go to: the existing one, or the one created here. Undefined when creation failed. */
-async function ensureStock(deps: SetupDeps, plan: Plan, record: WarehouseStepRecord, changes: string[], rejected: string[]): Promise<number | undefined> {
+async function ensureStock(deps: SetupDeps, plan: Plan, record: WarehouseStepRecord, outcome: Outcome): Promise<number | undefined> {
     if ('existing' in plan.stock) return plan.stock.existing.stock_id;
     const body: { stock: CommerceInventoryStock } = {
         stock: { name: plan.stock.create, extension_attributes: { sales_channels: [{ type: 'website', code: deps.websiteCode ?? '' }] } },
@@ -378,10 +380,10 @@ async function ensureStock(deps: SetupDeps, plan: Plan, record: WarehouseStepRec
         const id = Number(await deps.commerce.send('POST', 'inventory/stocks', body));
         if (!Number.isInteger(id)) throw new PlainError(plain('Commerce did not return the new stock id.'));
         record.createdStock = { id, name: plan.stock.create };
-        changes.push(`Created ${plan.stock.create}, a stock the website sells from`);
+        outcome.changes.push(`Created ${plan.stock.create}, a stock the website sells from`);
         return id;
     } catch (error) {
-        rejected.push(`Create ${plan.stock.create}: ${errorText(error)}`);
+        refuse(outcome.refused, plainLine`Couldn't create ${plainName(plan.stock.create)}`, error);
         return undefined;
     }
 }

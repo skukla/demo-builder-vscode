@@ -201,15 +201,16 @@ describe('checkSetupSteps', () => {
     });
 
     it('leaves the state alone when Adobe sign-in is missing, and says why', async () => {
-        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.' });
+        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe again.' });
         const { context, saved } = setup({ 'company-catalogs': { state: 'done' } });
-        await handleCheckSetupSteps(context, { id: 'erp-integration' });
+        const result = await handleCheckSetupSteps(context, { id: 'erp-integration' });
+        expect(result.agentDetail).toContain('Error: Adobe sign-in required.');
         expect(mockSendRest).not.toHaveBeenCalled();
         expect(
             saved()?.appBuilderComponents?.['erp-integration'].setupSteps?.['company-catalogs']
         ).toMatchObject({
             state: 'done',
-            note: 'Could not check: Adobe sign-in required.',
+            note: 'Could not check: Sign in to Adobe again.',
         });
     });
 
@@ -324,7 +325,7 @@ describe('prepareSetupChecks', () => {
     });
 
     it('says not ready when the sign-in is refused, without failing', async () => {
-        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.' });
+        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe again.' });
         const { context } = setup();
         expect(await handlePrepareSetupChecks(context, { id: 'erp-integration' })).toStrictEqual({
             success: true,

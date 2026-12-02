@@ -174,6 +174,7 @@ describe('handleListRuntimeActivations', () => {
         expect(result).toEqual({
             success: false,
             error: "Could not read this project's Adobe Runtime namespace.",
+            agentDetail: 'An AUTH key must be specified',
         });
     });
 });
@@ -397,6 +398,7 @@ describe('handleInvokeRuntimeAction', () => {
         expect(await handleInvokeRuntimeAction(contextWith(createMockProject()), { action: 'erp/refresh-job' })).toEqual({
             success: false,
             error: "Could not read this project's Adobe Runtime namespace.",
+            agentDetail: 'An AUTH key must be specified',
         });
     });
 });

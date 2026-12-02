@@ -553,12 +553,17 @@ describe('handleReinstallAppBuilderComponent', () => {
     it('keeps asking for a reinstall when the uninstall fails', async () => {
         const { mockContext } = setupMocks(refusedProject());
         mockDeveloperPermissions();
-        mockUninstallAppManagement.mockResolvedValue({ status: 'failed', detail: 'HTTP 500' });
+        mockUninstallAppManagement.mockResolvedValue({
+            status: 'failed',
+            detail: 'The uninstall call failed.',
+            reason: 'HTTP 500',
+        });
 
         const result = await handleReinstallAppBuilderComponent(mockContext, { id: 'kit-app' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('nothing was reinstalled: HTTP 500');
+        expect(result.error).toContain('nothing was reinstalled. The uninstall call failed.');
+        expect(result.agentDetail).toBe('HTTP 500');
         expect(mockInstallAppManagement).not.toHaveBeenCalled();
         const saved = (mockContext.stateManager.saveProject as jest.Mock).mock.calls.at(-1)![0];
         expect(saved.appBuilderComponents['kit-app'].installation.needsReinstall).toBe(true);

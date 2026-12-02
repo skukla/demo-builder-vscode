@@ -13,9 +13,18 @@
 
 import { listAssignableProducts } from '../erpAssignSelection';
 import { CommerceReadError } from '../erpFillReaders';
-import { addOwnerToSets, OWNER_CODE, readProductSets, removeOwnerFromSets, setsWithoutOwner } from '../erpOwnerAttributeSets';
+import {
+    addOwnerToSets,
+    OWNER_CODE,
+    readProductSets,
+    removeOwnerFromSets,
+    setsWithoutOwner,
+    stoppedSet,
+    type SetsChanged,
+} from '../erpOwnerAttributeSets';
 import { taggedRefusal } from '../erpTaggedRefusal';
-import { errorText, type SetupApplied, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
+import { notItsRecord, refusalsOf, refuse, type Refusals, type SetupApplied, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceProductAttribute, CommerceGet } from '@/types/commerceWire';
 import type { AttributeSetWithoutOwner } from '@/types/erpAssign';
 import type { ErpAttributesStepRecord, StorePreparationStepRecord } from '@/types/storePreparation';
@@ -94,7 +103,7 @@ export const erpAttributesSetup: StepSetup = {
         const { get, send } = deps.commerce;
         const planned = await plan(get);
         const changes: string[] = [];
-        const rejected: string[] = [];
+        const refused: Refusals = { rejected: [] };
         const created: string[] = [];
         for (const code of planned.missing) {
             try {
@@ -102,38 +111,41 @@ export const erpAttributesSetup: StepSetup = {
                 created.push(code);
                 changes.push(createdLine(code));
             } catch (error) {
-                rejected.push(`${createLine(code)}: ${errorText(error)}`);
+                refuse(refused, plainLine`Couldn't create the ${plainName(code)} product attribute`, error);
             }
         }
         const ownerStands = !planned.missing.includes(OWNER_CODE) || created.includes(OWNER_CODE);
-        const added = ownerStands && !planned.wrongType ? await addOwnerToSets(get, send, planned.sets) : { changed: [] };
+        const added: SetsChanged =
+            ownerStands && !planned.wrongType ? await addOwnerToSets(get, send, planned.sets) : { changed: [] };
         changes.push(...added.changed.map((set) => addedLine(planned.sets.find((wanted) => wanted.id === set.id) ?? set)));
-        if ('error' in added && added.error) rejected.push(`Add erp_owner to the attribute set ${added.error}`);
-        if (!ownerStands) rejected.push(...planned.sets.map((set) => `${setLine(set)}: erp_owner was not created`));
+        if (added.error) refuse(refused, plainLine`Couldn't add erp_owner to ${stoppedSet(added)}`, added.cause);
+        if (!ownerStands && planned.sets.length > 0) {
+            refused.rejected.push(plain('erp_owner was not added to any attribute set, because it was not created.'));
+        }
         const record: ErpAttributesStepRecord | undefined =
             created.length > 0 || added.changed.length > 0 ? { kind: 'erp-attributes', createdAttributes: created, sets: added.changed } : undefined;
-        return { changes, rejected, ...(record ? { record } : {}), ...(planned.wrongType ? { manual: planned.wrongType } : {}) };
+        return { changes, ...refusalsOf(refused), ...(record ? { record } : {}), ...(planned.wrongType ? { manual: planned.wrongType } : {}) };
     },
     async undo(deps, record: StorePreparationStepRecord): Promise<SetupUndone> {
-        if (record.kind !== 'erp-attributes') return { changes: [], rejected: [`The record is not an attributes record (${record.kind}).`] };
+        if (record.kind !== 'erp-attributes') return notItsRecord(record.kind);
         const { get, send } = deps.commerce;
         const deletesOwner = record.createdAttributes.includes(OWNER_CODE);
         const setIds = new Set(record.sets.map((set) => set.id));
         const tagged = (await listAssignableProducts(get)).filter((row) => row.owner !== '' && (deletesOwner || setIds.has(row.attributeSetId)));
         if (tagged.length > 0) return { changes: [], rejected: [taggedRefusal(tagged.map((row) => row.owner), deps.erpNames)] };
         const changes: string[] = [];
-        const rejected: string[] = [];
+        const refused: Refusals = { rejected: [] };
         const removed = await removeOwnerFromSets(send, record.sets);
         changes.push(...removed.changed.map((set) => `Took erp_owner out of the attribute set ${set.name}`));
-        if (removed.error) rejected.push(`Take erp_owner out of the attribute set ${removed.error}`);
+        if (removed.error) refuse(refused, plainLine`Couldn't take erp_owner out of ${stoppedSet(removed)}`, removed.cause);
         for (const code of record.createdAttributes) {
             try {
                 await send('DELETE', `products/attributes/${code}`, undefined);
                 changes.push(`Deleted the ${code} product attribute (Demo Builder created it)`);
             } catch (error) {
-                rejected.push(`Delete the ${code} product attribute: ${errorText(error)}`);
+                refuse(refused, plainLine`Couldn't delete the ${plainName(code)} product attribute`, error);
             }
         }
-        return { changes, rejected };
+        return { changes, ...refusalsOf(refused) };
     },
 };

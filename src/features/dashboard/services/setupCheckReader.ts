@@ -7,12 +7,14 @@
  * @module features/dashboard/services/setupCheckReader
  */
 
+import { PlainError } from '@/core/utils/plainText';
 import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
 import {
     explainStatus,
     requestRest,
     resolveRestTarget,
     resolveRestTargetFor,
+    type RestRefusal,
     type RestTarget,
 } from '@/features/ai/server/commerceRestClient';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
@@ -65,14 +67,14 @@ export async function setupCheckReaderFor(
     return readerOver(await resolveRestTargetFor(project, authManager, undefined, fetchImpl, credentials), project, fetchImpl);
 }
 
-/** The read over a resolved target (its refusal answered as the read's text), and the project's scope. */
+/** The read over a resolved target (its refusal thrown, in an SC's words), and the project's scope. */
 function readerOver(
-    target: RestTarget | { refusal: string },
+    target: RestTarget | RestRefusal,
     project: Project,
     fetchImpl: typeof fetch,
 ): { read: CommerceRead; scope: SetupCheckScope } {
     const read = async (path: string): Promise<string> => {
-        if ('refusal' in target) return target.refusal;
+        if ('refusal' in target) throw new PlainError(target.shown, target.refusal);
         const answer = await requestRest('GET', target, path, undefined, fetchImpl);
         if ('failed' in answer) return `Error: the request failed — ${answer.failed}`;
         return answer.ok

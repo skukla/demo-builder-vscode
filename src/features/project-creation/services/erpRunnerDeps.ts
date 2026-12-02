@@ -90,10 +90,13 @@ export function erpRunnerDeps(
             return summarizeFills(fills);
         },
         // The store prepared before that fill (owner, 2026-10-22), recorded as Prepare records it.
-        prepareStore: async (project, entry, onStep) =>
-            preparesStoreOnAdd(entry)
-                ? prepareStoreOnAdd(project, entry, { authManager: ctx.authManager, credentials: ctx.secrets, saveProject: ctx.saveProject }, onStep)
-                : { status: 'prepared' },
+        prepareStore: async (project, entry, onStep) => {
+            if (!preparesStoreOnAdd(entry)) return { status: 'prepared' };
+            const host = { authManager: ctx.authManager, credentials: ctx.secrets, saveProject: ctx.saveProject };
+            const outcome = await prepareStoreOnAdd(project, entry, host, onStep);
+            if (outcome.reason) ctx.logger.warn(`[ERP] ${outcome.reason}`);
+            return outcome;
+        },
         unlistSystem: async (project, integrationId, erpId) => {
             const failed = await unlistErp(project, integrationId, erpId, await authFor(project)());
             return failed ? saidAndLogged(ctx, failed) : undefined;

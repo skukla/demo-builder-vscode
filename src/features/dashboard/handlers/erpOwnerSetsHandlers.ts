@@ -62,7 +62,7 @@ const CHANGE_THE_SETS = plain('change the attribute sets');
 function stopWords(context: HandlerContext, result: SetsChanged, stem: PlainText): { words: PlainText; agentDetail?: string } {
     const set = result.stoppedAt ? plainLine` ${plainName(result.stoppedAt)}` : plain('');
     if (result.error) context.logger.warn(`[ERP] Attribute sets: ${result.error}`);
-    const words = thenKnownCause(plainLine`${stem}${set}.`, result.error);
+    const words = thenKnownCause(plainLine`${stem}${set}.`, result.cause);
     return { words, ...(result.error ? { agentDetail: result.error } : {}) };
 }
 

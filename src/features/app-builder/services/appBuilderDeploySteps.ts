@@ -280,15 +280,17 @@ export async function listSystemsAfterDeploy(
  * recorded on `installation`, which is the owner's automatic-with-hands-back
  * decision (2026-08-27). No-op for every other entry, and when the caller
  * wired no installer (mesh paths, bare tests).
+ *
+ * @returns the raw words behind a failed install, for an agent: the record keeps only our sentence
  */
 export async function installIfAppManagement(
     project: Project,
     entry: AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
     deploy: { componentPath: string; since: string },
-): Promise<void> {
+): Promise<string | undefined> {
     if (entry.lifecycle !== 'app-management' || !deps.installAppManagement) {
-        return;
+        return undefined;
     }
     const state = project.appBuilderComponents?.[entry.id];
     const options: AppManagementInstallOptions = {
@@ -315,13 +317,14 @@ export async function installIfAppManagement(
     }
     if (result.status === 'failed') {
         deps.logger.warn(
-            `[AppBuilderComponent Runner] ${entry.id} deployed but not installed: ${result.detail}`,
+            `[AppBuilderComponent Runner] ${entry.id} deployed but not installed: ${result.reason ?? result.detail}`,
         );
         deps.onProgress?.(
             OPERATION_STAGES.installingIntoCommerce.label,
             result.detail ?? 'Install into Commerce did not finish.',
         );
     }
+    return result.status === 'failed' ? result.reason : undefined;
 }
 
 /**

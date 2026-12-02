@@ -56,11 +56,14 @@ import {
     settleNoOp,
     type AppManagementInstallResult,
 } from './appManagementUpgrade';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
+import { explainMissingDeveloperAccess } from '@/features/authentication/services/authenticationErrorFormatter';
 import { getBackendCommerceContract } from '@/features/components/services/backendCommerce';
 import type { CommerceSource, Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
+import { toError } from '@/types/typeGuards';
 
 /** The kit lib's own defaults (read from aio-commerce-lib-api source, 2026-08-27). */
 export const IO_EVENTS_URL = 'https://api.adobe.io/events';
@@ -216,7 +219,18 @@ function isBenignNoOp(error: unknown): boolean {
  */
 const MAX_RECONCILE_ROUNDS = 5;
 
+/** An install that did not finish: our sentence, and where the SC finishes it by hand. */
+const fail = (detail: PlainText, reason?: string): AppManagementInstallResult => ({
+    status: 'failed',
+    detail: plainLine`${detail} ${APP_MANAGEMENT_HANDS_BACK}`,
+    ...(reason ? { reason } : {}),
+});
+
 type Settled = AppManagementInstallResult | 'retry' | 'credential-not-ready';
+
+const CREDENTIAL_NOT_READY = plain(
+    "Commerce could not sign in with the workspace's new credential yet; Adobe can take several minutes to activate one. Press Install again in a few minutes.",
+);
 
 /** Shape one reconcile answer (post-association) into the install result. */
 async function settleReconcile(
@@ -232,14 +246,11 @@ async function settleReconcile(
     }
     // A 202 queued the work: poll until it lands. A 200 answered synchronously.
     if (!reconciled.id) {
-        return installedOutcome(deps.appVersion, reconciled.message);
+        return installedOutcome(deps.appVersion);
     }
     const finalState = await pollInstallation(client, deps, budget);
     if (!finalState) {
-        return {
-            status: 'failed',
-            detail: `The installation is still running. ${APP_MANAGEMENT_HANDS_BACK}`,
-        };
+        return fail(plain('The installation is still running.'));
     }
     if (finalState.status === 'failed') {
         if (isRetryableInstallFailure(finalState)) {
@@ -248,10 +259,7 @@ async function settleReconcile(
         if (isCredentialNotReadyFailure(finalState)) {
             return 'credential-not-ready';
         }
-        return {
-            status: 'failed',
-            detail: `The app's installer reported a failure. ${APP_MANAGEMENT_HANDS_BACK}`,
-        };
+        return fail(plain("The app's installer reported a failure."));
     }
     return installedOutcome(deps.appVersion);
 }
@@ -269,7 +277,6 @@ async function driveReconcile(
     appData: AppData,
     target: SetAssociationRequest,
     deps: AppManagementInstallDeps,
-    fail: (detail: string) => AppManagementInstallResult,
 ): Promise<AppManagementInstallResult> {
     const budget = newPollBudget();
     const wait = deps.wait ?? sleep;
@@ -288,16 +295,13 @@ async function driveReconcile(
         if (settled === 'retry') {
             conflictRound++;
             if (conflictRound > MAX_RECONCILE_ROUNDS) {
-                return fail('The install kept hitting a transient conflict.');
+                return fail(plain('The install kept hitting a transient conflict.'));
             }
             deps.onProgress?.(`Retrying the install (transient conflict, round ${conflictRound})`);
         } else if (settled === 'credential-not-ready') {
             const pause = CREDENTIAL_ACTIVATION_WAITS_MS[credentialWaits++];
             if (pause === undefined) {
-                return fail(
-                    "Commerce could not sign in with the workspace's new credential yet; Adobe " +
-                        'can take several minutes to activate one. Press Install again in a few minutes.',
-                );
+                return fail(CREDENTIAL_NOT_READY);
             }
             deps.onProgress?.(
                 `Waiting for Adobe to activate the new credential (next try in ${pause / 1000} seconds)`,
@@ -327,14 +331,9 @@ export async function installAppManagementApp(
     deployedUrls: Record<string, string> | undefined,
     deps: AppManagementInstallDeps,
 ): Promise<AppManagementInstallResult> {
-    const fail = (detail: string): AppManagementInstallResult => ({
-        status: 'failed',
-        detail: `${detail} ${APP_MANAGEMENT_HANDS_BACK}`,
-    });
-
     const baseUrl = deriveAppManagementBaseUrl(deployedUrls);
     if (!baseUrl) {
-        return fail('The deploy produced no app-management install API URL.');
+        return fail(plain('The deployed app has no installer Demo Builder can call.'));
     }
     const inputs = await prepareAppManagementCall(project, componentId, deps.getAuth, 'install');
     if ('error' in inputs) {
@@ -358,7 +357,7 @@ export async function installAppManagementApp(
         }
 
         // Which failures are retried, and how: see driveReconcile.
-        return await driveReconcile(client, appData, target, deps, fail);
+        return await driveReconcile(client, appData, target, deps);
     } catch (error) {
         if (isBenignNoOp(error)) {
             return settleNoOp(client, deps.appVersion, deps.since);
@@ -367,11 +366,13 @@ export async function installAppManagementApp(
             return REFUSED_UPGRADE;
         }
         if (isCallTimeout(error)) {
-            return followAfterTimeout(client, deps, fail);
+            return followAfterTimeout(client, deps);
         }
-        const message = error instanceof Error ? error.message : String(error);
+        const message = toError(error).message;
         deps.logger.warn(`[AppManagement] install failed: ${message}`);
-        return fail(`The install call failed (${message}).`);
+        const refused = explainMissingDeveloperAccess(message);
+        if (refused) return { status: 'failed', detail: refused, reason: message };
+        return fail(failureSentence(plain('The install call failed'), error), message);
     }
 }
 
@@ -385,7 +386,6 @@ export async function installAppManagementApp(
 async function followAfterTimeout(
     client: InstallerClient,
     deps: AppManagementInstallDeps,
-    fail: (detail: string) => AppManagementInstallResult,
 ): Promise<AppManagementInstallResult> {
     deps.onProgress?.('The install call is taking long; following the installation instead');
     const finalState = await pollInstallation(client, deps, newPollBudget()).catch(() => undefined);
@@ -393,7 +393,7 @@ async function followAfterTimeout(
         return installedOutcome(deps.appVersion);
     }
     if (finalState?.status === 'failed') {
-        return fail("The app's installer reported a failure.");
+        return fail(plain("The app's installer reported a failure."));
     }
-    return fail('The install call timed out and the installation is still running.');
+    return fail(plain('The install call timed out and the installation is still running.'));
 }

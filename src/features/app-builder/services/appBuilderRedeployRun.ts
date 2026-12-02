@@ -18,7 +18,7 @@ import {
     republishIfProvided,
     targetFor,
 } from './appBuilderDeploySteps';
-import { folderMissing, notFound, runFailed, withWarnings } from './appBuilderRunAnswers';
+import { folderMissing, notFound, rawFrom, runFailed, withWarnings } from './appBuilderRunAnswers';
 import { catalogEntryFor, entryFromState } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
 import { resolveDeployInputs, resolveDisplayName } from './deployInputs';
@@ -111,9 +111,9 @@ export async function deployAppBuilderComponent(
         recordDeployOutcome(project, entry.kind, id, deployed.outcome);
         await deps.saveProject(project);
         const listed = await listSystemsAfterDeploy(project, entry, deps);
-        await installIfAppManagement(project, entry, deps, { componentPath, since });
+        const notInstalled = await installIfAppManagement(project, entry, deps, { componentPath, since });
         const republish = await republishIfProvided(project, entry.id, deps);
-        return { ...withWarnings(deployed.warning, listed, republish), agentDetail: deployed.agentDetail };
+        return { ...withWarnings(deployed.warning, listed, republish), ...rawFrom(deployed.agentDetail, notInstalled) };
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] deploy failed', error as Error);
         // Record it, as the deploy-failure path above does. A failure before the

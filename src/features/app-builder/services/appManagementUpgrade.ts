@@ -20,13 +20,16 @@ import {
     type AppManagementClient,
     type LifecycleAttempt,
 } from './appManagementClient';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 
 /** What an install pass did, for the project record and the SC. */
 export interface AppManagementInstallResult {
     status: 'installed' | 'upgraded' | 'skipped' | 'failed';
-    /** Plain-words line: what happened, or why not. */
-    detail?: string;
+    /** What happened, or why not, in our words. */
+    detail?: PlainText;
+    /** The raw words behind a failure, for an agent and the log; never shown or saved. */
+    reason?: string;
     /** The app version now installed, when known. */
     version?: string;
     /**
@@ -83,12 +86,12 @@ export function describeAttempt(attempt: LifecycleAttempt): AppManagementInstall
             status: 'upgraded',
             version,
             detail: version
-                ? `Upgraded in Commerce to version ${version}.`
-                : 'Upgraded in Commerce.',
+                ? plainLine`Upgraded in Commerce to version ${plainName(version)}.`
+                : plain('Upgraded in Commerce.'),
         };
     }
-    const reason = attempt.failure?.message ?? attempt.failure?.key ?? 'no reason given';
-    return { status: 'failed', detail: `The upgrade in Commerce failed: ${reason}.` };
+    const reason = attempt.failure?.message ?? attempt.failure?.key;
+    return { status: 'failed', detail: plain('The upgrade in Commerce failed.'), ...(reason ? { reason } : {}) };
 }
 
 /**
@@ -104,7 +107,7 @@ export async function followUpgrade(
     for (let read = 0; read < ATTEMPT_MAX_READS; read++) {
         const attempt = await client.getLatestLifecycleAttempt();
         if (!attempt) {
-            return { status: 'failed', detail: 'The upgrade in Commerce could not be read back.' };
+            return { status: 'failed', detail: plain('The upgrade in Commerce could not be read back.') };
         }
         if (!isActive(attempt)) {
             return describeAttempt(attempt);
@@ -112,15 +115,17 @@ export async function followUpgrade(
         onProgress?.('Upgrading in Commerce');
         await wait(ATTEMPT_POLL_MS);
     }
-    return { status: 'failed', detail: 'The upgrade in Commerce is still running.' };
+    return { status: 'failed', detail: plain('The upgrade in Commerce is still running.') };
 }
 
 /** A first-time install that landed. */
-export function installedOutcome(version: string | undefined, message?: string): AppManagementInstallResult {
+export function installedOutcome(version: string | undefined): AppManagementInstallResult {
     return {
         status: 'installed',
         version,
-        detail: version ? `Installed in Commerce at version ${version}.` : message,
+        detail: version
+            ? plainLine`Installed in Commerce at version ${plainName(version)}.`
+            : plain('Installed in Commerce.'),
     };
 }
 
@@ -130,8 +135,8 @@ export function plannedOnly(version: string | undefined): AppManagementInstallRe
         status: 'skipped',
         version,
         detail: version
-            ? `An upgrade to version ${version} was planned, but this app upgrades manually, so nothing changed in Commerce.`
-            : 'An upgrade was planned, but this app upgrades manually, so nothing changed in Commerce.',
+            ? plainLine`An upgrade to version ${plainName(version)} was planned, but this app upgrades manually, so nothing changed in Commerce.`
+            : plain('An upgrade was planned, but this app upgrades manually, so nothing changed in Commerce.'),
     };
 }
 
@@ -150,8 +155,9 @@ export function isUpgradeRefusal(error: unknown): boolean {
 export const REFUSED_UPGRADE: AppManagementInstallResult = {
     status: 'failed',
     needsReinstall: true,
-    detail:
+    detail: plain(
         'Commerce cannot upgrade the installed app in place. Reinstalling it (uninstall, then install) applies the new version.',
+    ),
 };
 
 /**
@@ -170,6 +176,8 @@ export async function settleNoOp(
     return {
         status: 'skipped',
         version: appVersion,
-        detail: appVersion ? `Already installed at version ${appVersion}.` : 'Already installed and current.',
+        detail: appVersion
+            ? plainLine`Already installed at version ${plainName(appVersion)}.`
+            : plain('Already installed and current.'),
     };
 }

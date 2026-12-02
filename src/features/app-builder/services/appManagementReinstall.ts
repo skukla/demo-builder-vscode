@@ -12,10 +12,19 @@
 
 import type { AppManagementUninstallResult } from './appManagementUninstaller';
 import type { AppManagementInstallResult } from './appManagementUpgrade';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 
 export interface ReinstallDeps {
     uninstall: () => Promise<AppManagementUninstallResult>;
     install: () => Promise<AppManagementInstallResult>;
+}
+
+/** A step that failed: what that leaves, then the step's own sentence, its raw words apart. */
+function stopped(what: PlainText, step: { detail?: PlainText; reason?: string }): Pick<AppManagementInstallResult, 'detail' | 'reason'> {
+    return {
+        detail: step.detail ? plainLine`${what} ${step.detail}` : what,
+        ...(step.reason ? { reason: step.reason } : {}),
+    };
 }
 
 /**
@@ -31,14 +40,14 @@ export async function reinstallAppManagementApp(deps: ReinstallDeps): Promise<Ap
         return {
             status: 'failed',
             needsReinstall: true,
-            detail: `Could not remove the installed version from Commerce, so nothing was reinstalled: ${removed.detail ?? 'no reason given'}`,
+            ...stopped(plain('Could not remove the installed version from Commerce, so nothing was reinstalled.'), removed),
         };
     }
     const installed = await deps.install();
     if (installed.status === 'failed') {
         return {
             status: 'failed',
-            detail: `The old version was removed from Commerce, but the new one did not install: ${installed.detail ?? 'no reason given'}`,
+            ...stopped(plain('The old version was removed from Commerce, but the new one did not install.'), installed),
         };
     }
     return installed;

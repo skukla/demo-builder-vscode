@@ -444,14 +444,14 @@ async function previewPreparingAdd(
 ): Promise<HandlerResponse> {
     const read = context.authManager
         ? await previewStoreForAdd(project, entry, { authManager: context.authManager, credentials: context.context?.secrets })
-        : { refusal: 'Adobe sign-in required to read the store.' };
+        : { shown: plain('Sign in to Adobe to read the store.') };
     const data: AddPreparationAnswer = {
         confirmed: false,
         adding: { id: entry.id, name: entry.name ?? entry.id },
-        preparation: 'refusal' in read ? { unread: read.refusal } : read,
+        preparation: 'shown' in read ? { unread: read.shown } : read,
         next: 'Show the user what the demo setup changes, then call again with confirm: true.',
     };
-    return { success: true, data };
+    return { success: true, data, ...('refusal' in read ? { agentDetail: read.refusal } : {}) };
 }
 
 /**

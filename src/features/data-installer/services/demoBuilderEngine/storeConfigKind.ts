@@ -40,7 +40,7 @@ import { counted, startRowCount } from './rowCount';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
 import { PlainError, plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
-import { SETTING_PATH, configSetup, readPrevious } from '@/features/app-builder/services/storePreparation/configSetup';
+import { SETTING_PATH, configSetup, readPrevious, type RefusedSetting } from '@/features/app-builder/services/storePreparation/configSetup';
 import type { SetupDeps } from '@/features/app-builder/services/storePreparation/setupContract';
 import type { ConfigSetupItem } from '@/types/appBuilderComponents';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
@@ -224,7 +224,7 @@ async function pendingSettings(ctx: KindContext, writing: readonly PlannedSettin
 }
 
 /** Write the planned sets and updates in one PUT; record each one Commerce saved. */
-async function writeSettings(ctx: KindContext, writing: readonly PlannedSetting[], done: SettingsDone): Promise<string[]> {
+async function writeSettings(ctx: KindContext, writing: readonly PlannedSetting[], done: SettingsDone): Promise<RefusedSetting[]> {
     if (writing.length === 0) return [];
     const items = writing.flatMap((p) => (p.item ? [p.item] : []));
     const pending = await pendingSettings(ctx, writing);
@@ -259,19 +259,14 @@ async function writeSettings(ctx: KindContext, writing: readonly PlannedSetting[
     }
     // Commerce answered, and did not save these: they never landed.
     await ctx.recorder.forgetPending(pending);
-    return applied.rejected;
+    return applied.refusedSettings ?? [];
 }
 
-/**
- * Each setting Commerce refused, skipped and named (step 14 item 3): the settings fix words a refusal
- * `<path>: <old> → <new>: <why>`, and the rest of the pack carries on.
- */
-function skipRefused(ctx: KindContext, writing: readonly PlannedSetting[], rejected: readonly string[]): void {
-    for (const text of rejected) {
-        const planned = writing.find((p) => p.item && text.startsWith(`${p.item.path}: `));
-        const path = planned?.item?.path ?? text.split(': ')[0];
-        const reason = text.slice(path.length + 2);
-        skipRow(ctx, { kind: STORE_CONFIG_KIND, key: planned?.key ?? path, reason, cause: commerceSaid(reason) });
+/** Each setting Commerce refused, skipped and named (step 14 item 3); the rest of the pack carries on. */
+function skipRefused(ctx: KindContext, refused: readonly RefusedSetting[]): void {
+    for (const setting of refused) {
+        const { why } = setting;
+        skipRow(ctx, { kind: STORE_CONFIG_KIND, key: keyOf(setting), reason: why, cause: commerceSaid(why) });
     }
 }
 
@@ -295,11 +290,11 @@ export async function installStoreConfig(ctx: KindContext, records: unknown): Pr
     // Settings keep no record by the pack's key, so this kind counts its own: each written or put back.
     const droppedKeys = dropped.map((o) => o.key ?? o.id);
     const counting = { count: startRowCount(ctx.progress, STORE_CONFIG_KIND, [...writing.map((p) => p.key), ...droppedKeys]) };
-    const rejected = await counted(counting, STORE_CONFIG_KIND, writing.map((p) => p.key), () => writeSettings(ctx, writing, done));
+    const refused = await counted(counting, STORE_CONFIG_KIND, writing.map((p) => p.key), () => writeSettings(ctx, writing, done));
     const back = await counted(counting, STORE_CONFIG_KIND, droppedKeys, () => putBackSettings(ctx, dropped, (o) => ctx.recorder.drop(o)));
     const putBack = settingsLine(back, 'Put back');
     if (putBack) done.notes.push(putBack);
-    skipRefused(ctx, writing, rejected);
+    skipRefused(ctx, refused);
 }
 
 /**
@@ -325,7 +320,7 @@ export async function putBackSettings(
         }
         const undone = await fix.undo(fixDeps(commerce, previous.scopeCode), { kind: 'config', previous: [previous] });
         if (undone.rejected.length > 0) {
-            refused.push(...undone.rejected);
+            refused.push(...(undone.refusedSettings ?? []).map((setting) => `${setting.path}: ${setting.why}`));
             continue;
         }
         done.changes.push(...undone.changes);

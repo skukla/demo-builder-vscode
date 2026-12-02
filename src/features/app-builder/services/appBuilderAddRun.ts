@@ -19,7 +19,7 @@ import {
     republishIfProvided,
     targetFor,
 } from './appBuilderDeploySteps';
-import { runFailed, withWarnings } from './appBuilderRunAnswers';
+import { rawFrom, runFailed, withWarnings } from './appBuilderRunAnswers';
 import { detectAppLayout, type AppConfigLayout } from './appConfigPackages';
 import { pairedEntry, withCustomIntegrationNode } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
@@ -217,12 +217,12 @@ async function runAdd(
         await persistOutcome(project, entry, deployed.outcome, deps);
         if (linkBroughtSystem(project, entry.id, deps.catalog)) await deps.saveProject(project);
         const listed = await listSystemsAfterDeploy(project, entry, deps);
-        await installIfAppManagement(project, entry, deps, {
+        const notInstalled = await installIfAppManagement(project, entry, deps, {
             componentPath: installed.path,
             since,
         });
         const republish = await republishIfProvided(project, entry.id, deps);
-        return { ...withWarnings(deployed.warning, listed, republish), agentDetail: deployed.agentDetail };
+        return { ...withWarnings(deployed.warning, listed, republish), ...rawFrom(deployed.agentDetail, notInstalled) };
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] add failed', error as Error);
         return runFailed(plainLine`Couldn't finish adding ${plainName(entry.name)}`, error);

@@ -477,7 +477,8 @@ describe('installAppManagementApp', () => {
         );
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('HTTP 500');
+        expect(result.detail).toContain('The install call failed.');
+        expect(result.reason).toBe('Set association failed (HTTP 500)');
         expect(result.detail).toContain(APP_MANAGEMENT_HANDS_BACK);
         expect(client.reconcileInstallation).not.toHaveBeenCalled();
     });
@@ -501,7 +502,7 @@ describe('installAppManagementApp', () => {
         );
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('no app-management install API URL');
+        expect(result.detail).toContain('no installer Demo Builder can call');
         expect(client.setAssociation).not.toHaveBeenCalled();
     });
 });

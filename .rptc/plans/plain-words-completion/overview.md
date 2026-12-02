@@ -823,9 +823,10 @@ develop (2026-12-02).
 
 **Where slice 5 stands (2026-12-02).** Steps 1 and 2 are done, on
 `feature/pl-124-slice-5-data-installer`, and step 3, the storefront, on
-`feature/pl-124-slice-5-storefront`. The debt fell from 355 to 117
-(`tests/sop/plain-text-debt.test.ts`, whose notes say what each step changed). **Next: step 4, App
-Builder and mesh**, then 5 and 6 in order. Each step starts on the owner's word.
+`feature/pl-124-slice-5-storefront`, and step 4, App Builder and mesh, on
+`feature/pl-124-slice-5-app-builder`. The debt fell from 355 to 80
+(`tests/sop/plain-text-debt.test.ts`, whose notes say what each step changed). **Next: step 5,
+everything else** (its file list is below), then 6. Each step starts on the owner's word.
 
 **Step 3 results (2026-12-02).** The storefront holds no `notYetPlain`. Both recorded exceptions
 (decision 15) are typed: the patch report's pop-up and the BYOM warning. Its own sentences not yet
@@ -851,8 +852,6 @@ counted until they are done:
 | Left in | What it shows | Goes with |
 |---|---|---|
 | `commands/repairSiteConfiguration.ts` | Why the site configuration could not be repaired: the Configuration Service's answer, ours and its own words mixed. Type it where it is made (`configServiceRequest.ts`, `repairSiteConfigHeadless.ts`, `repairSiteConfigForProject.ts`, `configurationService.ts`) | Step 5 |
-| `appManagementInstallHandlers.ts` | The app installer's detail | Step 4 |
-| `storePreparationHandlers.ts`, `erpSetupTeardown.ts` | The store preparation's refused lines, which mix our remedy with Commerce's words | Step 4 |
 | `datapackResultWords.tsx` | The result window's outcome line, cut from a title typed `string` | DI-28 |
 
 **Step 4, what is there (measured 2026-12-02 at `d03902351`).** 36 `notYetPlain` uses in 23 files:
@@ -882,6 +881,30 @@ done here because their sentences reach this part's screens: the API subscribe's
 (`apiServiceResolution`, `subscriptionList`, `apiSubscriberClientAdapter`), and what an install or
 uninstall call needs (`appManagementAppData`, `prepareAppManagementCall`).
 
+**4c results (2026-12-02).** App Builder and the dashboard hold no `notYetPlain`. A demo setup step's
+refusals are our sentences (`refuse` in `setupContract.ts`), with Commerce's words in `reasons` and, on
+a step's report, in `agentDetail`. A setup check that could not tell says so in our words
+(`couldNotCheck`), and a store that cannot be opened keeps its remedy there ("Sign in to Adobe again").
+The installer's, the upgrade's and the reinstall's `detail` are typed, with the app's words in `reason`.
+The three classes left unmarked (`AppManagementApiError`, `ErpIntegrationApiError`,
+`CommerceReadError`) carry a service's raw answer, which code reads by its status.
+
+**Step 5, what is there (measured 2026-12-02, after 4c).** 80 `notYetPlain` uses in 38 files. Two
+parts, each one commit and well under the review limit of 60 source files, sources included:
+
+| Part | Files (uses) |
+|---|---|
+| 5a, signing in, projects in Adobe, starting a demo (14 files, 37 uses) | authentication: `deleteAdobeProjectHandler` (6), `projectHandlers` (3), `AdobeAuthStep.tsx` (3), `workspaceHandlers` (2), `renameAdobeProjectHandler` (1). lifecycle: `startDemo` (6), `stopDemo` (1). components: `componentHandlers` (4), `StoreViewProductsNotice.tsx` (1). commands: `commandManager` (3), `repairSiteConfiguration` (1). `extension.ts` (3), `core/utils/githubUrlParser` (2), prerequisites' `installHandler` (1) |
+| 5b, creating, the projects list, updates, the shared windows (24 files, 43 uses) | ai: `agentOperationNotifier` (10). project-creation: `executorEditApply` (2), `projectCreationStepContent.tsx` (2), `checkGitHubAppHandler`, `creationNameCheck`, `wizardLifecycleHandlers`, `stepFailure`, `BuildYourProjectStep.tsx` (1 each). projects-dashboard: `projectsListTransfer` (2), `projectRenameService` (2), `projectsListLifecycle`, `projectsListOpen`, `ProjectsBatchRunView.tsx`, `UpdatesModal.tsx` (1 each). updates: `blockLibraryUninstall` (4), `updatesModalHandlers` (2), `updateQuestionsInModal`, `extensionUpdater` (1 each). core: `ResultDialog.tsx` (2), `operationBackgroundNotice` (2), `OperationProgressBody.tsx`, `SelectionStepContent.tsx`, `ProgressDialog.tsx` (1 each). data-installer: `datapackResultWords.tsx` (1, with DI-28) |
+
+What each part also has to type where it is written:
+- **5a:** the other readers of a Console failure (`ConsoleOpFailure.error`): creating an Adobe project
+  or workspace should say `said` and hand `error` to an agent. `adobeConsoleProjectOps` writes no `said`
+  yet. The Configuration Service's answer behind `repairSiteConfiguration` (the table above).
+- **5b:** `CategoryResult.errors` and an update row's message, still `string`: `agentDetail` already
+  travels beside them for an integration (4b). `executorEditApply`'s warnings are already typed, so that
+  mark can just go. The window outcome lines share one cause, a title typed `string` (DI-28).
+
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
   becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the
@@ -895,6 +918,20 @@ uninstall call needs (`appManagementAppData`, `prepareAppManagementCall`).
   re-registration leaves things half done.
 - **Old tests hold the raw text.** About 130 needed new expectations in step 3; give a test double
   the error shape the real client throws, not a plain `Error`.
+
+**Traps step 4 met, for step 5:**
+- **Other code can cut a sentence up.** The datapack engine and the demo-data wipe read a setting's path
+  and Commerce's reason out of the setup's refused line. Search for `split`, `startsWith` and `slice` on
+  the text before rewording it, and hand those readers the facts (`refusedSettings`).
+- **A screen can match our own lead.** The setup guide strips "Could not check: " from a note; a note
+  with no cause ("Could not check.") needed it too.
+- **A second Retry reader:** the Updates window decides Retry on a row's text.
+- **`agentDetail` may not be read in any file a webview reaches**, services included (they can be in the
+  bundle's module graph). Name the field differently inside the service and turn it into `agentDetail`
+  in the handler or the engine.
+- **Moving the raw words out can leave them nowhere.** A door that logged `error` now logs our sentence:
+  check that the raw words are logged where they are made.
+- **A service at its line limit** has no room for a wrapped call: check `quick_check check` sizes early.
 
 Found on the way and filed: **DI-28** (the outcome line) and **DI-29** (a copy where every data type
 fails names no reason).

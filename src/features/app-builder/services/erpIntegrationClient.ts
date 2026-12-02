@@ -28,7 +28,7 @@ import {
 } from './erpActionRun';
 import type { ErpKeyMapEntry, ResolvedErpSettings } from './erpFill';
 import type { ErpListEntry } from './erpList';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { noteStoreWrite } from '@/core/utils/storeWrites';
 import type {
     ErpDetachReport,
@@ -295,7 +295,7 @@ export class ErpIntegrationClient {
     ): Promise<unknown> {
         const base = deriveErpActionUrl(this.deployedUrls, action);
         if (!base) {
-            throw new Error(`This integration deployed no erp/${action} action.`);
+            throw new PlainError(plain("This project's ERP integration can't do this yet. Update it, then try again."), `This integration deployed no erp/${action} action.`);
         }
         const url = query ? `${base}?${new URLSearchParams(query).toString()}` : base;
         const answer = await callWithIms(url, method, this.auth, this.fetchImpl, payload);

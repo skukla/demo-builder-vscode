@@ -85,13 +85,15 @@ import {
  * on whole (a reset's and a republish's result, a sign-in guard's answer, a GitHub door's
  * `notDone`), and the raw words kept beside them (`agentDetail`). `messageFields` fell to 147 and
  * `uiWords` to 55 in the same step. Lowered 2026-12-02 (step 4a, the mesh) to 332 and 39,
- * and (step 4b, integrations) to 331.
+ * and (step 4b, integrations) to 331. A seventh rise (2026-12-02, step 4c): `handedOn` 331 -> 336,
+ * the same shape: the app installer's outcome, a refused store connection's `shown` and a setup
+ * step's refusal are typed `PlainText` now and handed on whole, their raw words beside them.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 55,
     modalWarnings: 0,
     messageFields: 147,
-    handedOn: 331,
+    handedOn: 336,
     callsNotFollowed: 39,
 };
 
@@ -122,12 +124,15 @@ const INVARIANT_CEILING = 52;
  * answers that only the log, an agent or a typed sentence's raw half reads (the plan, step 3).
  * Mesh 8 -> 1 (2026-12-02, step 4a): the one left is thrown inside the mesh check and caught there,
  * to send it to its second way of checking. App Builder 33 -> 19, core/shell 16 -> 13 and updates
- * 75 -> 74 (2026-12-02, step 4b): adding, deploying, moving and removing an integration.
+ * 75 -> 74 (2026-12-02, step 4b): adding, deploying, moving and removing an integration. App Builder
+ * 19 -> 12 (2026-12-02, step 4c): what it keeps are three classes that carry a service's raw answer
+ * for code to read by its status, and raw words only the log, an agent or a typed sentence's raw
+ * half reads.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
     eds: 51,
-    'app-builder': 19,
+    'app-builder': 12,
     mesh: 1,
     updates: 74,
     'project-creation': 25,

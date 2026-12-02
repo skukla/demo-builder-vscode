@@ -65,11 +65,14 @@ describe('setupCheckReader', () => {
         expect(url).toBe('https://tenant.example/V1/products?searchCriteria[currentPage]=1');
     });
 
-    it('answers a 404 in the line the attribute check matches, and a refusal as its own line', async () => {
+    it('answers a 404 in the line the attribute check matches, and throws a refusal in our words, the raw line behind it', async () => {
         const { read } = await setupCheckReader(context(), createMockProject(), fetchAnswering('{"message":"no such attribute"}', 404));
         expect(await read('products/attributes/brand')).toMatch(/^Error: Commerce REST answered HTTP 404\./u);
-        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.' });
+        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe again.' });
         const refused = await setupCheckReader(context(), createMockProject(), fetchAnswering(''));
-        expect(await refused.read('company/')).toBe('Error: Adobe sign-in required.');
+        await expect(refused.read('company/')).rejects.toMatchObject({
+            plain: 'Sign in to Adobe again.',
+            message: 'Error: Adobe sign-in required.',
+        });
     });
 });

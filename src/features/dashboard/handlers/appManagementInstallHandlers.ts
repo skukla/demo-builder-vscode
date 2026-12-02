@@ -32,7 +32,7 @@ import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, recordInstallation } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import type { AppBuilderComponentRunnerDeps } from '@/features/app-builder/services/appBuilderComponentRunner';
 import {
@@ -325,11 +325,9 @@ async function runInstallPass(
             recordInstallation(state, outcome);
             await context.stateManager.saveProject(project);
             if (outcome.status !== 'failed') return { success: true, detail: outcome.detail };
-            // The installer's detail mixes our sentences (with their remedy, such as pressing
-            // Install again) with the app's own words; typing it at the installer is the App
-            // Builder step of PL-124 slice 5, so it is shown as before until then.
-            const error = outcome.detail === undefined ? undefined : notYetPlain(outcome.detail);
-            return { success: false, error, detail: outcome.detail };
+            const { detail, reason } = outcome;
+            if (reason) context.logger.warn(`[AppManagement] ${id}: ${reason}`);
+            return { success: false, error: detail, detail, ...(reason ? { agentDetail: reason } : {}) };
         },
     );
 
@@ -337,7 +335,12 @@ async function runInstallPass(
     await postComponentsSnapshot(context);
     return result.success
         ? { success: true, installation: state.installation }
-        : { success: false, error: result.error, code: result.code };
+        : {
+              success: false,
+              error: result.error,
+              ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+              code: result.code,
+          };
 }
 
 /** Why an integration cannot take an install pass at all, if it cannot. */

@@ -16,6 +16,9 @@
  * @module features/app-builder/services/setupConfigChecks
  */
 
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
+
 /** A signed Commerce REST GET, answering the body as text or an "Error: " line. */
 type Read = (path: string) => Promise<string>;
 
@@ -23,6 +26,8 @@ type Read = (path: string) => Promise<string>;
 interface Result {
     done?: boolean;
     note: string;
+    /** The raw words behind a check that could not tell, for an agent and the log; never shown. */
+    agentDetail?: string;
 }
 
 interface StatusRow {
@@ -42,8 +47,14 @@ const STATE_NAMES: Record<string, string> = { new: 'Pending', processing: 'Proce
 const PRICE_SCOPE_WEBSITE = '1';
 const ENABLED = '1';
 
-const couldNot = (answer: string): Result => ({
-    note: `Could not check: ${answer.replace(/^Error: /u, '')}`,
+/**
+ * A check that could not tell: our words with the cause when it is known, and the raw words apart.
+ *
+ * @param error - what was thrown, or the read's "Error: " line
+ */
+export const couldNotCheck = (error: unknown): Result => ({
+    note: failureSentence(plain('Could not check'), error),
+    ...agentDetailOf(error),
 });
 
 /**
@@ -63,6 +74,7 @@ async function readJson<T>(read: Read, path: string, what: string): Promise<T | 
             // A note line, or not JSON at all: try the next line.
         }
     }
+    // raw: only an agent and the log read it (`couldNotCheck`).
     return `Error: Commerce answered something that is not ${what}.`;
 }
 
@@ -109,7 +121,7 @@ async function readConfig(read: Read, setting: string, websiteCode?: string): Pr
  */
 async function statusOnStates(read: Read, code: string, states: string[]): Promise<Result> {
     const rows = await readJson<StatusRow[]>(read, 'order-statuses', 'an order status list');
-    if (typeof rows === 'string') return couldNot(rows);
+    if (typeof rows === 'string') return couldNotCheck(rows);
     const mine = (Array.isArray(rows) ? rows : []).filter((row) => row.status === code);
     if (mine.length === 0) return { done: false, note: `Commerce has no ${code} order status.` };
     const label = mine[0].label ?? code;
@@ -140,7 +152,7 @@ export function partiallyHeldStatus(read: Read): Promise<Result> {
 /** Catalog Price Scope is Website, so each website's prices are its own (AB-46). */
 export async function priceScopeWebsite(read: Read): Promise<Result> {
     const value = await readConfig(read, 'catalog/price/scope');
-    if (value instanceof Error) return couldNot(value.message);
+    if (value instanceof Error) return couldNotCheck(value.message);
     if (value === PRICE_SCOPE_WEBSITE) return { done: true, note: 'Catalog Price Scope is Website.' };
     return { done: false, note: 'Catalog Price Scope is Global; it must be Website.' };
 }
@@ -159,9 +171,9 @@ async function websiteSwitch(
     const website = scope.websiteCode;
     if (!website) return { note: 'Could not check: the project names no Commerce website.' };
     const own = await readConfig(read, setting, website);
-    if (own instanceof Error) return couldNot(own.message);
+    if (own instanceof Error) return couldNotCheck(own.message);
     const value = own ?? (await readConfig(read, setting));
-    if (value instanceof Error) return couldNot(value.message);
+    if (value instanceof Error) return couldNotCheck(value.message);
     const on = value === ENABLED;
     return { done: on, note: words(on, (await websiteNamer(read))(website)) };
 }

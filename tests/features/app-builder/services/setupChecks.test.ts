@@ -10,6 +10,7 @@
  */
 
 import { SET_LIST, WITHOUT_OWNER, WITH_OWNER, productSetPage } from '../../../helpers/commerceAssignFixtures';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
 
 const COMPANIES_PATH =
@@ -101,7 +102,8 @@ describe('companies-have-own-catalogs', () => {
     it('cannot tell when either read failed, and passes on why', async () => {
         const failing = jest.fn(async () => 'Error: Commerce REST answered HTTP 503. busy');
         expect(await check(failing)).toStrictEqual({
-            note: 'Could not check: Commerce REST answered HTTP 503. busy',
+            note: 'Could not check.',
+            agentDetail: 'Error: Commerce REST answered HTTP 503. busy',
         });
         const catalogsFail = jest.fn(async (path: string) =>
             path.startsWith('company/')
@@ -109,7 +111,16 @@ describe('companies-have-own-catalogs', () => {
                 : 'Error: Commerce REST answered HTTP 404. no route',
         );
         expect(await check(catalogsFail)).toStrictEqual({
-            note: 'Could not check: Commerce REST answered HTTP 404. no route',
+            note: 'Could not check.',
+            agentDetail: 'Error: Commerce REST answered HTTP 404. no route',
+        });
+    });
+
+    it('cannot tell when the store cannot be opened, in the words the refusal carries', async () => {
+        const refused = jest.fn().mockRejectedValue(new PlainError(plain('Sign in to Adobe again.'), 'Error: Adobe sign-in required.'));
+        expect(await check(refused)).toStrictEqual({
+            note: 'Could not check: Sign in to Adobe again.',
+            agentDetail: 'Error: Adobe sign-in required.',
         });
     });
 
@@ -203,7 +214,7 @@ describe('erp-source-in-website-stock', () => {
 
     it('cannot tell when a read failed, and passes on why', async () => {
         const failing = jest.fn(async () => 'Error: Commerce REST answered HTTP 503. busy');
-        expect(await sourceCheck(failing)).toStrictEqual({ note: 'Could not check: Commerce REST answered HTTP 503. busy' });
+        expect(await sourceCheck(failing)).toStrictEqual({ note: 'Could not check.', agentDetail: 'Error: Commerce REST answered HTTP 503. busy' });
     });
 });
 
@@ -358,6 +369,6 @@ describe('erp-attributes-exist', () => {
 
     it('cannot tell when a read failed for another reason', async () => {
         const failing = jest.fn(async () => 'Error: Commerce REST answered HTTP 503. busy');
-        expect(await attributeCheck(failing)).toStrictEqual({ note: 'Could not check: Commerce REST answered HTTP 503. busy' });
+        expect(await attributeCheck(failing)).toStrictEqual({ note: 'Could not check.', agentDetail: 'Error: Commerce REST answered HTTP 503. busy' });
     });
 });

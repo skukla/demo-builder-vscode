@@ -301,7 +301,7 @@ describe('installAppManagementApp — the poll budget', () => {
             makeInstallerDeps(client)
         );
 
-        expect(result).toEqual({ status: 'installed', detail: 'installed', version: undefined });
+        expect(result).toEqual({ status: 'installed', detail: 'Installed in Commerce.', version: undefined });
         expect(client.getInstallationState).not.toHaveBeenCalled();
     });
 });

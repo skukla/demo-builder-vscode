@@ -142,8 +142,16 @@ export const handleCheckSetupSteps: MessageHandler<{ id?: string; stepId?: strin
     if (!Array.isArray(steps)) return steps;
     const { read, scope } = await setupCheckReader(context, opened.project);
     const erpScope = { ...scope, erpNames: erpNamesOf(opened.project, opened.id) };
-    const records = await checkedRecords(steps, opened.state.setupSteps, (check) => runSetupCheck(check, read, erpScope));
-    return saveSteps(context, opened, records);
+    const raw: string[] = [];
+    const records = await checkedRecords(steps, opened.state.setupSteps, async (check) => {
+        const result = await runSetupCheck(check, read, erpScope);
+        if (result.agentDetail) raw.push(`${check}: ${result.agentDetail}`);
+        return result;
+    });
+    const agentDetail = raw.join(' ');
+    if (agentDetail) context.logger.warn(`[Setup] Could not check: ${agentDetail}`);
+    const answer = await saveSteps(context, opened, records);
+    return agentDetail ? { ...answer, agentDetail } : answer;
 };
 
 /**

@@ -247,14 +247,14 @@ describe('mergeMappings', () => {
             {
                 filled: [],
                 kept: [{ erp: 'demo-erp-2', website: 'eu', salesOrg: '2000' }],
-                skipped: [{ erp: 'demo-erp-2', website: 'x', salesOrg: '9', reason: 'r' }],
+                skipped: [{ erp: 'demo-erp-2', website: 'x', salesOrg: '9', reason: plain('r') }],
             },
         ]);
 
         expect(merged).toStrictEqual({
             filled: [{ erp: 'demo-erp', website: 'base', salesOrg: '1000' }],
             kept: [{ erp: 'demo-erp-2', website: 'eu', salesOrg: '2000' }],
-            skipped: [{ erp: 'demo-erp-2', website: 'x', salesOrg: '9', reason: 'r' }],
+            skipped: [{ erp: 'demo-erp-2', website: 'x', salesOrg: '9', reason: plain('r') }],
         });
     });
 

@@ -20,6 +20,12 @@ export function withWarnings(...warnings: Array<PlainText | undefined>): RunnerR
     return { success: true, ...(said.length > 0 ? { warnings: said } : {}) };
 }
 
+/** The raw words a finished run gathered along the way, as its `agentDetail`. */
+export function rawFrom(...words: Array<string | undefined>): { agentDetail?: string } {
+    const agentDetail = words.filter(Boolean).join(' ');
+    return agentDetail ? { agentDetail } : {};
+}
+
 /**
  * A run that threw, as its answer: a sentence of ours as written (a PlainError's), Adobe's
  * permission and outage refusals in plain words, else what did not finish. The raw words go to an

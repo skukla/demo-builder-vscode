@@ -91,7 +91,8 @@ describe('apply', () => {
         );
         const applied = await configSetup(FIX).apply({ commerce, websiteCode: 'tailspin', erpNames: [] });
         expect(applied.changes).toEqual(['Catalog Price Scope: Global → Website']);
-        expect(applied.rejected).toEqual(['Payment on Account for the website: No → Yes: The path is not allowed']);
+        expect(applied.rejected).toEqual(["Couldn't change Payment on Account for the website."]);
+        expect(applied.refusedSettings).toEqual([{ path: 'payment/companycredit/active', scope: 'website', why: 'The path is not allowed' }]);
         expect(applied.record).toEqual({ kind: 'config', previous: [{ path: 'catalog/price/scope', scope: 'default', stored: '0', effective: '0', wrote: '1' }] });
     });
 
@@ -234,7 +235,7 @@ describe('undo', () => {
     it('refuses a record of another kind', async () => {
         const commerce = store([]);
         const undone = await configSetup(FIX).undo({ commerce, erpNames: [] }, { kind: 'shared-catalogs', catalogs: [] });
-        expect(undone.rejected).toEqual(['The record is not a settings record (shared-catalogs).']);
+        expect(undone.rejected).toEqual(["What Demo Builder recorded doesn't match this step, so it can't be undone."]);
     });
 });
 

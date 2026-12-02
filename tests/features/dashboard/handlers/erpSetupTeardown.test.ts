@@ -24,6 +24,7 @@ jest.mock('@/features/app-builder/services/erpAssignSelection', () => ({
 }));
 const mockRemoveSets = jest.fn();
 jest.mock('@/features/app-builder/services/erpOwnerAttributeSets', () => ({
+    ...jest.requireActual('@/features/app-builder/services/erpOwnerAttributeSets'),
     removeOwnerFromSets: (...a: unknown[]) => mockRemoveSets(...a),
 }));
 const mockUndoPreparation = jest.fn();
@@ -131,12 +132,13 @@ describe('undoErpSetup', () => {
         });
 
         mockWrite.mockResolvedValueOnce({ total: 2, complete: 1, failed: [{ index: 0, message: 'no' }], open: 0 });
-        mockUndoPreparation.mockResolvedValueOnce({ reports: [{ title: 'Price scope', state: 'rejected', rejected: ['Commerce said no.'] }], record: PREPARED, checks: {} });
+        mockUndoPreparation.mockResolvedValueOnce({ reports: [{ title: 'Price scope', state: 'rejected', rejected: ["Couldn't change Price Scope."], agentDetail: ['not allowed'] }], record: PREPARED, checks: {} });
         const out = await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report);
         expect(out?.failed).toStrictEqual([
             '1 product keeps its erp_owner tag.',
-            'Some of the demo setup was not undone (Price scope: Commerce said no.).',
+            "Some of the demo setup was not undone. Price scope: Couldn't change Price Scope.",
         ]);
+        expect(out?.reasons).toContain('not allowed');
     });
 
     it("names the attribute set erp_owner is still in, Commerce's words apart; an error that stops it, in ours", async () => {
