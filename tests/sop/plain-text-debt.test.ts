@@ -127,8 +127,13 @@ const ROOT = join(__dirname, '..', '..');
  *   app-builder 22 -> 20, lifecycle 10 -> 9, mesh 9 -> 8, project-creation 10 -> 9. One storefront
  *   failure is still marked, in `commands/repairSiteConfiguration.ts`: the Configuration Service's
  *   answer mixes our sentences with its own words, so it is typed with the commands (step 5).
+ * - 117 -> 106 on 2026-12-02, slice 5 step 4a, the mesh: mesh 8 -> 0, lifecycle 9 -> 7,
+ *   authentication 16 -> 15. A failed deploy answers our sentence in `error` and the CLI's words in
+ *   `agentDetail` (its old `said` is gone); an unreachable source is a sentence of ours that names
+ *   the address; the developer-role check's answer is typed, so creation and the Console gates say it
+ *   unmarked.
  */
-const CEILING = 117;
+const CEILING = 106;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

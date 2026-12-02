@@ -20,15 +20,16 @@ import { deployMeshCreateOrUpdate } from './meshRedeploy';
 import type { SecretStorageLike } from '@/core/di/serviceLocator';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, type PlainText } from '@/core/utils/plainText';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import { ensureMeshApiSubscribed } from '@/features/app-builder/services/ensureMeshApiSubscribed';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { ensureProjectAdobeContext } from '@/features/authentication/services/ensureProjectAdobeContext';
 import { getComponentRegistryManager } from '@/features/components/services/componentRegistryInstance';
 import { projectRequiresAppBuilder } from '@/features/components/services/projectAppBuilderPredicate';
+import { MESH_NOT_DEPLOYED, meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
@@ -43,7 +44,10 @@ export interface DeployMeshHeadlessResult {
     success: boolean;
     meshId?: string;
     endpoint?: string;
-    error?: string;
+    /** The sentence a person reads. */
+    error?: PlainText;
+    /** The deploy's own words, for an agent. */
+    agentDetail?: string;
     /** Set when a guard stopped the deploy before it ran. */
     blockedBy?: MeshDeployBlock;
     /** True when a preflight prompt was dismissed (auth/org) — not an error. */
@@ -218,7 +222,7 @@ export async function deployMeshHeadless(
             // A failed deploy result throws into the catch below (single error path:
             // 'error' status + component error-state persist), matching the command.
             if (!result.success) {
-                throw new Error(result.error || 'Mesh deployment failed');
+                throw new PlainError(result.error ?? MESH_NOT_DEPLOYED, result.agentDetail);
             }
 
             const deployedMeshId = result.data?.meshId;
@@ -249,11 +253,12 @@ export async function deployMeshHeadless(
         // Same as the success path: recordDeployOutcome below mirrors 'error'
         // onto the instance, so setting it by hand here only risks the two
         // disagreeing.
-        // Persist WHY. Redacted + first-line-only: this lands in the project
-        // manifest on disk, and raw `aio` output can carry tokens and home paths.
+        // Persist WHY, as our sentence: this lands in the project manifest on disk and
+        // on the mesh's tile, and raw `aio` output can carry tokens and home paths.
+        const reason = meshDeploymentFailure(error).plain;
         recordDeployOutcome(project, 'mesh', meshComponent.id, {
             status: 'error',
-            error: sanitizeErrorForLogging(error instanceof Error ? error : String(error)),
+            error: reason,
         });
         // The SUMMARY has to move too. The success path above sets it to
         // 'deployed'; leaving it untouched here meant a failed redeploy kept
@@ -265,7 +270,8 @@ export async function deployMeshHeadless(
         await stateManager.saveProject(project);
         return {
             success: false,
-            error: error instanceof Error ? error.message : String(error),
+            error: reason,
+            ...agentDetailOf(error),
         };
     }
 }

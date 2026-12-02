@@ -89,9 +89,8 @@ describe('checkHandler - workspace resolution and org targeting', () => {
                 success: false,
                 apiEnabled: false,
                 meshExists: false,
-                error:
-                    'No workspace ID to check: pass workspaceId, or open a project that has an ' +
-                    'Adobe workspace configured.',
+                error: 'There is no Adobe workspace to check for an API Mesh.',
+                agentDetail: 'Pass workspaceId, or open a project that has an Adobe workspace configured.',
                 code: ErrorCode.MESH_CONFIG_INVALID,
             });
         });
@@ -117,7 +116,8 @@ describe('checkHandler - workspace resolution and org targeting', () => {
                 success: false,
                 apiEnabled: false,
                 meshExists: false,
-                error: expect.stringMatching(/^Invalid workspace ID: /),
+                error: "The Adobe workspace ID isn't valid.",
+                agentDetail: expect.stringMatching(/^Invalid workspace ID: /),
                 code: ErrorCode.MESH_CONFIG_INVALID,
             });
             expect(mockWithOrgContext).not.toHaveBeenCalled();
@@ -132,7 +132,8 @@ describe('checkHandler - workspace resolution and org targeting', () => {
                 success: false,
                 apiEnabled: false,
                 meshExists: false,
-                error: expect.stringContaining('sign_in'),
+                error: 'Adobe sign-in required to check mesh status.',
+                agentDetail: expect.stringContaining('sign_in'),
                 code: ErrorCode.AUTH_REQUIRED,
                 needsAuth: 'adobe',
             });

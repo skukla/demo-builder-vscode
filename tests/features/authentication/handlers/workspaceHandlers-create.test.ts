@@ -6,6 +6,7 @@
  *   AUTH_FORBIDDEN-coded error the UI telegraphs inline (no pre-flight probe).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { handleCreateAdobeWorkspace } from '@/features/authentication/handlers/workspaceHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -77,7 +78,7 @@ describe('workspaceHandlers - Create', () => {
     it('returns a permission-typed error and does NOT create when permission is denied', async () => {
         mockContext.authManager.testDeveloperPermissions.mockResolvedValue({
             hasPermissions: false,
-            error: 'Developer or System Admin role required.',
+            error: plain('Developer or System Admin role required.'),
         });
 
         const result = await handleCreateAdobeWorkspace(mockContext, { name: 'Stage' });

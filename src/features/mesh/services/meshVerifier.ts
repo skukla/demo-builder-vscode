@@ -10,7 +10,8 @@ import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { agentDetailOf } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { recordMeshGone } from '@/features/mesh/services/meshGone';
 import type { MeshVerificationResult } from '@/features/mesh/services/types';
@@ -19,6 +20,9 @@ import type { Logger } from '@/types/logger';
 import { getMeshComponentInstance, parseJSON } from '@/types/typeGuards';
 
 export type { MeshVerificationResult };
+
+/** The describe itself failed, so nothing is known about the mesh. */
+const NOT_VERIFIED = plain("Couldn't check whether the API Mesh is still deployed.");
 
 /**
  * Lazy-loaded default logger for backward-compatible function exports.
@@ -226,7 +230,8 @@ async function verifyMeshDeploymentImpl(
             logger.debug(`[Mesh Verifier] verify failed: ${result.stderr?.substring(0, 200)}`);
             return {
                 success: false,
-                error: result.stderr ? notYetPlain(result.stderr) : plain('Failed to verify mesh deployment'),
+                error: NOT_VERIFIED,
+                ...(result.stderr ? { agentDetail: result.stderr } : {}),
             };
         }
 
@@ -263,9 +268,12 @@ async function verifyMeshDeploymentImpl(
 
         // Verify the mesh ID matches what we expect
         if (foundMeshId && foundMeshId !== meshId) {
+            const mismatch = `Mesh ID mismatch: expected ${meshId}, found ${foundMeshId}`;
+            logger.debug(`[Mesh Verifier] ${mismatch}`);
             return {
                 success: false,
-                error: notYetPlain(`Mesh ID mismatch: expected ${meshId}, found ${foundMeshId}`),
+                error: plain("The Adobe workspace holds a different API Mesh than this project's."),
+                agentDetail: mismatch,
             };
         }
 
@@ -280,9 +288,11 @@ async function verifyMeshDeploymentImpl(
         };
 
     } catch (error) {
+        logger.debug('[Mesh Verifier] verify describe threw', error);
         return {
             success: false,
-            error: error instanceof Error ? notYetPlain(error.message) : plain('Unknown error verifying mesh'),
+            error: NOT_VERIFIED,
+            ...agentDetailOf(error),
         };
     }
 }

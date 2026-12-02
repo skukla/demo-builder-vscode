@@ -12,12 +12,13 @@
 
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, PlainError, plain, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
-import { meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
+import { MESH_NOT_DEPLOYED, meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
@@ -27,26 +28,18 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
 /*
  * What the SC reads when the reset finished and the mesh redeploy did not: the deploy's own
- * sentence (a known cause, else "Couldn't deploy the API Mesh."), with the CLI's words in the log.
- * An unreachable source's line stays word for word and unmarked, as the dashboard's deploy shows
- * it, address included (PL-124 slice 2c). `failure` is `meshDeploymentFailure`'s answer.
+ * sentence (a known cause, an unreachable source's address included, else "Couldn't deploy the API
+ * Mesh."), with the CLI's words in the log. `failure` is `meshDeploymentFailure`'s answer.
  */
 
 /** The notification for a reset whose mesh redeploy failed. */
-function redeployWarning(projectName: string, failure: Error): PlainText {
-    const said = plainOf(failure);
-    if (said) {
-        return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${said} You can redeploy manually from the dashboard.`;
-    }
-    // The unreachable-source line ends in its own full stop (`unreachableSource`).
-    return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${notYetPlain(failure.message)} You can redeploy manually from the dashboard.`;
+function redeployWarning(projectName: string, failure: PlainError): PlainText {
+    return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${failure.plain} You can redeploy manually from the dashboard.`;
 }
 
 /** The reset answer's `error` when its mesh redeploy failed; the storefront reset says the same. */
-export function redeployError(failure: Error): PlainText {
-    const said = plainOf(failure);
-    if (said) return plainLine`Reset completed but mesh redeployment failed: ${said}`;
-    return plainLine`Reset completed but mesh redeployment failed: ${notYetPlain(failure.message)}`;
+export function redeployError(failure: PlainError): PlainText {
+    return plainLine`Reset completed but mesh redeployment failed: ${failure.plain}`;
 }
 
 /**
@@ -118,9 +111,8 @@ async function runTargetedMeshDeploy(
             context.logger.info(`${logPrefix} Mesh redeployed: ${meshResult.data.endpoint}`);
             return { redeployed: true };
         }
-        // The deploy's own sentence travels on, when it said one (`said`, slice 2c).
-        if (meshResult.said) throw new PlainError(meshResult.said, meshResult.error ?? meshResult.said);
-        throw new Error(meshResult.error || 'Mesh deployment failed');
+        // The deploy's own sentence travels on, with the CLI's words behind it.
+        throw new PlainError(meshResult.error ?? MESH_NOT_DEPLOYED, meshResult.agentDetail);
     } catch (meshError) {
         // The CLI's own words reach the log here; the SC reads ours.
         context.logger.error(`${logPrefix} Mesh redeployment failed`, meshError as Error);
@@ -132,7 +124,7 @@ async function runTargetedMeshDeploy(
 
         return {
             redeployed: false,
-            earlyReturn: { success: true, error: redeployError(failure) },
+            earlyReturn: { success: true, error: redeployError(failure), ...agentDetailOf(meshError) },
         };
     }
 }

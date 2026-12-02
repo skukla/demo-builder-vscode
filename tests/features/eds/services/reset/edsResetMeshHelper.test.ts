@@ -311,7 +311,8 @@ describe('redeployApiMesh — partial results', () => {
     it('returns the deploy error as a partial result when the deploy reports failure', async () => {
         mockDeployMeshComponent.mockResolvedValue({
             success: false,
-            error: 'aio api-mesh:update exited 1',
+            error: "Couldn't deploy the API Mesh.",
+            agentDetail: 'aio api-mesh:update exited 1',
         });
 
         const { result, context } = await run();
@@ -329,7 +330,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result } = await run();
 
         expect(result).toStrictEqual(
-            partial(NOT_DEPLOYED, 'Mesh deployment failed')
+            partial(NOT_DEPLOYED)
         );
     });
 
@@ -342,7 +343,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result, context } = await run();
 
         expect(result).toStrictEqual(
-            partial(NOT_DEPLOYED, 'Mesh deployment failed')
+            partial(NOT_DEPLOYED)
         );
         expect(mockUpdateMeshState).not.toHaveBeenCalled();
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
@@ -354,7 +355,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result } = await run();
 
         expect(result).toStrictEqual(
-            partial(NOT_DEPLOYED, 'Mesh deployment failed')
+            partial(NOT_DEPLOYED)
         );
     });
 

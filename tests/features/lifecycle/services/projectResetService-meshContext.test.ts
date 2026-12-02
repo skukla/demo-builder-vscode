@@ -345,7 +345,7 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
 
     describe('when the deploy fails', () => {
         it('lands the project on ready, warns the SC in our words, logs the CLI words, and returns the early result', async () => {
-            mockDeployMeshComponent.mockResolvedValue({ success: false, error: 'aio exploded' });
+            mockDeployMeshComponent.mockResolvedValue({ success: false, error: "Couldn't deploy the API Mesh.", agentDetail: 'aio exploded' });
             const project = createProject();
             const context = createContext();
 
@@ -364,6 +364,7 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
                 earlyReturn: {
                     success: true,
                     error: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
+                    agentDetail: 'aio exploded',
                 },
             });
             expect(project.status).toBe('ready');
@@ -395,11 +396,11 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
             );
         });
 
-        it("the deploy's own sentence travels to the SC when it said one (said, slice 2c)", async () => {
+        it("the deploy's own sentence travels to the SC word for word", async () => {
             mockDeployMeshComponent.mockResolvedValue({
                 success: false,
-                error: 'raw build output',
-                said: plain('The mesh could not reach Commerce.'),
+                error: plain('The mesh could not reach Commerce.'),
+                agentDetail: 'raw build output',
             });
 
             const result = await handleMeshRedeployment(
@@ -452,10 +453,9 @@ describe('Project Reset Service - Mesh Redeployment Org-Context', () => {
         });
 
         it('an unreachable source keeps its own line, address included, with one full stop', async () => {
-            mockDeployMeshComponent.mockResolvedValue({
-                success: false,
-                error: 'Failed to fetch introspection from https://shop.example.test/graphql: GraphQLError',
-            });
+            mockDeployMeshComponent.mockRejectedValue(
+                new Error('Failed to fetch introspection from https://shop.example.test/graphql: GraphQLError'),
+            );
 
             const result = await handleMeshRedeployment(
                 createProject(),

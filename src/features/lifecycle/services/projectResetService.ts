@@ -138,6 +138,8 @@ export interface ProjectResetDeps {
 export interface ProjectResetOutcome {
     success: boolean;
     error?: string;
+    /** The mesh deploy's own words behind `error`, for an agent. */
+    agentDetail?: string;
     meshRedeployed?: boolean;
     /** What the datapack step did to the store, when it ran (the agent's reset, step-05 S7). */
     datapackRemoval?: DatapackRemoval;
@@ -252,7 +254,8 @@ async function runResetSteps(
         authManager,
     );
     if (mesh?.earlyReturn) {
-        return { success: true, error: mesh.earlyReturn.error, meshRedeployed: false };
+        const { error, agentDetail } = mesh.earlyReturn;
+        return { success: true, error, ...(agentDetail ? { agentDetail } : {}), meshRedeployed: false };
     }
     const meshRedeployed = mesh?.redeployed ?? false;
 

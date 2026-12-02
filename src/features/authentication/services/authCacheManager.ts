@@ -1,4 +1,5 @@
 import { getCacheTTLWithJitter } from '@/core/cache/cacheUtils';
+import type { PlainText } from '@/core/utils/plainText';
 import { CACHE_TTL, TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type {
     AdobeOrg,
@@ -42,7 +43,7 @@ export class AuthCacheManager {
 
     // Developer-permission probe caching (prevents redundant multi-second
     // `aio app list` CLI calls — the result is org-stable for the session)
-    private developerPermissionsCache: CacheEntry<{ hasPermissions: boolean; error?: string }> | undefined;
+    private developerPermissionsCache: CacheEntry<{ hasPermissions: boolean; error?: PlainText }> | undefined;
 
     // Organization validation failure tracking
     private orgClearedDueToValidation = false;
@@ -275,7 +276,7 @@ export class AuthCacheManager {
      * Get cached developer-permission probe result
      * PERFORMANCE: Prevents redundant multi-second `aio app list` CLI calls
      */
-    getCachedDeveloperPermissions(): { hasPermissions: boolean; error?: string } | undefined {
+    getCachedDeveloperPermissions(): { hasPermissions: boolean; error?: PlainText } | undefined {
         if (!this.developerPermissionsCache) {
             return undefined;
         }
@@ -299,7 +300,7 @@ export class AuthCacheManager {
      * rechecked soon. Switching IMS org (a forced sign-in) or signing out clears
      * either at once (`clearAll`).
      */
-    setCachedDeveloperPermissions(result: { hasPermissions: boolean; error?: string }): void {
+    setCachedDeveloperPermissions(result: { hasPermissions: boolean; error?: PlainText }): void {
         const now = Date.now();
         const jitteredTTL = getCacheTTLWithJitter(
             result.hasPermissions ? CACHE_TTL.LONG : CACHE_TTL.MEDIUM,

@@ -185,7 +185,8 @@ describe('handleEnsureMeshApiSubscribed', () => {
         const result = await handleEnsureMeshApiSubscribed(mockContext, validPayload);
 
         expect(result.success).toBe(false);
-        expect(result.error).toBe('subscribe boom');
+        expect(result.error).toBe("Couldn't turn on API access.");
+        expect(result.agentDetail).toBe('subscribe boom');
         expect(result.code).toBe(ErrorCode.UNKNOWN);
         expect(result.data).toBeUndefined();
     });

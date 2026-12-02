@@ -84,14 +84,14 @@ import {
  * storefront's 39 `notYetPlain(...)` calls became sentences the compiler types `PlainText`, handed
  * on whole (a reset's and a republish's result, a sign-in guard's answer, a GitHub door's
  * `notDone`), and the raw words kept beside them (`agentDetail`). `messageFields` fell to 147 and
- * `uiWords` to 55 in the same step.
+ * `uiWords` to 55 in the same step. Lowered 2026-12-02 (step 4a, the mesh) to 332 and 39.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 55,
     modalWarnings: 0,
     messageFields: 147,
-    handedOn: 338,
-    callsNotFollowed: 41,
+    handedOn: 332,
+    callsNotFollowed: 39,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -119,12 +119,14 @@ const INVARIANT_CEILING = 52;
  * and with its strings typed, project creation 26 -> 25 and the projects list 7 -> 5. What the
  * storefront keeps is codes a program compares, guards against a mistake in our own code, and raw
  * answers that only the log, an agent or a typed sentence's raw half reads (the plan, step 3).
+ * Mesh 8 -> 1 (2026-12-02, step 4a): the one left is thrown inside the mesh check and caught there,
+ * to send it to its second way of checking.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
     eds: 51,
     'app-builder': 33,
-    mesh: 8,
+    mesh: 1,
     updates: 75,
     'project-creation': 25,
     prerequisites: 4,

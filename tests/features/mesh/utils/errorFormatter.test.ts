@@ -7,6 +7,7 @@
  */
 
 import { COULDNT_TELL, PlainError, plain, plainFailure, plainOf } from '@/core/utils/plainText';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import {
     extractMeshErrorSummary,
     formatAdobeCliError,
@@ -20,13 +21,13 @@ import {
 
 const API_ACCESS_RETRY = 'Adobe had a temporary problem turning on API access. Try again.';
 const API_ACCESS_REFUSED = "Couldn't turn on API access. Try again, or check your Adobe permissions.";
-// The sign-in, rate-limit and build sentences are our own words, kept word for word in slice 2.
+// The sign-in and rate-limit sentences are our own words, kept word for word in slice 2.
 const SIGN_IN_REFUSED =
     'Authentication failed. Your Adobe credentials may have expired.\nTry signing out and back in via the Project Dashboard.';
 const RATE_LIMITED = 'Adobe API rate limit reached. Please wait a few minutes and try again.';
 const SCHEMA_REJECTED = "The mesh.json file isn't in the shape API Mesh takes. Check it for mistakes.";
 const BUILD_STOPPED =
-    'Mesh build failed. This is usually caused by:\n• Invalid Commerce GraphQL endpoint URL\n• Commerce instance not reachable from Adobe I/O\n• Missing or invalid API credentials';
+    "The API Mesh build failed, and Adobe didn't say why. Check that the Commerce GraphQL endpoint is right, that Adobe can reach the Commerce instance, and that the API credentials are valid.";
 
 describe('ErrorFormatter', () => {
     describe('knownApiAccessFailure', () => {
@@ -196,12 +197,28 @@ describe('ErrorFormatter', () => {
             expect(plainOf(failed)).toBe(MESH_NOT_DEPLOYED);
         });
 
-        it("shows an unreachable source's line word for word and unmarked, as the dashboard's deploy does", () => {
+        it("names an unreachable source's address in our sentence, the CLI words behind it", () => {
             const failed = meshDeploymentFailure(new Error('connect ECONNREFUSED 127.0.0.1:8080'));
 
-            expect(plainOf(failed)).toBeUndefined();
-            expect(failed.message).toBe(extractMeshErrorSummary('connect ECONNREFUSED 127.0.0.1:8080'));
-            expect(failed.message).toBe('Could not connect to: 127.0.0.1:8080\nCheck that the server is running and the URL is correct.');
+            expect(failed.message).toContain('connect ECONNREFUSED 127.0.0.1:8080');
+            expect(failed.plain).toBe('Could not connect to: 127.0.0.1:8080\nCheck that the server is running and the URL is correct.');
+        });
+
+        it("says Adobe's licence refusal as that, not as an expired sign-in", () => {
+            const failed = meshDeploymentFailure(new Error("403 - Forbidden: user doesn't have the matching licenses"));
+
+            expect(failed.plain).not.toBe(SIGN_IN_REFUSED);
+            expect(failed.plain).toBe(explainAdobeAccessFailure('matching licenses'));
+        });
+
+        it.each([
+            'https://someone@shop.example.test/graphql?page=1',
+            'https://some@one@shop.example.test/graphql',
+            'https://shop.example.test/graphql?from=a@b',
+        ])('names %s without its login or query string, which can hold a key', (address) => {
+            const failed = meshDeploymentFailure(new Error(`Failed to fetch introspection from ${address}: GraphQLError`));
+
+            expect(failed.plain).toContain('endpoint: https://shop.example.test/graphql\n');
         });
 
         it('keeps a sentence the deploy already carried, word for word', () => {
@@ -316,33 +333,28 @@ describe('formatApiAccessError - the first line it keeps', () => {
 });
 
 /**
- * extractMeshErrorSummary — turning a mesh build's log dump into one line an SC
- * can act on: the known cause in plain words (knownMeshFailure), else the
- * failing line of the log.
+ * knownMeshFailure — the cause of a failed mesh in plain words, when it is known.
  *
- * The function is a ladder: the most specific recognisable failure wins, and
- * only what nothing matches falls through to the noise filter. Several tests
+ * The function is a ladder: the most specific recognisable failure wins. Several tests
  * here feed an error that would match TWO rungs, because the order is the
  * behaviour — a connection failure reported alongside a 401 is still a
  * connection failure.
  */
-describe('extractMeshErrorSummary', () => {
+describe('knownMeshFailure', () => {
     describe('a GraphQL endpoint it could not reach', () => {
         it('names the URL introspection failed against', () => {
-            const result = extractMeshErrorSummary(
+            const result = knownMeshFailure(
                 'Failed to fetch introspection from https://demo.example.com/graphql: GraphQLError',
             );
 
-            // The address is the failure's own text, so this line stays unmarked, word for word.
             expect(result).toBe(
                 'Could not reach GraphQL endpoint: https://demo.example.com/graphql\n' +
                     'The server returned an error. Check that the URL in your .env file is correct.',
             );
-            expect(knownMeshFailure('Failed to fetch introspection from https://x.example/graphql: e')).toBeUndefined();
         });
 
         it('wins over a connection error reported in the same dump', () => {
-            const result = extractMeshErrorSummary(
+            const result = knownMeshFailure(
                 'connect ECONNREFUSED 127.0.0.1:8080\n' +
                     'Failed to fetch introspection from https://demo.example.com/graphql: err',
             );
@@ -358,16 +370,15 @@ describe('extractMeshErrorSummary', () => {
             ['ENOTFOUND', 'Error: ENOTFOUND commerce.invalid', 'commerce.invalid'],
             ['ETIMEDOUT', 'ETIMEDOUT 10.0.0.5:443', '10.0.0.5:443'],
         ])('names the target of a %s', (_label, raw, target) => {
-            const result = extractMeshErrorSummary(raw);
+            const result = knownMeshFailure(raw);
 
             expect(result).toBe(
                 `Could not connect to: ${target}\nCheck that the server is running and the URL is correct.`,
             );
-            expect(knownMeshFailure(raw)).toBeUndefined();
         });
 
         it('wins over a schema complaint in the same dump', () => {
-            const result = extractMeshErrorSummary(
+            const result = knownMeshFailure(
                 'must NOT have additional properties\nENOTFOUND commerce.invalid',
             );
 
@@ -385,14 +396,14 @@ describe('extractMeshErrorSummary', () => {
             ['should be number'],
             ['should be boolean'],
         ])('says it in plain words, without the validator\'s: %s', (complaint) => {
-            const result = extractMeshErrorSummary(`mesh.json: ${complaint} at /sources/0`);
+            const result = knownMeshFailure(`mesh.json: ${complaint} at /sources/0`);
 
             expect(result).toBe(SCHEMA_REJECTED);
             expect(result).not.toContain(complaint);
         });
 
         it('wins over an authentication complaint in the same dump', () => {
-            const result = extractMeshErrorSummary('401 unauthorized\nmissing required property');
+            const result = knownMeshFailure('401 unauthorized\nmissing required property');
 
             expect(result).toBe(SCHEMA_REJECTED);
         });
@@ -402,12 +413,12 @@ describe('extractMeshErrorSummary', () => {
         it.each([['unauthorized'], ['403'], ['401'], ['access denied'], ['not authorized']])(
             'reads %s as an expired Adobe sign-in',
             (marker) => {
-                expect(extractMeshErrorSummary(`Mesh API responded ${marker}`)).toBe(SIGN_IN_REFUSED);
+                expect(knownMeshFailure(`Mesh API responded ${marker}`)).toBe(SIGN_IN_REFUSED);
             },
         );
 
         it('wins over a rate-limit mention in the same dump', () => {
-            expect(extractMeshErrorSummary('rate limit reached after a 403')).toBe(SIGN_IN_REFUSED);
+            expect(knownMeshFailure('rate limit reached after a 403')).toBe(SIGN_IN_REFUSED);
         });
     });
 
@@ -415,12 +426,12 @@ describe('extractMeshErrorSummary', () => {
         it.each([['rate limit'], ['too many requests'], ['429']])(
             'reads %s as an Adobe rate limit',
             (marker) => {
-                expect(extractMeshErrorSummary(`Mesh API responded: ${marker}`)).toBe(RATE_LIMITED);
+                expect(knownMeshFailure(`Mesh API responded: ${marker}`)).toBe(RATE_LIMITED);
             },
         );
 
         it('wins over a truncated build header in the same dump', () => {
-            const result = extractMeshErrorSummary(
+            const result = knownMeshFailure(
                 'Building Mesh with config: /usr/src/node-app/\ntoo many requests',
             );
 
@@ -430,22 +441,19 @@ describe('extractMeshErrorSummary', () => {
 
     describe('a build header with nothing after it', () => {
         it('explains the usual causes when the dump only starts with the header', () => {
-            const result = extractMeshErrorSummary('Building Mesh with config: /usr/src/x');
+            const result = knownMeshFailure('Building Mesh with config: /usr/src/x');
 
             expect(result).toBe(BUILD_STOPPED);
         });
 
         it('ignores a header that is neither at the start nor at the end', () => {
             // The first regex is anchored at the END (the dump stops mid-path),
-            // the second at the START. This message satisfies neither, so it has
-            // to fall through to the noise filter instead.
-            const result = extractMeshErrorSummary('aio: Building Mesh with config: /usr/src/x');
-
-            expect(result).toBe('Mesh deployment failed.');
+            // the second at the START. This message satisfies neither.
+            expect(knownMeshFailure('aio: Building Mesh with config: /usr/src/x')).toBeUndefined();
         });
 
         it('explains them too when the header is buried but the dump ends at the path', () => {
-            const result = extractMeshErrorSummary(
+            const result = knownMeshFailure(
                 'aio: Building Mesh with config: /usr/src/node-app/',
             );
 
@@ -453,6 +461,14 @@ describe('extractMeshErrorSummary', () => {
         });
     });
 
+    it('CONTROL: an unknown failure is not known, so its raw line is left to the caller', () => {
+        expect(knownMeshFailure('💥 🕸️  Mesh - CommerceGraphQL Failed to build here')).toBeUndefined();
+        expect(knownMeshFailure('')).toBeUndefined();
+    });
+});
+
+/** extractMeshErrorSummary — the one line worth reading in the log of a failure with no known cause. */
+describe('extractMeshErrorSummary', () => {
     describe('the fatal 💥 line', () => {
         it('strips the mesh banner and the container path around the failure', () => {
             const result = extractMeshErrorSummary(
@@ -528,16 +544,5 @@ describe('extractMeshErrorSummary', () => {
                 'Mesh deployment failed.',
             );
         });
-    });
-});
-
-describe('knownMeshFailure', () => {
-    it('answers the same plain sentence extractMeshErrorSummary shows', () => {
-        expect(knownMeshFailure('Mesh API responded 429')).toBe(RATE_LIMITED);
-    });
-
-    it('CONTROL: an unknown failure is not known, so its raw line is left to the caller', () => {
-        expect(knownMeshFailure('💥 🕸️  Mesh - CommerceGraphQL Failed to build here')).toBeUndefined();
-        expect(knownMeshFailure('')).toBeUndefined();
     });
 });

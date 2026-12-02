@@ -202,7 +202,7 @@ describe('MeshDeployment — create→update fallback', () => {
         );
 
         expect(result.success).toBe(false);
-        const firstLine = (result.error ?? '').split('\n')[0];
+        const firstLine = (result.agentDetail ?? '').split('\n')[0];
         expect(firstLine).toContain('Error: Invalid mesh configuration');
     });
 });

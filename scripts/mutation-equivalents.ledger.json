@@ -7750,7 +7750,7 @@
             "anchors": [
                 "if (!config?.project) return [];"
             ],
-            "line": 49,
+            "line": 50,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Dropping the optional hop on config makes getWorkspaceServices throw when config is null, but its only caller has already returned on that case: two lines earlier the handler does 'if (!config) { throw new Error(...) }' after parseJSON, so a null config never reaches this function. The parameter type admits null; the single call site does not produce it.",
@@ -8607,7 +8607,7 @@
             "anchors": [
                 "if (meshData) {"
             ],
-            "line": 116,
+            "line": 120,
             "mutants": 1,
             "category": "branch",
             "reason": "parseJSON returns null rather than throwing for output that is not JSON, so forcing this guard true reads .meshId off null - and that TypeError lands in the inner catch two lines below, whose whole purpose is to fall through to the regex parsing. The mutant therefore reaches the same regex path the original reaches by taking the guard, and returns the same value for every input. Forcing it FALSE is killed, by the JSON-output tests.",
@@ -8620,7 +8620,7 @@
             "anchors": [
                 "if (meshData) {"
             ],
-            "line": 248,
+            "line": 253,
             "mutants": 1,
             "category": "branch",
             "reason": "The verify path's copy of the same guard, absorbed the same way: parseJSON answers null for non-JSON output, reading a property off it throws a TypeError, and the inner catch directly below exists to continue with the regex matches. Both the original and the widened guard end at the mesh-id comparison with the same foundMeshId and endpoint. Forcing it false is killed by the JSON-response test.",
@@ -12594,7 +12594,7 @@
             "anchors": [
                 "if (!adobe?.organization || !adobe?.projectId || !adobe?.workspace) {"
             ],
-            "line": 83,
+            "line": 84,
             "mutants": 2,
             "category": "optionalChain",
             "reason": "Stryker drops the `?.` from the SECOND and THIRD operands (`adobe.projectId`, `adobe.workspace`). Either would throw only when `adobe` is nullish \u2014 and when it is, `!adobe?.organization` is true and the `||` short-circuits before those operands are ever evaluated. So no input reaches the difference: the operands run only on an object, where `adobe.x` and `adobe?.x` are identical. Verified by planting both mutations on 2026-09-07: the 18 tests in the two executorAppBuilderPhase suites still passed, including the one that calls the phase with no `adobe` block at all. The first operand's own optional-chain mutant IS killable and IS killed by that test.",

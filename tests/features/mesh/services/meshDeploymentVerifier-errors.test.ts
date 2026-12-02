@@ -156,8 +156,8 @@ describe('MeshDeploymentVerifier - Error Handling', () => {
             const result = await promise;
 
             const said = 'Adobe API rate limit reached. Please wait a few minutes and try again.';
-            expect(result.error).toBe(said);
-            // PL-124 slice 2c: the known cause also travels typed, for the deploy to throw on.
+            // Adobe's words stay beside the sentence: an agent reads them, creation's Retry is decided on them.
+            expect(result.error).toBe('rate limit exceeded');
             expect(result.said).toBe(said);
         });
 
@@ -178,7 +178,7 @@ describe('MeshDeploymentVerifier - Error Handling', () => {
             expect(logged.some((line) => line.includes('HTTP 429 rate limit exceeded'))).toBe(true);
         });
 
-        it('CONTROL: an unknown failure keeps its raw line on screen as before, and travels with no sentence', async () => {
+        it('CONTROL: an unknown failure keeps its raw line, and travels with no sentence', async () => {
             mockCommandManager.execute.mockResolvedValueOnce({
                 code: 0,
                 stdout: JSON.stringify({ meshStatus: 'error', error: '💥 🕸️  Mesh - Boom Failed here' }),
@@ -207,7 +207,8 @@ describe('MeshDeploymentVerifier - Error Handling', () => {
             await jest.runAllTimersAsync();
             const result = await promise;
 
-            expect(result.error).toContain('Could not connect to: 127.0.0.1:3000');
+            expect(result.said).toContain('Could not connect to: 127.0.0.1:3000');
+            expect(result.error).toContain('ECONNREFUSED 127.0.0.1:3000');
         });
     });
 });

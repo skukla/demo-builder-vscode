@@ -11,11 +11,12 @@ import { ProgressTracker } from '../handlers/shared';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { PlainError, plain, plainOf } from '@/core/utils/plainText';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { jobLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { deployMeshComponent } from '@/features/mesh/services/meshDeployment';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 import { extractAndParseJSON } from '@/features/mesh/utils/meshHelpers';
 import { generateComponentEnvFile } from '@/features/project-creation/helpers/envFileGenerator';
 import { ProjectSetupContext } from '@/features/project-creation/services/ProjectSetupContext';
@@ -299,7 +300,8 @@ export async function deployNewMesh(
                 });
                 return; // Success, exit the retry loop
             } else {
-                throw meshDeployResult.said ? new PlainError(meshDeployResult.said) : new Error(meshDeployResult.error || 'Mesh deployment failed');
+                // The sentence with the CLI's words behind it: the pause offers Retry by those.
+                throw new PlainError(meshDeployResult.error ?? MESH_NOT_DEPLOYED, meshDeployResult.agentDetail);
             }
         } catch (meshError) {
             const errorElapsed = Math.floor((Date.now() - startTime) / 1000);
@@ -308,8 +310,7 @@ export async function deployNewMesh(
 
             const { meshDeploymentFailure } = await import('@/features/mesh/utils/errorFormatter');
             const failed = meshDeploymentFailure(meshError);
-            // A plain sentence, or an unreachable source's line as the dashboard shows it (unmarked).
-            const errorMessage = plainOf(failed) ?? failed.message;
+            const errorMessage = failed.plain;
 
             // If we have retry capability and haven't exhausted attempts, ask user
             if (waitForMeshDecision && attempt < MAX_MESH_ATTEMPTS) {
@@ -398,9 +399,8 @@ export async function linkExistingMesh(
         if (!meshDeployResult.success) {
             // Deployment failed - throw error to trigger cleanup. The CLI's words are the raw
             // message, for the log; the SC reads the sentence, as a new mesh's deploy says it (PL-124).
-            const raw = `Mesh deployment failed: ${meshDeployResult.error || 'Unknown error'}`;
             const { meshDeploymentFailure } = await import('@/features/mesh/utils/errorFormatter');
-            throw meshDeploymentFailure(meshDeployResult.said ? new PlainError(meshDeployResult.said, raw) : raw);
+            throw meshDeploymentFailure(new PlainError(meshDeployResult.error ?? MESH_NOT_DEPLOYED, meshDeployResult.agentDetail));
         }
 
         // Update mesh config with deployment result

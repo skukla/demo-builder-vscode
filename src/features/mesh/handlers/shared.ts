@@ -7,10 +7,14 @@
 import * as vscode from 'vscode';
 import { getEndpoint as getEndpointHelper } from '../services/meshEndpoint';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
+
+/** How an agent gets a person signed in to Adobe: the tools, which no screen names. */
+export const SIGN_IN_WITH =
+    'Check get_auth_status, then sign_in(provider:"adobe", confirm:true) once the user agrees.';
 
 /**
  * Result of authentication guard check.
@@ -18,8 +22,10 @@ import { HandlerContext } from '@/types/handlers';
 export interface AuthGuardResult {
     /** Whether the user is authenticated */
     authenticated: boolean;
-    /** Error message if not authenticated */
-    error?: string;
+    /** The sentence a person reads, if not authenticated */
+    error?: PlainText;
+    /** How an agent signs in. Agent surface only, as `needsAuth` is. */
+    agentDetail?: string;
     /** Error code if not authenticated */
     code?: ErrorCode;
     /**
@@ -60,21 +66,14 @@ export interface AuthGuardResult {
  *
  * @example
  * ```typescript
- * const authResult = await ensureAuthenticated(context, 'create mesh');
- * if (!authResult.authenticated) {
- *     return {
- *         success: false,
- *         error: authResult.error,
- *         code: authResult.code,
- *         ...(authResult.needsAuth ? { needsAuth: authResult.needsAuth } : {}),
- *     };
- * }
+ * const { authenticated, ...refusal } = await ensureAuthenticated(context, plain('create mesh'));
+ * if (!authenticated) return { success: false, ...refusal };
  * // Continue with authenticated operation
  * ```
  */
 export async function ensureAuthenticated(
     context: Pick<HandlerContext, 'logger' | 'panel'>,
-    operationName = 'access API Mesh',
+    operationName = plain('access API Mesh'),
 ): Promise<AuthGuardResult> {
     const authManager = ServiceLocator.getAuthenticationService();
     const isAuthenticated = await authManager.isAuthenticated();
@@ -90,7 +89,8 @@ export async function ensureAuthenticated(
         // the tool on a person who does not know they are being waited for.
         return {
             authenticated: false,
-            error: `Adobe sign-in required to ${operationName}. Check get_auth_status, then sign_in(provider:"adobe", confirm:true) once the user agrees.`,
+            error: plainLine`Adobe sign-in required to ${operationName}.`,
+            agentDetail: SIGN_IN_WITH,
             code: ErrorCode.AUTH_REQUIRED,
             needsAuth: 'adobe',
         };
@@ -100,7 +100,7 @@ export async function ensureAuthenticated(
     const selection = await askDuringOperation(
         {
             title: plain('Sign In to Adobe'),
-            message: plainLine`Sign in to Adobe from the project dashboard to ${notYetPlain(operationName)}.`,
+            message: plainLine`Sign in to Adobe from the project dashboard to ${operationName}.`,
         },
         'Open Dashboard',
     );

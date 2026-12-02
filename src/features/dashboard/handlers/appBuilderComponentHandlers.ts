@@ -145,7 +145,7 @@ async function deployById(
     await refreshProjectStatus(context);
     return result.success
         ? answerWithWarnings({}, result.warnings ?? [], progress)
-        : { success: false, error: result.error };
+        : { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
 }
 
 /** Handle 'deployAppBuilderComponent' — deploy the given appBuilderComponent's tail. */

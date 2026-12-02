@@ -102,7 +102,7 @@ export async function deployAppBuilderComponent(
             const reason = readableFailure(deployed.error, deps.logger);
             recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, reason, name));
             await deps.saveProject(project);
-            return { success: false, error: reason };
+            return { success: false, error: reason, agentDetail: deployed.agentDetail };
         }
         recordDeployOutcome(project, entry.kind, id, deployed.outcome);
         await deps.saveProject(project);

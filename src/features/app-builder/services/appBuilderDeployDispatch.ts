@@ -22,6 +22,7 @@ import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import type { MeshDeploymentResult } from '@/features/mesh/services/types';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 import { toError } from '@/types/typeGuards';
@@ -53,7 +54,7 @@ export async function dispatchDeploy(
     componentPath: string,
     deps: AppBuilderComponentRunnerDeps,
     options?: { workspaceJustMade?: boolean },
-): Promise<{ ok: true; outcome: DeployOutcome; warning?: PlainText } | { ok: false; error: string }> {
+): Promise<{ ok: true; outcome: DeployOutcome; warning?: PlainText } | { ok: false; error: string; agentDetail?: string }> {
     if (entry.kind === 'mesh') {
         // The .env must exist before `aio api-mesh` reads it, and it is rewritten
         // on every deploy — a redeploy after a credential change in Configure must
@@ -82,7 +83,11 @@ export async function dispatchDeploy(
             deps.onProgress,
         );
         if (!result.success) {
-            return { ok: false, error: result.error || plain('Mesh deployment failed.') };
+            return {
+                ok: false,
+                error: result.error ?? MESH_NOT_DEPLOYED,
+                agentDetail: result.agentDetail,
+            };
         }
         // Stamp the mesh id where meshVerifier looks for it. Without it, every
         // status request fell back to `aio api-mesh:describe` to recover the id,

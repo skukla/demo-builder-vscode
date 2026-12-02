@@ -115,9 +115,11 @@ async function processMeshStatus(
         const { extractMeshErrorSummary, formatAdobeCliError, knownMeshFailure } = await import('../utils/errorFormatter');
         const fullError = meshData.error || stdout || 'Mesh deployment failed with error status';
         const said = knownMeshFailure(fullError);
-        // The SC reads the known cause in plain words; Adobe's own words go to the log.
-        if (said) logger?.warn(`[Mesh Verification] The mesh failed: ${formatAdobeCliError(fullError)}`);
-        return { deployed: false, error: extractMeshErrorSummary(fullError), ...(said ? { said } : {}) };
+        // The SC reads the known cause in plain words; Adobe's own go to the log, and on beside the
+        // sentence: an agent reads them, and creation decides Retry on them.
+        const rawOf = said ? formatAdobeCliError : extractMeshErrorSummary;
+        if (said) logger?.warn(`[Mesh Verification] The mesh failed: ${rawOf(fullError)}`);
+        return { deployed: false, error: rawOf(fullError), ...(said ? { said } : {}) };
     }
 
     // Pending/building - continue polling

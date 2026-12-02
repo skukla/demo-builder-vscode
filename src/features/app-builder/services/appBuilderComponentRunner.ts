@@ -51,10 +51,11 @@ import type { ErrorCode } from '@/types/errorCodes';
 import type { Logger } from '@/types/logger';
 import type { OperationPosition } from '@/types/webviewPayloads';
 
-/** Outcome of an add/deploy/remove operation. */
+/** Outcome of an add/deploy/remove operation; `agentDetail` holds the run's own words behind `error`. */
 export interface RunnerResult {
     success: boolean;
     error?: PlainText;
+    agentDetail?: string;
     /** COMPONENT_REMOVAL_STOPPED: a removal stopped before undeploying (remove only). */
     code?: ErrorCode;
     /** Plain-words line on what an update did (update only). */

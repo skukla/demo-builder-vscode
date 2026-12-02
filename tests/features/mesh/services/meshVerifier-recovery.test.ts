@@ -182,7 +182,7 @@ describe('the verify call itself', () => {
         const result = await verifyMeshDeployment(project, mockCommandManager);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('def456');
+        expect(result.agentDetail).toContain('def456');
     });
 
     it('detects the same mismatch when the listing spells it "mesh_id"', async () => {

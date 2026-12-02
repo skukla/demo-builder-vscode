@@ -149,6 +149,21 @@ describe('reset_project on a headless project', () => {
         expect(mockReportPhase).toHaveBeenCalledWith(`${OPERATION_STAGES.downloadingComponents.label} (3 of 5)`);
     });
 
+    it("hands the agent the mesh deploy's own words beside the warning", async () => {
+        executeProjectResetMock.mockResolvedValue({
+            success: true,
+            error: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
+            agentDetail: 'aio exited 1',
+            meshRedeployed: false,
+        });
+
+        expect(await call({ confirm: true })).toMatchObject({
+            reset: true,
+            warning: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
+            agentDetail: 'aio exited 1',
+        });
+    });
+
     it.each(['running', 'starting'] as const)(
         'refuses a %s demo and names stop_demo, rather than stopping it unasked',
         async (status) => {

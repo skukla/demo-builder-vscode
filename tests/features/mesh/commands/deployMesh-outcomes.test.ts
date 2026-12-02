@@ -238,7 +238,7 @@ describe('DeployMeshCommand — result mapping', () => {
                 'demoBuilder._internal.meshActionTaken',
             );
             expect(showErrorMessage).toHaveBeenCalledWith(
-                'Mesh deployment failed. Check logs for details.',
+                "Couldn't deploy the API Mesh.",
                 'View Logs',
             );
         });
@@ -303,7 +303,7 @@ describe('DeployMeshCommand — result mapping', () => {
             await answering({ success: false });
 
             expect(showErrorMessage).toHaveBeenCalledWith(
-                'Mesh deployment failed. Check logs for details.',
+                "Couldn't deploy the API Mesh.",
                 'View Logs',
             );
             expect(mockRefreshStatus).not.toHaveBeenCalled();

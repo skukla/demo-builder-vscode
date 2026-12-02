@@ -86,6 +86,7 @@ async function headlessAnswer(project: Project, outcome: ProjectResetOutcome, an
         kind: 'headless',
         meshRedeployed: outcome.meshRedeployed ?? false,
         ...(outcome.error ? { warning: outcome.error } : {}),
+        ...(outcome.agentDetail ? { agentDetail: outcome.agentDetail } : {}),
         ...datapack,
         phases,
     });

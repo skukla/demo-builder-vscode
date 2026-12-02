@@ -851,7 +851,6 @@ counted until they are done:
 | Left in | What it shows | Goes with |
 |---|---|---|
 | `commands/repairSiteConfiguration.ts` | Why the site configuration could not be repaired: the Configuration Service's answer, ours and its own words mixed. Type it where it is made (`configServiceRequest.ts`, `repairSiteConfigHeadless.ts`, `repairSiteConfigForProject.ts`, `configurationService.ts`) | Step 5 |
-| `projectResetMesh.ts` | A reset's mesh redeploy when the mesh cannot reach its source: the whole line, address included. The storefront reset now says it through the same function | Step 4 |
 | `appManagementInstallHandlers.ts` | The app installer's detail | Step 4 |
 | `storePreparationHandlers.ts`, `erpSetupTeardown.ts` | The store preparation's refused lines, which mix our remedy with Commerce's words | Step 4 |
 | `appBuilderComponentRemove.ts` | A removal's Runtime note, which carries the Commerce Admin registration sentence | Step 4 |
@@ -869,6 +868,13 @@ each one commit under the review limit of 60 source files:
 | 4b, adding, deploying, moving and removing an integration | `appBuilderAddRun`, `appBuilderComponentTeardown`, `appBuilderDeployDispatch`, `appBuilderDeploySteps`, `appBuilderRedeployRun`, `appBuilderRemovalRegistration`, `appBuilderRemoveRun`, `appBuilderRunAnswers`, `appDeployment`, `componentWorkspace`, `componentRelocation`, `componentEntry`, `appRepoPromotion`, `runtimeLeftoverCleanup`; dashboard's `appBuilderComponentRemove` and `destinationHandlers` |
 | 4c, the app installer, store preparation, ERP and Runtime | `appManagementClient`, `appManagementInstaller`, `appManagementAppData`, `erpActionRun`, `erpFillMapping`, `erpFillReaders`, `erpIntegrationClient`, `erpOwnerAttributeSets`, `runtimeActivations`, `runtimeNamespace`, `apiServiceResolution`, `apiSubscriberClientAdapter`, `setupConfigChecks`, `subscriptionList`; dashboard's `appManagementInstallHandlers`, `storePreparationHandlers` and `erpSetupTeardown` |
 
+**4a results (2026-12-02).** The mesh holds no `notYetPlain`. A failed deploy answers our sentence in
+`error` and the CLI's words in `agentDetail`; the second sentence field it had (`said`) is gone. An
+unreachable source is our sentence with the address in it, without any login or query string. The
+answer `testDeveloperPermissions` gives is typed. `RunnerResult` now has `agentDetail`, filled for a
+mesh that did not deploy: 4b fills it for the app paths. The one mesh sentence left unmarked is
+thrown and caught inside the mesh check.
+
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
   becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the
@@ -883,8 +889,8 @@ each one commit under the review limit of 60 source files:
 - **Old tests hold the raw text.** About 130 needed new expectations in step 3; give a test double
   the error shape the real client throws, not a plain `Error`.
 
-Two more for step 4, which the debt test does not count: the agent's words on a forced removal
-(`agentDetail`), and the answer `testDeveloperPermissions` gives its callers.
+One more for step 4, which the debt test does not count: the agent's words on a forced removal
+(`agentDetail`), in 4b.
 
 Found on the way and filed: **DI-28** (the outcome line) and **DI-29** (a copy where every data type
 fails names no reason).

@@ -15,6 +15,7 @@ import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { phaseSinkHere, withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain } from '@/core/utils/plainText';
 import {
     getAppBuilderComponentEntry,
     buildCustomIntegrationEntry,
@@ -132,10 +133,11 @@ export async function executeAppBuilderIntegrationsPhase(
     const { ServiceLocator } = await import('@/core/di/serviceLocator');
     const permission = await ServiceLocator.getAuthenticationService().testDeveloperPermissions();
     if (!permission.hasPermissions) {
-        throw new Error(
-            permission.error ||
-                'Your account lacks the Developer or System Admin role required to deploy ' +
-                    'App Builder integrations. Select a different organization or contact your administrator.',
+        throw new PlainError(
+            permission.error ??
+                plain(
+                    'Your account lacks the Developer or System Admin role required to deploy App Builder integrations. Select a different organization or contact your administrator.',
+                ),
         );
     }
 

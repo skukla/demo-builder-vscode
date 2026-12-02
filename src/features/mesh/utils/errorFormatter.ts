@@ -26,7 +26,8 @@
  * ```
  */
 
-import { plain, PlainError, plainOf, type PlainText } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import { toError } from '@/types/typeGuards';
 
 /** A mesh deploy that failed for a reason nobody named. */
@@ -83,21 +84,16 @@ export function formatMeshDeploymentError(error: Error | string): string {
 }
 
 /**
- * A failed mesh deploy as the SC reads it: a sentence already carried, else an unreachable source's
- * line word for word and unmarked (as the dashboard's deploy shows it, address included), else the
- * known cause in plain words, else {@link MESH_NOT_DEPLOYED}. A plain sentence carries the formatted
+ * A failed mesh deploy as the SC reads it: a sentence already carried, else the known cause in
+ * plain words ({@link knownMeshFailure}), else {@link MESH_NOT_DEPLOYED}. It carries the formatted
  * CLI text as its raw message, for the log.
  *
  * @param error - what the deploy threw
  * @returns the failure
  */
-export function meshDeploymentFailure(error: unknown): Error {
+export function meshDeploymentFailure(error: unknown): PlainError {
     const thrown = toError(error);
-    const carried = plainOf(error);
-    if (carried) return new PlainError(carried, formatMeshDeploymentError(thrown));
-    const unreachable = unreachableSource(thrown.message);
-    if (unreachable) return new Error(unreachable);
-    const said = knownMeshFailure(thrown.message) ?? MESH_NOT_DEPLOYED;
+    const said = plainOf(error) ?? knownMeshFailure(thrown.message) ?? MESH_NOT_DEPLOYED;
     return new PlainError(said, formatMeshDeploymentError(thrown));
 }
 
@@ -155,33 +151,35 @@ function isMeaningfulErrorLine(line: string): boolean {
 const MESH_SCHEMA_COMPLAINT =
     /must NOT have additional properties|missing required property|should be (string|array|object|number|boolean)/i;
 
+/** The parts of an address that can hold a key, left out when one is shown or saved: login and query. */
+const MAY_HOLD_A_KEY = /(?<=\/\/)[^/?#]*@|[?#].*$/gu;
+
 /**
- * A mesh source that could not be reached, with the address taken from the failure's own text. The
- * address is library text and need not be one the SC set (a mesh can carry a third-party source,
- * `mesh/config/mesh-config.json`), so these stay unmarked, word for word (PL-124 slice 2c review).
+ * A mesh source that could not be reached: our sentence, naming the address from the failure's own
+ * text. The address is the one part the SC needs to fix it, so it is kept (PL-124 slice 5).
  *
  * @param error - the raw mesh failure
- * @returns the line, or undefined
+ * @returns the sentence, or undefined
  */
-function unreachableSource(error: string): string | undefined {
+function unreachableSource(error: string): PlainText | undefined {
     // URL is followed by ": GraphQLError" so we match non-whitespace until the trailing colon
     const introspectionMatch = /Failed to fetch introspection from (\S+):/i.exec(error);
     if (introspectionMatch) {
         const url = introspectionMatch[1];
-        return `Could not reach GraphQL endpoint: ${url}\nThe server returned an error. Check that the URL in your .env file is correct.`;
+        return plainLine`Could not reach GraphQL endpoint: ${plainName(url.replace(MAY_HOLD_A_KEY, ''))}\nThe server returned an error. Check that the URL in your .env file is correct.`;
     }
     const connectionMatch =
         /(?:ECONNREFUSED|ENOTFOUND|ETIMEDOUT|connect ECONNREFUSED) ([^\s]+)/i.exec(error);
     if (connectionMatch) {
-        return `Could not connect to: ${connectionMatch[1]}\nCheck that the server is running and the URL is correct.`;
+        return plainLine`Could not connect to: ${plainName(connectionMatch[1].replace(MAY_HOLD_A_KEY, ''))}\nCheck that the server is running and the URL is correct.`;
     }
     return undefined;
 }
 
 /**
- * The mesh failures whose cause is known, in plain words: a mesh.json the validator rejected, a
- * refused sign-in, a rate limit, and a build that stopped without saying why. `undefined` for
- * anything else, and for an unreachable source ({@link unreachableSource}), which is checked first.
+ * The mesh failures whose cause is known, in plain words: an unreachable source (named), an Adobe
+ * permission or outage refusal, a mesh.json the validator rejected, a refused sign-in, a rate limit,
+ * and a build that stopped without saying why. `undefined` for anything else.
  * The library's and Adobe's own words are dropped; the caller keeps them for the log. The order is
  * the behaviour: the first match wins.
  *
@@ -189,7 +187,8 @@ function unreachableSource(error: string): string | undefined {
  * @returns the sentence, or undefined
  */
 export function knownMeshFailure(error: string): PlainText | undefined {
-    if (unreachableSource(error)) return undefined;
+    const named = unreachableSource(error) ?? explainAdobeAccessFailure(error);
+    if (named) return named;
     if (MESH_SCHEMA_COMPLAINT.test(error)) {
         return plain("The mesh.json file isn't in the shape API Mesh takes. Check it for mistakes.");
     }
@@ -203,34 +202,27 @@ export function knownMeshFailure(error: string): PlainText | undefined {
     }
     // Adobe returned only the start of the build log: the build failed and did not say why.
     if (/Building Mesh with config:.*\/$/.test(error) || /^Building Mesh with config:/.test(error)) {
-        // Our own words, kept as they were in slice 2 (bullets and all); slice 5 rewords them.
         return plain(
-            'Mesh build failed. This is usually caused by:\n• Invalid Commerce GraphQL endpoint URL\n• Commerce instance not reachable from Adobe I/O\n• Missing or invalid API credentials',
+            "The API Mesh build failed, and Adobe didn't say why. Check that the Commerce GraphQL endpoint is right, that Adobe can reach the Commerce instance, and that the API credentials are valid.",
         );
     }
     return undefined;
 }
 
 /**
- * Extract user-friendly summary from verbose mesh deployment errors: an unreachable source with its
- * address, else the known cause in plain words ({@link knownMeshFailure}), else the failing line of
- * the build log.
+ * The raw half of a failed mesh whose cause is not known ({@link knownMeshFailure}), in one line for
+ * the log and an agent: the failing line of the build log.
  *
  * @example
  * Input: "Building Mesh with config: /usr/src/node-app/...💡 🕸️  Mesh Cleaning...
- *         💥 🕸️  Mesh - CommerceGraphQL Failed to fetch introspection from
- *         https://example.com/graphq: GraphQLError: Unexpected response: \"<!doctype..."
+ *         💥 🕸️  Mesh - CommerceGraphQL Failed to build the schema"
  *
- * Output: "Could not reach GraphQL endpoint: https://example.com/graphq
- *          The server returned an error. Check that the URL in your .env file is correct."
+ * Output: "CommerceGraphQL Failed to build the schema"
  *
  * @param error - the raw mesh failure
  * @returns one line
  */
 export function extractMeshErrorSummary(error: string): string {
-    const known = unreachableSource(error) ?? knownMeshFailure(error);
-    if (known) return known;
-
     // Try to extract the 💥 error line (the actual failure)
     const fatalMatch = /💥[^💥\n]*?(?:Failed|Error)[^💥\n]*/iu.exec(error);
     if (fatalMatch) {

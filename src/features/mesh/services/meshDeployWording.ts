@@ -5,15 +5,15 @@
  * progress modal's failure view. The agent's wording, which names its tools, stays
  * with the `deploy_mesh` handler.
  *
- * A failed deploy's own error is the command's raw output, so it is never shown here:
- * it is in Debug Logs, and the user-facing-errors rule keeps a library's words away
- * from the person.
+ * A failed deploy's `error` is our sentence for it (`meshDeploymentFailure`): the known cause, an
+ * unreachable source's address included. The command's own output is in Debug Logs.
  *
  * @module features/mesh/services/meshDeployWording
  */
 
 import type { DeployMeshHeadlessResult } from './deployMeshHeadless';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 
 const PERMISSION_FALLBACK = plain(
     'Your account lacks Developer or System Admin role for this organization. API Mesh deployment requires App Builder access. Contact your administrator to restore access.',
@@ -32,8 +32,8 @@ export function meshFailureForPerson(result: DeployMeshHeadlessResult): PlainTex
         case 'no-mesh':
             return plain('This project does not have an API Mesh component.');
         case 'permission':
-            return result.error ? notYetPlain(result.error) : PERMISSION_FALLBACK;
+            return result.error ?? PERMISSION_FALLBACK;
         default:
-            return plain('Mesh deployment failed. Check logs for details.');
+            return result.error ?? MESH_NOT_DEPLOYED;
     }
 }

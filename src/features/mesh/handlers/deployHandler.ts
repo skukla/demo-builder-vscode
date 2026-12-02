@@ -16,8 +16,9 @@
  * (PL-104 fix 4).
  */
 
+import { SIGN_IN_WITH } from './shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import type { DeployMeshHeadlessResult, MeshDeployBlock } from '@/features/mesh/services/deployMeshHeadless';
@@ -25,19 +26,25 @@ import {
     deployMeshWithFeedback,
     type DeployMeshWithFeedbackDeps,
 } from '@/features/mesh/services/deployMeshWithFeedback';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 
-/** Actionable message per guard block (the tool has no UI to recover inline). */
+/** What each guard block says (the tool has no UI to recover inline). */
 const BLOCK_MESSAGE: Record<MeshDeployBlock, PlainText> = {
-    auth: notYetPlain('Adobe sign-in required. Sign in (sign_in), then retry.'),
+    auth: plain('Adobe sign-in required. Sign in, then try again.'),
     org: plain('This project uses a different Adobe organization. Switch orgs, then retry.'),
     permission: plain(
         'Your account lacks the Developer or System Admin role for this organization (required for App Builder / API Mesh).',
     ),
     'no-mesh': plain('This project has no API Mesh component to deploy.'),
 };
+
+/** The deploy's own words, for an agent, when it has them. */
+function agentDetail(result: DeployMeshHeadlessResult): { agentDetail?: string } {
+    return result.agentDetail ? { agentDetail: result.agentDetail } : {};
+}
 
 /** The deploy's inputs, assembled once for both doors into it. */
 function meshDeps(context: HandlerContext, project: Project): DeployMeshWithFeedbackDeps {
@@ -86,9 +93,13 @@ export const handleDeployApiMesh: MessageHandler = async (context) => {
         return { success: true, data: deployedData(result) };
     }
     if (result.blockedBy) {
-        return { success: false, error: result.error || BLOCK_MESSAGE[result.blockedBy] };
+        return {
+            success: false,
+            error: result.error ?? BLOCK_MESSAGE[result.blockedBy],
+            ...(result.blockedBy === 'auth' ? { agentDetail: SIGN_IN_WITH } : {}),
+        };
     }
-    return { success: false, error: result.error || plain('Mesh deployment failed') };
+    return { success: false, error: result.error ?? MESH_NOT_DEPLOYED, ...agentDetail(result) };
 };
 
 /**
@@ -113,5 +124,5 @@ export async function deployMeshFromScreen(
     if (result.success) {
         return { success: true, data: deployedData(result) };
     }
-    return { success: false, error: result.error };
+    return { success: false, error: result.error, ...agentDetail(result) };
 }

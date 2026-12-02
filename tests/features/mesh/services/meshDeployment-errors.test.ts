@@ -9,6 +9,7 @@ import {
     VALID_MESH_CONFIG,
 } from './meshDeployment.testUtils';
 import { plain } from '@/core/utils/plainText';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 
 /**
  * MeshDeployment Error Handling Test Suite
@@ -137,7 +138,8 @@ describe('MeshDeployment - Error Handling', () => {
                 mockLogger
             );
 
-            expect(result.error).toContain('missing resolver');
+            expect(result.error).toBe(MESH_NOT_DEPLOYED);
+            expect(result.agentDetail).toContain('missing resolver');
         });
 
         it('falls past a blank stderr to the stdout that has the reason', async () => {
@@ -154,7 +156,8 @@ describe('MeshDeployment - Error Handling', () => {
                 mockLogger
             );
 
-            expect(result.error).toContain('missing resolver');
+            expect(result.error).toBe(MESH_NOT_DEPLOYED);
+            expect(result.agentDetail).toContain('missing resolver');
         });
 
         it('falls past blank output entirely to the exit code', async () => {
@@ -171,7 +174,8 @@ describe('MeshDeployment - Error Handling', () => {
                 mockLogger
             );
 
-            expect(result.error).toContain('command failed with exit code 3');
+            expect(result.error).toBe(MESH_NOT_DEPLOYED);
+            expect(result.agentDetail).toContain('command failed with exit code 3');
         });
 
         it('reports the exit code when the command produced no output at all', async () => {
@@ -184,7 +188,8 @@ describe('MeshDeployment - Error Handling', () => {
                 mockLogger
             );
 
-            expect(result.error).toContain('command failed with exit code 5');
+            expect(result.error).toBe(MESH_NOT_DEPLOYED);
+            expect(result.agentDetail).toContain('command failed with exit code 5');
         });
 
         it('should handle command exception', async () => {
@@ -199,7 +204,8 @@ describe('MeshDeployment - Error Handling', () => {
             );
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Network error');
+            expect(result.error).toBe(MESH_NOT_DEPLOYED);
+            expect(result.agentDetail).toContain('Network error');
         });
     });
 
@@ -225,8 +231,8 @@ describe('MeshDeployment - Error Handling', () => {
             );
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Verification timeout');
-            expect(result.said).toBeUndefined();
+            expect(result.error).toBe(MESH_NOT_DEPLOYED);
+            expect(result.agentDetail).toContain('Verification timeout');
         });
 
         it('hands on a sentence the verifier said in our words, typed (PL-124 slice 2c)', async () => {
@@ -237,7 +243,7 @@ describe('MeshDeployment - Error Handling', () => {
 
             const result = await deployMeshComponent('/path/to/mesh', mockCommandManager, mockLogger);
 
-            expect(result).toMatchObject({ success: false, error: said, said });
+            expect(result).toEqual({ success: false, error: said });
         });
     });
 

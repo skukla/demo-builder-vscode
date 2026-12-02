@@ -212,7 +212,7 @@ async function runAdd(
             await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
             // A failed add links too: its removal must still take the system with it.
             if (linkBroughtSystem(project, entry.id, deps.catalog)) await deps.saveProject(project);
-            return { success: false, error: reason };
+            return { success: false, error: reason, agentDetail: deployed.agentDetail };
         }
 
         await persistOutcome(project, entry, deployed.outcome, deps);

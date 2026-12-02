@@ -6,6 +6,7 @@
  *   AUTH_FORBIDDEN-coded error the UI telegraphs inline (no pre-flight probe).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { handleCreateAdobeProject } from '@/features/authentication/handlers/projectHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import { makeJwt, TEST_USER_ID } from '../imsTestTokens';
@@ -47,7 +48,7 @@ describe('projectHandlers - Create', () => {
         it("a denial carries the service's own reason when it gives one", async () => {
             mockContext.authManager.testDeveloperPermissions.mockResolvedValue({
                 hasPermissions: false,
-                error: 'Developer or System Admin role required.',
+                error: plain('Developer or System Admin role required.'),
             });
 
             const result = await handleCreateAdobeProject(mockContext, { name: 'My Demo' });
@@ -67,7 +68,7 @@ describe('projectHandlers - Create', () => {
         it('returns a permission-typed error and does NOT create when permission is denied', async () => {
             mockContext.authManager.testDeveloperPermissions.mockResolvedValue({
                 hasPermissions: false,
-                error: 'Developer or System Admin role required.',
+                error: plain('Developer or System Admin role required.'),
             });
 
             const result = await handleCreateAdobeProject(mockContext, { name: 'My Demo' });

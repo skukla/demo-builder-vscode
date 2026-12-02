@@ -105,12 +105,12 @@ export async function executeMeshPhase(
         const permissionCheck = await authService.testDeveloperPermissions();
         if (!permissionCheck.hasPermissions) {
             const errorMessage =
-                permissionCheck.error ||
-                'Your account lacks Developer or System Admin role for this organization. ' +
-                    'API Mesh deployment requires App Builder access. ' +
-                    'Please select a different organization or contact your administrator.';
+                permissionCheck.error ??
+                plain(
+                    'Your account lacks Developer or System Admin role for this organization. API Mesh deployment requires App Builder access. Please select a different organization or contact your administrator.',
+                );
             context.logger.error(`[Mesh Setup] Developer permission gate failed: ${errorMessage}`);
-            throw new Error(errorMessage);
+            throw new PlainError(errorMessage);
         }
         context.logger.debug('[Mesh Setup] Developer permission gate passed');
     }

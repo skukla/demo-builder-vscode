@@ -1,3 +1,4 @@
+import { plain } from '@/core/utils/plainText';
 import { AuthCacheManager } from '@/features/authentication/services/authCacheManager';
 import {
     createMockOrg,
@@ -248,7 +249,7 @@ describe('AuthCacheManager - Read/Write Operations', () => {
         // rechecked soon rather than an hour later.
         it('lets a DENIED result go after about five minutes', () => {
             const now = jest.spyOn(Date, 'now').mockReturnValue(0);
-            cacheManager.setCachedDeveloperPermissions({ hasPermissions: false, error: 'no role' });
+            cacheManager.setCachedDeveloperPermissions({ hasPermissions: false, error: plain('no role') });
 
             now.mockReturnValue(10 * 60 * 1000);
 

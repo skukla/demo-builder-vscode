@@ -5,7 +5,6 @@
  * Uses canonical DataResult types from @/types/results for consistency.
  */
 
-import type { PlainText } from '@/core/utils/plainText';
 import { DataResult } from '@/types/results';
 
 /**
@@ -13,7 +12,9 @@ import { DataResult } from '@/types/results';
  *
  * BREAKING CHANGE: Now uses canonical DataResult<T> type.
  * - On success: data contains { meshId, endpoint }
- * - On failure: error field contains error message
+ * - On failure: `error` is the sentence a person reads and `agentDetail` the CLI's own words. A
+ *   caller that throws it on passes both (`new PlainError(error, agentDetail)`): Retry is decided on
+ *   the raw words.
  *
  * @example Success
  * { success: true, data: { meshId: 'abc', endpoint: 'https://...' } }
@@ -24,14 +25,7 @@ import { DataResult } from '@/types/results';
 export type MeshDeploymentResult = DataResult<{
     meshId: string;
     endpoint: string;
-}> & {
-    /**
-     * The failure in plain words when the deploy said it in ours (PL-124 slice 2c): `error` carries
-     * the run's own words through `notYetPlain` until slice 5, so a caller that throws it on
-     * (project creation) keeps the sentence typed here.
-     */
-    said?: PlainText;
-};
+}>;
 
 /**
  * Result of mesh verification check

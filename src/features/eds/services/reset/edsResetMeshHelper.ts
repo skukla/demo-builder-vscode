@@ -18,7 +18,7 @@ import type { AuthenticationService } from '@/features/authentication/services/a
 import { redeployError } from '@/features/lifecycle/services/projectResetMesh';
 import { updateMeshState } from '@/features/mesh/services/meshDeployBaseline';
 import { deployMeshCreateOrUpdate } from '@/features/mesh/services/meshRedeploy';
-import { meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
+import { MESH_NOT_DEPLOYED, meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 import { getMeshComponentInstance } from '@/types/typeGuards';
@@ -70,8 +70,7 @@ async function deployMeshAndPersist(
             return null; // Success
         }
 
-        const raw = meshDeployResult.error || 'Mesh deployment failed';
-        throw meshDeployResult.said ? new PlainError(meshDeployResult.said, raw) : new Error(raw);
+        throw new PlainError(meshDeployResult.error ?? MESH_NOT_DEPLOYED, meshDeployResult.agentDetail);
     } catch (meshError) {
         context.logger.error('[EdsReset] Mesh redeployment error', meshError as Error);
         return {

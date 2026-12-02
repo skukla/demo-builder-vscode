@@ -46,7 +46,7 @@ import { meshFailureForPerson } from './meshDeployWording';
 import { getProvidedEnvVars } from '@/core/state/appBuilderComponentState';
 import { knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { sendMeshStatusUpdate } from '@/features/dashboard/services/projectPanelPushes';
@@ -84,17 +84,8 @@ export interface RepublishOutcome {
 /** The one mesh value the storefront config reads. */
 const STOREFRONT_READS = 'MESH_ENDPOINT';
 
-/** The core's result with its failure marked as the words a person reads (not yet plain at the core). */
-type PlainDeployResult = Omit<DeployMeshHeadlessResult, 'error'> & { error?: PlainText };
-
 /** The core's result, or the refusal when another deploy holds the lock. */
-export type DeployMeshWithFeedbackResult = PlainDeployResult & { alreadyRunning?: true };
-
-/** The core's result, its `error` typed as the words a person reads. */
-function withPlainError(result: DeployMeshHeadlessResult): PlainDeployResult {
-    const { error, ...rest } = result;
-    return error === undefined ? rest : { ...rest, error: notYetPlain(error) };
-}
+export type DeployMeshWithFeedbackResult = DeployMeshHeadlessResult & { alreadyRunning?: true };
 
 /** Where the deploy reports: the screen's modal when a button started it (PL-59 R1). */
 export interface DeployMeshFeedbackOptions {
@@ -137,7 +128,7 @@ export async function deployMeshWithFeedback(
 async function deployWithProgress(
     deps: DeployMeshWithFeedbackDeps,
     options: DeployMeshFeedbackOptions,
-): Promise<PlainDeployResult> {
+): Promise<DeployMeshHeadlessResult> {
     const inModal = options.progress === 'modal';
 
     return withOperationProgress(
@@ -179,16 +170,15 @@ async function deployWithProgress(
                 },
                 onProgress: (stage, step) => report(stage, step),
             });
-            const plainResult = withPlainError(result);
             if (result.success) {
                 const notRepublished = await republishAfterDeploy(deps, (stage) => report(stage));
-                if (notRepublished) return { ...plainResult, storefrontNotRepublished: notRepublished };
+                if (notRepublished) return { ...result, storefrontNotRepublished: notRepublished };
             }
             // A modal shows the reason to a person; other callers word their own
             // (the agent's handler names its tools).
             return inModal && !result.success
-                ? { ...plainResult, error: meshFailureForPerson(result) }
-                : plainResult;
+                ? { ...result, error: meshFailureForPerson(result) }
+                : result;
         },
     );
 }

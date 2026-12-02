@@ -157,25 +157,24 @@ describe('meshSetupService linkExistingMesh', () => {
         // The SC reads the sentence; the reported reason stays in the raw message, which
         // creation writes to the log (PL-124).
         it('should say the mesh was not deployed, keeping the reported reason as the raw words', async () => {
-            deployMock.mockResolvedValue({ success: false, error: 'boom' });
+            deployMock.mockResolvedValue({ success: false, error: MESH_NOT_DEPLOYED, agentDetail: 'boom' });
 
             const thrown = await linkExistingMesh(buildContext(), linkedConfig).catch((e: unknown) => e);
 
             expect(plainFailure(thrown)).toBe(MESH_NOT_DEPLOYED);
-            expect((thrown as Error).message).toContain('Mesh deployment failed: boom');
+            expect((thrown as Error).message).toContain('boom');
         });
 
-        it('should name the failure Unknown error when the result carries no reason', async () => {
+        it('should say the mesh was not deployed when the result carries no reason', async () => {
             deployMock.mockResolvedValue({ success: false });
 
             const thrown = await linkExistingMesh(buildContext(), linkedConfig).catch((e: unknown) => e);
 
             expect(plainFailure(thrown)).toBe(MESH_NOT_DEPLOYED);
-            expect((thrown as Error).message).toContain('Mesh deployment failed: Unknown error');
         });
 
         it('should not rewrite the instance record when deployment failed', async () => {
-            deployMock.mockResolvedValue({ success: false, error: 'boom' });
+            deployMock.mockResolvedValue({ success: false, error: MESH_NOT_DEPLOYED, agentDetail: 'boom' });
 
             await expect(linkExistingMesh(buildContext(), linkedConfig)).rejects.toThrow();
             expect(project.componentInstances?.[MESH_ID].status).toBe('ready');

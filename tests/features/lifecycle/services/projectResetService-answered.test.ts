@@ -498,7 +498,7 @@ describe('the answered reset — the ending', () => {
     // warning (2026-11-13; the batch read only success and error, so it said nothing).
     it('returns the mesh leg’s early result as a warning for the row when the redeploy failed', async () => {
         mockGetMeshComponentInstance.mockReturnValue({ path: '/projects/demo/components/mesh' });
-        mockDeployMeshCreateOrUpdate.mockResolvedValue({ success: false, error: 'aio exploded' });
+        mockDeployMeshCreateOrUpdate.mockResolvedValue({ success: false, error: "Couldn't deploy the API Mesh.", agentDetail: 'aio exploded' });
 
         await expect(run()).resolves.toEqual({
             success: true,
@@ -592,11 +592,13 @@ describe('executeProjectReset — the same reset with no dialog and no notificat
 
     it('says the mesh was NOT redeployed when the redeploy failed, with the reason', async () => {
         mockGetMeshComponentInstance.mockReturnValue({ path: '/projects/demo/components/mesh' });
-        mockDeployMeshCreateOrUpdate.mockResolvedValue({ success: false, error: 'aio exploded' });
+        mockDeployMeshCreateOrUpdate.mockResolvedValue({ success: false, error: "Couldn't deploy the API Mesh.", agentDetail: 'aio exploded' });
 
         await expect(runCore().outcome).resolves.toEqual({
             success: true,
             error: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
+            // The CLI's words reach the agent beside the sentence.
+            agentDetail: 'aio exploded',
             meshRedeployed: false,
         });
     });

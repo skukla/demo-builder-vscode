@@ -388,7 +388,7 @@ async function reportAddOutcome(
     await postComponentsSnapshot(context);
     await refreshProjectStatus(context);
     if (!result.success) {
-        return { success: false, error: result.error };
+        return { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
     }
     return {
         ...answerWithWarnings({}, result.warnings ?? [], progress),
