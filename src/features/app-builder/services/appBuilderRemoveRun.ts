@@ -13,6 +13,7 @@ import {
     checkRuntimeLeftovers,
     leftBehind,
     mergeCleanup,
+    rawOf,
     removalStopped,
     teardownRemote,
     type CleanupOutcome,
@@ -38,7 +39,7 @@ import type { RuntimeCleanupSummary } from './runtimeLeftoverCleanup';
 import type { DeclaredRuntime } from './runtimeNamespace';
 import { workspacesHeldBy, workspacesToRelease } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     integrationUsing,
     isAddedSystem,
@@ -133,6 +134,7 @@ export async function removeAppBuilderComponent(
     await tidyAfterClear(project, cleared, removedEntry, provided, deps);
 
     const after = await removeBoundSystemsAfter(cleared, project, id, systems, deps, options);
+    const raw = [rawOf(cleanup.unfinished), ...released.reasons, ...after.reasons].filter(Boolean).join(' ');
     return {
         ...removalResult(
             mergeCleanup(runtimeCleanup, after.runtimeCleanup),
@@ -140,6 +142,7 @@ export async function removeAppBuilderComponent(
             [...leftBehind(cleanup), ...released.warnings, ...after.warnings],
         ),
         ...withDeleted([...released.deleted, ...after.workspacesDeleted]),
+        ...(raw ? { agentDetail: raw } : {}),
     };
 }
 
@@ -173,9 +176,8 @@ async function unlistFirst(
     deps.logger.warn(
         `[AppBuilderComponent Runner] ${id} not taken off ${integrationId}'s list: ${reason}`,
     );
-    const why = plainClause(notYetPlain(reason));
     if (options.force) return undefined;
-    return plainLine`${plainName(integration)} still lists ${plainName(name)} (${why}). Nothing was removed; Remove anyway goes on without it.`;
+    return plainLine`${plainName(integration)} still lists ${plainName(name)} (${plainClause(reason)}). Nothing was removed; Remove anyway goes on without it.`;
 }
 
 /**
@@ -328,7 +330,10 @@ async function removeBoundSystemsAfter(
     warnings: PlainText[];
     runtimeCleanup?: RuntimeCleanupSummary;
     workspacesDeleted: string[];
+    /** The raw words behind the warnings, for an agent. */
+    reasons: string[];
 }> {
+    const reasons: string[] = [];
     const warnings: PlainText[] = [];
     const workspacesDeleted: string[] = [];
     let runtimeCleanup: RuntimeCleanupSummary | undefined;
@@ -344,7 +349,7 @@ async function removeBoundSystemsAfter(
             deps.logger.warn(
                 `[AppBuilderComponent Runner] ${systemId} removal threw: ${toError(error).message}`,
             );
-            return { success: false, error: plain('it stopped partway') };
+            return { success: false, error: plain('it stopped partway'), agentDetail: toError(error).message };
         });
         if (!result.success) {
             deps.logger.warn(
@@ -354,10 +359,11 @@ async function removeBoundSystemsAfter(
             warnings.push(plainLine`${plainName(name)} was not removed: ${why}. Remove it from its card.`);
         }
         warnings.push(...(result.warnings ?? []));
+        if (result.agentDetail) reasons.push(result.agentDetail);
         workspacesDeleted.push(...(result.workspacesDeleted ?? []));
         runtimeCleanup = mergeCleanup(runtimeCleanup, result.runtimeCleanup);
     }
     // The caller's reference follows the later removals too.
     caller.appBuilderComponents = cleared.appBuilderComponents;
-    return { warnings, runtimeCleanup, workspacesDeleted };
+    return { warnings, runtimeCleanup, workspacesDeleted, reasons };
 }

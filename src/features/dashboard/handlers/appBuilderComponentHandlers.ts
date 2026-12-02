@@ -144,7 +144,7 @@ async function deployById(
     await postComponentsSnapshot(context);
     await refreshProjectStatus(context);
     return result.success
-        ? answerWithWarnings({}, result.warnings ?? [], progress)
+        ? answerWithWarnings({}, result.warnings ?? [], progress, result.agentDetail)
         : { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
 }
 

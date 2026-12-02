@@ -15,6 +15,7 @@
  * @module features/app-builder/services/appBuilderComponentTeardown
  */
 
+import type { AppManagementUninstallResult } from './appManagementUninstaller';
 import type { CommerceDetachResult } from './erpDetach';
 import { leftoverReason, verifyRuntimeTeardown, type RuntimeCleanupSummary } from './runtimeLeftoverCleanup';
 import { commandFailure, runInNamespace, runtimeNamespaceEnv, type DeclaredRuntime } from './runtimeNamespace';
@@ -23,8 +24,9 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { MESH_DELETE_COMMAND } from '@/core/shell/meshDeleteCommand';
 import { withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainClause, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainClause, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { explainMissingDeveloperAccess } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -62,7 +64,7 @@ export interface TeardownDeps {
         project: Project,
         componentId: string,
         onProgress?: (message: string) => void,
-    ) => Promise<{ status: 'uninstalled' | 'skipped' | 'failed'; detail?: string }>;
+    ) => Promise<AppManagementUninstallResult>;
     /** Delete a system's records before its undeploy (systemRecordsWipe). */
     wipeSystemRecords?: (
         project: Project,
@@ -84,6 +86,14 @@ export interface TeardownTarget {
 interface Unfinished {
     what: PlainText;
     leaves: PlainText;
+    /** The step's own words, for an agent. */
+    raw?: string;
+}
+
+/** Why a clean-up step did not finish: in our words when known, and its own. */
+interface StepStopped {
+    detail?: PlainText;
+    reason?: string;
 }
 
 /** What the clean-up did, and what it could not do. */
@@ -124,7 +134,7 @@ async function detachIfErpIntegration(
 async function uninstallIfAppManagement(
     { project, id, state, entry }: TeardownTarget,
     deps: TeardownDeps,
-): Promise<string | undefined> {
+): Promise<StepStopped | undefined> {
     if (!deps.uninstallAppManagement || state.kind !== 'integration' || entry.lifecycle !== 'app-management') {
         return undefined;
     }
@@ -132,9 +142,10 @@ async function uninstallIfAppManagement(
         const result = await deps.uninstallAppManagement(project, id, (message) =>
             deps.onProgress?.(OPERATION_STAGES.removingFromCommerce.label, message),
         );
-        return result.status === 'failed' ? (result.detail ?? 'no reason given') : undefined;
+        return result.status === 'failed' ? result : undefined;
     } catch (error) {
-        return toError(error).message;
+        const reason = toError(error).message;
+        return { detail: explainMissingDeveloperAccess(reason) ?? knownCause(error), reason };
     }
 }
 
@@ -144,25 +155,17 @@ async function uninstallIfAppManagement(
  *
  * @returns why it did not finish, or undefined
  */
-async function wipeIfSystem({ project, state, entry }: TeardownTarget, deps: TeardownDeps): Promise<string | undefined> {
+async function wipeIfSystem({ project, state, entry }: TeardownTarget, deps: TeardownDeps): Promise<StepStopped | undefined> {
     if (!deps.wipeSystemRecords || state.kind !== 'system') {
         return undefined;
     }
     deps.onProgress?.(OPERATION_STAGES.clearingRecords.label);
     const result = await deps.wipeSystemRecords(project, entry, state.deployedUrls, state.name ?? entry.name);
-    return result.status === 'failed' ? (result.detail ?? 'no reason given') : undefined;
+    return result.status === 'failed' ? result : undefined;
 }
 
-/**
- * A clean-up's reason as the SC reads it: Adobe refusing the workspace credential
- * because they are not a developer on every product profile it uses (a read-only
- * project, AB-18) in plain words; anything else as written. The caller has already
- * logged Adobe's own words.
- */
-function inPlainWords(reason: string): PlainText {
-    const said = explainMissingDeveloperAccess(reason);
-    return plainClause(said ?? notYetPlain(reason));
-}
+/** A stopped step as the log has it: its own words, else ours. */
+const loggedReason = (stopped: StepStopped): string => stopped.reason ?? stopped.detail ?? 'no reason given';
 
 /**
  * Everything only the deployed code can clean up, run before the undeploy
@@ -188,22 +191,25 @@ export async function cleanUpBeforeUndeploy(target: TeardownTarget, deps: Teardo
                     ? plainLine`Not everything ${name} changed in Commerce was undone`
                     : plainClause(commerceDetach.detail),
             leaves: plain('those changes in Commerce'),
+            raw: commerceDetach.reason,
         });
     }
     const uninstall = await uninstallIfAppManagement(target, deps);
     if (uninstall) {
-        deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} Commerce uninstall did not finish: ${uninstall}`);
+        deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} Commerce uninstall did not finish: ${loggedReason(uninstall)}`);
         unfinished.push({
-            what: plainLine`${name} could not be uninstalled from Commerce (${inPlainWords(uninstall)})`,
+            what: plainLine`${name} could not be uninstalled from Commerce${inBrackets(uninstall.detail)}`,
             leaves: plain('its webhooks and event subscriptions in Commerce'),
+            raw: uninstall.reason,
         });
     }
     const wipe = await wipeIfSystem(target, deps);
     if (wipe) {
-        deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} records wipe did not finish: ${wipe}`);
+        deps.logger.warn(`[AppBuilderComponent Runner] ${target.id} records wipe did not finish: ${loggedReason(wipe)}`);
         unfinished.push({
-            what: plainLine`${name}'s records could not be deleted (${inPlainWords(wipe)})`,
+            what: plainLine`${name}'s records could not be deleted${inBrackets(wipe.detail)}`,
             leaves: plainLine`its records in the workspace's database, and they come back if ${name} is added again`,
+            raw: wipe.reason,
         });
     }
     return { ...(commerceDetach ? { commerceDetach } : {}), unfinished };
@@ -247,6 +253,11 @@ export function stoppedAfterUndeploy(reason: PlainText): { success: false; error
     return { success: false, error: reason, code: ErrorCode.COMPONENT_REMOVAL_STOPPED };
 }
 
+/** The unfinished steps' own words, for an agent; undefined when there are none. */
+export function rawOf(unfinished: Unfinished[]): string | undefined {
+    return unfinished.map((u) => u.raw).filter(Boolean).join(' ') || undefined;
+}
+
 /**
  * The words for a removal that stopped: nothing was undeployed, and why.
  *
@@ -257,6 +268,7 @@ export function removalStopped(unfinished: Unfinished[]): {
     success: false;
     error: PlainText;
     code: ErrorCode;
+    agentDetail?: string;
 } {
     const reasons = plainJoin(
         unfinished.map((u) => plainLine`${u.what}; removing anyway leaves ${u.leaves}.`),
@@ -265,6 +277,7 @@ export function removalStopped(unfinished: Unfinished[]): {
         success: false,
         error: plainLine`Nothing was removed. ${reasons} Remove again to retry, or remove anyway.`,
         code: ErrorCode.COMPONENT_REMOVAL_STOPPED,
+        agentDetail: rawOf(unfinished),
     };
 }
 
@@ -337,13 +350,15 @@ export function mergeCleanup(
     systems: RuntimeCleanupSummary | undefined,
 ): RuntimeCleanupSummary | undefined {
     if (!own || !systems) return own ?? systems;
-    const note = [own.note, systems.note].filter(Boolean).join(' ');
+    const notes = [own.note, systems.note].filter((note): note is PlainText => Boolean(note));
+    const agentDetail = [own.agentDetail, systems.agentDetail].filter(Boolean).join(' ');
     const goneWithWorkspace = own.goneWithWorkspace ?? systems.goneWithWorkspace;
     return {
         verified: own.verified && systems.verified,
         deleted: [...own.deleted, ...systems.deleted],
         failed: [...own.failed, ...systems.failed],
-        ...(note ? { note } : {}),
+        ...(notes.length > 0 ? { note: plainJoin(notes) } : {}),
+        ...(agentDetail ? { agentDetail } : {}),
         ...(goneWithWorkspace ? { goneWithWorkspace } : {}),
     };
 }

@@ -56,6 +56,7 @@ import {
     settleNoOp,
     type AppManagementInstallResult,
 } from './appManagementUpgrade';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { getBackendCommerceContract } from '@/features/components/services/backendCommerce';
 import type { CommerceSource, Project } from '@/types/base';
@@ -66,8 +67,9 @@ export const IO_EVENTS_URL = 'https://api.adobe.io/events';
 export const IO_EVENTS_ENV = 'prod';
 
 /** Where the user finishes the job when the automatic path cannot. */
-export const APP_MANAGEMENT_HANDS_BACK =
-    'You can finish (or verify) the installation in Commerce Admin: Apps > App Management.';
+export const APP_MANAGEMENT_HANDS_BACK = plain(
+    'You can finish (or verify) the installation in Commerce Admin: Apps > App Management.',
+);
 
 /** The subset of {@link AppManagementClient} the installer drives (test seam). */
 export type InstallerClient = Pick<
@@ -124,19 +126,17 @@ export interface AppManagementCallInputs {
  *
  * WHICH env key carries the base URL — and which flavor the backend is — comes
  * from the registry's per-backend `commerce` contract
- * ({@link getBackendCommerceContract}), never from key names kept here: a
- * private copy is the silent-rename failure mode (rename the key in
- * components.json and code holding the old name finds nothing, with no error
- * pointing anywhere — owner audit, 2026-08-27).
+ * ({@link getBackendCommerceContract}), never from key names kept here: rename the key in
+ * components.json and a private copy finds nothing, with no error (owner audit, 2026-08-27).
  *
  * @param project - the current project, or a wizard's choices before one exists
  * @returns the association body fields, or an error naming what is missing
  */
-export function deriveCommerceTarget(project: CommerceSource): SetAssociationRequest | { error: string } {
+export function deriveCommerceTarget(project: CommerceSource): SetAssociationRequest | { error: PlainText } {
     const backendId = project.componentSelections?.backend;
     const contract = getBackendCommerceContract(backendId);
     if (!contract) {
-        return { error: `This project has no Commerce backend (found "${backendId ?? 'none'}").` };
+        return { error: plain('This project has no Commerce backend the app can be connected to.') };
     }
 
     // Search every component's config — the backend's own entry is
@@ -151,7 +151,7 @@ export function deriveCommerceTarget(project: CommerceSource): SetAssociationReq
         }
     }
     if (!value) {
-        return { error: `The Commerce backend has no ${contract.baseUrlKey} configured.` };
+        return { error: plain('This project has no Commerce address. Set it in Configure, then try again.') };
     }
     // Trailing slashes first, so a '/graphql/' value still matches the suffix.
     let commerceBaseUrl = value.replace(/\/+$/, '');
@@ -172,14 +172,14 @@ export function deriveCommerceTarget(project: CommerceSource): SetAssociationReq
  * @param componentId - the app's component id; picks the workspace it lives in
  * @param getAuth - resolves IMS auth for the app's org
  * @param verb - names the call in the no-sign-in refusal
- * @returns the target, appData and auth, or the first refusal as an error string
+ * @returns the target, appData and auth, or the first refusal in our words
  */
 export async function prepareAppManagementCall(
     project: Project,
     componentId: string,
     getAuth: AppManagementInstallDeps['getAuth'],
     verb: 'install' | 'uninstall',
-): Promise<AppManagementCallInputs | { error: string }> {
+): Promise<AppManagementCallInputs | { error: PlainText }> {
     const target = deriveCommerceTarget(project);
     if ('error' in target) {
         return target;
@@ -191,7 +191,7 @@ export async function prepareAppManagementCall(
     const auth = await getAuth();
     return auth
         ? { target, appData, auth }
-        : { error: `No Adobe sign-in is available to authenticate the ${verb} call.` };
+        : { error: plainLine`Sign in to Adobe to ${verb === 'install' ? plain('install') : plain('uninstall')} the app.` };
 }
 
 /**

@@ -15,7 +15,7 @@ import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { phaseSinkHere, withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import {
     getAppBuilderComponentEntry,
     buildCustomIntegrationEntry,
@@ -165,12 +165,16 @@ export async function executeAppBuilderIntegrationsPhase(
         // A copied project deploys here, into the Adobe project its original already
         // deployed to (2026-10-08): the original's same-named deployment goes first.
         const replaced = await replaceDeployedElsewhere(context, project, entry, services, report);
-        if (replaced) throw new Error(replaced.error);
+        // The raw words stay the message: creation's pause offers Retry by them.
+        if (replaced) throw new PlainError(replaced.error, replaced.agentDetail);
         progressTracker(OPERATION_STAGES.deployingIntegrations.label, 70, `Deploying ${entry.name}`);
         start(entry.name);
         const result = await withPhaseSinks([nested], () => addAppBuilderComponent(project, entry, deps));
         if (!result.success) {
-            throw new Error(result.error || 'App Builder integration deployment failed');
+            throw new PlainError(
+                result.error ?? plainLine`${plainName(entry.name)} didn't deploy.`,
+                result.agentDetail,
+            );
         }
     }
 }

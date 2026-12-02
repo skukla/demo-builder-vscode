@@ -35,7 +35,7 @@
 import { entriesThatNeedApis } from './apiSubscriber';
 import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner';
 import { deployAppBuilderComponent } from './appBuilderRedeployRun';
-import { ownWorkspaceGroups, relocateGroup, type WorkspaceGroup } from './componentRelocation';
+import { ownWorkspaceGroups, relocateGroup, type NotMoved, type WorkspaceGroup } from './componentRelocation';
 import type { ProjectAdobeRef } from '@/core/shell/orgContextEnv';
 import { plain } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
@@ -72,7 +72,7 @@ export interface MigrationResult {
      */
     moved: string[];
     /** What aborted the move. */
-    failed: Array<{ id: string; error: string }>;
+    failed: NotMoved[];
     /** True when an abort pointed the project back at the previous destination. */
     rolledBack?: boolean;
 }
@@ -125,7 +125,7 @@ export async function moveAppBuilderComponentsToDestination(
     // project back and restore every record the deploys wrote. No redeploy, no
     // teardown. The restored values are TRUE, not merely older: the previous
     // deployment was never removed, so its endpoint is still serving.
-    const rollBack = async (failure: { id: string; error: string }, moved: string[]) => {
+    const rollBack = async (failure: NotMoved, moved: string[]) => {
         if (previous) {
             project.adobe = previous as Project['adobe'];
             project.appBuilderComponents = before.components;
@@ -156,7 +156,8 @@ export async function moveAppBuilderComponentsToDestination(
         const deployed = await deployAppBuilderComponent(project, id, deps);
         if (!deployed.success) {
             await onRowStatus?.(id, 'error', deployed.error);
-            return rollBack({ id, error: deployed.error ?? plain('Deploy to the new destination failed.') }, moved);
+            const error = deployed.error ?? plain('Deploy to the new destination failed.');
+            return rollBack({ id, error, agentDetail: deployed.agentDetail }, moved);
         }
         // Settle this card as it lands rather than batching at the end — that
         // per-component sequencing IS the feedback a project-scoped notification
@@ -184,7 +185,7 @@ async function relocateAll(
         deps: AppBuilderComponentRunnerDeps;
         onRowStatus?: OnMigrationRowStatus;
         moved: string[];
-        rollBack: (failure: { id: string; error: string }, moved: string[]) => Promise<MigrationResult>;
+        rollBack: (failure: NotMoved, moved: string[]) => Promise<MigrationResult>;
     },
 ): Promise<MigrationResult> {
     const { deps, onRowStatus, moved } = run;

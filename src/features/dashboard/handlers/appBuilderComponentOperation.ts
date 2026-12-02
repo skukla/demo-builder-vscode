@@ -115,7 +115,7 @@ export type GuardableResult = {
     note?: PlainText;
     /** Set by `removeAppBuilderComponent`: the Adobe workspaces it deleted. */
     workspacesDeleted?: string[];
-    /** The raw words behind a refusal, for an agent; never shown (a stopped removal's). */
+    /** The raw words behind an error or a warning, for an agent; never shown. */
     agentDetail?: string;
 };
 
@@ -131,19 +131,23 @@ export type GuardableResult = {
  * no notification opens for it: a removal's "Tailspin ERP owns every product again"
  * arrived as a pop-up after its modal had closed (owner, 2026-10-09). Anywhere else
  * they are a warning notification, as before.
+ *
+ * `agentDetail`: the raw words behind the warnings, for an agent.
  */
 export function answerWithWarnings(
     data: Record<string, unknown>,
     warnings: (PlainText | undefined)[],
     progress?: 'modal',
+    agentDetail?: string,
 ): HandlerResponse {
+    const raw = agentDetail ? { agentDetail } : {};
     const present = warnings.filter((warning): warning is PlainText => Boolean(warning));
     if (present.length > 0) {
         const warning = present.join(' ');
         if (progress !== 'modal') showPlainWarning(plainJoin(present));
-        return { success: true, data: { ...data, warning } };
+        return { success: true, data: { ...data, warning }, ...raw };
     }
-    return { success: true, data: Object.keys(data).length > 0 ? data : undefined };
+    return { success: true, data: Object.keys(data).length > 0 ? data : undefined, ...raw };
 }
 
 /** What the card calls a component: its kind, title-cased for the status line. */

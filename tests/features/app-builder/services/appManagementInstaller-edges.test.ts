@@ -38,25 +38,25 @@ const accsProject = (endpoint: string): Project =>
     });
 
 describe('deriveCommerceTarget — manifests that are not the declared shape', () => {
-    it('names the backend it found when that backend has no Commerce contract', () => {
+    it('refuses a backend that has no Commerce contract', () => {
         const project = paasProject({ componentSelections: { backend: 'some-other-backend' } });
 
         expect(deriveCommerceTarget(project)).toEqual({
-            error: expect.stringContaining('some-other-backend'),
+            error: expect.stringContaining('no Commerce backend'),
         });
     });
 
-    it('says "none" when no backend was selected at all', () => {
+    it('says so when no backend was selected at all', () => {
         const project = paasProject({ componentSelections: {} });
 
-        expect(deriveCommerceTarget(project)).toEqual({ error: expect.stringContaining('none') });
+        expect(deriveCommerceTarget(project)).toEqual({ error: expect.stringContaining('no Commerce backend') });
     });
 
     it('survives a project with no componentSelections at all', () => {
         const project = paasProject();
         delete (project as { componentSelections?: unknown }).componentSelections;
 
-        expect(deriveCommerceTarget(project)).toEqual({ error: expect.stringContaining('none') });
+        expect(deriveCommerceTarget(project)).toEqual({ error: expect.stringContaining('no Commerce backend') });
     });
 
     it('steps over a component entry that is missing entirely', () => {
@@ -146,14 +146,14 @@ describe('buildAppData — the Adobe context', () => {
         const project = paasProject();
         delete (project.adobe as Record<string, unknown>)[field];
 
-        expect(buildAppData(project, 'app')).toEqual({ error: expect.stringContaining('is missing') });
+        expect(buildAppData(project, 'app')).toEqual({ error: expect.stringContaining("doesn't record its Adobe") });
     });
 
     it('refuses a project with no Adobe context at all', () => {
         const project = paasProject();
         delete (project as { adobe?: unknown }).adobe;
 
-        expect(buildAppData(project, 'app')).toEqual({ error: expect.stringContaining('consumerOrgId') });
+        expect(buildAppData(project, 'app')).toEqual({ error: expect.stringContaining('Adobe organization') });
     });
 });
 
@@ -401,7 +401,7 @@ describe('installAppManagementApp — the guards before any call', () => {
         const result = await installAppManagementApp(project, 'app', DEPLOYED_URLS, makeInstallerDeps(client));
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('workspaceName');
+        expect(result.detail).toContain('workspace name');
         expect(client.setAssociation).not.toHaveBeenCalled();
     });
 
@@ -417,7 +417,7 @@ describe('installAppManagementApp — the guards before any call', () => {
         expect(result).toEqual({
             status: 'failed',
             detail:
-                'No Adobe sign-in is available to authenticate the install call. ' +
+                'Sign in to Adobe to install the app. ' +
                 APP_MANAGEMENT_HANDS_BACK,
         });
         expect(clientFactory).not.toHaveBeenCalled();

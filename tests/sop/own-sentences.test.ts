@@ -84,13 +84,14 @@ import {
  * storefront's 39 `notYetPlain(...)` calls became sentences the compiler types `PlainText`, handed
  * on whole (a reset's and a republish's result, a sign-in guard's answer, a GitHub door's
  * `notDone`), and the raw words kept beside them (`agentDetail`). `messageFields` fell to 147 and
- * `uiWords` to 55 in the same step. Lowered 2026-12-02 (step 4a, the mesh) to 332 and 39.
+ * `uiWords` to 55 in the same step. Lowered 2026-12-02 (step 4a, the mesh) to 332 and 39,
+ * and (step 4b, integrations) to 331.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 55,
     modalWarnings: 0,
     messageFields: 147,
-    handedOn: 332,
+    handedOn: 331,
     callsNotFollowed: 39,
 };
 
@@ -120,14 +121,15 @@ const INVARIANT_CEILING = 52;
  * storefront keeps is codes a program compares, guards against a mistake in our own code, and raw
  * answers that only the log, an agent or a typed sentence's raw half reads (the plan, step 3).
  * Mesh 8 -> 1 (2026-12-02, step 4a): the one left is thrown inside the mesh check and caught there,
- * to send it to its second way of checking.
+ * to send it to its second way of checking. App Builder 33 -> 19, core/shell 16 -> 13 and updates
+ * 75 -> 74 (2026-12-02, step 4b): adding, deploying, moving and removing an integration.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
     eds: 51,
-    'app-builder': 33,
+    'app-builder': 19,
     mesh: 1,
-    updates: 75,
+    updates: 74,
     'project-creation': 25,
     prerequisites: 4,
     dashboard: 1,
@@ -145,7 +147,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'core/config': 1,
     'core/handlers': 0,
     'core/logging': 1,
-    'core/shell': 16,
+    'core/shell': 13,
     'core/state': 4,
     'core/ui': 2,
     'core/utils': 6,
@@ -297,9 +299,9 @@ describe('every own failure sentence is listed', () => {
         expect(readAt(events, 'error: WRONG_ORG')).toStrictEqual(['ownLiteral errorField']);
         const mesh = 'src/features/mesh/handlers/deleteHandler.ts';
         expect(readAt(mesh, 'MESH_DEPLOY_ALREADY_RUNNING')).toStrictEqual(['passedOn errorField']);
-        // A template of ours around raw words, still unmarked (slice 4 made the earlier target a plainLine with notYetPlain on its raw part).
-        const relocate = 'src/features/app-builder/services/componentRelocation.ts';
-        expect(readAt(relocate, 'error: `Nothing of it was moved')).toStrictEqual(['ownTemplateRaw errorField']);
+        // A template of ours around raw words that only an agent reads, so it stays unmarked.
+        const demos = 'src/features/ai/server/addedDemoTools.ts';
+        expect(readAt(demos, 'error: `The zip file could not be read')).toStrictEqual(['ownTemplateRaw errorField']);
         // Slice 2a marked this const plain where it is written, so its use is no site.
         const exportKind =
             'src/features/data-installer/services/demoBuilderEngine/productExportKind.ts';

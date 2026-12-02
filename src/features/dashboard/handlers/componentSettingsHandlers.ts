@@ -72,17 +72,20 @@ async function storeChange(
     await persistAppBuilderComponentSecrets(secrets, project.path, context.context.secrets, context.logger);
 }
 
-/** Redeploy each in order; the first failure stops the rest and is returned. */
+/** Redeploy each in order; the first failure stops the rest and is returned, its raw words beside it. */
 async function redeployEach(
     context: HandlerContext,
     project: Project,
     ids: string[],
-): Promise<PlainText | undefined> {
+): Promise<{ error: PlainText; agentDetail?: string } | undefined> {
     for (const id of ids) {
         const result = await handleRedeployAppBuilderComponent(context, { id });
         if (!result.success) {
             const name = getAppBuilderComponent(project, id)?.name ?? id;
-            return plainLine`Settings saved, but redeploying ${plainName(name)} failed: ${result.error ?? plain('unknown error')}`;
+            return {
+                error: plainLine`Settings saved, but redeploying ${plainName(name)} failed: ${result.error ?? plain('unknown error')}`,
+                ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+            };
         }
     }
     return undefined;
@@ -120,7 +123,7 @@ export async function saveIntegrationSettings(
     const current = (await context.stateManager.getCurrentProject()) ?? project;
     const settings = (await loadProjectComponentSettings(current, catalog, context.context.secrets))[id];
     return failure
-        ? { success: false, saved: true, error: failure, settings }
+        ? { success: false, saved: true, ...failure, settings }
         : { success: true, saved: true, settings };
 }
 

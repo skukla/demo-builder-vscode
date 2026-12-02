@@ -3,6 +3,7 @@
  * not upgrade in place (AB-13, step 4).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { reinstallAppManagementApp } from '@/features/app-builder/services/appManagementReinstall';
 import type { AppManagementUninstallResult } from '@/features/app-builder/services/appManagementUninstaller';
 import type { AppManagementInstallResult } from '@/features/app-builder/services/appManagementUpgrade';
@@ -37,14 +38,14 @@ describe('reinstallAppManagementApp', () => {
     });
 
     it('installs when Commerce had nothing installed', async () => {
-        const d = deps({ status: 'skipped', detail: 'Nothing is installed in Commerce.' });
+        const d = deps({ status: 'skipped', detail: plain('Nothing is installed in Commerce.') });
 
         await expect(reinstallAppManagementApp(d)).resolves.toEqual(INSTALLED);
         expect(d.install).toHaveBeenCalledTimes(1);
     });
 
     it('installs nothing when the uninstall failed, and still asks for a reinstall', async () => {
-        const d = deps({ status: 'failed', detail: 'The uninstall kept hitting a transient conflict.' });
+        const d = deps({ status: 'failed', detail: plain('The uninstall kept hitting a transient conflict.') });
 
         await expect(reinstallAppManagementApp(d)).resolves.toEqual({
             status: 'failed',

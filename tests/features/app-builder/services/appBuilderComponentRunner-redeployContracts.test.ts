@@ -77,27 +77,27 @@ function deployedMeshProject(overrides: Partial<Project> = {}): Project {
 // =============================================================================
 
 describe('deployAppBuilderComponent — a component it cannot locate on disk', () => {
-    it('answers not found when the project holds no component instances at all', async () => {
+    it('says the folder is missing when the project holds no component instances at all', async () => {
         const project = deployedMeshProject({ componentInstances: undefined });
         const deps = createDeps();
 
         const result = await deployAppBuilderComponent(project, ID, deps);
 
-        expect(result).toEqual({ success: false, error: `AppBuilderComponent "${ID}" not found.` });
+        expect(result).toEqual({ success: false, error: 'Commerce Mesh has no folder in this project.' });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 
     // A keyed entry with an instance that has no path is the shape a
     // half-finished install leaves behind. Redeploying it would run the tail
     // against an undefined working directory.
-    it('answers not found when the instance carries no path', async () => {
+    it('says the folder is missing when the instance carries no path', async () => {
         const project = deployedMeshProject();
         project.componentInstances![ID].path = '';
         const deps = createDeps();
 
         const result = await deployAppBuilderComponent(project, ID, deps);
 
-        expect(result).toEqual({ success: false, error: `AppBuilderComponent "${ID}" not found.` });
+        expect(result).toEqual({ success: false, error: 'Commerce Mesh has no folder in this project.' });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 });
@@ -224,7 +224,11 @@ describe('deployAppBuilderComponent — a collaborator that throws', () => {
 
         const result = await deployAppBuilderComponent(deployedMeshProject(), ID, deps);
 
-        expect(result).toEqual({ success: false, error: 'manifest is read-only' });
+        expect(result).toEqual({
+            success: false,
+            error: "Couldn't finish deploying Commerce Mesh.",
+            agentDetail: 'manifest is read-only',
+        });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 
@@ -240,9 +244,10 @@ describe('deployAppBuilderComponent — a collaborator that throws', () => {
         const result = await deployAppBuilderComponent(project, ID, deps);
 
         expect(result.success).toBe(false);
+        expect(result.agentDetail).toBe('Service requires selection of a product');
         expect(project.appBuilderComponents![ID]).toMatchObject({
             status: 'error',
-            error: 'Service requires selection of a product',
+            error: "Couldn't finish deploying Commerce Mesh.",
         });
         expect(deps.saveProject).toHaveBeenLastCalledWith(project);
     });

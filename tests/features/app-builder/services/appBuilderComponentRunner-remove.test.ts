@@ -552,7 +552,8 @@ describe('removeAppBuilderComponent — the Commerce uninstall pass (AB-4)', () 
         const result = await removeAppBuilderComponent(project, 'kit-app', deps);
 
         expect(result).toMatchObject({ success: false, code: 'COMPONENT_REMOVAL_STOPPED' });
-        expect(result.error).toContain('could not be uninstalled from Commerce (api down)');
+        expect(result.error).toContain('could not be uninstalled from Commerce;');
+        expect(result.agentDetail).toBe('api down');
         expect(deps.commandManager.execute).not.toHaveBeenCalled();
         const saved = deps.saveProject.mock.calls.at(-1)![0] as Project;
         expect(saved.appBuilderComponents?.['kit-app']?.removalStopped).toBe(result.error);

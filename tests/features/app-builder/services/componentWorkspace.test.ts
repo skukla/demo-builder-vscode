@@ -21,6 +21,7 @@ import {
     entriesSharingWorkspace,
     inheritedWorkspace,
 } from '@/features/app-builder/services/componentWorkspace';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -281,6 +282,21 @@ describe('a mesh', () => {
 });
 
 describe('when Adobe refuses', () => {
+    it('says the cause when it is one of our sentences', async () => {
+        const said = plain('A workspace with this name already exists in the project.');
+        const maker = { createWorkspace: jest.fn().mockResolvedValue({ error: `${said} (409)`, said }) };
+
+        const result = await ensureComponentWorkspace(projectWith(), ERP_INTEGRATION, {
+            maker,
+            saveProject,
+            nameOf: () => 'Northwind ERP',
+        });
+
+        expect(result?.error).toBe(
+            'Couldn\'t make an Adobe workspace for "Northwind ERP" (A workspace with this name already exists in the project), so it was not added.',
+        );
+    });
+
     it('answers a reason naming the component, and records nothing', async () => {
         const project = projectWith();
         const maker = {
@@ -294,9 +310,8 @@ describe('when Adobe refuses', () => {
         });
 
         expect(result).toEqual({
-            error:
-                'Couldn\'t make an Adobe workspace for "Northwind ERP", so it was not added. ' +
-                'Quota exceeded (403).',
+            error: 'Couldn\'t make an Adobe workspace for "Northwind ERP", so it was not added.',
+            agentDetail: 'Quota exceeded (403).',
         });
         expect(project.appBuilderComponents?.['erp-integration']).toBeUndefined();
         expect(saveProject).not.toHaveBeenCalled();

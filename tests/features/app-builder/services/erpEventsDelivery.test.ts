@@ -10,6 +10,7 @@
  */
 
 import { getActiveOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { ErpCredentialRead } from '@/features/app-builder/services/erpCredential';
 import { erpEventsEnvResolver, resolveErpEventsEnv } from '@/features/app-builder/services/erpEventsDelivery';
 import { fetchWorkspaceS2SCredential } from '@/features/app-builder/services/runtimeCredentials';
@@ -154,13 +155,17 @@ describe('resolveErpEventsEnv', () => {
 
     it('deploys an added ERP as before, and says why, when the credential cannot be read', async () => {
         const read: ErpCredentialRead = async () => {
-            throw new Error('the Stage workspace has no OAuth server-to-server credential');
+            throw new PlainError(
+                plain('The Stage workspace has no OAuth server-to-server credential.'),
+                'the Stage workspace has no OAuth server-to-server credential',
+            );
         };
 
         const result = await resolveErpEventsEnv(bodea(), CONTOSO, CATALOG, read);
 
         expect(result.env).toStrictEqual({});
-        expect(result.note).toContain('the Stage workspace has no OAuth server-to-server credential');
+        expect(result.note).toContain('could not be read (The Stage workspace has no OAuth server-to-server credential).');
+        expect(result.reason).toBe('the Stage workspace has no OAuth server-to-server credential');
     });
 });
 

@@ -19,7 +19,7 @@ import {
     republishIfProvided,
     targetFor,
 } from './appBuilderDeploySteps';
-import { readableFailure, withWarnings } from './appBuilderRunAnswers';
+import { runFailed, withWarnings } from './appBuilderRunAnswers';
 import { detectAppLayout, type AppConfigLayout } from './appConfigPackages';
 import { pairedEntry, withCustomIntegrationNode } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
@@ -27,7 +27,7 @@ import { displayNameInProject, resolveDeployInputs, resolveDisplayName } from '.
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     linkBroughtSystem,
     pairedInstanceId,
@@ -35,7 +35,6 @@ import {
 } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
-import { toError } from '@/types/typeGuards';
 
 /**
  * Add an App Builder component: subscribe → clone+install → kind-dispatched deploy (under
@@ -50,10 +49,10 @@ export async function addAppBuilderComponent(
 ): Promise<RunnerResult> {
     // A custom integration may need a Node other than Demo Builder's (PR-1a step 8).
     const resolved = await withCustomIntegrationNode(requested, deps.resolveCustomIntegrationNode);
-    if ('error' in resolved) return { success: false, error: notYetPlain(resolved.error) };
+    if ('error' in resolved) return { success: false, error: resolved.error };
     const { entry } = resolved;
     const boundSystem = await addBoundSystemFirst(project, entry, deps);
-    if (!boundSystem.success) return { success: false, error: boundSystem.error };
+    if (!boundSystem.success) return boundSystem;
     // After its system, the entry is the pair's second member.
     return addOne(
         project,
@@ -96,7 +95,7 @@ async function addOne(
             ? plainLine`${failure} The Adobe workspace made for ${plainName(name)} is kept, so adding it again continues from there.`
             : failure;
         await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
-        return { success: false, error: reason };
+        return { success: false, error: reason, agentDetail: result.agentDetail };
     }
     return result;
 }
@@ -111,7 +110,7 @@ async function runAdd(
     if (missingProvider) {
         return {
             success: false,
-            error: plainLine`Provider "${notYetPlain(missingProvider)}" is not deployed yet (deploy it first).`,
+            error: plainLine`Provider "${plainName(missingProvider)}" is not deployed yet (deploy it first).`,
         };
     }
 
@@ -125,7 +124,7 @@ async function runAdd(
         deps.onProgress?.(OPERATION_STAGES.preparingNode.label, `Node ${node}`);
         const nodeError = await deps.ensureNodeVersion?.(node);
         if (nodeError) {
-            return { success: false, error: notYetPlain(nodeError) };
+            return { success: false, error: nodeError };
         }
 
         // The workspace comes BEFORE the subscribe, and that order is the whole
@@ -140,7 +139,7 @@ async function runAdd(
             deps.onProgress?.(OPERATION_STAGES.makingWorkspace.label);
         });
         if (workspaceError) {
-            return { success: false, error: notYetPlain(workspaceError.error) };
+            return { success: false, ...workspaceError };
         }
 
         // The subscribe's org-services fetch alone measured 43.5s cold — the
@@ -156,7 +155,7 @@ async function runAdd(
         deps.onProgress?.(OPERATION_STAGES.gettingCode.label);
         const installed = await cloneAndInstall(project, entry, deps);
         if ('error' in installed) {
-            return { success: false, error: notYetPlain(installed.error) };
+            return { success: false, ...installed };
         }
 
         // Add door: the cloned repo's config layout MUST match what the catalog
@@ -208,11 +207,11 @@ async function runAdd(
 
         if (!deployed.ok) {
             const name = resolveDisplayName(entry, resolveDeployInputs(project, entry));
-            const reason = readableFailure(deployed.error, deps.logger);
-            await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
+            const { error, agentDetail } = deployed;
+            await persistOutcome(project, entry, errorOutcome(entry, error, name), deps);
             // A failed add links too: its removal must still take the system with it.
             if (linkBroughtSystem(project, entry.id, deps.catalog)) await deps.saveProject(project);
-            return { success: false, error: reason, agentDetail: deployed.agentDetail };
+            return { success: false, error, agentDetail };
         }
 
         await persistOutcome(project, entry, deployed.outcome, deps);
@@ -222,14 +221,11 @@ async function runAdd(
             componentPath: installed.path,
             since,
         });
-        return withWarnings(
-            deployed.warning,
-            listed,
-            await republishIfProvided(project, entry.id, deps),
-        );
+        const republish = await republishIfProvided(project, entry.id, deps);
+        return { ...withWarnings(deployed.warning, listed, republish), agentDetail: deployed.agentDetail };
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] add failed', error as Error);
-        return { success: false, error: readableFailure(toError(error), deps.logger) };
+        return runFailed(plainLine`Couldn't finish adding ${plainName(entry.name)}`, error);
     }
 }
 
@@ -256,6 +252,7 @@ async function addBoundSystemFirst(
         return {
             success: false,
             error: plainLine`Could not add ${plainName(system.name)}, which ${plainName(entry.name)} needs: ${result.error ?? plain('it was not added.')}`,
+            agentDetail: result.agentDetail,
         };
     }
     return { success: true, added: true };

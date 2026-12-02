@@ -17,10 +17,14 @@ import {
     resolveDeployInputs,
     resolveDisplayName,
 } from './deployInputs';
+import type { ErpEventsEnv } from './erpEventsDelivery';
 import { deriveOwPackage } from './owPackageName';
+import { APP_NOT_DEPLOYED } from './types';
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainJoin, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { MeshDeploymentResult } from '@/features/mesh/services/types';
 import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -35,10 +39,50 @@ async function commitToShip(
     return deps.readCloneCommit ? deps.readCloneCommit(componentPath) : undefined;
 }
 
-/** A deploy's notes as one warning, each raw note marked on its own; undefined when there are none. */
-function warningOf(...notes: Array<string | undefined>): PlainText | undefined {
-    const said = notes.filter((note): note is string => Boolean(note));
-    return said.length > 0 ? plainJoin(said.map((note) => notYetPlain(note))) : undefined;
+/** A deploy's notes as one warning; undefined when there are none. */
+function warningOf(...notes: Array<PlainText | undefined>): PlainText | undefined {
+    const said = notes.filter((note): note is PlainText => Boolean(note));
+    return said.length > 0 ? plainJoin(said) : undefined;
+}
+
+/** What a deploy answers; `agentDetail` holds the raw words behind its warning or its error. */
+type Dispatched =
+    | { ok: true; outcome: DeployOutcome; warning?: PlainText; agentDetail?: string }
+    | { ok: false; error: PlainText; agentDetail?: string };
+
+/**
+ * An app's deploy env beyond its own inputs: its secrets, an added ERP's event address and
+ * publishing credential (AB-16i; empty for anything else), and for an App Management app the
+ * workspace S2S credential its actions authenticate with. Resolved here, the one kind-dispatched
+ * seam, so add and redeploy cannot drift on it. A credential that cannot be read fails the deploy:
+ * without it the app deploys BROKEN (its installer cannot authenticate, as the first live install
+ * proved).
+ */
+async function resolveExtraEnv(
+    project: Project,
+    entry: AppBuilderComponentCatalogEntry,
+    deps: AppBuilderComponentRunnerDeps,
+): Promise<{ env: Record<string, string>; events?: ErpEventsEnv } | Extract<Dispatched, { ok: false }>> {
+    const secrets = await deps.resolveSecretEnv?.(project, entry);
+    const events = await deps.resolveEventsEnv?.(project, entry);
+    if (events?.reason) {
+        deps.logger.warn(`[AppBuilderComponent Runner] ${entry.id} events are not sent: ${events.reason}`);
+    }
+    const env = { ...secrets, ...events?.env };
+    if (entry.lifecycle !== 'app-management' || !deps.resolveAppManagementEnv) return { env, events };
+    deps.onProgress?.(OPERATION_STAGES.resolvingCommerceCredentials.label);
+    try {
+        return { env: { ...env, ...(await deps.resolveAppManagementEnv(project, entry.id)) }, events };
+    } catch (error) {
+        deps.logger.error("[AppBuilderComponent Runner] Could not read the app's credentials", toError(error));
+        return {
+            ok: false,
+            error:
+                explainAdobeAccessFailure(toError(error).message) ??
+                failureSentence(plain("Couldn't read the app's Adobe credentials"), error),
+            ...agentDetailOf(error),
+        };
+    }
 }
 
 /**
@@ -54,7 +98,7 @@ export async function dispatchDeploy(
     componentPath: string,
     deps: AppBuilderComponentRunnerDeps,
     options?: { workspaceJustMade?: boolean },
-): Promise<{ ok: true; outcome: DeployOutcome; warning?: PlainText } | { ok: false; error: string; agentDetail?: string }> {
+): Promise<Dispatched> {
     if (entry.kind === 'mesh') {
         // The .env must exist before `aio api-mesh` reads it, and it is rewritten
         // on every deploy — a redeploy after a credential change in Configure must
@@ -68,9 +112,11 @@ export async function dispatchDeploy(
         } catch (error) {
             // Deploying anyway is the ENOENT this step exists to prevent, so fail
             // here and let the caller persist status:'error' with the folder kept.
+            deps.logger.error('[AppBuilderComponent Runner] Could not write the mesh .env', toError(error));
             return {
                 ok: false,
-                error: `Could not write the mesh .env: ${toError(error).message}`,
+                error: failureSentence(plain("Couldn't write the API Mesh's settings file"), error),
+                ...agentDetailOf(error),
             };
         }
         // The mesh tail picks create-vs-update internally (its own verification
@@ -127,30 +173,10 @@ export async function dispatchDeploy(
     // its integration) — ride the deploy's process env, the same way the
     // credentials below do. Catalog app repos ship no `.env` by design.
     const inputs = resolveDeployInputs(project, entry);
-    let extraEnv: Record<string, string> = { ...inputs };
-    if (deps.resolveSecretEnv) {
-        extraEnv = { ...extraEnv, ...(await deps.resolveSecretEnv(project, entry)) };
-    }
-    // An added ERP's event address and publishing credential (AB-16i): asked on every
-    // app deploy, so add and redeploy agree; empty for anything but an added ERP.
-    const events = await deps.resolveEventsEnv?.(project, entry);
-    extraEnv = { ...extraEnv, ...(events?.env ?? {}) };
-    // App Management apps authenticate their actions with the workspace S2S
-    // credential, taken as deploy-time env inputs. Resolved here — the one
-    // kind-dispatched seam — so add and redeploy cannot drift on it. A resolve
-    // failure fails the deploy: without these vars the app deploys BROKEN (its
-    // installer cannot authenticate — the first live install proved it).
-    if (entry.lifecycle === 'app-management' && deps.resolveAppManagementEnv) {
-        deps.onProgress?.(OPERATION_STAGES.resolvingCommerceCredentials.label);
-        try {
-            extraEnv = { ...extraEnv, ...(await deps.resolveAppManagementEnv(project, entry.id)) };
-        } catch (error) {
-            return {
-                ok: false,
-                error: `Could not resolve the app's IMS credentials: ${toError(error).message}`,
-            };
-        }
-    }
+    const resolved = await resolveExtraEnv(project, entry, deps);
+    if ('ok' in resolved) return resolved;
+    const { events } = resolved;
+    const extraEnv: Record<string, string> = { ...inputs, ...resolved.env };
     // Read before the deploy: the commit this run ships, recorded only if it lands.
     const shipped = await commitToShip(componentPath, deps);
     const result = await deps.deployApp(
@@ -172,7 +198,9 @@ export async function dispatchDeploy(
                 : undefined,
         },
     );
-    if (!result.success) return { ok: false, error: result.error || plain('App deployment failed.') };
+    if (!result.success) {
+        return { ok: false, error: result.error ?? APP_NOT_DEPLOYED, agentDetail: result.agentDetail };
+    }
     const leftovers = await deleteLeftBehindActions(project, entry, componentPath, deps, options);
     const warning = warningOf(events?.note, leftovers);
     return {
@@ -184,6 +212,7 @@ export async function dispatchDeploy(
             deployedCommit: shipped,
         },
         ...(warning ? { warning } : {}),
+        agentDetail: events?.reason,
     };
 }
 
@@ -235,7 +264,7 @@ async function deleteLeftBehindActions(
     componentPath: string,
     deps: AppBuilderComponentRunnerDeps,
     options?: { workspaceJustMade?: boolean },
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     // A workspace this add made holds nothing to leave behind (AB-80).
     if (!deps.deleteUndeclaredActions || options?.workspaceJustMade) return undefined;
     deps.onProgress?.(
@@ -250,7 +279,7 @@ async function deleteLeftBehindActions(
         .filter((other): other is string => Boolean(other) && other !== componentPath);
     const cleanup = await deps.deleteUndeclaredActions([componentPath, ...sharing]);
     if (cleanup.failed.length > 0) {
-        return `Code the app no longer uses is still deployed: ${cleanup.failed.join(', ')}.`;
+        return plainLine`Code the app no longer uses is still deployed: ${plainList(cleanup.failed.map(plainName))}.`;
     }
     return cleanup.note;
 }

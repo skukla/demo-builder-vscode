@@ -16,6 +16,7 @@ import {
     type IntegrationUpdateProbe,
 } from '@/features/updates/services/integrationUpdates';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { emptyResult, mergeInto, outcomeOf } from '@/features/updates/services/updateApplyResult';
 import type { IntegrationPairUpdater } from '@/features/updates/services/updateCore';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
@@ -231,6 +232,24 @@ describe('applyIntegrationUpdates', () => {
             errors: ['ERP Integration and Tailspin ERP in Tailspin did not update: The folder has changes of its own (a.js).'],
         });
         expect(ctx.updateIntegrationPair).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the raw words of a failure beside its line, for an agent and the Retry check', async () => {
+        const ctx = makeCtx();
+        ctx.updateIntegrationPair.mockResolvedValue({
+            success: false,
+            error: plain("The app didn't deploy."),
+            agentDetail: 'connect ETIMEDOUT',
+        });
+
+        const result = await applyIntegrationUpdates([pair()], ctx);
+
+        expect(result.errors).toEqual(["ERP Integration and Tailspin ERP in Tailspin did not update: The app didn't deploy."]);
+        expect(result.agentDetail).toEqual(['connect ETIMEDOUT']);
+        expect(outcomeOf(result)).toMatchObject({ state: 'failed', agentDetail: 'connect ETIMEDOUT' });
+        const total = emptyResult();
+        mergeInto(total, result);
+        expect(total.agentDetail).toEqual(['connect ETIMEDOUT']);
     });
 
     it("a pair in another Adobe org is not deployed from this one: it is deferred, saying to open the project", async () => {

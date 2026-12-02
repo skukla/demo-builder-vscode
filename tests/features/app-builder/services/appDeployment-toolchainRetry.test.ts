@@ -167,8 +167,11 @@ describe('deployAppComponent — refresh-and-retry', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Self-reference dependency');
-        expect(result.error).toContain('refreshCli: true');
+        // The person is told what to do; the CLI's words and the agent's own way stay beside it.
+        expect(result.error).toMatch(/^The app didn't deploy\. This is usually an out-of-date Adobe CLI/);
+        expect(result.error).not.toContain('refreshCli');
+        expect(result.agentDetail).toContain('Self-reference dependency');
+        expect(result.agentDetail).toContain('refreshCli: true');
         const commands = cm.execute.mock.calls.map((c) => c[0] as string);
         expect(commands.some((c) => c.startsWith('npm install -g'))).toBe(false);
     });
@@ -179,7 +182,7 @@ describe('deployAppComponent — refresh-and-retry', () => {
         const result = await deployAppComponent('/app', cm, makeLogger(), {});
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('out-of-date Adobe CLI toolchain');
+        expect(result.error).toContain('out-of-date Adobe CLI');
     });
 
     it('retries exactly ONCE — a persistent failure returns the second error', async () => {
@@ -256,8 +259,9 @@ describe('deployAppComponent — refresh-and-retry', () => {
         );
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Adobe CLI update failed');
-        expect(result.error).toContain('EACCES');
+        expect(result.error).toBe("The app didn't deploy, and the Adobe CLI it needs could not be updated.");
+        expect(result.agentDetail).toContain('Adobe CLI update failed');
+        expect(result.agentDetail).toContain('EACCES');
         expect(
             execute.mock.calls.filter((c) => (c[0] as string).includes('app deploy'))
         ).toHaveLength(1);
@@ -316,10 +320,10 @@ describe('the CLI refresh command', () => {
 
         const result = await refresh(execute);
 
-        expect(result.error).toContain(
+        expect(result.agentDetail).toContain(
             'Adobe CLI update failed: npm ERR! two npm ERR! three npm ERR! four.',
         );
-        expect(result.error).not.toContain('npm ERR! one');
+        expect(result.agentDetail).not.toContain('npm ERR! one');
     });
 
     it('names the exit code when a failed refresh printed nothing', async () => {
@@ -327,6 +331,6 @@ describe('the CLI refresh command', () => {
 
         const result = await refresh(execute);
 
-        expect(result.error).toContain('Adobe CLI update failed: exit 4.');
+        expect(result.agentDetail).toContain('Adobe CLI update failed: exit 4.');
     });
 });

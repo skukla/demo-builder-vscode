@@ -132,8 +132,12 @@ const ROOT = join(__dirname, '..', '..');
  *   `agentDetail` (its old `said` is gone); an unreachable source is a sentence of ours that names
  *   the address; the developer-role check's answer is typed, so creation and the Console gates say it
  *   unmarked.
+ * - 106 -> 83 on 2026-12-02, slice 5 step 4b, adding, deploying, moving and removing an integration:
+ *   app-builder 21 -> 0, dashboard 5 -> 3. Each step that fails says its own sentence; the CLI's, git's,
+ *   npm's and Adobe's words travel beside it in `agentDetail` (or `reason`, or `error` beside `said`),
+ *   and creation and Edit still offer Retry by them.
  */
-const CEILING = 106;
+const CEILING = 83;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

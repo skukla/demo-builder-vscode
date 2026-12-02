@@ -16,8 +16,9 @@ import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { buildOrgTargetFromProjectAdobe } from '@/core/shell/orgContextEnv';
 import { recordInstallation } from '@/core/state/appBuilderComponentState';
 import { reconcileComponentSelections } from '@/core/state/componentSelectionReconcile';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
@@ -73,14 +74,20 @@ export async function cloneAndInstall(
     project: Project,
     entry: AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<{ path: string } | { error: string }> {
+): Promise<{ path: string } | { error: PlainText; agentDetail?: string }> {
     // The entry's own Node (a custom integration that needs another), else Demo Builder's:
     // the same one the deploy runs on, so install and deploy cannot disagree.
     const result = await deps.componentManager.installComponent(project, buildDefinition(entry), {
         nodeVersion: nodeForAppBuilderEntry(entry),
     });
     if (!result.success || !result.component?.path) {
-        return { error: result.error || plain('Component installation failed.') };
+        // The component manager has logged what git or npm said.
+        return {
+            error:
+                result.said ??
+                failureSentence(plainLine`Couldn't download or install ${plainName(entry.name)}`, result.error),
+            agentDetail: result.error,
+        };
     }
 
     // ATTACH the instance, don't just take its path. `installComponent` builds
@@ -262,8 +269,7 @@ export async function listSystemsAfterDeploy(
         `[AppBuilderComponent Runner] ${integrationId} was not sent its ERP list: ${reason}`,
     );
     const name = project.appBuilderComponents?.[integrationId]?.name ?? integrationId;
-    const why = plainClause(notYetPlain(reason));
-    return plainLine`${plainName(name)} was not told about its ERPs (${why}). Redeploy it to send the list again.`;
+    return plainLine`${plainName(name)} was not told about its ERPs (${plainClause(reason)}). Redeploy it to send the list again.`;
 }
 
 /**

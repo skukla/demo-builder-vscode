@@ -20,6 +20,7 @@ import {
     setupUpdater,
     type UpdaterHarness,
 } from './componentUpdater.testUtils';
+import { plainOf } from '@/core/utils/plainText';
 
 describe('ComponentUpdater — the snapshot and the rollback', () => {
     let h: UpdaterHarness;
@@ -171,6 +172,28 @@ describe('ComponentUpdater — the snapshot and the rollback', () => {
             expect(fs.rename).not.toHaveBeenCalled();
             expect(h.executor.execute).not.toHaveBeenCalled();
         });
+    });
+
+    it("says GitHub timed out when that is what git said, so the updates window still offers Retry", async () => {
+        h.moveToRelease.mockResolvedValueOnce({
+            status: 'failed',
+            detail: 'Could not fetch 1.0.0 from GitHub.',
+            agentDetail: 'fatal: the operation timed out',
+        });
+
+        const thrown = await h.updater
+            .updateComponent(h.project, 'test-component', TAG, '1.0.0')
+            .catch((error: unknown) => error);
+
+        expect(plainOf(thrown)).toBe('Update failed: GitHub timed out. Please try again with a better connection.');
+        expect((thrown as Error).message).toBe('fatal: the operation timed out');
+    });
+
+    it("reads no dropped connection into the name of an SC's own file", async () => {
+        const detail = 'The folder has changes of its own (src/network timeout.js). Commit or undo them, then update again.';
+        h.moveToRelease.mockResolvedValueOnce({ status: 'refused', detail });
+
+        await expect(h.updater.updateComponent(h.project, 'test-component', TAG, '1.0.0')).rejects.toThrow(detail);
     });
 
     describe("when the SC's own edits refuse the move", () => {

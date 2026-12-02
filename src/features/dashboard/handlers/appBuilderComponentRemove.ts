@@ -24,7 +24,6 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import {
-    notYetPlain,
     plain,
     plainClause,
     plainJoin,
@@ -206,14 +205,15 @@ async function reportRemoveOutcome(
     progress: 'modal' | undefined,
 ): Promise<HandlerResponse> {
     if (!result.success) {
+        const { agentDetail } = result;
+        const raw = agentDetail ? { agentDetail } : {};
         if (result.code !== ErrorCode.COMPONENT_REMOVAL_STOPPED) {
-            return { success: false, error: result.error };
+            return { success: false, error: result.error, ...raw };
         }
         // The stop is saved on the record; the card shows it and offers Remove
         // anyway once the snapshot arrives. The code tells an agent the same.
         await postComponentsSnapshot(context);
-        const { agentDetail } = result;
-        return { success: false, error: result.error, code: result.code, ...(agentDetail ? { agentDetail } : {}) };
+        return { success: false, error: result.error, code: result.code, ...raw };
     }
     // The entry left the persisted map — without a snapshot the card lingers.
     await postComponentsSnapshot(context);
@@ -229,6 +229,7 @@ async function reportRemoveOutcome(
         },
         result.warnings ?? [],
         progress,
+        result.agentDetail,
     );
 }
 
@@ -284,18 +285,13 @@ function runtimeWarning(displayName: string, cleanup: RuntimeCleanupSummary | un
     return plainLine`${name} was removed, but its Runtime cleanup did not finish — ${runtimeDetail(stillRunning, cleanup.note)}. Ask the agent to run list_runtime_packages before reusing this project.`;
 }
 
-/**
- * What is still in Runtime by name, or why it could not be listed. The note mixes the check's
- * own words with our sentence about the Commerce Admin registration (`withRegistration`,
- * appBuilderRemovalRegistration.ts), which the SC needs; typing it where it is written is the
- * App Builder step of PL-124 slice 5, so it is shown as before until then.
- */
-function runtimeDetail(stillRunning: string[], note: string | undefined): PlainText {
+/** What is still in Runtime by name, or why it could not be listed (the Commerce Admin registration included). */
+function runtimeDetail(stillRunning: string[], note: PlainText | undefined): PlainText {
     if (stillRunning.length > 0) {
         const items = plainList(stillRunning.map(plainName));
         return plainLine`${stillRunning.length} item(s) are still deployed: ${items}`;
     }
-    return note === undefined ? plain('the Runtime namespace could not be listed') : plainClause(notYetPlain(note));
+    return note === undefined ? plain('the Runtime namespace could not be listed') : plainClause(note);
 }
 
 /** What of the ERP integration's Commerce writes could not be undone, or undefined. */

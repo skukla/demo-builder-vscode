@@ -75,7 +75,7 @@ describe('releaseWorkspaces', () => {
 
         expect(deps.order).toStrictEqual(['key', 'delete']);
         expect(deps.watchNamespaceRemoval).toHaveBeenCalledWith(KEY, 'Northwind ERP');
-        expect(release).toStrictEqual({ deleted: ['Northwind ERP'], warnings: [] });
+        expect(release).toStrictEqual({ deleted: ['Northwind ERP'], warnings: [], reasons: [] });
     });
 
     it('a workspace Adobe would not delete is a warning, and nothing is watched', async () => {
@@ -86,9 +86,9 @@ describe('releaseWorkspaces', () => {
 
         expect(release.deleted).toStrictEqual([]);
         expect(release.warnings).toStrictEqual([
-            'The Northwind ERP workspace could not be deleted, so anything still deployed in it keeps running: ' +
-                'Conflict (409)',
+            'The Northwind ERP workspace could not be deleted, so anything still deployed in it keeps running.',
         ]);
+        expect(release.reasons).toStrictEqual(['Conflict (409)']);
         expect(deps.watchNamespaceRemoval).not.toHaveBeenCalled();
     });
 

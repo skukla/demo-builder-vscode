@@ -31,6 +31,7 @@ import { EnvironmentSetup } from './environmentSetup';
 import { nodeFolderProcessEnv } from './nodeFolder';
 import type { CommandResult } from './types';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -59,9 +60,9 @@ export async function ensureFnmNodeVersion(
     executor: CommandExecutor,
     major: string,
     logger: Pick<Logger, 'debug'>,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!/^\d+$/.test(major)) {
-        return `Invalid Node version "${major}" — expected a whole-number major version.`;
+        return plainLine`Invalid Node version "${plainName(major)}" — expected a whole-number major version.`;
     }
 
     // The extension host's PATH does not carry fnm (measured live 2026-08-27:
@@ -70,10 +71,7 @@ export async function ensureFnmNodeVersion(
     // does: common install locations first, `which` fallback.
     const fnmPath = new EnvironmentSetup().findFnmPath();
     if (!fnmPath) {
-        return (
-            `Node ${major} is required but fnm was not found. Install fnm ` +
-            `(https://github.com/Schniz/fnm) — the prerequisites screen can do it — and retry.`
-        );
+        return plainLine`Node ${plainName(major)} is required but fnm was not found. Install fnm (https://github.com/Schniz/fnm) — the prerequisites screen can do it — and retry.`;
     }
 
     const result = await executor.execute(`${fnmPath} install ${major}`, {
@@ -91,7 +89,7 @@ export async function ensureFnmNodeVersion(
         // The SC reads the sentence; fnm's own words go to the log (ADR-023). A manual
         // `fnm install` would land in the SC's own fnm, which Demo Builder does not read.
         logger.debug(`[EnsureNode] fnm install ${major} failed: ${detail}`);
-        return `Could not install Node ${major}.`;
+        return plainLine`Could not install Node ${plainName(major)}.`;
     }
 
     logger.debug(`[EnsureNode] Node ${major} available in Demo Builder's Node folder`);
@@ -135,7 +133,7 @@ export async function ensureNodeWithAdobeCli(
     major: string,
     installCommands: readonly string[],
     logger: Pick<Logger, 'debug'>,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     const nodeError = await ensureFnmNodeVersion(executor, major, logger);
     if (nodeError) return nodeError;
     if (await adobeCliInstalledUnder(executor, major)) return undefined;
@@ -149,7 +147,7 @@ export async function ensureNodeWithAdobeCli(
         });
         if (result.code !== 0) {
             logger.debug(`[EnsureNode] "${command}" failed under Node ${major}: ${failureDetail(result)}`);
-            return `Could not install the Adobe CLI for Node ${major}.`;
+            return plainLine`Could not install the Adobe CLI for Node ${plainName(major)}.`;
         }
     }
     return undefined;

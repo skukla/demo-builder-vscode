@@ -22,7 +22,7 @@ import { recordDestination } from './projectDestinationRecord';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DESTINATION_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainClause, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
@@ -250,10 +250,8 @@ export async function applyDestination(
         // The migration pointed the project back; the header must follow, or it
         // keeps naming a destination the project no longer uses.
         if (project.adobe) await sendProjectDestinationUpdate(project.adobe);
-        // Each failure's reason is the relocation's string; the App Builder step types it at
-        // its source (PL-124 slice 5).
         const nameOf = (id: string): PlainText => plainName(componentNameOf(project, id));
-        const cause = plainList(move.failed.map((f) => plainLine`${nameOf(f.id)} (${notYetPlain(f.error)})`));
+        const cause = plainList(move.failed.map((f) => plainLine`${nameOf(f.id)} (${plainClause(f.error)})`));
         // Once an integration's old side is gone the project is NOT pointed back,
         // and there is no previous destination still serving it to point at.
         if (!move.rolledBack && previous) {

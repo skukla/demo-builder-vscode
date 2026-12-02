@@ -84,7 +84,8 @@ const EXTENSION_FAILED = "Not updated. Demo Builder couldn't tell what went wron
 
 /** Tells the screen where one row has got to, and counts the rows that did not apply. */
 interface RowTeller {
-    tell: (id: string, state: UpdateRowState, message?: string) => void;
+    /** `agentDetail`: the raw words behind a message already in ours. Only the Retry check reads them. */
+    tell: (id: string, state: UpdateRowState, message?: string, agentDetail?: string) => void;
     notApplied: () => number;
 }
 
@@ -101,12 +102,12 @@ async function tellScreen(context: HandlerContext, status: UpdateRowStatus): Pro
 function rowTellerFor(context: HandlerContext, shownId: (id: string) => string = (id) => id): RowTeller {
     let notApplied = 0;
     return {
-        tell: (id, state, message) => {
+        tell: (id, state, message, agentDetail) => {
             if (state === 'failed' || state === 'skipped') notApplied++;
             recordOutcome(shownId(id), state, message);
             // Read off the raw words, before they are made plain, by the one classifier the automatic
             // retries use: can a retry help? (owner, 2026-11-19)
-            const raw = message ?? '';
+            const raw = agentDetail ?? message ?? '';
             const retry = state === 'failed' ? { retryable: classifyTransience(raw).retryable } : {};
             // An update's line is not yet typed at its source (PL-102 slice 3).
             void tellScreen(context, { id: shownId(id), state, ...(message ? { message: notYetPlain(message) } : {}), ...retry });
@@ -285,7 +286,8 @@ async function applyTicked(
     const onItem: ItemObserver = (_kind, entry, outcome) => {
         const id = rowOf.get(entry);
         if (!id) return;
-        rows.tell(id, outcome.state, withoutProjectName(lineOf(outcome), entry));
+        const agentDetail = outcome.state === 'failed' ? outcome.agentDetail : undefined;
+        rows.tell(id, outcome.state, withoutProjectName(lineOf(outcome), entry), agentDetail);
     };
     const updateContext = updateContextFor(context);
     // Down the list the SC is watching: one project at a time, as its headings run.

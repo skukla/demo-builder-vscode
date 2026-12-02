@@ -6774,7 +6774,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 264,
+            "line": 268,
             "mutants": 7,
             "category": "branch",
             "reason": "The three-way tail of withComponentProgress writes one USER-log line per outcome and nothing else \u2014 no return value changes, no channel is pushed. Forcing any branch, or emptying any body, changes only which line prints, which is what the ratchet exists to refuse to reward. The outcome itself is asserted through the returned result and the row-status pushes.",
@@ -13506,7 +13506,7 @@
             "anchors": [
                 "const message = (error as Error).message || '';"
             ],
-            "line": 87,
+            "line": 93,
             "mutants": 3,
             "category": "branch",
             "reason": "ensureWorkspaceRuntimeNamespace's catch: `message` feeds only the already-provisioned test and the warn line's text, so its fallback (two condition flips and the operator swap) changes which log line prints and nothing a caller receives; the method resolves undefined on every path.",
@@ -13519,7 +13519,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 86,
+            "line": 92,
             "mutants": 1,
             "category": "block",
             "reason": "ensureWorkspaceRuntimeNamespace's catch body emptied: the rejection is still caught (the catch clause stays) and the body only logs, so the method still resolves undefined, the caller's create still answers the workspace, and no Console call changes.",

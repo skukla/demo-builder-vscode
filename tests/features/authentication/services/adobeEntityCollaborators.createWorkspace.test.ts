@@ -120,33 +120,37 @@ describe('entity collaborators.createWorkspace()', () => {
 
     it('names the failure for an empty name (no SDK call)', async () => {
         const result = await entities.workspaceOps.createWorkspace('', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('1–200 characters') });
+        expect(result).toMatchObject({ error: expect.stringContaining('1–200 characters') });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
     it('names the failure for a name longer than 200 chars (no SDK call)', async () => {
         const result = await entities.workspaceOps.createWorkspace('x'.repeat(201), 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('1–200 characters') });
+        expect(result).toMatchObject({ error: expect.stringContaining('1–200 characters') });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
     it('names the failure for a description longer than 500 chars (no SDK call)', async () => {
         const result = await entities.workspaceOps.createWorkspace('Stage', 'd'.repeat(501));
-        expect(result).toEqual({ error: expect.stringContaining('500 characters') });
+        expect(result).toMatchObject({ error: expect.stringContaining('500 characters') });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
     it('names the failure when no organization is selected', async () => {
         mockCacheManager.getCachedOrganization.mockReturnValue(undefined);
         const result = await entities.workspaceOps.createWorkspace('Stage', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('No organization or project') });
+        expect(result).toMatchObject({
+            error: expect.stringContaining('No organization or project'),
+        });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
     it('names the failure when no project is selected', async () => {
         mockCacheManager.getCachedProject.mockReturnValue(undefined);
         const result = await entities.workspaceOps.createWorkspace('Stage', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('No organization or project') });
+        expect(result).toMatchObject({
+            error: expect.stringContaining('No organization or project'),
+        });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
@@ -154,25 +158,26 @@ describe('entity collaborators.createWorkspace()', () => {
         mockSDKClient.isInitialized.mockReturnValue(false);
         mockSDKClient.ensureInitialized.mockResolvedValue(false);
         const result = await entities.workspaceOps.createWorkspace('Stage', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('sign in to Adobe') });
+        expect(result).toMatchObject({ error: expect.stringContaining('sign in to Adobe') });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
     it('carries the SDK error TEXT when the SDK throws', async () => {
         createWorkspace.mockRejectedValue(new Error('403 Forbidden'));
         const result = await entities.workspaceOps.createWorkspace('Stage', 'desc');
+        // Adobe's words are not a sentence of ours, so none travels beside them.
         expect(result).toEqual({ error: expect.stringContaining('403 Forbidden') });
     });
 
     it('translates a 409 Conflict into the name-taken reason', async () => {
         createWorkspace.mockRejectedValue(new Error('409 Conflict'));
         const result = await entities.workspaceOps.createWorkspace('Stage', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('already exists') });
+        expect(result).toMatchObject({ error: expect.stringContaining('already exists') });
     });
 
     it('names the failure when the response has no workspace body', async () => {
         createWorkspace.mockResolvedValue({ body: undefined });
         const result = await entities.workspaceOps.createWorkspace('Stage', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('no workspace id') });
+        expect(result).toMatchObject({ error: expect.stringContaining('no workspace id') });
     });
 });

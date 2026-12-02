@@ -66,6 +66,7 @@ jest.mock('@/core/di/serviceLocator', () => ({
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { reportPhase, withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { creationReporter } from '@/features/project-creation/handlers/creationProgress';
+import { stepFailureOfError } from '@/features/project-creation/services/stepFailure';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
@@ -248,6 +249,28 @@ describe('executeAppBuilderIntegrationsPhase', () => {
         ).rejects.toThrow('Developer access required');
 
         expect(mockAddAppBuilderComponent).not.toHaveBeenCalled();
+    });
+
+    it("throws our sentence with the run's own words behind it, which the pause offers Retry by", async () => {
+        mockGetAppBuilderComponentEntry.mockReturnValue(INTEGRATION_ENTRY);
+        mockAddAppBuilderComponent.mockResolvedValue({
+            success: false,
+            error: "The app didn't deploy.",
+            agentDetail: 'aio app deploy timed out',
+        });
+
+        const thrown = await executeAppBuilderIntegrationsPhase(
+            context,
+            project,
+            config({ selectedAppBuilderComponents: ['erp-sync'] }),
+            progressTracker
+        ).catch((error: unknown) => error);
+
+        expect(stepFailureOfError(thrown)).toMatchObject({
+            reason: "The app didn't deploy.",
+            retryable: true,
+            agentDetail: 'aio app deploy timed out',
+        });
     });
 
     it('throws with the runner error when a deployment fails', async () => {

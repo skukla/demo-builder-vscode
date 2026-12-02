@@ -14,6 +14,7 @@ import * as path from 'path';
 import {
     checkCloneForUpdate,
     fastForwardClone,
+    gitFailed,
     readCloneCommit,
     unsafeBranch,
     type GitRunner,
@@ -22,6 +23,7 @@ import {
 } from './integrationSourceUpdate';
 import { ReleaseUnreadableError, type ComponentRelease } from '@/core/releases/componentRelease';
 import { releasedRepoOf } from '@/core/releases/releasedRepos';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 
 /** The newest release of `owner/repo` this user's channel accepts, or null. */
 export type ComponentReleaseReader = (repo: string) => Promise<ComponentRelease | null>;
@@ -94,7 +96,7 @@ async function recloneAtRelease(
         await fsPromises.rename(kept, componentPath);
         return {
             status: 'failed',
-            detail: `Could not clone version ${release.version}: ${cloned.stderr.trim() || 'git gave no reason'}.`,
+            ...gitFailed(plainLine`clone version ${plainName(release.version)}`, cloned.stderr),
         };
     }
     for (const name of LOCAL_SETTINGS) {
@@ -104,7 +106,7 @@ async function recloneAtRelease(
     }
     return {
         status: 'updated',
-        detail: `Updated to version ${release.version}. The old folder is kept at ${kept}.`,
+        detail: plainLine`Updated to version ${plainName(release.version)}. The old folder is kept at ${plainName(kept)}.`,
         to: await readCloneCommit(componentPath, run),
         version: release.version,
     };
@@ -145,15 +147,15 @@ export async function updateComponentSource(
         const release = repo ? await readRelease(repo) : null;
         return repo && release
             ? recloneAtRelease(componentPath, repo, release, run)
-            : { status: 'failed', detail: 'This folder has no git history, and there is no release to replace it with.' };
+            : { status: 'failed', detail: plain('This folder has no git history, and there is no release to replace it with.') };
     }
     const target = await targetOf(componentPath, branch, run, readRelease);
-    if ('unread' in target) return { status: 'failed', detail: new ReleaseUnreadableError(target.unread).message };
+    if ('unread' in target) return { status: 'failed', detail: new ReleaseUnreadableError(target.unread).plain };
     const updated = await fastForwardClone(componentPath, target.ref, run);
     if (!target.release) return updated;
     const { version } = target.release;
     return updated.status === 'updated'
-        ? { ...updated, version, detail: `Updated to version ${version}.` }
+        ? { ...updated, version, detail: plainLine`Updated to version ${plainName(version)}.` }
         : { ...updated, version };
 }
 
@@ -172,10 +174,10 @@ export async function moveCloneToRelease(
         const repo = releasedRepoOf(repoUrl);
         return repo
             ? recloneAtRelease(componentPath, repo, release, run)
-            : { status: 'failed', detail: 'This folder has no git history to update.' };
+            : { status: 'failed', detail: plain('This folder has no git history to update.') };
     }
     const updated = await fastForwardClone(componentPath, `refs/tags/${release.tag}`, run);
     return updated.status === 'updated'
-        ? { ...updated, version: release.version, detail: `Updated to version ${release.version}.` }
+        ? { ...updated, version: release.version, detail: plainLine`Updated to version ${plainName(release.version)}.` }
         : { ...updated, version: release.version };
 }

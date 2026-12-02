@@ -23,7 +23,7 @@
  */
 
 import type { ServiceInfo } from './apiServiceResolution';
-import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { apiLabel } from '@/features/authentication/services/apiAccessCatalog';
 import type {
     ServiceLicenseConfig,
@@ -32,9 +32,9 @@ import type {
 } from '@/features/authentication/services/types';
 
 /** Why nothing is sent when the credential's current list cannot be read. */
-export const UNKNOWN_CURRENT =
-    "Couldn't read which APIs the credential already has, so nothing was changed — " +
-    'subscribing from a partial list would remove the rest. Try again.';
+export const UNKNOWN_CURRENT = plain(
+    "Couldn't read which APIs the credential already has, so nothing was changed — subscribing from a partial list would remove the rest. Try again.",
+);
 
 /**
  * True when the credential already carries every needed code AND none of the codes
@@ -85,12 +85,9 @@ export function profileForTenant(
         `${profile.name ?? ''} ${profile.description ?? ''}`.toLowerCase().includes(wanted),
     );
     if (matches.length !== 1) {
-        // Names the Commerce instance by its tenant code, which the SC needs and never chose:
-        // left unmarked, as the plan's slice 2c results say.
-        throw new Error(
-            `${label} needs the product profile for Commerce instance ${tenant}, and ` +
-                `${matches.length} of the org's ${profiles.length} profiles name it. ` +
-                'No API access was changed.',
+        // Names the Commerce instance by its tenant code: it is what the org's admin looks for.
+        throw new PlainError(
+            plainLine`${label} needs the product profile for Commerce instance ${plainName(tenant)}, and ${matches.length} of the org's ${profiles.length} profiles name it. No API access was changed.`,
         );
     }
     return matches[0];

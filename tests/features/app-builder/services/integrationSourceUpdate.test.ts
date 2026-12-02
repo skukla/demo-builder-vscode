@@ -221,11 +221,12 @@ describe('fastForwardClone', () => {
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(head);
     }, REAL_GIT_TIMEOUT_MS);
 
-    it("fails with git's reason when the branch does not exist", async () => {
+    it("fails in our words when the branch does not exist, git's reason beside them", async () => {
         const result = await fastForwardClone(fx.clone, 'no-such-branch', realGit(fx));
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toMatch(/^Could not fetch no-such-branch from GitHub: .*no-such-branch/);
+        expect(result.detail).toBe('Could not fetch no-such-branch from GitHub.');
+        expect(result.agentDetail).toContain('no-such-branch');
     }, REAL_GIT_TIMEOUT_MS);
 
     it.each(['-bad', 'main;rm -rf ~', 'a..b', 'x y', '$(id)'])(
@@ -250,7 +251,8 @@ describe('fastForwardClone', () => {
         const result = await fastForwardClone(plain, 'main', realGit(fx));
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toMatch(/^Could not read the integration folder: /);
+        expect(result.detail).toBe('Could not read the integration folder.');
+        expect(result.agentDetail).toContain('not a git repository');
     }, REAL_GIT_TIMEOUT_MS);
 });
 
@@ -353,11 +355,11 @@ describe('checkCloneForUpdate', () => {
         expect(fs.readFileSync(path.join(fx.clone, 'app.commerce.config.ts'), 'utf8')).toBe('the SC changed this\n');
     }, REAL_GIT_TIMEOUT_MS);
 
-    it("answers unknown with git's reason when the branch cannot be fetched", async () => {
+    it('answers unknown, in our words, when the branch cannot be fetched', async () => {
         const result = await checkCloneForUpdate(fx.clone, 'no-such-branch', realGit(fx));
 
         expect(result.status).toBe('unknown');
-        expect(result.detail).toMatch(/^Could not fetch no-such-branch from GitHub: /);
+        expect(result.detail).toBe('Could not fetch no-such-branch from GitHub.');
     }, REAL_GIT_TIMEOUT_MS);
 
     it('refuses an unsafe branch name without running git', async () => {

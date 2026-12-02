@@ -6,7 +6,20 @@
  */
 
 import type { AppData } from './appManagementClient';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
+
+/** What each field holds, in the words the sentence about a missing one uses. */
+const FIELD_WORDS: Record<keyof AppData, PlainText> = {
+    consumerOrgId: plain('organization'),
+    orgName: plain('organization name'),
+    projectId: plain('project'),
+    projectName: plain('project name'),
+    projectTitle: plain('project title'),
+    workspaceId: plain('workspace'),
+    workspaceName: plain('workspace name'),
+    workspaceTitle: plain('workspace title'),
+};
 
 /**
  * The Console identity block the install API requires — every field from the
@@ -21,7 +34,7 @@ import type { Project } from '@/types/base';
  * @param componentId - the component being installed or uninstalled
  * @returns the appData, or an error naming the missing field
  */
-export function buildAppData(project: Project, componentId: string): AppData | { error: string } {
+export function buildAppData(project: Project, componentId: string): AppData | { error: PlainText } {
     const adobe = project.adobe ?? {};
     const own = project.appBuilderComponents?.[componentId]?.workspace;
     // Constructed as the declared type, empty-string for absent — then validated
@@ -39,7 +52,7 @@ export function buildAppData(project: Project, componentId: string): AppData | {
     };
     const missing = Object.entries(candidate).find(([, value]) => value === '');
     if (missing) {
-        return { error: `The project's Adobe context is missing ${missing[0]}.` };
+        return { error: plainLine`This project doesn't record its Adobe ${FIELD_WORDS[missing[0] as keyof AppData]}.` };
     }
     return candidate;
 }

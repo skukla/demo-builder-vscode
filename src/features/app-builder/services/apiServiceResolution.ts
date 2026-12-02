@@ -7,6 +7,7 @@
  */
 
 import { BASELINE_API } from '@/core/constants';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { PROFILE_MISSING_REASON } from '@/features/authentication/services/apiAccessCatalog';
 import type { OrgServiceInfo, ServiceLicenseConfig } from '@/features/authentication/services/types';
 
@@ -112,7 +113,10 @@ export function resolveServiceInfos(
     return requiredApis.map((api) => {
         const service = pickServiceRow(servicesForOrg, api);
         if (!service) {
-            throw new Error(`Unknown Adobe API "${api}" — not entitled for this org.`);
+            throw new PlainError(
+                plainLine`The Adobe API "${plainName(api)}" isn't available to this Adobe organization.`,
+                `Unknown Adobe API "${api}" — not entitled for this org.`,
+            );
         }
         const declared = service.platformList ?? [];
         // `oauthServerToServerOnly` is Adobe's own signal, and the one `platformList`

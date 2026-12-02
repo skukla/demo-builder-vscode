@@ -22,7 +22,7 @@ jest.mock('@/features/app-builder/services/appConfigPackages', () => ({
 import { createDeps, createProject } from './appBuilderComponentRunner.testUtils';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { removeAppBuilderComponent } from '@/features/app-builder/services/appBuilderRemoveRun';
-import { notYetPlain } from '@/core/utils/plainText';
+import { notYetPlain, plain } from '@/core/utils/plainText';
 
 const SYSTEM: AppBuilderComponentCatalogEntry = {
     id: 'demo-erp',
@@ -218,7 +218,7 @@ describe('an ERP added from the card', () => {
 
     it('removes nothing when the integration could not be told, and says so', async () => {
         const project = withAddedErp();
-        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => 'Adobe sign-in required.') });
+        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => plain('Adobe sign-in required.')) });
 
         const result = await removeAppBuilderComponent(project, 'demo-erp-2', deps);
 
@@ -231,7 +231,7 @@ describe('an ERP added from the card', () => {
 
     it('Remove anyway goes on without the list', async () => {
         const project = withAddedErp();
-        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => 'Adobe sign-in required.') });
+        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => plain('Adobe sign-in required.')) });
 
         const result = await removeAppBuilderComponent(project, 'demo-erp-2', deps, { force: true });
 

@@ -84,7 +84,8 @@ describe('S2S deploy-env wiring', () => {
         const result = await addAppBuilderComponent(project, KIT_ENTRY, deps);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('IMS credentials');
+        expect(result.error).toBe("Couldn't read the app's Adobe credentials.");
+        expect(result.agentDetail).toBe('no S2S credential');
         expect(deps.deployApp).not.toHaveBeenCalled();
         expect(installAppManagement).not.toHaveBeenCalled();
     });

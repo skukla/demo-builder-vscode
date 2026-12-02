@@ -29,6 +29,8 @@ export interface CategoryResult {
     failCount: number;
     /** Human-readable per-item failures (sanitized). */
     errors: string[];
+    /** The raw words behind those failures, for an agent and the Retry check. Never shown. */
+    agentDetail?: string[];
     /**
      * Not applied, by policy: block libraries under the headless 'ask' → 'disabled'
      * rule, and integration pairs in a project of another Adobe org (the line says
@@ -98,7 +100,7 @@ export function emptyResult(): CategoryResult {
 export type ItemOutcome =
     | { state: 'running' }
     | { state: 'done'; note?: string }
-    | { state: 'failed' | 'skipped'; message: string };
+    | { state: 'failed' | 'skipped'; message: string; agentDetail?: string };
 
 /**
  * One item's outcome, from the result of applying it alone.
@@ -108,7 +110,10 @@ export type ItemOutcome =
  * @returns failed when it failed, skipped when deferred, else done
  */
 export function outcomeOf(result: CategoryResult, deferredLine?: (deferred: string) => string): ItemOutcome {
-    if (result.failCount > 0) return { state: 'failed', message: result.errors.join(' ') };
+    if (result.failCount > 0) {
+        const agentDetail = result.agentDetail?.join(' ');
+        return { state: 'failed', message: result.errors.join(' '), ...(agentDetail ? { agentDetail } : {}) };
+    }
     const deferred = result.deferred?.[0];
     if (deferred) return { state: 'skipped', message: deferredLine ? deferredLine(deferred) : deferred };
     const note = [...(result.applied ?? []), ...(result.installed ?? []), ...(result.leftOut ?? [])].join(' ');
@@ -218,7 +223,7 @@ export function describeStopped(stopped: readonly StoppedUpdate[]): string {
     return `${stopped.length} storefront ${noun} did NOT apply and changed nothing on GitHub. ${each.join(' ')}`;
 }
 
-const LINE_LISTS = ['deferred', 'applied', 'installed', 'leftOut'] as const;
+const LINE_LISTS = ['agentDetail', 'deferred', 'applied', 'installed', 'leftOut'] as const;
 
 /** Add one item's result to its category's. */
 export function mergeInto(target: CategoryResult, from: CategoryResult): void {

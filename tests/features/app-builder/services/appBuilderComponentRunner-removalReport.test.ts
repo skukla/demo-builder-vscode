@@ -9,6 +9,7 @@
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
 import './appBuilderComponentRunner.runtimeMock';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, ComponentInstance } from '@/types/base';
 
@@ -69,7 +70,8 @@ beforeEach(() => {
     mockWithOrgContext.mockImplementation((_target: unknown, fn: () => Promise<unknown>) => fn());
 });
 
-const failedUninstall = () => jest.fn(async () => ({ status: 'failed' as const, detail: 'timed out' }));
+const failedUninstall = () =>
+    jest.fn(async () => ({ status: 'failed' as const, detail: plain('timed out'), reason: 'POST /installation 504' }));
 
 function undeployCount(deps: ReturnType<typeof createDeps>): number {
     return deps.commandManager.execute.mock.calls.filter((call) => String(call[0]) === 'aio app undeploy').length;
@@ -86,7 +88,13 @@ describe('a clean-up that does not finish', () => {
             'Nothing was removed. ERP integration could not be uninstalled from Commerce (timed out); ' +
             'removing anyway leaves its webhooks and event subscriptions in Commerce. ' +
             'Remove again to retry, or remove anyway.';
-        expect(result).toEqual({ success: false, error, code: 'COMPONENT_REMOVAL_STOPPED' });
+        // The call's own words go to an agent, beside the sentence.
+        expect(result).toEqual({
+            success: false,
+            error,
+            code: 'COMPONENT_REMOVAL_STOPPED',
+            agentDetail: 'POST /installation 504',
+        });
         expect(undeployCount(deps)).toBe(0);
         expect(Object.keys(project.appBuilderComponents ?? {})).toEqual(['erp-integration', 'demo-erp']);
         expect(project.appBuilderComponents?.['erp-integration']?.removalStopped).toBe(error);
@@ -138,6 +146,7 @@ describe('a clean-up that does not finish', () => {
             'ERP integration could not be uninstalled from Commerce (timed out); ' +
                 'its webhooks and event subscriptions in Commerce stay behind.',
         ]);
+        expect(result.agentDetail).toBe('POST /installation 504');
         expect(undeployCount(deps)).toBe(2);
         expect(project.appBuilderComponents).toStrictEqual({});
     });
@@ -180,13 +189,14 @@ describe("the ERP's records", () => {
         const project = pairedProject();
         const deps = createDeps({
             catalog: [SYSTEM, INTEGRATION],
-            wipeSystemRecords: jest.fn(async () => ({ status: 'failed' as const, detail: '401: unauthorized' })),
+            wipeSystemRecords: jest.fn(async () => ({ status: 'failed' as const, detail: plain('it refused to delete them'), reason: '401: unauthorized' })),
         });
 
         const result = await removeAppBuilderComponent(project, 'demo-erp', deps);
 
         expect(result.code).toBe('COMPONENT_REMOVAL_STOPPED');
-        expect(result.error).toContain("Nordwind's records could not be deleted (401: unauthorized)");
+        expect(result.error).toContain("Nordwind's records could not be deleted (it refused to delete them)");
+        expect(result.agentDetail).toBe('401: unauthorized');
         expect(undeployCount(deps)).toBe(0);
         // The removal was asked of the ERP and ran as the integration's.
         expect(project.appBuilderComponents?.['erp-integration']?.removalStopped).toBe(result.error);

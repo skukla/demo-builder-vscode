@@ -7,7 +7,7 @@ import type { ComponentRelease } from '@/core/releases/componentRelease';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { nodeForInstall } from '@/core/shell/demoBuilderNode';
-import { PlainError, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { moveCloneToRelease } from '@/features/app-builder/services/integrationReleaseSource';
 import type { SourceUpdateResult } from '@/features/app-builder/services/integrationSourceUpdate';
@@ -41,7 +41,7 @@ export type MoveToRelease = (
  * A move that stopped before changing anything: the SC's own edits, or GitHub out of reach. There
  * is nothing to roll back, and rolling back would cost the folder its dependencies for nothing.
  */
-class NothingMoved extends Error {}
+class NothingMoved extends PlainError {}
 
 export class ComponentUpdater {
     private logger: Logger;
@@ -137,7 +137,7 @@ export class ComponentUpdater {
                     version: newVersion,
                 });
                 if (moved.status === 'refused' || moved.status === 'failed') {
-                    throw new NothingMoved(moved.detail);
+                    throw new NothingMoved(moved.detail, moved.agentDetail);
                 }
 
                 // 5. VERIFY component structure (critical files exist)
@@ -174,7 +174,11 @@ export class ComponentUpdater {
             } catch (error) {
                 if (error instanceof NothingMoved) {
                     await fs.rm(snapshotPath, { recursive: true, force: true });
-                    throw new Error(error.message);
+                    // A dropped connection keeps the sentence the updates window offers Retry on. Read off
+                    // git's words only: a refusal names the SC's files, and one may be called network.js.
+                    throw rawBehind(error) && classifyTransience(error).retryable
+                        ? new PlainError(this.formatUpdateError(error), error.message)
+                        : error;
                 }
 
                 // AUTOMATIC ROLLBACK: Restore snapshot on ANY failure

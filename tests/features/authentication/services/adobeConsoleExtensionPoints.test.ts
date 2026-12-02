@@ -109,7 +109,8 @@ describe('AdobeConsoleExtensionPoints.removeWorkspaceExtensionPoints', () => {
 
         const result = await ops.removeWorkspaceExtensionPoints(WS, [ADMIN_UI_POINT], TARGET);
 
-        expect(result).toEqual({ error: expect.stringContaining('not a developer on every product profile') });
+        const said = expect.stringContaining('not a developer on every product profile');
+        expect(result).toEqual({ error: said, said });
     });
 
     it('uses the cached org and project when no target is given', async () => {
@@ -118,6 +119,7 @@ describe('AdobeConsoleExtensionPoints.removeWorkspaceExtensionPoints', () => {
         // The cache answers nothing, so this is the refusal that proves the cache was asked.
         await expect(ops.removeWorkspaceExtensionPoints(WS, [ADMIN_UI_POINT])).resolves.toEqual({
             error: 'No organization or project selected.',
+            said: 'No organization or project selected.',
         });
         expect(get).not.toHaveBeenCalled();
     });

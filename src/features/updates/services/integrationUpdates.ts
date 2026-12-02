@@ -187,6 +187,7 @@ export async function applyIntegrationUpdates(
             } else {
                 result.failCount++;
                 result.errors.push(`${where} did not update: ${updated.error ?? 'no reason given'}`);
+                if (updated.agentDetail) (result.agentDetail ??= []).push(updated.agentDetail);
             }
         } catch (error) {
             result.failCount++;

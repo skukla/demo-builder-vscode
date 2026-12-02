@@ -66,10 +66,10 @@ describe('wipeSystemRecords', () => {
         expect(fetchImpl).not.toHaveBeenCalled();
     });
 
-    it("fails with the action's own words on an HTTP error", async () => {
+    it("fails in our words on an HTTP error, the action's own beside them", async () => {
         const result = await wipeSystemRecords(WIPE, URLS, 'Nordwind', deps(answering(401, { error: 'unauthorized' })));
 
-        expect(result).toEqual({ status: 'failed', detail: '401: unauthorized' });
+        expect(result).toEqual({ status: 'failed', detail: 'it refused to delete them', reason: '401: unauthorized' });
     });
 
     it('fails without calling when nobody is signed in', async () => {
@@ -88,6 +88,6 @@ describe('wipeSystemRecords', () => {
 
         const result = await wipeSystemRecords(WIPE, URLS, 'Nordwind', deps(fetchImpl));
 
-        expect(result).toEqual({ status: 'failed', detail: 'getaddrinfo ENOTFOUND' });
+        expect(result).toEqual({ status: 'failed', reason: 'getaddrinfo ENOTFOUND' });
     });
 });

@@ -232,7 +232,8 @@ describe('strictInstall', () => {
             stderr: 'npm error engine Unsupported engine\nnpm error notsup Required: {"node":"^24.0.0"}',
         });
 
-        const result = await new ComponentDependencies(logger(), executor).installNpmDependencies(
+        const log = logger();
+        const result = await new ComponentDependencies(log, executor).installNpmDependencies(
             '/p',
             componentDef({ configuration: { strictInstall: true } })
         );
@@ -240,6 +241,8 @@ describe('strictInstall', () => {
         expect(result.success).toBe(false);
         expect(result.error).toContain('npm install failed');
         expect(result.error).toContain('Unsupported engine');
+        // The SC reads our sentence, so the log is where npm's words are kept.
+        expect(log.error).toHaveBeenCalledTimes(1);
     });
 
     it('installDependenciesForComponent surfaces the same fatal error', async () => {

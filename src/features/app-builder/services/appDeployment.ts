@@ -34,14 +34,16 @@ import {
     type RuntimeCredentials,
     WORKSPACE_CONFIG_NOT_DOWNLOADED,
 } from './runtimeCredentials';
-import type { AppDeploymentResult } from './types';
+import { APP_NOT_DEPLOYED, type AppDeploymentResult } from './types';
 import { buildComponent } from '@/core/shell/buildComponent';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, PlainError, plainLine, plainOf } from '@/core/utils/plainText';
+import { plain, PlainError, plainJoin, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
 
@@ -174,13 +176,13 @@ export function isToolchainStalenessError(error: string | undefined): boolean {
     return !!error && TOOLCHAIN_STALENESS_PATTERNS.some((pattern) => pattern.test(error));
 }
 
-/**
- * The remedy, spoken to whichever reader hits it: a human at the error state,
- * or an agent that can re-call with the flag.
- */
+/** The remedy for a stale Adobe CLI, for a person at the error state. */
 const TOOLCHAIN_REMEDY_HINT = plain(
-    ' This failure is usually an out-of-date Adobe CLI toolchain (its dependencies freeze at install time, so even a version-current install can carry stale internals). Update it with `npm install -g @adobe/aio-cli` and retry — from an AI agent, call again with `refreshCli: true` to do that automatically.',
+    'This is usually an out-of-date Adobe CLI: parts of it stay as they were when it was installed, even when its version is current. Update it with `npm install -g @adobe/aio-cli` and try again.',
 );
+
+/** The same remedy for an agent, which can have Demo Builder do it. */
+const TOOLCHAIN_AGENT_REMEDY = 'Call again with `refreshCli: true` to update the Adobe CLI and retry.';
 
 /**
  * Refresh the Adobe CLI — the hand-verified fix from 2026-08-27 (same CLI
@@ -233,17 +235,23 @@ export async function deployAppComponent(
     // still succeeds on machines that needed healing (PL-6 bridge).
     const consented = await opts.confirmToolchainRefresh?.();
     if (!consented) {
-        // The hint is added after the translation, so a translated failure cannot swallow it.
-        const words = `${first.agentDetail ?? first.error}${TOOLCHAIN_REMEDY_HINT}`;
-        const failed = notYetPlain(first.agentDetail ?? first.error ?? '');
-        return { ...first, error: plainLine`${failed}${TOOLCHAIN_REMEDY_HINT}`, agentDetail: words };
+        return {
+            ...first,
+            error: plainJoin([first.error ?? APP_NOT_DEPLOYED, TOOLCHAIN_REMEDY_HINT]),
+            agentDetail: `${first.agentDetail ?? first.error} ${TOOLCHAIN_AGENT_REMEDY}`,
+        };
     }
 
     opts.onProgress?.(OPERATION_STAGES.updatingCli.label, 'npm install -g @adobe/aio-cli');
     const refreshed = await refreshGlobalAioCli(commandManager, logger);
     if (!refreshed.ok) {
         const words = `Adobe CLI update failed: ${refreshed.error}. Original failure: ${first.agentDetail ?? first.error}`;
-        return { success: false, error: notYetPlain(words), agentDetail: words };
+        logger.warn(`[App Builder] ${words}`);
+        return {
+            success: false,
+            error: plain("The app didn't deploy, and the Adobe CLI it needs could not be updated."),
+            agentDetail: words,
+        };
     }
     return deployAppComponentOnce(componentPath, commandManager, logger, opts);
 }
@@ -325,7 +333,7 @@ async function deployAppComponentOnce(
                 deployResult.stderr?.trim() ||
                 deployResult.stdout?.trim() ||
                 `aio app deploy exited with code ${deployResult.code}`;
-            throw new PlainError(plain("The app didn't deploy."), `App deployment failed: ${detail}`);
+            throw new PlainError(APP_NOT_DEPLOYED, `App deployment failed: ${detail}`);
         }
         await rememberDeployTarget(componentPath, runtimeCreds.namespace, logger);
 
@@ -373,11 +381,15 @@ async function deployAppComponentOnce(
 }
 
 /**
- * A deploy that threw, as its result: the run's words as before (counted, PL-124 slice 4), and the
- * same words as `agentDetail` when they are more than our own sentence, for the stale-CLI check.
+ * A deploy that threw, as its result. Adobe's own refusal is read off the raw words first: the
+ * deploy's sentence says only that the app did not deploy, and the refusal says why. The raw words
+ * stay beside it, for an agent and the stale-CLI check.
  */
 function deployFailed(error: unknown): AppDeploymentResult {
-    const message = toError(error).message;
-    const more = message !== plainOf(error) ? { agentDetail: message } : {};
-    return { success: false, error: notYetPlain(message), ...more };
+    const said = explainAdobeAccessFailure(toError(error).message) ?? plainOf(error);
+    return {
+        success: false,
+        error: said ?? failureSentence(plain("The app didn't deploy"), error),
+        ...agentDetailOf(error),
+    };
 }

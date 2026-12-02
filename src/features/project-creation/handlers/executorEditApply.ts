@@ -235,7 +235,8 @@ async function runEach(
                 return undefined;
             }
             const reason = result.error ?? `${each.nameOf(id)}: nothing was changed.`;
-            return { ...stepFailureOf(reason), reason, error: new Error(reason) };
+            // The raw words go with it: the pause offers Retry by them.
+            return { ...stepFailureOf(reason, result.agentDetail), reason, error: new Error(reason) };
         });
     }
     return warnings;

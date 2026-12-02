@@ -126,6 +126,7 @@ export async function updateIntegrationPair(
             return {
                 success: false,
                 error: plainLine`${plainName(failedName)} did not update, so ${plainName(left)} was left as it is: ${why}`,
+                agentDetail: last.agentDetail,
             };
         }
     }

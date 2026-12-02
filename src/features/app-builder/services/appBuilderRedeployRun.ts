@@ -18,7 +18,7 @@ import {
     republishIfProvided,
     targetFor,
 } from './appBuilderDeploySteps';
-import { notFound, readableFailure, withWarnings } from './appBuilderRunAnswers';
+import { folderMissing, notFound, runFailed, withWarnings } from './appBuilderRunAnswers';
 import { catalogEntryFor, entryFromState } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
 import { resolveDeployInputs, resolveDisplayName } from './deployInputs';
@@ -27,15 +27,19 @@ import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { clearUpdateAvailable, runsOlderCode } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { toError } from '@/types/typeGuards';
 
 /** The component's keyed record and its folder: a redeploy and an update need both. */
-function installedComponent(project: Project, id: string) {
+function installedComponent(
+    project: Project,
+    id: string,
+): { existing: AppBuilderComponentState; componentPath: string } | { missing: RunnerResult } {
     const existing = project.appBuilderComponents?.[id];
+    if (!existing) return { missing: notFound(id) };
     const componentPath = project.componentInstances?.[id]?.path;
-    return existing && componentPath ? { existing, componentPath } : undefined;
+    return componentPath ? { existing, componentPath } : { missing: folderMissing(existing.name ?? id) };
 }
 
 /**
@@ -48,7 +52,7 @@ export async function deployAppBuilderComponent(
     deps: AppBuilderComponentRunnerDeps,
 ): Promise<RunnerResult> {
     const found = installedComponent(project, id);
-    if (!found) return notFound(id);
+    if ('missing' in found) return found.missing;
     const { existing, componentPath } = found;
 
     const entry = catalogEntryFor(project, id, deps.catalog) ?? entryFromState(id, existing);
@@ -68,7 +72,7 @@ export async function deployAppBuilderComponent(
         const nodeError = await deps.ensureNodeVersion?.(node);
         if (nodeError) {
             // Thrown so the catch below records it — the marker is already saved.
-            throw new Error(nodeError);
+            throw new PlainError(nodeError);
         }
 
         // App Management redeploys re-run the union subscribe (adds always did):
@@ -99,23 +103,19 @@ export async function deployAppBuilderComponent(
             // always persisted its error outcome; this makes redeploy match.
             const name =
                 existing.name ?? resolveDisplayName(entry, resolveDeployInputs(project, entry));
-            const reason = readableFailure(deployed.error, deps.logger);
-            recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, reason, name));
+            const { error, agentDetail } = deployed;
+            recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, error, name));
             await deps.saveProject(project);
-            return { success: false, error: reason, agentDetail: deployed.agentDetail };
+            return { success: false, error, agentDetail };
         }
         recordDeployOutcome(project, entry.kind, id, deployed.outcome);
         await deps.saveProject(project);
         const listed = await listSystemsAfterDeploy(project, entry, deps);
         await installIfAppManagement(project, entry, deps, { componentPath, since });
-        return withWarnings(
-            deployed.warning,
-            listed,
-            await republishIfProvided(project, entry.id, deps),
-        );
+        const republish = await republishIfProvided(project, entry.id, deps);
+        return { ...withWarnings(deployed.warning, listed, republish), agentDetail: deployed.agentDetail };
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] deploy failed', error as Error);
-        const reason = readableFailure(toError(error), deps.logger);
         // Record it, as the deploy-failure path above does. A failure before the
         // deploy (the API subscribe, most often) left the tile on an OLDER run's
         // error — Bodea's integration showed a two-day-old 403 over that day's
@@ -123,7 +123,8 @@ export async function deployAppBuilderComponent(
         // itself may be what failed, and the caller must still get this answer.
         const name =
             existing.name ?? resolveDisplayName(entry, resolveDeployInputs(project, entry));
-        recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, reason, name));
+        const failed = runFailed(plainLine`Couldn't finish deploying ${plainName(name)}`, error);
+        recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, failed.error, name));
         await deps
             .saveProject(project)
             .catch((saveError: unknown) =>
@@ -131,7 +132,7 @@ export async function deployAppBuilderComponent(
                     `[AppBuilderComponent Runner] could not record ${id}'s failure: ${toError(saveError).message}`,
                 ),
             );
-        return { success: false, error: reason };
+        return failed;
     }
 }
 
@@ -149,7 +150,7 @@ export async function updateAppBuilderComponent(
     deps: AppBuilderComponentRunnerDeps,
 ): Promise<RunnerResult> {
     const found = installedComponent(project, id);
-    if (!found) return notFound(id);
+    if ('missing' in found) return found.missing;
     const { existing, componentPath } = found;
     if (!deps.fetchComponentSource || !deps.installComponentDependencies) {
         return { success: false, error: plain('Updating integrations is not available here.') };
@@ -163,7 +164,8 @@ export async function updateAppBuilderComponent(
         project.componentInstances?.[id]?.repoUrl,
     );
     if (fetched.status === 'refused' || fetched.status === 'failed') {
-        return { success: false, error: notYetPlain(fetched.detail) };
+        deps.logger.error(`[AppBuilderComponent Runner] update stopped: ${fetched.agentDetail ?? fetched.detail}`);
+        return { success: false, error: fetched.detail, agentDetail: fetched.agentDetail };
     }
     // A current clone is not a current APP. An earlier Update that fetched the code
     // and then failed to deploy left the clone current, and this shortcut answered
@@ -188,7 +190,8 @@ export async function updateAppBuilderComponent(
         if (!dependencies.success) {
             return {
                 success: false,
-                error: plainLine`${notYetPlain(fetched.detail)} Its dependencies did not install: ${dependencies.error === undefined ? plain('no reason given') : notYetPlain(dependencies.error)}`,
+                error: plainLine`${fetched.detail} Its dependencies did not install.`,
+                agentDetail: dependencies.error,
             };
         }
     }

@@ -10,6 +10,7 @@
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
 import './appBuilderComponentRunner.runtimeMock';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppDeploymentResult } from '@/features/app-builder/services/types';
 import type { AppBuilderComponentState, ComponentInstance } from '@/types/base';
@@ -143,7 +144,7 @@ describe('the integration is told its systems after a deploy', () => {
 
     it('a list that could not be sent is a warning on a deploy that stands', async () => {
         const project = pairProject();
-        const listSystems = jest.fn(async () => 'Adobe sign-in required.');
+        const listSystems = jest.fn(async () => plain('Adobe sign-in required.'));
         const deps = createDeps({
             deployApp: deploy(),
             catalog: [SYSTEM, INTEGRATION],

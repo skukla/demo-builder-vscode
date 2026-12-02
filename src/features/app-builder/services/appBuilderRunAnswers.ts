@@ -9,9 +9,10 @@
  */
 
 import type { RunnerResult } from './appBuilderComponentRunner';
-import { notYetPlain, PlainError, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
-import type { Logger } from '@/types/logger';
+import { toError } from '@/types/typeGuards';
 
 /** A finished add or deploy, carrying the warnings it has (left-behind code, republish). */
 export function withWarnings(...warnings: Array<PlainText | undefined>): RunnerResult {
@@ -20,25 +21,27 @@ export function withWarnings(...warnings: Array<PlainText | undefined>): RunnerR
 }
 
 /**
- * What the SC reads for a failure: a sentence of ours as written (a PlainError's), Adobe's
- * permission and outage refusals in plain words, anything else as it was written. The raw words
- * behind a plain sentence still reach Debug Logs.
+ * A run that threw, as its answer: a sentence of ours as written (a PlainError's), Adobe's
+ * permission and outage refusals in plain words, else what did not finish. The raw words go to an
+ * agent; the caller has logged the error.
+ *
+ * @param stem - what did not finish, without a full stop
+ * @param error - what was thrown
  */
-export function readableFailure(failure: Error | string, logger: Logger): PlainText {
-    if (failure instanceof PlainError) {
-        const raw = rawBehind(failure);
-        if (raw) logger.warn(`[AppBuilderComponent Runner] ${raw}`);
-        return failure.plain;
-    }
-    const reason = typeof failure === 'string' ? failure : failure.message;
-    const said = explainAdobeAccessFailure(reason);
-    if (!said) return notYetPlain(reason);
-    logger.warn(`[AppBuilderComponent Runner] Adobe refused: ${reason}`);
-    return said;
+export function runFailed(
+    stem: PlainText,
+    error: unknown,
+): { success: false; error: PlainText; agentDetail?: string } {
+    const said = plainOf(error) ?? explainAdobeAccessFailure(toError(error).message);
+    return { success: false, error: said ?? failureSentence(stem, error), ...agentDetailOf(error) };
 }
 
 /** What a run answers for an id the project does not have. */
 export function notFound(id: string): RunnerResult {
-    // Words only an agent or a developer reads: the catalog's code name for an integration.
-    return { success: false, error: notYetPlain(`AppBuilderComponent "${id}" not found.`) };
+    return { success: false, error: plainLine`"${plainName(id)}" is not in this project.` };
+}
+
+/** What a run answers for a component the project has, whose folder it does not. */
+export function folderMissing(name: string): RunnerResult {
+    return { success: false, error: plainLine`${plainName(name)} has no folder in this project.` };
 }

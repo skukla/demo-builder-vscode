@@ -218,7 +218,12 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
         );
         return result.success
             ? { success: true, agentDetail: result.detail }
-            : { success: false, error: result.error, code: result.code };
+            : {
+                  success: false,
+                  error: result.error,
+                  code: result.code,
+                  ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+              };
     },
     (payload) => payload?.id,
 );

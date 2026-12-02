@@ -853,8 +853,6 @@ counted until they are done:
 | `commands/repairSiteConfiguration.ts` | Why the site configuration could not be repaired: the Configuration Service's answer, ours and its own words mixed. Type it where it is made (`configServiceRequest.ts`, `repairSiteConfigHeadless.ts`, `repairSiteConfigForProject.ts`, `configurationService.ts`) | Step 5 |
 | `appManagementInstallHandlers.ts` | The app installer's detail | Step 4 |
 | `storePreparationHandlers.ts`, `erpSetupTeardown.ts` | The store preparation's refused lines, which mix our remedy with Commerce's words | Step 4 |
-| `appBuilderComponentRemove.ts` | A removal's Runtime note, which carries the Commerce Admin registration sentence | Step 4 |
-| `destinationHandlers.ts` | Why each integration could not move | Step 4 |
 | `datapackResultWords.tsx` | The result window's outcome line, cut from a title typed `string` | DI-28 |
 
 **Step 4, what is there (measured 2026-12-02 at `d03902351`).** 36 `notYetPlain` uses in 23 files:
@@ -875,6 +873,15 @@ answer `testDeveloperPermissions` gives is typed. `RunnerResult` now has `agentD
 mesh that did not deploy: 4b fills it for the app paths. The one mesh sentence left unmarked is
 thrown and caught inside the mesh check.
 
+**4b results (2026-12-02).** Adding, deploying, updating, moving and removing an integration hold no
+`notYetPlain`. Each step that fails says its own sentence, and the raw words travel beside it:
+`agentDetail` on the run's answer (a forced removal's and a move's included), `reason` on the
+uninstall, the records wipe and the ERP's events, and `said` beside Adobe's `error` on a Console
+failure (`ConsoleOpFailure`), whose other readers step 5 still has to move over. Two of 4c's groups were
+done here because their sentences reach this part's screens: the API subscribe's refusals
+(`apiServiceResolution`, `subscriptionList`, `apiSubscriberClientAdapter`), and what an install or
+uninstall call needs (`appManagementAppData`, `prepareAppManagementCall`).
+
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
   becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the
@@ -888,9 +895,6 @@ thrown and caught inside the mesh check.
   re-registration leaves things half done.
 - **Old tests hold the raw text.** About 130 needed new expectations in step 3; give a test double
   the error shape the real client throws, not a plain `Error`.
-
-One more for step 4, which the debt test does not count: the agent's words on a forced removal
-(`agentDetail`), in 4b.
 
 Found on the way and filed: **DI-28** (the outcome line) and **DI-29** (a copy where every data type
 fails names no reason).

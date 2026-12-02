@@ -67,7 +67,7 @@ export async function replaceDeployedElsewhere(
     entry: AppBuilderComponentCatalogEntry,
     services: ReplaceServices,
     report: (message: string, subMessage?: string) => void,
-): Promise<{ error: PlainText; blocked?: boolean } | undefined> {
+): Promise<{ error: PlainText; agentDetail?: string; blocked?: boolean } | undefined> {
     const catalog = getAppBuilderComponentCatalog();
     const others = await loadOtherProjects(context, project.path);
     const hit = project.adobe?.projectId
@@ -103,5 +103,6 @@ export async function replaceDeployedElsewhere(
     const [owner, held, added] = [plainName(otherName), plainName(name), plainName(entry.name)];
     return {
         error: plainLine`${owner}'s ${held} is still deployed in ${plainName(title)}, so ${added} was not added. ${why}`,
+        agentDetail: removed.agentDetail,
     };
 }

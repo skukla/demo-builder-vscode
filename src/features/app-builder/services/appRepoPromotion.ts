@@ -152,7 +152,7 @@ interface PromotedRepository {
 /** The component, which the refusal check has just proven is there. */
 function stateOf(project: Project, id: string): AppBuilderComponentState {
     const state = getAppBuilderComponent(project, id);
-    if (!state) throw new Error(`No integration "${id}" in this project.`);
+    if (!state) throw new PlainError(plainLine`No integration "${plainName(id)}" in this project.`);
     return state;
 }
 

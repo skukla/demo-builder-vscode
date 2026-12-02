@@ -8,11 +8,11 @@
  * plain `Error` adds an unmarked row that `tests/sop/own-sentences.test.ts` refuses (the ledger in step,
  * and the area's count may only fall). Planted on 2026-11-30 in `erpProducts.ts`: three tests failed.
  *
- * The door is `readableFailure` (the add and redeploy runs' catch): a PlainError's sentence goes to the
- * screen and the raw words behind it to the log.
+ * The door is `runFailed` (the add and redeploy runs' catch): a PlainError's sentence goes to the
+ * screen and the raw words behind it to an agent; the runs log the error themselves.
  */
 
-import { readableFailure } from '@/features/app-builder/services/appBuilderRunAnswers';
+import { runFailed } from '@/features/app-builder/services/appBuilderRunAnswers';
 import { NO_ADOBE_PROJECT } from '@/features/app-builder/services/componentWorkspace';
 import { ErpActionStillRunningError } from '@/features/app-builder/services/erpActionRun';
 import { WORKSPACE_CONFIG_NOT_DOWNLOADED } from '@/features/app-builder/services/runtimeCredentials';
@@ -25,7 +25,6 @@ import {
     knownApiAccessFailure,
     knownMeshFailure,
 } from '@/features/mesh/utils/errorFormatter';
-import { createMockLogger } from '../../helpers/loggerFake';
 import { COULDNT_TELL, PlainError, plain, plainFailure, type PlainText } from '@/core/utils/plainText';
 
 const SAID = plain('The integration is still publishing the prices.');
@@ -113,34 +112,31 @@ describe('a marked App Builder sentence survives the plain-words door word for w
     });
 });
 
-describe('readableFailure: the screen gets the sentence, the log gets the raw words', () => {
-    it('answers a PlainError with its sentence and logs what is behind it', () => {
-        const logger = createMockLogger();
+describe('runFailed: the screen gets the sentence, an agent gets the raw words', () => {
+    const STEM = plain("Couldn't finish adding the ERP");
+
+    it('answers a PlainError with its sentence and what is behind it', () => {
         const said = plain("The app didn't deploy.");
 
-        expect(readableFailure(new PlainError(said, RAW), logger)).toBe(said);
-
-        const logged = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
-        expect(logged.some((line) => line.includes(RAW))).toBe(true);
+        expect(runFailed(STEM, new PlainError(said, RAW))).toEqual({ success: false, error: said, agentDetail: RAW });
     });
 
-    it('logs nothing for a sentence with nothing behind it', () => {
-        const logger = createMockLogger();
-
-        expect(readableFailure(new PlainError(SAID), logger)).toBe(SAID);
-        expect(logger.warn).not.toHaveBeenCalled();
+    it('gives an agent nothing more for a sentence with nothing behind it', () => {
+        expect(runFailed(STEM, new PlainError(SAID))).toStrictEqual({ success: false, error: SAID });
     });
 
-    it("still explains Adobe's refusal when the failure is raw, and keeps Adobe's words in the log", () => {
-        const logger = createMockLogger();
+    it("still explains Adobe's refusal when the failure is raw, and keeps Adobe's words for an agent", () => {
+        const failed = runFailed(STEM, new Error(RAW));
 
-        expect(readableFailure(new Error(RAW), logger)).toContain('not a developer on every product profile');
-        const logged = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
-        expect(logged.some((line) => line.includes(RAW))).toBe(true);
+        expect(failed.error).toContain('not a developer on every product profile');
+        expect(failed.agentDetail).toBe(RAW);
     });
 
-    it('CONTROL: an unknown raw failure is passed through as before (slice 5 types it)', () => {
-        expect(readableFailure(new Error('npm ERR! code E404'), createMockLogger())).toBe('npm ERR! code E404');
-        expect(readableFailure('npm ERR! code E404', createMockLogger())).toBe('npm ERR! code E404');
+    it('says what did not finish for an unknown raw failure, never its words', () => {
+        expect(runFailed(STEM, new Error('npm ERR! code E404'))).toEqual({
+            success: false,
+            error: "Couldn't finish adding the ERP.",
+            agentDetail: 'npm ERR! code E404',
+        });
     });
 });

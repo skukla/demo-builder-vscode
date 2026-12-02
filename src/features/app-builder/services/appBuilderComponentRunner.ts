@@ -39,6 +39,7 @@ import type { AppDeploymentResult } from './types';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import type { CachedOrgRef } from '@/core/shell/orgContextEnv';
 import type { PlainText } from '@/core/utils/plainText';
+import type { ConsoleOpFailure } from '@/features/authentication/services/types';
 import type {
     ComponentInstallOptions,
     ComponentInstallResult,
@@ -206,10 +207,9 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
      * absent) BEFORE a component that declares one installs/deploys. The one
      * chokepoint every add path shares — the graphical prerequisites step runs
      * before integrations are even selectable, and the dashboard/MCP adds
-     * never pass it. Returns an error string when the version cannot be made
-     * available; undefined = proceed.
+     * never pass it. Returns why it cannot be made available; undefined = proceed.
      */
-    ensureNodeVersion?: (version: string) => Promise<string | undefined>;
+    ensureNodeVersion?: (version: string) => Promise<PlainText | undefined>;
     /**
      * Resolve extra deploy ENV for an app-management lifecycle entry — the
      * `AIO_COMMERCE_AUTH_IMS_*` credential vars its generated actions take as
@@ -272,14 +272,14 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
         project: Project,
         integrationId: string,
         systemId: string
-    ) => Promise<string | undefined>;
+    ) => Promise<PlainText | undefined>;
     /**
      * Tell an integration which systems it serves, by the ids and addresses they deploy
      * with (`syncErpList`, AB-51): after the integration deploys, before its fill asks by
      * those ids, and after a listed system redeploys. Answers why it could not, or
      * undefined. Optional: bare tests and integrations that list nothing never need it.
      */
-    listSystems?: (project: Project, integrationId: string) => Promise<string | undefined>;
+    listSystems?: (project: Project, integrationId: string) => Promise<PlainText | undefined>;
     fillSystem?: (
         project: Project,
         entry: AppBuilderComponentCatalogEntry,
@@ -342,7 +342,7 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
         entry: AppBuilderComponentCatalogEntry,
         /** Called only when a workspace is actually made, not when one is joined. */
         onMaking?: () => void
-    ) => Promise<{ error: string } | undefined>;
+    ) => Promise<{ error: PlainText; agentDetail?: string } | undefined>;
     /**
      * Delete a workspace a removed component held (AB-23), so removal returns the
      * project to what it was — the reversal the create on add earns.
@@ -355,7 +355,7 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
     deleteComponentWorkspace: (
         project: Project,
         workspace: { id: string; name: string }
-    ) => Promise<{ error: string } | undefined>;
+    ) => Promise<ConsoleOpFailure | undefined>;
     /**
      * The extension points a workspace has published in Adobe's registry, by id. The
      * Admin UI SDK registration behind a Commerce grid column is one of these; `aio app
@@ -367,7 +367,7 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
     workspaceExtensionPointsOf?: (
         project: Project,
         workspace: { id: string; name: string }
-    ) => Promise<string[] | { error: string }>;
+    ) => Promise<string[] | ConsoleOpFailure>;
     /**
      * Unpublish extension points from a workspace, answering what the registry holds on a
      * RE-READ. One of `keys` still in the answer means Adobe kept it, and the removal
@@ -377,7 +377,7 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
         project: Project,
         workspace: { id: string; name: string },
         keys: string[]
-    ) => Promise<string[] | { error: string }>;
+    ) => Promise<string[] | ConsoleOpFailure>;
     /** Storefront config regen + republish (step 04 generalized providesEnvVars path). */
     republishStorefront: (
         input: RepublishInput

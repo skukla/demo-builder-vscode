@@ -68,10 +68,10 @@ describe('deriveCommerceTarget', () => {
         });
     });
 
-    it('backend selected but endpoint unconfigured → an error naming the key', () => {
+    it('backend selected but endpoint unconfigured → an error saying the address is missing', () => {
         const project = paasProject({ componentConfigs: {} });
         expect(deriveCommerceTarget(project)).toEqual({
-            error: expect.stringContaining('ADOBE_COMMERCE_URL'),
+            error: expect.stringContaining('no Commerce address'),
         });
     });
 });
@@ -141,7 +141,7 @@ describe('buildAppData', () => {
         const project = paasProject();
         delete project.adobe?.workspaceName;
         expect(buildAppData(project, 'app')).toEqual({
-            error: expect.stringContaining('workspaceName'),
+            error: "This project doesn't record its Adobe workspace name.",
         });
     });
 });

@@ -391,7 +391,7 @@ async function reportAddOutcome(
         return { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
     }
     return {
-        ...answerWithWarnings({}, result.warnings ?? [], progress),
+        ...answerWithWarnings({}, result.warnings ?? [], progress, result.agentDetail),
         // The name the progress title used, so an agent relays what the SC typed.
         added: { id: entry.id, name: label, kind: entry.kind },
     };

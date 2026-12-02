@@ -12,13 +12,19 @@
 
 import type { AppManagementAuth } from './appManagementClient';
 import { callWithIms } from './erpIntegrationClient';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
+import { explainMissingDeveloperAccess } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { AppBuilderComponentCatalogEntry, WebActionCall } from '@/types/appBuilderComponents';
+import { toError } from '@/types/typeGuards';
 
 export interface SystemWipeResult {
     /** skipped: the entry declares no wipe, or its action was never deployed. */
     status: 'wiped' | 'skipped' | 'failed';
-    /** Why it failed, in the action's words when it gave any. */
-    detail?: string;
+    /** Why it failed, in our words, when that is known. */
+    detail?: PlainText;
+    /** The action's own words, for the log and an agent. */
+    reason?: string;
 }
 
 export interface SystemWipeDeps {
@@ -64,12 +70,16 @@ export async function wipeSystemRecords(
     deps.onProgress?.(`Deleting ${name}'s records`);
     const auth = await deps.getAuth();
     if (!auth) {
-        return { status: 'failed', detail: 'could not sign in' };
+        return { status: 'failed', detail: plain('could not sign in') };
     }
     try {
         const answer = await callWithIms(url, 'POST', auth, deps.fetchImpl ?? globalThis.fetch);
-        return answer.ok ? { status: 'wiped' } : { status: 'failed', detail: `${answer.status}: ${answer.detail}` };
+        if (answer.ok) return { status: 'wiped' };
+        const reason = `${answer.status}: ${answer.detail}`;
+        const detail = explainMissingDeveloperAccess(reason) ?? plain('it refused to delete them');
+        return { status: 'failed', detail, reason };
     } catch (error) {
-        return { status: 'failed', detail: error instanceof Error ? error.message : String(error) };
+        const reason = toError(error).message;
+        return { status: 'failed', detail: explainMissingDeveloperAccess(reason) ?? knownCause(error), reason };
     }
 }
