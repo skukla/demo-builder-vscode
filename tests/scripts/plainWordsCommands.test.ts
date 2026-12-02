@@ -128,6 +128,29 @@ describe('gaps', () => {
 
         expect(printed).toStrictEqual(['0 file(s), 0 sentence(s) not yet plain.']);
     });
+
+    // Reflect proposal R-282: a few files read without saving the whole list and searching it.
+    it('PLANTED: given files, lists only those (a ./ path is the same file)', () => {
+        const other = 'src/features/y/other.ts';
+        write(FILE, SOURCE);
+        write(other, "export const g = () => { throw new Error('Other.'); };\n");
+        write(LEDGER_PATH, ledgerWith({}));
+
+        COMMANDS.gaps(root, [`./${other}`]);
+
+        expect([output().includes(other), output().includes(FILE), printed.at(-1)]).toStrictEqual([
+            true,
+            false,
+            '1 file(s), 1 sentence(s) not yet plain.',
+        ]);
+    });
+
+    it('refuses a given file that does not exist, and a folder (it would match nothing)', () => {
+        write(FILE, SOURCE);
+        write(LEDGER_PATH, ledgerWith({}));
+        expect(() => COMMANDS.gaps(root, ['src/missing.ts'])).toThrow(UsageError);
+        expect(() => COMMANDS.gaps(root, ['src/features'])).toThrow(/is a folder/);
+    });
 });
 
 describe('gaps --debt and split --debt', () => {

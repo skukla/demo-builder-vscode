@@ -128,10 +128,16 @@ function entryText(entry) {
     return [head, ...rows].join('\n');
 }
 
+/**
+ * `gaps FILE...` (reflect proposal R-282): the list narrowed to those files, so a few files
+ * are read without saving the whole list and searching it.
+ */
 function gaps(root, argv) {
     const opts = options(argv, ['--area'], ['--json', '--debt']);
-    if (opts.rest.length) throw new UsageError(`gaps takes no words (${opts.rest[0]}).`);
-    const list = worklist(root, opts.area, opts.debt);
+    const only = new Set(opts.rest.map((given) => repoFile(root, given)));
+    const list = worklist(root, opts.area, opts.debt).filter(
+        (entry) => only.size === 0 || only.has(entry.file)
+    );
     if (opts.json) return console.log(JSON.stringify(list, null, 2));
     if (opts.debt) {
         printByArea(list);
@@ -187,6 +193,16 @@ function writeGroups(dir, bins) {
     });
 }
 
+/** A file as the scan names it: repo-relative, forward slashes (`./src/x.ts` is `src/x.ts`). */
+function repoFile(root, given) {
+    const file = path.relative(root, path.resolve(root, given)).split(path.sep).join('/');
+    if (!fs.existsSync(path.join(root, file))) throw new UsageError(`${given} does not exist.`);
+    if (fs.statSync(path.join(root, file)).isDirectory()) {
+        throw new UsageError(`${given} is a folder: name files, or use --area.`);
+    }
+    return file;
+}
+
 /** `FILE:LINE` spots grouped by file. */
 function spotsByFile(root, spots, verb) {
     if (!spots.length) throw new UsageError(`${verb} needs one or more FILE:LINE spots.`);
@@ -194,9 +210,7 @@ function spotsByFile(root, spots, verb) {
     for (const spot of spots) {
         const m = /^(.+):(\d+)$/.exec(spot);
         if (!m) throw new UsageError(`${spot} is not FILE:LINE.`);
-        // Repo-relative with forward slashes, as the scan names files (`./src/x.ts` is `src/x.ts`).
-        const file = path.relative(root, path.resolve(root, m[1])).split(path.sep).join('/');
-        if (!fs.existsSync(path.join(root, file))) throw new UsageError(`${m[1]} does not exist.`);
+        const file = repoFile(root, m[1]);
         byFile.set(file, [...(byFile.get(file) ?? []), Number(m[2])]);
     }
     return byFile;

@@ -481,4 +481,25 @@ describe('the command line', () => {
             named: failure.stderr?.includes('unknown argument --not-a-flag'),
         }).toStrictEqual({ status: 2, named: true });
     });
+
+    // Reflect proposal R-282: `--help` was refused as an unknown argument (exit 2).
+    it.each(['help', '--help'])(
+        '%s prints the subcommands with their options and exits 0',
+        (word) => {
+            const out = execFileSync('node', [join(ROOT, 'scripts/plainWords.mjs'), word], {
+                encoding: 'utf8',
+                stdio: 'pipe',
+            });
+            expect(
+                [
+                    'scan --list own',
+                    'ledger-sync',
+                    'gaps [FILE...]',
+                    'split N',
+                    'mark FILE:LINE',
+                    'unmark',
+                ].filter((part) => !out.includes(part))
+            ).toStrictEqual([]);
+        }
+    );
 });
