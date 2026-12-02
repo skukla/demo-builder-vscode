@@ -14,7 +14,7 @@ import { SHARE_COPY } from './shareCopy';
 import type { ShareDatapackFix } from './useShareDatapack';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { DialogButton } from '@/core/ui/components/ui/Modal';
-import { notYetPlain, plainLine, plainName } from '@/core/utils/plainText';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import type { DemoPackageCheck } from '@/types/webviewRequests';
 
 /** The notice's line: why its fix failed, when it did, else the check's sentence under its title. */
@@ -41,7 +41,7 @@ function CheckNotice({
     ) : undefined;
     return (
         <InlineNotice
-            title={notYetPlain(check.title ?? check.message)}
+            title={check.title ?? check.message}
             hint={hint}
             action={action}
             testId={`package-check-${check.id}`}

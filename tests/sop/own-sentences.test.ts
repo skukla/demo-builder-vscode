@@ -69,14 +69,21 @@ import {
  * (2026-12-01, PL-124 slice 5 step 2c, the dashboard's App Builder group): `handedOn` 329 -> 333,
  * the same shape again: a `notYetPlain(...)` call became a sentence the compiler types
  * `PlainText` handed on whole (a promotion refusal, the removal's list of what was not undone,
- * a settings refusal's `shown`).
+ * a settings refusal's `shown`). `messageFields` lowered 2026-12-01 to 149 (PL-124 slice 5 step
+ * 2d, the rest of the dashboard): Share Demo's ten check sentences (`demoPackageService.ts`) are
+ * typed `PlainText` where they are written. `handedOn` lowered the same day to 332: Configure's
+ * block list warning (`configureBlockLibraryExecutor.ts`) no longer hands on a raw `reason`.
+ * A fifth rise (2026-12-01, the same step): `callsNotFollowed` 39 -> 40. The rule "a sentence of
+ * ours the error carries, else a cause the translator knows" became one function (`knownCause`,
+ * `failureSentence.ts`); the scan reads what it returns, and its `known(error)` goes through a
+ * parameter the scan cannot resolve. The compiler types that answer `PlainText | undefined`.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 56,
     modalWarnings: 0,
-    messageFields: 159,
-    handedOn: 333,
-    callsNotFollowed: 39,
+    messageFields: 149,
+    handedOn: 332,
+    callsNotFollowed: 40,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -98,7 +105,9 @@ const INVARIANT_CEILING = 52;
  * Each may only fall. Project creation 27 -> 26 (2026-12-01, the ERP downtime sentence): the
  * fill's import refusal is now our sentence. App Builder 35 -> 33 and the dashboard 4 -> 3
  * (2026-12-01, PL-124 slice 5 step 2c, the dashboard's App Builder group): the promotion
- * refusals and the org-list sign-in sentence are typed where they are written.
+ * refusals and the org-list sign-in sentence are typed where they are written. The dashboard
+ * 3 -> 1 (2026-12-01, PL-124 slice 5 step 2d): Configure's and the AI screen's "No project
+ * found" are thrown as our sentences.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
@@ -108,7 +117,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     updates: 75,
     'project-creation': 26,
     prerequisites: 4,
-    dashboard: 3,
+    dashboard: 1,
     'projects-dashboard': 7,
     ai: 153,
     mcp: 27,

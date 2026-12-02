@@ -106,9 +106,9 @@ describe('ownersAcross — who owns each product, by the integration\'s preceden
     });
 
     it('a product no rule claims has no owner; two specific rules that both match both own it', () => {
-        const byBrand: ErpOwnsEntry = { erp: 'brand', owns: { mode: 'attribute', attribute: 'brand=kukla' } };
+        const byBrand: ErpOwnsEntry = { erp: 'brand', owns: { mode: 'attribute', attribute: 'brand=harbor' } };
         const products = [
-            row({ sku: 'both', attributes: { erp_owner: 'accuform', brand: 'kukla' } }),
+            row({ sku: 'both', attributes: { erp_owner: 'accuform', brand: 'harbor' } }),
             row({ sku: 'nobody', attributes: {} }),
         ];
         expect(ownersAcross(products, [ACCUFORM, byBrand])).toStrictEqual(

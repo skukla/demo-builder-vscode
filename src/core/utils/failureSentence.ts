@@ -15,6 +15,18 @@ import { knownPlain, plainLine, plainOf, type PlainText } from '@/core/utils/pla
 export type KnownCause = (error: unknown) => PlainText | undefined;
 
 /**
+ * The cause of a failure in our words, when there is one: the sentence of ours a PlainError
+ * carries, else a meaning the area's translator knows, else undefined. The rule both sentence
+ * builders below use, and the one a caller that shapes its own sentence uses too.
+ *
+ * @param error - what was thrown or answered
+ * @param known - the area's translator for causes it knows (default: the core's `knownPlain`)
+ */
+export function knownCause(error: unknown, known: KnownCause = knownPlain): PlainText | undefined {
+    return plainOf(error) ?? known(error);
+}
+
+/**
  * `<stem>: <cause>` when the cause is known, else `<stem>.`
  *
  * @param stem - our words without a full stop, e.g. "Could not read the products"
@@ -27,7 +39,7 @@ export function failureSentence(
     error: unknown,
     known: KnownCause = knownPlain,
 ): PlainText {
-    const cause = plainOf(error) ?? known(error);
+    const cause = knownCause(error, known);
     return cause ? plainLine`${stem}: ${cause}` : plainLine`${stem}.`;
 }
 
@@ -42,6 +54,6 @@ export function failureSentence(
  * @returns the sentence a person reads
  */
 export function thenKnownCause(sentence: PlainText, error: unknown, known: KnownCause = knownPlain): PlainText {
-    const cause = plainOf(error) ?? known(error);
+    const cause = knownCause(error, known);
     return cause ? plainLine`${sentence} ${cause}` : sentence;
 }

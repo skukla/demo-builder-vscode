@@ -30,7 +30,8 @@ import { INSTALLER_OFF, LIBRARY_LIST_FAILED, LIBRARY_LIST_TRIES, isListable, lis
 import { activityFromBoth, installedFromBoth } from './engineHistoryReads';
 import { STORE_ADDRESS_SETTING, serviceOrgCode, signInRefused } from './serviceOrg';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { knownPlain, type PlainText, PlainError, plain, plainOf } from '@/core/utils/plainText';
+import { knownCause } from '@/core/utils/failureSentence';
+import { type PlainText, PlainError, plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -225,7 +226,7 @@ function toFailure(error: unknown, fallback: PlainText, store: DatapackStoreName
     if (!(error instanceof Error)) return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
     // Our own sentence as it is, a cause the translator knows ("socket hang up"), else the caller's
     // own sentence for what failed (PL-124 decision 13); the agent keeps the words.
-    const shown = plainOf(error) ?? knownPlain(error) ?? fallback;
+    const shown = knownCause(error) ?? fallback;
     const raw = shown === error.message ? {} : { agentDetail: error.message };
     return { success: false, error: shown, code: ErrorCode.UNKNOWN, ...raw };
 }

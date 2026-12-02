@@ -23,7 +23,7 @@ import {
 } from './configureStorefrontRepublish';
 import { ProjectDashboardWebviewCommand } from './showDashboard';
 import { CONFIGURE_REPUBLISH_OPERATION_ID } from '@/core/utils/operationIds';
-import { notYetPlain, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
@@ -80,7 +80,13 @@ function tellInNotifications(
     outcome.libraryLines.forEach(show);
     const { published } = outcome;
     if (!published.success) {
-        showPlainError(plainLine`Failed to republish storefront: ${notYetPlain(String(published.error))}`);
+        // `outcome.error` is the republish's own words, marked where the outcome is built
+        // (`configureStorefrontRepublish.ts`), and absent when it gave none.
+        showPlainError(
+            outcome.error
+                ? plainLine`Failed to republish storefront: ${outcome.error}`
+                : plain('Failed to republish storefront.'),
+        );
     } else if (published.cdnError) {
         showPlainWarning(cdnLagWarning(published.cdnError));
     } else {

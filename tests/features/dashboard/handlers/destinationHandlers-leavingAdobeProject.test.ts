@@ -28,8 +28,14 @@ const ERP_WORKSPACE = { id: 'ws-erp', name: 'Northwind-ERP', title: 'Northwind E
 function bodea() {
     return makeContextWithComponents({
         'eds-accs-mesh': { kind: 'mesh', status: 'deployed' },
-        'erp-integration': { kind: 'integration', status: 'deployed', workspace: ERP_WORKSPACE },
-        'demo-erp': { kind: 'system', status: 'deployed', workspace: ERP_WORKSPACE },
+        // Named as the SC sees them: a move's result says these names, never the ids.
+        'erp-integration': {
+            kind: 'integration',
+            name: 'ERP Integration',
+            status: 'deployed',
+            workspace: ERP_WORKSPACE,
+        },
+        'demo-erp': { kind: 'system', name: 'Demo ERP', status: 'deployed', workspace: ERP_WORKSPACE },
     });
 }
 
@@ -103,7 +109,61 @@ it('says what did not finish without claiming nothing changed, once the old side
 
     expect(result.success).toBe(false);
     expect(result.error).toBe(
-        'Moved to New Project, Production, but erp-integration (boom) did not finish. ' +
+        'Moved to New Project, Production, but ERP Integration (boom) did not finish. ' +
             'Redeploy it to try again: it is already set up in the new Adobe project.',
+    );
+});
+
+// Rolled back: the ones that landed at the new destination are named as the SC knows them.
+it('names what landed by its name when the project is pointed back', async () => {
+    mockMove.mockResolvedValue({
+        success: false,
+        moved: ['demo-erp'],
+        failed: [{ id: 'erp-integration', error: 'boom' }],
+        rolledBack: true,
+    });
+    const { context } = bodea();
+
+    const result = await handleSetProjectDestination(context, NEW_DESTINATION);
+
+    expect(result.error).toBe(
+        'Could not move ERP Integration (boom). Your integrations are all still running at the ' +
+            'previous destination, which is unchanged. Demo ERP reached the new destination and stayed there.',
+    );
+});
+
+it('says "them" when more than one integration did not finish', async () => {
+    mockMove.mockResolvedValue({
+        success: false,
+        moved: ['eds-accs-mesh'],
+        failed: [
+            { id: 'erp-integration', error: 'boom' },
+            { id: 'demo-erp', error: 'nope' },
+        ],
+        rolledBack: false,
+    });
+    const { context } = bodea();
+
+    const result = await handleSetProjectDestination(context, NEW_DESTINATION);
+
+    expect(result.error).toBe(
+        'Moved to New Project, Production, but ERP Integration (boom), Demo ERP (nope) did not finish. ' +
+            'Redeploy them to try again: they are already set up in the new Adobe project.',
+    );
+});
+
+// A destination handed in with no title or name: the SC reads words, never the id.
+it('names a destination without a name in words, never by its id', async () => {
+    const { context } = bodea();
+
+    await handleSetProjectDestination(context, {
+        project: { id: 'new-project-id' },
+        workspace: NEW_DESTINATION.workspace,
+    });
+
+    expect(mockShowWarningMessage).toHaveBeenCalledWith(
+        'Move this project to the new Adobe project?',
+        expect.objectContaining({ detail: expect.stringContaining('added again in the new Adobe project.') }),
+        'Move',
     );
 });

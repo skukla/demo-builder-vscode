@@ -35,6 +35,7 @@ import {
     handleRepublishContent,
 } from './edsContentHandlers';
 import { handleExportDemoBundle, handleRevealFile } from './exportDemoBundleHandler';
+import { failedInWords } from './failedInWords';
 import { sendDemoStatusUpdate } from './meshStatusHelpers';
 import {
     handleOpenBrowser,
@@ -59,7 +60,7 @@ import {
 import { handleRequestStatus, handleSwitchOrg } from './statusHandlers';
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { handleSetViewModeOverride } from '@/core/handlers/viewModeHandler';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     handleBackgroundOperation,
@@ -208,7 +209,10 @@ async function refuseLifecycleOnEds(
     if (!project || !isEdsProject(project)) return undefined;
     return {
         success: false,
-        error: notYetPlain(`EDS storefronts have no local server to ${verb} — they are served from the Edge Delivery CDN. Use get_project_urls for the live and preview URLs, open_url to view the site, or sync_storefront / republish to push changes.`),
+        error: plainLine`EDS storefronts have no local server to ${verb}: they are served from the Edge Delivery CDN.`,
+        // Tool names are an agent's words, never the screen's (PL-124 slice 5).
+        agentDetail:
+            'Use get_project_urls for the live and preview URLs, open_url to view the site, or sync_storefront / republish to push changes.',
     };
 }
 
@@ -292,16 +296,14 @@ export const handleDeployMesh: MessageHandler<{ id?: string; progress?: 'modal' 
  * A failed dispatch is reported, not thrown: the dashboard is still perfectly
  * usable when one surface will not open.
  */
-function openBesideDashboard(commandId: string, name: string): MessageHandler {
+function openBesideDashboard(commandId: string, name: PlainText): MessageHandler {
     return async (context) => {
         try {
             context.logger.info(`Opening ${name}`);
             await vscode.commands.executeCommand(commandId);
             return { success: true };
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
-            context.logger.error(`Failed to open ${name}: ${reason}`);
-            return { success: false, error: notYetPlain(reason) };
+            return failedInWords(context, plainLine`Failed to open ${name}`, error);
         }
     };
 }
@@ -318,14 +320,14 @@ function openBesideDashboard(commandId: string, name: string): MessageHandler {
  * The command's own registration records that decision; this dispatches and
  * touches nothing else.
  */
-export const handleOpenDataInstaller = openBesideDashboard('demoBuilder.showDataInstaller', 'the Data Installer');
+export const handleOpenDataInstaller = openBesideDashboard('demoBuilder.showDataInstaller', plain('the Data Installer'));
 
 /**
  * Handle 'openSiteAccess' — open the Site access webview for this storefront.
  * Beside the dashboard for the same reason: Site access is also reachable with
  * no project at all, from the palette.
  */
-export const handleOpenSiteAccess = openBesideDashboard('demoBuilder.manageSiteAccess', 'Site Access');
+export const handleOpenSiteAccess = openBesideDashboard('demoBuilder.manageSiteAccess', plain('Site Access'));
 
 // ============================================================================
 // Handler Map Export (Step 3: Handler Registry Simplification)

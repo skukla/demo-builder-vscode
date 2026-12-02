@@ -4,7 +4,7 @@ import { BundledPanelCommand } from '@/commands/bundledPanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
-import { plain } from '@/core/utils/plainText';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { AiOverviewInitialData } from '@/types/webviewPayloads';
 
 /**
@@ -77,7 +77,7 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
     protected async getInitialData(): Promise<AiOverviewInitialData> {
         const project = await this.stateManager.getCurrentProject();
         if (!project) {
-            throw new Error('No project found');
+            throw new PlainError(plain('No project found'));
         }
 
         const theme =

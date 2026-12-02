@@ -44,10 +44,10 @@ function makeContext() {
 beforeEach(() => jest.clearAllMocks());
 
 describe.each([
-    ['openDataInstaller', 'demoBuilder.showDataInstaller'],
+    ['openDataInstaller', 'demoBuilder.showDataInstaller', 'Failed to open the Data Installer.'],
     // Site access works with no project, so it opens beside the dashboard too.
-    ['openSiteAccess', 'demoBuilder.manageSiteAccess'],
-] as const)('%s', (type, commandId) => {
+    ['openSiteAccess', 'demoBuilder.manageSiteAccess', 'Failed to open Site Access.'],
+] as const)('%s', (type, commandId, failed) => {
     it('is registered — positive control for the assertions below', () => {
         expect(dashboardHandlers[type]).toBeInstanceOf(Function);
     });
@@ -86,11 +86,12 @@ describe.each([
         );
         const context = makeContext();
 
-        // The REASON has to survive: the dashboard shows what it was told, and a
-        // bare `undefined` from an emptied catch reads as a silent success.
+        // The REASON has to survive, for an agent (and the log): a bare `undefined` from an
+        // emptied catch reads as a silent success. The screen says it in our words (PL-124).
         await expect(dashboardHandlers[type](context, undefined)).resolves.toEqual({
             success: false,
-            error: 'command missing',
+            error: failed,
+            agentDetail: 'command missing',
         });
     });
 
@@ -101,7 +102,8 @@ describe.each([
 
         await expect(dashboardHandlers[type](makeContext(), undefined)).resolves.toStrictEqual({
             success: false,
-            error: 'no such command',
+            error: failed,
+            agentDetail: 'no such command',
         });
     });
 });

@@ -300,6 +300,15 @@ describe('ConfigureProjectWebviewCommand - env file reads and writes', () => {
             expect(mockRefreshStatus).not.toHaveBeenCalled();
         });
 
+        // A failed republish that gave no reason says so, never "…: undefined" (PL-124 slice 5).
+        it('says the republish failed, with nothing after it, when the service gives no reason', async () => {
+            mockRepublishStorefrontConfig.mockResolvedValue({ success: false });
+
+            await files(command).republishStorefront(projectWith({}));
+
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to republish storefront.');
+        });
+
         it('reports a thrown error in plain words instead of propagating it, its own words logged', async () => {
             mockRepublishStorefrontConfig.mockRejectedValue(new Error('network down'));
 

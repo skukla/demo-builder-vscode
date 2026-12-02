@@ -65,10 +65,10 @@ function project(systems: string[] = ['demo-erp', 'demo-erp-2']): Project {
             'demo-erp-2': {
                 kind: 'system',
                 status: 'deployed',
-                name: 'Kukla ERP',
+                name: 'Harbor ERP',
                 usedBy: 'erp-integration',
                 catalogId: 'demo-erp',
-                listId: 'kukla',
+                listId: 'harbor',
                 source: { owner: 'skukla', repo: 'demo-erp' },
                 deployedUrls: { 'runtime/demo-erp/products': 'https://b.adobeioruntime.net/api/v1/web/demo-erp/products' },
             },
@@ -85,9 +85,9 @@ const OPTIONS: ErpOwnershipOptions = {
     ],
     erps: [
         { erp: 'tailspin', name: 'Tailspin ERP', owns: { mode: 'attribute', attribute: 'erp_owner=tailspin' } },
-        { erp: 'kukla', name: 'Kukla ERP', owns: { mode: 'attribute', attribute: 'erp_owner=kukla' } },
+        { erp: 'harbor', name: 'Harbor ERP', owns: { mode: 'attribute', attribute: 'erp_owner=harbor' } },
     ],
-    takenListIds: ['tailspin', 'kukla'],
+    takenListIds: ['tailspin', 'harbor'],
 };
 
 function deps(onProgress = jest.fn()) {
@@ -105,7 +105,7 @@ beforeEach(() => {
 
 // Products that moved between ERPs (an assignment, its undo) go only to the ERPs that own them
 // now, and only they are sent (owner, 2026-10-19: moving one product re-sent every ERP's every
-// product). Kukla ERP owns nothing, which the SC just chose: no "use Assign products".
+// product). Harbor ERP owns nothing, which the SC just chose: no "use Assign products".
 describe('applyErpOwnership after products moved', () => {
     it('fills only the ERPs owning the moved products, with those products alone', async () => {
         const result = await applyErpOwnership(project(), 'erp-integration', { ...deps(), onlySkus: ['J1'] }, 'assign');
@@ -117,7 +117,7 @@ describe('applyErpOwnership after products moved', () => {
         );
         expect(result).toMatchObject({ status: 'applied' });
         if (result.status !== 'applied') return;
-        expect(result.notes).not.toContain('Kukla ERP owns no products yet: use Assign Products on its card to give it some.');
+        expect(result.notes).not.toContain('Harbor ERP owns no products yet: use Assign Products on its card to give it some.');
     });
 
     it('CONTROL: with nothing moved, every ERP is filled and an empty ERP is told what next', async () => {
@@ -125,7 +125,7 @@ describe('applyErpOwnership after products moved', () => {
 
         expect(mockFillEvery).toHaveBeenCalledWith(expect.anything(), 'erp-integration', expect.not.objectContaining({ fillOnly: expect.anything() }));
         if (result.status !== 'applied') throw new Error('not applied');
-        expect(result.notes).toContain('Kukla ERP owns no products yet: use Assign Products on its card to give it some.');
+        expect(result.notes).toContain('Harbor ERP owns no products yet: use Assign Products on its card to give it some.');
     });
 });
 
@@ -142,10 +142,10 @@ describe('applyErpOwnership', () => {
             unowned: 1,
             erps: [
                 { erp: 'demo-erp', listId: 'tailspin', name: 'Tailspin ERP', owns: OPTIONS.erps[0].owns, ownsNow: 2, discontinued: 0, restored: 0 },
-                { erp: 'demo-erp-2', listId: 'kukla', name: 'Kukla ERP', owns: OPTIONS.erps[1].owns, ownsNow: 0, discontinued: 0, restored: 0 },
+                { erp: 'demo-erp-2', listId: 'harbor', name: 'Harbor ERP', owns: OPTIONS.erps[1].owns, ownsNow: 0, discontinued: 0, restored: 0 },
             ],
             notes: [
-                'Kukla ERP owns no products yet: use Assign Products on its card to give it some.',
+                'Harbor ERP owns no products yet: use Assign Products on its card to give it some.',
                 '1 product belongs to no ERP.',
             ],
         });
@@ -155,11 +155,11 @@ describe('applyErpOwnership', () => {
     it('still says to tag products in Commerce for a rule on an attribute Assign products does not write (AB-74)', async () => {
         mockRead.mockResolvedValue({
             ...OPTIONS,
-            erps: [OPTIONS.erps[0], { ...OPTIONS.erps[1], owns: { mode: 'attribute', attribute: 'brand=kukla' } }],
+            erps: [OPTIONS.erps[0], { ...OPTIONS.erps[1], owns: { mode: 'attribute', attribute: 'brand=harbor' } }],
         });
         const result = await applyErpOwnership(project(), 'erp-integration', deps(), 'assign');
         expect(result).toMatchObject({
-            notes: expect.arrayContaining(['Kukla ERP owns no products yet: tag products with brand=kukla in Commerce, then Fill ERPs from Commerce.']),
+            notes: expect.arrayContaining(['Harbor ERP owns no products yet: tag products with brand=harbor in Commerce, then Fill ERPs from Commerce.']),
         });
     });
 
@@ -168,12 +168,12 @@ describe('applyErpOwnership', () => {
             ...OPTIONS,
             products: [
                 { sku: 'J1', websiteCodes: ['tailspin'], attributes: { erp_owner: 'tailspin' } },
-                { sku: 'K1', websiteCodes: ['tailspin'], attributes: { erp_owner: 'kukla' } },
+                { sku: 'K1', websiteCodes: ['tailspin'], attributes: { erp_owner: 'harbor' } },
                 { sku: 'N1', websiteCodes: ['tailspin'], attributes: {} },
             ],
             erps: [
                 { erp: 'tailspin', name: 'Tailspin ERP', owns: { mode: 'all' } },
-                { erp: 'kukla', name: 'Kukla ERP', owns: { mode: 'attribute', attribute: 'erp_owner=kukla' } },
+                { erp: 'harbor', name: 'Harbor ERP', owns: { mode: 'attribute', attribute: 'erp_owner=harbor' } },
             ],
         });
         mockList.mockImplementation(async (urls: Record<string, string>) =>
@@ -184,7 +184,7 @@ describe('applyErpOwnership', () => {
 
         const result = await applyErpOwnership(project(), 'erp-integration', deps(), 'add');
 
-        // The catch-all keeps J1 and N1; K1 is Kukla's, so Tailspin ERP discontinues it.
+        // The catch-all keeps J1 and N1; K1 is Harbor's, so Tailspin ERP discontinues it.
         expect(mockSetStatus.mock.calls.map((call) => [call[2], call[3]])).toStrictEqual([['K1', 'discontinued']]);
         expect(result).toMatchObject({
             status: 'applied',
@@ -201,12 +201,12 @@ describe('applyErpOwnership', () => {
         mockRead.mockResolvedValue({
             ...OPTIONS,
             products: [
-                { sku: 'BOTH', websiteCodes: ['tailspin'], attributes: { erp_owner: 'tailspin', brand: 'kukla' } },
+                { sku: 'BOTH', websiteCodes: ['tailspin'], attributes: { erp_owner: 'tailspin', brand: 'harbor' } },
                 { sku: 'J2', websiteCodes: ['tailspin'], attributes: { erp_owner: 'tailspin' } },
             ],
             erps: [
                 { erp: 'tailspin', name: 'Tailspin ERP', owns: { mode: 'attribute', attribute: 'erp_owner=tailspin' } },
-                { erp: 'kukla', name: 'Kukla ERP', owns: { mode: 'attribute', attribute: 'brand=kukla' } },
+                { erp: 'harbor', name: 'Harbor ERP', owns: { mode: 'attribute', attribute: 'brand=harbor' } },
             ],
         });
 
@@ -216,7 +216,7 @@ describe('applyErpOwnership', () => {
             status: 'applied',
             unowned: 0,
             erps: [{ erp: 'demo-erp', ownsNow: 2 }, { erp: 'demo-erp-2', ownsNow: 1 }],
-            notes: ['1 product is claimed by both Tailspin ERP and Kukla ERP; orders for it are refused until one rule changes.'],
+            notes: ['1 product is claimed by both Tailspin ERP and Harbor ERP; orders for it are refused until one rule changes.'],
         });
     });
 
@@ -345,7 +345,7 @@ describe('applyErpOwnership', () => {
             ...OPTIONS,
             erps: [
                 { erp: 'tailspin', name: 'Tailspin ERP', owns: { mode: 'websites', websites: ['tailspin', 'old_site'] } },
-                { erp: 'kukla', name: 'Kukla ERP', owns: { mode: 'websites', websites: ['gone'] } },
+                { erp: 'harbor', name: 'Harbor ERP', owns: { mode: 'websites', websites: ['gone'] } },
             ],
         });
 
@@ -355,8 +355,8 @@ describe('applyErpOwnership', () => {
             status: 'applied',
             notes: expect.arrayContaining([
                 "Tailspin ERP's rule names website old_site, which Commerce no longer has.",
-                "Kukla ERP's rule names website gone, which Commerce no longer has, so it owns nothing.",
-                'Kukla ERP owns no products: no Commerce product is sold on gone.',
+                "Harbor ERP's rule names website gone, which Commerce no longer has, so it owns nothing.",
+                'Harbor ERP owns no products: no Commerce product is sold on gone.',
             ]),
         });
     });

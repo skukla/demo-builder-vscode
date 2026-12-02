@@ -5,6 +5,10 @@
  * rebuild the DA.live block library, and republish DA.live content to the CDN.
  * Extracted from `dashboardHandlers.ts` for the 500-line handler cap; the parent
  * re-exports everything here so import sites are unchanged.
+ *
+ * The words still marked `notYetPlain` here are the storefront feature's own strings (its
+ * commands' errors, the DA.live sign-in, the content republish); the storefront step of
+ * PL-124 slice 5 types them where they are written.
  */
 
 import * as vscode from 'vscode';

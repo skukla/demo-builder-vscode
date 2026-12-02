@@ -25,6 +25,7 @@ import {
     handleRemoveDemoPackage,
     handleSaveDemoPackage,
 } from '@/features/dashboard/handlers/demoPackageHandlers';
+import { plain } from '@/core/utils/plainText';
 import type { DemoPackagePreview } from '@/types/webviewRequests';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -38,8 +39,8 @@ const mockBundle = handleExportDemoBundle as jest.Mock;
 
 const PREVIEW: DemoPackagePreview = {
     draft: { name: 'Bodea', description: 'Bodea-branded B2B demo' },
-    checks: [{ id: 'repository', ok: true, message: "Colleagues can open this storefront's code." }],
-    link: 'https://github.com/steve/kukla-bodea',
+    checks: [{ id: 'repository', ok: true, message: plain("Colleagues can open this storefront's code.") }],
+    link: 'https://github.com/example/harbor-bodea',
     saved: false,
     onList: false,
 };
@@ -124,7 +125,7 @@ describe('save_demo_package', () => {
     it('refuses without confirm, naming the file, the name it would carry, the repository and the list, and writes nothing', async () => {
         const refusal = await server().call('save_demo_package', {});
         expect(refusal.error).toBe(
-            'save_demo_package would write demo.demo-builder.json named "Bodea" into https://github.com/steve/kukla-bodea and put the card on your Welcome step. Call again with confirm:true to do it.',
+            'save_demo_package would write demo.demo-builder.json named "Bodea" into https://github.com/example/harbor-bodea and put the card on your Welcome step. Call again with confirm:true to do it.',
         );
         expect(refusal).toMatchObject({ name: 'Bodea', description: 'Bodea-branded B2B demo', alreadySaved: false, alreadyOnList: false });
         expect(mockSave).not.toHaveBeenCalled();
@@ -144,7 +145,7 @@ describe('save_demo_package', () => {
     it('leaves the card off the Welcome step when asked, and says so before the write', async () => {
         const refusal = await server().call('save_demo_package', { addToWelcome: false });
         expect(refusal.error).toBe(
-            'save_demo_package would write demo.demo-builder.json named "Bodea" into https://github.com/steve/kukla-bodea and leave it off your Welcome step. Call again with confirm:true to do it.',
+            'save_demo_package would write demo.demo-builder.json named "Bodea" into https://github.com/example/harbor-bodea and leave it off your Welcome step. Call again with confirm:true to do it.',
         );
         expect(mockSave).not.toHaveBeenCalled();
 

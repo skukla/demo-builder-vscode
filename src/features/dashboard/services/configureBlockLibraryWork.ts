@@ -19,9 +19,9 @@
  * @module features/dashboard/services/configureBlockLibraryWork
  */
 
+import { failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { BlockLibraryEntry } from '@/features/eds/services/blockCollectionHelpers';
 import {
     applyBlockLibraryInstall,
@@ -110,9 +110,9 @@ function removalLevel(outcome: BlockLibraryUninstallOutcome): BlockLibraryWorkLi
     return incomplete ? 'warning' : 'info';
 }
 
+/** Our words for a library that failed, with its cause when known; the caller logs the raw words. */
 function failure(verb: PlainText, error: unknown): BlockLibraryWorkLine {
-    const sanitized = sanitizeErrorForLogging(error as Error);
-    return { level: 'error', text: plainLine`Failed to ${verb}: ${notYetPlain(sanitized)}` };
+    return { level: 'error', text: failureSentence(plainLine`Failed to ${verb}`, error) };
 }
 
 /**

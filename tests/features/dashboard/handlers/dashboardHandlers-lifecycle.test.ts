@@ -116,9 +116,11 @@ describe('Dashboard Lifecycle Handlers', () => {
 
             const result = await handleStartDemo(mockContext);
 
+            // The screen gets our sentence; the tool names are an agent's (PL-124 slice 5).
             expect(result.error).toContain('Edge Delivery CDN');
-            expect(result.error).toContain('get_project_urls');
-            expect(result.error).toContain('sync_storefront');
+            expect(result.error).not.toContain('get_project_urls');
+            expect(result.agentDetail).toContain('get_project_urls');
+            expect(result.agentDetail).toContain('sync_storefront');
         });
 
         it.each([
@@ -130,7 +132,7 @@ describe('Dashboard Lifecycle Handlers', () => {
 
             const result = await handler(mockContext);
 
-            expect(result.error).toContain(`no local server to ${verb} —`);
+            expect(result.error).toContain(`no local server to ${verb}:`);
         });
 
         // No project is not an EDS project: the refusal has nothing to say, and the

@@ -13,7 +13,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { resolveAdminExperience } from '@/core/utils/commerceAdmin';
-import { PlainError, notYetPlain, plain, plainLine, plainOf } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { getComponentRegistryManager } from '@/features/components/services/componentRegistryInstance';
 import { withEnvVarKeys } from '@/features/components/services/componentTransforms';
@@ -170,7 +170,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
     protected async getInitialData(): Promise<ConfigureInitialData> {
         const project = await this.stateManager.getCurrentProject();
         if (!project) {
-            throw new Error('No project found');
+            throw new PlainError(plain('No project found'));
         }
 
         // Load and transform components data using ComponentRegistryManager
@@ -642,7 +642,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                             await this.republishStorefront(freshProject);
                         }
                     }),
-                'apply changes to mesh and storefront',
+                plain('apply changes to mesh and storefront'),
             );
         } else if (selection === 'Later') {
             // Keyed-only write (ADR-011 D3 Step 07): the decline lands on the keyed mesh entry.
@@ -730,7 +730,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                         await this.runForThisProject('demoBuilder.deployMesh');
                         if (isRunning) await this.restartDemo();
                     }),
-                isRunning ? 'redeploy mesh and restart demo' : 'redeploy mesh',
+                isRunning ? plain('redeploy mesh and restart demo') : plain('redeploy mesh'),
             );
         } else if (selection === 'Later') {
             // Keyed-only write (ADR-011 D3 Step 07): the decline lands on the keyed mesh entry.
@@ -796,7 +796,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
      */
     private async ensureAuthAndApply(
         operation: () => Promise<void>,
-        operationDescription: string,
+        operationDescription: PlainText,
     ): Promise<boolean> {
         const authManager = ServiceLocator.getAuthenticationService();
         const project = await this.stateManager.getCurrentProject();
@@ -811,7 +811,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                 projectId: project?.adobe?.projectId,
                 workspace: project?.adobe?.workspace,
             },
-            warningMessage: plainLine`Adobe sign-in required to ${notYetPlain(operationDescription)}.`,
+            warningMessage: plainLine`Adobe sign-in required to ${operationDescription}.`,
         });
 
         if (!authResult.authenticated) {

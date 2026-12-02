@@ -16,8 +16,9 @@
 
 import type * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plainLine } from '@/core/utils/plainText';
+import { notYetPlain, plain, plainClause, plainLine, type PlainText } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import {
@@ -76,7 +77,8 @@ async function refreshDaLiveBlockList(
 ): Promise<BlockLibraryWorkLine | undefined> {
     const stage = OPERATION_STAGES.publishingBlockList.label;
     report(stage);
-    let reason: string | undefined;
+    let said: PlainText | undefined;
+    let raw: string;
     try {
         const result = await refreshBlockLibraryHeadless({
             project,
@@ -89,14 +91,22 @@ async function refreshDaLiveBlockList(
             publishOnlyBlocks: addedBlockIds,
         });
         if (result.success) return undefined;
-        reason = result.error;
+        raw = sanitizeErrorForLogging(result.error ?? 'no reason given');
+        // The storefront feature's own string, which also carries the raw message of a throw the
+        // refresh caught itself; its step of PL-124 slice 5 types it where it is written. The catch
+        // below covers only a throw that escapes the refresh.
+        said = result.error === undefined ? undefined : notYetPlain(result.error);
     } catch (error) {
-        reason = sanitizeErrorForLogging(error as Error);
+        // A throw's raw words go to the log; the line gets a sentence of ours it carries, or a
+        // cause the core knows, else none (`failureSentence`'s rule).
+        raw = sanitizeErrorForLogging(error as Error);
+        said = knownCause(error);
     }
-    logger.warn(`[Configure] DA.live block list not refreshed: ${reason}`);
+    logger.warn(`[Configure] DA.live block list not refreshed: ${raw}`);
+    const why = said ? plainLine` (${plainClause(said)})` : plain('');
     return {
         level: 'warning',
-        text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed (${notYetPlain(reason ?? 'unknown error')}). Run Refresh Block Library from the dashboard.`,
+        text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed${why}. Run Refresh Block Library from the dashboard.`,
     };
 }
 

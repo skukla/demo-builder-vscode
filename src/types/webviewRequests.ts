@@ -432,8 +432,8 @@ export interface DemoPackageCheck {
     id: 'repository' | 'index' | 'datapack' | 'custom-app';
     ok: boolean;
     /** A heading for the sentence, when the screen shows it as a notice of its own (Title Case). */
-    title?: string;
-    message: string;
+    title?: PlainText;
+    message: PlainText;
     /** The door that fixes it, when one exists on the dashboard. */
     action?: 'republish';
     /** For a custom-app check: the repository the sentence is about. */

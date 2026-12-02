@@ -4,10 +4,31 @@
  * `knownPlain` by default).
  */
 
-import { failureSentence, type KnownCause } from '@/core/utils/failureSentence';
+import { failureSentence, knownCause, type KnownCause } from '@/core/utils/failureSentence';
 import { plain, PlainError } from '@/core/utils/plainText';
 
 const STEM = plain('Could not read the products');
+
+describe('knownCause', () => {
+    it('is the sentence of ours a PlainError carries, never its raw words', () => {
+        expect(knownCause(new PlainError(plain('The store is not set up.'), 'raw words'))).toBe(
+            'The store is not set up.'
+        );
+    });
+
+    it('is a meaning the core knows, by default', () => {
+        expect(knownCause(new Error('socket hang up'))).toBe('No answer came in time.');
+    });
+
+    it('is nothing for words no translator knows', () => {
+        expect(knownCause(new Error('the shelf fell over'))).toBeUndefined();
+    });
+
+    it("asks the area's own translator when one is given", () => {
+        const known: KnownCause = () => plain('The ERP is in downtime.');
+        expect(knownCause(new Error('503'), known)).toBe('The ERP is in downtime.');
+    });
+});
 
 describe('failureSentence', () => {
     it('follows the stem with a sentence of ours the error carries', () => {

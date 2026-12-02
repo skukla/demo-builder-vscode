@@ -14356,30 +14356,6 @@
             "source": "PL-70 batch MUT-01"
         },
         {
-            "module": "src/features/dashboard/handlers/destinationHandlers.ts",
-            "anchors": [
-                "name: project.appBuilderComponents?.[id]?.name ?? id,"
-            ],
-            "mutants": 1,
-            "category": "equivalent",
-            "reason": "Dropping the FIRST '?.' throws only when the project has no component map, and this helper runs only after movingIds, read from that map, was found non-empty. The second '?.' is reachable and IS killed (a component the map has lost is named by its id). Verified by planting it (all 58 destination tests green) against a control on the same file (Math.max turned to Math.min in the position: suite red).",
-            "decision": "Recorded, not killed: same unreachable undefined map as the routeCardStatus row.",
-            "recorded": "2026-10-10",
-            "source": "PL-70 batch MUT-01"
-        },
-        {
-            "module": "src/features/dashboard/handlers/destinationHandlers.ts",
-            "anchors": [
-                "project.adobe?.projectTitle ?? project.adobe?.projectName ?? 'the previous Adobe project';"
-            ],
-            "mutants": 2,
-            "category": "equivalent",
-            "reason": "Both '?.' are evaluated only when an own-workspace group was found, which needs project.adobe?.projectId to be set and different from the new one two lines above. So project.adobe exists whenever this line runs, and dropping either chain cannot throw. Verified by planting it (all 58 destination tests green) against a control on the same file (Math.max turned to Math.min in the position: suite red).",
-            "decision": "Recorded, not killed: the optional chains are what the optional 'adobe' type requires.",
-            "recorded": "2026-10-10",
-            "source": "PL-70 batch MUT-01"
-        },
-        {
             "module": "src/core/utils/githubUrlParser.ts",
             "anchors": [
                 "} catch {"
@@ -14788,6 +14764,18 @@
             "decision": "Kept: writing one operand with the chain and one without would read as a distinction that is not there.",
             "recorded": "2026-09-04",
             "source": "PL-22 MUT-01, 2026-09-04; moved with getProgressValue to StepProgressBar, 2026-11-19"
+        },
+        {
+            "module": "src/features/dashboard/handlers/destinationHandlers.ts",
+            "anchors": [
+                "const fromName = project.adobe?.projectTitle ?? project.adobe?.projectName;"
+            ],
+            "mutants": 2,
+            "category": "equivalent",
+            "reason": "Both '?.' are evaluated only when an own-workspace group was found, which needs project.adobe?.projectId to be set and different from the new one two lines above. So project.adobe exists whenever this line runs, and dropping either chain cannot throw. Planted 2026-10-10 on the line before PL-124 slice 5 moved its fallback sentence to the next line; carried over 2026-12-01 with the same two chains, not planted again.",
+            "decision": "Recorded, not killed: the optional chains are what the optional 'adobe' type requires.",
+            "recorded": "2026-10-10",
+            "source": "PL-70 batch MUT-01"
         }
     ]
 }

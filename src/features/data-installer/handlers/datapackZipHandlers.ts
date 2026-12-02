@@ -52,7 +52,8 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
 import { readOwnNames } from './ownDatapackNames';
 import { fileLayerFacts, loadFileLayer, withFileLayer } from './settingsLayerFile';
-import { knownPlain, plain, PlainError, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, plainName, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -214,7 +215,7 @@ export function failure(
     // caller's own sentence for what failed (PL-124 decision 13); its raw words go to the log.
     const serviceWords = known && !(error instanceof PlainError) ? (error as Error).message : undefined;
     if (serviceWords) context.logger.warn(`${LOG_PREFIX} ${fallback} ${serviceWords}`);
-    const message = known ? (plainOf(error) ?? knownPlain(error) ?? fallback) : fallback;
+    const message = known ? (knownCause(error) ?? fallback) : fallback;
     // The service's own words, or the raw words behind our sentence, for an agent.
     const agentWords = serviceWords ?? raw;
     return {

@@ -104,7 +104,12 @@ export function makeDestinationContext(adobe: Record<string, unknown> | null = E
 export function makeContextWithComponents(
     components: Record<
         string,
-        { kind: string; status?: string; workspace?: { id: string; name: string; title?: string } }
+        {
+            kind: string;
+            name?: string;
+            status?: string;
+            workspace?: { id: string; name: string; title?: string };
+        }
     >
 ) {
     const project = {

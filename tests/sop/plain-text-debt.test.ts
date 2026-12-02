@@ -111,8 +111,15 @@ const ROOT = join(__dirname, '..', '..');
  *   by a removal's undo) and a removal's Runtime note (which carries the Commerce Admin
  *   registration sentence) mix our sentences, with their remedy, and the service's words, so
  *   they are typed in the App Builder step.
+ * - 186 -> 173 on 2026-12-01, slice 5 step 2d, the rest of the dashboard: Configure's sign-in
+ *   warning and block library lines, the AI screen, opening the Data Installer or Site Access,
+ *   exporting settings, Start/Stop on a storefront, a change of destination (names, not ids)
+ *   and Share Demo's checks. Ten sites stay, each named in its file: the storefront feature's
+ *   own strings (its commands' errors, the republish, the CDN, the store pages, the DA.live
+ *   sign-in, the block list refresh) and a destination move's per-integration reason, typed in
+ *   their own steps.
  */
-const CEILING = 186;
+const CEILING = 173;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

@@ -10,8 +10,9 @@
  */
 
 import * as vscode from 'vscode';
+import { failedInWords } from './failedInWords';
 import { handleRequestStatus } from './statusHandlers';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { MessageHandler } from '@/types/handlers';
@@ -109,13 +110,6 @@ export const handleExportProjectSettings: MessageHandler<{
         const packNote = await privatePackNote(context, project);
         return { success: true, data: { ...result, ...(packNote ? { packNote } : {}) } };
     } catch (error) {
-        context.logger.error(
-            '[Dashboard] Failed to export project settings',
-            error instanceof Error ? error : undefined,
-        );
-        return {
-            success: false,
-            error: error instanceof Error ? notYetPlain(error.message) : plain('Failed to export project settings'),
-        };
+        return failedInWords(context, plain('Failed to export project settings'), error);
     }
 };

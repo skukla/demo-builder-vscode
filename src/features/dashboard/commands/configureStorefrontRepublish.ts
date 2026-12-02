@@ -11,6 +11,11 @@
  * size limit. This file is the boundary: it fetches the session clients the
  * store-change service needs. `ConfigureProjectWebviewCommand` shows the outcome.
  *
+ * The words still marked `notYetPlain` here (the republish's error, the CDN's, the store
+ * pages' lines) are the storefront feature's strings; its step of PL-124 slice 5 types them
+ * where they are written. The same holds for the block list refresh's answer in
+ * `configureBlockLibraryExecutor.ts`.
+ *
  * @module features/dashboard/commands/configureStorefrontRepublish
  */
 
