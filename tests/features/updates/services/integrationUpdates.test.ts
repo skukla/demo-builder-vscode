@@ -234,6 +234,16 @@ describe('applyIntegrationUpdates', () => {
         expect(ctx.updateIntegrationPair).toHaveBeenCalledTimes(2);
     });
 
+    it('keeps the raw words of an update that landed, for an agent', async () => {
+        const ctx = makeCtx();
+        ctx.updateIntegrationPair.mockResolvedValue({ success: true, detail: 'Updated.', agentDetail: 'subscribe answered 400' });
+
+        const result = await applyIntegrationUpdates([pair()], ctx);
+
+        expect(result).toMatchObject({ successCount: 1, errors: [], agentDetail: ['ERP Integration and Tailspin ERP in Tailspin: subscribe answered 400'] });
+        expect(outcomeOf(result)).toEqual({ state: 'done', note: 'Updated.' });
+    });
+
     it('keeps the raw words of a failure beside its line, for an agent and the Retry check', async () => {
         const ctx = makeCtx();
         ctx.updateIntegrationPair.mockResolvedValue({

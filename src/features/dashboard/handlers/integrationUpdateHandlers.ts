@@ -37,6 +37,7 @@ import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstal
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
+import { rawFrom } from '@/features/app-builder/services/appBuilderRunAnswers';
 import {
     componentNameOf,
     pairUpdateOrder,
@@ -217,7 +218,8 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
             (report) => updateIntegrationPairFor(context, project, id, report, progress),
         );
         return result.success
-            ? { success: true, agentDetail: result.detail }
+            ? // What the update did, and why the app did not install into Commerce when it did not.
+              { success: true, ...rawFrom(result.detail, result.agentDetail) }
             : {
                   success: false,
                   error: result.error,

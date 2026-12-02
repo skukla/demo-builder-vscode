@@ -184,9 +184,12 @@ export async function applyIntegrationUpdates(
             if (updated.success) {
                 result.successCount++;
                 if (updated.detail) (result.applied ??= []).push(updated.detail);
+                // Its app may not have installed into Commerce. Named: no errors line says whose it is.
+                if (updated.agentDetail) (result.agentDetail ??= []).push(`${where}: ${updated.agentDetail}`);
             } else {
                 result.failCount++;
                 result.errors.push(`${where} did not update: ${updated.error ?? 'no reason given'}`);
+                // Bare: the Retry check reads it, and a project's name could hold a word it looks for.
                 if (updated.agentDetail) (result.agentDetail ??= []).push(updated.agentDetail);
             }
         } catch (error) {

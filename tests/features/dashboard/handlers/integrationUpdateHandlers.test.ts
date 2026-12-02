@@ -177,6 +177,22 @@ describe('handleCheckIntegrationUpdates', () => {
 });
 
 describe('handleUpdateAppBuilderComponent', () => {
+    it('tells an agent why the app did not install into Commerce, beside what the update did', async () => {
+        const { mockContext } = setup(pairProject());
+        mockUpdate.mockResolvedValue({
+            success: true,
+            detail: 'Updated the integration from a to b.',
+            agentDetail: 'subscribe answered 400',
+        });
+
+        const result = await handleUpdateAppBuilderComponent(mockContext, { id: 'erp-integration' });
+
+        expect(result).toEqual({
+            success: true,
+            agentDetail: 'Updated the integration from a to b. subscribe answered 400',
+        });
+    });
+
     it('updates the integration through the runner and answers its agentDetail', async () => {
         const { mockContext, mockProject } = setup(pairProject());
 

@@ -29,7 +29,10 @@ export interface CategoryResult {
     failCount: number;
     /** Human-readable per-item failures (sanitized). */
     errors: string[];
-    /** The raw words behind those failures, for an agent and the Retry check. Never shown. */
+    /**
+     * The raw words behind those failures, and behind what an update that landed could not finish
+     * (its app not installed into Commerce), for an agent and the Retry check. Never shown.
+     */
     agentDetail?: string[];
     /**
      * Not applied, by policy: block libraries under the headless 'ask' → 'disabled'
