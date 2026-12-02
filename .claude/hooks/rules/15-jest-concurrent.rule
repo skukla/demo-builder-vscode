@@ -132,49 +132,18 @@ _jc_describe() {
     fi
 }
 
-# True when some pipeline segment RUNS jest, rather than merely naming it.
-#
-# The first cut of this matched `jest` as a word anywhere in the command, which
-# fired on `ps -Ao pid=,command= | grep jest` — an inspection command that starts
-# nothing, and very close to the one this rule's own message recommends. A peer
-# session hit it within minutes. Mentioning jest is not running jest, so the test
-# is now on the COMMAND WORD of each segment, after stripping env assignments.
-_jc_invokes_jest() {
-    local norm="$1" seg first rest
-    norm="${norm//&&/$'\n'}"
-    norm="${norm//||/$'\n'}"
-    norm="${norm//;/$'\n'}"
-    norm="${norm//|/$'\n'}"
-
-    while IFS= read -r seg; do
-        seg="${seg#"${seg%%[![:space:]]*}"}"
-        # Drop leading VAR=value prefixes so `TMPDIR=/x npx jest` still counts.
-        while [ -n "$seg" ] && [[ "$seg" == [A-Za-z_]*=* ]] && [[ "$seg" == *[[:space:]]* ]]; do
-            case "${seg%%[[:space:]]*}" in
-                *=*) seg="${seg#*[[:space:]]}"; seg="${seg#"${seg%%[![:space:]]*}"}" ;;
-                *) break ;;
-            esac
-        done
-        first="${seg%%[[:space:]]*}"
-        case "$seg" in *[[:space:]]*) rest="${seg#*[[:space:]]}" ;; *) rest="" ;; esac
-
-        case "$first" in
-            jest|*/jest) return 0 ;;
-            npx|pnpm|yarn) case " $rest " in *" jest "*) return 0 ;; esac ;;
-            npm) case "$rest" in test|test\ *|run\ test*) return 0 ;; esac ;;
-            node|*/node) case "$rest" in *node_modules/.bin/jest*) return 0 ;; esac ;;
-        esac
-    done <<<"$norm"
-
-    return 1
-}
+# Whether some pipeline segment RUNS jest, rather than merely naming it. The first cut
+# of this rule matched `jest` as a word anywhere, which fired on
+# `ps -Ao pid=,command= | grep jest`; the command-word test that replaced it now lives
+# in jest-command.sh, shared with rules 10 and 11 (reflect proposal R-281).
+. "$(dirname "${BASH_SOURCE[0]}")/jest-command.sh"
 
 rule_match() {
     [ "$1" = "Bash" ] || return 1
 
     # Covers `npx jest`, the `node --max-old-space-size=... node_modules/.bin/jest`
     # form in package.json, and the `npm test` / `npm run test:*` wrappers.
-    _jc_invokes_jest "$2" || return 1
+    jest_invoked_in "$2" || return 1
 
     local snapshot
     if [ -n "$DBV_JEST_PS" ] && [ -f "$DBV_JEST_PS" ]; then

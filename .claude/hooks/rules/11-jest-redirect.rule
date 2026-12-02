@@ -18,8 +18,12 @@
 # cause was documentation — `.rptc/CLAUDE.md` showed the broken form in two places,
 # so sessions copied it. Those lines are fixed; this rule is what stops the form
 # coming back from memory.
+#
+# Only a segment that RUNS jest is read (jest-command.sh, reflect proposal R-281).
 rule_id=jest-redirect
 rule_once=0
+
+. "$(dirname "${BASH_SOURCE[0]}")/jest-command.sh"
 
 rule_match() {
     [ "$1" = "Bash" ] || return 1
@@ -28,8 +32,7 @@ rule_match() {
     # on prose is a false positive, so exclude commits outright.
     case "$2" in *"git commit"*) return 1 ;; esac
     # jest … 2>&1 > <target>, where target is not `&` (so `2>&1 >&2` is left alone).
-    printf '%s' "$2" \
-        | grep -qE '(^|[[:space:]/])jest[[:space:]][^|;]*2>&1[[:space:]]*>[[:space:]]*[^&[:space:]]'
+    jest_segments "$2" | grep -qE '2>&1[[:space:]]*>[[:space:]]*[^&[:space:]]'
 }
 
 rule_message() {

@@ -72,3 +72,29 @@ run "$PLAIN"      "jest with no pipe at all"                   pass
 run "$MENTION"    "ps | grep jest — inspection, starts nothing" pass
 run "$OTHER_TOOL" "cat | grep jest — not a jest run"           pass
 run "$NOT_JEST"   "ls | tail — no jest anywhere"               pass
+
+# Reflect proposal R-281: jest as a grep pattern or a path is not a jest run, and a jest
+# run in an earlier statement (joined by ;, && or ||) does not make a later statement's
+# pipe a jest pipe. A wrapper (time, timeout, env, a subshell) still runs jest.
+PS_GREP='ps -Ao pid=,command= > f; grep jest f | head'
+PATH_WORD='ls node_modules/.bin/jest | head -1'
+SPLIT='npx jest x > out.txt 2>&1; grep FAIL out.txt | head'
+ENV_RUN='TMPDIR=/x npx jest x | tail'
+NPM_RUN='npm test -- x | grep Tests'
+TIME_RUN='time npx jest x | tail'
+TIMEOUT_RUN='timeout 600 npx jest x | tail'
+ENV_CMD='env CI=1 npx jest x | tail'
+SUBSHELL='(npx jest x) | tail'
+TIME_GREP='time grep jest notes.txt | head'
+echo
+echo "=== jest only named, or run in another statement (R-281) ==="
+run "$PS_GREP"   "ps > f; grep jest f | head"                  pass
+run "$PATH_WORD" "ls .../.bin/jest | head — a path"            pass
+run "$SPLIT"     "jest > file; grep file | head"               pass
+run "$ENV_RUN"   "VAR=x npx jest | tail"                       BLOCK
+run "$NPM_RUN"   "npm test | grep"                             BLOCK
+run "$TIME_RUN"    "time npx jest | tail"                      BLOCK
+run "$TIMEOUT_RUN" "timeout 600 npx jest | tail"               BLOCK
+run "$ENV_CMD"     "env CI=1 npx jest | tail"                  BLOCK
+run "$SUBSHELL"    "(npx jest) | tail"                         BLOCK
+run "$TIME_GREP"   "time grep jest | head — not a jest run"    pass

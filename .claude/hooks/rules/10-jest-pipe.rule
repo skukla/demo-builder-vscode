@@ -6,12 +6,17 @@
 #
 # Why: jest writes massive output and tail/head/grep buffer ALL of it until the
 # process exits, so the run looks hung for minutes. Rule lives in tests/README.md.
+#
+# Matched on what RUNS (jest-command.sh, reflect proposal R-281): `grep jest f | head`
+# names jest and starts nothing, and was refused until 2026-12-01.
 rule_id=jest-pipe
 rule_once=0
 
+. "$(dirname "${BASH_SOURCE[0]}")/jest-command.sh"
+
 rule_match() {
     [ "$1" = "Bash" ] || return 1
-    printf '%s' "$2" | grep -qE '(^|[[:space:]/])jest[[:space:]][^|;]*\|[[:space:]]*(tail|head|grep)([[:space:]]|$)'
+    jest_piped_to_pager "$2"
 }
 
 rule_message() {

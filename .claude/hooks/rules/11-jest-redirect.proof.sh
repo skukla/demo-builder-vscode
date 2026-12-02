@@ -39,6 +39,11 @@ run "npx jest --no-coverage"              "no redirect at all"        "pass"
 run "npx jest --no-coverage $STDERR_DUP"  "2>&1 >&2 (not a file)"     "pass"
 run "npx jest --no-coverage $PIPE_TAIL"   "pipe rule still fires"     "BLOCK"
 run "npm run lint $BAD_ORDER"             "same order, NOT jest"      "pass"
+# Reflect proposal R-281: only a segment that runs jest is read.
+run "grep jest notes.txt $BAD_ORDER"      "jest as a grep pattern"    "pass"
+run "npx jest x > a 2>&1; ls $BAD_ORDER"  "bad order, other statement" "pass"
+run "TMPDIR=/x npx jest $BAD_ORDER"       "VAR=x npx jest, bad order" "BLOCK"
+run "time npx jest $BAD_ORDER"            "time npx jest, bad order"  "BLOCK"
 
 # Added after the rule blocked its own commit message.
 run "git commit -m 'fixed the $BAD_ORDER thing in jest docs'" "commit MENTIONING it" "pass"
