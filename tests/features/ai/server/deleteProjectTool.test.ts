@@ -17,6 +17,7 @@ import {
     useRealDelete,
 } from './deleteProjectTool.testUtils';
 import { z } from 'zod';
+import { plain } from '@/core/utils/plainText';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { deleteProjectFiles } from '@/features/projects-dashboard/services/projectFilesDeletion';
 import type { AnsweredDelete, ProjectDeleteRun } from '@/features/projects-dashboard/services/projectDeletionService';
@@ -354,7 +355,7 @@ describe('the two cloud choices', () => {
 
     it("says why a sign-in it could not ask for skipped the repository", async () => {
         loadProjectFromPath.mockResolvedValue(STOREFRONT);
-        const refused = 'Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.';
+        const refused = plain('Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.');
         deleteAnswers([{ type: 'github', name: 'robin/alpha', success: false, skipped: true, error: refused }]);
         const s = fakeServer();
         registerDeleteProjectTool(s, ctxFactory);
@@ -386,8 +387,8 @@ describe('the two cloud choices', () => {
     // EDS-65: the project is how a second try finds the pages that are still live.
     it('keeps the project, and says why, when the delete stopped with pages still live', async () => {
         loadProjectFromPath.mockResolvedValue(STOREFRONT);
-        const stopped = 'The pages could not be taken off the live site, so nothing else was deleted.';
-        const torn = { contentDeleted: false, stillPublished: true, publishState: 'still-live' as const, publishSummary: 'Pages still answer.', stopped, error: stopped };
+        const stopped = plain('The pages could not be taken off the live site, so nothing else was deleted.');
+        const torn = { contentDeleted: false, stillPublished: true, publishState: 'still-live' as const, publishSummary: plain('Pages still answer.'), stopped, error: stopped };
         deleteAnswers([{ type: 'daLive', name: 'robin/alpha', success: false, error: stopped }], { stopped, storefront: torn });
         const s = fakeServer();
         registerDeleteProjectTool(s, ctxFactory);

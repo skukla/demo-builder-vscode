@@ -22,7 +22,7 @@ import { StatusDisplay, type StatusVariant } from '@/core/ui/components/feedback
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { useRunClock } from '@/core/ui/hooks/useRunClock';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { expectationLine } from '@/core/utils/stageLine';
 import { GitHubAppInstallDialog } from '@/features/eds/ui/components/GitHubAppInstallDialog';
 import { isActivePhase, setupLines } from '@/features/eds/ui/helpers/storefrontSetupState';
@@ -48,7 +48,7 @@ const CONTINUE_HINT = plain('Click Continue to proceed with project creation.');
  * that can, and must not wear the same green checkmark: any warning turns the
  * screen orange and lists each reason above the Continue hint.
  */
-function publishedScreen(warnings: string[] | undefined): {
+function publishedScreen(warnings: PlainText[] | undefined): {
     variant: StatusVariant;
     title: string;
     details: PlainText[];
@@ -57,7 +57,7 @@ function publishedScreen(warnings: string[] | undefined): {
         return {
             variant: 'warning',
             title: 'Storefront Published, with Warnings',
-            details: [...warnings.map((warning) => notYetPlain(warning)), CONTINUE_HINT],
+            details: [...warnings, CONTINUE_HINT],
         };
     }
     return { variant: 'success', title: 'Storefront Published', details: [CONTINUE_HINT] };
@@ -145,9 +145,8 @@ export function StorefrontSetupStep({
                             <StatusDisplay
                                 variant="error"
                                 title="Storefront Setup Failed"
-                                // Never empty: every way into 'error' sets one or
-                                // the other (applyError, applyIncompleteConfig).
-                                message={notYetPlain(setupState.error || setupState.message)}
+                                // Every way into 'error' sets it (applyError, applyIncompleteConfig).
+                                message={setupState.error}
                                 // Cancel takes StatusDisplay's default, 'secondary'.
                                 actions={[
                                     { label: 'Cancel', onPress: onBack },

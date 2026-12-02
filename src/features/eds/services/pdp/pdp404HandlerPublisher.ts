@@ -10,7 +10,7 @@
  */
 
 import { buildSmart404Snippet, derivePrepublishUrl } from './pdp404Snippet';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 export { derivePrepublishUrl } from './pdp404Snippet';
@@ -22,11 +22,11 @@ export { derivePrepublishUrl } from './pdp404Snippet';
 export interface Pdp404InstallResult {
     installed: boolean;
     /** Set when installed=false to explain why. */
-    reason?: string;
+    reason?: PlainText;
 }
 
 /** The recovery script for one storefront, or why it has none. */
-export type Smart404Handler = { handler: string } | { installed: false; reason: string };
+export type Smart404Handler = { handler: string } | { installed: false; reason: PlainText };
 
 /**
  * Build the storefront's recovery script. Writes nothing.

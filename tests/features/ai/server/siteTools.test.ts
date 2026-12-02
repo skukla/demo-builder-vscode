@@ -513,6 +513,24 @@ describe('migrate_storefront_name', () => {
         expect(saveProject).toHaveBeenCalledWith(renamed);
     });
 
+    it('passes on a failure and the raw words behind it', async () => {
+        mockMigrateStorefrontNameForProject.mockResolvedValue({
+            skipped: false,
+            migrated: false,
+            publishKeyRenewed: false,
+            error: "The storefront couldn't be moved to its new name.",
+            agentDetail: 'Copy failed: 507',
+        });
+
+        const out = await harness().call('migrate_storefront_name', { ...atDemo, confirm: true, confirmName: 'demo' });
+
+        expect(out).toMatchObject({
+            migrated: false,
+            error: "The storefront couldn't be moved to its new name.",
+            agentDetail: 'Copy failed: 507',
+        });
+    });
+
     it('reports a publish key that was NOT re-minted', async () => {
         mockMigrateStorefrontNameForProject.mockResolvedValue({
             skipped: false,

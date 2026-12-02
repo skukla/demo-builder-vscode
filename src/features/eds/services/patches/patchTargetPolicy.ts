@@ -29,7 +29,7 @@
  * @module features/eds/services/patches/patchTargetPolicy
  */
 
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** Directory prefixes a patch may write into. Trailing slash is load-bearing:
  *  it stops `blocksy/…` from matching `blocks`. */
@@ -46,7 +46,7 @@ export interface PatchTargetVerdict {
 
 const ALLOW: PatchTargetVerdict = { allowed: true };
 
-function refuse(reason: string): PatchTargetVerdict {
+function refuse(reason: PlainText): PatchTargetVerdict {
     return { allowed: false, reason };
 }
 
@@ -72,8 +72,7 @@ export function checkPatchTarget(target: string): PatchTargetVerdict {
 
     if (!ALLOWED_PREFIXES.some((prefix) => target.startsWith(prefix))) {
         return refuse(
-            `Patch target '${target}' is outside the permitted directories ` +
-                `(${ALLOWED_PREFIXES.join(', ')})`,
+            plainLine`Patch target '${plainName(target)}' is outside the permitted directories (${plainList(ALLOWED_PREFIXES.map(plainName))})`,
         );
     }
 

@@ -158,6 +158,15 @@ describe('listPublishedPaths', () => {
         await expect(run()).rejects.toBeInstanceOf(DaLiveAuthError);
     });
 
+    it('a 503 says the service is unavailable for now, not that it refused', async () => {
+        fetchMock.mockResolvedValueOnce(response(503));
+
+        await expect(run()).rejects.toMatchObject({
+            plain: 'The Helix service is temporarily unavailable. Please try again in a few minutes.',
+            message: 'Helix refused to list the published pages (HTTP 503)',
+        });
+    });
+
     it('CONTROL: any other refusal stays a plain error', async () => {
         fetchMock.mockResolvedValueOnce(response(500));
 

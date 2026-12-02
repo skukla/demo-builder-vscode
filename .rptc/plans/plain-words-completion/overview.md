@@ -822,19 +822,36 @@ scripts made the count mistakes; so all steps wait for it. **No longer waiting:*
 develop (2026-12-02).
 
 **Where slice 5 stands (2026-12-02).** Steps 1 and 2 are done, on
-`feature/pl-124-slice-5-data-installer`. The debt fell from 355 to 173
-(`tests/sop/plain-text-debt.test.ts`, whose notes say what each step changed). **Next: step 3, the
-storefront**, then 4, 5 and 6 in order. Each step starts on the owner's word.
+`feature/pl-124-slice-5-data-installer`, and step 3, the storefront, on
+`feature/pl-124-slice-5-storefront`. The debt fell from 355 to 117
+(`tests/sop/plain-text-debt.test.ts`, whose notes say what each step changed). **Next: step 4, App
+Builder and mesh**, then 5 and 6 in order. Each step starts on the owner's word.
+
+**Step 3 results (2026-12-02).** The storefront holds no `notYetPlain`. Both recorded exceptions
+(decision 15) are typed: the patch report's pop-up and the BYOM warning. Its own sentences not yet
+typed fell from 89 to 51. The 51 stay for one of these reasons:
+- **A code, not a sentence** a person reads: `'no-token'`, `'rejected'`, `'shared'`, `'edited'`,
+  `'already current'`, a colour in the bookmarklet.
+- **A guard against a mistake in our own code**, whose caller says its own sentence: content copy
+  with no source, an empty admin list, a retry loop that ended without a result.
+- **A raw answer kept raw on purpose** because only the log, an agent, or the raw half of a typed
+  sentence reads it: DA.live's list, source, config and copy calls, the key registrar, the patch
+  fetcher, the catalog reader, brand assets, the two public GitHub reads, quick edit.
+- **The Configuration Service's answer**, which mixes our sentences with its own words. The repair
+  command shows it whole; see the table below. A storefront's name migration says its own sentence
+  and adds the service layer's only where that is ours (`said` beside the raw `error`, as a
+  template reset's answer has too).
 
 List a step's work with `plain_words gaps --area A` (both kinds of work), or `--debt` for the
 `notYetPlain` uses alone. `split N` shares it out between helpers.
 
-Places steps 1 and 2 left on purpose. Each still holds `notYetPlain`, so the debt test keeps them
+Places steps 1 to 3 left on purpose. Each still holds `notYetPlain`, so the debt test keeps them
 counted until they are done:
 
 | Left in | What it shows | Goes with |
 |---|---|---|
-| `configureStorefrontRepublish.ts`, `configureBlockLibraryExecutor.ts`, `edsContentHandlers.ts` | The storefront's own strings: its commands' errors, the republish, the CDN, the store pages, the DA.live sign-in, the block list refresh | Step 3: type them where the storefront code writes them |
+| `commands/repairSiteConfiguration.ts` | Why the site configuration could not be repaired: the Configuration Service's answer, ours and its own words mixed. Type it where it is made (`configServiceRequest.ts`, `repairSiteConfigHeadless.ts`, `repairSiteConfigForProject.ts`, `configurationService.ts`) | Step 5 |
+| `projectResetMesh.ts` | A reset's mesh redeploy when the mesh cannot reach its source: the whole line, address included. The storefront reset now says it through the same function | Step 4 |
 | `appManagementInstallHandlers.ts` | The app installer's detail | Step 4 |
 | `storePreparationHandlers.ts`, `erpSetupTeardown.ts` | The store preparation's refused lines, which mix our remedy with Commerce's words | Step 4 |
 | `appBuilderComponentRemove.ts` | A removal's Runtime note, which carries the Commerce Admin registration sentence | Step 4 |

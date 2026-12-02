@@ -30,6 +30,7 @@
 import { EXCLUDED_FOLDERS, EXCLUDED_NAMES } from '../helix/helixPageDiscovery';
 import { contentSiteBaseUrl, probePaths } from '../sitePathProbe';
 import { aemLiveBaseUrl } from './storefrontProbe';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -43,25 +44,25 @@ interface MissingPagesResult {
     /** What the source serves and the storefront does not, as a browser asks for it. */
     missing: string[];
     /** One plain sentence, for the SC and the agent. Absent when there is nothing to say. */
-    summary?: string;
+    summary?: PlainText;
 }
 
 /** How many paths the sentence names before it counts the rest. */
 const NAMED_IN_SENTENCE = 10;
 
-const NOT_CHECKED = 'Could not check whether every page the source has reached this storefront.';
+const NOT_CHECKED = plain('Could not check whether every page the source has reached this storefront.');
 
 /**
  * The sentence for a list of missing paths: "2 pages the source has are missing
  * from this storefront: /cart, /checkout".
  */
-export function missingPagesSentence(missing: readonly string[]): string {
+export function missingPagesSentence(missing: readonly string[]): PlainText {
     const count = missing.length;
-    const subject = count === 1 ? '1 page the source has is' : `${count} pages the source has are`;
-    const named = missing.slice(0, NAMED_IN_SENTENCE).join(', ');
+    const subject = count === 1 ? plain('1 page the source has is') : plainLine`${count} pages the source has are`;
+    const named = plainList(missing.slice(0, NAMED_IN_SENTENCE).map(plainName));
     const rest = count - NAMED_IN_SENTENCE;
-    const tail = rest > 0 ? `, and ${rest} more` : '';
-    return `${subject} missing from this storefront: ${named}${tail}`;
+    const tail = rest > 0 ? plainLine`, and ${rest} more` : plain('');
+    return plainLine`${subject} missing from this storefront: ${named}${tail}`;
 }
 
 /** What the storefront should serve once the copy is published, as a browser asks for it. */

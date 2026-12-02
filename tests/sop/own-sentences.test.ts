@@ -79,14 +79,19 @@ import {
  * parameter the scan cannot resolve. The compiler types that answer `PlainText | undefined`.
  * `handedOn` lowered 2026-12-01 to 331: an Edit that moves the project no longer throws its raw
  * "not moved" error; it names the destination the way the Integrations screen does
- * (`destinationLabel.ts`) and throws a `PlainError`.
+ * (`destinationLabel.ts`) and throws a `PlainError`. A sixth rise (2026-12-02, PL-124 slice 5 step
+ * 3, the storefront): `handedOn` 331 -> 338 and `callsNotFollowed` 40 -> 41, the same shape: the
+ * storefront's 39 `notYetPlain(...)` calls became sentences the compiler types `PlainText`, handed
+ * on whole (a reset's and a republish's result, a sign-in guard's answer, a GitHub door's
+ * `notDone`), and the raw words kept beside them (`agentDetail`). `messageFields` fell to 147 and
+ * `uiWords` to 55 in the same step.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 56,
+    uiWords: 55,
     modalWarnings: 0,
-    messageFields: 149,
-    handedOn: 331,
-    callsNotFollowed: 40,
+    messageFields: 147,
+    handedOn: 338,
+    callsNotFollowed: 41,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -110,18 +115,21 @@ const INVARIANT_CEILING = 52;
  * (2026-12-01, PL-124 slice 5 step 2c, the dashboard's App Builder group): the promotion
  * refusals and the org-list sign-in sentence are typed where they are written. The dashboard
  * 3 -> 1 (2026-12-01, PL-124 slice 5 step 2d): Configure's and the AI screen's "No project
- * found" are thrown as our sentences.
+ * found" are thrown as our sentences. The storefront 89 -> 51 (2026-12-02, PL-124 slice 5 step 3),
+ * and with its strings typed, project creation 26 -> 25 and the projects list 7 -> 5. What the
+ * storefront keeps is codes a program compares, guards against a mistake in our own code, and raw
+ * answers that only the log, an agent or a typed sentence's raw half reads (the plan, step 3).
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
-    eds: 89,
+    eds: 51,
     'app-builder': 33,
     mesh: 8,
     updates: 75,
-    'project-creation': 26,
+    'project-creation': 25,
     prerequisites: 4,
     dashboard: 1,
-    'projects-dashboard': 7,
+    'projects-dashboard': 5,
     ai: 153,
     mcp: 27,
     'mcp-server': 2,
@@ -194,8 +202,8 @@ describe('every own failure sentence is listed', () => {
     it('CONTROL: the scan reads a real corpus and finds sites in it', () => {
         expect(files.length).toBeGreaterThan(1500);
         // A floor that proves the scan read the tree, not a count: it falls as sentences become plain
-        // (999 after slice 4, 2026-12-01).
-        expect(sites.length).toBeGreaterThan(900);
+        // (999 after slice 4, 2026-12-01; 868 after slice 5 step 3, 2026-12-02).
+        expect(sites.length).toBeGreaterThan(500);
     });
 
     it.each(Object.entries(AREA_UNMARKED_CEILINGS))(
@@ -302,8 +310,8 @@ describe('every own failure sentence is listed', () => {
         const name = 'src/features/data-installer/saveAsName.ts';
         expect(readAt(name, "'Give it a name.'")).toStrictEqual([]);
         markedIn(name, "return plain('Give it a name.')");
-        const config = 'src/features/eds/services/configService/configServiceRequest.ts';
-        expect(readAt(config, 'return `Configuration Service error')).toStrictEqual([
+        const install = 'src/features/components/services/componentDependencies.ts';
+        expect(readAt(install, 'return `npm install failed for')).toStrictEqual([
             'ownTemplateRaw returnedWords',
         ]);
     });
@@ -324,8 +332,8 @@ describe('every own failure sentence is listed', () => {
         markedIn(handlers, "refuse(plain('Adobe sign-in is required.')");
         expect(readAt(records, 'The records could not be read.')).toStrictEqual([]);
         markedIn(records, "plain('The records could not be read.')");
-        // Slices 2b, 2e and 4 marked most; a patch refusal naming the directories is still a site.
-        expect(readAt('src/features/eds/services/patches/patchTargetPolicy.ts', 'Patch target')).toStrictEqual([
+        // Slices 2b, 2e, 4 and 5 marked most; a reason only the log reads is still a site.
+        expect(readAt('src/features/eds/services/pdp/publishKeyRegistrar.ts', 'registration returned')).toStrictEqual([
             'ownLiteral helperArgument',
         ]);
     });

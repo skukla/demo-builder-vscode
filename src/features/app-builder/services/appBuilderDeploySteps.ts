@@ -201,11 +201,11 @@ export async function republishIfProvided(
         logger: deps.logger,
     });
     if (!published.success) {
-        const why = published.error ? notYetPlain(published.error) : plain('the republish did not finish');
+        const why = published.error ?? plain('the republish did not finish');
         return plainLine`The storefront was not republished: ${why}`;
     }
     if (published.cdnError) {
-        return plainLine`The storefront still serves its previous config.json: ${notYetPlain(published.cdnError)}`;
+        return plainLine`The storefront still serves its previous config.json: ${published.cdnError}`;
     }
     return undefined;
 }

@@ -195,7 +195,9 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
                             showPlainWarning(
                                 lostGrantsMessage(
                                     result.lostGrants,
-                                    plainLine`${plainName(candidate.projectName)}: the storefront was migrated`,
+                                    result.migrated
+                                        ? plainLine`${plainName(candidate.projectName)}: the storefront was migrated`
+                                        : plainLine`${plainName(candidate.projectName)}: the old site configuration was removed`,
                                 ),
                             );
                         }

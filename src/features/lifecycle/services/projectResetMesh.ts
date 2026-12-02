@@ -42,8 +42,8 @@ function redeployWarning(projectName: string, failure: Error): PlainText {
     return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${notYetPlain(failure.message)} You can redeploy manually from the dashboard.`;
 }
 
-/** The reset answer's `error` when its mesh redeploy failed. */
-function redeployError(failure: Error): PlainText {
+/** The reset answer's `error` when its mesh redeploy failed; the storefront reset says the same. */
+export function redeployError(failure: Error): PlainText {
     const said = plainOf(failure);
     if (said) return plainLine`Reset completed but mesh redeployment failed: ${said}`;
     return plainLine`Reset completed but mesh redeployment failed: ${notYetPlain(failure.message)}`;

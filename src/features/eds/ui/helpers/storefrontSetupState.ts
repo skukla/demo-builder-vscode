@@ -23,6 +23,7 @@
  */
 
 import { expectationFor } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import type { WizardState } from '@/types/webview';
 import type {
@@ -70,16 +71,14 @@ export interface StorefrontSetupState {
     /** When the run began, for the screen's clock. */
     startedAt?: number;
     progress: number;
-    error?: string;
+    error?: PlainText;
     /**
-     * Non-fatal reasons product detail pages will not work.
-     *
-     * The completed screen used to hardcode "Storefront Published" and render
-     * nothing from the completion payload — so a storefront that could not serve
-     * a single PDP looked identical to a healthy one. The extension had been
-     * sending the explanation since 2026-07-28; nothing displayed it.
+     * Non-fatal reasons product detail pages will not work. The completed screen used to
+     * hardcode "Storefront Published" and render nothing from the completion payload — so a
+     * storefront that could not serve a single PDP looked identical to a healthy one. The
+     * extension had been sending the explanation since 2026-07-28; nothing displayed it.
      */
-    warnings?: string[];
+    warnings?: PlainText[];
     githubAppData?: StorefrontGitHubAppRequiredPayload;
     // StorefrontSetupPartialState lives in @/types/webviewRequests — ONE
     // declaration with the cancel request's handler (this file used to carry a
@@ -261,7 +260,7 @@ export function applyIncompleteConfig(prev: StorefrontSetupState): StorefrontSet
     return {
         ...prev,
         phase: 'error',
-        error: 'Storefront configuration is incomplete — go back and finish the Storefront step.',
+        error: plain('Storefront configuration is incomplete — go back and finish the Storefront step.'),
     };
 }
 

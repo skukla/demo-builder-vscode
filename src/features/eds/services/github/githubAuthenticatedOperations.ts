@@ -12,7 +12,7 @@
  */
 
 import { Octokit } from '@octokit/core';
-import { createAuthenticatedOctokit, ERROR_MESSAGES } from './githubHelpers';
+import { createAuthenticatedOctokit, notSignedInToGitHub } from './githubHelpers';
 import type { GitHubTokenService } from './githubTokenService';
 
 export abstract class GitHubAuthenticatedOperations {
@@ -29,7 +29,7 @@ export abstract class GitHubAuthenticatedOperations {
     protected async ensureAuthenticated(): Promise<InstanceType<typeof Octokit>> {
         const token = await this.tokenService.getToken();
         if (!token) {
-            throw new Error(ERROR_MESSAGES.NOT_AUTHENTICATED);
+            throw notSignedInToGitHub();
         }
 
         if (!this.octokit) {

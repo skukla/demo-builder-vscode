@@ -378,7 +378,7 @@ describe('RefreshBlockLibraryCommand', () => {
             await command().execute();
 
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-                expect.stringContaining('Unknown error'),
+                'Failed to refresh block library.',
                 'OK'
             );
             expect(vscode.window.setStatusBarMessage).not.toHaveBeenCalled();

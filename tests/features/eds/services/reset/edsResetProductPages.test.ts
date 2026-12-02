@@ -9,6 +9,7 @@
  * which site, which authored pages, which project is "this one" — and what reset shows.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { COMPONENT_IDS } from '@/core/constants';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { EdsResetParams } from '@/features/eds/services/reset/edsResetParams';
@@ -156,8 +157,8 @@ describe('withPageSentences', () => {
         expect(withPageSentences(result, { catalogMenu: undefined, productPages: undefined })).toBe(result);
         expect(
             withPageSentences(result, {
-                catalogMenu: { sentence: 'A.', problem: false },
-                productPages: { sentence: 'B.', problem: false },
+                catalogMenu: { sentence: plain('A.'), problem: false },
+                productPages: { sentence: plain('B.'), problem: false },
             }),
         ).toStrictEqual({
             success: true,
@@ -169,8 +170,8 @@ describe('withPageSentences', () => {
     // "13 category pages couldn't be published" reached only the Debug Logs (2026-10-23):
     // a step that left something undone is also a warning, which the SC sees.
     it('lists the sentences that report something undone as warnings too', () => {
-        const done = { sentence: 'Removed 49 product pages.', problem: false };
-        const undone = { sentence: "13 category pages couldn't be published.", problem: true };
+        const done = { sentence: plain('Removed 49 product pages.'), problem: false };
+        const undone = { sentence: plain("13 category pages couldn't be published."), problem: true };
 
         expect(withPageSentences({ success: true }, { catalogMenu: undone, productPages: done })).toStrictEqual({
             success: true,

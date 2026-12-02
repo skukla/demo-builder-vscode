@@ -22,7 +22,7 @@ import {
     TEST_COMPONENT_PATH,
 } from './envFileGenerator.testUtils';
 import { createMockProject } from '../../../helpers/projectFake';
-import { plainFailure } from '@/core/utils/plainText';
+import { plain, plainFailure } from '@/core/utils/plainText';
 
 jest.mock('fs', () => ({
     promises: {
@@ -702,7 +702,11 @@ describe('generateComponentConfigFiles — the eds-config route', () => {
     });
 
     it('throws, naming the generator error, when generation reports failure', async () => {
-        mockGenerateConfigJson.mockReturnValue({ success: false, error: 'template missing' });
+        mockGenerateConfigJson.mockReturnValue({
+            success: false,
+            error: plain("The storefront's settings (config.json) couldn't be built."),
+            agentDetail: 'template missing',
+        });
         const context = createMockSetupContext({
             registry: edsRegistry,
             config: edsConfig,

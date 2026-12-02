@@ -16,6 +16,7 @@ import {
     vscode,
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { DemoSourceCheck } from '@/features/eds/services/reset/demoSourceCheck';
 import { resetCaveats, type EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -54,15 +55,15 @@ import { makeAddedDemo } from '../../../../helpers/demoPackageFixtures';
 const mockedReset = executeEdsReset as jest.MockedFunction<typeof executeEdsReset>;
 const mockedCheck = checkDemoSource as jest.MockedFunction<typeof checkDemoSource>;
 const meshDeps = createMeshDepsFake();
-const UNREACHABLE = "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.";
+const UNREACHABLE = plain("The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.");
 /** The row's line for the kept content (step-07 D5; the owner's words, 2026-11-14). */
 const CONTENT_KEPT = "Content kept: the demo's pages can't be reached.";
-const REACHABLE: DemoSourceCheck = { reachable: true, checked: true, message: '', contentReachable: true };
+const REACHABLE: DemoSourceCheck = { reachable: true, checked: true, message: plain(''), contentReachable: true };
 const CONTENT_GONE: DemoSourceCheck = {
     reachable: true, checked: true,
-    message: '',
+    message: plain(''),
     contentReachable: false,
-    contentMessage: "The Isle5 by Robin demo's pages can't be reached right now.",
+    contentMessage: plain("The Isle5 by Robin demo's pages can't be reached right now."),
 };
 
 function createProject(): Project {

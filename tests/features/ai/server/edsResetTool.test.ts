@@ -58,6 +58,7 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
     runWithAdobeTarget: jest.fn(async (fn: () => Promise<unknown>) => fn()),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { registerResetProjectTool } from '@/features/ai/server/resetProjectTool';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -141,7 +142,7 @@ describe('reset_project on an Edge Delivery project', () => {
         });
         getDaLiveAuthServiceMock.mockReturnValue({ isAuthenticated: jest.fn(async () => true) });
         getMeshComponentInstanceMock.mockReturnValue(undefined);
-        checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: '', contentReachable: true });
+        checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: plain(''), contentReachable: true });
         mockInspectToken.mockResolvedValue({ valid: true });
         executeEdsResetMock.mockImplementation(
             async (
@@ -545,7 +546,7 @@ describe('reset_project on an Edge Delivery project', () => {
                 onProgress?: (x: { step: number; totalSteps: number; message: string }) => void
             ) => {
                 onProgress?.({ step: 1, totalSteps: 2, message: 'Resetting repo' });
-                return { success: false, error: 'rate limited', errorType: 'GITHUB_RATE_LIMIT' };
+                return { success: false, error: 'rate limited', agentDetail: 'HTTP 429', errorType: 'GITHUB_RATE_LIMIT' };
             }
         );
         const s = fakeServer();
@@ -555,6 +556,7 @@ describe('reset_project on an Edge Delivery project', () => {
             reset: false,
             stage: 'eds-reset',
             error: 'rate limited',
+            agentDetail: 'HTTP 429',
             rerunSafe: true,
         });
         expect(res.phases).toHaveLength(1);
@@ -570,7 +572,7 @@ describe('reset_project on an Edge Delivery project', () => {
 
     // Owner 2026-11-14 (item 4): the agent's reset checks an added demo's source as the screen's does.
     describe('on a project built on an added demo', () => {
-        const UNREACHABLE = "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.";
+        const UNREACHABLE = plain("The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.");
         const withDemo = { ...PROJECT, demo: makeAddedDemo() };
 
         beforeEach(() => {
@@ -593,7 +595,7 @@ describe('reset_project on an Edge Delivery project', () => {
         });
 
         it("keeps the content and says so when only the demo's pages can't be reached", async () => {
-            checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: '', contentReachable: false });
+            checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: plain(''), contentReachable: false });
             const s = fakeServer();
             registerResetProjectTool(s, ctxFactory);
 

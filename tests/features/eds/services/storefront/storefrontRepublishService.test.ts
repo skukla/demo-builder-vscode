@@ -309,7 +309,8 @@ describe('republishStorefrontConfig — each step and what it answers', () => {
 
         expect(await run().result).toStrictEqual({
             success: false,
-            error: 'Failed to write config.json: disk full',
+            error: "The storefront's settings couldn't be written to this project.",
+            agentDetail: 'disk full',
         });
         expect(mockSync).not.toHaveBeenCalled();
     });
@@ -354,12 +355,16 @@ describe('republishStorefrontConfig — each step and what it answers', () => {
         expect(updateStorefrontState).not.toHaveBeenCalled();
     });
 
-    it('an unexpected throw answers its message', async () => {
+    it('an unexpected throw answers our sentence, with its message for an agent', async () => {
         mockGenerate.mockImplementation(() => {
             throw new Error('kaboom');
         });
 
-        expect(await run().result).toStrictEqual({ success: false, error: 'kaboom' });
+        expect(await run().result).toStrictEqual({
+            success: false,
+            error: "The storefront's settings couldn't be republished.",
+            agentDetail: 'kaboom',
+        });
     });
 
     // One job, one name, wherever it runs (progress vocabulary slice 3, owner

@@ -266,11 +266,11 @@ it('says under the token field when storing it fails, and opens no popup', async
 
     await withModalAsking('op', () => showDaLiveAuthQuickPick(context()));
 
-    expect(field(1, 'token')?.description).toBe('keychain is locked');
+    expect(field(1, 'token')?.description).toBe("The DA.live sign-in couldn't be saved.");
     expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
 });
 
-it('says "Unknown error" when storing fails with something that is not an Error', async () => {
+it('says the same when storing fails with something that is not an Error', async () => {
     mockStoreToken.mockRejectedValueOnce('a bare string');
     answers = [
         { action: 'Sign In', values: { orgName: 'acme', token: freshToken() } },
@@ -279,5 +279,5 @@ it('says "Unknown error" when storing fails with something that is not an Error'
 
     await withModalAsking('op', () => showDaLiveAuthQuickPick(context()));
 
-    expect(field(1, 'token')?.description).toBe('Unknown error');
+    expect(field(1, 'token')?.description).toBe("The DA.live sign-in couldn't be saved.");
 });

@@ -14,8 +14,9 @@
 
 import * as vscode from 'vscode';
 import { getDaLiveAuthService, validateDaLiveTokenStrict } from '../edsHelpers';
-import { daLiveSignedInMessage } from './daLiveAuthPrompt';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { DA_LIVE_NOT_SAVED, daLiveSignedInMessage } from './daLiveAuthPrompt';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { getBookmarkletUrl } from '@/features/eds/utils/daLiveTokenBookmarklet';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -88,11 +89,12 @@ export async function handleCheckDaLiveAuth(
         return { success: true };
     } catch (error) {
         context.logger.error('[EDS] Error checking DA.live auth:', error as Error);
+        const said = failureSentence(plain("Couldn't check the DA.live sign-in"), error);
         await context.sendMessage('dalive-auth-status', {
             isAuthenticated: false,
-            error: (error as Error).message,
+            error: said,
         } satisfies DaLiveAuthStatusPayload);
-        return { success: false, error: notYetPlain((error as Error).message) };
+        return { success: false, error: said, ...agentDetailOf(error) };
     }
 }
 
@@ -125,9 +127,12 @@ export async function handleOpenDaLiveLogin(
 
         return { success: true };
     } catch (error) {
-        const errorMessage = (error as Error).message;
         context.logger.error('[EDS] Error opening DA.live:', error as Error);
-        return { success: false, error: notYetPlain(errorMessage) };
+        return {
+            success: false,
+            error: failureSentence(plain("Couldn't open DA.live in the browser"), error),
+            ...agentDetailOf(error),
+        };
     }
 }
 
@@ -180,10 +185,7 @@ export async function handleStoreDaLiveTokenWithOrg(
                 success: false,
                 error: validation.error,
             } satisfies DaLiveTokenWithOrgResultPayload);
-            return {
-                success: false,
-                error: validation.error === undefined ? undefined : notYetPlain(validation.error),
-            };
+            return { success: false, error: validation.error };
         }
 
         // Pre-auth verification gate removed (namespace-picker plan). The
@@ -224,13 +226,13 @@ export async function handleStoreDaLiveTokenWithOrg(
 
         return { success: true };
     } catch (error) {
-        const errorMessage = (error as Error).message;
         context.logger.error('[EDS] Error storing DA.live token with org:', error as Error);
+        const said = failureSentence(DA_LIVE_NOT_SAVED, error);
         await context.sendMessage('dalive-token-with-org-result', {
             success: false,
-            error: errorMessage,
+            error: said,
         } satisfies DaLiveTokenWithOrgResultPayload);
-        return { success: false, error: notYetPlain(errorMessage) };
+        return { success: false, error: said, ...agentDetailOf(error) };
     }
 }
 
@@ -264,6 +266,10 @@ export async function handleClearDaLiveAuth(
         return { success: true };
     } catch (error) {
         context.logger.error('[EDS] Error clearing DA.live auth:', error as Error);
-        return { success: false, error: notYetPlain((error as Error).message) };
+        return {
+            success: false,
+            error: failureSentence(plain("Couldn't sign out of DA.live"), error),
+            ...agentDetailOf(error),
+        };
     }
 }

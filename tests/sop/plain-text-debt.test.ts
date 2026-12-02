@@ -120,8 +120,15 @@ const ROOT = join(__dirname, '..', '..');
  *   own strings (its commands' errors, the republish, the CDN, the store pages, the DA.live
  *   sign-in, the block list refresh) and a destination move's per-integration reason, typed in
  *   their own steps.
+ * - 173 -> 117 on 2026-12-02, slice 5 step 3, the storefront: eds 39 -> 0. Each failure is our
+ *   sentence where it happens (a step that stops names itself: "The reset stopped at …"), and the
+ *   raw words go to the log and `agentDetail`. The strings the storefront hands to other areas are
+ *   typed at their source, so their marks went too: dashboard 14 -> 5, commands 7 -> 4,
+ *   app-builder 22 -> 20, lifecycle 10 -> 9, mesh 9 -> 8, project-creation 10 -> 9. One storefront
+ *   failure is still marked, in `commands/repairSiteConfiguration.ts`: the Configuration Service's
+ *   answer mixes our sentences with its own words, so it is typed with the commands (step 5).
  */
-const CEILING = 173;
+const CEILING = 117;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

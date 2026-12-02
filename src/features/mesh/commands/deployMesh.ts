@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
@@ -82,7 +82,7 @@ export class DeployMeshCommand extends BaseCommand {
             }
             if (result.success && result.storefrontNotRepublished) {
                 showPlainWarning(
-                    plainLine`API Mesh deployed, but the storefront was not republished: ${notYetPlain(result.storefrontNotRepublished)}`,
+                    plainLine`API Mesh deployed, but the storefront was not republished: ${result.storefrontNotRepublished}`,
                 );
                 return;
             }

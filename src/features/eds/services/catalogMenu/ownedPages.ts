@@ -10,7 +10,9 @@
  * @module features/eds/services/catalogMenu/ownedPages
  */
 
+import { knownCause } from '@/core/utils/failureSentence';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import type { PlainText } from '@/core/utils/plainText';
 import { sha256 } from '@/core/utils/sha256';
 
 /** The storefront's pages, by web path (`/nav`, `/categories/default`). */
@@ -35,8 +37,20 @@ export function hashOf(content: string): string {
 
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** Why a page could not be changed: the raw words for the log, and the cause in ours when it is known. */
+export interface PageProblem {
+    error: string;
+    said?: PlainText;
+}
+
+/** What was thrown, as a {@link PageProblem}. */
+export function problemOf(error: unknown): PageProblem {
+    const said = knownCause(error);
+    return { error: messageOf(error), ...(said ? { said } : {}) };
+}
+
 /** What removing a recorded page did. */
-type OwnedPageRemoval = 'removed' | 'gone' | 'edited' | { error: string };
+type OwnedPageRemoval = 'removed' | 'gone' | 'edited' | PageProblem;
 
 /**
  * Remove a page only while it still holds what Demo Builder wrote.
@@ -62,6 +76,6 @@ export async function removeOwnedPage(
         await pages.remove(path);
         return 'removed';
     } catch (error) {
-        return { error: messageOf(error) };
+        return problemOf(error);
     }
 }

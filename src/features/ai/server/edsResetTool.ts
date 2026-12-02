@@ -146,6 +146,7 @@ function finishedAnswer(project: Project, result: EdsResetResult, datapack: { da
             project: project.name,
             stage: 'eds-reset',
             error: result.error,
+            ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
             errorType: result.errorType,
             ...datapack,
             phases,

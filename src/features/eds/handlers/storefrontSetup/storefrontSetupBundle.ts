@@ -21,7 +21,8 @@ import {
 } from '../../services/storefront/zipStorefrontImport';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { DaLiveContentSource } from '@/types/demoPackages';
 import type { HandlerContext } from '@/types/handlers';
@@ -80,14 +81,16 @@ export function codeSource(
 export async function readSetupBundle(
     edsConfig: EdsConfig,
     logger: Logger,
-): Promise<{ edsConfig: EdsConfig; bundle?: SetupBundle } | { error: string }> {
+): Promise<{ edsConfig: EdsConfig; bundle?: SetupBundle } | { error: PlainText; agentDetail?: string }> {
     const bundlePath = edsConfig.bundleSource?.bundlePath;
     if (!bundlePath) return { edsConfig };
     let unpacked;
     try {
         unpacked = readStorefrontZip(bundlePath);
     } catch (error) {
-        return { error: `The imported demo's file could not be read: ${(error as Error).message}` };
+        const raw = (error as Error).message;
+        logger.error(`[Storefront Setup] Could not read ${bundlePath}: ${raw}`);
+        return { error: failureSentence(plain("The imported demo's file could not be read"), error), ...agentDetailOf(error) };
     }
     if ((await classifyZipStorefront(unpacked.files, logger)).kind !== 'storefront') {
         return { error: plain("The imported demo's file holds no storefront.") };

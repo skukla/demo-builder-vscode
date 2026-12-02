@@ -25,6 +25,7 @@ import type { GitHubFileOperations } from '../github/githubFileOperations';
 import type { GitHubTokenService } from '../github/githubTokenService';
 import { HelixService } from '../helix/helixService';
 import type { EdsResetParams, PageSentence } from './edsResetParams';
+import { plainJoin } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
@@ -109,5 +110,5 @@ export async function putBackCatalogMenu(
     say(built?.summary, RESET_STEP.addingCatalogMenu, logger, report);
     const both = [taken.removed, built].filter((s): s is CatalogMenuStepResult => s !== undefined);
     if (both.length === 0) return undefined;
-    return { sentence: both.map((s) => s.summary).join(' '), problem: both.some((s) => !s.ok) };
+    return { sentence: plainJoin(both.map((s) => s.summary)), problem: both.some((s) => !s.ok) };
 }

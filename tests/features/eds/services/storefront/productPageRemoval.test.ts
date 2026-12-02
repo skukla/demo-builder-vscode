@@ -134,7 +134,7 @@ describe('removeProductPages', () => {
         expect(unpublishPages).not.toHaveBeenCalled();
         expect(result.status).toBe('failed');
         expect(result.summary).toBe(
-            "Couldn't list the product pages published on skukla/acme-tailspin (401 Unauthorized), " +
+            "Couldn't list the product pages published on skukla/acme-tailspin, " +
                 'so none were removed. They may still be live.',
         );
     });
@@ -225,12 +225,13 @@ describe('removeProductPages', () => {
 
     it('never throws: a remover that fails comes back as a failure sentence', async () => {
         const { deps } = setUp();
-        (deps.helix.unpublishPages as jest.Mock).mockRejectedValue(new Error('Rate limited after 3 retries'));
+        (deps.helix.unpublishPages as jest.Mock).mockRejectedValue(new Error('boom 429'));
 
         const result = await removeProductPages(TARGET, deps);
 
         expect(result.status).toBe('failed');
-        expect(result.summary).toContain('Rate limited after 3 retries');
+        expect(result.summary).toContain('Removing 2 product pages from skukla/acme-tailspin failed');
+        expect(result.summary).not.toContain('429');
         expect(result.summary).toContain('may still be live');
     });
 });

@@ -21,7 +21,7 @@ import type { SecretStorageLike } from '@/core/di/serviceLocator';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import { ensureMeshApiSubscribed } from '@/features/app-builder/services/ensureMeshApiSubscribed';
@@ -53,7 +53,7 @@ export interface DeployMeshHeadlessResult {
      * Why the storefront was NOT republished after a successful deploy, when it
      * was not. The mesh itself deployed; this is said, never swallowed.
      */
-    storefrontNotRepublished?: string;
+    storefrontNotRepublished?: PlainText;
 }
 
 export interface DeployMeshHeadlessDeps {

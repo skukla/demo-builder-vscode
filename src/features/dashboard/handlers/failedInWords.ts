@@ -9,15 +9,9 @@
  * @module features/dashboard/handlers/failedInWords
  */
 
-import { failureSentence } from '@/core/utils/failureSentence';
-import { PlainError, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { agentDetailOf, failureSentence, rawWords } from '@/core/utils/failureSentence';
+import type { PlainText } from '@/core/utils/plainText';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
-
-/** The raw words behind a failure, for the log: a PlainError's own, else the message. */
-function rawOf(error: unknown): string | undefined {
-    if (error instanceof PlainError) return rawBehind(error);
-    return error instanceof Error ? error.message : String(error);
-}
 
 /**
  * Answer a failure with `failureSentence` (core); the raw words behind it go to the log and to
@@ -26,7 +20,7 @@ function rawOf(error: unknown): string | undefined {
  * @param stem - our words without a full stop, e.g. "Could not read the products"
  */
 export function failedInWords(context: HandlerContext, stem: PlainText, error: unknown): HandlerResponse {
-    const raw = rawOf(error);
+    const raw = rawWords(error);
     if (raw) context.logger.warn(`[Dashboard] ${stem}: ${raw}`);
-    return { success: false, error: failureSentence(stem, error), ...(raw ? { agentDetail: raw } : {}) };
+    return { success: false, error: failureSentence(stem, error), ...agentDetailOf(error) };
 }

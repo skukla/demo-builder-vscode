@@ -89,7 +89,7 @@ async function unreadableReason(
         return cannotReadReason(owner, repo, deps.fetchImpl ?? fetch, logger);
     }
     logger.warn(`[SharedDemo] Unexpected failure reading ${owner}/${repo}: ${message}`);
-    return `GitHub did not respond for ${owner}/${repo}: ${message}`;
+    return plainLine`GitHub did not respond for ${plainName(`${owner}/${repo}`)}. Try again in a moment.`;
 }
 
 /**

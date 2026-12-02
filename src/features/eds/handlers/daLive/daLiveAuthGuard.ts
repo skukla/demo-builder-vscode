@@ -20,7 +20,7 @@ export interface DaLiveGuardResult {
     /** User dismissed the dialog without signing in */
     cancelled?: boolean;
     /** Error message if auth failed */
-    error?: string;
+    error?: PlainText;
 }
 
 /** One DA.live sign-in at a time; callers arriving during it share its answer. */

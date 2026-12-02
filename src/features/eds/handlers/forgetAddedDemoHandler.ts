@@ -18,9 +18,11 @@
  * @module features/eds/handlers/forgetAddedDemoHandler
  */
 
+import { knownGitHubPlain } from '../services/errorFormatters';
 import { getGitHubServices } from './edsHelpers';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
 import { gitHubSourceProblem } from '@/core/utils/githubUrlParser';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ZIP_COMMIT_MESSAGE } from '@/features/eds/services/storefront/zipImportCommit';
 import {
@@ -124,7 +126,7 @@ export async function forgetDemo(
     context: Pick<HandlerContext, 'context' | 'logger'>,
     source: ForgetAddedDemoRequest['source'],
     deleteRepository: boolean,
-): Promise<ForgetAddedDemoResult & { deleteError?: string }> {
+): Promise<ForgetAddedDemoResult & { deleteError?: PlainText; agentDetail?: string }> {
     const repo = `${source.owner}/${source.repo}`;
     await forgetAddedDemo(source);
     context.logger.info(`[SharedDemo] Forgot ${repo}`);
@@ -134,8 +136,10 @@ export async function forgetDemo(
         context.logger.info(`[SharedDemo] Deleted ${repo}, the repository made from its zip`);
         return { forgotten: true, deletedRepository: true };
     } catch (error) {
-        context.logger.warn(`[SharedDemo] Could not delete ${repo}: ${(error as Error).message}`);
-        return { forgotten: true, deletedRepository: false, deleteError: (error as Error).message };
+        const raw = (error as Error).message;
+        context.logger.warn(`[SharedDemo] Could not delete ${repo}: ${raw}`);
+        const deleteError = knownCause(error, knownGitHubPlain) ?? plain("GitHub didn't delete it.");
+        return { forgotten: true, deletedRepository: false, deleteError, ...agentDetailOf(error) };
     }
 }
 
@@ -162,7 +166,7 @@ export async function handleForgetAddedDemo(
     const deletable = !storefrontOf && (await isDeletableZipRepository(context, source));
     const count = await countProjectsBuiltOn(context, source);
 
-    const repoId = notYetPlain(repo);
+    const repoId = plainName(repo);
     const detail = storefrontOf
         ? plainLine`${repoId} is the storefront of your project "${plainName(storefrontOf)}"; the card goes, the project and its repository stay.`
         : deletable
@@ -186,13 +190,13 @@ export async function handleForgetAddedDemo(
         { modal: true },
         DELETE_REPOSITORY,
     );
-    const { deleteError, ...result } = await forgetDemo(context, source, confirmed === DELETE_REPOSITORY);
+    const { deleteError, agentDetail: _logged, ...result } = await forgetDemo(context, source, confirmed === DELETE_REPOSITORY);
     if (confirmed !== DELETE_REPOSITORY) {
         return { success: true, result: { ...result, deletedRepository: false } };
     }
     if (deleteError) {
         void showPlainWarning(
-            plainLine`The demo was forgotten, but ${repoId} could not be deleted: ${notYetPlain(deleteError)}`,
+            plainLine`The demo was forgotten, but ${repoId} could not be deleted: ${deleteError}`,
         );
     }
     return { success: true, result };

@@ -247,18 +247,6 @@ export interface DaLiveSiteContentCopyResult extends DaLiveCopyResult {
 }
 
 /**
- * Organization access check result
- */
-export interface DaLiveOrgAccess {
-    /** Whether user has access to the organization */
-    hasAccess: boolean;
-    /** Reason for access result */
-    reason?: string;
-    /** Organization name checked */
-    orgName: string;
-}
-
-/**
  * Progress callback for long-running operations
  */
 export type DaLiveProgressCallback = (progress: {

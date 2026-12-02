@@ -28,7 +28,7 @@ import type { CategoryPageHost } from './catalogMenuService';
 import type { CatalogMenuSite } from './catalogMenuStep';
 import { readStoreCategories, type CatalogQuery } from './categoryReader';
 import type { MenuLine } from './navSwitch';
-import { createStorefrontPages, type PageTransport } from './storefrontPageAdapter';
+import { createStorefrontPages, NOT_DELETED, NOT_SAVED, type PageTransport } from './storefrontPageAdapter';
 import { plain, PlainError, plainLine } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
@@ -126,7 +126,7 @@ function categoryPagesOf(input: CatalogMenuSiteInput): CategoryPageHost {
                 overwrite: true,
                 contentType: 'application/json',
             });
-            if (!written.success) throw new Error(written.error ?? `Could not write ${AUTHORED_SHEET_PATH}`);
+            if (!written.success) throw new PlainError(NOT_SAVED, written.error);
             await helix.previewAndPublishPage(org, site, AUTHORED_SHEET_PATH);
         },
         async removeAuthoredSheet() {
@@ -136,7 +136,7 @@ function categoryPagesOf(input: CatalogMenuSiteInput): CategoryPageHost {
                 );
             }
             const deleted = await daLive.deleteSource(org, site, sheetSource);
-            if (!deleted.success) throw new Error(deleted.error ?? `Could not delete ${AUTHORED_SHEET_PATH}`);
+            if (!deleted.success) throw new PlainError(NOT_DELETED, deleted.error);
         },
         publish: (path) => helix.previewAndPublishPage(org, site, path),
         remove: (paths) =>
@@ -160,5 +160,6 @@ export function createCatalogMenuSite(input: CatalogMenuSiteInput): CatalogMenuS
             menuLineOf((await github.getFileContent(target.repoOwner, target.repoName, CATALOG_MENU_CORE_FILE))?.content ?? null),
         overlay: input.overlay ?? resolveByomOverlayConfig(undefined, target.daLiveOrg, target.daLiveSite) !== undefined,
         categoryPages: categoryPagesOf(input),
+        logger: input.logger,
     };
 }

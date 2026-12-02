@@ -18,7 +18,7 @@
 import { NO_PROJECT_LOADED } from './commandRefusals';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { reportStep } from '@/core/utils/operationStepChannel';
-import { notYetPlain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine } from '@/core/utils/plainText';
 import {
     refreshBlockLibraryHeadless,
     type RefreshBlockLibraryHeadlessDeps,
@@ -72,7 +72,9 @@ export class RefreshBlockLibraryCommand extends BaseCommand {
             return result;
         }
         await this.showError(
-            plainLine`Failed to refresh block library: ${notYetPlain(result.error || 'Unknown error')}`,
+            result.error
+                ? plainLine`Failed to refresh block library: ${result.error}`
+                : plain('Failed to refresh block library.'),
         );
         // ...and the same reason to whoever is watching a progress modal (PL-59).
         return result;

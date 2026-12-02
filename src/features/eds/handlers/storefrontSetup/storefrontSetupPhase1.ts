@@ -16,11 +16,19 @@ import { seedIfEmpty } from './adoptEmptyRepo';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import { checkGitHubAppForExistingRepo } from './storefrontSetupPhaseHelpers';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
+
+/** A template reset that failed: what was not done, then which step, when that has its own sentence. */
+const notReset = ({ error, said }: { error?: string; said?: PlainText }): PlainError =>
+    new PlainError(thenKnownCause(plain("The repository couldn't be reset to its template."), error, () => said), error);
+
+const badRepositoryName = (name: string): PlainError =>
+    new PlainError(plainLine`"${plainName(name)}" is not a GitHub repository's owner and name.`);
 
 /**
  * Execute Phase 1: GitHub repository setup (create, use existing, or pre-created)
@@ -231,7 +239,7 @@ async function executePhaseExistingRepo(
     if (edsConfig.selectedRepo) {
         const selectedParts = edsConfig.selectedRepo.fullName.split('/');
         if (selectedParts.length !== 2 || !selectedParts[0] || !selectedParts[1]) {
-            throw new Error('Selected repo fullName must be in owner/repo format');
+            throw badRepositoryName(edsConfig.selectedRepo.fullName);
         }
         const [owner, name] = selectedParts;
         repoInfo.repoOwner = owner;
@@ -240,7 +248,7 @@ async function executePhaseExistingRepo(
     } else if (edsConfig.existingRepo) {
         const existingParts = edsConfig.existingRepo.split('/');
         if (existingParts.length !== 2 || !existingParts[0] || !existingParts[1]) {
-            throw new Error('Existing repo must be in owner/repo format');
+            throw badRepositoryName(edsConfig.existingRepo);
         }
         const [owner, name] = existingParts;
         repoInfo.repoOwner = owner;
@@ -307,15 +315,7 @@ async function executePhaseExistingRepo(
         if (edsConfig.codePatchSource) {
             // Thin-layer flow: bulk Tree reset to canonical@LKG + apply canonical
             // patches in the same atomic commit. Mirrors the dashboard reset action.
-            await pinIfThinLayer(
-                edsConfig,
-                services,
-                repoInfo,
-                templateOwner,
-                templateRepo,
-                logger,
-                patchReport,
-            );
+            await pinIfThinLayer(edsConfig, services, repoInfo, templateOwner, templateRepo, logger, patchReport);
         } else {
             // Legacy/forked flow: the template's main, through the same reset as
             // Check for Updates. Nothing is preserved: setup rewrites fstab.yaml and
@@ -326,7 +326,7 @@ async function executePhaseExistingRepo(
                 templateOwner,
                 templateRepo,
             });
-            if (!reset.success) throw new Error(reset.error);
+            if (!reset.success) throw notReset(reset);
         }
         logger.info('[Storefront Setup] Repository reset to template');
 
@@ -409,7 +409,7 @@ export async function createRepoFromSource(
         [],
         'chore: start from the demo',
     );
-    if (!reset.success) throw new Error(reset.error);
+    if (!reset.success) throw notReset(reset);
     return created;
 }
 
@@ -459,7 +459,7 @@ async function executePhaseNewRepo(
     repoInfo.repoUrl = repo.htmlUrl;
     const createdParts = repo.fullName.split('/');
     if (createdParts.length !== 2 || !createdParts[0] || !createdParts[1]) {
-        throw new Error('Created repo fullName must be in owner/repo format');
+        throw badRepositoryName(repo.fullName);
     }
     const [owner, name] = createdParts;
     repoInfo.repoOwner = owner;

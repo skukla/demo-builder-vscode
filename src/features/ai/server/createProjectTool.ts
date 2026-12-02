@@ -634,6 +634,7 @@ async function createEds(
             created: false,
             stage: 'storefront-setup',
             error: setupRes.error ?? 'Storefront setup did not complete.',
+            ...(setupRes.agentDetail ? { agentDetail: setupRes.agentDetail } : {}),
             phases: toPhaseTimeline(events),
             rerunSafe: true,
             hint:

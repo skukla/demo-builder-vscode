@@ -8,6 +8,7 @@
  * never counted as cleanly gone.
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     deleteDaLiveSites,
     repoForSite,
@@ -18,11 +19,11 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 const CLEAN: StorefrontTeardownResult = {
     stillPublished: false,
     publishState: 'down',
-    publishSummary: 'Unpublished 12 pages from main--store--acme.aem.live; none of the 4 checked still answer.',
+    publishSummary: plain('Unpublished 12 pages from main--store--acme.aem.live; none of the 4 checked still answer.'),
     unpublishedPages: 12,
     contentDeleted: true,
     deletedCount: 30,
-    productPages: { status: 'removed', found: 4, liveRemoved: 4, previewRemoved: 4, summary: 'Removed 4 product pages.' },
+    productPages: { status: 'removed', found: 4, liveRemoved: 4, previewRemoved: 4, summary: plain('Removed 4 product pages.') },
 };
 
 describe('repoForSite', () => {
@@ -70,7 +71,7 @@ describe('deleteDaLiveSites', () => {
             ...CLEAN,
             stillPublished: true,
             publishState: 'unknown',
-            publishSummary: 'Could not tell whether main--store--acme.aem.live is down.',
+            publishSummary: plain('Could not tell whether main--store--acme.aem.live is down.'),
         };
         const tearDown = jest.fn().mockResolvedValue(unsure);
 

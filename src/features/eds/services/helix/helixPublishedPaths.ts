@@ -26,6 +26,7 @@
  * @module features/eds/services/helix/helixPublishedPaths
  */
 
+import { helixStatusSaid } from '../errorFormatters';
 import { DaLiveAuthError } from '../types';
 import type { HelixAdminAuth } from './helixAdminAuth';
 import { HELIX_ADMIN_URL } from './helixApiClient';
@@ -59,7 +60,7 @@ function refusedOr(response: Response, error: PlainText): Error {
     const message = `${error} (HTTP ${response.status})`;
     return response.status === 401 || response.status === 403
         ? new DaLiveAuthError(error, message)
-        : new PlainError(error, message);
+        : new PlainError(helixStatusSaid(response.status, error), message);
 }
 
 /**

@@ -14,7 +14,8 @@
 import * as vscode from 'vscode';
 import { validateDaLiveTokenStrict } from '../../services/daLive/daLiveTokenValidation';
 import { getDaLiveAuthService } from '../edsServiceCache';
-import { plain } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { showPlainError } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
@@ -34,6 +35,9 @@ export type DaLiveAuthContext = Pick<HandlerContext, 'context' | 'logger'>;
 // DA.live Token-First Authentication
 // ==========================================================
 
+/** A sign-in that was accepted and could not be kept; the wizard's sign-in says the same. */
+export const DA_LIVE_NOT_SAVED = plain("The DA.live sign-in couldn't be saved");
+
 /**
  * Result of multi-step authentication flow
  */
@@ -41,7 +45,7 @@ export interface QuickPickAuthResult {
     success: boolean;
     cancelled?: boolean;
     email?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /**
@@ -445,6 +449,6 @@ async function validateAndStoreToken(
         if (!modalIsAsking()) {
             await showPlainError(plain('Authentication failed.'));
         }
-        return { success: false, error: errorMessage };
+        return { success: false, error: failureSentence(DA_LIVE_NOT_SAVED, error) };
     }
 }

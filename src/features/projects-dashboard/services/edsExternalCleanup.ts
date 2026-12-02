@@ -16,13 +16,15 @@
 
 import * as vscode from 'vscode';
 import { AUTH_FAILED, AUTH_REQUIRED, checkDaLiveWithoutAsking, refuseGitHubSignIn } from './deleteSignInRefusals';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import type { GitHubSignInTokenStore } from '@/features/eds/handlers/edsGitHubHandlers';
 import { ensureDaLiveAuth as ensureDaLiveAuthShared, getDaLiveAuthService } from '@/features/eds/handlers/edsHelpers';
 import { DaLiveAuthService } from '@/features/eds/services/daLive/daLiveAuthService';
 import type { ImsTokenVerdict } from '@/features/eds/services/daLive/daLiveSignInCheck';
+import { knownGitHubPlain } from '@/features/eds/services/errorFormatters';
 import { HelixService } from '@/features/eds/services/helix/helixService';
 import type { CleanupResultItem, EdsProjectMetadata } from '@/features/eds/services/resourceCleanupHelpers';
 import type { ProductPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
@@ -64,7 +66,7 @@ export interface CleanupOptions {
  * teardown's and the site code's own results, for a caller that reports them in detail.
  */
 export interface EdsCleanupOutcome {
-    stopped?: string;
+    stopped?: PlainText;
     storefront?: StorefrontTeardownResult;
     siteCode?: CodeRemovalResult;
 }
@@ -258,6 +260,7 @@ async function performDaLiveCleanup(
             name: resourceName,
             success: torn.contentDeleted,
             error: torn.error,
+            ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
         });
         return { stopped: torn.stopped, storefront: torn };
     } catch (error) {
@@ -266,7 +269,8 @@ async function performDaLiveCleanup(
             type: 'daLive',
             name: resourceName,
             success: false,
-            error: (error as Error).message,
+            error: failureSentence(plain("The DA.live site couldn't be deleted"), error),
+            ...agentDetailOf(error),
         });
     }
     return {};
@@ -369,7 +373,8 @@ async function performGitHubCleanup(
         return { siteCode: deletion.code };
     } catch (error) {
         context.logger.error('[Delete Project] GitHub cleanup failed', error as Error);
-        results.push({ type: 'github', name: githubRepo, success: false, error: (error as Error).message });
+        const why = failureSentence(plain("The GitHub repository couldn't be deleted"), error, knownGitHubPlain);
+        results.push({ type: 'github', name: githubRepo, success: false, error: why, ...agentDetailOf(error) });
     }
     return {};
 }

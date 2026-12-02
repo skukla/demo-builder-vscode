@@ -17,7 +17,7 @@ import type { GitHubTreeInput } from '../types';
 import { GitHubAuthenticatedOperations } from './githubAuthenticatedOperations';
 import type { GitHubTokenService } from './githubTokenService';
 import {
-    describePushProtectionBlock,
+    pushProtectionError,
     describeRejectionDiagnostics,
     isRulesetRejection,
 } from './githubWriteRejection';
@@ -320,11 +320,11 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
             // Contents PUT there is no single path to name, so say which commit and
             // let the reader open it. Without this the message is the same anonymous
             // "Repository rule violations found" the Contents path used to give.
-            const blocked = describePushProtectionBlock(error, `commit ${sha.slice(0, 7)}`);
+            const blocked = pushProtectionError(error, `commit ${sha.slice(0, 7)}`);
             if (blocked) {
                 const detail = describeRejectionDiagnostics(error);
                 if (detail) this.logger.debug(`[GitHub] ${detail}`);
-                throw new Error(blocked);
+                throw blocked;
             }
             throw error;
         }

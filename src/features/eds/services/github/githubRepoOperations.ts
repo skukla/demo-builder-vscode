@@ -78,7 +78,7 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             }
 
             if (apiError.status === 403) {
-                throw new Error(explainOrgRefusal(error, owner) ?? 'Access denied to this repository');
+                throw new PlainError(explainOrgRefusal(error, owner) ?? plain('Access denied to this repository'));
             }
 
             throw error;

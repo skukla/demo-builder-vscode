@@ -32,7 +32,7 @@ import { COMPONENT_IDS } from '@/core/constants';
 import { PollingService } from '@/core/shell/pollingService';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { reportStep } from '@/core/utils/operationStepChannel';
-import { notYetPlain, plain, plainJoin } from '@/core/utils/plainText';
+import { plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     askDuringOperation,
@@ -59,7 +59,7 @@ const execFile = promisify(childProcess.execFile);
  */
 export interface SyncStorefrontOutcome {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** No commit message, or a refusal the command already reported. */
     cancelled?: boolean;
 }
@@ -188,8 +188,8 @@ export class SyncStorefrontCommand extends BaseCommand {
         });
 
         if (rulesetRejection) {
-            await this.showError(notYetPlain(rulesetRejection.message), rulesetRejection);
-            return { success: false, error: rulesetRejection.message };
+            await this.showError(rulesetRejection.plain, rulesetRejection);
+            return { success: false, error: rulesetRejection.plain };
         }
 
         // Report the plain-sync outcome AFTER the progress notification closes.

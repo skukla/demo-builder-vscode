@@ -14,6 +14,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { agentCloudOutcome, resolveCloudCleanup } from '@/features/ai/server/agentProjectCleanup';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import type { StorefrontTeardownResult } from '@/features/eds/services/storefront/storefrontTeardown';
@@ -127,8 +128,8 @@ const TORN: StorefrontTeardownResult = {
     unpublishedPages: 3,
     stillPublished: false,
     publishState: 'down',
-    publishSummary: 'The pages are off the live site.',
-    productPages: { status: 'removed', found: 2, liveRemoved: 2, previewRemoved: 2, summary: 'Removed 2 product pages.' },
+    publishSummary: plain('The pages are off the live site.'),
+    productPages: { status: 'removed', found: 2, liveRemoved: 2, previewRemoved: 2, summary: plain('Removed 2 product pages.') },
 };
 
 describe("agentCloudOutcome: the agent's answer from the button delete", () => {
@@ -155,15 +156,27 @@ describe("agentCloudOutcome: the agent's answer from the button delete", () => {
     });
 
     it('says the pages may still be live, with why, when a sign-in kept the teardown from running', () => {
-        const refused = 'Not signed in to DA.live, so the storefront was not taken down.';
+        const refused = plain('Not signed in to DA.live, so the storefront was not taken down.');
 
         const outcome = agentCloudOutcome(storefrontProject(), {}, [{ type: 'daLive', name: 'acme/site', success: false, skipped: true, error: refused }]);
 
         expect(outcome.daLiveSite).toMatchObject({ name: 'acme/site', contentDeleted: false, stillPublished: true, error: refused });
     });
 
+    it('carries the raw words behind each failure, which only an agent reads', () => {
+        const torn = { ...TORN, contentDeleted: false, error: plain('The content was not deleted.'), agentDetail: 'HTTP 500' };
+        const rows: CleanupResultItem[] = [
+            { type: 'github', name: 'acme/site', success: false, error: plain('The repository was not deleted.'), agentDetail: 'HTTP 403' },
+        ];
+
+        const outcome = agentCloudOutcome(storefrontProject(), { storefront: torn }, rows);
+
+        expect(outcome.daLiveSite).toMatchObject({ error: 'The content was not deleted.', agentDetail: 'HTTP 500' });
+        expect(outcome.githubRepo).toMatchObject({ error: 'The repository was not deleted.', agentDetail: 'HTTP 403' });
+    });
+
     it('carries the stop, and a kept repository, when the site code could not be removed', () => {
-        const kept = 'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+        const kept = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
 
         const outcome = agentCloudOutcome(storefrontProject(), { stopped: kept }, [{ type: 'github', name: 'acme/site', success: false, error: kept }]);
 

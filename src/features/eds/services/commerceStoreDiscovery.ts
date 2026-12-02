@@ -12,7 +12,8 @@
  */
 
 import { getLogger } from '@/core/logging/debugLogger';
-import { plain, PlainError, plainOf, rawBehind } from '@/core/utils/plainText';
+import { agentDetailOf, rawWords } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainOf, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validateURL } from '@/core/validation/URLValidator';
 import { normalizeUrl } from '@/core/validation/Validator';
@@ -199,7 +200,7 @@ async function fetchViaDiscoveryService(
     const body = await response.json() as { success: boolean; data?: CommerceStoreStructure; error?: string };
 
     if (!body.success || !body.data) {
-        throw new Error((body as { error?: string }).error || 'Discovery service returned no data');
+        throw new PlainError(COULDNT_READ_STORES, body.error || 'Discovery service returned no data');
     }
 
     return body.data;
@@ -233,6 +234,16 @@ function stripAdminScope(data: CommerceStoreStructure): CommerceStoreStructure {
 }
 
 /**
+ * A read that failed: the sentence the error carries, else `fallback`. The status and body behind it
+ * go to the log and to an agent.
+ */
+function refused(error: unknown, fallback: PlainText): StoreDiscoveryResult {
+    const raw = rawWords(error);
+    if (raw) getLogger().warn(`[Store Discovery] ${raw}`);
+    return { success: false, error: plainOf(error) ?? fallback, ...agentDetailOf(error) };
+}
+
+/**
  * Discover store structure from Commerce REST API.
  *
  * Dispatches to PaaS or ACCS path based on backendType.
@@ -243,13 +254,17 @@ export async function discoverStoreStructure(
 ): Promise<StoreDiscoveryResult> {
     // Validate inputs before network calls (outside try/catch to avoid misclassification)
     if (params.backendType !== 'paas' && params.backendType !== 'accs') {
-        return { success: false, error: `Unsupported backend type: ${params.backendType}` };
+        return {
+            success: false,
+            error: plain('Stores can only be read from Commerce as a Cloud Service or Commerce PaaS.'),
+            agentDetail: `Unsupported backend type: ${params.backendType}`,
+        };
     }
 
     try {
         validateURL(params.baseUrl, ['https']);
     } catch (error) {
-        return { success: false, error: (error as Error).message };
+        return refused(error, plain('The Commerce URL is not a valid HTTPS address.'));
     }
 
     try {
@@ -271,7 +286,7 @@ export async function discoverStoreStructure(
         try {
             validateURL(params.discoveryServiceUrl, ['https']);
         } catch (error) {
-            return { success: false, error: plainOf(error) ?? (error as Error).message };
+            return refused(error, plain('The discovery service URL is not a valid HTTPS address.'));
         }
 
         const accsEndpoint = params.accsGraphqlEndpoint || params.baseUrl;
@@ -303,13 +318,6 @@ export async function discoverStoreStructure(
             return { success: false, error: plain('Cannot reach the Commerce instance. Check the URL and ensure the server is running.') };
         }
 
-        if (err instanceof PlainError) {
-            // The sentence goes to the screen; the status and body behind it go to the log.
-            const raw = rawBehind(err);
-            if (raw) getLogger().warn(`[Store Discovery] ${raw}`);
-            return { success: false, error: err.plain };
-        }
-
-        return { success: false, error: err.message };
+        return refused(err, COULDNT_READ_STORES);
     }
 }

@@ -16,7 +16,6 @@
 
 import { parseGitHubUrl } from '@/core/utils/githubUrlParser';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { notYetPlain } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, countLine, jobLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
@@ -387,7 +386,7 @@ export async function ensureEdsContent(
 
     // Surface unapplied content patches via the unified toast — same D1 contract
     // as the create/reset pipeline. No-op when nothing failed precondition.
-    await reportUnapplied(patchReport, logger, (message) => void showPlainWarning(notYetPlain(message)));
+    await reportUnapplied(patchReport, logger, (message) => void showPlainWarning(message));
     deps.onBrokenLinks?.(patchReport.brokenLinks ?? []);
 
     return true;

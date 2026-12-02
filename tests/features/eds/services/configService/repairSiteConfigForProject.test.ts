@@ -39,6 +39,7 @@ jest.mock('@/features/eds/services/reset/edsResetParams', () => ({
     resolveStorefrontConfig: (...args: unknown[]) => mockResolveStorefrontConfig(...args),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive/daLiveTokenProviders';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
@@ -143,6 +144,16 @@ describe('repairSiteConfigForProject', () => {
 });
 
 describe('migrate-first (decided 2026-08-23)', () => {
+    it('names every admin lost, by the migration and by the repair after it', async () => {
+        (mockFindMismatch as jest.Mock).mockReturnValue({ projectName: 'demo' });
+        (mockMigrateForProject as jest.Mock).mockResolvedValue({ skipped: false, migrated: true, lostGrants: ['a****@x.test'] });
+        mockRepairSiteConfig.mockResolvedValue({ status: 'repaired', verified: true, lostGrants: ['b****@x.test'] });
+
+        const result = await repairSiteConfigForProject(project, context, logger, persistFn);
+
+        expect(result).toEqual({ status: 'repaired', verified: true, lostGrants: ['a****@x.test', 'b****@x.test'] });
+    });
+
     // Repair used to register straight off the manifest's daLiveSite, which on
     // an unmigrated legacy project meant repairing INTO the mismatched state —
     // and it was the last live consumer of the legacyLookupKey cleanup. Repair
@@ -173,15 +184,38 @@ describe('migrate-first (decided 2026-08-23)', () => {
             skipped: false,
             migrated: false,
             publishKeyRenewed: false,
-            error: 'DA copy failed',
+            error: plain('DA copy failed'),
+            agentDetail: 'HTTP 507',
+            lostGrants: ['a****@x.test'],
         });
 
         const result = await repairSiteConfigForProject(project, context, logger, persistFn);
 
         expect(result.status).toBe('failed');
         expect(result.verified).toBe(false);
-        expect(result.error).toContain('DA copy failed');
+        // As it is: the repair command puts its own words before it.
+        expect(result.error).toBe('DA copy failed');
+        expect(result.agentDetail).toBe('HTTP 507');
+        // Said to the SC, since nothing in the app can give them back.
+        expect(result.lostGrants).toEqual(['a****@x.test']);
         expect(mockRepairSiteConfig).not.toHaveBeenCalled();
+    });
+
+    it('says the move failed when the migration gives no words of its own', async () => {
+        (mockFindMismatch as jest.Mock).mockReturnValue({ projectName: 'demo' });
+        (mockMigrateForProject as jest.Mock).mockResolvedValue({
+            skipped: true,
+            migrated: false,
+            publishKeyRenewed: false,
+        });
+
+        const result = await repairSiteConfigForProject(project, context, logger, persistFn);
+
+        expect(result).toEqual({
+            status: 'failed',
+            verified: false,
+            error: "The storefront couldn't be moved to its new name.",
+        });
     });
 
     it('goes straight to registration when the names already match', async () => {

@@ -16,6 +16,7 @@ import {
     mocks,
     runReset,
 } from './edsResetRepoHelper.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { CodePatchResult } from '@/features/eds/services/patches/codePatchRegistry';
 import type { CodePatchSource } from '@/types/demoPackages';
 import { createMockProject } from '../../../../helpers/projectFake';
@@ -96,7 +97,7 @@ describe('resetRepoToTemplate — the bulk template reset', () => {
         mocks.generateProjectConfigJson.mockReturnValue({
             success: false,
             content: '{"stale":1}',
-            error: 'no backend',
+            error: plain('no backend'),
         });
 
         const { overrides } = await runReset(buildParams());

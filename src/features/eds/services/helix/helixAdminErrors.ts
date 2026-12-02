@@ -14,7 +14,7 @@
  */
 
 import { DaLiveAuthError } from '../types';
-import { plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /**
  * What a 401 from the Helix Admin API actually means.
@@ -31,6 +31,19 @@ export const ADMIN_API_401_MESSAGE =
     'Adobe rejected the request (401). If this site has site-access admins configured, ' +
     'it needs a signed-in DA.live session — run "Demo Builder: Manage Site Access" to ' +
     'check. Otherwise, confirm you have write access to the repository.';
+
+/**
+ * The 401 to throw: {@link ADMIN_API_401_MESSAGE} as its message, which `previewCodeAwaitingAdminRole`
+ * matches exactly to wait out a new admin role, and the same advice as the SC reads it.
+ */
+export function adminApi401(): PlainError {
+    return new PlainError(
+        plain(
+            'Adobe rejected the request. If this site has site-access admins configured, it needs a signed-in DA.live session: run "Demo Builder: Manage Site Access" to check. Otherwise, confirm you have write access to the repository.',
+        ),
+        ADMIN_API_401_MESSAGE,
+    );
+}
 
 /** Capture error response body for diagnostics (403, 401, 5xx). */
 export async function captureErrorBody(response: Response): Promise<string | null> {

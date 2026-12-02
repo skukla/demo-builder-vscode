@@ -4,7 +4,15 @@
  * `knownPlain` by default).
  */
 
-import { failureSentence, knownCause, type KnownCause } from '@/core/utils/failureSentence';
+import {
+    agentDetailOf,
+    failureSentence,
+    inBrackets,
+    knownCause,
+    rawWords,
+    thenKnownCause,
+    type KnownCause,
+} from '@/core/utils/failureSentence';
 import { plain, PlainError } from '@/core/utils/plainText';
 
 const STEM = plain('Could not read the products');
@@ -27,6 +35,52 @@ describe('knownCause', () => {
     it("asks the area's own translator when one is given", () => {
         const known: KnownCause = () => plain('The ERP is in downtime.');
         expect(knownCause(new Error('503'), known)).toBe('The ERP is in downtime.');
+    });
+});
+
+describe('rawWords and agentDetailOf', () => {
+    it("are a PlainError's own raw words when it carries more than its sentence", () => {
+        const error = new PlainError(plain('The store is not set up.'), 'HTTP 500');
+
+        expect(rawWords(error)).toBe('HTTP 500');
+        expect(agentDetailOf(error)).toStrictEqual({ agentDetail: 'HTTP 500' });
+    });
+
+    it('are nothing when the sentence is all there is, so it is not said twice', () => {
+        const error = new PlainError(plain('The store is not set up.'));
+
+        expect(rawWords(error)).toBeUndefined();
+        expect(agentDetailOf(error)).toStrictEqual({});
+    });
+
+    it("are any other error's message, and whatever else was thrown as text", () => {
+        expect(rawWords(new Error('ECONNRESET'))).toBe('ECONNRESET');
+        expect(agentDetailOf('a bare string')).toStrictEqual({ agentDetail: 'a bare string' });
+    });
+});
+
+describe('inBrackets', () => {
+    it('puts a cause in brackets with a space before and no full stop inside', () => {
+        expect(inBrackets(plain('No answer came in time.'))).toBe(' (No answer came in time)');
+    });
+
+    it('is nothing when the cause is not known', () => {
+        expect(inBrackets(undefined)).toBe('');
+    });
+});
+
+describe('thenKnownCause', () => {
+    const SENTENCE = plain('The reset stopped.');
+
+    it.each([
+        ['with a full stop', plain('GitHub is busy.')],
+        ['without one', plain('GitHub is busy')],
+    ])('ends with exactly one full stop for a cause written %s', (_label, cause) => {
+        expect(thenKnownCause(SENTENCE, new PlainError(cause))).toBe('The reset stopped. GitHub is busy.');
+    });
+
+    it('is the sentence alone for a cause no translator knows', () => {
+        expect(thenKnownCause(SENTENCE, new Error('the shelf fell over'))).toBe('The reset stopped.');
     });
 });
 

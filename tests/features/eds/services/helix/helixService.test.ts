@@ -126,6 +126,18 @@ describe('HelixService.previewCode — 400 retry-with-backoff', () => {
         expect(setTimeoutSpy).not.toHaveBeenCalled();
     });
 
+    it.each([
+        [503, 'The Helix service is temporarily unavailable. Please try again in a few minutes.'],
+        [502, "Adobe didn't accept the code."],
+    ])('says what a %s means to the SC, the status kept for the log', async (status, said) => {
+        mockFetch.mockResolvedValueOnce(res(status, 'Server Error'));
+
+        await expect(service.previewCode('o', 'r', '/*')).rejects.toMatchObject({
+            plain: said,
+            message: `Failed to preview code: ${status} Server Error`,
+        });
+    });
+
     it('does NOT retry on 500 (server error is not the mirror race)', async () => {
         mockFetch.mockResolvedValueOnce(res(500, 'Server Error'));
 

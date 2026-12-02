@@ -7,6 +7,9 @@
 
 import { COULDNT_TELL, plain, plainFailure, PlainError, type PlainText } from '@/core/utils/plainText';
 import { NoMenuCategoriesError } from '@/features/eds/services/catalogMenu/catalogMenuService';
+import { ADMIN_API_401_MESSAGE, adminApi401 } from '@/features/eds/services/helix/helixAdminErrors';
+import { HelixApiError } from '@/features/eds/services/helix/helixApiClient';
+import { CodePatchCriticalError } from '@/features/eds/services/patches/codePatchRegistry';
 import { GitOperationError, PushRejectedError } from '@/features/eds/services/storefront/storefrontSyncService';
 import {
     DaLiveAuthError,
@@ -27,6 +30,7 @@ const CLASSES: Array<[string, (said: PlainText, raw: string) => PlainError]> = [
     ['DaLiveNetworkError', (s, r) => new DaLiveNetworkError(s, undefined, r)],
     ['ToolManagerError', (s, r) => new ToolManagerError(s, 'clone', undefined, r)],
     ['GitOperationError', (s, r) => new GitOperationError(s, 'push', undefined, r)],
+    ['HelixApiError', (s, r) => new HelixApiError(s, r, 401)],
 ];
 
 describe('a marked storefront sentence survives the plain-words door word for word (PL-124 2b)', () => {
@@ -47,6 +51,21 @@ describe('a marked storefront sentence survives the plain-words door word for wo
             'GitHub App not installed. Code sync requires the AEM Code Sync app.',
         );
         expect(plainFailure(new NoMenuCategoriesError())).not.toBe(COULDNT_TELL);
+    });
+
+    it('a fix that could not be applied names the fix, and keeps why for the log', () => {
+        const failed = new CodePatchCriticalError({ patchId: 'header-nav', target: 'blocks/header/header.js', applied: false, reason: 'ENOENT: header.js' });
+
+        expect(plainFailure(failed)).toBe("A fix this storefront needs (header-nav) couldn't be applied.");
+        expect(failed.message).toContain('ENOENT: header.js');
+    });
+
+    it("Adobe's 401 says what to do without the status, and keeps the message the wait for a new role matches", () => {
+        const refused = adminApi401();
+
+        expect(plainFailure(refused)).toMatch(/^Adobe rejected the request\. If this site has site-access admins/);
+        expect(plainFailure(refused)).not.toContain('401');
+        expect(refused.message).toBe(ADMIN_API_401_MESSAGE);
     });
 
     it('CONTROL: the same raw text thrown as a plain Error is not kept', () => {

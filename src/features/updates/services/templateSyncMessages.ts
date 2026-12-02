@@ -58,8 +58,8 @@ export function notInTemplateHistory(base: string, target: TemplateSyncTarget): 
         + 'once so updates have a new starting point.';
 }
 
-export function failure(strategy: 'merge' | 'reset', error: string): TemplateSyncResult {
-    return { success: false, strategy, syncedCommit: '', error };
+export function failure(strategy: 'merge' | 'reset', error: string, said?: PlainText): TemplateSyncResult {
+    return { success: false, strategy, syncedCommit: '', error, ...(said ? { said } : {}) };
 }
 
 /**

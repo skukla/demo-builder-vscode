@@ -61,6 +61,8 @@ export interface RepairSiteConfigResult {
      */
     lostGrants?: string[];
     error?: string;
+    /** The raw words behind `error`, when it is a sentence of ours. */
+    agentDetail?: string;
 }
 
 export interface RepairSiteConfigParams {

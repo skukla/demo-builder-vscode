@@ -8,6 +8,7 @@ jest.mock('@/features/eds/services/reset/demoSourceCheck', () => ({
     checkDemoSource: jest.fn(),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { createDemoSourceCheck } from '@/features/dashboard/services/onOpenChecks/demoSourceCheck';
 import type { OnOpenCheckContext } from '@/features/dashboard/services/onOpenChecks/types';
 import { checkDemoSource } from '@/features/eds/services/reset/demoSourceCheck';
@@ -17,7 +18,7 @@ import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 
 const mockCheck = checkDemoSource as jest.MockedFunction<typeof checkDemoSource>;
-const UNREACHABLE = "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.";
+const UNREACHABLE = plain("The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.");
 
 function ctx(withDemo: boolean): OnOpenCheckContext {
     return {
@@ -56,7 +57,7 @@ it('is ok, without reading anything, for a project not built on an added demo', 
 });
 
 it('hands the reader, the saver and the fetch to the shared check', async () => {
-    mockCheck.mockResolvedValue({ reachable: true, checked: true, message: '', contentReachable: true });
+    mockCheck.mockResolvedValue({ reachable: true, checked: true, message: plain(''), contentReachable: true });
     const context = ctx(true);
 
     const outcome = await build().run(context);
@@ -87,7 +88,7 @@ it("warns with the check's sentence when GitHub says the repository is gone", as
 
 // Owner, 2026-11-05: a failed read is not news. No notice; the next open checks again.
 it('shows no notice when the repository could not be checked', async () => {
-    const unchecked = "Couldn't check the Isle5 by Robin demo's repository. Try again in a moment.";
+    const unchecked = plain("Couldn't check the Isle5 by Robin demo's repository. Try again in a moment.");
     mockCheck.mockResolvedValue({ reachable: false, checked: false, message: unchecked, contentReachable: false });
 
     const outcome = await build().run(ctx(true));
@@ -102,9 +103,9 @@ it('shows no notice when the repository could not be checked', async () => {
 it("warns with the content site's own line when only the pages are gone", async () => {
     mockCheck.mockResolvedValue({
         reachable: true, checked: true,
-        message: '',
+        message: plain(''),
         contentReachable: false,
-        contentMessage: "The Isle5 by Robin demo's pages can't be reached right now.",
+        contentMessage: plain("The Isle5 by Robin demo's pages can't be reached right now."),
     });
 
     const outcome = await build().run(ctx(true));
@@ -117,7 +118,7 @@ it("warns with the content site's own line when only the pages are gone", async 
 });
 
 it('skips the save, rather than failing, when no state manager is available yet', async () => {
-    mockCheck.mockResolvedValue({ reachable: true, checked: true, message: '', contentReachable: true });
+    mockCheck.mockResolvedValue({ reachable: true, checked: true, message: plain(''), contentReachable: true });
     const check = createDemoSourceCheck({ repoOperations: () => repoOperations, stateManager: () => null });
 
     await check.run(ctx(true));

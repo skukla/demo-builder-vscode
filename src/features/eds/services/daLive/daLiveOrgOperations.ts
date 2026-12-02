@@ -10,7 +10,7 @@
  * Extracted from DaLiveService for better modularity and testability.
  */
 
-import { DaLiveError, DaLiveAuthError, type DaLiveEntry, type DaLiveOrgAccess } from '../types';
+import { DaLiveError, DaLiveAuthError, type DaLiveEntry } from '../types';
 import { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL } from './daLiveConstants';
 import { plain, type PlainText } from '@/core/utils/plainText';
@@ -115,76 +115,6 @@ export class DaLiveOrgOperations {
         } catch {
             // Any error means site doesn't exist or isn't accessible
             return false;
-        }
-    }
-
-    /**
-     * Verify user has access to organization
-     * @param orgName - Organization name to check
-     * @returns Access result with hasAccess and reason
-     */
-    async verifyOrgAccess(orgName: string): Promise<DaLiveOrgAccess> {
-        try {
-            const token = await this.getImsToken();
-            const url = `${DA_LIVE_BASE_URL}/list/${orgName}/`;
-
-            this.logger.debug(`[DA.live] Verifying org access: ${url}`);
-
-            const response = await this.fetchWithRetry(url, {
-                method: 'GET',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            this.logger.debug(`[DA.live] Verify response status: ${response.status}`);
-
-            if (response.status === 403) {
-                return {
-                    hasAccess: false,
-                    reason: plain('Access denied. You may not have permission to access this organization.'),
-                    orgName,
-                };
-            }
-
-            if (response.status === 404) {
-                return {
-                    hasAccess: false,
-                    reason: plain('Organization not found. Please verify the organization name.'),
-                    orgName,
-                };
-            }
-
-            if (!response.ok) {
-                return {
-                    hasAccess: false,
-                    reason: `Unexpected error: ${response.status} ${response.statusText}`,
-                    orgName,
-                };
-            }
-
-            // Parse response to get site list
-            // In DA.live API, folders don't have an 'ext' field, only files do
-            const entries: DaLiveEntry[] = await response.json();
-            const sites = entries.filter(entry => !entry.ext);
-
-            this.logger.debug(`[DA.live] Org ${orgName} has ${sites.length} sites`);
-
-            // Success - user has access
-            return {
-                hasAccess: true,
-                orgName,
-            };
-        } catch (error) {
-            if (error instanceof DaLiveAuthError) {
-                throw error;
-            }
-            this.logger.error('[DA.live] Verify org access error:', error as Error);
-            return {
-                hasAccess: false,
-                reason: `Error checking access: ${(error as Error).message}`,
-                orgName,
-            };
         }
     }
 

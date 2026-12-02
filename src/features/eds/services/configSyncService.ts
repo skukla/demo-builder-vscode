@@ -14,11 +14,14 @@ import { promises as fsPromises } from 'fs';
 import * as path from 'path';
 import type * as vscode from 'vscode';
 import { configAlreadyLive } from './configAlreadyLive';
+import { knownGitHubPlain, knownHelixPlain } from './errorFormatters';
 import { GitHubFileOperations } from './github/githubFileOperations';
 import type { GitHubTokenService } from './github/githubTokenService';
 import type { HelixCodePreview } from './helix/helixCapabilities';
 import { HelixService } from './helix/helixService';
 import type { PhaseProgressCallback } from './types';
+import { agentDetailOf, knownCause, thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
@@ -69,8 +72,9 @@ export interface ConfigSyncParams {
 export interface ConfigSyncResult {
     /** Whether the overall sync was successful */
     success: boolean;
-    /** Error message if sync failed */
-    error?: string;
+    /** What failed, for the SC; the raw words behind it or `cdnError` are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /** Whether config.json was pushed to GitHub */
     githubPushed: boolean;
     /** Whether config.json was published to Helix CDN */
@@ -82,7 +86,7 @@ export interface ConfigSyncResult {
      * while this fails, which leaves the CDN serving a STALE config.json —
      * a real degradation that used to be reported as a clean success.
      */
-    cdnError?: string;
+    cdnError?: PlainText;
     /** Whether block library CDN was verified (if verifyBlockLibrary was true) */
     blockLibraryVerified?: boolean;
     /** GitHub and the live storefront had this config.json already: nothing was pushed or published. */
@@ -92,6 +96,9 @@ export interface ConfigSyncResult {
 // ==========================================================
 // Functions
 // ==========================================================
+
+const NOT_PUSHED = plain("The storefront's settings couldn't be saved to GitHub.");
+const NOT_PUBLISHED = plain("Adobe didn't publish the new settings.");
 
 /**
  * Sync locally generated config.json to GitHub and publish to Helix CDN.
@@ -134,7 +141,8 @@ export async function syncConfigToRemote(params: ConfigSyncParams): Promise<Conf
         } catch (_error) {
             const message = `Local config.json not found at ${configJsonPath}`;
             logger.error(`[ConfigSync] ${message}`);
-            result.error = message;
+            result.error = plain("The storefront's settings file (config.json) is missing from this project.");
+            result.agentDetail = message;
             return result;
         }
 
@@ -174,9 +182,9 @@ export async function syncConfigToRemote(params: ConfigSyncParams): Promise<Conf
             result.githubPushed = true;
             logger.info(`[ConfigSync] config.json pushed to GitHub (${repoOwner}/${repoName})`);
         } catch (error) {
-            const message = `Failed to push config.json to GitHub: ${(error as Error).message}`;
-            logger.error(`[ConfigSync] ${message}`);
-            result.error = message;
+            logger.error(`[ConfigSync] Failed to push config.json to GitHub: ${(error as Error).message}`);
+            result.error = thenKnownCause(NOT_PUSHED, error, knownGitHubPlain);
+            Object.assign(result, agentDetailOf(error));
             return result;
         }
 
@@ -216,21 +224,21 @@ export async function syncConfigToRemote(params: ConfigSyncParams): Promise<Conf
         } catch (error) {
             // CDN publish failure is not fatal - GitHub push succeeded
             // Site may work with stale config until CDN is updated manually
-            const message = `Failed to publish config.json to CDN: ${(error as Error).message}`;
-            logger.warn(`[ConfigSync] ${message}`);
+            logger.warn(`[ConfigSync] Failed to publish config.json to CDN: ${(error as Error).message}`);
             // Surfaced, not swallowed. `success` still tracks the GitHub push —
             // callers depend on that — but the caller can no longer report a
             // clean republish while the CDN keeps serving the old config.
-            result.cdnError = (error as Error).message;
+            result.cdnError = knownCause(error, knownHelixPlain) ?? NOT_PUBLISHED;
+            Object.assign(result, agentDetailOf(error));
         }
 
         // Success if GitHub push succeeded (CDN publish is optional)
         result.success = result.githubPushed;
         return result;
     } catch (error) {
-        const message = `Config sync failed: ${(error as Error).message}`;
-        logger.error(`[ConfigSync] ${message}`);
-        result.error = message;
+        logger.error(`[ConfigSync] Config sync failed: ${(error as Error).message}`);
+        result.error = thenKnownCause(NOT_PUSHED, error);
+        Object.assign(result, agentDetailOf(error));
         return result;
     }
 }

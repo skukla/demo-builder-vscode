@@ -44,8 +44,9 @@ import {
 import { MESH_DEPLOY_ALREADY_RUNNING, meshDeployLock } from './meshDeployLock';
 import { meshFailureForPerson } from './meshDeployWording';
 import { getProvidedEnvVars } from '@/core/state/appBuilderComponentState';
+import { knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, type PlainText } from '@/core/utils/plainText';
+import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { sendMeshStatusUpdate } from '@/features/dashboard/services/projectPanelPushes';
@@ -76,7 +77,7 @@ export type DeployMeshWithFeedbackDeps = Omit<DeployMeshHeadlessDeps, 'onStatus'
 /** What a republish answers, as much of it as this reads. */
 export interface RepublishOutcome {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     cdnPublished?: boolean;
 }
 
@@ -192,6 +193,8 @@ async function deployWithProgress(
     );
 }
 
+const NOT_FINISHED = plain('the republish did not finish');
+
 /**
  * Republish the storefront after a deploy, when the storefront reads the mesh.
  *
@@ -200,17 +203,18 @@ async function deployWithProgress(
 async function republishAfterDeploy(
     deps: DeployMeshWithFeedbackDeps,
     report: (stage: string) => void,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!deps.republishStorefront || !(STOREFRONT_READS in getProvidedEnvVars(deps.project))) {
         return undefined;
     }
     report(OPERATION_STAGES.publishingSettings.label);
     try {
         const published = await deps.republishStorefront(deps.project);
-        if (!published.success) return published.error ?? 'the republish did not finish';
-        if (published.cdnPublished === false) return 'the CDN still serves the previous config';
+        if (!published.success) return published.error ?? NOT_FINISHED;
+        if (published.cdnPublished === false) return plain('the CDN still serves the previous config');
         return undefined;
     } catch (error) {
-        return toError(error).message;
+        deps.logger.error('[Mesh Deployment] The storefront was not republished', toError(error));
+        return knownCause(error) ?? NOT_FINISHED;
     }
 }

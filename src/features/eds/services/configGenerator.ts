@@ -22,6 +22,8 @@
  */
 
 import configTemplate from '../config/config-template.json';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import componentsConfig from '@/features/components/config/components.json';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import { buildConfigGeneratorParams } from '@/features/eds/services/storefrontConfigParams';
@@ -93,7 +95,9 @@ export interface ConfigGeneratorParams {
 export interface ConfigGeneratorResult {
     success: boolean;
     content?: string;
-    error?: string;
+    /** What failed, for the SC; the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
 }
 
 // ==========================================================
@@ -361,16 +365,14 @@ export function generateConfigJson(
         );
         logger.debug(`[ConfigGenerator] Config size: ${configContent.length} bytes`);
 
-        return {
-            success: true,
-            content: configContent,
-        };
+        return { success: true, content: configContent };
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         logger.error(`[ConfigGenerator] Failed to generate config.json: ${message}`);
         return {
             success: false,
-            error: message,
+            error: thenKnownCause(plain("The storefront's settings (config.json) couldn't be built."), error),
+            ...agentDetailOf(error),
         };
     }
 }

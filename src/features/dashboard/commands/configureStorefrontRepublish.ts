@@ -11,17 +11,12 @@
  * size limit. This file is the boundary: it fetches the session clients the
  * store-change service needs. `ConfigureProjectWebviewCommand` shows the outcome.
  *
- * The words still marked `notYetPlain` here (the republish's error, the CDN's, the store
- * pages' lines) are the storefront feature's strings; its step of PL-124 slice 5 types them
- * where they are written. The same holds for the block list refresh's answer in
- * `configureBlockLibraryExecutor.ts`.
- *
  * @module features/dashboard/commands/configureStorefrontRepublish
  */
 
 import { runPendingBlockLibraryWork, type BlockLibraryWorkParts } from './configureBlockLibraryExecutor';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainJoin, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { OperationOutcome, ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
 import { ensureDaLiveAuth, getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
@@ -69,16 +64,16 @@ export function storefrontPrompt(project: Project, withMesh: boolean): PlainText
 export interface ConfigureRepublishOutcome extends OperationOutcome {
     published: RepublishResult;
     /** After a store change: the one sentence on the new store's pages. */
-    storePages?: string;
+    storePages?: PlainText;
     /** The same, one line each, which the success window lists (walk F212). */
-    storePageLines?: string[];
+    storePageLines?: PlainText[];
     /** One line per block library added or removed, in the order they ran. */
     libraryLines: BlockLibraryWorkLine[];
 }
 
 /** The config reached GitHub and the live storefront still serves the old one. */
-export function cdnLagWarning(cdnError: string): PlainText {
-    return plainLine`The storefront configuration reached GitHub, but the live storefront still serves the previous one: ${notYetPlain(cdnError)}`;
+export function cdnLagWarning(cdnError: PlainText): PlainText {
+    return plainLine`The storefront configuration reached GitHub, but the live storefront still serves the previous one: ${cdnError}`;
 }
 
 /**
@@ -89,7 +84,7 @@ export function cdnLagWarning(cdnError: string): PlainText {
 function lastWord(
     published: RepublishResult,
     libraryLines: BlockLibraryWorkLine[],
-    storePageLines: readonly string[],
+    storePageLines: readonly PlainText[],
 ): Pick<OperationOutcome, 'warning' | 'details'> {
     const problems = libraryLines
         .filter((line) => line.level !== 'info')
@@ -98,7 +93,7 @@ function lastWord(
     // What it did, one line each: a list, not a paragraph (walk F212).
     const done = [
         ...libraryLines.filter((line) => line.level === 'info').map((line) => line.text),
-        ...storePageLines.map(notYetPlain),
+        ...storePageLines,
     ];
     return {
         ...(problems.length > 0 ? { warning: plainJoin(problems) } : {}),
@@ -112,7 +107,7 @@ async function replacePagesAfterStoreChange(
     parts: BlockLibraryWorkParts,
     published: RepublishResult,
     report: ReportStage,
-): Promise<{ sentence: string; lines: string[] } | undefined> {
+): Promise<{ sentence: PlainText; lines: PlainText[] } | undefined> {
     if (!published.success || published.cdnError || !hasCatalogPagesPending(project)) return undefined;
     // The storefront the config was just published to, read the same way.
     const target = extractRepublishParams(project);
@@ -171,7 +166,8 @@ export async function republishFromConfigure(
     const storePages = await replacePagesAfterStoreChange(project, parts, published, report);
     return {
         success: published.success,
-        ...(published.error ? { error: notYetPlain(published.error) } : {}),
+        ...(published.error ? { error: published.error } : {}),
+        ...(published.agentDetail ? { agentDetail: published.agentDetail } : {}),
         published,
         ...(storePages ? { storePages: storePages.sentence, storePageLines: storePages.lines } : {}),
         libraryLines,

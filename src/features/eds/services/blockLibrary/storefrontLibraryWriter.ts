@@ -66,7 +66,7 @@ export interface BlockLibraryResult {
     success: boolean;
     blocksCount: number;
     paths: string[];
-    error?: string;
+    error?: PlainText;
     /**
      * The listed blocks whose page is still the placeholder shaped by their code: no example
      * yet (EDS-71 step 4c). Present only when the list was written; absent, nothing is known.
@@ -248,7 +248,7 @@ async function registerLists(
     deps: StorefrontLibraryDeps,
     dest: Destination,
     withTemplates: boolean,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     const entries = [{ title: 'Blocks', path: contentUrl(dest, BLOCKS_SHEET) }];
     if (withTemplates) {
         entries.push({ title: 'Templates', path: contentUrl(dest, TEMPLATES_SHEET) });
@@ -258,6 +258,6 @@ async function registerLists(
         dest.org, dest.site, entries, { keepOtherRows: true },
     );
     const warning = paletteEmptyWarning(result);
-    if (warning) deps.logger.warn(`[DA.live] ${warning}`);
+    if (warning) deps.logger.warn(`[DA.live] ${warning} ${result.error ?? ''}`);
     return warning;
 }

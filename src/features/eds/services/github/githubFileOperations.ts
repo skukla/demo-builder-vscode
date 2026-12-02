@@ -26,7 +26,7 @@ import { GitHubRepoArchive } from './githubRepoArchive';
 import type { GitHubTokenService } from './githubTokenService';
 import { GitHubTreeCommits } from './githubTreeCommits';
 import {
-    describePushProtectionBlock,
+    pushProtectionError,
     describeRejectionDiagnostics,
 } from './githubWriteRejection';
 import { getLogger } from '@/core/logging/debugLogger';
@@ -154,7 +154,7 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
             // GitHub's push-protection message names no file, and this pipeline
             // writes eight of them — so the raw error cannot say which was refused.
             // The path is right here; put it in the message.
-            const blocked = describePushProtectionBlock(error, path);
+            const blocked = pushProtectionError(error, path);
             if (blocked) {
                 // The thrown message stays short for the UI; the FULL response body
                 // goes to the debug log. This block cannot be reproduced locally —
@@ -162,7 +162,7 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
                 // GitHub said here is the only evidence that will ever exist.
                 const detail = describeRejectionDiagnostics(error);
                 if (detail) this.logger.debug(`[GitHub] ${detail}`);
-                throw new Error(blocked);
+                throw blocked;
             }
             throw error;
         }

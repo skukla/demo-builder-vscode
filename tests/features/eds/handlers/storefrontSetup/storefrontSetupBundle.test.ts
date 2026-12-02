@@ -208,7 +208,8 @@ describe('readSetupBundle', () => {
             createMockLogger()
         );
         expect(gone).toMatchObject({
-            error: expect.stringMatching(/^The imported demo's file could not be read: /),
+            error: "The imported demo's file could not be read.",
+            agentDetail: expect.stringContaining('ADM-ZIP'),
         });
 
         const notes = await readSetupBundle(

@@ -217,7 +217,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
         mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({
             authenticated: false,
-            error: 'Token validation failed',
+            error: plain('Token validation failed'),
         });
 
         // When
@@ -231,7 +231,7 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
 
         // Then: Should return error
         expect(result.success).toBe(false);
-        expect(result.error).toContain('re-authentication failed');
+        expect(result.error).toBe('Token validation failed');
     });
 
     // =========================================================================
@@ -283,7 +283,8 @@ describe('executeStorefrontSetupPhases - Mid-pipeline Recovery', () => {
 
         // And: Error should propagate
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Network timeout');
+        expect(result.error).toBe("The storefront's content couldn't be set up.");
+        expect(result.agentDetail).toBe('Network timeout');
     });
 
     // =========================================================================

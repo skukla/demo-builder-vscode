@@ -14,14 +14,18 @@ import {
     isAppNotOnRepositoryError,
     resolveAppInstallation,
 } from '../../services/appInstallationResolver';
+import { knownHelixPlain } from '../../services/errorFormatters';
 import { previewCodeAwaitingAdminRole } from '../../services/helix/previewCodeAwaitingAdminRole';
 import { registerConfigurationService } from '../configServiceRegistration';
 import { configureDaLivePermissions } from '../edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import { pauseForGitHubApp } from './storefrontSetupPhaseHelpers';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
 import type { HandlerContext } from '@/types/handlers';
+import { toError } from '@/types/typeGuards';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
 
 /**
@@ -76,7 +80,8 @@ export async function executePhaseCodeSync(
         if (!adminResult.success) {
             await context.sendMessage('storefront-setup-progress', {
                 phase: 'site-config',
-                message: `⚠️ Permissions partially configured: ${adminResult.error}`,
+                // Its own words are in the log (`configureDaLivePermissions`).
+                message: '⚠️ Permissions partially configured',
                 progress: 47,
             } satisfies StorefrontSetupProgressPayload);
         }
@@ -126,14 +131,14 @@ export async function executePhaseCodeSync(
  * Helix service already carries the DA.live Bearer — it is built on the token
  * provider in `createSetupServices`.
  *
- * @returns undefined when it published, else the error message — whose x-error is
+ * @returns undefined when it published, else the error — whose message carries the x-error,
  *   the only place that says whether the AEM Code Sync App covers the repository
  */
 async function publishCode(
     services: SetupServices,
     repoInfo: RepoInfo,
     logger: HandlerContext['logger'],
-): Promise<string | undefined> {
+): Promise<Error | undefined> {
     try {
         await previewCodeAwaitingAdminRole(
             services.helixService,
@@ -143,9 +148,9 @@ async function publishCode(
         logger.info('[Storefront Setup] Code published to CDN');
         return undefined;
     } catch (error) {
-        const message = (error as Error).message;
-        logger.warn(`[Storefront Setup] Code preview warning: ${message}`);
-        return message;
+        const failure = toError(error);
+        logger.warn(`[Storefront Setup] Code preview warning: ${failure.message}`);
+        return failure;
     }
 }
 
@@ -155,15 +160,16 @@ async function publishCode(
  * reported synchronized and the storefront 404'd on every script. The line says
  * what happened; {@link codePublishFailed} is what stops the run calling it ready.
  */
-function describeCodePublish(repoInfo: RepoInfo, codeError: string | undefined): string {
+function describeCodePublish(repoInfo: RepoInfo, codeError: Error | undefined): string {
     if (codeError === undefined) return 'Code synchronized';
-    if (isAppNotOnRepositoryError(codeError)) {
+    if (isAppNotOnRepositoryError(codeError.message)) {
         return (
             `⚠️ Code not published to the CDN — the AEM Code Sync GitHub App is not on ` +
             `${repoInfo.repoOwner}/${repoInfo.repoName}`
         );
     }
-    return `⚠️ Code not published to the CDN: ${codeError}`;
+    // Why is on the failed screen that follows (`codePublishFailed`).
+    return '⚠️ Code not published to the CDN';
 }
 
 /**
@@ -175,15 +181,15 @@ function describeCodePublish(repoInfo: RepoInfo, codeError: string | undefined):
 function codePublishFailed(
     logger: HandlerContext['logger'],
     repoInfo: RepoInfo,
-    codeError: string,
+    codeError: Error,
 ): StorefrontSetupResult {
     const repo = `${repoInfo.repoOwner}/${repoInfo.repoName}`;
-    logger.error(`[Storefront Setup] Code not published to the CDN for ${repo}: ${codeError}`);
+    logger.error(`[Storefront Setup] Code not published to the CDN for ${repo}: ${codeError.message}`);
+    const failed = plainLine`The storefront code for ${plainName(repo)} could not be published, so the site would serve no pages.`;
     return {
         success: false,
-        error:
-            `The storefront code for ${repo} could not be published, so the site would ` +
-            `serve no pages. Adobe answered: ${codeError}. Select Retry to publish it again.`,
+        error: plainLine`${thenKnownCause(failed, codeError, knownHelixPlain)} Select Retry to publish it again.`,
+        ...agentDetailOf(codeError),
         ...repoInfo,
     };
 }
@@ -199,12 +205,12 @@ function codePublishProbe(
     services: SetupServices,
     repoInfo: RepoInfo,
     logger: HandlerContext['logger'],
-): { probe: () => Promise<boolean>; lastError: () => string | undefined } {
-    let lastError: string | undefined;
+): { probe: () => Promise<boolean>; lastError: () => Error | undefined } {
+    let lastError: Error | undefined;
     return {
         probe: async () => {
             lastError = await publishCode(services, repoInfo, logger);
-            return lastError === undefined || !isAppNotOnRepositoryError(lastError);
+            return lastError === undefined || !isAppNotOnRepositoryError(lastError.message);
         },
         lastError: () => lastError,
     };
@@ -222,14 +228,14 @@ async function pauseUntilCodePublishes(
     context: HandlerContext,
     services: SetupServices,
     repoInfo: RepoInfo,
-    codeError: string,
+    codeError: Error,
     signal: AbortSignal | undefined,
 ): Promise<StorefrontSetupResult | null> {
     const logger = context.logger;
     const { githubAppService } = services;
     logger.info(
         `[Storefront Setup] AEM Code Sync is not on ${repoInfo.repoOwner}/${repoInfo.repoName} ` +
-            `— the code endpoint said: ${codeError}`,
+            `— the code endpoint said: ${codeError.message}`,
     );
     const publish = codePublishProbe(services, repoInfo, logger);
     const paused = await pauseForGitHubApp(
@@ -253,7 +259,7 @@ async function pauseUntilCodePublishes(
 interface ConfirmCodeSyncOptions {
     signal?: AbortSignal;
     /** The code publish's error, or undefined when it published. */
-    codeError?: string;
+    codeError?: Error;
 }
 
 /**
@@ -307,7 +313,7 @@ async function confirmCodeSync(
         progress: 48,
     } satisfies StorefrontSetupProgressPayload);
 
-    if (codeError !== undefined && isAppNotOnRepositoryError(codeError)) {
+    if (codeError !== undefined && isAppNotOnRepositoryError(codeError.message)) {
         return pauseUntilCodePublishes(context, services, repoInfo, codeError, signal);
     }
 

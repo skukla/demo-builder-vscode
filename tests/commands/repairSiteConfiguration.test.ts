@@ -107,6 +107,18 @@ it('asks for the DA.live sign-in before the CDN publish, as the Configure save d
     expect(mockEnsureDaLiveAuth).toHaveBeenCalledWith({ context, logger }, '[Repair Site Configuration]');
 });
 
+it.each([
+    ['repaired', 'The site configuration was updated, but these admin grants could not be restored'],
+    ['failed', 'The old site configuration was removed, but these admin grants could not be restored'],
+])('a %s repair that lost admins says what happened to the configuration', async (status, opening) => {
+    mockRepair.mockResolvedValue({ status, verified: false, error: 'HTTP 500', lostGrants: ['a****@x.test'] });
+
+    await repairCommand().command.execute();
+
+    const said = (vscode.window.showWarningMessage as jest.Mock).mock.calls.map((c) => c[0]);
+    expect(said[0]).toContain(opening);
+});
+
 it('says the storefront still serves the old settings when the CDN publish did not land', async () => {
     const cdnError = 'No DA.live session — sign in to DA.live and republish from the dashboard.';
     mockRepublishConfig.mockResolvedValue({ success: true, cdnError });

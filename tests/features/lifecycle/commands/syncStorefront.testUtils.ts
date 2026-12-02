@@ -64,12 +64,15 @@ jest.mock('@/features/eds/services/storefront/storefrontSyncService', () => ({
     // Signature mirrors the real class, `reason` included. A mock that dropped
     // it would let a spec construct a rejection the real code could not.
     PushRejectedError: class PushRejectedError extends Error {
+        // The real class is a PlainError, and the command shows its sentence.
+        readonly plain: string;
         constructor(
             message: string,
             public reason: 'non-fast-forward' | 'ruleset',
             public stderr?: string
         ) {
             super(message);
+            this.plain = message;
             this.name = 'PushRejectedError';
         }
     },
@@ -88,6 +91,7 @@ jest.mock('@/features/eds/services/helix/helixApiClient', () => ({
     // (right-hand side not callable) on the first test to reach it.
     HelixApiError: class HelixApiError extends Error {
         constructor(
+            readonly plain: string,
             message: string,
             readonly status: number
         ) {

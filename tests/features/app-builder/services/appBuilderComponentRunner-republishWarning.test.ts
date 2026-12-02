@@ -32,6 +32,7 @@ jest.mock('@/features/app-builder/services/appConfigPackages', () => ({
 // Imports (after mocks)
 // =============================================================================
 
+import { plain } from '@/core/utils/plainText';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { deployAppBuilderComponent } from '@/features/app-builder/services/appBuilderRedeployRun';
 import { MESH_ENTRY, createDeps, createProject } from './appBuilderComponentRunner.testUtils';
@@ -47,7 +48,7 @@ describe('an add whose storefront republish did not land', () => {
         const deps = createDeps({
             republishStorefront: jest.fn(async () => ({
                 success: true,
-                cdnError: 'No DA.live session — sign in to DA.live and republish from the dashboard.',
+                cdnError: plain('No DA.live session — sign in to DA.live and republish from the dashboard.'),
             })),
         });
 
@@ -62,7 +63,7 @@ describe('an add whose storefront republish did not land', () => {
 
     it('a republish that failed outright is a warning too, not a failed add', async () => {
         const deps = createDeps({
-            republishStorefront: jest.fn(async () => ({ success: false, error: 'push rejected' })),
+            republishStorefront: jest.fn(async () => ({ success: false, error: plain('push rejected') })),
         });
 
         const result = await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
@@ -81,7 +82,7 @@ describe('an add whose storefront republish did not land', () => {
 describe('a deploy whose storefront republish did not land', () => {
     it('stands, and carries the same warning', async () => {
         const deps = createDeps({
-            republishStorefront: jest.fn(async () => ({ success: true, cdnError: 'CDN said no' })),
+            republishStorefront: jest.fn(async () => ({ success: true, cdnError: plain('CDN said no') })),
         });
         const project = createProject();
         // The entry has to exist to be deployed: an add puts it there.

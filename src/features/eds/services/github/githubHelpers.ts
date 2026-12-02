@@ -14,6 +14,7 @@ import * as crypto from 'crypto';
 import { Octokit } from '@octokit/core';
 import { retry } from '@octokit/plugin-retry';
 import type { GitHubUser } from '../types';
+import { plain, PlainError } from '@/core/utils/plainText';
 
 // Re-export for backward compatibility
 export const ERROR_MESSAGES = {
@@ -23,6 +24,11 @@ export const ERROR_MESSAGES = {
     REPO_EXISTS: 'Repository name already exists',
     SERVICE_UNAVAILABLE: 'GitHub service is temporarily unavailable',
 } as const;
+
+/** A GitHub call with no stored sign-in. */
+export function notSignedInToGitHub(): PlainError {
+    return new PlainError(plain("You're not signed in to GitHub."), ERROR_MESSAGES.NOT_AUTHENTICATED);
+}
 
 /**
  * Create an authenticated Octokit instance with retry plugin

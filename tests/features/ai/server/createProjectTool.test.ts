@@ -307,7 +307,7 @@ describe('create_project', () => {
                     message: 'Creating repo',
                     progress: 10,
                 });
-                return { success: false, error: 'rate limited' };
+                return { success: false, error: 'rate limited', agentDetail: 'HTTP 429' };
             });
             const s = toolServer();
             const res = await s.call(EDS);
@@ -315,6 +315,7 @@ describe('create_project', () => {
             expect(res).toMatchObject({
                 created: false,
                 stage: 'storefront-setup',
+                agentDetail: 'HTTP 429',
                 rerunSafe: true,
             });
             expect(res.error).toMatch(/rate limited/);

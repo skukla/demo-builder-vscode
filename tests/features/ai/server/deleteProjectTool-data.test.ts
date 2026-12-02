@@ -26,6 +26,7 @@ import {
     useRealDelete,
 } from './deleteProjectTool.testUtils';
 import { z } from 'zod';
+import { plain } from '@/core/utils/plainText';
 import { removeProjectSampleDataOutcome, type SaveAsAnswer, type SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
 import { LEFT_LINE, REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
 import { hasRemovableData, removeDataBeforeDelete } from '@/features/projects-dashboard/services/datapackDataRemoval';
@@ -39,7 +40,7 @@ const mockedFiles = deleteProjectFiles as jest.MockedFunction<typeof deleteProje
 
 const CONFIRMED = { name: 'acme-demo', confirm: true, confirmName: 'acme-demo' };
 const PROJECT = createMockProject({ name: 'acme-demo', path: '/p/acme-demo' });
-const SENTENCE = 'You changed 2 products since it was installed.';
+const SENTENCE = plain('You changed 2 products since it was installed.');
 
 /** The tool, built with a context the test can name in an assertion. */
 function register() {

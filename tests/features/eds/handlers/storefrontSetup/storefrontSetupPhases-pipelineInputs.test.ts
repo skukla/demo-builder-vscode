@@ -85,6 +85,7 @@ import {
     createEdsConfig,
     executeStorefrontSetupPhases,
 } from './storefrontSetupPhases.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { SetupServices } from '@/features/eds/handlers/storefrontSetup/storefrontSetupTypes';
 import type { StorefrontSetupStartPayload } from '@/types/webviewRequests';
 import { executeEdsPipeline } from '@/features/eds/services/edsPipeline';
@@ -477,7 +478,7 @@ describe('when the run does not finish', () => {
         mockExecuteEdsPipeline.mockResolvedValue(
             createMockPipelineResult({
                 success: false,
-                error: 'DA.live refused the copy',
+                error: plain('DA.live refused the copy'),
                 contentFilesCopied: 0,
                 libraryPaths: [],
             })

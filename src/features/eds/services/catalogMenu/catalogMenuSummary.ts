@@ -13,6 +13,9 @@
 
 import type { ApplyReport, PageFailure, PageSkip, RemoveReport } from './catalogMenuService';
 import { CATEGORY_TEMPLATE_PATH } from './categoryPagePlan';
+import type { PageProblem } from './ownedPages';
+import { inBrackets } from '@/core/utils/failureSentence';
+import { plain, plainClause, plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 
 type BuildFacts = Omit<ApplyReport, 'record'>;
 type RemovalFacts = Omit<RemoveReport, 'record'>;
@@ -20,144 +23,172 @@ type RemovalFacts = Omit<RemoveReport, 'record'>;
 /** How many paths a sentence names before it says "and N more". */
 const NAMED = 5;
 
-function count(n: number, one: string, many = `${one}s`): string {
-    return `${n} ${n === 1 ? one : many}`;
+function count(n: number, one: PlainText, many = plainLine`${one}s`): PlainText {
+    return plainLine`${n} ${n === 1 ? one : many}`;
 }
 
-function named(items: string[]): string {
-    const shown = items.slice(0, NAMED).join(', ');
-    return items.length > NAMED ? `${shown} and ${items.length - NAMED} more` : shown;
+const PAGE = plain('page');
+const CATEGORY_PAGE = plain('category page');
+
+function named(items: PlainText[]): PlainText {
+    const shown = plainList(items.slice(0, NAMED));
+    return items.length > NAMED ? plainLine`${shown} and ${items.length - NAMED} more` : shown;
 }
 
 /** "Apparel (/apparel)" when the category is known, else the path. */
-function label(skip: PageSkip): string {
-    return skip.name ? `${skip.name} (${skip.path})` : skip.path;
+function label(skip: PageSkip): PlainText {
+    return skip.name ? plainLine`${plainName(skip.name)} (${plainName(skip.path)})` : plainName(skip.path);
 }
 
-function skippedSentences(skipped: PageSkip[]): string[] {
+function skippedSentences(skipped: PageSkip[]): PlainText[] {
     const edited = skipped.filter((s) => s.reason === 'edited').map(label);
     if (!edited.length) return [];
-    const it = edited.length === 1 ? 'it' : 'them';
-    return [`Left ${count(edited.length, 'page')} alone because you edited ${it} (${named(edited)}).`];
+    const it = plain(edited.length === 1 ? 'it' : 'them');
+    return [plainLine`Left ${count(edited.length, PAGE)} alone because you edited ${it} (${named(edited)}).`];
 }
 
 /** "Signs uses your page at /safety-signage." — one sentence per category, then a count. */
-function ownPageSentences(skipped: PageSkip[]): string[] {
+function ownPageSentences(skipped: PageSkip[]): PlainText[] {
     const own = skipped.filter((s) => s.reason === 'has-own-page');
     const rest = own.length - NAMED;
     return [
-        ...own.slice(0, NAMED).map((s) => `${s.name ?? s.path} uses your page at ${s.ownPage ?? s.path}.`),
-        ...(rest > 0 ? [`${count(rest, 'more category uses', 'more categories use')} your own pages.`] : []),
+        ...own
+            .slice(0, NAMED)
+            .map((s) => plainLine`${plainName(s.name ?? s.path)} uses your page at ${plainName(s.ownPage ?? s.path)}.`),
+        ...(rest > 0
+            ? [plainLine`${count(rest, plain('more category uses'), plain('more categories use'))} your own pages.`]
+            : []),
     ];
 }
 
-function legacySentence(removed: string[]): string[] {
+function legacySentence(removed: string[]): PlainText[] {
     if (!removed.length) return [];
     return [
-        `Removed ${count(removed.length, 'category page')} Demo Builder wrote in DA.live; ` +
-            'the product page overlay serves those addresses now.',
+        plainLine`Removed ${count(removed.length, CATEGORY_PAGE)} Demo Builder wrote in DA.live; the product page overlay serves those addresses now.`,
     ];
 }
 
-function templateSentence(template: BuildFacts['template']): string[] {
+function templateSentence(template: BuildFacts['template']): PlainText[] {
     if (template.status === 'written') {
         return [
-            `Wrote the category page template at ${CATEGORY_TEMPLATE_PATH}; edit it to change every ` +
-                'category page, then republish.',
+            plainLine`Wrote the category page template at ${plainName(CATEGORY_TEMPLATE_PATH)}; edit it to change every category page, then republish.`,
         ];
     }
     if (template.status === 'failed') {
         return [
-            `Couldn't write the category page template (${template.error}); category pages use a plain ` +
-                'layout until it exists.',
+            plainLine`Couldn't write the category page template${inBrackets(template.said)}; category pages use a plain layout until it exists.`,
         ];
     }
     return [];
 }
 
-function prunedSentence(pruned: BuildFacts['pruned']): string[] {
+function prunedSentence(pruned: BuildFacts['pruned']): PlainText[] {
     if (!pruned || pruned.status === 'nothing') return [];
     if (pruned.status === 'removed') {
-        return [`Took down ${count(pruned.liveRemoved, 'category page')} for categories the store no longer has.`];
+        return [plainLine`Took down ${count(pruned.liveRemoved, CATEGORY_PAGE)} for categories the store no longer has.`];
     }
     return [pruned.summary];
 }
 
-function sheetSentences(report: BuildFacts): string[] {
+function sheetSentences(report: BuildFacts): PlainText[] {
     if (report.sheet !== 'published') {
         return [
-            `Couldn't publish the list of pages you wrote at category addresses (${report.sheet.error}), so no ` +
-                `category page was published; ${RETRY_BUILD.toLowerCase()}.`,
+            plainLine`Couldn't publish the list of pages you wrote at category addresses${inBrackets(report.sheet.said)}, so no category page was published; ${RETRY_BUILD}.`,
         ];
     }
     const n = report.authored.length;
     if (n === 0) return [];
-    const what = n === 1 ? "1 page you wrote at a category's address" : `${n} pages you wrote at category addresses`;
-    return [`Kept ${what} (${named(report.authored)}): the product page overlay leaves ${n === 1 ? 'it' : 'them'} alone.`];
+    const what =
+        n === 1 ? plain("1 page you wrote at a category's address") : plainLine`${n} pages you wrote at category addresses`;
+    const it = plain(n === 1 ? 'it' : 'them');
+    const pages = named(report.authored.map(plainName));
+    return [plainLine`Kept ${what} (${pages}): the product page overlay leaves ${it} alone.`];
 }
 
-function publishedSentence(report: BuildFacts): string[] {
+function publishedSentence(report: BuildFacts): PlainText[] {
     if (report.sheet !== 'published') return [];
-    if (report.deferred) return ['Category pages are published the first time someone opens one.'];
-    return report.published.length ? [`Published ${count(report.published.length, 'category page')}.`] : [];
+    if (report.deferred) return [plain('Category pages are published the first time someone opens one.')];
+    return report.published.length ? [plainLine`Published ${count(report.published.length, CATEGORY_PAGE)}.`] : [];
 }
 
 /** What the SC does to try again: a build re-runs on Republish, a removal on the next reset. */
-const RETRY_BUILD = 'Republish the storefront to try again';
-const RETRY_REMOVAL = 'Reset the storefront again to retry';
+const RETRY_BUILD = plain('republish the storefront to try again');
+const RETRY_REMOVAL = plain('reset the storefront again to retry');
 
-function failedSentence(failed: PageFailure[], verb: string, retry: string, noun = 'page'): string[] {
+/** The pages, each with why when the cause is known; the raw reasons are in the log (`rawReasons`). */
+function failedSentence(failed: PageFailure[], verb: PlainText, retry: PlainText, noun = PAGE): PlainText[] {
     if (!failed.length) return [];
-    const detail = named(failed.map((f) => `${f.path}: ${f.error}`));
-    return [`${count(failed.length, noun)} couldn't be ${verb}; ${retry.toLowerCase()} (${detail}).`];
+    const detail = named(
+        failed.map((f) => (f.said ? plainLine`${plainName(f.path)}: ${plainClause(f.said)}` : plainName(f.path))),
+    );
+    return [plainLine`${count(failed.length, noun)} couldn't be ${verb}; ${retry} (${detail}).`];
 }
 
-function navFailure(navError: string | undefined, retry: string): string {
-    return `Couldn't update your nav (${navError ?? 'unknown error'}); ${retry.toLowerCase()}.`;
+function navFailure(navError: PageProblem | undefined, retry: PlainText): PlainText {
+    return plainLine`Couldn't update your nav${inBrackets(navError?.said)}; ${retry}.`;
 }
 
-const BUILD_NAV: Record<Exclude<BuildFacts['nav'], 'failed'>, string> = {
-    added: 'Added the catalog menu to your nav.',
-    'line-updated': "Rewrote the catalog menu lines in your nav in the wording your storefront's menu block reads.",
-    'links-updated': 'Updated the catalog menu links in your nav.',
-    'already-present': 'The catalog menu was already in your nav.',
-    'no-menu-list': 'Your nav has no list for the menu line, so the menu was not added.',
-    'not-a-page': "Your nav isn't a page Demo Builder can edit, so the menu was not added.",
-    missing: 'Your storefront has no nav page, so the menu was not added.',
+/**
+ * What was thrown behind a run's sentences, for the Debug Logs: the sentences above carry only the
+ * causes Demo Builder knows.
+ *
+ * @param report - what `applyCatalogMenu` or `removeCatalogMenu` reported
+ * @returns one line per page or part that failed; none when nothing did
+ */
+export function rawReasons(report: BuildFacts | RemovalFacts): string[] {
+    const pages = 'legacyFailed' in report ? [...report.failed, ...report.legacyFailed] : report.failed;
+    const template = 'legacyFailed' in report && report.template.status === 'failed' ? report.template : undefined;
+    return [
+        ...pages.map((f) => `${f.path}: ${f.error}`),
+        ...(template ? [`${CATEGORY_TEMPLATE_PATH}: ${template.error}`] : []),
+        ...(typeof report.sheet === 'object' ? [`authored pages list: ${report.sheet.error}`] : []),
+        ...(report.navError ? [`nav: ${report.navError.error}`] : []),
+    ];
+}
+
+const BUILD_NAV: Record<Exclude<BuildFacts['nav'], 'failed'>, PlainText> = {
+    added: plain('Added the catalog menu to your nav.'),
+    'line-updated': plain(
+        "Rewrote the catalog menu lines in your nav in the wording your storefront's menu block reads.",
+    ),
+    'links-updated': plain('Updated the catalog menu links in your nav.'),
+    'already-present': plain('The catalog menu was already in your nav.'),
+    'no-menu-list': plain('Your nav has no list for the menu line, so the menu was not added.'),
+    'not-a-page': plain("Your nav isn't a page Demo Builder can edit, so the menu was not added."),
+    missing: plain('Your storefront has no nav page, so the menu was not added.'),
 };
 
-const REMOVAL_NAV: Record<Exclude<RemovalFacts['nav'], 'failed'>, string> = {
-    removed: 'Took the catalog menu out of your nav.',
-    'removed-kept-links': 'Took the catalog menu out of your nav and kept the links you typed in its table.',
-    'not-present': 'The catalog menu was no longer in your nav.',
-    'not-recorded': '',
-    missing: 'Your storefront has no nav page.',
+const REMOVAL_NAV: Record<Exclude<RemovalFacts['nav'], 'failed'>, PlainText> = {
+    removed: plain('Took the catalog menu out of your nav.'),
+    'removed-kept-links': plain('Took the catalog menu out of your nav and kept the links you typed in its table.'),
+    'not-present': plain('The catalog menu was no longer in your nav.'),
+    'not-recorded': plain(''),
+    missing: plain('Your storefront has no nav page.'),
 };
 
 /**
  * @param report - what `applyCatalogMenu` reported
  * @returns the summary
  */
-export function describeBuild(report: BuildFacts): string {
-    const unsafe = report.unsafe.map((u) => u.name);
-    return [
+export function describeBuild(report: BuildFacts): PlainText {
+    const unsafe = report.unsafe.map((u) => plainName(u.name));
+    return plainJoin([
         ...publishedSentence(report),
         ...sheetSentences(report),
-        ...failedSentence(report.failed, 'published', RETRY_BUILD, 'category page'),
+        ...failedSentence(report.failed, plain('published'), RETRY_BUILD, CATEGORY_PAGE),
         ...prunedSentence(report.pruned),
         ...templateSentence(report.template),
         ...ownPageSentences(report.skipped),
         ...legacySentence(report.legacyRemoved),
-        ...failedSentence(report.legacyFailed, 'removed', RETRY_BUILD),
+        ...failedSentence(report.legacyFailed, plain('removed'), RETRY_BUILD),
         ...skippedSentences(report.skipped),
         ...(unsafe.length
             ? [
-                  `Skipped ${count(unsafe.length, 'category', 'categories')} whose web address the ` +
-                      `storefront can't serve (${named(unsafe)}).`,
+                  plainLine`Skipped ${count(unsafe.length, plain('category'), plain('categories'))} whose web address the storefront can't serve (${named(unsafe)}).`,
               ]
             : []),
         report.nav === 'failed' ? navFailure(report.navError, RETRY_BUILD) : BUILD_NAV[report.nav],
-    ].join(' ');
+    ]);
 }
 
 function isNothing(report: RemovalFacts): boolean {
@@ -174,12 +205,12 @@ function isNothing(report: RemovalFacts): boolean {
     );
 }
 
-const REMOVAL_TEMPLATE: Partial<Record<string, string>> = {
-    removed: 'Removed the category page template.',
-    edited: 'Left the category page template alone because you edited it.',
+const REMOVAL_TEMPLATE: Partial<Record<string, PlainText>> = {
+    removed: plain('Removed the category page template.'),
+    edited: plain('Left the category page template alone because you edited it.'),
 };
 
-function removalTemplateSentence(template: RemovalFacts['template']): string[] {
+function removalTemplateSentence(template: RemovalFacts['template']): PlainText[] {
     const sentence = typeof template === 'string' ? REMOVAL_TEMPLATE[template] : undefined;
     return sentence ? [sentence] : [];
 }
@@ -188,26 +219,25 @@ function removalTemplateSentence(template: RemovalFacts['template']): string[] {
  * @param report - what `removeCatalogMenu` reported
  * @returns the summary
  */
-export function describeRemoval(report: RemovalFacts): string {
+export function describeRemoval(report: RemovalFacts): PlainText {
     if (isNothing(report)) {
-        return 'There is no catalog menu from Demo Builder on this storefront, so nothing was removed.';
+        return plain('There is no catalog menu from Demo Builder on this storefront, so nothing was removed.');
     }
     const gone = report.alreadyGone.length;
-    return [
-        ...(report.removed.length ? [`Removed ${count(report.removed.length, 'category page')}.`] : []),
-        ...(gone ? [`${count(gone, 'page')} ${gone === 1 ? 'was' : 'were'} already gone.`] : []),
+    const was = plain(gone === 1 ? 'was' : 'were');
+    const sentences = [
+        ...(report.removed.length ? [plainLine`Removed ${count(report.removed.length, CATEGORY_PAGE)}.`] : []),
+        ...(gone ? [plainLine`${count(gone, PAGE)} ${was} already gone.`] : []),
         ...removalTemplateSentence(report.template),
         ...(typeof report.sheet === 'object'
             ? [
-                  `Couldn't take down the list of pages you wrote at category addresses (${report.sheet.error}); ` +
-                      `${RETRY_REMOVAL.toLowerCase()}.`,
+                  plainLine`Couldn't take down the list of pages you wrote at category addresses${inBrackets(report.sheet.said)}; ${RETRY_REMOVAL}.`,
               ]
             : []),
         ...(report.categoryPages && report.categoryPages.status !== 'nothing' ? [report.categoryPages.summary] : []),
         ...skippedSentences(report.skipped),
-        ...failedSentence(report.failed, 'removed', RETRY_REMOVAL),
+        ...failedSentence(report.failed, plain('removed'), RETRY_REMOVAL),
         report.nav === 'failed' ? navFailure(report.navError, RETRY_REMOVAL) : REMOVAL_NAV[report.nav],
-    ]
-        .filter(Boolean)
-        .join(' ');
+    ];
+    return plainJoin(sentences.filter(Boolean));
 }

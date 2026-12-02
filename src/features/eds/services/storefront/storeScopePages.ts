@@ -27,7 +27,7 @@
  */
 
 import { replaceCatalogMenuStep, type CatalogMenuReplacement, type CatalogMenuSite } from '../catalogMenu/catalogMenuStep';
-import type { PrewarmResult } from '../catalogPrewarmService';
+import { EMPTY_CATALOG, type PrewarmResult } from '../catalogPrewarmService';
 import { extractConfigParams } from '../storefrontConfigParams';
 import type { EdsPipelineProgressCallback } from '../types';
 import {
@@ -37,8 +37,9 @@ import {
     type ProductPageSite,
 } from './productPageRemoval';
 import { clearCatalogPagesPending } from './storeScopeChange';
-import { andList } from '@/core/utils/andList';
+import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainAnd, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { itemCount } from '@/core/utils/storefrontJobs';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import type { Project } from '@/types/base';
@@ -66,12 +67,12 @@ export type StoreScopeReport = (stage: string, step?: string) => void;
 
 export interface StoreScopePagesResult {
     /** One sentence for the SC: where the storefront is now, and what changed (an agent's answer). */
-    sentence: string;
+    sentence: PlainText;
     /**
      * What the SC has to know, one line each, for the result window: only what was kept or not
      * done (owner, 2026-11-17, walk F212: the counts were noise). Empty after a clean change.
      */
-    lines: string[];
+    lines: PlainText[];
     counts: { categoryPages: number; productPages: number; oldProductPagesRemoved: number };
 }
 
@@ -84,63 +85,63 @@ const STAGE = {
 };
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+const count = (n: number, one: PlainText): PlainText => plainLine`${n} ${one}${plain(n === 1 ? '' : 's')}`;
+const CATEGORY_PAGE = plain('category page');
+const PRODUCT_PAGE = plain('product page');
 
 /** The store as the SC picked it: the website's name when known, else its code. */
-function storeNameOf(project: Project): string {
+function storeNameOf(project: Project): PlainText {
     const code = extractConfigParams(project).websiteCode;
     const website = project.commerceStoreStructure?.websites.find((w) => w.code === code);
-    return website?.name ?? code ?? 'the new store';
+    return plainName(website?.name ?? code ?? 'the new store');
 }
 
-function removedSentence(removal: ProductPageRemovalResult): string | undefined {
+function removedSentence(removal: ProductPageRemovalResult): PlainText | undefined {
     if (removal.status === 'nothing') return undefined;
-    if (removal.status === 'removed') return `${count(removal.liveRemoved, 'old product page')} removed.`;
+    if (removal.status === 'removed') return plainLine`${count(removal.liveRemoved, plain('old product page'))} removed.`;
     return removal.summary;
 }
 
-function keptSentence(kept: string[]): string | undefined {
+function keptSentence(kept: string[]): PlainText | undefined {
     if (kept.length === 0) return undefined;
-    const quoted = kept.map((path) => `"${path}"`);
-    return `Kept ${andList(quoted)}: you edited ${kept.length === 1 ? 'it' : 'them'}.`;
+    const quoted = kept.map((path) => plainLine`"${plainName(path)}"`);
+    return plainLine`Kept ${plainAnd(quoted)}: you edited ${plain(kept.length === 1 ? 'it' : 'them')}.`;
 }
 
-function productSentence(publish: PrewarmResult): string | undefined {
-    if (publish.skipped) return `Product pages were not published (${publish.skipReason ?? 'skipped'}).`;
-    if (publish.failed > 0) return `${count(publish.failed, 'product page')} could not be published; republish to try again.`;
+function productSentence(publish: PrewarmResult): PlainText | undefined {
+    if (publish.skipped) return plainLine`Product pages were not published${inBrackets(publish.skipReason)}.`;
+    if (publish.failed > 0) return plainLine`${count(publish.failed, PRODUCT_PAGE)} could not be published; republish to try again.`;
     return undefined;
 }
 
 function linesOf(
-    store: string,
+    store: PlainText,
     removal: ProductPageRemovalResult,
     categories: CatalogMenuReplacement,
     publish: PrewarmResult,
-): string[] {
+): PlainText[] {
     const made = [
-        categories.written > 0 ? count(categories.written, 'category page') : '',
-        publish.succeeded > 0 ? count(publish.succeeded, 'product page') : '',
-    ].filter(Boolean);
+        ...(categories.written > 0 ? [count(categories.written, CATEGORY_PAGE)] : []),
+        ...(publish.succeeded > 0 ? [count(publish.succeeded, PRODUCT_PAGE)] : []),
+    ];
     const head = made.length
-        ? `Now on ${store}: ${made.join(' and ')} published.`
-        : `Now on ${store}: no category or product pages were published.`;
+        ? plainLine`Now on ${store}: ${plainAnd(made)} published.`
+        : plainLine`Now on ${store}: no category or product pages were published.`;
     return [head, removedSentence(removal), keptSentence(categories.kept), categories.problem, productSentence(publish)]
-        .filter((line): line is string => Boolean(line));
+        .filter((line): line is PlainText => Boolean(line));
 }
-
-/** The skip an empty store gives the warm-up: nothing went wrong, so nothing is said. */
-const EMPTY_CATALOG = 'empty catalog';
 
 /** Of the full account, only what was kept or not done: the result window's lines (walk F212). */
 function problemLinesOf(
     removal: ProductPageRemovalResult,
     categories: CatalogMenuReplacement,
     publish: PrewarmResult,
-): string[] {
+): PlainText[] {
     const removalProblem = removal.status === 'removed' || removal.status === 'nothing' ? undefined : removal.summary;
+    // An empty store: nothing went wrong, so nothing is said.
     const publishProblem = publish.skipped && publish.skipReason === EMPTY_CATALOG ? undefined : productSentence(publish);
     return [removalProblem, keptSentence(categories.kept), categories.problem, publishProblem].filter(
-        (line): line is string => Boolean(line),
+        (line): line is PlainText => Boolean(line),
     );
 }
 
@@ -157,7 +158,7 @@ async function publishProductPages(deps: StoreScopePagesDeps, report: StoreScope
         return result;
     } catch (error) {
         deps.logger.warn(`[StoreScopePages] Product pages were not published: ${messageOf(error)}`);
-        return { attempted: 0, succeeded: 0, failed: 0, skipped: true, skipReason: messageOf(error) };
+        return { attempted: 0, succeeded: 0, failed: 0, skipped: true, skipReason: knownCause(error) };
     }
 }
 
@@ -201,7 +202,7 @@ export async function replaceStoreScopePages(
         const publish = await publishProductPages(deps, report);
         await clearMarker(project, deps);
 
-        const sentence = linesOf(store, removal, categories, publish).join(' ');
+        const sentence = plainJoin(linesOf(store, removal, categories, publish));
         const lines = problemLinesOf(removal, categories, publish);
         deps.logger.info(`[StoreScopePages] ${sentence}`);
         const counts = {
@@ -212,7 +213,7 @@ export async function replaceStoreScopePages(
         return { sentence, lines, counts };
     } catch (error) {
         deps.logger.error('[StoreScopePages] Replacing the pages failed', error instanceof Error ? error : undefined);
-        const failed = `The pages for ${store} could not be made: ${messageOf(error)}. Republish the storefront to try again.`;
+        const failed = plainLine`The pages for ${store} could not be made${inBrackets(knownCause(error))}. Republish the storefront to try again.`;
         return {
             sentence: failed,
             lines: [failed],

@@ -32,7 +32,7 @@
 
 import { fetchExternalPatches, _clearExternalPatchCacheForTests } from './externalPatchFetcher';
 import { checkPatchTarget } from './patchTargetPolicy';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { CodePatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
 
@@ -93,9 +93,12 @@ export interface CodePatchResult {
  * demo. The failed result is attached so the caller can surface it via
  * the same report path as non-critical failures.
  */
-export class CodePatchCriticalError extends Error {
+export class CodePatchCriticalError extends PlainError {
     constructor(public readonly result: CodePatchResult) {
-        super(`Critical patch '${result.patchId}' failed: ${result.reason ?? 'unknown'}`);
+        super(
+            plainLine`A fix this storefront needs (${plainName(result.patchId)}) couldn't be applied.`,
+            `Critical patch '${result.patchId}' failed: ${result.reason ?? 'unknown'}`,
+        );
         this.name = 'CodePatchCriticalError';
     }
 }

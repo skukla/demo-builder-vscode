@@ -12,7 +12,7 @@
  * @module features/projects-dashboard/services/deleteSignInRefusals
  */
 
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { DaLiveSignIn } from '@/features/eds/services/daLive/daLiveAuthService';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 
@@ -23,12 +23,14 @@ export const AUTH_REQUIRED = plain('Authentication required');
 export const AUTH_FAILED = plain('Authentication failed');
 
 /** Why a delete with nobody to ask skipped the DA.live site. */
-export const DA_LIVE_NOT_SIGNED_IN =
-    'Not signed in to DA.live, so the storefront was not taken down. Sign in to DA.live, then delete again.';
+export const DA_LIVE_NOT_SIGNED_IN = plain(
+    'Not signed in to DA.live, so the storefront was not taken down. Sign in to DA.live, then delete again.',
+);
 
 /** Why a delete with nobody to ask skipped the repository. */
-export const GITHUB_NOT_SIGNED_IN =
-    'Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.';
+export const GITHUB_NOT_SIGNED_IN = plain(
+    'Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.',
+);
 
 /**
  * The guard's own check (`ensureDaLiveAuth`: the one sign-in reader, which asks IMS), with a
@@ -39,7 +41,7 @@ export const GITHUB_NOT_SIGNED_IN =
  */
 export async function checkDaLiveWithoutAsking(session: {
     checkSignIn(): Promise<DaLiveSignIn>;
-}): Promise<{ authenticated: boolean; error?: string }> {
+}): Promise<{ authenticated: boolean; error?: PlainText }> {
     const signIn = await session.checkSignIn();
     const usable = signIn.state === 'valid' || signIn.state === 'unknown';
     return usable

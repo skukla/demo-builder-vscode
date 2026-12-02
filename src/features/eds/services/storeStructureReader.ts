@@ -23,7 +23,7 @@ import {
     ACCS_GRAPHQL_ENDPOINT,
     PAAS_URL,
 } from '@/core/config/envVarKeys';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import {
     resolvePaasAdminPair,
@@ -59,7 +59,7 @@ export interface StoreStructureReport extends StoreScopeReport, CommerceStoreStr
 /** Success carries the report; failure carries a message the caller can surface. */
 export type StoreStructureOutcome =
     | { success: true; data: StoreStructureReport }
-    | { success: false; error: string; authRequired?: boolean };
+    | { success: false; error: PlainText; agentDetail?: string; authRequired?: boolean };
 
 /**
  * Reduce a full URL to its origin, rejecting anything that fails the SSRF guard.
@@ -89,7 +89,7 @@ function toSafeOrigin(rawUrl: string | undefined): string | undefined {
 }
 
 /** A request builder either produced params, or the reason it could not. */
-type RequestFailure = { error: string; authRequired?: boolean };
+type RequestFailure = { error: PlainText; authRequired?: boolean };
 type DiscoveryRequest = StoreDiscoveryParams | RequestFailure;
 
 /**
@@ -207,7 +207,8 @@ export async function readStoreStructure(
     if (environmentType !== 'paas' && environmentType !== 'accs') {
         return {
             success: false,
-            error: `Store structure is not available for a ${environmentType ?? 'unknown'} backend.`,
+            error: plain("This project's Commerce backend has no websites or store views to read."),
+            agentDetail: `Store structure is not available for a ${environmentType ?? 'unknown'} backend.`,
         };
     }
 
@@ -229,9 +230,7 @@ export async function readStoreStructure(
     }
 
     const result = await discoverStoreStructure(request);
-    if (!result.success) {
-        return { success: false, error: result.error };
-    }
+    if (!result.success) return result;
 
     return {
         success: true,

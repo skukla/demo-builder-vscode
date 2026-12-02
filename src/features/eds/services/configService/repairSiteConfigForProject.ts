@@ -33,6 +33,7 @@
  */
 
 import type * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { getDaLiveAuthService, resolveByomOverlayConfig } from '@/features/eds/handlers/edsHelpers';
 import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import {
@@ -55,7 +56,7 @@ import type { Logger } from '@/types/logger';
  * @param context - extension context, for the DA.live credential
  * @param logger - where the registrar writes its protocol trace
  * @param onProgress - optional; receives the registrar's own step messages
- * @returns the headless service's result, unchanged
+ * @returns the headless service's result, with any admins the migration lost added
  */
 export async function repairSiteConfigForProject(
     project: Project,
@@ -72,6 +73,8 @@ export async function repairSiteConfigForProject(
     // broken name is not a repair. This can rename the DA site and delete the
     // old site root — the repair surfaces' copy says so.
     const mismatch = findStorefrontNameMismatch(project);
+    // Admins the migration could not hand back: nothing in the app can restore them.
+    let lostGrants: string[] = [];
     if (mismatch) {
         const migration = await migrateStorefrontNameForProject(
             mismatch,
@@ -80,11 +83,14 @@ export async function repairSiteConfigForProject(
             persist,
             onProgress,
         );
+        lostGrants = migration.lostGrants ?? [];
         if (!migration.migrated) {
             return {
                 status: 'failed',
                 verified: false,
-                error: `storefront name migration failed before repair: ${migration.error ?? 'unknown'}`,
+                error: migration.error ?? plain("The storefront couldn't be moved to its new name."),
+                ...(migration.agentDetail ? { agentDetail: migration.agentDetail } : {}),
+                ...(lostGrants.length ? { lostGrants } : {}),
             };
         }
     }
@@ -94,7 +100,7 @@ export async function repairSiteConfigForProject(
     const tokenProvider = createDaLiveServiceTokenProvider(daLiveAuth);
     const userEmail = await daLiveAuth.getUserEmail();
 
-    return repairSiteConfig({
+    const repaired = await repairSiteConfig({
         project,
         configurationService: new ConfigurationService(tokenProvider, logger),
         tokenProvider,
@@ -103,4 +109,6 @@ export async function repairSiteConfigForProject(
         resolveOverlayUrl: (org, site) => resolveByomOverlayConfig(byomOverlayUrl, org, site),
         onProgress,
     });
+    const lost = [...new Set([...lostGrants, ...(repaired.lostGrants ?? [])])];
+    return lost.length ? { ...repaired, lostGrants: lost } : repaired;
 }

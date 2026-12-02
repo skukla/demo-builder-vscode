@@ -836,7 +836,7 @@ export interface StorefrontSetupStartPayload {
          * Configuration Service try/catch, where a failed config read surfaced
          * as a bogus "Config Service incomplete" warning.
          */
-        byomAbsentReason?: string;
+        byomAbsentReason?: PlainText;
         /**
          * The added demo's row, copied here by the handler from the payload so
          * the phases read one config. Absent for a shipped brand.

@@ -298,7 +298,8 @@ export async function syncEdsConfigToRemote(
             ),
             `Commerce configuration failed: Could not sync config.json to GitHub. ` +
                 `The storefront is live but Commerce features will not work. ` +
-                `Error: ${syncResult.error}`,
+                // The raw words: creation's pause offers Retry by them (`classifyTransience`).
+                `Error: ${syncResult.agentDetail ?? syncResult.error}`,
         );
     }
 

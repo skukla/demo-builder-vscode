@@ -15,6 +15,7 @@ jest.mock('@/core/vscode/plainNotice', () => ({
     showPlainWarning: (...args: unknown[]) => mockShowPlainWarning(...args),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { askSaveAsNameWith } from '@/features/eds/services/reset/edsResetDatapack';
 
@@ -23,7 +24,7 @@ const mockedInWindow = modalIsAsking as jest.MockedFunction<typeof modalIsAsking
 
 const showInputBox = jest.fn();
 const vscode = { window: { showInputBox } } as unknown as typeof import('vscode');
-const asked = { sentence: 'You changed 2 things since it was installed.' };
+const asked = { sentence: plain('You changed 2 things since it was installed.') };
 
 beforeEach(() => {
     jest.clearAllMocks();

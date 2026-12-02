@@ -21,7 +21,6 @@ import {
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getLogger } from '@/core/logging/debugLogger';
 import {
-    notYetPlain,
     plain,
     plainJoin,
     plainLine,
@@ -45,12 +44,12 @@ export interface RepoBatchOutcome {
     deleted: string[];
     failed: Array<{ repo: string; error: string }>;
     /** Deleted storefronts whose code may still be on aem.live, each with the SC's sentence (EDS-67). */
-    codeLeft: Array<{ repo: string; summary: string }>;
+    codeLeft: Array<{ repo: string; summary: PlainText }>;
     /**
      * Storefronts NOT deleted, because there was no working DA.live sign-in to remove their
      * code with (owner, 2026-10-28), each with the SC's sentence.
      */
-    kept: Array<{ repo: string; reason: string }>;
+    kept: Array<{ repo: string; reason: PlainText }>;
 }
 
 export interface RepoBatchDeps {
@@ -104,12 +103,12 @@ export function describeRepoOutcome(outcome: RepoBatchOutcome): {
 } {
     const { deleted, failed, codeLeft, kept } = outcome;
     // The repository names, as `owner/repo` ids, in one comma list.
-    const repoList = (rows: ReadonlyArray<{ repo: string }>) => plainList(rows.map((r) => notYetPlain(r.repo)));
+    const repoList = (rows: ReadonlyArray<{ repo: string }>) => plainList(rows.map((r) => plainName(r.repo)));
     if (kept.length > 0) {
         // One sentence for the lot: the reason is the same, and it says what to do.
         const done = deleted.length > 0 ? plainLine`Deleted ${deleted.length}. ` : plain('');
         const broken = failed.length > 0 ? plainLine` Failed: ${repoList(failed)}.` : plain('');
-        const message = plainLine`${done}Kept ${repoList(kept)}. ${notYetPlain(kept[0].reason)}${broken}`;
+        const message = plainLine`${done}Kept ${repoList(kept)}. ${kept[0].reason}${broken}`;
         return { level: 'warning', message };
     }
     if (deleted.length === 0) {
@@ -126,7 +125,7 @@ export function describeRepoOutcome(outcome: RepoBatchOutcome): {
     }
     const count = plainLine`Deleted ${deleted.length} repositor${plain(deleted.length !== 1 ? 'ies' : 'y')}`;
     if (codeLeft.length > 0) {
-        const left = plainJoin(codeLeft.map((c) => plainLine`${notYetPlain(c.repo)}: ${notYetPlain(c.summary)}`));
+        const left = plainJoin(codeLeft.map((c) => plainLine`${plainName(c.repo)}: ${c.summary}`));
         return { level: 'warning', message: plainLine`${count}. ${left}` };
     }
     return { level: 'success', message: count };

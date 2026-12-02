@@ -10,7 +10,7 @@
  */
 
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { refreshBlockLibraryHeadless } from '@/features/eds/services/refreshBlockLibraryHeadless';
 import { ErrorCode } from '@/types/errorCodes';
 import type { MessageHandler } from '@/types/handlers';
@@ -46,5 +46,9 @@ export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context)
     if (result.success) {
         return { success: true, data: { libraryPaths: result.libraryPaths ?? [] } };
     }
-    return { success: false, error: result.error ? notYetPlain(result.error) : plain('Block library refresh failed') };
+    return {
+        success: false,
+        error: result.error ?? plain('Block library refresh failed'),
+        ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+    };
 };

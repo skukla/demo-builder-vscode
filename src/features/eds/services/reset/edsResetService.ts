@@ -33,6 +33,7 @@ import { ConfigurationService } from '../configService/configurationService';
 import { lostGrantsMessage } from '../configService/lostGrantsMessage';
 import { DaLiveContentOperations } from '../daLive/daLiveContentOperations';
 import type { TokenProvider } from '../daLive/daLiveOrgOperations';
+import { knownGitHubPlain } from '../errorFormatters';
 import { brokenLinksSentence } from '../storefront/brokenLinksRecord';
 import { replaceFinishSetup } from '../storefront/codeStepRecord';
 import { recordStorefrontBuilt } from '../storefront/storefrontChanges';
@@ -51,25 +52,37 @@ import type { EdsResetParams, EdsResetProgress, EdsResetResult } from './edsRese
 import { takeOutProductPages, withLeftoverPages, withPageSentences } from './edsResetProductPages';
 import { resetRepoToTemplate } from './edsResetRepoHelper';
 import { forImportedProject } from './importedProjectReset';
-import { notYetPlain, plain } from '@/core/utils/plainText';
-import { RESET_BASE_STEPS } from '@/core/utils/resetStages';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { RESET_BASE_STEPS, RESET_STEP, resetStageLabel } from '@/core/utils/resetStages';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 
+/**
+ * What a reset that threw says: the step it stopped at, as its progress named it, then the cause when
+ * it is known. Only the first step is GitHub's alone, so only there is GitHub's table read.
+ */
+function stoppedAt(step: number, error: unknown): PlainText {
+    const label = resetStageLabel(step);
+    const where = label ? plainLine`The reset stopped at "${plainName(label)}".` : plain("The reset couldn't start.");
+    return step === RESET_STEP.resettingCode
+        ? thenKnownCause(where, error, knownGitHubPlain)
+        : thenKnownCause(where, error);
+}
+
 /** Map an unknown caught error to a structured EdsResetResult. */
-function handleResetError(error: unknown, logger: Logger): EdsResetResult {
+function handleResetError(error: unknown, step: number, logger: Logger): EdsResetResult {
     if (error instanceof GitHubAppNotInstalledError) {
         logger.info(`[EdsReset] GitHub App not installed: ${error.message}`);
         return {
             success: false,
-            error: notYetPlain(error.message),
+            error: error.plain,
             errorType: 'GITHUB_APP_NOT_INSTALLED',
             errorDetails: { owner: error.owner, repo: error.repo, installUrl: error.installUrl },
         };
     }
-    const errorMessage = (error as Error).message;
     logger.error('[EdsReset] Reset failed', error as Error);
-    return { success: false, error: notYetPlain(errorMessage) };
+    return { success: false, error: stoppedAt(step, error), ...agentDetailOf(error) };
 }
 
 /**
@@ -103,7 +116,9 @@ export async function executeEdsReset(
 
     const baseSteps = RESET_BASE_STEPS;
     const totalSteps = redeployMesh ? baseSteps + 1 : baseSteps;
+    let atStep = 0;
     const report = (step: number, message: string) => {
+        atStep = step;
         onProgress?.({ step, totalSteps, message });
     };
 
@@ -133,9 +148,14 @@ export async function executeEdsReset(
             context.logger,
         );
         if (migrationResult.error) {
+            const { error, lostGrants } = migrationResult;
             return {
                 success: false,
-                error: notYetPlain(migrationResult.error),
+                // In the failure itself: nothing in the app can give these admins back.
+                error: lostGrants?.length
+                    ? plainLine`${error} ${lostGrantsMessage(lostGrants, plain('The old site configuration was removed'))}`
+                    : error,
+                ...(migrationResult.agentDetail ? { agentDetail: migrationResult.agentDetail } : {}),
             };
         }
         if (migrationResult.lostGrants?.length) {
@@ -230,12 +250,12 @@ export async function executeEdsReset(
         const warned = content.pipelineWarnings.length > 0
             ? { ...withSentences, pipelineWarnings: content.pipelineWarnings }
             : withSentences;
-        const notOnSite = [codeNotPublished, served.sentence].filter(Boolean).join(' ');
+        const notOnSite = plainJoin([codeNotPublished, served.sentence].filter((line) => line !== undefined));
         const withCode = notOnSite ? { ...warned, codeNotPublished: notOnSite } : warned;
         const linksNote = brokenLinksSentence(content.brokenLinks);
         const withLinks = linksNote ? { ...withCode, brokenLinks: linksNote } : withCode;
         return withLeftoverPages(withLinks, content.leftoverPages);
     } catch (error) {
-        return handleResetError(error, context.logger);
+        return handleResetError(error, atStep, context.logger);
     }
 }

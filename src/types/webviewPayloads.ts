@@ -795,7 +795,7 @@ export interface GitHubAuthStatusPayload {
 
 /** `github-oauth-error` — OAuth flow failure/cancellation. */
 export interface GitHubOAuthErrorPayload {
-    error: string;
+    error: PlainText;
 }
 
 /** `dalive-auth-status` — DA.live token state for the wizard. */
@@ -809,7 +809,7 @@ export interface DaLiveAuthStatusPayload {
     orgName?: string;
     /** Bookmarklet URL for token extraction (provided eagerly) */
     bookmarkletUrl?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /** `dalive-login-opened` — browser login launched; the token bookmarklet URL. */
@@ -830,7 +830,7 @@ export interface DaLiveTokenWithOrgResultPayload {
     success: boolean;
     email?: string;
     orgName?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /** `configChanged` — projects-list view-mode setting changed (or re-sent on reveal). */
@@ -943,7 +943,7 @@ export interface StorefrontSetupCompletePayload {
     repoOwner?: string;
     repoName?: string;
     /** Present when setup finished with caveats (e.g. PDP routing degraded). */
-    warnings?: string[];
+    warnings?: PlainText[];
     /** Links the copied content carries to pages the source lacks; the project records them. */
     brokenLinks?: StorefrontBrokenLink[];
     /**
@@ -965,7 +965,8 @@ export interface StorefrontSetupCompletePayload {
 /** `storefront-setup-error` — the pipeline failed; the wizard offers Retry. */
 export interface StorefrontSetupErrorPayload {
     message: string;
-    error: string;
+    /** What failed, in our words: the failed screen's message. */
+    error: PlainText;
 }
 
 /**

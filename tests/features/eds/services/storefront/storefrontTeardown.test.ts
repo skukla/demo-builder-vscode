@@ -459,7 +459,12 @@ describe('what is published comes from Helix, not from DA.live', () => {
             '/index',
             '/products/shirt',
         ]);
-        expect(result.publishSummary).toContain('HTTP 401');
+        expect(result.publishSummary).toContain(
+            'Helix could not list what is published, so the list came from DA.live alone.',
+        );
+        expect(result.publishSummary).not.toContain('401');
+        // For an agent: the pages' listing and the product pages' both failed on it.
+        expect(result.agentDetail).toContain('HTTP 401');
     });
 });
 

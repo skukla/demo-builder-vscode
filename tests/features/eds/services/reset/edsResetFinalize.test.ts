@@ -235,12 +235,16 @@ describe('executeEdsReset - error mapping', () => {
         });
     });
 
-    it('maps any other failure to a plain error result', async () => {
+    it('says any other failure in our words, with the raw ones for an agent', async () => {
         mockResetRepoToTemplate.mockRejectedValue(new Error('tree API 500'));
 
         const { result } = await runReset();
 
-        expect(result).toStrictEqual({ success: false, error: 'tree API 500' });
+        expect(result).toStrictEqual({
+            success: false,
+            error: "The reset couldn't start.",
+            agentDetail: 'tree API 500',
+        });
     });
 });
 

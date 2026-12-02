@@ -369,7 +369,8 @@ describe('readStoreStructure — unsupported backend', () => {
 
         expect(result.success).toBe(false);
         if (result.success) return;
-        expect(result.error).toMatch(/aco/i);
+        expect(result.error).toBe("This project's Commerce backend has no websites or store views to read.");
+        expect(result.agentDetail).toMatch(/aco/i);
         expect(mockDiscover).not.toHaveBeenCalled();
     });
 });

@@ -496,7 +496,8 @@ describe('commerceStoreDiscovery', () => {
             });
 
             assertNotOk(result);
-            expect(result.error).toContain('Unsupported backend type');
+            expect(result.error).toBe('Stores can only be read from Commerce as a Cloud Service or Commerce PaaS.');
+            expect(result.agentDetail).toBe('Unsupported backend type: unknown');
         });
 
         it('should validate base URL format', async () => {
@@ -508,7 +509,8 @@ describe('commerceStoreDiscovery', () => {
             });
 
             assertNotOk(result);
-            expect(result.error).toContain('protocol');
+            expect(result.error).toBe('The Commerce URL is not a valid HTTPS address.');
+            expect(result.agentDetail).toContain('protocol');
         });
 
         it('should return auth error for 401', async () => {

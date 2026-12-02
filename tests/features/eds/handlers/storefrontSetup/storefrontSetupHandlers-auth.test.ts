@@ -14,6 +14,7 @@
  * Step 5a: Add pre-flight auth checks using shared guards.
  */
 
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 
 jest.setTimeout(5000);
@@ -157,7 +158,7 @@ describe('handleStartStorefrontSetup - Pre-flight Auth Checks', () => {
 
         // Then: Should return error
         expect(result.success).toBe(false);
-        expect(result.error).toContain('AuthenticationService not available');
+        expect(result.error).toBe('Adobe authentication required');
 
         // And: Should send error message to webview
         expect(context.sendMessage).toHaveBeenCalledWith(
@@ -304,7 +305,7 @@ describe('handleStartStorefrontSetup - Pre-flight Auth Checks', () => {
         mockEnsureAdobeIOAuth.mockResolvedValue({ authenticated: true });
         mockEnsureDaLiveAuth.mockResolvedValue({
             authenticated: false,
-            error: 'Token validation failed',
+            error: plain('Token validation failed'),
         });
         const context = createMockContext();
 
@@ -478,7 +479,7 @@ describe('a storefront whose BYOM overlay did not register is not "complete"', (
  * can never serve a product detail page.
  */
 describe('completion reports caveats, and only when there are caveats', () => {
-    const phaseResult = (pdpCaveats?: string[]) => ({
+    const phaseResult = (pdpCaveats?: PlainText[]) => ({
         success: true as const,
         repoUrl: 'https://github.com/test/repo',
         repoOwner: 'test',
@@ -486,7 +487,7 @@ describe('completion reports caveats, and only when there are caveats', () => {
         ...(pdpCaveats ? { pdpCaveats } : {}),
     });
 
-    const completionPayload = async (pdpCaveats?: string[]) => {
+    const completionPayload = async (pdpCaveats?: PlainText[]) => {
         mockExecuteStorefrontSetupPhases.mockResolvedValue(phaseResult(pdpCaveats));
         const context = createMockContext();
         await handleStartStorefrontSetup(context, createValidPayload());
@@ -508,7 +509,7 @@ describe('completion reports caveats, and only when there are caveats', () => {
     it('does not report plain success when no overlay was configured at all', async () => {
         // The case that was entirely silent: nothing to register, so the old
         // truthiness gate never fired.
-        const payload = await completionPayload(['BYOM overlay registration is turned off.']);
+        const payload = await completionPayload([plain('BYOM overlay registration is turned off.')]);
 
         expect(payload?.message).not.toMatch(/completed successfully/i);
         expect(payload?.warnings).toEqual(['BYOM overlay registration is turned off.']);
@@ -517,7 +518,7 @@ describe('completion reports caveats, and only when there are caveats', () => {
     it('carries every caveat, not just the first', async () => {
         // One run can hit more than one cause — a skipped smart-404 install AND a
         // failed overlay registration. A single `warning` string dropped the rest.
-        const both = [BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE, 'Smart-404 handler not installed.'];
+        const both = [BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE, plain('Smart-404 handler not installed.')];
 
         const payload = await completionPayload(both);
 

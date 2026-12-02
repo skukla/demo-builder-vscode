@@ -14,7 +14,7 @@ import { probeSharedDemo } from '../services/storefront/sharedDemoProbe';
 import { adoptExistingGitHubSession } from './edsGitHubHandlers';
 import { getDaLiveAuthService, getGitHubServices } from './edsHelpers';
 import { gitHubSourceProblem, parseStorefrontLink } from '@/core/utils/githubUrlParser';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { ProbeSharedDemoRequest, SharedDemoProbeResult } from '@/types/webviewRequests';
 
@@ -55,12 +55,13 @@ export async function handleProbeSharedDemo(
     const owner = request.owner ?? fromLink?.owner;
     const repo = request.repo ?? fromLink?.repo;
     if (!owner || !repo) {
-        return {
-            success: false,
-            error: request.link
-                ? plain('The link is not a GitHub link or a demo site address')
-                : notYetPlain('owner and repo are required'),
-        };
+        return request.link
+            ? { success: false, error: plain('The link is not a GitHub link or a demo site address') }
+            : {
+                  success: false,
+                  error: plain('Name the repository by its owner and name.'),
+                  agentDetail: 'owner and repo are required',
+              };
     }
     const nameProblem = gitHubSourceProblem(owner, repo);
     if (nameProblem) return { success: false, error: nameProblem };

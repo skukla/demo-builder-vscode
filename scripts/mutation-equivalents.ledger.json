@@ -3987,7 +3987,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 172,
+            "line": 171,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is one logger.debug call. Emptying it still swallows the probe failure and still returns false, so the copy runs anyway \u2014 pinned by 'copies content anyway when the probe itself fails'. Only the debug line differs. Re-anchored 2026-09-10 (142 -> 128): the probe moved into contentExistsInDaLive when ensureEdsContent was decomposed. Same code, new line. Re-anchored 2026-10-16 (135 -> 137): unchanged code; the progress lines above it now import the vocabulary (progress vocabulary slice 4). Re-anchored 2026-10-19 (137 -> 154): unchanged code; the copy now reads the storefront's code paths first (EDS-40). Re-anchored 2026-10-19 (154 -> 157): unchanged code, moved when an expired sign-in stopped the access grant (EDS-54). Re-anchored 2026-10-22 (157 -> 162): unchanged code; the beforeContentPublish dep was added or changed above it (EDS-61).",
@@ -4012,7 +4012,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 267,
+            "line": 266,
             "mutants": 1,
             "category": "block",
             "reason": "The else body is one logger.info reporting the copied file count. Emptying it removes that line and changes nothing else \u2014 same reasoning as the condition above. Re-anchored 2026-09-10 (177 -> 207): unchanged code, shifted by the decomposition of ensureEdsContent. Re-anchored 2026-10-16 (218 -> 225): unchanged code; the copy now reports in the vocabulary (progress vocabulary slice 4). Re-anchored 2026-10-19 (225 -> 249): unchanged code; the copy now reads the storefront's code paths first (EDS-40). Re-anchored 2026-10-19 (249 -> 252): unchanged code, moved when an expired sign-in stopped the access grant (EDS-54). Re-anchored 2026-10-22 (252 -> 257): unchanged code; the beforeContentPublish dep was added or changed above it (EDS-61).",
@@ -4822,7 +4822,7 @@
             "anchors": [
                 "if (!result.success) {"
             ],
-            "line": 256,
+            "line": 259,
             "mutants": 4,
             "category": "branch",
             "reason": "publishBrandAssets never throws \u2014 fetch and write failures come back as a partly-successful result \u2014 and this guard's whole body is a logger.warn naming the targets that did not land. Nothing downstream reads result: the pipeline proceeds to the next step either way, deliberately, because an incomplete brand set degrades to an unbranded storefront rather than a failed run (proceed-and-warn, ADR-006 D1). Forcing the guard either way, or emptying it, changes only whether that warn prints. Re-anchored 2026-10-19 (235 -> 237): unchanged code, moved when the pipeline's warnings became one list (EDS-55). Re-anchored 2026-10-22 (237 -> 246): unchanged code; the beforeContentPublish hook's parameter and call were added above it (EDS-61).",
@@ -5037,7 +5037,7 @@
             "anchors": [
                 "if (response.status === 204 || response.status === 404) {"
             ],
-            "line": 106,
+            "line": 107,
             "mutants": 1,
             "category": "branch",
             "reason": "Stryker replaces the FIRST operand (response.status === 204, cols 13-36) with false, leaving the 404 arm intact. A 204 is response.ok, so with the operand disabled the ladder simply falls one rung further and returns the identical { success: true } from the trailing return. The return value, the thrown errors and the request sequence are unchanged for every status; the only difference is that one logger.debug line does not print. The 404 arm IS constrained (helixService-delete: 'treats 404 as done').",
@@ -5110,7 +5110,7 @@
             "anchors": [
                 "patterns: [],"
             ],
-            "line": 117,
+            "line": 118,
             "mutants": 1,
             "category": "other",
             "reason": "GitHub table. UNKNOWN's pattern list is empty AND the matching loop skips the UNKNOWN key outright, so this array is read by nothing. Substituting an element cannot change any answer while the skip stands \u2014 and the skip's own mutant is unkillable while this array stays empty, so each keeps the other unobservable. Killing either needs a src change: deleting the skip would make the fallback's technicalDetails (which omits Status:) reachable for any future UNKNOWN pattern, trading a real invariant for a mutation score.",
@@ -5135,7 +5135,7 @@
             "anchors": [
                 "patterns: [],"
             ],
-            "line": 182,
+            "line": 184,
             "mutants": 1,
             "category": "other",
             "reason": "Helix table. UNKNOWN's pattern list is empty AND the matching loop skips the UNKNOWN key outright, so this array is read by nothing. Substituting an element cannot change any answer while the skip stands \u2014 and the skip's own mutant is unkillable while this array stays empty, so each keeps the other unobservable. Killing either needs a src change: deleting the skip would make the fallback's technicalDetails (which omits Status:) reachable for any future UNKNOWN pattern, trading a real invariant for a mutation score.",
@@ -5383,7 +5383,7 @@
             "anchors": [
                 "if (response.ok || response.status === 404) {"
             ],
-            "line": 187,
+            "line": 188,
             "mutants": 6,
             "category": "branch",
             "reason": "Both arms of this if/else hold exactly one statement, a this.logger.debug, and deleteSiteRoot returns void with nothing after them - so whichever arm runs, the caller sees the same undefined and the same set of requests already sent. Forcing the condition either way, swapping its || for &&, flipping the === 404 to !== or emptying the block changes only which debug line prints, and the only test that could separate them is one asserting a logger call's arguments. That pins wording rather than behaviour. The request this method sends IS constrained, by a test asserting the DELETE verb, the bearer header and the site-root URL. Re-anchored 2026-10-22 (179 -> 180): unchanged code; createSource's doc gained a line for its contentType option (EDS-61).",
@@ -5396,7 +5396,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 191,
+            "line": 192,
             "mutants": 1,
             "category": "block",
             "reason": "The else half of the log-only branch described in the entry for line 179: its body is one this.logger.debug and deleteSiteRoot returns void, so emptying it removes a debug line and nothing else. Recorded separately because the ledger keys an entry by module, line and anchor, and this block sits on its own line four lines below the condition that selects it. Re-anchored 2026-10-22 (183 -> 184): unchanged code; createSource's doc gained a line for its contentType option (EDS-61).",
@@ -5409,7 +5409,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 196,
+            "line": 197,
             "mutants": 1,
             "category": "block",
             "reason": "deleteSiteRoot is documented best-effort and returns void: it swallows a transport failure on purpose, so its catch body is one this.logger.debug and nothing more. Emptying that body still swallows the error and still returns undefined, which is exactly what the caller sees today - the test that drives fetchWithRetry to reject asserts the method resolves rather than throws, and it passes either way. Separating the two would need an assertion on the debug line's wording. Re-anchored 2026-10-22 (188 -> 189): unchanged code; createSource's doc gained a line for its contentType option (EDS-61).",
@@ -5446,7 +5446,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 246,
+            "line": 254,
             "mutants": 1,
             "category": "block",
             "reason": "The else half of the log-severity branch recorded for line 333: its body is one logger.info and the return below it is identical on both paths, so emptying it removes a summary line and nothing the caller can see. Recorded separately because the ledger keys an entry by module, line and anchor, and this block opens on its own line.",
@@ -5483,7 +5483,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 285,
+            "line": 293,
             "mutants": 1,
             "category": "block",
             "reason": "publishOne's catch body is a logger.debug and return false. Emptying it drops off the end of the function, which returns undefined - and the single caller does results.filter(Boolean).length, where undefined and false are identical. Per-SKU failures are non-fatal by design, so nothing else reads the value. The failure COUNT is constrained by the test that drives one previewAndPublishPage to reject and asserts attempted 2, succeeded 1, failed 1.",
@@ -5980,7 +5980,7 @@
             "anchors": [
                 "if (result.success) {"
             ],
-            "line": 168,
+            "line": 170,
             "mutants": 2,
             "category": "block",
             "reason": "Both arms of this if/else contain exactly one statement, and each is a logger call: context.logger.info with the website/store-group/store-view counts, and context.logger.warn with the discovery error. Emptying either block removes a log line and changes nothing the webview sees or the caller receives, so the only test that could tell them apart would assert log wording \u2014 which is what the ratchet exists to refuse to reward. The anchor names the if because '} else {' appears twice in this module.",
@@ -6179,7 +6179,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 343,
+            "line": 351,
             "mutants": 1,
             "category": "block",
             "reason": "The else arm of the response.ok check contains a single logger.debug naming the status that came back. Emptying it leaves the loop doing the same thing: no assignment, no return, straight on to the between-attempts sleep and the next fetch. That a non-OK status does not end the loop early is pinned by 'does not accept a body served under a non-OK status', which counts all ten attempts; the arm's remaining content is the status number in a debug line.",
@@ -6192,7 +6192,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 348,
+            "line": 356,
             "mutants": 1,
             "category": "block",
             "reason": "This catch exists to swallow a failed fetch so the loop keeps trying; its body is one logger.debug naming the attempt and the error. Emptying it removes the log and nothing else \u2014 control still leaves the try, still hits the between-attempts sleep, still comes back for the next attempt. 'waits between attempts but not after the last one' drives ten rejected fetches through this exact path and pins the ten attempts and the nine waits; what the empty block loses is the message, not a decision.",
@@ -6229,7 +6229,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 83,
+            "line": 88,
             "mutants": 1,
             "category": "block",
             "reason": "The else arm of the user-email check contains only a logger.warn saying no email was available. Emptying it leaves the phase doing exactly the same thing: no permissions call, straight on to registerConfigurationService. That the permissions call is genuinely skipped, and that the phase still completes, is pinned by 'skips permissions when no email is known anywhere' and 'skips permissions when the GitHub record carries no user', both of which assert the collaborator was not called. Re-anchored 2026-10-16 (84 -> 82): unchanged code; the progress lines above it dropped their repository detail (progress vocabulary slice 4). Re-anchored 2026-10-22 (82 -> 83): unchanged arm; the code publish moved below the registration (scratch-1022) and the docstrings above grew.",
@@ -6338,7 +6338,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 74,
+            "line": 78,
             "mutants": 1,
             "category": "block",
             "reason": "This catch holds one logger.debug and a return undefined. Emptying it lets control fall off the end of readTokenFromClipboard, which returns undefined too \u2014 the same value, so the caller opens the paste box either way. A denied or unavailable clipboard is not an auth failure and the function is written to say so by returning nothing; the only observable difference the mutant makes is the missing debug line naming why. That the flow falls through to the paste box when the clipboard yields nothing is asserted in the sign-in suite.",
@@ -6351,7 +6351,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 251,
+            "line": 255,
             "mutants": 1,
             "category": "block",
             "reason": "The else arm of the pinned-namespace check contains one logger.debug naming the namespace being reused. Emptying it changes no value: orgName already holds the pinned org, and the next statement is the browser gate. That the org box is NOT opened when a namespace is pinned \u2014 the decision this else belongs to \u2014 is asserted by 'should not ask for an org when a namespace is already pinned', which counts the boxes opened. Re-anchored 2026-10-31 (247 -> 249): unchanged code; the browser-gate questions above it became modals.",
@@ -10278,7 +10278,7 @@
             "anchors": [
                 "outcomes.push({"
             ],
-            "line": 204,
+            "line": 206,
             "mutants": 1,
             "category": "other",
             "reason": "MigrationOutcome's projectName and error are read ONLY by reportResults' logger. An empty object still lands in outcomes, still fails the o.success filter, and still produces the same counts in both toasts.",
@@ -10291,7 +10291,7 @@
             "anchors": [
                 "const message = (error as Error).message ?? 'unknown error';"
             ],
-            "line": 220,
+            "line": 222,
             "mutants": 1,
             "category": "other",
             "reason": "The message is stored on the outcome and logged; no toast carries it, so swapping the nullish fallback for && changes only what the log says.",
@@ -10304,7 +10304,7 @@
             "anchors": [
                 "outcomes.push({"
             ],
-            "line": 221,
+            "line": 223,
             "mutants": 1,
             "category": "other",
             "reason": "The throw path's outcome record, same as the outcome record above it: counted by length and by the success filter, its fields read only by the logger.",
@@ -10317,7 +10317,7 @@
             "anchors": [
                 "for (const o of failed) {"
             ],
-            "line": 248,
+            "line": 250,
             "mutants": 1,
             "category": "block",
             "reason": "The loop body is one logger.error per failed project. Emptying it leaves both summary toasts and every collaborator call identical.",
@@ -10330,7 +10330,7 @@
             "anchors": [
                 "logger.error(`${LOG_PREFIX} FAILED ${o.projectName}: ${o.error ?? 'unknown error'}`);"
             ],
-            "line": 249,
+            "line": 251,
             "mutants": 1,
             "category": "other",
             "reason": "The nullish fallback sits entirely inside an argument to logger.error, in the loop whose whole body is already recorded as unobservable one line above. Nothing outside the log channel reads o.error: the failure toast reports counts only, and the outcome objects are consumed by two length filters.",
@@ -12929,7 +12929,7 @@
             "anchors": [
                 "try {"
             ],
-            "line": 300,
+            "line": 288,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this try removes the URL parse and the scheme/host fingerprint, leaving the function to fall off the end and the warning to read 'undefined'. Same argument as the enclosing describeRejectedUrl entry: the value is log text and nothing else reads it. That an unparseable URL is REJECTED, which is what the try/catch is really deciding for the caller, is asserted by 'rejects unparseable URLs'. Re-anchored 2026-10-29 (299 -> 300): unchanged code; describeSmart404Skip's doc comment gained a line when the smart 404 install moved into bringStorefrontUpToDate (EDS-61).",
@@ -12942,7 +12942,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 303,
+            "line": 291,
             "mutants": 1,
             "category": "block",
             "reason": "The catch arm returns the not-URL-shaped fingerprint. Emptying it makes the warning say 'undefined' for a value new URL() could not parse, and changes nothing else \u2014 the caller has already decided to fall through to fromConfig by the time this runs. Same argument as the try entry above. Re-anchored 2026-10-29 (302 -> 303): unchanged code; describeSmart404Skip's doc comment gained a line when the smart 404 install moved into bringStorefrontUpToDate (EDS-61).",

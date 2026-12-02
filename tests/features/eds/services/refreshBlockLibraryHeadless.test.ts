@@ -11,7 +11,9 @@ jest.mock('@/features/eds/services/edsPipeline', () => ({
 // DaLiveAuthError is referenced for the auth-retry branch; defined inside the
 // factory because jest.mock is hoisted above all top-level code.
 jest.mock('@/features/eds/services/types', () => {
-    class DaLiveAuthError extends Error {
+    // The real one is a PlainError: its sentence is what the SC reads.
+    const { PlainError } = jest.requireActual('@/core/utils/plainText');
+    class DaLiveAuthError extends PlainError {
         constructor(message = 'DA.live token expired') {
             super(message);
             this.name = 'DaLiveAuthError';
@@ -274,17 +276,25 @@ describe('refreshBlockLibraryHeadless', () => {
 
         const result = await refreshBlockLibraryHeadless(deps());
 
-        expect(result).toEqual({ success: false, error: 'GitHub rate limit exceeded' });
+        expect(result).toEqual({
+            success: false,
+            error: "The block library couldn't be refreshed.",
+            agentDetail: 'GitHub rate limit exceeded',
+        });
         expect(pipelineMock).toHaveBeenCalledTimes(1);
         expect(ensureAuthMock).not.toHaveBeenCalled();
     });
 
-    it('reports a thrown non-Error as an unknown failure', async () => {
+    it('reports a thrown non-Error the same way', async () => {
         pipelineMock.mockRejectedValueOnce('a string, not an Error');
 
         const result = await refreshBlockLibraryHeadless(deps());
 
-        expect(result).toEqual({ success: false, error: 'Unknown error' });
+        expect(result).toEqual({
+            success: false,
+            error: "The block library couldn't be refreshed.",
+            agentDetail: 'a string, not an Error',
+        });
     });
 
     // The retry is bounded at ONE. A second expiry gives up rather than looping

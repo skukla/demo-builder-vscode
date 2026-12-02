@@ -153,6 +153,7 @@ describe('before touching git', () => {
                 strategy,
                 syncedCommit: '',
                 error: 'Not authenticated with GitHub',
+                said: 'Not authenticated with GitHub',
             });
             expect(mockMkdtemp).not.toHaveBeenCalled();
             expect(mockExecute).not.toHaveBeenCalled();
@@ -246,7 +247,7 @@ describe('merge strategy — the exact git conversation', () => {
 
         const result = await service().syncWithTemplate(edsProject(), { strategy: 'merge' });
 
-        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error });
+        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error, said: error });
         expect(pushed()).toBe(false);
     });
 
@@ -266,6 +267,7 @@ describe('merge strategy — the exact git conversation', () => {
             strategy: 'merge',
             syncedCommit: '',
             error: 'Could not compare blocks/old/old.js with the template\'s.',
+            said: 'Could not compare blocks/old/old.js with the template\'s.',
         });
         expect(gitCalls()).toContainEqual(`git diff --quiet ${BASE_SHA} -- "blocks/old/old.js"`);
         expect(pushed()).toBe(false);
@@ -374,6 +376,7 @@ describe('merge strategy — the exact git conversation', () => {
             strategy: 'merge',
             syncedCommit: '',
             error: "Could not commit the template's changes.",
+            said: "Could not commit the template's changes.",
         });
         expect(pushed()).toBe(false);
     });
@@ -449,7 +452,7 @@ describe('reset strategy — the exact git conversation', () => {
 
         const result = await service().syncWithTemplate(edsProject(), { strategy: 'reset' });
 
-        expect(result).toEqual({ success: false, strategy: 'reset', syncedCommit: '', error });
+        expect(result).toEqual({ success: false, strategy: 'reset', syncedCommit: '', error, said: error });
         expect(pushed()).toBe(false);
     });
 
@@ -463,6 +466,7 @@ describe('reset strategy — the exact git conversation', () => {
             strategy: 'reset',
             syncedCommit: '',
             error: "Could not commit the template's changes.",
+            said: "Could not commit the template's changes.",
         });
         expect(pushed()).toBe(false);
     });
@@ -477,6 +481,7 @@ describe('reset strategy — the exact git conversation', () => {
             strategy: 'reset',
             syncedCommit: '',
             error: 'Could not push the update to GitHub.',
+            said: 'Could not push the update to GitHub.',
         });
     });
 

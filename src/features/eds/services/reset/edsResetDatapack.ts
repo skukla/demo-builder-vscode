@@ -13,7 +13,7 @@ import type { DatapackRemoval } from './resetDatapackStep';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
@@ -77,7 +77,7 @@ export type SaveAsAnswer = { saveAs: string } | 'drop' | undefined;
  * 2026-11-04), as in Create Datapack and the Datapacks screen's removal. The reset's own question
  * was already asked.
  */
-export type AskSaveAsName = (asked: { sentence?: string }) => Promise<SaveAsAnswer>;
+export type AskSaveAsName = (asked: { sentence?: PlainText }) => Promise<SaveAsAnswer>;
 
 /**
  * The answer given before anything runs: a batch's save question (step-05 S1, J7-2). It goes with
@@ -308,7 +308,7 @@ const NAME_REQUIRED = 'Datapack name is required';
  * In the reset's progress window: the name field, empty as Create Datapack's starts, and both
  * answers; an empty name is asked again.
  */
-async function askInWindow(sentence: string | undefined): Promise<SaveAsAnswer> {
+async function askInWindow(sentence: PlainText | undefined): Promise<SaveAsAnswer> {
     let value = '';
     let missing = false;
     for (;;) {
@@ -327,9 +327,8 @@ async function askInWindow(sentence: string | undefined): Promise<SaveAsAnswer> 
 }
 
 /** No window: the two answers via the pop-up door, then the name; `vscode` is for the input box only. */
-async function askInDialogs(vscode: typeof import('vscode'), sentence: string | undefined): Promise<SaveAsAnswer> {
-    const question = sentence === undefined ? plain(NAME_LABEL) : notYetPlain(sentence);
-    const chosen = await showPlainWarning(question, { modal: true }, SAVE, DROP);
+async function askInDialogs(vscode: typeof import('vscode'), sentence: PlainText | undefined): Promise<SaveAsAnswer> {
+    const chosen = await showPlainWarning(sentence ?? plain(NAME_LABEL), { modal: true }, SAVE, DROP);
     if (chosen === DROP) return 'drop';
     if (chosen !== SAVE) return undefined;
     const name = await vscode.window.showInputBox({

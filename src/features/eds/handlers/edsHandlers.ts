@@ -33,7 +33,7 @@ import { handleRefreshBlockLibraryHeadless } from './refreshBlockLibraryHandler'
 import { handleStartStorefrontSetup, handleCancelStorefrontSetup } from './storefrontSetup/storefrontSetupHandlers';
 import { handleGetStoreStructure } from './storeStructureHandler';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { resolvePaasAdminPair } from '@/features/components/services/commerceCredentialStore';
 import type { StoreDiscoveryParams } from '@/types/commerceStore';
@@ -112,11 +112,13 @@ export async function handleDiscoverStoreStructure(
 ): Promise<HandlerResponse> {
     if (!payload?.baseUrl || !payload?.backendType) {
         context.logger.error('[EDS] handleDiscoverStoreStructure missing required parameters');
-        await context.sendMessage('store-discovery-result', {
+        const error = plain('Fill in the Commerce URL first.');
+        await context.sendMessage('store-discovery-result', { success: false, error });
+        return {
             success: false,
-            error: 'Missing required parameters (baseUrl, backendType)',
-        });
-        return { success: false, error: plain('Missing required parameters') };
+            error,
+            agentDetail: 'Missing required parameters (baseUrl, backendType)',
+        };
     }
 
     context.logger.info(
@@ -223,7 +225,11 @@ async function buildAccsDiscoveryParams(
             success: false,
             error: plain('Authentication not available.'),
         });
-        return { success: false, error: notYetPlain('AuthManager not available') };
+        return {
+            success: false,
+            error: plain('Authentication not available.'),
+            agentDetail: 'AuthManager not available',
+        };
     }
 
     const authResult = await ensureAdobeIOAuth({

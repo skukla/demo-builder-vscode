@@ -120,15 +120,26 @@ describe('handleCreateGitHubRepo', () => {
     });
 });
 
-/** Each door, with the one GitHub call that will fail under it. */
-const doors: Array<[string, (failure: Error) => void, (c: HandlerContext) => Promise<HandlerResponse>]> = [
-    ['check auth', (failure) => tokenService.getToken.mockRejectedValue(failure), handleCheckGitHubAuth],
-    ['OAuth', (failure) => getSession.mockRejectedValue(failure), handleGitHubOAuth],
-    ['change account', (failure) => tokenService.clearToken.mockRejectedValue(failure), handleGitHubChangeAccount],
+/** Each door, with the one GitHub call that will fail under it, and what that door says when it does. */
+const doors: Array<[string, (failure: Error) => void, (c: HandlerContext) => Promise<HandlerResponse>, string]> = [
+    [
+        'check auth',
+        (failure) => tokenService.getToken.mockRejectedValue(failure),
+        handleCheckGitHubAuth,
+        "Couldn't check the GitHub sign-in.",
+    ],
+    ['OAuth', (failure) => getSession.mockRejectedValue(failure), handleGitHubOAuth, "Couldn't sign in to GitHub."],
+    [
+        'change account',
+        (failure) => tokenService.clearToken.mockRejectedValue(failure),
+        handleGitHubChangeAccount,
+        "Couldn't change the GitHub account.",
+    ],
     [
         'create repo',
         (failure) => mockCreate.mockRejectedValue(failure),
         (c) => handleCreateGitHubRepo(c, { repoName: 'new-demo', templateOwner: 'acme', templateRepo: 'tpl' }),
+        "The repository new-demo couldn't be created.",
     ],
 ];
 
@@ -141,12 +152,12 @@ describe('a GitHub door that fails', () => {
         expect(result).toMatchObject({ success: false, error: EXPIRED });
     });
 
-    it.each(doors)('%s: CONTROL, a failure nothing knows passes its message through', async (_door, failWith, open) => {
+    it.each(doors)('%s: CONTROL, a failure nothing knows says what was not done, raw words aside', async (_door, failWith, open, notDone) => {
         failWith(new Error('something odd happened'));
 
         const result = await open(ctx());
 
-        expect(result).toMatchObject({ success: false, error: 'something odd happened' });
+        expect(result).toMatchObject({ success: false, error: notDone, agentDetail: 'something odd happened' });
     });
 
     it('check auth: the screen is told the same plain sentence', async () => {

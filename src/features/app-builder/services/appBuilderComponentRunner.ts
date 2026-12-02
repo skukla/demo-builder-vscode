@@ -380,7 +380,7 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
     /** Storefront config regen + republish (step 04 generalized providesEnvVars path). */
     republishStorefront: (
         input: RepublishInput
-    ) => Promise<{ success: boolean; error?: string; cdnError?: string }>;
+    ) => Promise<{ success: boolean; error?: PlainText; cdnError?: PlainText }>;
     /**
      * After a deploy, delete the actions the apps at these paths no longer declare, and the
      * rules and triggers that started them (`runtimeUndeclaredActions.ts`); `aio` never does.

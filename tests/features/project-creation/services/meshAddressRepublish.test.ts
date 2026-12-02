@@ -57,7 +57,7 @@ describe('refreshStorefront', () => {
 
         expect(result).toStrictEqual({
             success: false,
-            error: 'the settings files were not written: EACCES',
+            error: "The project's settings files were not written.",
         });
     });
 

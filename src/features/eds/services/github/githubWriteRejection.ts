@@ -6,6 +6,8 @@
  * into one line the SC reads and a diagnostic block for the Debug Logs.
  */
 
+import { inBrackets } from '@/core/utils/failureSentence';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 
 /**
@@ -169,10 +171,45 @@ export function describeRejectionDiagnostics(error: unknown): string {
  * @returns An actionable message, or undefined when this is a different failure
  */
 export function describePushProtectionBlock(error: unknown, path: string): string | undefined {
+    const block = readBlock(error);
+    if (!block) return undefined;
+    const cause = block.isSecret
+        ? 'push protection detected a secret in the content'
+        : "the repository's rules rejected the content";
+
+    // No pointer to Security → Secret scanning: a BLOCKED push creates no alert
+    // there, so that page is empty and the reader is sent to a dead end. GitHub's
+    // own detail above is the evidence.
+    return (
+        `GitHub blocked writing ${path} — ${cause}` +
+        (block.detail ? `: ${block.detail}` : '') +
+        '. Nothing was written.'
+    );
+}
+
+/**
+ * The error to throw for a write GitHub's rules refused: the SC's sentence, with
+ * {@link describePushProtectionBlock}'s line (GitHub's own detail included) as its message.
+ * The sentence names the kind of secret, which the SC needs to find it, and no other GitHub words.
+ *
+ * @param error - The error octokit raised
+ * @param path - what was being written, as the sentence names it
+ * @returns undefined when this is a different failure
+ */
+export function pushProtectionError(error: unknown, path: string): PlainError | undefined {
+    const block = readBlock(error);
+    if (!block) return undefined;
+    const kind = block.secretType ? plainName(block.secretType) : undefined;
+    const said = block.isSecret
+        ? plainLine`GitHub blocked writing ${plainName(path)}: it found a secret in the content${inBrackets(kind)}. Nothing was written.`
+        : plainLine`GitHub blocked writing ${plainName(path)}: the repository's rules don't allow it. Nothing was written.`;
+    return new PlainError(said, describePushProtectionBlock(error, path));
+}
+
+/** What a rules rejection says, or undefined when the error is not one. */
+function readBlock(error: unknown): { isSecret: boolean; secretType?: string; detail?: string } | undefined {
     const message = error instanceof Error ? error.message : String(error ?? '');
-    if (!isRulesetRejection(message)) {
-        return undefined;
-    }
+    if (!isRulesetRejection(message)) return undefined;
 
     // GitHub names the secret type in `errors[].message` when it recognises one.
     // Sanitized and capped: this string is GitHub-controlled, it lands in the
@@ -184,31 +221,19 @@ export function describePushProtectionBlock(error: unknown, path: string): strin
     // the secret type. `errors[]` is the fallback for other repository-rule types;
     // reading only it named the file but never the secret, which is most of the
     // value on the one line a reader actually sees.
-    const rawDetail =
-        data?.metadata?.secret_scanning?.bypass_placeholders?.find((p) => p?.token_type)
-            ?.token_type ?? data?.errors?.find((e) => e.message)?.message;
-    const detail = rawDetail
-        ? sanitizeErrorForLogging(rawDetail).slice(0, MAX_DETAIL_LENGTH)
-        : undefined;
+    const clean = (raw: string | undefined): string | undefined =>
+        raw ? sanitizeErrorForLogging(raw).slice(0, MAX_DETAIL_LENGTH) : undefined;
+    const secretType = clean(
+        data?.metadata?.secret_scanning?.bypass_placeholders?.find((p) => p?.token_type)?.token_type,
+    );
+    const detail = secretType ?? clean(data?.errors?.find((e) => e.message)?.message);
 
     // Only claim "secret" when GitHub said so. A file-size or path-restriction
     // rejection reported as a secret sends the reader hunting for one that does not
     // exist — worse than the anonymous message this replaces, because it is
     // confidently wrong.
-    const isSecretBlock =
+    const isSecret =
         SECRET_BLOCK_PATTERNS.some((pattern) => pattern.test(message)) ||
         /secret/i.test(detail ?? '');
-
-    const cause = isSecretBlock
-        ? 'push protection detected a secret in the content'
-        : "the repository's rules rejected the content";
-
-    // No pointer to Security → Secret scanning: a BLOCKED push creates no alert
-    // there, so that page is empty and the reader is sent to a dead end. GitHub's
-    // own detail above is the evidence.
-    return (
-        `GitHub blocked writing ${path} — ${cause}` +
-        (detail ? `: ${detail}` : '') +
-        '. Nothing was written.'
-    );
+    return { isSecret, secretType, detail };
 }

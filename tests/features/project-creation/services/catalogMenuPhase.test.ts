@@ -22,6 +22,7 @@ import {
     fakeStorefront,
     type FakeCategoryHelix,
 } from '../../eds/services/catalogMenu/catalogMenuService.testUtils';
+import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 
 const NAV = '<body><header></header><main><div><ul><li>Home</li></ul></div></main><footer></footer></body>';
@@ -52,6 +53,7 @@ function siteOver(port: StorefrontPages, helix: FakeCategoryHelix = fakeCategory
         menuLine: async () => 'commerce' as const,
         overlay: true,
         categoryPages: helix.host,
+        logger: createMockLogger(),
     };
 }
 
@@ -140,6 +142,25 @@ describe('executeCatalogMenuPhase', () => {
         await executeCatalogMenuPhase(createMockHandlerContext(), rebuilt, jest.fn(), before, () => siteOver(s.port));
 
         expect(readCatalogMenuRecord(rebuilt).legacyPages).toStrictEqual([]);
+    });
+
+    // The pause offers Retry first for a failure that passes by itself. That is read from the raw
+    // words, which the sentence no longer holds (PL-124).
+    it('a timeout is still a failure to retry, though its words are only for an agent', async () => {
+        const s = fakeSite();
+
+        const failure = await executeCatalogMenuPhase(createMockHandlerContext(), storefront(), jest.fn(), undefined, () => ({
+            ...siteOver(s.port),
+            readCategories: async () => {
+                throw new Error('request timeout after 30000ms');
+            },
+        }));
+
+        expect(failure).toMatchObject({
+            retryable: true,
+            agentDetail: expect.stringContaining('request timeout after 30000ms'),
+        });
+        expect(failure?.reason).not.toContain('30000');
     });
 
     it('never fails creation: a site that cannot be built resolves its failure, and nothing is reported as written', async () => {

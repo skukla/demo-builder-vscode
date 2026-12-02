@@ -188,7 +188,8 @@ describe('executeEdsPipeline - operations', () => {
             );
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Content source is required');
+            expect(result.error).toBe("The content couldn't be copied to DA.live.");
+            expect(result.agentDetail).toContain('Content source is required');
         });
 
         it('should fail when content copy returns failure', async () => {
@@ -521,7 +522,8 @@ describe('executeEdsPipeline - operations', () => {
 
             // Then: Generic errors still returned as { success: false }
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Network failure');
+            expect(result.error).toBe("The content couldn't be copied to DA.live.");
+            expect(result.agentDetail).toBe('Network failure');
         });
     });
 });

@@ -15,6 +15,7 @@ jest.mock('@/features/eds/handlers/addSharedDemoHandler', () => ({
     handleAddSharedDemo: jest.fn(),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { readDemoRow } from '@/features/ai/server/addedDemoTools';
 import { handleAddSharedDemo } from '@/features/eds/handlers/addSharedDemoHandler';
 import { readAddedDemos } from '@/features/project-creation/services/addedDemoSettings';
@@ -67,7 +68,7 @@ describe('create_project — an added demo by id', () => {
     });
 
     it('says what the storefront setup said about the demo (EDS-13f)', async () => {
-        const offer = '2 pages the source has are missing from this storefront: /cart, /checkout';
+        const offer = plain('2 pages the source has are missing from this storefront: /cart, /checkout');
         storefrontSetup.mockImplementationOnce(async (ctx: { sendMessage: (t: string, d?: unknown) => Promise<void> }) => {
             await ctx.sendMessage('storefront-setup-complete', {
                 message: 'Done',

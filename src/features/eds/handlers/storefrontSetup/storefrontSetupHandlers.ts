@@ -19,7 +19,8 @@ import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './stor
 import { announceStop, removeWhatSetupMade } from './storefrontSetupStop';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { hasMeshInDependencies } from '@/core/constants';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { claimCreationStop } from '@/features/project-creation/handlers/creationStop';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
@@ -34,6 +35,9 @@ import type { StorefrontSetupCancelPayload, StorefrontSetupStartPayload } from '
 // ==========================================================
 // Types
 // ==========================================================
+
+/** A setup that failed for a reason nothing here knows. */
+const NOT_SET_UP = plain("The storefront couldn't be set up.");
 
 // The request wire shapes live in @/types/webviewRequests — ONE declaration
 // shared with the wizard's StorefrontSetupStep (which used to carry its own
@@ -142,7 +146,7 @@ function recordedByCreation(result: StorefrontSetupResult): Partial<StorefrontSe
 }
 
 /** The caveats after the PDP ones: what the content pipeline could not do (EDS-55). */
-function otherCaveats(result: { pipelineWarnings?: string[] }): string[] {
+function otherCaveats(result: { pipelineWarnings?: PlainText[] }): PlainText[] {
     return [...(result.pipelineWarnings ?? [])];
 }
 
@@ -205,7 +209,11 @@ async function runStorefrontSetup(
                 message: 'Authentication required',
                 error: plain('Please authenticate with Adobe before starting storefront setup'),
             } satisfies StorefrontSetupErrorPayload);
-            return { success: false, error: notYetPlain('AuthenticationService not available') };
+            return {
+                success: false,
+                error: plain('Adobe authentication required'),
+                agentDetail: 'AuthenticationService not available',
+            };
         }
 
         const adobeResult = await ensureAdobeIOAuth({
@@ -313,16 +321,17 @@ async function runStorefrontSetup(
             } satisfies StorefrontSetupCompletePayload);
             return { success: true, data: result };
         } else {
-            throw new Error(result.error || 'Unknown error');
+            throw new PlainError(result.error ?? NOT_SET_UP, result.agentDetail);
         }
     } catch (error) {
-        const errorMessage = (error as Error).message;
-        context.logger.error(`[Storefront Setup] Failed: ${errorMessage}`);
+        const raw = (error as Error).message;
+        const said = knownCause(error) ?? NOT_SET_UP;
+        context.logger.error(`[Storefront Setup] Failed: ${raw}`);
         await context.sendMessage('storefront-setup-error', {
             message: 'Storefront setup failed',
-            error: errorMessage,
+            error: said,
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: notYetPlain(errorMessage) };
+        return { success: false, error: said, ...agentDetailOf(error) };
     }
 }
 
@@ -337,11 +346,11 @@ async function stoppedAnswer(
     nobodyToAsk: boolean,
 ): Promise<HandlerResponse> {
     context.logger.info('[Storefront Setup] Stopped; removing what it made');
-    const { left, shown } = await removeWhatSetupMade(context, edsConfig, result, nobodyToAsk);
+    const { left } = await removeWhatSetupMade(context, edsConfig, result, nobodyToAsk);
     if (left.length) context.logger.warn(`[Storefront Setup] Left after the stop: ${left.join('; ')}`);
     // Joined with '; ' as before: plainJoin (a space) and plainList (a comma) would change the words.
-    const error = shown.length
-        ? plainLine`Storefront setup stopped. Not removed: ${shown.reduce((all, one) => plainLine`${all}; ${one}`)}`
+    const error = left.length
+        ? plainLine`Storefront setup stopped. Not removed: ${left.reduce((all, one) => plainLine`${all}; ${one}`)}`
         : plain('Storefront setup stopped. What it made was removed.');
     return { success: false, error, code: ErrorCode.CANCELLED, data: { left } };
 }

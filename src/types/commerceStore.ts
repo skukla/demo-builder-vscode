@@ -8,6 +8,8 @@
  * @module types/commerceStore
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 // ==========================================================
 // Commerce REST API Response Types
 // ==========================================================
@@ -137,7 +139,8 @@ export interface StoreDiscoveryParams {
  */
 export type StoreDiscoveryResult =
     | { success: true; data: CommerceStoreStructure }
-    | { success: false; error: string };
+    /** `error` is for the SC; the raw words, when there are any, are in `agentDetail` and the log. */
+    | { success: false; error: PlainText; agentDetail?: string };
 
 // ==========================================================
 // Store View Product Check (EDS-46)

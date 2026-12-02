@@ -13,10 +13,16 @@
  */
 
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { readStoreStructure } from '@/features/eds/services/storeStructureReader';
 import { ErrorCode } from '@/types/errorCodes';
 import type { MessageHandler } from '@/types/handlers';
+
+/** A failed read as an answer: its sentence, and the raw words behind it for an agent. */
+function notRead(failed: { error: PlainText; agentDetail?: string }) {
+    const { error, agentDetail } = failed;
+    return { success: false, error, ...(agentDetail ? { agentDetail } : {}) };
+}
 
 /**
  * Handle 'get-store-structure' — read the current project's Commerce store
@@ -41,7 +47,7 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
         return { success: true, data: firstAttempt.data };
     }
     if (!firstAttempt.authRequired) {
-        return { success: false, error: notYetPlain(firstAttempt.error) };
+        return notRead(firstAttempt);
     }
 
     if (!context.authManager) {
@@ -87,9 +93,5 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
     if (retry.success) {
         return { success: true, data: retry.data };
     }
-    return {
-        success: false,
-        error: notYetPlain(retry.error),
-        code: retry.authRequired ? ErrorCode.AUTH_REQUIRED : undefined,
-    };
+    return { ...notRead(retry), code: retry.authRequired ? ErrorCode.AUTH_REQUIRED : undefined };
 };

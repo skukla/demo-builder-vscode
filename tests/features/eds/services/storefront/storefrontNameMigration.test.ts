@@ -13,11 +13,15 @@ jest.mock('@/core/utils/timeoutConfig', () => ({
 }));
 
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain } from '@/core/utils/plainText';
 import { migrateStorefrontNamingIfNeeded } from '@/features/eds/services/storefront/storefrontNameMigration';
 import type { StorefrontMigrationContext } from '@/features/eds/services/storefront/storefrontNameMigration';
 import type { Project } from '@/types/base';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
+
+const NOT_RECONFIGURED =
+    "The storefront couldn't be moved to its new name: its site configuration couldn't be registered again.";
 
 const mockLogger = createMockLogger();
 
@@ -250,7 +254,10 @@ describe('migrateStorefrontNamingIfNeeded', () => {
 
             expect(result.skipped).toBe(false);
             expect(result.migrated).toBe(false);
-            expect(result.error).toContain('destination full');
+            expect(result.error).toBe(
+                "The storefront couldn't be moved to its new name: its DA.live content wasn't copied. The current site was not changed.",
+            );
+            expect(result.agentDetail).toBe('destination full');
             expect(configService.updateSiteConfig).not.toHaveBeenCalled();
             expect(daOps.deleteSiteRoot).not.toHaveBeenCalled();
             // ctx and project must be left unchanged so the next reset retries from scratch.
@@ -278,7 +285,8 @@ describe('migrateStorefrontNamingIfNeeded', () => {
 
             expect(result.skipped).toBe(false);
             expect(result.migrated).toBe(false);
-            expect(result.error).toContain('401 auth failed');
+            expect(result.error).toBe(NOT_RECONFIGURED);
+            expect(result.agentDetail).toBe('401 auth failed');
             expect(daOps.deleteSiteRoot).not.toHaveBeenCalled();
             // ctx and project must NOT yet reflect the new name — Helix is still on the old URL.
             expect(ctx.daLiveSite).toBe('b2b-boilerplate-content');
@@ -341,6 +349,23 @@ describe('migrateStorefrontNamingIfNeeded', () => {
             expect(result.lostGrants).toEqual(['a****@x.test']);
         });
 
+        it('keeps our own reason when the update was refused before it began', async () => {
+            const refused = plain('Could not read the current site administrators, so the update was refused. Try again.');
+            const configService = makeConfigService(
+                jest.fn().mockResolvedValue({ success: false, error: refused, said: refused })
+            );
+
+            const result = await migrateStorefrontNamingIfNeeded(
+                makeCtx(),
+                makeProject('b2b-boilerplate-content'),
+                makeDaOps(),
+                configService,
+                mockLogger
+            );
+
+            expect(result.error).toBe(`${NOT_RECONFIGURED} ${refused}`);
+        });
+
         it('reports lost grants even when the re-registration FAILED', async () => {
             // Computed before the error return: a failure that ALSO lost the
             // grants used to report only the error string.
@@ -362,7 +387,7 @@ describe('migrateStorefrontNamingIfNeeded', () => {
             );
 
             expect(result.migrated).toBe(false);
-            expect(result.error).toMatch(/re-registration/i);
+            expect(result.error).toBe(NOT_RECONFIGURED);
             expect(result.lostGrants).toEqual(['a****@x.test']);
         });
 
@@ -391,7 +416,7 @@ describe('migrateStorefrontNamingIfNeeded', () => {
             expect(result).not.toHaveProperty('lostGrants');
         });
 
-        it('names the re-registration failure "unknown" when the service returns no error text', async () => {
+        it('says the same when the service returns no error text', async () => {
             // The message is the only thing the SC sees when reset stops here.
             // An empty tail reads as a truncated log line rather than a state.
             const configService = makeConfigService(
@@ -407,9 +432,8 @@ describe('migrateStorefrontNamingIfNeeded', () => {
             );
 
             expect(result.migrated).toBe(false);
-            expect(result.error).toBe(
-                'Storefront name migration failed during Helix re-registration: unknown',
-            );
+            expect(result.error).toBe(NOT_RECONFIGURED);
+            expect(result).not.toHaveProperty('agentDetail');
         });
 
         it('tolerates a project with no componentInstances at all (no crash, ctx still mutated)', async () => {

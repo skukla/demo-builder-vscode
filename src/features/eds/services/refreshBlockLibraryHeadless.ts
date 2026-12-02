@@ -21,8 +21,9 @@
  */
 
 import type * as vscode from 'vscode';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import {
     ensureDaLiveAuth,
@@ -42,6 +43,7 @@ import type { StateManager } from '@/types/state';
 
 const LOG_PREFIX = '[RefreshBlockLibrary]';
 const MAX_RETRIES = 1;
+const REFRESH_FAILED = plain("The block library couldn't be refreshed.");
 
 /**
  * The refresh's steps, by the pipeline operation that starts each (progress
@@ -57,8 +59,9 @@ const STEP_OF_OPERATION: Readonly<Record<string, string>> = {
 /** Result of a headless block-library refresh. */
 export interface RefreshBlockLibraryHeadlessResult {
     success: boolean;
-    /** User-facing failure reason (absent on success). */
-    error?: string;
+    /** Why, for the SC (absent on success); the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /** True when the user cancelled the mid-pipeline DA.live re-auth. */
     cancelled?: boolean;
     /** Rebuilt library paths (present on success). */
@@ -118,7 +121,7 @@ export async function refreshBlockLibraryHeadless(
 
     const paramsResult = extractResetParams(project);
     if (!paramsResult.success) {
-        return { success: false, error: `Cannot refresh block library: ${paramsResult.error}` };
+        return { success: false, error: plainLine`Cannot refresh block library: ${paramsResult.error}` };
     }
     const params = paramsResult.params;
 
@@ -179,7 +182,11 @@ export async function refreshBlockLibraryHeadless(
             );
 
             if (!result.success) {
-                return { success: false, error: result.error || plain('Block library refresh failed') };
+                return {
+                    success: false,
+                    error: result.error ?? REFRESH_FAILED,
+                    ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+                };
             }
             await recordBlocksNeedingExamples(deps, result.blocksNeedingExamples);
             return { success: true, libraryPaths: result.libraryPaths };
@@ -200,19 +207,17 @@ export async function refreshBlockLibraryHeadless(
                           }
                         : {
                               success: false,
-                              error: `DA.live re-authentication failed: ${authResult.error}`,
+                              error: authResult.error
+                                  ? plainLine`DA.live re-authentication failed: ${authResult.error}`
+                                  : plain('DA.live re-authentication failed'),
                           };
                 }
                 say('Resuming block library refresh');
                 continue;
             }
-            logger.error(
-                `${LOG_PREFIX} failed: ${error instanceof Error ? error.message : String(error)}`,
-            );
-            return {
-                success: false,
-                error: error instanceof Error ? error.message : 'Unknown error',
-            };
+            const raw = error instanceof Error ? error.message : String(error);
+            logger.error(`${LOG_PREFIX} failed: ${raw}`);
+            return { success: false, error: knownCause(error) ?? REFRESH_FAILED, ...agentDetailOf(error) };
         }
     }
 }

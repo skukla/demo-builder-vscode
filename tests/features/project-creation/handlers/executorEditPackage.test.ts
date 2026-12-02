@@ -153,7 +153,20 @@ describe('applyPackageChange', () => {
             'The storefront reset failed. The new package is saved; use Reset to try again.',
         );
         expect((thrown as Error).message).toBe(
-            'The storefront reset failed: GitHub App missing. The new package is saved; use Reset to try again.',
+            'The storefront reset failed. The new package is saved; use Reset to try again. GitHub App missing',
+        );
+    });
+
+    it('keeps the raw words behind a failed reset, which Retry is decided on', async () => {
+        const { project, context, progress } = setup();
+        (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({
+            success: false,
+            error: 'The reset stopped at "Copying the content".',
+            agentDetail: 'fetch failed',
+        });
+
+        await expect(applyPackageChange(context, project, toBodea, { resets: true }, progress)).rejects.toThrow(
+            'use Reset to try again. The reset stopped at "Copying the content". fetch failed',
         );
     });
 

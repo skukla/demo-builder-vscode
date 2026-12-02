@@ -17,7 +17,7 @@
  */
 
 import type { TokenProvider } from '../daLive/daLiveApiClient';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { plain, PlainError, plainOf, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -27,6 +27,8 @@ import type { Logger } from '@/types/logger';
 export interface ConfigServiceResult {
     success: boolean;
     error?: string;
+    /** The same, when it is a sentence of ours for the SC rather than the service's words. */
+    said?: PlainText;
     /** HTTP status code from the API */
     statusCode?: number;
     /**
@@ -88,8 +90,9 @@ export async function requestConfigService(
         return await handleErrorResponse(logger, method, url, response);
     } catch (error) {
         const message = (error as Error).message;
+        const said = plainOf(error);
         logger.error(`[ConfigService] Request failed: ${message}`);
-        return { success: false, error: message };
+        return { success: false, error: message, ...(said ? { said } : {}) };
     }
 }
 
@@ -127,14 +130,15 @@ async function handleErrorResponse(
         .filter(Boolean)
         .join(', ');
 
-    const errorMessage = formatError(response.status, errorBody);
+    const said = saidFor(response.status);
+    const errorMessage = said ?? `Configuration Service error (${response.status}): ${errorBody || 'Unknown error'}`;
     // 409 (conflict) is handled by callers (delete + re-create) — log at info, not error
     const logLevel = response.status === 409 ? 'info' : 'error';
     logger[logLevel](
         `[ConfigService] ${method} ${url} -> ${response.status}: ${errorMessage}` +
             `${detail ? ` (${detail})` : ''}`,
     );
-    return { success: false, error: errorMessage, statusCode: response.status };
+    return { success: false, error: errorMessage, ...(said ? { said } : {}), statusCode: response.status };
 }
 
 /**
@@ -148,10 +152,8 @@ export async function getImsToken(tokenProvider: TokenProvider): Promise<string>
     return token;
 }
 
-/**
- * Format error message based on HTTP status
- */
-function formatError(status: number, body: string): string {
+/** Our sentence for a status whose meaning is known; undefined for any other. */
+function saidFor(status: number): PlainText | undefined {
     switch (status) {
         case 401:
             return plain('Configuration Service auth failed. Your DA.live token may have expired — try re-authenticating with DA.live.');
@@ -165,6 +167,6 @@ function formatError(status: number, body: string): string {
         case 409:
             return plain('Site configuration already exists. It may have been created by another process.');
         default:
-            return `Configuration Service error (${status}): ${body || 'Unknown error'}`;
+            return undefined;
     }
 }

@@ -102,7 +102,18 @@ describe('ConfigurationService', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toContain('Not authorized');
+            // A sentence of ours, so a caller may show it (PL-124).
+            expect(result.said).toBe(result.error);
             expect(result.statusCode).toBe(403);
+        });
+
+        it('marks no sentence for a status it does not know: those are the service\'s words', async () => {
+            fetchSpy.mockResolvedValueOnce(new Response('upstream broke', { status: 502 }));
+
+            const result = await service.registerSite(params);
+
+            expect(result.error).toBe('Configuration Service error (502): upstream broke');
+            expect(result).not.toHaveProperty('said');
         });
 
         it('should include content.overlay block with suffix:".html" when contentOverlayUrl is provided', async () => {

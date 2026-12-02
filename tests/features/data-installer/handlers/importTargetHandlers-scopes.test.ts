@@ -19,6 +19,7 @@
  * since the 2026-10-08 split.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { importTargetHandlers } from '@/features/data-installer/handlers/importTargetHandlers';
 import { discoverStoreStructure } from '@/features/eds/services/commerceStoreDiscovery';
 import type { Project } from '@/types/base';
@@ -141,7 +142,7 @@ describe('list-datapack-import-scopes', () => {
     it('reports a discovery failure as a reason, not an exception', async () => {
         mockedDiscover.mockResolvedValue({
             success: false,
-            error: 'Connection timed out.',
+            error: plain('Connection timed out.'),
         });
         const context = makeImportHarness();
 

@@ -19,7 +19,8 @@ import { GITHUB_SCOPES } from '../services/types';
 import { getGitHubServices } from './edsHelpers';
 import { createRepoFromSource } from './storefrontSetup/storefrontSetupPhase1';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -27,11 +28,11 @@ import type { Logger } from '@/types/logger';
 import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload } from '@/types/webviewPayloads';
 
 /**
- * A GitHub failure for the screen: GitHub's known failures in plain words (the GitHub translator,
- * PL-124 slice 2b), else its message as before until slice 5. The raw error is logged where caught.
+ * A GitHub failure as an answer: a known failure in plain words (the GitHub translator), else what
+ * could not be done. The raw words are for an agent; each is logged where it is caught.
  */
-function gitHubSays(error: unknown): PlainText {
-    return knownGitHubPlain(error) ?? notYetPlain((error as Error).message);
+function gitHubFailed(notDone: PlainText, error: unknown): HandlerResponse & { error: PlainText } {
+    return { success: false, error: knownCause(error, knownGitHubPlain) ?? notDone, ...agentDetailOf(error) };
 }
 
 // ==========================================================
@@ -109,11 +110,12 @@ export async function handleCheckGitHubAuth(
         return { success: true };
     } catch (error) {
         context.logger.error('[EDS] Error checking GitHub auth:', error as Error);
+        const failed = gitHubFailed(plain("Couldn't check the GitHub sign-in."), error);
         await context.sendMessage('github-auth-status', {
             isAuthenticated: false,
-            error: gitHubSays(error),
+            error: failed.error,
         } satisfies GitHubAuthStatusPayload);
-        return { success: false, error: gitHubSays(error) };
+        return failed;
     }
 }
 
@@ -219,12 +221,12 @@ export async function handleGitHubOAuth(context: HandlerContext): Promise<Handle
 
         return { success: true };
     } catch (error) {
-        const errorMessage = gitHubSays(error);
+        const failed = gitHubFailed(plain("Couldn't sign in to GitHub."), error);
         context.logger.error('[EDS] GitHub OAuth error:', error as Error);
         await context.sendMessage('github-oauth-error', {
-            error: errorMessage,
+            error: failed.error,
         } satisfies GitHubOAuthErrorPayload);
-        return { success: false, error: errorMessage };
+        return failed;
     }
 }
 
@@ -335,10 +337,11 @@ export async function handleGitHubChangeAccount(
         return { success: true };
     } catch (error) {
         context.logger.error('[EDS] Error changing GitHub account:', error as Error);
+        const failed = gitHubFailed(plain("Couldn't change the GitHub account."), error);
         await context.sendMessage('github-oauth-error', {
-            error: gitHubSays(error),
+            error: failed.error,
         } satisfies GitHubOAuthErrorPayload);
-        return { success: false, error: gitHubSays(error) };
+        return failed;
     }
 }
 
@@ -376,12 +379,12 @@ export async function handleGetGitHubRepos(
 
         return { success: true };
     } catch (error) {
-        const errorMessage = gitHubSays(error);
+        const failed = gitHubFailed(plain("Couldn't list your GitHub repositories."), error);
         context.logger.error('[EDS] Error fetching GitHub repos:', error as Error);
         await context.sendMessage('get-github-repos-error', {
-            error: errorMessage,
+            error: failed.error,
         });
-        return { success: false, error: errorMessage };
+        return failed;
     }
 }
 
@@ -424,9 +427,9 @@ export async function handleCreateGitHubRepo(
     const { repoName, templateOwner, templateRepo, isPrivate, fromAddedDemo } = payload || {};
 
     if (!repoName || !templateOwner || !templateRepo) {
-        const error = notYetPlain('Missing required parameters: repoName, templateOwner, templateRepo');
-        context.logger.error('[EDS] handleCreateGitHubRepo:', error);
-        return { success: false, error };
+        const agentDetail = 'Missing required parameters: repoName, templateOwner, templateRepo';
+        context.logger.error('[EDS] handleCreateGitHubRepo:', agentDetail);
+        return { success: false, error: plain('A repository needs a name and a template to be made from.'), agentDetail };
     }
 
     try {
@@ -469,8 +472,7 @@ export async function handleCreateGitHubRepo(
             },
         };
     } catch (error) {
-        const errorMessage = gitHubSays(error);
         context.logger.error('[EDS] Error creating GitHub repo:', error as Error);
-        return { success: false, error: errorMessage };
+        return gitHubFailed(plainLine`The repository ${plainName(repoName)} couldn't be created.`, error);
     }
 }

@@ -18,6 +18,7 @@
  */
 
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
 
@@ -74,13 +75,22 @@ const NAMED_LINKS = 3;
  * @param links - the copy's broken links
  * @returns "2 links in the copied content go to missing pages: /fr (on /store-switcher), ..."
  */
-export function brokenLinksSentence(links: readonly StorefrontBrokenLink[] | undefined): string | undefined {
+export function brokenLinksSentence(links: readonly StorefrontBrokenLink[] | undefined): PlainText | undefined {
     if (!links || links.length === 0) return undefined;
-    const subject = links.length === 1 ? '1 link in the copied content goes to a missing page' : `${links.length} links in the copied content go to missing pages`;
-    const named = links
-        .slice(0, NAMED_LINKS)
-        .map(({ link, pages }) => (pages.length ? `${link} (on ${pages.join(', ')})` : link))
-        .join(', ');
-    const more = links.length > NAMED_LINKS ? ` and ${links.length - NAMED_LINKS} more (Diagnostics lists them all)` : '';
-    return `${subject}: ${named}${more}.`;
+    const subject =
+        links.length === 1
+            ? plain('1 link in the copied content goes to a missing page')
+            : plainLine`${links.length} links in the copied content go to missing pages`;
+    const named = plainList(
+        links.slice(0, NAMED_LINKS).map(({ link, pages }) =>
+            pages.length
+                ? plainLine`${plainName(link)} (on ${plainList(pages.map(plainName))})`
+                : plainName(link),
+        ),
+    );
+    const more =
+        links.length > NAMED_LINKS
+            ? plainLine` and ${links.length - NAMED_LINKS} more (Diagnostics lists them all)`
+            : plain('');
+    return plainLine`${subject}: ${named}${more}.`;
 }

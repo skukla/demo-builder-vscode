@@ -17,7 +17,7 @@
 import AdmZip from 'adm-zip';
 import type { GitHubTreeInput } from '../types';
 import { archiveFileMode, isBinary } from './archiveFile';
-import { ERROR_MESSAGES } from './githubHelpers';
+import { notSignedInToGitHub } from './githubHelpers';
 import type { GitHubTokenService } from './githubTokenService';
 import { batchTreeEntries, type GitHubTreeCommits } from './githubTreeCommits';
 import { getLogger } from '@/core/logging/debugLogger';
@@ -85,7 +85,7 @@ export class GitHubRepoArchive {
     async downloadRepoArchive(owner: string, repo: string, ref = 'main'): Promise<Buffer> {
         const token = await this.tokenService.getToken();
         if (!token) {
-            throw new Error(ERROR_MESSAGES.NOT_AUTHENTICATED);
+            throw notSignedInToGitHub();
         }
 
         const { url: zipUrl, isSha } = buildArchiveUrl(owner, repo, ref);

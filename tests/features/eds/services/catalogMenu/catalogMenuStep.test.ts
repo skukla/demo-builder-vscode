@@ -29,6 +29,7 @@ import {
 import type { CatalogCategory } from '@/features/eds/services/catalogMenu/categoryPagePlan';
 import { hashOf } from '@/features/eds/services/catalogMenu/ownedPages';
 import type { Project } from '@/types/base';
+import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 import {
     fakeCategoryHelix,
@@ -62,6 +63,7 @@ function site(
         menuLine: async () => 'commerce' as const,
         overlay: true,
         categoryPages: helix.host,
+        logger: createMockLogger(),
         ...overrides,
     } as CatalogMenuSite & { readCategories: jest.Mock };
 }
@@ -200,7 +202,10 @@ describe('applyCatalogMenuStep', () => {
         const summary = step?.summary;
 
         expect([...s.pages.keys()]).toEqual(['/nav']);
-        expect(summary).toContain('GitHub 502');
+        expect(summary).toBe(
+            "Couldn't check the storefront for the catalog menu block, so its category pages were not changed.",
+        );
+        expect(step?.raw).toContain('GitHub 502');
         // A step that could not run says so to its caller, which shows it as a warning.
         expect(step?.ok).toBe(false);
     });
@@ -324,7 +329,9 @@ describe('a category that already has a hand-built page at another address', () 
 
         expect(s.written).toStrictEqual([]);
         expect(helix.published).toStrictEqual([]);
-        expect(summary).toBe('Category pages not published (DA.live 401). Republish to try again.');
+        expect(summary).toBe('Category pages not published. Republish to try again.');
+        // The raw words go on as the caller's, never in the sentence.
+        expect(step?.raw).toContain('DA.live 401');
     });
 });
 

@@ -13,8 +13,9 @@
  * @module features/eds/services/helix/helixBulkPublish
  */
 
+import { helixStatusSaid } from '../errorFormatters';
 import type { HelixAdminAuth } from './helixAdminAuth';
-import { ADMIN_API_401_MESSAGE, throwCredentialRefused } from './helixAdminErrors';
+import { adminApi401, throwCredentialRefused } from './helixAdminErrors';
 import { buildPartitionUrl } from './helixApiClient';
 import {
     parseBulkJobResponse,
@@ -178,7 +179,7 @@ export class HelixBulkPublish {
         });
 
         if (response.status === 401) {
-            throw new Error(ADMIN_API_401_MESSAGE);
+            throw adminApi401();
         }
 
         if (response.status === 403) {
@@ -231,7 +232,7 @@ export class HelixBulkPublish {
         }
 
         throw new PlainError(
-            op.failed,
+            helixStatusSaid(response.status, op.failed),
             `Failed to ${op.verb} all content: ${response.status} ${response.statusText}`,
         );
     }

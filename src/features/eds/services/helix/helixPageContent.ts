@@ -14,7 +14,7 @@
 
 import type { HelixAdminAuth } from './helixAdminAuth';
 import {
-    ADMIN_API_401_MESSAGE,
+    adminApi401,
     captureErrorBody,
     getXError,
     throwCredentialRefused,
@@ -135,7 +135,7 @@ async function postPage(
     });
 
     if (response.status === 401) {
-        throw new Error(ADMIN_API_401_MESSAGE);
+        throw adminApi401();
     }
 
     if (response.status === 403) {

@@ -90,6 +90,12 @@ const appRequiredPayload = (context: HandlerContext): { message: string; isTeamO
 
 const messages = progressMessages;
 
+/** The failed screen's sentence for a publish Helix answered 503 to: what it means, no raw words. */
+const NOT_PUBLISHED_503 =
+    'The storefront code for skukla/acme-bodea could not be published, so the site would serve no pages. ' +
+    'The Helix service is temporarily unavailable. Please try again in a few minutes. ' +
+    'Select Retry to publish it again.';
+
 /**
  * The pass is said by its own push: progress moves to 48 with no words of its own, after the
  * "Verifying AEM Code Sync" push at 48 (the owner's 2026-11-19 wording: no past-tense line).
@@ -356,11 +362,13 @@ describe('what the phase reports and calls', () => {
 
         expect(result).toMatchObject({
             success: false,
-            error: expect.stringContaining('helix 503'),
+            error: NOT_PUBLISHED_503,
+            agentDetail: 'helix 503',
             repoOwner: 'skukla',
             repoName: 'acme-bodea',
         });
-        expect(messages(context)).toMatch(/Code not published to the CDN: helix 503/);
+        expect(messages(context)).toMatch(/Code not published to the CDN/);
+        expect(messages(context)).not.toMatch(/503/);
         expect(messages(context)).not.toMatch(/Code synchronized/);
         expect(messages(context)).not.toMatch(/Publishing code/);
     });
@@ -441,7 +449,8 @@ describe('who the DA.live site is opened up to', () => {
         expect(result).toBeNull();
         expect(progressPayloads(context)).toContainEqual({
             phase: 'site-config',
-            message: expect.stringContaining('Permissions partially configured: not a site admin'),
+            // The service's own words are in the log, where configureDaLivePermissions writes them.
+            message: expect.stringMatching(/Permissions partially configured$/),
             progress: 47,
         });
     });
@@ -568,7 +577,7 @@ describe('the code endpoint says the App is not on the repository', () => {
         const result = await run(context, services);
 
         expect(services.helixService.previewCode).toHaveBeenCalledTimes(2);
-        expect(result).toMatchObject({ success: false, error: expect.stringContaining('helix 503') });
+        expect(result).toMatchObject({ success: false, error: NOT_PUBLISHED_503, agentDetail: 'helix 503' });
         expect(messages(context)).not.toMatch(/Publishing code/);
     });
 
@@ -608,7 +617,7 @@ describe('an inner 400 from /status', () => {
 
         const result = await run(context, services);
 
-        expect(result).toMatchObject({ success: false, error: expect.stringContaining('helix 503') });
+        expect(result).toMatchObject({ success: false, error: NOT_PUBLISHED_503, agentDetail: 'helix 503' });
         expect(mockResolve).not.toHaveBeenCalled();
         expect(messages(context)).not.toMatch(/AEM Code Sync verified/);
         expect(messages(context)).not.toMatch(/setup completed anyway/i);

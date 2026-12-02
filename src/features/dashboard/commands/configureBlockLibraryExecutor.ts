@@ -16,9 +16,9 @@
 
 import type * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { knownCause } from '@/core/utils/failureSentence';
+import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainClause, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plainLine, type PlainText } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import {
@@ -91,11 +91,8 @@ async function refreshDaLiveBlockList(
             publishOnlyBlocks: addedBlockIds,
         });
         if (result.success) return undefined;
-        raw = sanitizeErrorForLogging(result.error ?? 'no reason given');
-        // The storefront feature's own string, which also carries the raw message of a throw the
-        // refresh caught itself; its step of PL-124 slice 5 types it where it is written. The catch
-        // below covers only a throw that escapes the refresh.
-        said = result.error === undefined ? undefined : notYetPlain(result.error);
+        raw = sanitizeErrorForLogging(result.agentDetail ?? result.error ?? 'no reason given');
+        said = result.error;
     } catch (error) {
         // A throw's raw words go to the log; the line gets a sentence of ours it carries, or a
         // cause the core knows, else none (`failureSentence`'s rule).
@@ -103,10 +100,9 @@ async function refreshDaLiveBlockList(
         said = knownCause(error);
     }
     logger.warn(`[Configure] DA.live block list not refreshed: ${raw}`);
-    const why = said ? plainLine` (${plainClause(said)})` : plain('');
     return {
         level: 'warning',
-        text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed${why}. Run Refresh Block Library from the dashboard.`,
+        text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed${inBrackets(said)}. Run Refresh Block Library from the dashboard.`,
     };
 }
 

@@ -88,6 +88,14 @@ describe('HelixService — the DELETE status ladder', () => {
         await expect(service.unpublishPage('org', 'site', '/about')).resolves.toBe(true);
     });
 
+    it('says a 503 is temporary', async () => {
+        mockFetch.mockResolvedValue(plain(503, 'Service Unavailable'));
+
+        await expect(service.unpublishPage('org', 'site', '/about')).rejects.toMatchObject({
+            plain: 'The Helix service is temporarily unavailable. Please try again in a few minutes.',
+        });
+    });
+
     it('throws on a server error, naming the LIVE operation', async () => {
         mockFetch.mockResolvedValue(plain(500, 'Server Error'));
 

@@ -6,6 +6,7 @@
  * @module features/updates/services/templateSyncTypes
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
 import type { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';
 
@@ -72,6 +73,8 @@ export interface TemplateSyncResult {
     edits?: ClashEdit[];
     /** Error message if sync failed */
     error?: string;
+    /** The same, when it is a sentence for the SC rather than words for an agent. */
+    said?: PlainText;
     /**
      * Plain lines about a SUCCESSFUL update the SC should know: a Demo Builder fix or
      * piece that could not be put back (EDS-51). Absent when there is nothing to say.

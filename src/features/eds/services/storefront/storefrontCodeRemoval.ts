@@ -46,6 +46,7 @@ import { aemLiveBaseUrl } from './storefrontProbe';
 import type { DaLiveTokenProvider } from './storefrontTeardown';
 import type { LiveStatusCheck } from './storefrontUnpublish';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { askImsAboutDaLiveToken, type ImsTokenVerdict } from '@/features/eds/services/daLive/daLiveSignInCheck';
@@ -85,7 +86,7 @@ export interface CodeRemovalResult {
      */
     stillServing: boolean | 'unknown';
     /** One sentence for the SC, set whenever anything may be left. */
-    summary?: string;
+    summary?: PlainText;
 }
 
 export interface StorefrontRepoDeletion {
@@ -95,7 +96,7 @@ export interface StorefrontRepoDeletion {
      * Set when the repository was NOT deleted, because there was no working DA.live
      * sign-in to remove its site code with: the SC's sentence. Nothing was changed.
      */
-    kept?: string;
+    kept?: PlainText;
 }
 
 export interface StorefrontRepoDeletionDeps {
@@ -123,16 +124,17 @@ export interface StorefrontRepoDeletionDeps {
 }
 
 /** Why a storefront's repository was kept (owner's words, 2026-10-28). */
-export const KEPT_FOR_SITE_CODE =
-    'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+export const KEPT_FOR_SITE_CODE = plain(
+    'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.',
+);
 /** The same, when IMS could not be asked whether the sign-in works. */
-export const KEPT_SIGN_IN_UNCHECKED =
-    'The repository was kept so its site code can still be removed: the DA.live sign-in could ' +
-    'not be checked. Delete again in a moment.';
+export const KEPT_SIGN_IN_UNCHECKED = plain(
+    'The repository was kept so its site code can still be removed: the DA.live sign-in could not be checked. Delete again in a moment.',
+);
 /** Why the code was not removed, when nothing was attempted. */
-const NOT_LISTED =
-    "The site's code could not be removed from aem.live: its files could not be listed " +
-    'before the repository was deleted.';
+const NOT_LISTED = plain(
+    "The site's code could not be removed from aem.live: its files could not be listed before the repository was deleted.",
+);
 
 /** The token, or null when there is none or reading it failed. */
 async function usableToken(tokenProvider: StorefrontRepoDeletionDeps['tokenProvider']): Promise<string | null> {
@@ -184,18 +186,17 @@ async function stillServes(owner: string, repo: string, checkLive: LiveStatusChe
 }
 
 /** The SC's sentence for a removal that ran; undefined when nothing is left. */
-function removalSummary(total: number, failed: number, stillServing: boolean | 'unknown'): string | undefined {
+function removalSummary(total: number, failed: number, stillServing: boolean | 'unknown'): PlainText | undefined {
     if (failed > 0) {
-        return (
-            `${failed} of the site's ${total} code files could not be removed from aem.live, ` +
-            'so some of its code may still be served there.'
-        );
+        return plainLine`${failed} of the site's ${total} code files could not be removed from aem.live, so some of its code may still be served there.`;
     }
     if (stillServing === true) {
-        return `The site's code was removed from aem.live, but aem.live still serves its ${PROBE_FILE}.`;
+        return plainLine`The site's code was removed from aem.live, but aem.live still serves its ${plainName(PROBE_FILE)}.`;
     }
     if (stillServing === 'unknown') {
-        return "The site's code was removed from aem.live, but whether aem.live still serves it could not be checked.";
+        return plain(
+            "The site's code was removed from aem.live, but whether aem.live still serves it could not be checked.",
+        );
     }
     return undefined;
 }
@@ -229,7 +230,7 @@ async function removeCodePaths(
 }
 
 /** Why a storefront's repository must be kept, or undefined when the sign-in works. */
-async function keepReason(deps: StorefrontRepoDeletionDeps): Promise<string | undefined> {
+async function keepReason(deps: StorefrontRepoDeletionDeps): Promise<PlainText | undefined> {
     const token = await usableToken(deps.tokenProvider);
     if (!token) return KEPT_FOR_SITE_CODE;
     const verdict = await (deps.checkSignIn ?? askImsAboutDaLiveToken)(token);

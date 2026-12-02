@@ -8,12 +8,13 @@
 
 import type { GitHubRepoOperations } from '../github/githubRepoOperations';
 import { checkDemoSource, type DemoSourceCheckContext } from './demoSourceCheck';
+import type { PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 
 /** What a reset does about an added demo's source: refuse, or go on, keeping the content or not. */
 export interface ResetSourceDecision {
     /** The repository can't be reached: the reset refuses in the check's sentence. */
-    refused?: { error: string; errorType: 'DEMO_SOURCE_UNREACHABLE' };
+    refused?: { error: PlainText; errorType: 'DEMO_SOURCE_UNREACHABLE' };
     /** The content site can't be reached: reset the code only, keeping the content. */
     keepContent: boolean;
 }

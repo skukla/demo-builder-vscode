@@ -250,7 +250,7 @@ async function generateEdsConfigJson(
         // This ensures Phase 5 sync doesn't try to push stale/missing config
         throw new PlainError(
             plain('Config.json generation failed.'),
-            `Config.json generation failed: ${result.error || 'Unknown error'}`,
+            `Config.json generation failed: ${result.agentDetail ?? result.error ?? 'Unknown error'}`,
         );
     }
 

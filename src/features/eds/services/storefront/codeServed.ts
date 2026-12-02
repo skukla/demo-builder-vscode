@@ -22,7 +22,7 @@
 
 import { hlxIgnored, parseHlxIgnore } from './hlxIgnore';
 import { aemLiveBaseUrl } from './storefrontProbe';
-import { plainLine, plainName, PlainError } from '@/core/utils/plainText';
+import { plain, plainLine, plainList, plainName, PlainError, type PlainText } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -180,11 +180,8 @@ async function confirmTemplateServed(deps: CodeServedDeps): Promise<string[]> {
  * @param missing - what {@link confirmTemplateServed} returned
  * @returns the sentence
  */
-function templateNotServedSentence(missing: readonly string[]): string {
-    return (
-        `The storefront's code did not reach the live site (${missing.join(', ')}), so its pages show ` +
-        'without styles or scripts. Select Republish on the project dashboard to publish the code again.'
-    );
+function templateNotServedSentence(missing: readonly string[]): PlainText {
+    return plainLine`The storefront's code did not reach the live site (${plainList(missing.map(plainName))}), so its pages show without styles or scripts. Select Republish on the project dashboard to publish the code again.`;
 }
 
 /**
@@ -193,13 +190,10 @@ function templateNotServedSentence(missing: readonly string[]): string {
  * @param stale - what {@link confirmCodeServed} returned
  * @returns the sentence, or undefined when there is nothing to say
  */
-export function codeNotServedSentence(stale: readonly string[]): string | undefined {
+export function codeNotServedSentence(stale: readonly string[]): PlainText | undefined {
     if (stale.length === 0) return undefined;
-    const files = stale.length === 1 ? '1 code file' : `${stale.length} code files`;
-    return (
-        `${files} did not reach the live site (${stale.join(', ')}), so it still runs the old code. ` +
-        'Select Republish on the project dashboard to publish the code again.'
-    );
+    const files = stale.length === 1 ? plain('1 code file') : plainLine`${stale.length} code files`;
+    return plainLine`${files} did not reach the live site (${plainList(stale.map(plainName))}), so it still runs the old code. Select Republish on the project dashboard to publish the code again.`;
 }
 
 /** The real reads of both copies of a file: the repository's at `head`, and the live site's. */
@@ -271,7 +265,7 @@ export function codeServedDeps(
 export interface CodeServedResult {
     files: string[];
     /** Present exactly when `files` is not empty. */
-    sentence?: string;
+    sentence?: PlainText;
 }
 
 /** The repository reads the whole check needs. */

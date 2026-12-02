@@ -410,6 +410,7 @@ export function registerCloudResourceTools(
                           }
                         : {}),
                     error: torn.error,
+                    ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
                 });
             } catch (err) {
                 if (isOrgMismatchError(err)) return orgMismatchResult();

@@ -54,9 +54,10 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // admin list — the restore is attempted even when the re-register fails —
         // and reporting only "refused the write" buried the unrecoverable half.
         if (result.lostGrants?.length) {
-            await this.showWarning(
-                lostGrantsMessage(result.lostGrants, plain('The site configuration was updated')),
-            );
+            const done = result.status === 'repaired'
+                ? plain('The site configuration was updated')
+                : plain('The old site configuration was removed');
+            await this.showWarning(lostGrantsMessage(result.lostGrants, done));
         }
 
         if (result.status !== 'repaired') {
@@ -131,7 +132,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // Pushed to GitHub, but the CDN did not take it: the storefront is not current.
         if (result.success && result.cdnError) {
             await this.showWarning(
-                plainLine`Site configuration was repaired, but the live storefront still serves the previous settings: ${notYetPlain(result.cdnError)}`,
+                plainLine`Site configuration was repaired, but the live storefront still serves the previous settings: ${result.cdnError}`,
             );
             return;
         }
@@ -141,7 +142,9 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
             return;
         }
         await this.showWarning(
-            plainLine`Site configuration was repaired, but the republish failed: ${notYetPlain(String(result.error))}`,
+            result.error
+                ? plainLine`Site configuration was repaired, but the republish failed: ${result.error}`
+                : plain('Site configuration was repaired, but the republish failed.'),
         );
     }
 
@@ -159,6 +162,8 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
 
         if (result.status !== 'not_authorized') {
             await this.showWarning(
+                // The Configuration Service's answer mixes sentences of ours with its raw words: typed
+                // at its source with the commands' step of PL-124 slice 5.
                 plainLine`Could not repair the site configuration: ${notYetPlain(String(result.error))}`,
             );
             return;

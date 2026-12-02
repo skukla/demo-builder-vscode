@@ -30,19 +30,12 @@ import {
 } from './edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetup/storefrontSetupHandlers';
 import type { RepoInfo, SetupServices } from './storefrontSetup/storefrontSetupTypes';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
-
-/**
- * The warning toast `surfaceOverlayRegistrationFailure` calls. It hands over one of the BYOM
- * overlay sentences (`byomRegistrationFailureMessage`), which that helper types as a `string`.
- */
-const showOverlayWarning = (message: string, ...actions: string[]) =>
-    showPlainWarning(notYetPlain(message), ...actions);
 
 /**
  * Register site with Configuration Service.
@@ -166,7 +159,7 @@ export async function registerConfigurationService(
             addPdpCaveat(repoInfo, byomRegistrationFailureMessage(registration.statusCode));
             surfaceOverlayRegistrationFailure(
                 logger,
-                showOverlayWarning,
+                showPlainWarning,
                 registration.statusCode,
             );
         }
@@ -183,7 +176,7 @@ export async function registerConfigurationService(
         } satisfies StorefrontSetupProgressPayload);
         if (edsConfig.byomOverlayUrl) {
             addPdpCaveat(repoInfo, BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE);
-            surfaceOverlayRegistrationFailure(logger, showOverlayWarning);
+            surfaceOverlayRegistrationFailure(logger, showPlainWarning);
         }
     }
 }

@@ -190,7 +190,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
     it('should return error when re-auth fails', async () => {
         // Given: Pipeline fails with auth error, re-auth fails
         mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
-        mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, error: 'Token invalid' });
+        mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, error: plain('Token invalid') });
 
         // When
         const result = await executeEdsReset(
@@ -202,7 +202,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
 
         // Then
         expect(result.success).toBe(false);
-        expect(result.error).toContain('re-authentication failed');
+        expect(result.error).toBe('The reset stopped at "Copying the content". Token invalid.');
     });
 
     it('should give up after MAX_REAUTH_ATTEMPTS (2)', async () => {
@@ -238,6 +238,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
         // Then: Should not call ensureDaLiveAuth
         expect(mockEnsureDaLiveAuth).not.toHaveBeenCalled();
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Network failure');
+        expect(result.error).toBe('The reset stopped at "Deleting old content".');
+        expect(result.agentDetail).toBe('Network failure');
     });
 });

@@ -20,10 +20,7 @@ import {
     configureDaLivePermissions,
     resolveProjectAuthoringExperience,
 } from '../../handlers/edsHelpers';
-import {
-    buildAppNotOnRepositoryMessage,
-    isAppNotOnRepositoryError,
-} from '../appInstallationResolver';
+import { buildAppNotOnRepositoryMessage, isAppNotOnRepositoryError } from '../appInstallationResolver';
 import { createCatalogMenuSite } from '../catalogMenu/catalogMenuSiteDeps';
 import { applyCatalogMenuStep, publishAuthoredListStep, type CatalogMenuSite } from '../catalogMenu/catalogMenuStep';
 import { prewarmCatalog } from '../catalogPrewarmService';
@@ -32,6 +29,7 @@ import type { DaLiveAuthService } from '../daLive/daLiveAuthService';
 import { DaLiveContentOperations } from '../daLive/daLiveContentOperations';
 import type { TokenProvider } from '../daLive/daLiveOrgOperations';
 import { createDaLiveServiceTokenProvider } from '../daLive/daLiveTokenProviders';
+import { knownHelixPlain } from '../errorFormatters';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
 import type { GitHubTokenService } from '../github/githubTokenService';
 import { HelixService } from '../helix/helixService';
@@ -40,7 +38,9 @@ import { hasCatalogPagesPending } from './storeScopeChange';
 import { replaceStoreScopePages, type StoreScopeReport } from './storeScopePages';
 import { createStoreScopePagesDeps } from './storeScopePagesDeps';
 import { whileRunning } from '@/core/state/projectWorkRunning';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -97,15 +97,17 @@ export interface RepublishContentParams {
 /** Result of the full content republish. */
 export interface RepublishContentResult {
     success: boolean;
-    error?: string;
+    /** What failed, for the SC; the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /** Whether config.json was verified on the CDN (best-effort — may still be propagating). */
     cdnVerified?: boolean;
     /** What happened to the category pages and the catalog menu (EDS-24), in SC words. */
-    catalogMenu?: string;
+    catalogMenu?: PlainText;
     /** After a store change: the one sentence on the new store's pages (EDS-44). */
-    storePages?: string;
+    storePages?: PlainText;
     /** The same, one line each, which the success window lists (walk F212). */
-    storePageLines?: string[];
+    storePageLines?: PlainText[];
 }
 
 /** The clients this pipeline built, which the catalog's page steps reuse. */
@@ -164,7 +166,7 @@ async function refreshCatalogPages(
     step: StoreScopeReport,
     site: CatalogMenuSite,
     overlayUrl: string | undefined,
-): Promise<{ catalogMenu?: string }> {
+): Promise<{ catalogMenu?: PlainText }> {
     const { project, logger, persist, daLiveOrg, daLiveSite } = params;
     step(S.updatingCatalogMenu.label);
     const catalogMenu = (await applyCatalogMenuStep(project, site))?.summary;
@@ -214,7 +216,7 @@ async function replaceStorePages(
     params: RepublishContentParams,
     clients: PageClients,
     step: StoreScopeReport,
-): Promise<{ storePages: string; storePageLines: string[] }> {
+): Promise<{ storePages: PlainText; storePageLines: PlainText[] }> {
     const { project, logger } = params;
     const deps = createStoreScopePagesDeps({
         project,
@@ -269,6 +271,11 @@ export function republishStorefrontContent(
     return whileRunning(params.project.path, 'republishing', () => runRepublish(params));
 }
 
+/** Where a republish stopped, as its progress named the step. */
+function stoppedAt(stage: string | undefined): PlainText {
+    return stage ? plainLine`The republish stopped at "${plainName(stage)}".` : plain("The republish couldn't start.");
+}
+
 async function runRepublish(params: RepublishContentParams): Promise<RepublishContentResult> {
     const {
         project,
@@ -282,7 +289,12 @@ async function runRepublish(params: RepublishContentParams): Promise<RepublishCo
         githubTokenService,
         persist,
     } = params;
-    const step: StoreScopeReport = params.onStage ?? (() => undefined);
+    // The step running now, so a failure names it (its own name, as the progress shows it).
+    let running: string | undefined;
+    const step: StoreScopeReport = (stage, ...line) => {
+        running = stage;
+        params.onStage?.(stage, ...line);
+    };
 
     try {
         const daLiveTokenProvider = createDaLiveServiceTokenProvider(daLiveAuthService);
@@ -371,17 +383,15 @@ async function runRepublish(params: RepublishContentParams): Promise<RepublishCo
         return { success: true, cdnVerified, ...sentences };
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        logger.error(
-            '[Republish] Content republish failed',
-            error instanceof Error ? error : undefined,
-        );
+        logger.error('[Republish] Content republish failed', error instanceof Error ? error : undefined);
         // The code endpoint's x-error is the one place that says the App does not
         // cover the repository (EDS-23); say it in words the SC can act on.
         return {
             success: false,
             error: isAppNotOnRepositoryError(message)
                 ? buildAppNotOnRepositoryMessage(repoOwner, repoName)
-                : message,
+                : thenKnownCause(stoppedAt(running), error, knownHelixPlain),
+            ...agentDetailOf(error),
         };
     }
 }

@@ -15,6 +15,7 @@
  */
 
 import {
+    detailFromDiscovery,
     discoverStoreStructure,
     errorFromDiscovery,
     fetchStoreStructurePaas,
@@ -185,26 +186,27 @@ describe('what the discovery service returned when it answered', () => {
         answerWith({ success: false, error: 'Commerce unreachable from the action' });
 
         await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe(
-            'Commerce unreachable from the action',
+            "Couldn't read the websites and store views from Commerce.",
         );
+        await expect(detailFromDiscovery(ACCS_PARAMS)).resolves.toBe('Commerce unreachable from the action');
     });
 
     it('does not trust data attached to an unsuccessful answer', async () => {
         answerWith({ success: false, error: 'partial read', data: STRUCTURE });
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('partial read');
+        await expect(detailFromDiscovery(ACCS_PARAMS)).resolves.toBe('partial read');
     });
 
     it('says the service returned no data when it succeeded with none', async () => {
         answerWith({ success: true });
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('Discovery service returned no data');
+        await expect(detailFromDiscovery(ACCS_PARAMS)).resolves.toBe('Discovery service returned no data');
     });
 
     it('says the service returned no data when it failed without saying why', async () => {
         answerWith({ success: false });
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('Discovery service returned no data');
+        await expect(detailFromDiscovery(ACCS_PARAMS)).resolves.toBe('Discovery service returned no data');
     });
 });
 
@@ -242,12 +244,10 @@ describe('the guards before any request is made', () => {
     });
 
     it('refuses a discovery service URL that is not HTTPS', async () => {
-        const error = await errorFromDiscovery({
-            ...ACCS_PARAMS,
-            discoveryServiceUrl: 'http://actions.adobeioruntime.net/api/v1/web/discovery',
-        });
+        const params = { ...ACCS_PARAMS, discoveryServiceUrl: 'http://actions.adobeioruntime.net/api/v1/web/discovery' };
 
-        expect(error).toContain('protocol must be one of: https');
+        expect(await errorFromDiscovery(params)).toBe('The discovery service URL is not a valid HTTPS address.');
+        expect(await detailFromDiscovery(params)).toContain('protocol must be one of: https');
         expect(fetchSpy).not.toHaveBeenCalled();
     });
 
@@ -274,7 +274,7 @@ describe('classifying a thrown failure', () => {
     it('does not claim unreachable for a different TypeError', async () => {
         fetchSpy.mockRejectedValue(new TypeError('Invalid URL'));
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('Invalid URL');
+        await expect(detailFromDiscovery(ACCS_PARAMS)).resolves.toBe('Invalid URL');
     });
 
     it('does not claim unreachable for an ordinary error that merely says so', async () => {
@@ -282,7 +282,9 @@ describe('classifying a thrown failure', () => {
         // these words; a substring match swallowed the HTTP status they carry.
         fetchSpy.mockRejectedValue(new Error('fetch failed'));
 
-        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe('fetch failed');
+        await expect(errorFromDiscovery(ACCS_PARAMS)).resolves.toBe(
+            "Couldn't read the websites and store views from Commerce.",
+        );
     });
 
     it('recognises an aborted request by its name', async () => {

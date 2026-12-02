@@ -212,7 +212,7 @@ describe('DeployMeshCommand — result mapping', () => {
     });
 
     describe('deployed, but the storefront was not republished', () => {
-        const REASON = 'DA.live sign-in is needed to publish config.json';
+        const REASON = plain('DA.live sign-in is needed to publish config.json');
 
         it('warns with the reason instead of claiming a clean success', async () => {
             await answering({ success: true, storefrontNotRepublished: REASON });

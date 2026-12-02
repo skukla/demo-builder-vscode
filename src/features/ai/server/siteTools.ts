@@ -483,6 +483,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
                 // someone tries.
                 publishKeyRenewed: result.publishKeyRenewed,
                 ...(result.error && { error: result.error }),
+                ...(result.agentDetail && { agentDetail: result.agentDetail }),
                 // Masked already by the migration. Surfaced because nothing in
                 // the app can restore them, and these legacy storefronts are the
                 // ones most likely to have several admins.

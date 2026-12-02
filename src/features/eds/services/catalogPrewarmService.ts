@@ -51,6 +51,7 @@ import { pdpPathFor } from './pdp/pdpPath';
 import { describeScope } from './storefront/servedStorefrontConfig';
 import { extractConfigParams } from './storefrontConfigParams';
 import type { EdsPipelineProgressCallback } from './types';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { STOREFRONT_JOBS, countLine, jobLine } from '@/core/utils/storefrontJobs';
 import type { Project } from '@/types/base';
@@ -81,9 +82,15 @@ export interface PrewarmResult {
     failed: number;
     /** True if we skipped pre-warming entirely (gate failed) */
     skipped: boolean;
-    /** Set when skipped=true to explain why */
-    skipReason?: string;
+    /** Set when skipped=true: why, in words that fit in brackets in the middle of a sentence. */
+    skipReason?: PlainText;
 }
+
+/** The skip an empty store gives: nothing went wrong. */
+export const EMPTY_CATALOG = plain('empty catalog');
+/** The store view has no Catalog Service search index (the log says what to do about it). */
+const NO_INDEX = plain('this store view has no search index');
+const NOT_READ = plain('the catalog could not be read');
 
 /**
  * The single Helix capability pre-warming needs. `HelixService` satisfies this
@@ -124,7 +131,7 @@ export async function prewarmCatalog(
 ): Promise<PrewarmResult> {
     if (!overlayUrl) {
         logger.info('[Catalog Prewarm] BYOM disabled (no overlayUrl) — skipping');
-        return makeSkipped('BYOM disabled');
+        return makeSkipped(plain('BYOM disabled'));
     }
 
     // The overlay URL no longer carries the publish call — we publish through
@@ -133,7 +140,7 @@ export async function prewarmCatalog(
     // nothing helps no one. Keep it as a gate.
     if (!derivePrepublishUrl(overlayUrl)) {
         logger.warn('[Catalog Prewarm] Invalid overlay URL — skipping');
-        return makeSkipped('invalid overlay URL');
+        return makeSkipped(plain('invalid overlay URL'));
     }
 
     const params = extractConfigParams(project);
@@ -141,12 +148,12 @@ export async function prewarmCatalog(
         logger.info(
             `[Catalog Prewarm] Skipping for ${params.environmentType ?? 'unknown'} backend (v1 ACCS-only; PaaS in follow-up)`,
         );
-        return makeSkipped(`non-ACCS backend (${params.environmentType ?? 'unknown'})`);
+        return makeSkipped(plainLine`non-ACCS backend (${plainName(params.environmentType ?? 'unknown')})`);
     }
 
     if (!params.commerceEndpoint) {
         logger.warn('[Catalog Prewarm] No Commerce/Catalog endpoint configured — skipping');
-        return makeSkipped('no commerce endpoint');
+        return makeSkipped(plain('no commerce endpoint'));
     }
 
     onProgress?.({
@@ -184,7 +191,8 @@ export async function prewarmCatalog(
         // support request. Prewarm is an
         // optimization either way: the runtime smart-404 publishes each PDP on
         // first visit regardless.
-        if (/no index was found/i.test(reason)) {
+        const noIndex = /no index was found/i.test(reason);
+        if (noIndex) {
             logger.warn(
                 `[Catalog Prewarm] No Catalog Service search index exists for scope ${scope}. ` +
                     `Live Search hibernates an environment's search data when its catalog stays ` +
@@ -206,12 +214,12 @@ export async function prewarmCatalog(
                     ' — falling back to runtime smart-404 only',
             );
         }
-        return makeSkipped(`enumeration failed: ${reason}`);
+        return makeSkipped(noIndex ? NO_INDEX : NOT_READ);
     }
 
     if (skuPaths.length === 0) {
         logger.info('[Catalog Prewarm] Catalog returned 0 SKUs — nothing to prewarm');
-        return makeSkipped('empty catalog');
+        return makeSkipped(EMPTY_CATALOG);
     }
 
     logger.info(
@@ -288,6 +296,6 @@ async function publishOne(
     }
 }
 
-function makeSkipped(reason: string): PrewarmResult {
+function makeSkipped(reason: PlainText): PrewarmResult {
     return { attempted: 0, succeeded: 0, failed: 0, skipped: true, skipReason: reason };
 }

@@ -11,7 +11,7 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import type { CommandResult } from '@/core/shell/types';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { injectTokenIntoUrl } from '@/features/eds/services/github/githubHelpers';
 import { backupPreservedFiles } from '@/features/updates/services/preservedFiles';
@@ -55,7 +55,8 @@ export async function withCheckout(
     const { tokenService: githubTokenService } = deps.github;
     const token = await githubTokenService.getToken();
     if (!token) {
-        return failure(strategy, plain('Not authenticated with GitHub'));
+        const notSignedIn = plain('Not authenticated with GitHub');
+        return failure(strategy, notSignedIn, notSignedIn);
     }
 
     const { repoOwner, repoName, templateOwner, templateRepo } = target;
@@ -102,7 +103,7 @@ export async function withCheckout(
             `[TemplateSync] ${label} failed${stepOf(error)}${gitOutput}`,
             error instanceof TemplateSyncStepError ? undefined : (error as Error),
         );
-        return failure(strategy, describeStepFailure(error));
+        return failure(strategy, describeStepFailure(error), plainOf(error));
     } finally {
         try {
             await fs.rm(tempDir, { recursive: true, force: true });

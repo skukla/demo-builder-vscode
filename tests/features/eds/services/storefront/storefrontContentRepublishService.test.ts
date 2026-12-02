@@ -104,10 +104,16 @@ describe('republishStorefrontContent', () => {
         expect(res).toEqual({ success: true, cdnVerified: false });
     });
 
-    it('catches a step failure and returns success:false with the error', async () => {
+    it('says which step stopped and why, with the raw words for an agent', async () => {
         mockPublishAllSiteContent.mockRejectedValueOnce(new Error('helix 503'));
         const res = await republishStorefrontContent(params());
-        expect(res).toMatchObject({ success: false, error: 'helix 503' });
+        expect(res).toMatchObject({
+            success: false,
+            error:
+                'The republish stopped at "Publishing the pages". The Helix service is ' +
+                'temporarily unavailable. Please try again in a few minutes.',
+            agentDetail: 'helix 503',
+        });
     });
 
     // EDS-23 recommendation 2: the raw x-error is honest but not actionable. When

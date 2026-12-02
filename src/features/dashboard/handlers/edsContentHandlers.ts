@@ -5,10 +5,6 @@
  * rebuild the DA.live block library, and republish DA.live content to the CDN.
  * Extracted from `dashboardHandlers.ts` for the 500-line handler cap; the parent
  * re-exports everything here so import sites are unchanged.
- *
- * The words still marked `notYetPlain` here are the storefront feature's own strings (its
- * commands' errors, the DA.live sign-in, the content republish); the storefront step of
- * PL-124 slice 5 types them where they are written.
  */
 
 import * as vscode from 'vscode';
@@ -22,7 +18,7 @@ import {
     SYNC_OPERATION_ID,
 } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, type PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { showPlainError } from '@/core/vscode/plainNotice';
@@ -41,6 +37,20 @@ export interface StorefrontActionPayload {
     progress?: 'modal';
 }
 
+/** What the Sync Storefront and Refresh Block Library commands answer. */
+interface StorefrontCommandOutcome {
+    success: boolean;
+    error?: PlainText;
+    agentDetail?: string;
+    cancelled?: boolean;
+}
+
+/** A storefront job's outcome as this window's answer: its sentence, and the raw words for an agent. */
+function answerOf(outcome: StorefrontCommandOutcome | undefined) {
+    const { success = true, error, agentDetail } = outcome ?? {};
+    return { success, error, ...(agentDetail ? { agentDetail } : {}) };
+}
+
 /**
  * Handle 'syncStorefront' message - Push storefront changes and refresh Helix preview/live
  */
@@ -56,17 +66,13 @@ export const handleSyncStorefront: MessageHandler<StorefrontActionPayload> = nar
                 inModal: progressSurfaceOf(payload) === 'modal',
             },
             async () => {
-                const outcome = await vscode.commands.executeCommand<{
-                    success: boolean;
-                    error?: string;
-                    cancelled?: boolean;
-                }>('demoBuilder.syncStorefront');
+                const outcome = await vscode.commands.executeCommand<StorefrontCommandOutcome>(
+                    'demoBuilder.syncStorefront',
+                );
                 // A cancelled run is not a failure to show: the SC dismissed the
                 // commit-message prompt, or the command reported it itself.
                 if (outcome?.cancelled) return { success: true };
-                const said = outcome?.error;
-                const error = said === undefined ? undefined : notYetPlain(said);
-                return { success: outcome?.success ?? true, error };
+                return answerOf(outcome);
             },
         ),
     (payload) => payload?.id ?? '',
@@ -112,15 +118,11 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
                     inModal: progressSurfaceOf(payload) === 'modal',
                 },
                 async () => {
-                    const outcome = await vscode.commands.executeCommand<{
-                        success: boolean;
-                        error?: string;
-                        cancelled?: boolean;
-                    }>('demoBuilder.refreshBlockLibrary');
+                    const outcome = await vscode.commands.executeCommand<StorefrontCommandOutcome>(
+                        'demoBuilder.refreshBlockLibrary',
+                    );
                     if (outcome?.cancelled) return { success: true };
-                    const said = outcome?.error;
-                    const error = said === undefined ? undefined : notYetPlain(said);
-                    return { success: outcome?.success ?? true, error };
+                    return answerOf(outcome);
                 },
             );
         },
@@ -201,9 +203,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 if (!daLiveAuthResult.authenticated) {
                     return {
                         success: false,
-                        error: daLiveAuthResult.error
-                            ? notYetPlain(daLiveAuthResult.error)
-                            : plain('DA.live authentication required'),
+                        error: daLiveAuthResult.error ?? plain('DA.live authentication required'),
                         errorType: 'DALIVE_AUTH_REQUIRED',
                         cancelled: daLiveAuthResult.cancelled,
                     };
@@ -234,7 +234,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 });
 
                 if (!contentResult.success) {
-                    return { success: false, error: contentResult.error === undefined ? undefined : notYetPlain(contentResult.error) };
+                    return answerOf(contentResult);
                 }
                 if (!contentResult.cdnVerified) {
                     context.logger.warn(
@@ -253,7 +253,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 // After a store change, the run ends with what the new store got (EDS-44).
                 // One line each, a list of what was done (walk F212).
                 return contentResult.storePageLines?.length
-                    ? { success: true, details: contentResult.storePageLines.map(notYetPlain) }
+                    ? { success: true, details: contentResult.storePageLines }
                     : { success: true };
             } catch (error) {
                 context.logger.error('[Dashboard] Republish failed', error as Error);

@@ -39,7 +39,10 @@ describe('ensureAuthenticated', () => {
     it('refuses when there is no GitHub token, and builds no client', async () => {
         const noToken = { getToken: jest.fn().mockResolvedValue(null) } as unknown as GitHubTokenService;
 
-        await expect(new Probe(noToken).request()).rejects.toThrow('Not authenticated');
+        await expect(new Probe(noToken).request()).rejects.toMatchObject({
+            plain: "You're not signed in to GitHub.",
+            message: 'Not authenticated',
+        });
         expect(mockOctokitConstructed).not.toHaveBeenCalled();
         expect(mockRequest).not.toHaveBeenCalled();
     });

@@ -123,8 +123,9 @@ export async function applyPackageChange(
     if (!reset.success) {
         throw new PlainError(
             plain('The storefront reset failed. The new package is saved; use Reset to try again.'),
-            `The storefront reset failed: ${reset.error ?? 'no reason given'}. ` +
-                'The new package is saved; use Reset to try again.',
+            // Which step stopped, and the raw words: the pause offers Retry by them (`classifyTransience`).
+            'The storefront reset failed. The new package is saved; use Reset to try again. ' +
+                (`${reset.error ?? ''} ${reset.agentDetail ?? ''}`.trim() || 'No reason given.'),
         );
     }
 

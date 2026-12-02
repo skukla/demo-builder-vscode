@@ -154,7 +154,7 @@ async function runCatalogMenu(
         await beforeWrite?.(site);
         const result = await applyCatalogMenuStep(project, site);
         if (result?.summary !== undefined) say(result.summary);
-        return result && !result.ok ? stepFailureOf(result.summary) : undefined;
+        return result && !result.ok ? stepFailureOf(result.summary, result.raw) : undefined;
     } catch (error) {
         // Belt and braces: the step already swallows its own failures.
         context.logger.warn(`[Catalog Menu] Phase failed: ${(error as Error).message}`);

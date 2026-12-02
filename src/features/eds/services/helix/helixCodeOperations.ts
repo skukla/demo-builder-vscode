@@ -12,8 +12,9 @@
  * @module features/eds/services/helix/helixCodeOperations
  */
 
+import { helixStatusSaid } from '../errorFormatters';
 import type { HelixAdminAuth } from './helixAdminAuth';
-import { ADMIN_API_401_MESSAGE, getXError, throwCredentialRefused } from './helixAdminErrors';
+import { adminApi401, getXError, throwCredentialRefused } from './helixAdminErrors';
 import { buildPartitionUrl, normalizeWebPath as normalizeHelixPath } from './helixApiClient';
 import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
@@ -86,7 +87,7 @@ export async function purgeCacheAll(
 
     // 401 is authentication failure
     if (response.status === 401) {
-        throw new Error(ADMIN_API_401_MESSAGE);
+        throw adminApi401();
     }
 
     // 403 is a refused credential, as on preview and publish — an expired admin
@@ -97,7 +98,7 @@ export async function purgeCacheAll(
 
     if (!response.ok) {
         throw new PlainError(
-            plain('Failed to purge cache'),
+            helixStatusSaid(response.status, plain('Failed to purge cache')),
             `Failed to purge cache: ${response.status} ${response.statusText}`,
         );
     }
@@ -155,7 +156,7 @@ export async function previewCode(
         });
 
         if (response.status === 401) {
-            throw new Error(ADMIN_API_401_MESSAGE);
+            throw adminApi401();
         }
 
         if (response.status === 403) {
@@ -183,7 +184,7 @@ export async function previewCode(
 
         if (!response.ok) {
             throw new PlainError(
-                plain('Failed to preview code'),
+                helixStatusSaid(response.status, plain("Adobe didn't accept the code.")),
                 `Failed to preview code: ${response.status} ${response.statusText}` +
                     (reason ? ` — ${reason}` : ''),
             );
@@ -236,7 +237,7 @@ export async function deleteCode(
         return;
     }
     if (response.status === 401) {
-        throw new Error(ADMIN_API_401_MESSAGE);
+        throw adminApi401();
     }
     if (!response.ok) {
         const reason = getXError(response);

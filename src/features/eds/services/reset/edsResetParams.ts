@@ -13,7 +13,7 @@
 import type { LeftoverPagesResult } from '../storefront/leftoverPages';
 import { datapackLeftSomething, datapackStepLine, type DatapackRemoval } from './resetDatapackStep';
 import { COMPONENT_IDS } from '@/core/constants';
-import { plain } from '@/core/utils/plainText';
+import { plain, PlainError, plainFailure, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import type { Project } from '@/types/base';
 import type {
@@ -100,7 +100,7 @@ export interface EdsResetProgress {
 
 /** A page step's sentence, and whether it reports something not done. */
 export interface PageSentence {
-    sentence: string;
+    sentence: PlainText;
     problem: boolean;
 }
 
@@ -121,31 +121,31 @@ export interface EdsResetResult extends HandlerResponse {
      * site was registered: a sentence for the SC, shown first among the warnings,
      * because the site serves no pages until it lands (2026-10-22).
      */
-    codeNotPublished?: string;
+    codeNotPublished?: PlainText;
     /**
      * What happened to the category pages and the catalog menu (EDS-24), in SC words —
      * pages written, and pages someone else made left alone by name. Absent when the
      * storefront has no catalog-menu block and Demo Builder wrote nothing there.
      */
-    catalogMenu?: string;
+    catalogMenu?: PlainText;
     /**
      * What happened to the product pages the overlay published (EDS-26), in SC words:
      * removed, left because another project shares the repository, preview copies Helix
      * kept, or that they could not be listed. Absent when Helix listed none.
      */
-    productPages?: string;
+    productPages?: PlainText;
     /**
      * The copied content's links to pages that do not exist, in one sentence for the SC
      * (`brokenLinksSentence`): a note, since nothing was left out of the copy. Absent when
      * there are none, or when the content was kept.
      */
-    brokenLinks?: string;
+    brokenLinks?: PlainText;
     /**
      * The page sentences above that say something did not happen (a page that could not
      * be published, product pages left live). The SC reads them as warnings; the rest of
      * those sentences are notes. Absent when every page step did all it set out to.
      */
-    pageWarnings?: string[];
+    pageWarnings?: PlainText[];
     /**
      * What happened to the pages still published from before the reset that it did not
      * republish (EDS-33): removed, some left, or that Helix could not say what is
@@ -159,9 +159,9 @@ export interface EdsResetResult extends HandlerResponse {
      * storefront: /cart, /checkout"), old pages that may still be live, an empty block
      * palette. Absent when it had nothing to say.
      */
-    pipelineWarnings?: string[];
+    pipelineWarnings?: PlainText[];
     /** The added demo's content site was unreachable, so its content was kept (P5-Q8): the row's line. */
-    contentKept?: string;
+    contentKept?: PlainText;
     /**
      * What the datapack step did, when a batch asked to uninstall the datapack: why it did not all
      * come out and whether part did (`DatapackRemoval`). Absent when there was no such step.
@@ -183,7 +183,7 @@ export interface EdsResetResult extends HandlerResponse {
  */
 export function resetCaveats(
     result: Pick<EdsResetResult, 'codeNotPublished' | 'error' | 'pageWarnings' | 'pipelineWarnings' | 'contentKept' | 'datapackRemoval'>,
-): string[] {
+): PlainText[] {
     return [
         ...(result.codeNotPublished ? [result.codeNotPublished] : []),
         ...(result.error ? [result.error] : []),
@@ -204,7 +204,7 @@ export type ExtractParamsResult =
       }
     | {
           success: false;
-          error: string;
+          error: PlainText;
           code?: string;
       };
 
@@ -212,11 +212,11 @@ export type ExtractParamsResult =
 // Validation
 // ==========================================================
 
-/** Validate that a GitHub owner or repo name is safe for URL construction. */
-export function assertValidGitHubSlug(value: string, field: string): void {
+/** Refuse a name that is not safe in a URL. `field` starts the sentence: "The repository name". */
+export function assertValidGitHubSlug(value: string, field: PlainText): void {
     if (!/^[a-zA-Z0-9_-]+$/.test(value)) {
-        throw new Error(
-            `Invalid ${field}: must contain only alphanumeric characters, hyphens, and underscores`,
+        throw new PlainError(
+            plainLine`${field} "${plainName(value)}" can only have letters, numbers, hyphens and underscores.`,
         );
     }
 }
@@ -228,7 +228,7 @@ export function assertValidGitHubSlug(value: string, field: string): void {
  */
 function validateRepoFormat(
     repoFullName: string,
-): { owner: string; name: string } | { error: string } {
+): { owner: string; name: string } | { error: PlainText } {
     const [owner, name] = repoFullName.split('/');
     if (!owner || !name) {
         return { error: plain('Invalid repository format') };
@@ -241,14 +241,14 @@ function validateRepoFormat(
  * construction). Returns an error message for the first invalid slug, or null
  * if all are valid.
  */
-function validateGitHubSlugs(slugs: Array<{ value: string; field: string }>): string | null {
+function validateGitHubSlugs(slugs: Array<{ value: string; field: PlainText }>): PlainText | null {
     try {
         for (const { value, field } of slugs) {
             assertValidGitHubSlug(value, field);
         }
         return null;
     } catch (error) {
-        return (error as Error).message;
+        return plainFailure(error);
     }
 }
 
@@ -344,8 +344,8 @@ export function extractResetParams(
 
     // Validate GitHub slug characters — values are used directly in Helix API URL construction
     const repoSlugError = validateGitHubSlugs([
-        { value: repoOwner, field: 'repoOwner' },
-        { value: repoName, field: 'repoName' },
+        { value: repoOwner, field: plain('The GitHub owner') },
+        { value: repoName, field: plain('The repository name') },
     ]);
     if (repoSlugError) {
         return { success: false, error: repoSlugError, code: 'CONFIG_INVALID' };
@@ -361,8 +361,8 @@ export function extractResetParams(
 
     // Validate DA.live org/site slugs — used directly in content source URL construction
     const daLiveSlugError = validateGitHubSlugs([
-        { value: daLiveOrg, field: 'daLiveOrg' },
-        { value: daLiveSite, field: 'daLiveSite' },
+        { value: daLiveOrg, field: plain('The DA.live organization') },
+        { value: daLiveSite, field: plain('The DA.live site') },
     ]);
     if (daLiveSlugError) {
         return { success: false, error: daLiveSlugError, code: 'CONFIG_INVALID' };

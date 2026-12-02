@@ -31,6 +31,7 @@ jest.mock('@/features/mesh/services/deployMeshHeadless', () => ({
 import * as vscode from 'vscode';
 import { deployMeshWithFeedback, MESH_OPERATION_ID } from '@/features/mesh/services/deployMeshWithFeedback';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import type { DeployMeshWithFeedbackDeps } from '@/features/mesh/services/deployMeshWithFeedback';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -352,15 +353,16 @@ describe('republishing the storefront after a deploy', () => {
         });
     });
 
-    it('reports a republish that throws, in its own words', async () => {
+    it.each([
+        ['a sentence of ours, as it is', new PlainError(plain('The GitHub sign-in expired')), 'The GitHub sign-in expired'],
+        ['raw words, as our own', new Error('HttpError: 502'), 'the republish did not finish'],
+    ])('reports a republish that throws %s', async (_label, thrown, said) => {
         stubWithProgress();
-        const republishStorefront = jest
-            .fn()
-            .mockRejectedValue(new Error('GitHub sign-in expired'));
+        const republishStorefront = jest.fn().mockRejectedValue(thrown);
 
         const result = await deployMeshWithFeedback({ ...withStorefront(), republishStorefront });
 
-        expect(result.storefrontNotRepublished).toBe('GitHub sign-in expired');
+        expect(result.storefrontNotRepublished).toBe(said);
     });
 
     it('does not republish a project whose storefront does not read the mesh', async () => {

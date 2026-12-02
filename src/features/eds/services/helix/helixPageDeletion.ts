@@ -14,6 +14,7 @@
  * @module features/eds/services/helix/helixPageDeletion
  */
 
+import { helixStatusSaid } from '../errorFormatters';
 import type { HelixAdminAuth } from './helixAdminAuth';
 import { captureErrorDetail } from './helixAdminErrors';
 import { buildPartitionUrl, normalizeWebPath as normalizeHelixPath } from './helixApiClient';
@@ -109,7 +110,7 @@ export async function deleteResource(
     }
     if (!response.ok) {
         throw new PlainError(
-            plainLine`Failed to ${errorPrefix}`,
+            helixStatusSaid(response.status, plainLine`Failed to ${errorPrefix}`),
             `Failed to ${errorPrefix}: ${response.status} ${response.statusText}`,
         );
     }

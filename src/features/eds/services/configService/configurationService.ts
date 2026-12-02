@@ -140,7 +140,7 @@ export class ConfigurationService {
         // "no grants", which is why this refuses rather than proceeding blind.
         const captured = await captureSiteGrants(this.tokenProvider, org, site, this.logger);
         if (!captured.ok) {
-            return { success: false, statusCode: captured.statusCode, error: captured.error };
+            return { success: false, statusCode: captured.statusCode, error: captured.error, said: captured.error };
         }
 
         const deleteResult = await this.deleteSiteConfig(org, site);
@@ -155,6 +155,7 @@ export class ConfigurationService {
                 // retry both key off statusCode.
                 statusCode: deleteResult.statusCode,
                 error: `Failed to clear existing config: ${deleteResult.error}`,
+                ...(deleteResult.said ? { said: deleteResult.said } : {}),
             };
         }
         if (deleteResult.statusCode === 404) {

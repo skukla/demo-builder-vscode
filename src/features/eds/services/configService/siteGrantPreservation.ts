@@ -31,13 +31,13 @@ import type { TokenProvider } from '../daLive/daLiveApiClient';
 import { readSiteAccess, restoreSiteRoles } from './configServiceAccess';
 import { lostGrantsMessage } from './lostGrantsMessage';
 import { maskEmail } from '@/core/utils/maskEmail';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** Roles captured before the destructive write, or the reason we must not proceed. */
 export type CaptureOutcome =
     | { ok: true; roles: Record<string, string[]> }
-    | { ok: false; statusCode?: number; error: string };
+    | { ok: false; statusCode?: number; error: PlainText };
 
 /**
  * Read the site's grants before anything destroys them.

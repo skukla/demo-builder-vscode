@@ -36,6 +36,8 @@ import {
     type SiteRegistrationParams,
 } from '../configService/siteConfigParams';
 import { COMPONENT_IDS } from '@/core/constants';
+import { thenKnownCause } from '@/core/utils/failureSentence';
+import { knownPlain, plain, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -69,8 +71,9 @@ export interface StorefrontMigrationResult {
     skipped: boolean;
     /** True when the migration ran end-to-end and the storefront is now on the new DA name. */
     migrated: boolean;
-    /** Error message when the migration started but failed before re-registration succeeded. */
-    error?: string;
+    /** What failed, for the SC, when the migration started but did not finish; raw words in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /**
      * Masked addresses whose site-admin grants the re-registration could not hand
      * back. This path calls `updateSiteConfig` directly rather than going through
@@ -140,7 +143,11 @@ export async function migrateStorefrontNamingIfNeeded(
         return {
             skipped: false,
             migrated: false,
-            error: `Storefront name migration failed during DA content copy: ${copyResult.error}`,
+            error: thenKnownCause(
+                plain("The storefront couldn't be moved to its new name: its DA.live content wasn't copied. The current site was not changed."),
+                copyResult.error,
+            ),
+            agentDetail: copyResult.error,
         };
     }
 
@@ -161,7 +168,12 @@ export async function migrateStorefrontNamingIfNeeded(
         return {
             skipped: false,
             migrated: false,
-            error: `Storefront name migration failed during Helix re-registration: ${updateResult.error ?? 'unknown'}`,
+            error: thenKnownCause(
+                plain("The storefront couldn't be moved to its new name: its site configuration couldn't be registered again."),
+                updateResult.error,
+                (raw) => updateResult.said ?? knownPlain(raw),
+            ),
+            ...(updateResult.error !== updateResult.said ? { agentDetail: updateResult.error } : {}),
             ...(lostGrants?.length && { lostGrants }),
         };
     }

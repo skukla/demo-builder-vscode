@@ -32,7 +32,7 @@ import {
 import { decideResetSource } from './resetSourceDecision';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain } from '@/core/utils/plainText';
+import type { PlainText } from '@/core/utils/plainText';
 import { resetStageLabel } from '@/core/utils/resetStages';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
@@ -149,14 +149,14 @@ export async function resetEdsProject(options: EdsResetRunOptions): Promise<EdsR
         options.fetchImpl,
     );
     if (source.refused) {
-        return { success: false, ...source.refused, error: notYetPlain(source.refused.error) };
+        return { success: false, ...source.refused };
     }
     const kept = source.keepContent ? { contentKept: CONTENT_KEPT_LINE } : {};
 
     const paramsResult = extractResetParams(project, options.packages);
     if (!paramsResult.success) {
         context.logger.error(`${logPrefix} resetEds: ${paramsResult.error}`);
-        return { success: false, error: notYetPlain(paramsResult.error), errorType: paramsResult.code };
+        return { success: false, error: paramsResult.error, errorType: paramsResult.code };
     }
     const { repoOwner, repoName } = paramsResult.params;
 
@@ -209,7 +209,7 @@ export async function resetEdsProject(options: EdsResetRunOptions): Promise<EdsR
 async function runSteps(
     options: EdsResetRunOptions,
     resetParams: EdsResetParams,
-    kept: { contentKept?: string },
+    kept: { contentKept?: PlainText },
     tokenProvider: Parameters<typeof executeEdsReset>[2],
 ): Promise<EdsResetResult> {
     const { project, context, report } = options;

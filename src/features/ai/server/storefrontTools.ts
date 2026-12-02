@@ -149,6 +149,7 @@ export function registerStorefrontTools(
                         ? describeCdnPropagation({ cdnVerified: result.cdnVerified })
                         : undefined,
                     error: result.error,
+                    ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
                 });
             } catch (err) {
                 if (isOrgMismatchError(err)) return orgMismatchResult();
