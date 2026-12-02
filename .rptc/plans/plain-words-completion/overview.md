@@ -818,7 +818,34 @@ explicitly. What already exists for each job:
 **Waits on:** the `plain_words` subcommands (R-276, R-277), being built on
 `feature/plain-words-tool`. Step 2 needs `split`. The other steps could start without the tool,
 but each one rewrites the sentence ledger, which `ledger-sync` does in one call where scratch
-scripts made the count mistakes; so all steps wait for it.
+scripts made the count mistakes; so all steps wait for it. **No longer waiting:** the tool is on
+develop (2026-12-02).
+
+**Where slice 5 stands (2026-12-02).** Steps 1 and 2 are done, on
+`feature/pl-124-slice-5-data-installer`. The debt fell from 355 to 173
+(`tests/sop/plain-text-debt.test.ts`, whose notes say what each step changed). **Next: step 3, the
+storefront**, then 4, 5 and 6 in order. Each step starts on the owner's word.
+
+List a step's work with `plain_words gaps --area A` (both kinds of work), or `--debt` for the
+`notYetPlain` uses alone. `split N` shares it out between helpers.
+
+Places steps 1 and 2 left on purpose. Each still holds `notYetPlain`, so the debt test keeps them
+counted until they are done:
+
+| Left in | What it shows | Goes with |
+|---|---|---|
+| `configureStorefrontRepublish.ts`, `configureBlockLibraryExecutor.ts`, `edsContentHandlers.ts` | The storefront's own strings: its commands' errors, the republish, the CDN, the store pages, the DA.live sign-in, the block list refresh | Step 3: type them where the storefront code writes them |
+| `appManagementInstallHandlers.ts` | The app installer's detail | Step 4 |
+| `storePreparationHandlers.ts`, `erpSetupTeardown.ts` | The store preparation's refused lines, which mix our remedy with Commerce's words | Step 4 |
+| `appBuilderComponentRemove.ts` | A removal's Runtime note, which carries the Commerce Admin registration sentence | Step 4 |
+| `destinationHandlers.ts` | Why each integration could not move | Step 4 |
+| `datapackResultWords.tsx` | The result window's outcome line, cut from a title typed `string` | DI-28 |
+
+Two more for step 4, which the debt test does not count: the agent's words on a forced removal
+(`agentDetail`), and the answer `testDeveloperPermissions` gives its callers.
+
+Found on the way and filed: **DI-28** (the outcome line) and **DI-29** (a copy where every data type
+fails names no reason).
 
 ## What this plan does not do
 
@@ -829,9 +856,8 @@ scripts made the count mistakes; so all steps wait for it.
 ## Backlog items folded in
 
 - **DI-26** (engine job errors plain): its own half in slice 2a, its fields in slice 4, its fallback
-  in slice 5. Its file exists only uncommitted in the `fix/di-24-followups` worktree
-  (`.rptc/backlog/2026-11-30-engine-job-errors-plain.md`); it is not on develop yet.
-- **DI-27** (creation install failure stored raw): slices 3, 4 and 6. **I found no file for DI-27**
-  on develop or in any worktree's `.rptc/`. The owner should confirm its id and file it, or this plan's
-  description of it (`executorDatapackPhase.ts:95-103` stores `error.message` raw) stands in for it.
+  in slice 5. Built (`.rptc/backlog/2026-11-30-engine-job-errors-plain.md`).
+- **DI-27** (creation install failure stored raw): slices 3, 4 and 6. Filed, and still open
+  (`.rptc/backlog/2026-11-30-creation-install-failure-plain.md`). Check what slice 5 step 1 already
+  did for it before working it.
 - **PL-102** stays open until slice 5 merges.
