@@ -62,6 +62,8 @@ const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     'webview-visual-baseline': 'bash .claude/skills/webview-visual-baseline/serve.sh',
     // The script itself: through `npm run` without `--`, npm keeps flags like `--json` for itself.
     'plain:words': 'node scripts/plainWords.mjs',
+    // Run as `block_examples render` (a runner below), which keeps its log on the real tree.
+    'block-examples:render': null,
 };
 
 /** Runners that are not instruments themselves but are how instruments get run. */
@@ -109,6 +111,25 @@ const RUNNERS: readonly ToolboxTool[] = [
         name: 'docs_tools',
         run: 'npm run docs:tools',
         about: 'Regenerate docs/systems/mcp-tools.md from the tool registrations',
+        copy: false,
+    },
+    // Reflect proposals R-272, R-274 and R-279: each replaced a command typed out by hand.
+    {
+        name: 'block_examples',
+        run: 'node scripts/block-examples/tool.mjs',
+        about: 'render [--only a,b]: run the block-example render check, log kept in a file, counts and failures printed; cache: list the GitHub files it has read',
+        // The log and contact sheet it names must be in the real tree, not a deleted copy.
+        copy: false,
+    },
+    {
+        name: 'datapack_check',
+        run: 'node scripts/datapackCheck.mjs',
+        about: "Demo Builder's own install checks over datapack zips: pass the zip paths (--website code, default base). Reads only",
+    },
+    {
+        name: 'convention_index',
+        run: 'node scripts/generate-convention-index.mjs --check',
+        about: 'Check docs/development/conventions.md is current and list its stale lines; pass write to regenerate it',
         copy: false,
     },
 ];
