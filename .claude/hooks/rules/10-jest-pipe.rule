@@ -20,7 +20,8 @@ rule_match() {
 rule_message() {
     cat <<'MSG'
 Blocked: never pipe jest through tail/head/grep — output buffering makes the run look hung.
-Instead redirect to a file and read it:
+Best: the quick_check tool, args ["test", PATH, ...], which keeps the log and shows the failures.
+By hand, redirect to a file and read it:
   npx jest --no-coverage <pattern> > "$SCRATCH/jest-output.txt" 2>&1
 
 Order matters: `> file 2>&1`, never `2>&1 > file` (that leaves the file empty).

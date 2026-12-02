@@ -81,6 +81,9 @@ npm test -- tests/core/                   # one directory
 npm test -- --listTests                   # what jest actually discovered
 ```
 
+**An agent runs tests through the `quick_check` toolbox tool** (`["test", PATH, ...]`), which keeps
+the log and prints only the totals and failures. The rules below are for a run typed by hand.
+
 **Never pipe jest through `tail`/`head`/`grep`** — output buffering makes the run
 look hung. Redirect to a file and read that. A PreToolUse hook blocks it. The
 redirect order matters too: `> file 2>&1`, never `2>&1 > file`, because jest writes

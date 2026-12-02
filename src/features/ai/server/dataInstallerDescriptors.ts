@@ -544,6 +544,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         tool: 'uninstall_datapack',
         needsAuth: ['adobe'],
         readOnly: false,
+        // rejected-words: not on screen (only an agent reads it)
         description:
             "Uninstall a datapack: take its data out of the Commerce instance so the project can be reused (the screen's Uninstall). " +
             'Cannot be undone. Returns an activationId; with waitSeconds (up to 45) it waits for the uninstall to end, ' +

@@ -73,10 +73,11 @@ async function inOneCall(
             run.map((o) => o.id),
         );
     } catch (error) {
+        // rejected-words: not on screen (raw detail for the log)
         const what = `Could not take back ${run.length} ${run[0].kind}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
         throw new PlainError(
-            plainLine`Could not take back ${run.length} ${nounOf(run[0].kind, run.length)}.`,
+            plainLine`Could not uninstall ${run.length} ${nounOf(run[0].kind, run.length)}.`,
             `${what}: ${error instanceof Error ? error.message : String(error)}`,
         );
     }

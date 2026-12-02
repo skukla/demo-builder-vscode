@@ -35,7 +35,8 @@ rule_message() {
 Blocked: `2>&1 > file` sends jest's results to the TERMINAL and leaves the file empty —
 a later `grep -c FAIL` on it returns 0, which looks exactly like a passing run.
 
-Redirections apply left to right. Put stdout on the file FIRST:
+Best: the quick_check tool, args ["test", PATH, ...], which keeps the log and shows the failures.
+By hand: redirections apply left to right, so put stdout on the file FIRST:
   npx jest --no-coverage <pattern> > "$SCRATCH/jest-output.txt" 2>&1
 
 Use your session scratchpad rather than /tmp.
