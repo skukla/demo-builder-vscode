@@ -133,19 +133,20 @@ TailspinERP workspace deleted; the registry answers 404 for it; the copy's recor
   instance, since what it undoes is theirs too?
 
 **Deleting the copy project** (`delete_project` with the repo and the DA.live site, 38
-seconds): local files gone, GitHub repo `skukla/acme-tailspin-test` deleted (it predated
+seconds): local files gone, its GitHub test repo deleted (it predated
 the copy by 15 hours; a test repo). DA.live content reported deleted; Helix refused to
 list the published pages (HTTP 401), so NOTHING was unpublished.
 
-- **Finding 2: the pages are still live.** `main--acme-tailspin-test--skukla.aem.live/`
+- **Finding 2: the pages are still live.** The deleted site's home page
   and `/signs` answer 200 after the delete, and so does the aem.page preview.
   `get_auth_status` says DA.live is NOT signed in on this host, which is the 401. The
   tool answered `contentDeleted: true` in the same breath, which cannot be verified from
   outside (DA.live's list and content endpoints are 401 anonymously). A delete that
   needs a DA.live session should say so BEFORE it runs, not report half a deletion
   after. Owner's step to finish: sign in to DA.live, then
-  `cleanup_dalive_site org=skukla site=acme-tailspin-test githubRepo=skukla/acme-tailspin-test`
+  `cleanup_dalive_site` with that site and repo (not named here: it carries a client's name)
   (whether Helix unpublishes a site whose code repo is already deleted is untested).
+  Checked 2026-12-02: the home page and its preview both answer 404 now.
 
 **Removing tailspin's pair** (`remove_integration`, four minutes): Runtime verified
 empty, Commerce detached ("undid 109 company changes and cleared 2 ERP order

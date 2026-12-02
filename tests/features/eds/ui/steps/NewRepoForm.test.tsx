@@ -212,12 +212,12 @@ describe('what the field shows', () => {
     it('shows what was typed over the derived GitHub name', () => {
         renderForm(
             { isCreated: false, isCreating: false },
-            { repoName: 'acme-tailspin', repoNameInput: 'Acme Tailspin' },
+            { repoName: 'acme-blue-door', repoNameInput: 'Acme Blue Door' },
         );
 
-        expect(screen.getByLabelText('Repository Name')).toHaveValue('Acme Tailspin');
+        expect(screen.getByLabelText('Repository Name')).toHaveValue('Acme Blue Door');
         expect(screen.getByTestId('description')).toHaveTextContent(
-            'Will be created as skukla/acme-tailspin',
+            'Will be created as skukla/acme-blue-door',
         );
     });
 

@@ -303,13 +303,13 @@ describe('RepoSelectionInline — creating a repository', () => {
         it('keeps what was typed in the field and shows the GitHub name beneath it', async () => {
             await renderStateful(stateWith({ repoName: '' }));
 
-            fireEvent.change(nameField(), { target: { value: 'Acme Tailspin ' } });
+            fireEvent.change(nameField(), { target: { value: 'Acme Blue Door ' } });
             await settle();
 
             // Not rewritten under the cursor, as the project-name field is not.
-            expect(nameField()).toHaveValue('Acme Tailspin ');
-            expect(lastConfigPatch()).toMatchObject({ repoName: 'acme-tailspin' });
-            expect(screen.getByText(/acme-tailspin$/)).toBeInTheDocument();
+            expect(nameField()).toHaveValue('Acme Blue Door ');
+            expect(lastConfigPatch()).toMatchObject({ repoName: 'acme-blue-door' });
+            expect(screen.getByText(/acme-blue-door$/)).toBeInTheDocument();
         });
 
         it('shows the stored name when it no longer comes from what was typed', async () => {

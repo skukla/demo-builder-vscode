@@ -99,11 +99,11 @@ describe('useRepoCreation — the name field', () => {
     it('stores the GitHub name derived from what was typed, and locks the site name to it', () => {
         const { result, updateEdsConfig } = setup();
 
-        act(() => result.current.handleRepoNameChange('Acme Tailspin'));
+        act(() => result.current.handleRepoNameChange('Acme Blue Door'));
 
         expect(updateEdsConfig).toHaveBeenCalledWith({
-            repoName: 'acme-tailspin',
-            daLiveSite: 'acme-tailspin',
+            repoName: 'acme-blue-door',
+            daLiveSite: 'acme-blue-door',
         });
         expect(result.current.repoNameError).toBeUndefined();
     });
@@ -111,16 +111,16 @@ describe('useRepoCreation — the name field', () => {
     it('keeps the typed text in the field while it still derives the stored name', () => {
         const { result, rerender, options } = setup();
 
-        act(() => result.current.handleRepoNameChange('Acme Tailspin'));
-        rerender({ ...options, repoName: 'acme-tailspin' });
+        act(() => result.current.handleRepoNameChange('Acme Blue Door'));
+        rerender({ ...options, repoName: 'acme-blue-door' });
 
-        expect(result.current.repoNameInput).toBe('Acme Tailspin');
+        expect(result.current.repoNameInput).toBe('Acme Blue Door');
     });
 
     it('shows the stored name once it no longer comes from what was typed', () => {
         const { result, rerender, options } = setup();
 
-        act(() => result.current.handleRepoNameChange('Acme Tailspin'));
+        act(() => result.current.handleRepoNameChange('Acme Blue Door'));
         rerender({ ...options, repoName: 'set-elsewhere' });
 
         expect(result.current.repoNameInput).toBe('set-elsewhere');

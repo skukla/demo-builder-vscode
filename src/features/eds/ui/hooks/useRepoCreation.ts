@@ -67,8 +67,8 @@ export function useRepoCreation({
     const [repoNameError, setRepoNameError] = useState<string | undefined>();
     // What the SC typed, kept as typed: the field shows it and the line beneath
     // shows the GitHub name derived from it, as the project-name field does.
-    // Normalizing under the cursor turned "Acme Tailspin" into
-    // "acme-tailspin" mid-word. The typed text is shown only while it still
+    // Normalizing under the cursor turned "Acme Blue Door" into
+    // "acme-blue-door" mid-word. The typed text is shown only while it still
     // derives the stored name, so a name set from anywhere else wins.
     const [typedRepoName, setTypedRepoName] = useState(repoName);
     const repoNameInput =
