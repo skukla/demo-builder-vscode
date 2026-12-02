@@ -14,7 +14,7 @@ works, because each file carries a substantial header comment.
 | `configure.ts` | `demoBuilder.configure` — QuickPick to edit .env, redeploy mesh, and related project configuration |
 | `diagnostics.ts` | The diagnostics report (see below) |
 | `repairSiteConfiguration.ts` | For a legacy project whose DA.live site name differs from the repo name: runs the storefront name migration, then re-runs the refused Configuration Service write, then republishes. Step 2 runs only when step 1 reports `repaired` |
-| `migrateStorefrontNames.ts` | One-shot palette command for projects built before `164fd251`, whose DA.live site name does not match the GitHub repo name |
+| `migrateStorefrontNames.ts` | One-shot palette command for projects built before `7979493b`, whose DA.live site name does not match the GitHub repo name |
 | `openInClaude.ts` | Launches the single "home" Claude Code chat terminal (see below) |
 | `ResetAllCommand.ts` | Dev-only full reset — clears extension state, cached credentials and the DA.live auth session, so a first-time experience can be replayed. Lived under `src/core/commands/` until 2026-08-31; it was never core code, just filed there |
 | `ResetAiOnboardingCommand.ts` | Dev-only reset of just the AI onboarding flag. Moved with `ResetAllCommand.ts` for the same reason |

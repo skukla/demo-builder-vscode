@@ -65,7 +65,7 @@ what the failures implicate.
 | **dead — deleted** | **59** |
 
 Divergence fell from 101 files / 89 distinct walls to 37 / 36. Shipped in
-`e057b6c56`.
+`1f2206b7d`.
 
 The 34 survivors are the remaining question for this module: each replaces the
 shared mock for a reason nobody wrote down, and widening the shared mock might
@@ -172,14 +172,14 @@ its long tail correct?
 
 ## Shipped so far
 
-- 2026-09-02  docs(backlog): our two most-mocked modules are faked 122 different ways (PL-38) (`72175f000`)
-- 2026-09-02  Merge chore/pl-38-mock-divergence: 59 dead vscode mocks deleted, PL-38 answered (`1fd4dd91f`)
-- 2026-09-02  docs(backlog): PL-38 answered — one half shipped, the other half blocked by a measured obstacle (`36819d8a7`)
-- 2026-09-02  test: 31 suites share one WebviewClient double — and a retraction (PL-38) (`5b419129b`)
+- 2026-09-02  docs(backlog): our two most-mocked modules are faked 122 different ways (PL-38) (`ff14f1ac3`)
+- 2026-09-02  Merge chore/pl-38-mock-divergence: 59 dead vscode mocks deleted, PL-38 answered (`00590b881`)
+- 2026-09-02  docs(backlog): PL-38 answered — one half shipped, the other half blocked by a measured obstacle (`674759614`)
+- 2026-09-02  test: 31 suites share one WebviewClient double — and a retraction (PL-38) (`a14198249`)
 
 ## Shipped so far
 
-- 2026-09-02  59 dead vscode walls deleted (`e057b6c56`); 101 files / 89 walls
+- 2026-09-02  59 dead vscode walls deleted (`1f2206b7d`); 101 files / 89 walls
   become 37 / 36.
 - 2026-09-02  WebviewClient consolidated onto `tests/helpers/webviewClientMock.ts`;
   31 files adopt it, 54 files / 33 walls become 23 / 14. The 21 handle-delegating

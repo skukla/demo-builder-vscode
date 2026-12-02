@@ -31,8 +31,8 @@ scope creep for a Node change.
 
 ## Shipped so far
 
-- 2026-10-07  docs(backlog): PL-68, the features-import-features rule claims an eslint check that does not exist (`cdd433130`)
-- 2026-10-19  docs(handbook): "features do not import features" is not enforced, say so (`64eafa5b7`)
+- 2026-10-07  docs(backlog): PL-68, the features-import-features rule claims an eslint check that does not exist (`83f74e274`)
+- 2026-10-19  docs(handbook): "features do not import features" is not enforced, say so (`43d4a06fd`)
 - 2026-10-19  Measured 2026-10-19: 857 cross-feature imports, 72 feature pairs. The false eslint claim is corrected; enforce-with-ledger vs restate the rule is the owner's decision
 - 2026-10-19  Owner chose restate over enforce (2026-10-19). Done.
-- 2026-10-19  docs(handbook): restate the cross-feature import rule as the code works (`0a33356d5`)
+- 2026-10-19  docs(handbook): restate the cross-feature import rule as the code works (`5caa62279`)

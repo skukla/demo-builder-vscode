@@ -69,5 +69,5 @@ the six owned products then move with a reset + redeploy + load (AB-52).
 - 2026-10-01  Proven live 2026-10-01 on the tailspin project: get_erp_status lists the two ERPs with listId tailspin and accuform; the integration's list is [tailspin, accuform]; products carry erp_owner=tailspin (43) and erp_owner=accuform (96). Built; ships with the ERP branch.
 - 2026-10-03  Reconciled 2026-10-03 (second pass): the ERP half (demo-erp a509b04, a theme chosen from a named ERP id) is not on ERP main: main's theme code reads only numbered ids, so tailspin and accuform both start with the default theme. To land.
 - 2026-10-03  ERP half landed on ERP main 2026-10-03 (3d62b41, the a509b04 change). Measured: tailspin and accuform both hash to foundry, so a hash alone cannot keep two ERPs apart; Demo Builder now gives an added ERP a theme no other ERP uses (in progress on loop/2026-10-03-erp-themes).
-- 2026-10-03  feat(erp): an added ERP gets a theme no other ERP in the project uses (AB-51) (`0faf8a5e8`)
+- 2026-10-03  feat(erp): an added ERP gets a theme no other ERP in the project uses (AB-51) (`841b64d66`)
 - 2026-11-20  Released in v1.0.0-beta.153

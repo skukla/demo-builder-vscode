@@ -16,7 +16,7 @@ Two research threads did not finish before this file was written:
 
 Every claim that depends on those threads is marked **UNVERIFIED** below.
 
-Read at: Demo Builder worktree `feature/erp-integration` @ `c18830210`; discovery service
+Read at: Demo Builder worktree `feature/erp-integration` @ `34bf3bc4c`; discovery service
 @ `2fb1924`; block library @ `4412770`.
 
 ## UPDATE (same day): Adobe's canonical answer arrived, and it changes two recommendations
@@ -319,7 +319,7 @@ the switch is the undo, and `removeCatalogMenuSwitch` already does that byte-for
 
 ## 4. What happens to what is built
 
-EDS-24 is **unreleased**: commit `f7b196e3c` is on no tag and not on `develop`
+EDS-24 is **unreleased**: commit `ce4af3e7e` is on no tag and not on `develop`
 (`git merge-base --is-ancestor` → NOT_ON_DEVELOP, checked today). No shipped project
 carries `metadata.catalogMenu`. One unknown remains: whether the owner's own Tailspin site
 ever got pages from a dev run. The plan tabled the first real run, so probably not. Check

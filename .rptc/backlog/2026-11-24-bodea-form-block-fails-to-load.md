@@ -35,4 +35,4 @@ file into `blocks/form/` in `bodea-source` would still be the cleaner fix; it is
 ## Shipped so far
 
 - 2026-11-24  Fixed for new and reset Bodea storefronts (brandAssets copy scripts/submit-json.js). Left: Refresh Block Library does not pass brandAssets (refreshBlockLibraryHeadless.ts:157), so an existing storefront needs a reset; or move the file into blocks/form/ in bodea-source.
-- 2026-11-24  feat(eds): ship a tested example for every library block (`5bc084fc9`)
+- 2026-11-24  feat(eds): ship a tested example for every library block (`bd44faf48`)

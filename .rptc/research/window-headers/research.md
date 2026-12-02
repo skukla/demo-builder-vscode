@@ -5,7 +5,7 @@ the kind of thing and what happened to it, generically ("Couldn't Create Datapac
 Deleted"); the specific thing (a name, a count) goes in the details beneath. A header is a
 statement, never the reason, and carries no comma. A button may carry a count.
 
-Audit read the code at `aeb110743`, 2026-11-04. Counts are per header string or template variant,
+Audit read the code at `95d741c7f`, 2026-11-04. Counts are per header string or template variant,
 by hand, so about ±5.
 
 ## Counts

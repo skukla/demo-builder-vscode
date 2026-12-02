@@ -11,7 +11,7 @@ comprehensive approach to ensuring that all Node versions are managed in a singl
 `.rptc/research/extension-owned-toolchain/research.md`.
 
 **Evidence status:** an inventory from a read of the code on the release-candidate branch at
-`8c4f266bf`. Items marked *(code read)* are what the code says. Items marked *(unverified)*
+`8f0176987`. Items marked *(code read)* are what the code says. Items marked *(unverified)*
 were inferred and have not been run.
 
 ## What the two earlier documents already settled

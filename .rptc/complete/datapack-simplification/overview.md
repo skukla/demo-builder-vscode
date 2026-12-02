@@ -179,7 +179,7 @@ a step label still fails.
   Commerce; each "Clearing …" gets its real verb).
 - Labels stand alone, no second line. The fixed 25-character cap becomes: title + label fit the
   background notification (about 62 characters), checked per operation; the longest label is
-  screenshot-checked in the 400px window. Built 6a379c000. Owner, 2026-11-10: a wait label keeps
+  screenshot-checked in the 400px window. Built 5f09c29af. Owner, 2026-11-10: a wait label keeps
   its 25-character cap (it is one line in the 400px window, not the notification); a project
   name is never shortened in a title, because the notification wraps and the SC expands it, so
   the 62 check (on a typical name) keeps the collapsed line whole for most projects.
@@ -638,7 +638,7 @@ beta.153**; the cut waits for Phase 8.
 
 **Order changed 2026-11-12 (owner), after the journey walks.** Phases 0 and 1 are done, and Phase
 1b is done as far as the layouts, the progress window and most features' windows (through
-`3d13db1b9`). The datapack phases come next, in order, and **Phase 1b's last part, the 13 windows
+`9458f5094`). The datapack phases come next, in order, and **Phase 1b's last part, the 13 windows
 still in `tests/sop/modal-layouts.test.ts`'s ledger, comes after Phase 8**. Why: every walk
 decision (`decisions.md`) is about the datapack phases and is freshest now; Phases 2 to 4 change the
 engine and each ends on a live cycle that needs the owner, so problems surface early; and the

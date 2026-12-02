@@ -23,7 +23,7 @@ published 2026-12-01 and 2026-12-02, and they were not read one by one.
 
 ## The fix
 
-An `overrides` entry, `"tar@>=7 <8.0.2": "8.0.2"`, like the ones `84e6486a7` added. Moving the tester
+An `overrides` entry, `"tar@>=7 <8.0.2": "8.0.2"`, like the ones `297849d2d` added. Moving the tester
 does not help: its latest release, 8.30.0, asks for `tar` `^7.5.23`.
 
 8.0.2, and neither of its neighbours:

@@ -50,5 +50,5 @@ behaviour in either direction.
 
 ## Shipped so far
 
-- 2026-10-19  fix(ai): an agent's project delete follows the cleanupBehavior setting (`83d5a41f1`)
+- 2026-10-19  fix(ai): an agent's project delete follows the cleanupBehavior setting (`c8cb6e6d5`)
 - 2026-11-20  Released in v1.0.0-beta.153

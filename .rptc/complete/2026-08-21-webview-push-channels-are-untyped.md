@@ -11,7 +11,7 @@
 **Filed:** 2026-08-21
 **Push-channel campaign COMPLETE 2026-08-21** — every live extension→webview
 push channel now has ONE declaration in `@/types/webviewPayloads` that both
-sides check against (commits `efd83a05`…`f5a5a39b` on top of the dashboard
+sides check against (commits `3dfca8cb`…`198db416` on top of the dashboard
 family). What remains in this item is the OTHER direction: the
 webview→extension request/response contracts and the cast clusters listed
 below, which die when those request payloads get one declaration each.
@@ -24,7 +24,7 @@ work closed the `init` channel — one channel of roughly thirty.
 Every extension↔webview message EXCEPT `init` still crosses the boundary
 untyped: the sender builds an object literal, the receiver casts `data as
 <whatever it hopes arrived>`, and nothing compares the two. This is the exact
-disease the init work cured, on every other door. Since `9144bee9` widened
+disease the init work cured, on every other door. Since `d6c41f1e` widened
 `WebviewCommunicationManager.sendMessage`/`request` to `payload?: unknown`,
 there is not even the (fake) `MessagePayload` constraint left — the honest
 signature, but it means NOTHING forces sender and receiver to agree.
@@ -59,8 +59,8 @@ examples** — not a big-bang pass.
 1. **Init payloads** — `src/types/webviewPayloads.ts`: one interface per
    channel, producer return-typed against it, consumer props derived from it
    (`Partial<>` where tests render bare). See any of the commits
-   `58763ed2`…`84397e2f`.
-2. **`statusUpdate`'s `StatusPayload`** (`95bdf0b0`) — the original brand
+   `62d0d7f4`…`bc70596d`.
+2. **`statusUpdate`'s `StatusPayload`** (`df73a323`) — the original brand
    crossing; the payload type lives where both bundles can import it.
 
 ## Rules for each slice (inherited from the init pass — they all earned their place)
@@ -129,25 +129,25 @@ grep before belief — 6 of the first 7 such leads had senders the scan missed.
   `appBuilderComponentsSnapshot`/`projectDestinationUpdate`/
   `appBuilderComponentStatusUpdate`) — earlier commits; found the missing
   resetting/republishing states + the ProjectStatus name collision.
-- creation family (`creationProgress`/`creationFailed`) — `efd83a05`. Dead
+- creation family (`creationProgress`/`creationFailed`) — `3dfca8cb`. Dead
   deleted: `creationComplete` + `creationCancelled` pushes (the progress
   sentinels are the live signal) and the ENTIRE `feedback` channel (sender
   `_sendFeedback` had zero callers AND the listener read fields the sender
   never sent — dead on both ends).
-- `deployment-status` + prerequisites family — `7d7fff3e`. Dead deleted:
+- `deployment-status` + prerequisites family — `872ce837`. Dead deleted:
   `prerequisite-check-stopped` listener (no sender), the install request's
   id/name echo (handler reads prereqId only). Drift fixed: loaded `id` is a
   NUMBER (was typed string), loaded plugins are config identity without
   `installed`, status `message` is optional, raw config entries (with install
   commands) no longer shipped to the webview.
-- github/dalive auth families — `a8d78196`. Dead deleted: `dalive-auth-error`
+- github/dalive auth families — `2333741d`. Dead deleted: `dalive-auth-error`
   listener (no sender), the login-opened `instructions` field. Drift fixed:
   FOUR GitHubUser twins unified (services original, hook twin, WizardState
   inline, GitHubServiceCard export) — nullable fields were being retyped as
   optional strings.
-- projects-list family + block-library updates — in `f5a5a39b` (shapes
+- projects-list family + block-library updates — in `198db416` (shapes
   agreed; typed end-to-end).
-- `storefront-setup-*` family — `f5a5a39b`. Dead deleted:
+- `storefront-setup-*` family — `198db416`. Dead deleted:
   `storefront-setup-cancelled`/`-cancel-aborted` pushes (cancel arrives on
   unmount — nobody left to hear), `isTeamOrg` field. Drift fixed: the phase
   union was missing `auth-recovery`/`complete`; **two receiver bookkeeping
@@ -167,7 +167,7 @@ out of the sent-side list before its output is trustworthy.
 ## Request direction — substantive contracts DONE 2026-08-22
 
 Home: `src/types/webviewRequests.ts` (sibling of webviewPayloads; same rules).
-Commits `579cd40b`…HEAD. Done, one family per commit:
+Commits `8a489d80`…HEAD. Done, one family per commit:
 
 - **create-project** (`ProjectCreationConfig` moved from the executor;
   `buildProjectConfig` return-annotated; `ProjectConfigSource` Pick so the MCP

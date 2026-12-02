@@ -57,11 +57,11 @@ added are removed by reset like any other page Demo Builder wrote.
 
 ## Shipped so far
 
-- 2026-10-05  feat(eds): new Commerce categories get their pages without a Republish (EDS-27) (`4879c9dff`)
+- 2026-10-05  feat(eds): new Commerce categories get their pages without a Republish (EDS-27) (`5aa65ce03`)
 - 2026-10-05  2026-10-05 Live, read-only: the setting reads false; check_category_pages on Tailspin answers no missing pages. The offer and the add are not yet seen live (needs a new Commerce category).
 - 2026-10-05  2026-10-05 Agent path proven live on Tailspin: a new Commerce category (Floor Marking, id 147) reached Catalog Service about two minutes after it was created; check_category_pages then listed it; add_category_pages without confirm refused and named the page; with confirm it wrote and published /floor-marking (200, heading and list block); the check then answered none missing. Not yet seen live: the offer notice, and the automatic add with the setting on.
 - 2026-10-05  docs(backlog): EDS-27 agent path proven live on Tailspin (`269099807`)
-- 2026-10-15  fix(eds): the category check says it checked again after a sign-in (`1bbabceef`)
-- 2026-10-15  fix(eds): Add pages shows progress while the pages publish (`a5920f7a3`)
-- 2026-10-15  test(eds): the no-project case hands the watcher its progress seam too (`0d7b9ad92`)
+- 2026-10-15  fix(eds): the category check says it checked again after a sign-in (`ff77b81fe`)
+- 2026-10-15  fix(eds): Add pages shows progress while the pages publish (`9b72074a6`)
+- 2026-10-15  test(eds): the no-project case hands the watcher its progress seam too (`a60bfc401`)
 - 2026-10-22  2026-10-22 dropped by EDS-61 (owner decision D4, uncommitted): a category's page now exists on first visit through the overlay and sync_content re-publishes every one, so the watcher, its 15-minute timer, the per-project override, the auto-add setting and check_category_pages / add_category_pages were deleted.

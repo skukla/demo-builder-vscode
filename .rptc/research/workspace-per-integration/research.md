@@ -7,7 +7,7 @@ App Builder component in one project AND one workspace.
 
 Three inputs: the live spikes already on record (AB-2, 2026-08-27; AB-17, 2026-09-17), a
 read of Adobe's public docs (sources quoted below), and a survey of every place the extension
-assumes one workspace (HEAD `ff030c263` on `feature/erp-integration`).
+assumes one workspace (HEAD `63bfd7b69` on `feature/erp-integration`).
 
 ## The answer
 

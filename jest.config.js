@@ -34,7 +34,7 @@ module.exports = {
   // instead, which is shared with every other checkout on the machine. Both projects now
   // declare it themselves; verified by the directory actually appearing after a run.
   //
-  // 25% was set in 87db88e7 alongside the fix for OOM kills (exit 137). That commit's
+  // 25% was set in 84121b03 alongside the fix for OOM kills (exit 137). That commit's
   // actual cure was replacing real setTimeout delays with fake timers; the worker cut
   // was belt-and-braces on top. With the remaining real-timer sleeps now routed through
   // core/utils/sleep and mocked in the suites that hit them, the pressure is lower again.
@@ -45,7 +45,7 @@ module.exports = {
   // Memory management - recycle workers when they exceed 256MB
   // Reduced from 512MB to prevent OOM issues during large test runs.
   // KEEP AT 256MB. Raising it back to 512MB measured only 1.7s faster but took peak
-  // RSS from 4.0GB to 6.8GB — reintroducing the exact exposure 87db88e7 closed, for
+  // RSS from 4.0GB to 6.8GB — reintroducing the exact exposure 84121b03 closed, for
   // a rounding error. The worker count above is the safe lever; this one is not.
   workerIdleMemoryLimit: '256MB',
 

@@ -62,11 +62,11 @@ the point" — which would resolve it without building anything.
 ## Related
 
 - [[AB-6]] — the capability, and the removal record. `feature/event-providers`
-  holds the pulled implementation at `086bdc41c`; nothing was deleted.
-- The removal commit is `4a3889049`, revertable on its own.
+  holds the pulled implementation at `d4976c1d9`; nothing was deleted.
+- The removal commit is `282dd884b`, revertable on its own.
 
 ## Shipped so far
 
-- 2026-09-09  docs(app-builder): ioEventsClient no longer cites a deleted service (`8d1045e0d`)
-- 2026-09-09  docs(backlog): AB-8 — where event-provider management belongs, as a question (`b8bfaaefe`)
+- 2026-09-09  docs(app-builder): ioEventsClient no longer cites a deleted service (`7d651dcb6`)
+- 2026-09-09  docs(backlog): AB-8 — where event-provider management belongs, as a question (`36d9a3cda`)
 - 2026-10-20  Answered by the owner (2026-10-19): no screen for event providers. They stay invisible; project delete and teardown remove them and say what they removed (ioEventsClient). Closed.

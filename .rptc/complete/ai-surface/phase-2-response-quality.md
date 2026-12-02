@@ -82,8 +82,8 @@ Both are invisible in a fixture and obvious in production.
 
 ## Two shipped-code defects found on the way — both FIXED on develop
 
-1. 19 tools changed state with no confirmation; the gating was corrected (`8cf9674d`).
-2. `check_mesh` could never succeed — no `inputSchema`, handler required `workspaceId` (`18e16d48`).
+1. 19 tools changed state with no confirmation; the gating was corrected (`98257f6e`).
+2. `check_mesh` could never succeed — no `inputSchema`, handler required `workspaceId` (`a97ba3e3`).
 
 ## Not done, deliberately
 

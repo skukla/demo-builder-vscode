@@ -93,14 +93,14 @@ describe('InExtensionMcpServer', () => {
     describe('serverInfo names the serving host', () => {
         it('reports the build label when one is supplied', async () => {
             server = new InExtensionMcpServer(socketPath, projectsDir, makeLogger(), {
-                buildLabel: 'develop@9895a6a6 built 2026-08-16T00:00:00Z from /checkout',
+                buildLabel: 'develop@2e52a2fe built 2026-08-16T00:00:00Z from /checkout',
             });
             await server.start();
 
             const info = await serverInfoOverSocket(socketPath);
 
             expect(info.name).toBe('demo-builder');
-            expect(info.version).toBe('develop@9895a6a6 built 2026-08-16T00:00:00Z from /checkout');
+            expect(info.version).toBe('develop@2e52a2fe built 2026-08-16T00:00:00Z from /checkout');
         });
 
         it('falls back to the static version when the stamp is unreadable', async () => {

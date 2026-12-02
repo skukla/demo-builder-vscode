@@ -154,7 +154,7 @@ nothing at all**.
 It also mis-fired on its largest cluster. `HelixService` held 13 of the 47 rows.
 It is stateless — its credentials arrive at construction and are never mutated —
 and the missing-credential hazard that made it look urgent had been fixed on
-2026-08-15 by registering one DA.live token source at activation (`cbcb927db`).
+2026-08-15 by registering one DA.live token source at activation (`79a6b2d18`).
 Two rounds of design were spent ruling that out. A rule aimed at state would have
 stayed silent, correctly.
 

@@ -2,7 +2,7 @@
  * A credential whose field Demo Builder removed never leaves the machine (DI-6).
  *
  * `ACCS_OAUTH_CLIENT_SECRET` left `SECRET_ENV_KEYS` with its field on 2026-11-03
- * (2aea69b3e). An older project can still hold a value for it, and every export,
+ * (5823d43d1). An older project can still hold a value for it, and every export,
  * agent read and import strips through the functions below, so they must strip it too.
  */
 

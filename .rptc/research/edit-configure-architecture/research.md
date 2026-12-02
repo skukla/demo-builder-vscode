@@ -1,7 +1,7 @@
 # Edit and Configure: should they be re-architected?
 
 Researched 2026-10-12, at `181838033` on `loop/2026-10-05-release-candidate`. Asked by the
-owner after the Edit/Configure split (`a74724958`): "It still seems like it smells."
+owner after the Edit/Configure split (`b4dac1967`): "It still seems like it smells."
 Three read-only passes over the code and the record, then the two defects below were
 re-checked by hand. **Verified** means the code was read; **inferred** means it was not
 traced end to end.
@@ -89,9 +89,9 @@ package, stack or backend.
   manifest", about 19 Edit-specific fixes, and recommended removing Edit in stages in favour
   of Copy. Status: open product decision.
 - 2026-09-11: owner decided both modes stay (PL-56e, D14 in `.rptc/plans/portable-demos/`).
-- 2026-10-12: Edit locks the name, Commerce settings and block libraries (`a74724958`).
+- 2026-10-12: Edit locks the name, Commerce settings and block libraries (`b4dac1967`).
 - At least 13 Edit bugs since January, most of them a field the rebuild forgot
-  (`04487686e`, `c111de066`, `a7bcb739a`, `e918d8442`, `dd4e202a4`, `d94729132`, ...).
+  (`0a87863ae`, `b4b477045`, `32b022b97`, `dde36dfd5`, `7983fc782`, `046fcd42e`, ...).
 
 ## The case for keeping a rebuild-style Edit, and why it does not hold
 

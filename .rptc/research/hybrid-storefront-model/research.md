@@ -38,13 +38,13 @@ edges (below).
 |---|---|---|
 | **Account nav / dropin** | B2B nav is permission-gated (evidence above) | ✅ Yes (verify the `all`-marked B2B rows actually hide for individuals — see risks) |
 | **Frontend code base** | b2b packages use `adobe-commerce/boilerplate-b2b-template`; B2C packages use **other** bases (`hlxsites/aem-boilerplate-commerce`, and custom: `isle5`, `buildright-eds`, `citisignal-nextjs`) | ⚠️ Partial — needs consolidation onto the b2b base |
-| **Branding/content overlay** | `citisignal-b2b` already brands the b2b base (commit `134e000`) | ✅ Proven possible |
+| **Branding/content overlay** | `citisignal-b2b` already brands the b2b base (commit `14ea8e4`) | ✅ Proven possible |
 | **Backend** | Builder configures PaaS/ACCS connection + catalog `Magento-Customer-Group` (pricing only — *not* B2B gating; the company concept was never a builder config) | ⚠️ **User prerequisite** — B2B enabled (Admin/CLI; module installed on PaaS; provisioned on SaaS) + companies + both customer types. **No public enable-API** (see API research). |
 | **Demo data** | n/a | ⚠️ Needs **both** a company customer and an individual customer to show the switch |
 
 Key distinction: the builder's `customerGroup` is a **Catalog Service pricing** header
-(`Magento-Customer-Group`), recently *removed* from the UI/env (commits `083a226`, `a6be772`,
-`10e9eec`). It is **not** the B2B company gating — that lives in the backend B2B module + ACLs and
+(`Magento-Customer-Group`), recently *removed* from the UI/env (commits `9931666`, `b6b5039`,
+`e2c656f`). It is **not** the B2B company gating — that lives in the backend B2B module + ACLs and
 is enforced by the dropins at runtime. Don't conflate them.
 
 ## What "every package hybrid" actually requires

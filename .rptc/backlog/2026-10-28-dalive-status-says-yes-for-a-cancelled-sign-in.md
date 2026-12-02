@@ -9,7 +9,7 @@ status: shipped
 
 # The DA.live status still says signed in when IMS has cancelled the sign-in
 
-Filed 2026-10-28. EDS-30 (`604743e70`) was meant to fix this; it did not.
+Filed 2026-10-28. EDS-30 (`740f6590b`) was meant to fix this; it did not.
 
 ## What happened
 
@@ -50,6 +50,6 @@ Still on the local expiry check, not this reader: the agent tool guards
 would add an IMS call to every DA.live tool call; not done here.
 
 ## Shipped so far
-- 2026-10-28  fix(eds): a storefront delete removes the site's code, and stops when DA.live is signed out (`a2072e04f`)
+- 2026-10-28  fix(eds): a storefront delete removes the site's code, and stops when DA.live is signed out (`eda1212c8`)
 - 2026-10-31  Owner set built 2026-10-31: the one DA.live sign-in reader PL-84 builds on is on develop
 - 2026-11-20  Released in v1.0.0-beta.153

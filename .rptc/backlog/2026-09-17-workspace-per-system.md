@@ -230,7 +230,7 @@ What this means for the design:
   is read only due to missing developer permissions" and lists **38 product profiles** the
   owner is not a developer on, all named `Default - <Commerce tenant id>`, including Bodea's
   own tenant (`Default - UoGYsHrcxMyeoVd2zUktZi`). The Stage workspace shows the same.
-- **Not our subscription:** an earlier guess that `17759e61f` (the ERP integration's
+- **Not our subscription:** an earlier guess that `1b4517faf` (the ERP integration's
   `ACCS-REST-API` subscription) attached the 38 profiles was wrong; the owner confirmed it
   had nothing to do with it. See AB-18 and PL-61.
 - **What the sources say makes a project read-only** (Adobe's Developer Console FAQ; the
@@ -310,9 +310,9 @@ are rewritten around the answer (or left as they are, with the reason).
 
 ## Shipped so far
 
-- 2026-09-17  docs(backlog): AB-17 asks whether each system and integration gets its own workspace (`f4a0db91f`)
-- 2026-09-17  docs(backlog): AB-17 steps 1 and 2 — the integration app id can vary per deploy (`0a560b980`)
-- 2026-09-17  docs(backlog): AB-17 live spike — events cross workspaces, direct calls and workspace delete do not (`3e000b584`)
-- 2026-09-18  docs(research): a workspace per integration, and how its apps reach each other (`a458a47c6`)
+- 2026-09-17  docs(backlog): AB-17 asks whether each system and integration gets its own workspace (`2320200cd`)
+- 2026-09-17  docs(backlog): AB-17 steps 1 and 2 — the integration app id can vary per deploy (`76a0854e9`)
+- 2026-09-17  docs(backlog): AB-17 live spike — events cross workspaces, direct calls and workspace delete do not (`a99006142`)
+- 2026-09-18  docs(research): a workspace per integration, and how its apps reach each other (`fa406717d`)
 - 2026-09-20  Answered: every integration and system gets its own workspace; the mesh stays in the main one. Scope decided by the owner 2026-09-20; AB-23 builds it.
-- 2026-09-20  docs(backlog): the answer, AB-23 filed, AB-15 and AB-16 rewritten (`366e5428c`)
+- 2026-09-20  docs(backlog): the answer, AB-23 filed, AB-15 and AB-16 rewritten (`cfd6cd478`)

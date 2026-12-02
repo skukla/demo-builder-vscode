@@ -2,7 +2,7 @@
 of dsc-data-installer-api at branch fix/export-context-carries-mongo-params (3ced647 = origin/main's
 parent 00f2927 plus the owner's MONGO_* fix; origin/main differs from it only by
 `require-adobe-auth: true` on every action, DEMOSYS-1695). Line numbers are to that working tree.
-Ours: worktree loop/release-candidate at 00e03c795. Covers export, the shared machinery and the
+Ours: worktree loop/release-candidate at 83669a4f9. Covers export, the shared machinery and the
 service-level actions; per-type import and delete are a second agent's. Companion to
 export-spec.md (which cites an older ref, origin/feature/DEMOSYS-1698-add-validator). -->
 

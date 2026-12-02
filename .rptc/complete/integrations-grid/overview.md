@@ -3,7 +3,7 @@
 > **Step 0 — RPTC re-initialization (ALWAYS FIRST on re-entry):** if context was cleared,
 > re-invoke `/rptc:feat "Plan is approved, continue to implementation"`. Work happens in the
 > worktree `…/demo-builder-vscode.worktrees/feature/integrations-grid` (branch
-> `feature/integrations-grid`, created off develop @ `cfe4e6a2`). Mirror this plan to
+> `feature/integrations-grid`, created off develop @ `e22d0888`). Mirror this plan to
 > `.rptc/plans/integrations-grid/overview.md` on implementation start.
 
 ## Context

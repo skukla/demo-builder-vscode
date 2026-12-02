@@ -1,6 +1,6 @@
 # Watch both staleness axes, then refresh proportionately
 
-> ## ✅ SHIPPED — merged to develop 2026-08-14 (fast-forward to `d2cb8e85`)
+> ## ✅ SHIPPED — merged to develop 2026-08-14 (fast-forward to `0614c4bd`)
 >
 > **Step 0 (reproduce)**: done as a RED test, not a Dev Host session — with the real
 > check, a project with a FRESH version stamp and a qualifying component whose package
@@ -169,7 +169,7 @@ Requirements, in priority order:
    and the verdict — version axis, composition axis, result. A check that only speaks when
    unhappy cannot be distinguished from a check that is broken.
 2. **Anything done silently leaves a record of what changed.** The precedent is already set
-   by `global-mcp-version-pin` (`d90b4f3f`): `info` naming the repair when it fires, `warn`
+   by `global-mcp-version-pin` (`876c62b1`): `info` naming the repair when it fires, `warn`
    when the repair itself fails, because a failed silent repair reopens the dead end with
    nobody watching. Tier 1 and tier 2 need the same treatment.
 3. **Say WHY, not just WHAT.** "regenerated AI files" is not useful six weeks later.

@@ -101,13 +101,13 @@ Adobe one BEFORE reinstalling, or the role is minted for the wrong address.
 
 ## Shipped so far
 
-- 2026-09-14  fix(eds): stop sending no-role users to a setup page that cannot grant (`bba76c2a5`)
-- 2026-09-14  Next step handed to the reporter, and resolved 2026-09-23 (see "RESOLVED" above; noAdminRoleRemedy.ts, 5dbcf6304) (he installed Code Sync himself): on his second site, re-save the Code Sync installation on GitHub (no-op Save, else remove and re-add the repo) and report whether GitHub opens tools.aem.live/bot/setup with #token=. If it does, note who is already under Site users, add his Adobe email, run Manage Site Access then Repair Site Configuration, and add those steps to the Manage Site Access message. If it does not, remove the GitHub button and point to Adobe. His answer replaces the sacrificial-repo test.
-- 2026-09-15  feat(eds): explain a refusal caused by the GitHub primary email (`069c05647`)
-- 2026-09-15  Merge fix/site-access-remedy: a site that refuses its owner says why and what to do (`ad76d8898`)
+- 2026-09-14  fix(eds): stop sending no-role users to a setup page that cannot grant (`00aef5c87`)
+- 2026-09-14  Next step handed to the reporter, and resolved 2026-09-23 (see "RESOLVED" above; noAdminRoleRemedy.ts, 654b1f49a) (he installed Code Sync himself): on his second site, re-save the Code Sync installation on GitHub (no-op Save, else remove and re-add the repo) and report whether GitHub opens tools.aem.live/bot/setup with #token=. If it does, note who is already under Site users, add his Adobe email, run Manage Site Access then Repair Site Configuration, and add those steps to the Manage Site Access message. If it does not, remove the GitHub button and point to Adobe. His answer replaces the sacrificial-repo test.
+- 2026-09-15  feat(eds): explain a refusal caused by the GitHub primary email (`c599af15c`)
+- 2026-09-15  Merge fix/site-access-remedy: a site that refuses its owner says why and what to do (`78d4814ee`)
 - 2026-09-23  Re-registration measured on a reported site: opens Adobe's admin tools signed in, does not re-mint the role
-- 2026-09-23  fix(eds): look at every verified GitHub email, not only today's primary (`b56fe547e`)
-- 2026-09-23  docs(eds): stop naming a colleague in a public repo (`39eb6026b`)
-- 2026-09-23  docs(eds): record how a site that refuses its owner is fixed (`25fe0d57b`)
-- 2026-09-23  fix(eds): tell a refused user the fix that actually works (`7f764dbce`)
-- 2026-09-23  feat(eds): state the no-admin-role fix in one place (`5dbcf6304`)
+- 2026-09-23  fix(eds): look at every verified GitHub email, not only today's primary (`f1af988ba`)
+- 2026-09-23  docs(eds): stop naming a colleague in a public repo (`4d004d640`)
+- 2026-09-23  docs(eds): record how a site that refuses its owner is fixed (`6ee88c249`)
+- 2026-09-23  fix(eds): tell a refused user the fix that actually works (`3debfe3b1`)
+- 2026-09-23  feat(eds): state the no-admin-role fix in one place (`654b1f49a`)

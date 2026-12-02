@@ -1,6 +1,6 @@
 # Loop report, 2026-11-23 (in progress)
 
-Branch: `loop/2026-11-23-backlog`, off develop at f192aa490, pushed for backup. Nothing is on
+Branch: `loop/2026-11-23-backlog`, off develop at bf3348455, pushed for backup. Nothing is on
 develop; merging is your decision.
 
 ## The takeaway

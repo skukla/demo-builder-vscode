@@ -1,6 +1,6 @@
 # develop → loop/2026-09-24-erp-programme merge decisions (2026-09-24)
 
-Ancestor 0c98b76e9. "ours" = the ERP branch, "develop" = develop.
+Ancestor f829a14ec. "ours" = the ERP branch, "develop" = develop.
 
 - Docs counts (CLAUDE.md, handbook, conventions, CONTRIBUTING): ours for now; the pins re-measure after the merge.
 - CHANGELOG, agent-alerts, mcp-tools rows: both sides kept. mcp-tools count re-measured by its pin.

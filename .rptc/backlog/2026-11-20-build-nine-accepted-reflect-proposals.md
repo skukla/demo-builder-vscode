@@ -42,4 +42,4 @@ Each was checked against the code and the sessions since it was accepted. The ow
 
 ## Shipped so far
 
-- 2026-11-20  docs(backlog): file the pipeline review's Demo Builder items (`2d3fa91a7`)
+- 2026-11-20  docs(backlog): file the pipeline review's Demo Builder items (`6337dc622`)

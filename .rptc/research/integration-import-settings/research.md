@@ -5,7 +5,7 @@ definitely something I'd like to support. Worth doing research to see what setti
 need to be provided versus included in the repo." It came out of AB-21 (integration settings
 on the tile), whose step 4 (an add that needs values) waits on this.
 
-Two inputs: a survey of the extension's import path (HEAD `ff030c263` plus AB-21's working
+Two inputs: a survey of the extension's import path (HEAD `63bfd7b69` plus AB-21's working
 tree), and a survey of real App Builder repos — the owner's own, and Adobe's public starter
 kits and samples — against Adobe's docs.
 

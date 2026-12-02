@@ -8,7 +8,7 @@
  * value, and it reports success every time.
  *
  * That is not hypothetical. `demoBuilder.daLive.AEMRepositoryId` became
- * `demoBuilder.daLive.aemAuthorUrl` in February 2026 (commit 062f09f7). The
+ * `demoBuilder.daLive.aemAuthorUrl` in February 2026 (commit 846fde7f). The
  * author's own AEM environment stopped being applied that day; every site
  * created since was bound to the shipped default instead, and each run logged
  * `Applied: aem.repositoryId`. It surfaced six months later, through a

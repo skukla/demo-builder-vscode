@@ -16,7 +16,7 @@ this?").
 
 Every app deploy, add and redeploy alike, ends by deleting the Runtime actions the
 app no longer declares (`deleteLeftBehindActions` in `appBuilderDeployDispatch.ts`,
-AB-33, `030a7ed6f`). It exists because `aio app deploy` never deletes an action an
+AB-33, `afc687467`). It exists because `aio app deploy` never deletes an action an
 app stopped declaring: the ERP integration's order column moved on 2026-09-27 and
 the old action stayed live until deleted by hand.
 
@@ -51,7 +51,7 @@ it made does not look; one into a workspace it joined still does.
 
 ## Shipped so far
 
-- 2026-10-17  docs(walk): record row 3.16, Edit adds and removes an app (`37e6b5ae1`)
-- 2026-10-17  fix(app-builder): an add into a workspace it just made skips the leftover check (`98f525c4b`)
-- 2026-10-19  Reassessed 2026-10-19 (loop): the fix 98f525c4b is on the branch; built, waiting on the release check
+- 2026-10-17  docs(walk): record row 3.16, Edit adds and removes an app (`2ca06ee44`)
+- 2026-10-17  fix(app-builder): an add into a workspace it just made skips the leftover check (`a526d70dd`)
+- 2026-10-19  Reassessed 2026-10-19 (loop): the fix a526d70dd is on the branch; built, waiting on the release check
 - 2026-11-20  Released in v1.0.0-beta.153

@@ -46,7 +46,7 @@ ACCS-REST-API subscription. Both tool descriptions say which sign-in they use.
 
 ## Shipped so far
 
-- 2026-10-16  fix(ai): sign Commerce REST calls as the SC when a project has no Adobe workspace (`9a9627fb6`)
+- 2026-10-16  fix(ai): sign Commerce REST calls as the SC when a project has no Adobe workspace (`ad233dc05`)
 - 2026-10-17  Write measured 2026-10-17: write_commerce_rest DELETE customers/58 on patch-canary-b2b (no Adobe workspace, so signed as the SC) answered true; a re-read found the customer gone. The SC's own sign-in carries writes too.
-- 2026-10-19  Reassessed against the release candidate 2026-10-19 (loop): the fix 9a9627fb6 is on the branch; built, waiting on the release check
+- 2026-10-19  Reassessed against the release candidate 2026-10-19 (loop): the fix ad233dc05 is on the branch; built, waiting on the release check
 - 2026-11-20  Released in v1.0.0-beta.153

@@ -33,17 +33,17 @@ must be *installed into Commerce* after deploy, through a REST API each app
 hosts itself.
 
 - **Step 1 (earlier):** catalog entries can declare the new layout and
-  lifecycle (`74ec1c35e`).
+  lifecycle (`7c87082bf`).
 - **Step 2:** the extension now detects which layout a cloned app uses and
   matches it against what the catalog entry expects, with a clear error
   either way. The package-renaming step our deploys do turned out to already
   skip itself correctly for the new layout — documented and pinned with tests,
   including the real starter-kit config file fetched from Adobe's repo
-  (`600362d15`).
+  (`abf3e652c`).
 - **Step 3:** `appManagementClient` — the four REST calls we'll need (read
   install state, install/upgrade, pre-validate, record the Commerce
   association), built from Adobe's published OpenAPI spec, 14 tests
-  (`19c8f28d6`). Deliberately not wired into any flow yet.
+  (`983695c81`). Deliberately not wired into any flow yet.
 - **Found while checking credentials (step 2a):** the workspace download we
   already fetch does NOT reliably carry the six sign-in values these apps
   need — it only lists credentials that already exist on that workspace
@@ -61,14 +61,14 @@ layout, and our fourteen generated skills were flat `<name>.md` files —
 invisible to the skill system everywhere, always. The modal has been promising
 skills that were really just documents.
 
-**The fix (`32d62e8ad`):** every generated skill now lands as
+**The fix (`5e080959f`):** every generated skill now lands as
 `<name>/SKILL.md`; the old flat files are cleaned up with the usual
 edited-file protection (a file you've modified is reported, never deleted);
 the inspector, the health check, and the home surface all understand both
 layouts; and the version stamp was bumped so existing projects migrate
 automatically at the next activation. 22 files, full gate green.
 
-**The measurement (`2c4d3837f`, `e75260c62`):** battery prompts can now
+**The measurement (`a9c6f6f32`, `ef5438731`):** battery prompts can now
 declare an expected *skill*, run from inside the project, and get one of three
 verdicts: invoked / reached-as-prose / unused. Run live twice: the Adobe
 bundle skill (already folder-layout) **invoked correctly headlessly** — which
@@ -107,7 +107,7 @@ Kept deliberately (decision logged on the item): the two other load-time
 conversions (Console-API picks, the DA.live site-name cleanup) stay — they
 are the same kind of load-path tolerance the quarantine exists to preserve.
 
-### Claude Code disk-footprint report — SHIPPED (`4ba0d1305`)
+### Claude Code disk-footprint report — SHIPPED (`2e48a1862`)
 
 The "storage grows ~4 GB a year and nothing reports it" item, done as
 specified: "Demo Builder: Diagnostics" now measures `~/.claude` when it runs —
@@ -117,7 +117,7 @@ that deleting transcripts resets chat resume. No cleanup button, by the item's
 own rule. Eight tests against a real temp tree, including one that pins "the
 output never offers deletion". Item marked shipped.
 
-### Directory-regroup item closed (`a4f54c911`)
+### Directory-regroup item closed (`c26745ccb`)
 
 Its one open thread — re-measure `authentication/services` after the facade
 split — came back 31 files with working name families, under the item's own

@@ -1,7 +1,7 @@
 # The ERP is filled by Demo Builder, and runs as if it were the source (AB-26y, steps 1c to 5)
 
 Written 2026-09-25 from the decided model on AB-26y. Steps 1a (the ERP's words) and 1e (the
-fixed name) are built: demo-erp be9879b, 1554681; this repo b8219846e.
+fixed name) are built: demo-erp be9879b, 1554681; this repo b7822f68f.
 
 ## Where the copying lives today (read 2026-09-25)
 
@@ -72,7 +72,7 @@ step 2 (if not, it arrives at the next reset).
 ## Progress (2026-09-27)
 
 Steps 1 to 3 are built on the loop branches, not deployed: Demo Builder fills the ERP at add,
-at Reset records and from Load demo data (this repo `bef6b4fff`, `6670494a9`); the integration's
+at Reset records and from Load demo data (this repo `de2a73f11`, `de35a44d9`); the integration's
 copy is gone (commerce-erp-integration `4eaf6ac`, contract `4649ef0`); the ERP's Sync records
 and sync record are gone (demo-erp `ef7727b`). Question 2 was answered by building it: reset is
 Demo Builder's (detach, then the ERP's wipe, then the fill). Questions 1 and 3 are still open.

@@ -32,7 +32,7 @@ Evidence: seven parallel research agents, 2026-08-16, all cited in the phase fil
 research at `.rptc/research/ai-surface-coverage/research.md` (2026-08-12).
 
 > **Every number here rotted within hours of being measured.** `feature/data-installer` merged to
-> develop (`7c7fcc43`) the same day: handler types went 106 → 142, the agent-relevant gap 53 → 82,
+> develop (`023960f5`) the same day: handler types went 106 → 142, the agent-relevant gap 53 → 82,
 > tools 52 → 58. **Re-run `ai-coverage-scan` before citing any figure in this program.** The
 > phase files record what was true at measurement time and say so; they are not live state.
 
@@ -74,7 +74,7 @@ the notes say what each ordering buys.
   `deployMeshHeadless` deployed into a DELETED project for two days. Do not add tools or guidance
   that assume the global selection is meaningful.
 - ~~**Do not assume a credential reaches multiple Commerce instances.**~~ **RESOLVED
-  2026-08-16** — `669cfd2a docs(research): one Commerce credential reaches every instance in its
+  2026-08-16** — `08a28839 docs(research): one Commerce credential reaches every instance in its
   org`. This program recorded it as unresolvable from outside ("needs the service owner"); it was
   measured instead. See `.rptc/research/data-installer-credential-home/`.
 - A PM-approved **4-tier policy** already classifies AI-reachable tools

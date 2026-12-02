@@ -43,7 +43,7 @@ returns **0**, so the new `siteConfigRegistrar → publishKeyRegistrar` edge is 
   `core/state/appBuilderComponentMigration.ts > core/state/projectFileLoader.ts`,
   which looked like the odd one out — a core/state pair among otherwise
   same-feature handler pairs — but is `import type` only (harmless per triage) and
-  dates to `65c40b04`, 2026-06-21, well before the baseline.
+  dates to `09155fd5`, 2026-06-21, well before the baseline.
 - Proposal: **record the cycle LIST in the baseline table, not just the count.**
   A count that can move without being attributable is a metric that cannot be
   acted on, which is how this one arrived.

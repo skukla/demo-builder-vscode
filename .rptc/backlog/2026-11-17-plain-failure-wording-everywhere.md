@@ -117,7 +117,7 @@ Every decision is settled. The research's six-slice order supersedes the four st
   raw `detail` field beside the plain one, the cast ban, the fallback line, every sentence that sends a
   person to Debug Logs removed; then the progress windows, the wizard's creation failure and the
   Updates window. Plan: `.rptc/plans/plain-failure-wording/overview.md`.
-- **Built 2026-11-19 (slices 1 and 2):** `bb12f00d6` and the slice 2 commit. `OperationOutcome` and
+- **Built 2026-11-19 (slices 1 and 2):** `d7527fe7e` and the slice 2 commit. `OperationOutcome` and
   `ResultBody` typing moved to slices 4 and 5 (plan doc). `notYetPlain` debt: 15 uses, ceiling in
   `tests/sop/plain-text-debt.test.ts`.
 - **After beta.153: slices 3 to 6. Do not close this item until they are built.** Provider translators
@@ -142,5 +142,5 @@ Do it after the release, area by area, the way F221 did the data installer:
 
 ## Shipped so far
 
-- 2026-11-19  feat(errors): the windows show only plain words (PL-102 slice 2) (`cb2eaeee4`)
+- 2026-11-19  feat(errors): the windows show only plain words (PL-102 slice 2) (`8d7374123`)
 - 2026-11-21  Reconciled 2026-11-21: slices 1-2 in v1.0.0-beta.153; the notYetPlain ceiling is 15 and formatGitHubError has no production caller. Left: slices 3-6 of .rptc/plans/plain-failure-wording/overview.md.

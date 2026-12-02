@@ -71,6 +71,6 @@ what `createRepoFromSource` does today when the name already exists.
 
 ## Shipped so far
 
-- 2026-09-25  fix(eds): setup waits for AEM Code Sync inside the run and resumes where it paused (`b920b2936`)
-- 2026-09-25  refactor(eds): the install dialog's "site not registered" screen was unreachable; delete it (`058e89e4b`)
+- 2026-09-25  fix(eds): setup waits for AEM Code Sync inside the run and resumes where it paused (`374a89a0a`)
+- 2026-09-25  refactor(eds): the install dialog's "site not registered" screen was unreachable; delete it (`de896bfbb`)
 - 2026-11-20  Released in v1.0.0-beta.153

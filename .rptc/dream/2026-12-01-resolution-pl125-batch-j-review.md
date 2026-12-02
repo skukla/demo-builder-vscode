@@ -13,4 +13,4 @@ Scope: docs/development/handbook.md, src/core/constants.ts, src/features/ai/aiSe
 | F2 | medium | Correctness: removing "20" left a sentence with no main verb. | PROPOSE FIX | Now "The other sites that predate the router are ledgered with the reason ...". |
 | F3 | low | Correctness: "that many build failures" points back to no number. | PROPOSE FIX | Now "a rule arriving as a wall of build failures". |
 | F4 | low | Correctness: the scanRepo docstring still refers to rebuilding the deleted ledger (lines the change did not touch). | PROPOSE FIX | Now "The whole-repo suite and its control share this". |
-| F5 | low | Fit: dropping "two" makes the v17 note read as if every skill made the claim. | PROPOSE FIX | The note now names the two skills, read from commit 1b9457cb5: scrape-reference-site and connect-authenticated-site. |
+| F5 | low | Fit: dropping "two" makes the v17 note read as if every skill made the claim. | PROPOSE FIX | The note now names the two skills, read from commit c8a385c7f: scrape-reference-site and connect-authenticated-site. |

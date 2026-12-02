@@ -31,7 +31,7 @@ So the question is who each one's USER is:
 
 | item | verdict |
 |---|---|
-| **PL-33** every convention enforced | **SHIPPED.** The last unenforced one — vendor CSS in the lowest cascade layer — went in at `b304e7a2f` once PL-21 made it TRUE rather than aspirational, and has run on every gate since. **109 conventions, all 109 enforced.** |
+| **PL-33** every convention enforced | **SHIPPED.** The last unenforced one — vendor CSS in the lowest cascade layer — went in at `05688ae6d` once PL-21 made it TRUE rather than aspirational, and has run on every gate since. **109 conventions, all 109 enforced.** |
 | **PL-54** nudge-rule coverage | **SHIPPED.** All 13 routing gaps closed; **25 hook rules, 25 proofs**, every rule naming a stated convention. Four of them fired in real work the day they landed. |
 | **PL-21** CSS | **DEMOTED active → built.** Every ratchet is terminal — `!important` **0**, inline styles **0/0**, unlayered **0**, `vendorLayerBundles` **8 of 8**, 168 interaction cells with no regression — and its five-step sequence is complete. But it ships CSS to an SC, and no SC has run it. |
 
@@ -110,7 +110,7 @@ These have no "done"; they close on evidence.
 | **AI-1** agent surface | 5 of 16 | AI-1a and AI-1b both need AI-1c |
 | **AI-2** see what the agent is doing | 1 of 3 | — |
 | **AB-1** App Builder app family | 3 of 5 | children gated on AB-1 |
-| **AB-6** event-provider lifecycle | — | active; pulled off develop in `4a3889049` |
+| **AB-6** event-provider lifecycle | — | active; pulled off develop in `282dd884b` |
 
 ---
 

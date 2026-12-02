@@ -57,5 +57,5 @@ screenshot of the Code Sync notice centred, confirmed by the owner. Gate green.
 
 ## Shipped so far
 
-- 2026-09-25  fix(eds): a created repository becomes the selected one, in the list, first (`4a498333c`)
+- 2026-09-25  fix(eds): a created repository becomes the selected one, in the list, first (`04d472b2f`)
 - 2026-11-20  Released in v1.0.0-beta.153

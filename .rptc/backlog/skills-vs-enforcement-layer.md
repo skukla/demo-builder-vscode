@@ -114,4 +114,4 @@ part of why the expected answer is "we already do this".
 
 ## Shipped so far
 
-- 2026-08-30  feat(gate): make the six-step pre-push sequence a script, not a memory test (`77a781bd4`)
+- 2026-08-30  feat(gate): make the six-step pre-push sequence a script, not a memory test (`3178e9400`)

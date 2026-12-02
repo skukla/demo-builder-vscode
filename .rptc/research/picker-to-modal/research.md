@@ -37,7 +37,7 @@ tool that moves (owner-accepted, below). Everything else stays a picker.
 ## Why some should move
 
 When a webview starts an operation and the extension then asks with a quick pick, there are two
-surfaces for one operation. The bug fixed in `c8e233880` showed this: the progress modal opened
+surfaces for one operation. The bug fixed in `952b4a64e` showed this: the progress modal opened
 under the delete/reset quick pick before the SC had answered. `useOperationRunner` now waits
 for that answer, which treats the symptom. Asking inside the modal removes the cause.
 
@@ -45,7 +45,7 @@ for that answer, which treats the symptom. Asking inside the modal removes the c
 
 | Site | Opened from | Asks | Verdict |
 |---|---|---|---|
-| `projectDeletionService.ts:317`, cleanup on delete | Projects list kebab; `delete_project` | multi-select: also delete repo / DA.live site | **Move.** This is the c8e233880 bug class. Needs a checkbox field. |
+| `projectDeletionService.ts:317`, cleanup on delete | Projects list kebab; `delete_project` | multi-select: also delete repo / DA.live site | **Move.** This is the 952b4a64e bug class. Needs a checkbox field. |
 | `appBuilderComponentPromote.ts:68,80`, Save to GitHub | integration card (webview) | choose owner, then type repo name | **Move.** Needs a choice field. |
 | `settingsTransferService.ts:159`, Copy settings from project | Projects list (webview) | choose a project | **Move.** Needs a choice field. |
 | `syncStorefront.ts:89`, commit message | dashboard "Sync Storefront"; palette | text | **Move when started from the dashboard** (`askForDetailsDuringOperation` exists today). Keep the input box when started from the palette. |

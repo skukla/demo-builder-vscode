@@ -2,7 +2,7 @@
  * MigrateStorefrontNamesCommand tests — scanning, confirming, authenticating
  *
  * Covers the "Demo Builder: Migrate Storefront Names" palette command —
- * the one-shot, no-reset path that heals pre-`164fd251` storefronts.
+ * the one-shot, no-reset path that heals pre-`7979493b` storefronts.
  *
  * Progress reporting and the result summary are in
  * `migrateStorefrontNames-reporting.test.ts`. The mock wall both specs need —

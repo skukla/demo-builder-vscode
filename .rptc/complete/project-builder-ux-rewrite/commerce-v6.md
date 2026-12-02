@@ -20,7 +20,7 @@ This re-loads the five RPTC skills + frontend-design, re-activates Serena, and r
 The creation wizard's "Project Builder" is locked at **design v6 — decomposed + guided** (source of truth:
 `.rptc/research/project-builder-ux/research.md` §"LOCKED design v6"; visual spec:
 `.rptc/research/project-builder-ux/prototype-v6-interactive.html` → `renderCommerce()`/`renderSummary()`).
-The committed slice-1 shell (`507bf062`) holds; v6 changes what lives *inside* each area. This slice rebuilds
+The committed slice-1 shell (`1ec3a842`) holds; v6 changes what lives *inside* each area. This slice rebuilds
 the **Commerce** area and replaces the uncommitted, **superseded v3 sequenced-tabs Commerce** sitting in the
 worktree.
 

@@ -18,7 +18,7 @@ pointed it at the Commerce backend that another project already uses. That other
 project (Tailspin) has the ERP integration installed, with its own companion ERPs.
 The SC then added an ERP integration to the new project.
 
-The add failed for a different reason (fixed in `4abfcf1d7`: the add ran in the
+The add failed for a different reason (fixed in `e2c64b929`: the add ran in the
 cached Adobe project, Tailspin's, instead of the one the SC had just chosen). That
 failure hid the real question this item asks.
 
@@ -90,6 +90,6 @@ store and needs the owner's go-ahead.
 
 ## Shipped so far
 
-- 2026-10-15  feat(app-builder): one ERP integration per Commerce instance (`85b7abbef`)
-- 2026-10-15  fix(app-builder): say why the ERP integration is unavailable in a banner (`bf20bae50`)
+- 2026-10-15  feat(app-builder): one ERP integration per Commerce instance (`7cf701361`)
+- 2026-10-15  fix(app-builder): say why the ERP integration is unavailable in a banner (`443a931ac`)
 - 2026-11-20  Released in v1.0.0-beta.153

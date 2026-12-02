@@ -1,18 +1,18 @@
 /**
  * Storefront name migration — DA.live site → matching GitHub repo name
  *
- * Storefronts created on builds before commit 164fd251 keyed the DA.live
+ * Storefronts created on builds before commit 7979493b keyed the DA.live
  * site name independently of the GitHub repo name (typical default: a
  * `-content` suffix on DA). The mismatch causes two follow-on bugs:
  *
  *  1. Helix's site config lookup uses the GitHub repo name, but the
  *     legacy code registered under the DA.live name — every preview/
- *     publish silently failed (fixed in `164fd251`).
+ *     publish silently failed (fixed in `7979493b`).
  *  2. Even after re-registering under the repo name, both registrations
  *     share the same `content.source.url` → same `contentBusId`. Helix
  *     stamps the older registration as the bus's "primary site" and
  *     403s every write against the new one. Deleting the legacy site
- *     config (commit `85a7f288`) doesn't unwind the bus stamp.
+ *     config (commit `c8d37d60`) doesn't unwind the bus stamp.
  *
  * This module migrates a storefront end-to-end: it copies DA content to
  * the matching name, re-points Helix at the new URL (which yields a
@@ -78,7 +78,7 @@ export interface StorefrontMigrationResult {
      * Masked addresses whose site-admin grants the re-registration could not hand
      * back. This path calls `updateSiteConfig` directly rather than going through
      * `siteConfigRegistrar`, so it has to carry the loss out itself — and it runs
-     * against pre-`164fd251` storefronts, the ones most likely to have several
+     * against pre-`7979493b` storefronts, the ones most likely to have several
      * admins.
      */
     lostGrants?: string[];

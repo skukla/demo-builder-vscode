@@ -43,13 +43,13 @@ through as it is.
 
 | Commit | What |
 |---|---|
-| f31fb3e8c | A failed datapack install says it in plain words, raw words kept for agents |
-| d96af8fe7 | Slice 4, part 1: simple result error |
-| 22ee3dd4f | Slice 4, part 2: handler and progress-window fields |
-| ecfb55d1b | Slice 4, part 3: App Builder runners |
-| 1825e3032 | Slice 4, part 4: shared screen pieces |
-| 3a103e46d | Slice 4, part 5: VS Code pop-ups behind one door |
-| 7c0a3dff6 | Slice 6: old records pinned |
+| ab2fd2273 | A failed datapack install says it in plain words, raw words kept for agents |
+| 619a609f6 | Slice 4, part 1: simple result error |
+| a67c1d5ea | Slice 4, part 2: handler and progress-window fields |
+| b76209964 | Slice 4, part 3: App Builder runners |
+| 873889df2 | Slice 4, part 4: shared screen pieces |
+| addc1d405 | Slice 4, part 5: VS Code pop-ups behind one door |
+| 9468a4e8e | Slice 6: old records pinned |
 
 Every commit passed the repo checks and the pre-push gate. Done scans: no import cycles
 (`circular-dependency-scan`); no unused exports in the new files (`dead-code-scan`);

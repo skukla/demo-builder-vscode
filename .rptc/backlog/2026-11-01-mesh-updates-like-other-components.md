@@ -62,5 +62,5 @@ answers unknown and offers nothing. Removing and adding the mesh again puts it r
 
 ## Shipped so far
 
-- 2026-11-01  fix(mesh): a mesh updates from its branch, as the other components do (`a2bea4164`)
-- 2026-11-21  Reconciled 2026-11-21: done under PL-89. Meshes update to their newest release (7a136fb7c, in v1.0.0-beta.153); the last piece, no branch fallback for owned repos, landed after the tag (68d7aedff), so built until the next release.
+- 2026-11-01  fix(mesh): a mesh updates from its branch, as the other components do (`83d32f385`)
+- 2026-11-21  Reconciled 2026-11-21: done under PL-89. Meshes update to their newest release (2f63756aa, in v1.0.0-beta.153); the last piece, no branch fallback for owned repos, landed after the tag (2a55b819d), so built until the next release.

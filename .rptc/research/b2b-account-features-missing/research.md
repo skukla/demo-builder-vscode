@@ -47,9 +47,9 @@ actually addressed in history and (b) why the account page still shows no B2B fe
 Searched both repos (`demo-builder-vscode@master`, `eds-demo-patches@main`).
 
 - **`2026-06-12` — "B2B feature pack: dropins never reach the browser"** (`.rptc/complete/2026-06-12-b2b-feature-pack-dropin-delivery.md`). Resolved by the *opposite* of the original additive design:
-  - `134e0003` `feat(demo-packages): add citisignal-b2b package` — brand the coherent `boilerplate-b2b-template` base.
-  - `49b3d6d1` `refactor: remove the feature-pack mechanism` (−1552 lines).
-  - Patch ledger `eds-demo-patches@citisignal-b2b` (`2c78fd9`). Merged via `8d48c17f`.
+  - `14ea8e4a` `feat(demo-packages): add citisignal-b2b package` — brand the coherent `boilerplate-b2b-template` base.
+  - `553a68f9` `refactor: remove the feature-pack mechanism` (−1552 lines).
+  - Patch ledger `eds-demo-patches@citisignal-b2b` (`2c78fd9`). Merged via `60be7e14`.
   - **Validated then:** `preact-vendor.js` 200, all 6 b2b dropins + import map present, b2b features "work." That validation was about the **code/runtime layer** (dropins load), not about the account page's **authored content**.
 - **`commerce-account-sidebar-selector-race`** code patch (in `eds-demo-patches/{b2b,citisignal-b2b,custom}/code-patches.json`, added `2174e9a` / `2c78fd9`). Fixes an *empty* sidebar caused by a decoration-timing selector race — i.e. it makes an **already-authored** `<ol><li>` render reliably. It does **not** add any B2B menu items; if the authored content has no B2B entries, this patch has nothing to surface.
 
@@ -196,7 +196,7 @@ both b2b packages behave. (My initial read centered this package; the PM clarifi
 `b2b`, but this one is broken too.)
 
 **Intent — established from history, not the name.** The package name alone proves nothing; the
-*evidence* of intent is: commit `134e000` ("add citisignal-b2b package") states the goal is to
+*evidence* of intent is: commit `14ea8e4` ("add citisignal-b2b package") states the goal is to
 *"Deliver a CitiSignal-branded EDS storefront **with B2B features** … applying the CitiSignal block
 library + content as the overlay"*; the package **description** enumerates the **account-based**
 features ("company management, quotes, purchase orders, requisition lists"); tags include `b2b`;

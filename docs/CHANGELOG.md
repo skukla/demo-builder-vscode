@@ -515,7 +515,7 @@ Of 1,620 commits, 774 are tests, 367 documentation and 172 refactors. The CSS wo
   redirect order that leaves the results file EMPTY (`2>&1 > file`), so a
   `grep -c FAIL` on it returns a clean-looking zero — 4 of 6 measured sessions
   copied it. Corrected, and `rules/11-jest-redirect.rule` now blocks the form.
-  `docs/architecture/error-handling.md` named a component deleted in `44f74d2d7`.
+  `docs/architecture/error-handling.md` named a component deleted in `46b14ed58`.
 
 ## [1.0.0-beta.142] - 2026-08-24
 
@@ -1653,7 +1653,7 @@ skip a published version.
 
 ### Removed
 
-- **Reverted: commerce-connect Slice 1 (PR #44).** The "Join shared storefront" / repoless satellite work merged on develop on 2026-06-09 was reverted on 2026-06-10 ahead of this release so a release build wouldn't carry an unfinished feature. The branch is preserved on origin as `claude/commerce-connect-slice-1-plan-bgVlb` (tip `bddc3aec`); restoring requires either `git checkout` the branch or `git revert` the revert commit (`6985e09b`). Net effect: 116 files reverted, including all `JoinStorefrontScreen`, `resolveJoinLink`, `storefront-share.json` marker, satellite phase machinery, and `JoinDescriptor` plumbing. No user impact (feature never reached a release).
+- **Reverted: commerce-connect Slice 1 (PR #44).** The "Join shared storefront" / repoless satellite work merged on develop on 2026-06-09 was reverted on 2026-06-10 ahead of this release so a release build wouldn't carry an unfinished feature. The branch is preserved on origin as `claude/commerce-connect-slice-1-plan-bgVlb` (tip `a6bacc6b`); restoring requires either `git checkout` the branch or `git revert` the revert commit (`21ddaf44`). Net effect: 116 files reverted, including all `JoinStorefrontScreen`, `resolveJoinLink`, `storefront-share.json` marker, satellite phase machinery, and `JoinDescriptor` plumbing. No user impact (feature never reached a release).
 
 ## [1.0.0-beta.112] - 2026-06-07
 

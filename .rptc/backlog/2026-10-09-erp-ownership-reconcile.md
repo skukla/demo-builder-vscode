@@ -83,7 +83,7 @@ Committed and deployed 2026-10-09 (owner: "Commit and deploy"): demo-erp `2e5053
 commerce-erp-integration `a53347e` pushed to their `main`; `update_integration` on Tailspin
 redeployed Tailspin ERP, Acme ERP and the integration from those commits (05:05 to 05:11 UTC,
 each component's checkout read back at the new commit). The extension change is in the
-release candidate (`cec5d466e`), which runs after the owner's next F5. **Live check 2026-10-09 13:28 UTC, passed (owner: "Check 2 and 3 are okay"):** on Tailspin
+release candidate (`17299b199`), which runs after the owner's next F5. **Live check 2026-10-09 13:28 UTC, passed (owner: "Check 2 and 3 are okay"):** on Tailspin
 with two ERPs (Tailspin ERP erp_owner=tailspin, 43 tagged; Acme ERP erp_owner=acme, 0
 tagged), Load demo data on the integration ran the pass in 2.5 minutes. Tailspin ERP's fill
 took 43 products and skipped 278; Acme ERP's took 0 and skipped 321; the answer's warning
@@ -94,11 +94,11 @@ configurable parents; the first sellable one is tagged tailspin in Commerce. Not
 live: add and remove with the pass, and the integration's old-owner discontinue on a tag change.
 
 ## Shipped so far
-- 2026-10-09  feat(app-builder): ownership is applied across every ERP when it changes (`0d7e46e33`)
-- 2026-10-09  docs(backlog): AB-70 deployed to Tailspin (`0ec353620`)
-- 2026-10-09  fix(erp): ownership pass makes products an ERP owns again sellable again (`7c47869b9`)
-- 2026-10-09  docs(backlog): AB-70 passed its first live check on Tailspin (`0a02fa8dd`)
-- 2026-10-09  Live remove of Acme ERP (human surface) completed with 'Tailspin ERP owns every product again', but the 278 products Tailspin owned again stayed discontinued (an import never resets a status). Fixed both sides: extension pass restores sellable (7c47869b9); integration restores at the owner (commerce-erp-integration ad1f4c3 on feature/ownership-reconcile, not pushed or deployed yet). Owner-side next: F5, then Load demo data on Tailspin to restore the 278.
+- 2026-10-09  feat(app-builder): ownership is applied across every ERP when it changes (`9a75a0323`)
+- 2026-10-09  docs(backlog): AB-70 deployed to Tailspin (`18f19f001`)
+- 2026-10-09  fix(erp): ownership pass makes products an ERP owns again sellable again (`15f333f3d`)
+- 2026-10-09  docs(backlog): AB-70 passed its first live check on Tailspin (`5b0f0be79`)
+- 2026-10-09  Live remove of Acme ERP (human surface) completed with 'Tailspin ERP owns every product again', but the 278 products Tailspin owned again stayed discontinued (an import never resets a status). Fixed both sides: extension pass restores sellable (15f333f3d); integration restores at the owner (commerce-erp-integration ad1f4c3 on feature/ownership-reconcile, not pushed or deployed yet). Owner-side next: F5, then Load demo data on Tailspin to restore the 278.
 - 2026-10-09  Integration owner-side restore (commerce-erp-integration ad1f4c3, contract v21 51dc746) pushed to main and deployed to Tailspin via update_integration. Tailspin ERP redeployed at demo-erp 89a3ad0 (order page shows what to do next; v21).
-- 2026-10-09  fix(integrations): removing an ERP takes it off its integration's systems list (`b000fd5b5`)
+- 2026-10-09  fix(integrations): removing an ERP takes it off its integration's systems list (`c097797ec`)
 - 2026-11-20  Released in v1.0.0-beta.153

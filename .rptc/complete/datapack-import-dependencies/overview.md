@@ -1,5 +1,5 @@
 > **Archived 2026-08-18.** Verified on `develop`: `src/features/data-installer/ui/importDependencies.ts`
-> exists, landed by `16428dd8` (*feat(data-installer): resolve data type dependencies when
+> exists, landed by `d6dc9432` (*feat(data-installer): resolve data type dependencies when
 > importing part of a pack*). The commits this plan's body cites are pre-rebase hashes and no
 > longer resolve — check the artifact, not the hash.
 
@@ -142,7 +142,7 @@ the only thing that changes.
 ## Found while building this, NOT part of it
 
 **The import scope defaulted to `base` instead of to the project.** FIXED —
-`08382431` (modal seeds from the project) and `e2716d81` (an omitted payload falls
+`08382431` (modal seeds from the project) and `3094a20b` (an omitted payload falls
 back to it). Three surfaces now resolve through one `resolveInstallTarget`.
 
 **The reset worry that drove it is DOWNGRADED.** The concern was that a

@@ -6,7 +6,7 @@
 
 ## Context
 
-The Demo Builder extension provisions Adobe Commerce + EDS demo projects. After Phase 1 (Config Service 403 fix, commit `d751f141`) and Phase 2 (BYOM overlay plumbing, commit `6a22e820`) the open question was: **what would it take to treat each project as a production-grade deployment?**
+The Demo Builder extension provisions Adobe Commerce + EDS demo projects. After Phase 1 (Config Service 403 fix, commit `84104010`) and Phase 2 (BYOM overlay plumbing, commit `63c1065f`) the open question was: **what would it take to treat each project as a production-grade deployment?**
 
 **Strategic posture (user-confirmed):**
 

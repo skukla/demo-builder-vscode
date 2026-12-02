@@ -243,7 +243,7 @@ Then state in the test file *where the fixture came from*, so the next person do
 
 The probe fails loudly rather than silently: no socket directory, no sockets, or more than one
 socket all exit non-zero with the reason. If `info` prints `(unknown …)` for the build, the
-running host predates `06ffe079` and you cannot tell which build is serving — restart it before
+running host predates `cf5d7006` and you cannot tell which build is serving — restart it before
 trusting anything else.
 
 _If this skill was wrong or incomplete, fix it before closing the task._

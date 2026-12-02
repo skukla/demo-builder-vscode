@@ -23,5 +23,5 @@ deleted in the same change.
 
 ## Shipped so far
 
-- 2026-11-23  Loop 2026-11-23: built (bf99e972e, on loop/2026-11-23-backlog). no-restricted-syntax fails as any / as never and their arrays in tests/ (0 hits across tests/ today); ceiling suite and ledger deleted; enforcer counts 74 to 73; convention proof PROVEN against eslint. Reviewed (opus, 3 findings fixed).
-- 2026-11-23  docs(backlog): loop notes for PL-109 and PL-112 (`5f1c94f64`)
+- 2026-11-23  Loop 2026-11-23: built (764f72b92, on loop/2026-11-23-backlog). no-restricted-syntax fails as any / as never and their arrays in tests/ (0 hits across tests/ today); ceiling suite and ledger deleted; enforcer counts 74 to 73; convention proof PROVEN against eslint. Reviewed (opus, 3 findings fixed).
+- 2026-11-23  docs(backlog): loop notes for PL-109 and PL-112 (`eb75045cc`)

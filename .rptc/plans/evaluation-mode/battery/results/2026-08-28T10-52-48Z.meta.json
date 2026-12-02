@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-08-28T10-52-48Z",
-  "serving": "loop/2026-08-28-journeys-battery@f6c0fba49 built 2026-08-28T05:22:58.004Z from /Users/acme/Documents/Repositories/app-builder/adobe-demo-system/demo-builder-vscode",
+  "serving": "loop/2026-08-28-journeys-battery@a9c8c95b6 built 2026-08-28T05:22:58.004Z from /Users/acme/Documents/Repositories/app-builder/adobe-demo-system/demo-builder-vscode",
   "currentProject": "Bodea",
   "adobeAuthBefore": {
     "authenticated": true,

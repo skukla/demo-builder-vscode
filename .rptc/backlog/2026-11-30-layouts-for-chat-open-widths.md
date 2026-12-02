@@ -52,4 +52,4 @@ them the chat-open case.
 
 ## Shipped so far
 
-- 2026-11-30  docs(rptc): PL-123 chat-open layouts, the beta.154 walk since beta.153, the plain-words completion plan (`cfaa7c784`)
+- 2026-11-30  docs(rptc): PL-123 chat-open layouts, the beta.154 walk since beta.153, the plain-words completion plan (`944e08362`)

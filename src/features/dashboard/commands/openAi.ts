@@ -68,7 +68,7 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
     }
 
     // No surface-changed listener any more: it watched `demoBuilder.ai.surface`,
-    // a setting RETIRED in 7bbe1bd9 (removed from package.json; openInClaude
+    // a setting RETIRED in 954e016f (removed from package.json; openInClaude
     // resets leftover values as "legacy"). An unregistered key cannot be set,
     // so the listener could never fire and its docstring claimed a user
     // affordance that no longer exists. Nothing webview-side awaited the

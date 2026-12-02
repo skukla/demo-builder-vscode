@@ -4,7 +4,7 @@ Where everything stands at the end of a long day. Scoped to what a fresh session
 needs to pick ANY thread back up; the Evaluation Mode build has its own handoff
 (`2026-08-24-evaluation-mode.md`).
 
-**develop:** `2e853e149` · full suite **14,815 / 1,132 suites green** · tsc,
+**develop:** `ed41e3e5c` · full suite **14,815 / 1,132 suites green** · tsc,
 typecheck:tests, eslint, blindspots clean · hygiene scan clean.
 **Last release:** `v1.0.0-beta.141`.
 

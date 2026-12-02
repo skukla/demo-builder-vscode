@@ -15,7 +15,7 @@ classifier), so every step here is a command for a person.
 
 ## What the review found
 
-- demo-builder-vscode `feature/erp-integration`: the 4 newest commits (docs, `9030d69dc..20566f855`)
+- demo-builder-vscode `feature/erp-integration`: the 4 newest commits (docs, `53b24228e..8aa785e23`)
   are not on origin.
 - demo-erp: `origin/loop/erp-local-date` (7e119fe, 8a96803) is the pre-rebase copy of
   commits already on main under other hashes.

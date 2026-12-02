@@ -63,10 +63,10 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
   deployed Contoso in its own workspace in about a minute, then stuck: the add republished the
   storefront, the DA.live session had expired, and it waited on a sign-in prompt in the window.
   Two Demo Builder fixes, gated and pushed:
-  - `9577fd3` only a component that feeds the storefront republishes it (the check read the
+  - `74a3227` only a component that feeds the storefront republishes it (the check read the
     whole project, so on any project with a mesh every add and redeploy republished; this is
     also why tonight's deploys seemed to take 25–40 minutes);
-  - `bf2a89c` adding an ERP again finishes one that stopped between its deploy and its link
+  - `e89627a` adding an ERP again finishes one that stopped between its deploy and its link
     (before, the retry was refused as a duplicate name).
   Added again: the integration now lists both ERPs (`erp`, `demo-erp-2`) and Contoso is filled.
 - **Mixed order 3000000018** (an access point and a server): Northwind got only the access
@@ -93,7 +93,7 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
   integration as healthy (the ERP client never throws on an HTTP error). Both now say "not
   reachable" with Adobe's reason, and `get_erp_status` takes an optional `erp`, so an agent
   can read Contoso's health, not only Northwind's (integration `45daaca`, `a098aad`; Demo
-  Builder `5434c0f`). Live: Contoso reads not reachable, 401, "Technical account mismatch".
+  Builder `ca9ef2d`). Live: Contoso reads not reachable, 401, "Technical account mismatch".
 - Router fix deployed to Bodea (`d6ef93c` → `a926063`); the deploy returned normally in
   minutes, with no republish hang. The live check of it stopped: carts holding Contoso's
   products fail (3 tries), because Contoso refuses the cart price check too and Commerce runs

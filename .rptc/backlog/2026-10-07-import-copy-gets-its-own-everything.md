@@ -98,5 +98,5 @@ used by a local project; a copy's defaults never equal the source's.
 
 ## Shipped so far
 
-- 2026-10-06  PL-56h: label shared repos and Adobe projects; integrations' source needs none (`1b03bfc54`)
-- 2026-10-06  File PL-56h: an import/copy gets its own storefront and Adobe project (`92d318d14`)
+- 2026-10-06  PL-56h: label shared repos and Adobe projects; integrations' source needs none (`c2e4b73b8`)
+- 2026-10-06  File PL-56h: an import/copy gets its own storefront and Adobe project (`f220048f3`)

@@ -3,8 +3,8 @@
  * providers and tear one down, so eventing a journey wired can return to zero
  * without deleting the whole Adobe project.
  *
- * Restored 2026-10-03 from the pulled surface (`086bdc41c`, removed in
- * `4a3889049`) as the AGENT half only: where a person would manage event providers
+ * Restored 2026-10-03 from the pulled surface (`d4976c1d9`, removed in
+ * `282dd884b`) as the AGENT half only: where a person would manage event providers
  * is AB-8's open question, and the owner chose not to wait on it. The create tools
  * did not come back — providers in this lane come from an app's own install.
  *

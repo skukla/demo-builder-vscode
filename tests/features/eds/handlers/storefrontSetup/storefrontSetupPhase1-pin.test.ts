@@ -1,7 +1,7 @@
 /**
  * Phase 1 LKG-pin coverage — ADR-006 Step 4b enforcement.
  *
- * The Step 4b commit (`4e066fc0`) added a pin step to two of the three
+ * The Step 4b commit (`53d8ab36`) added a pin step to two of the three
  * branches inside `executePhaseGitHubRepo`:
  *
  *   - `executePhaseNewRepo` (fresh-create inside Phase 1) — pinned. OK.

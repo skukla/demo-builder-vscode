@@ -3,7 +3,7 @@
 Written 2026-11-13 by a read-only mapping pass (architect agent) from `decisions.md` Phase 6 (Clear)
 and Open, overview Phase 6 item 3, the walked J1 (`mockups/flow/j1-windows.tsx`, `TypeSummary.tsx`,
 `TreeList.tsx`, `scenarioClear.ts`), `step-05.md` C1-C6 and P5-Q9, `datapack-engine/step-10-wipe.md`,
-`erp-order-close/overview.md`, and the code at `c65799909` plus the reset change (`b9c1946b2`).
+`erp-order-close/overview.md`, and the code at `191c8c4c3` plus the reset change (`47b6c6b5a`).
 Where they differ, `decisions.md` wins. Owner, 2026-11-13: built within beta.153 (P5-Q9).
 
 ## Found first
@@ -179,4 +179,4 @@ Where they differ, `decisions.md` wins. Owner, 2026-11-13: built within beta.153
 
 ## Status (2026-11-13)
 
-Built: C1 fc5edf517, C2a f28dc929a, C2b 07861c7d6, C3 07950f078, C4 55b4065f5, C5 335cb189e, C6 62ef1ad06, C7 4cdce1289; the shared order-state table ac4a6923a (ERP half f64bd32 on commerce-erp-integration fix/shared-order-cases, unpushed). Owner answers P6-Q1 to Q4 recorded in decisions.md. Live cycles owed: Clear Demo Data (install, reinstall with nothing sent, Clear, a second Clear changes nothing; stores where another demo's and the SC's own product carry a pack attribute); Clear Commerce Instance (two projects on one website, a pack also on a second website, an older pack's records).
+Built: C1 9bcb55998, C2a 51a1fb5fb, C2b 4d2991274, C3 c3ee7e25c, C4 925bce789, C5 25c083c38, C6 892abb26c, C7 eee08917c; the shared order-state table 47fd965c0 (ERP half f64bd32 on commerce-erp-integration fix/shared-order-cases, unpushed). Owner answers P6-Q1 to Q4 recorded in decisions.md. Live cycles owed: Clear Demo Data (install, reinstall with nothing sent, Clear, a second Clear changes nothing; stores where another demo's and the SC's own product carry a pack attribute); Clear Commerce Instance (two projects on one website, a pack also on a second website, an older pack's records).

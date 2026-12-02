@@ -11,7 +11,7 @@
  *   4. `readDescriptors.ts` — the MCP reads, or no agent can see the catalog
  *
  * All of them went missing at once and nothing failed. The feature was removed from
- * develop before beta.129 (`c0d0f2fc`), and rebasing this branch onto that could
+ * develop before beta.129 (`b286a041`), and rebasing this branch onto that could
  * not restore them: the commits that ADDED them were merged to develop as Stage
  * 1, so they live in shared history rather than in this branch's commits.
  * Replaying commits cannot re-create an edit no commit makes.

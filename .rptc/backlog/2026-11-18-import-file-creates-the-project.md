@@ -91,16 +91,16 @@ live cycle: import a bundle on a second account, create, publish, reset.
   release (`builtWith.patchesRelease`), and an imported thin-layer project records the sender's
   release instead of today's, so every patches release published since the sender's build is
   offered. Walk row F255.
-- 2026-11-18  fix(import): an imported project counts patches releases from the sender's build (F255) (`5869e31da`)
-- 2026-11-18  fix(share): every shared storefront records the template commit its code matches (F254) (`db733678e`)
-- 2026-11-18  fix(import): an imported project counts updates from the sender's template version (F252) (`643f15844`)
-- 2026-11-18  fix(updates): a storefront update never resets an imported project to the template (F249) (`18ea53f9c`)
-- 2026-11-18  feat(import): Import from File creates the project from the bundle (EDS-72 phase 2) (`988e84d0e`)
-- 2026-11-18  fix(share): plain sentences for the package file and card (F244) (`febb0cbaa`)
-- 2026-11-18  fix(dashboard): the unreachable-source banner offers Save as Package (F243) (`3f02b2e55`)
-- 2026-11-18  feat(dashboard): Save as Package on the Share row; Send a Link only shares (EDS-72 phase 1) (`9a2458671`)
-- 2026-11-18  docs(plan): the owner's four decisions for EDS-72 (`16988d04a`)
-- 2026-11-18  docs(plan): every import and package action has its agent tool (`3bcc0bd11`)
-- 2026-11-18  docs(plan): import creates the project; Save as Package makes the template (`31bae6ec3`)
-- 2026-11-18  docs(backlog): EDS-72, importing a demo file gives the project, not a template (`9c6e78fbb`)
+- 2026-11-18  fix(import): an imported project counts patches releases from the sender's build (F255) (`7208b2ac1`)
+- 2026-11-18  fix(share): every shared storefront records the template commit its code matches (F254) (`7ed884d6c`)
+- 2026-11-18  fix(import): an imported project counts updates from the sender's template version (F252) (`0cc664fde`)
+- 2026-11-18  fix(updates): a storefront update never resets an imported project to the template (F249) (`e59c1ed56`)
+- 2026-11-18  feat(import): Import from File creates the project from the bundle (EDS-72 phase 2) (`ed7779e4f`)
+- 2026-11-18  fix(share): plain sentences for the package file and card (F244) (`8d8a28db8`)
+- 2026-11-18  fix(dashboard): the unreachable-source banner offers Save as Package (F243) (`9258b6ba1`)
+- 2026-11-18  feat(dashboard): Save as Package on the Share row; Send a Link only shares (EDS-72 phase 1) (`22ba07991`)
+- 2026-11-18  docs(plan): the owner's four decisions for EDS-72 (`17ee26746`)
+- 2026-11-18  docs(plan): every import and package action has its agent tool (`a835cebbc`)
+- 2026-11-18  docs(plan): import creates the project; Save as Package makes the template (`3252876b3`)
+- 2026-11-18  docs(backlog): EDS-72, importing a demo file gives the project, not a template (`32f3e1eb8`)
 - 2026-11-21  Reconciled 2026-11-21: code and docs are in v1.0.0-beta.153 and release test U3.1 passed live 2026-11-20. Left: the plan's phase 3 live step, reset an imported project and see its own code come back.

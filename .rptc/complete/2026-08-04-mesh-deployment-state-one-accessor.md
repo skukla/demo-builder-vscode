@@ -93,12 +93,12 @@ failure one reader downstream.
 
 | Reader | Consulted | Should have | Fixed in |
 |---|---|---|---|
-| Add picker | hand-authored catalog | the registry | `bc70668a` |
-| `aio api-mesh` | no `.env` written | the registry env contract | `68d4d7fa` |
-| `getMeshComponentInstance` | an absent instance | the instance `installComponent` returned | `d69aa309` |
-| `handleRequestStatus` | instance status stuck at `ready` | the deploy outcome | `8111fd3d` |
-| `hasMeshDeploymentRecord` | `envVars` staleness baseline | the deploy record | `9f8321cb` |
-| `projectStatusUtils.getMeshStatusKey` | bare find-by-kind | the canonical resolver | `12f82063` |
+| Add picker | hand-authored catalog | the registry | `0b7e8713` |
+| `aio api-mesh` | no `.env` written | the registry env contract | `99d4aed9` |
+| `getMeshComponentInstance` | an absent instance | the instance `installComponent` returned | `d34beab1` |
+| `handleRequestStatus` | instance status stuck at `ready` | the deploy outcome | `8726507c` |
+| `hasMeshDeploymentRecord` | `envVars` staleness baseline | the deploy record | `c7c28de0` |
+| `projectStatusUtils.getMeshStatusKey` | bare find-by-kind | the canonical resolver | `79ae3725` |
 
 That is not six unrelated bugs. It is one fact with six readers and two writers
 (`recordDeployOutcome` and `deployMeshHeadless`'s hand-written assignments) that never fully
@@ -124,7 +124,7 @@ itself", and for the same reason: a shared decision with no shared implementatio
 3. **One accessor per question**, in `features/app-builder/services/appBuilderComponentState`
    beside the resolver that already lives there.
 4. **Collapse the writers.** `recordDeployOutcome` already advances both the keyed entry and
-   the instance (`8111fd3d`); `deployMeshHeadless`'s direct `meshComponent.status =` lines are
+   the instance (`8726507c`); `deployMeshHeadless`'s direct `meshComponent.status =` lines are
    now redundant. Delete them, so one writer remains.
 5. **Contract test**, not a comment. The bar: one edit to the shared accessor must fail tests
    on every surface. `progressRegister` is the reference — breaking its rule fails 12 tests
@@ -135,7 +135,7 @@ itself", and for the same reason: a shared decision with no shared implementatio
 - **Do not conflate the four questions into one boolean.** The `hasMeshDeploymentRecord` bug
   was precisely that.
 - Legacy `meshState` synthesis must keep working — pre-migration manifests carry the baseline
-  without the newer fields, and `9f8321cb` deliberately kept `envVars` in the disjunction for
+  without the newer fields, and `c7c28de0` deliberately kept `envVars` in the disjunction for
   them.
 - The keyed `appBuilderComponents` map stays the persisted authority (ADR-011 D3). This is
   about READ paths, not a new store.

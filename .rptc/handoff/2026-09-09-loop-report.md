@@ -72,13 +72,13 @@ evidence.
 
 | | |
 |---|---|
-| ADR-018 corrected + the settled approach documented | `bf0d40af3` |
-| `.brand-*` + `.expandable-*` (31 rules, entangled) | `15db8b01b` |
-| `.ai-*` (18 rules, three entries) | `3fc37191f` |
-| `.datapack-*` (12 rules) + the dead `is-selected` | `aba424bad` |
-| `.int-*` + `.sum-*` (23 rules) | `e9e44538d` |
-| `.eventing-*` + `.progress-*` (12 rules) | `56a169f17` |
-| PL-53 filed | `8685c4ef1` |
+| ADR-018 corrected + the settled approach documented | `1405902a5` |
+| `.brand-*` + `.expandable-*` (31 rules, entangled) | `68fc29249` |
+| `.ai-*` (18 rules, three entries) | `177d63610` |
+| `.datapack-*` (12 rules) + the dead `is-selected` | `0ae1d1830` |
+| `.int-*` + `.sum-*` (23 rules) | `563d30aba` |
+| `.eventing-*` + `.progress-*` (12 rules) | `e6bdccb28` |
+| PL-53 filed | `9fefadbfa` |
 
 **96 rules moved across five cycles, every one verified by an empty diff** across
 2,700 elements at eight surfaces, two themes and three widths.

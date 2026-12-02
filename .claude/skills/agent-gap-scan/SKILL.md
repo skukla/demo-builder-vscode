@@ -48,7 +48,7 @@ they look identical. Its own first run did exactly that:
 - 24 of 35 `curl` calls were from **June**, before `get_commerce_endpoints`
   existed at all.
 - 19 of 23 `get_current_project` calls were from **2026-08-24** — the same day
-  `54cbd2c06` shipped the fix that stops the agent making them. They were the
+  `57ddf3539` shipped the fix that stops the agent making them. They were the
   BEFORE runs that motivated the fix, being reported as the problem.
 
 Every finding now carries `first … last` seen, and an unwindowed run prints a

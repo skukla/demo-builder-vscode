@@ -50,6 +50,6 @@ stays, in both doors. The wizard never removed it, and the agent's re-run reuses
 
 ## Shipped so far
 
-- 2026-10-16  fix(ai): create_project refuses a taken or unsafe name, and cleans up when it fails (`15df43067`)
-- 2026-10-19  Reassessed 2026-10-19 (loop): the fix 15df43067 is on the branch; built, waiting on the release check
+- 2026-10-16  fix(ai): create_project refuses a taken or unsafe name, and cleans up when it fails (`ecf06014e`)
+- 2026-10-19  Reassessed 2026-10-19 (loop): the fix ecf06014e is on the branch; built, waiting on the release check
 - 2026-11-20  Released in v1.0.0-beta.153

@@ -160,7 +160,7 @@ describe('ShowAiCommand', () => {
     });
 
     // No surface-change subscription suite: the listener watched
-    // `demoBuilder.ai.surface`, a setting retired in 7bbe1bd9 — an
+    // `demoBuilder.ai.surface`, a setting retired in 954e016f — an
     // unregistered key can never change, so the subscription could never
     // fire and was deleted 2026-08-21 (found by the settings-seam audit).
     // This suite was the mock proving the mock: it hand-fired the callback

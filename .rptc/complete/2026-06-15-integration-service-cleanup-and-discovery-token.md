@@ -8,7 +8,7 @@
 > stayed active — is **fully shipped** by the ADR-011 track, verified against
 > `src/features/app-builder/` on 2026-08-23: every "build new" gap it lists exists
 > on develop. `aio app deploy` → `deployAppComponent` (`appDeployment.ts`); the
-> per-app ARRAY → the keyed `project.appBuilderComponents` map (D3, `5d6f4956`);
+> per-app ARRAY → the keyed `project.appBuilderComponents` map (D3, `10931d04`);
 > the dashboard add/redeploy surface → the integrations card grid with per-id
 > deploy/redeploy/remove/rename; namespace coexistence → per-integration
 > OpenWhisk package renaming; per-app env → `getProvidedEnvVars`. The open

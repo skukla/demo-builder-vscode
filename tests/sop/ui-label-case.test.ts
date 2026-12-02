@@ -275,7 +275,7 @@ describe('the scan catches what it says it catches', () => {
         expect(flagged(source)).toContain(expected);
     });
 
-    // A real pre-change string, read from the tree before this rule (`08f0cdc5c`,
+    // A real pre-change string, read from the tree before this rule (`511c4dabe`,
     // src/core/ui/components/feedback/OperationProgressModal.tsx).
     it('fails a string this repo actually shipped', () => {
         const replay =

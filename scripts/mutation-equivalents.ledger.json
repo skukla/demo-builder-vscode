@@ -3,7 +3,7 @@
     "_rules": [
         "An anchor must appear EXACTLY ONCE in its module, or the entry names the line too.",
         "If the anchor no longer appears, the entry is STALE: re-triage it, do not edit the anchor to match.",
-        "Deleting the code is better than recording it here. Nine mutants left this ledger that way in 66ad43d8d.",
+        "Deleting the code is better than recording it here. Nine mutants left this ledger that way in bc9d96c61.",
         "This ledger may not be used to reach a threshold. It records what cannot be killed, not what we did not get to."
     ],
     "entries": [

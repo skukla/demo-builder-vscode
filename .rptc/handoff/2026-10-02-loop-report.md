@@ -47,7 +47,7 @@ the parts' statuses reset). Fixed, and confirmations now name their ERP (AB-56).
 | AB-54 | ERP lookup no longer fails on a product Commerce lacks | commerce-erp-integration 3b13fe2 |
 | AB-26v | Partial invoicing written up as a customization | commerce-erp-integration docs/partial-invoicing.md |
 | AB-53 (part) | All 24 AccuformNMC signs read in stock on the storefront | live data fix, cause recorded |
-| — | Demo Builder's Commerce write tool sends a DELETE body | this repo 502bec122 |
+| — | Demo Builder's Commerce write tool sends a DELETE body | this repo b733af095 |
 | AB-38 | A business user sets when the price publish runs (heartbeat + six settings) | commerce-erp-integration 3c55ebf, app 0.12.0 |
 | AB-57 | An ERP's own shipment echoed from Commerce is no longer refused and re-delivered for hours | commerce-erp-integration c84a116 |
 

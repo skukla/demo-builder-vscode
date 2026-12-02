@@ -122,7 +122,7 @@ must be served over HTTP at an address the container can reach —
 `host.docker.internal`, not `localhost`. A `python3 -m http.server` in the bundle
 directory is enough.
 
-**What was left was building it, not discovering whether it is possible** (fixtures built in 5afb5a21a). Four
+**What was left was building it, not discovering whether it is possible** (fixtures built in 7653556df). Four
 surfaces (configure, sidebar, aiOverview, dashboard's deeper states) render empty
 under the trivial init payload used for the spike; they need realistic fixtures.
 That is a known, bounded task.
@@ -329,23 +329,23 @@ layout failures, which no static check can see. Only phase 1 addresses those.
 
 ## Shipped so far
 
-- 2026-08-29  Phase 1 VERIFIED 2026-08-29 at the owner's request. All 8 webview bundles mount outside VS Code; Spectrum theme resolves in all 8; signal identical across runs (6/6); detection proven against pre-fix vs post-fix bundles. Two traps recorded: the handshake reply must be ~30ms not 0ms (a 0ms reply lands before the client's listener and everything hangs), and the Spectrum theme scope only exists once mounted (so an unmounted harness reports false regressions and must abort). Chose computed-style assertions over screenshots. Cost: no browser driver installed and CI skips the build, so recommend a release-cut instrument rather than a CI gate. What was left was building it (done: 5afb5a21a).
+- 2026-08-29  Phase 1 VERIFIED 2026-08-29 at the owner's request. All 8 webview bundles mount outside VS Code; Spectrum theme resolves in all 8; signal identical across runs (6/6); detection proven against pre-fix vs post-fix bundles. Two traps recorded: the handshake reply must be ~30ms not 0ms (a 0ms reply lands before the client's listener and everything hangs), and the Spectrum theme scope only exists once mounted (so an unmounted harness reports false regressions and must abort). Chose computed-style assertions over screenshots. Cost: no browser driver installed and CI skips the build, so recommend a release-cut instrument rather than a CI gate. What was left was building it (done: 7653556df).
 - 2026-08-29  CORRECTION: an earlier note said 'no browser driver is installed'. Wrong — Playwright via MCP is what ran the entire verification, at zero cost. Only a REPO-LEVEL dependency is missing (5 MB package; browsers already cached locally at 1.7 GB). Revised recommendation: start agent-driven like codebase-sweep/dream/eds:drift, add the dependency when a human or script needs it, consider CI last. MCP constraint: its browser is containerised, so the harness must be served at host.docker.internal, not localhost.
 - 2026-08-29  Baseline/change/re-snapshot/compare workflow PROVEN end to end on all 8 surfaces: baseline captured, rebuild matched 8/8, a planted CSS change was DETECTED on exactly the 3 affected surfaces, and reverting returned all 8 to baseline exactly. Snapshot = full-tree computed-style fingerprint, not a screenshot. Three prerequisites found by controls that failed first: freeze animations (a pulsing status dot made captures differ), cache-bust the BUNDLE url (the first control compared a build against itself), and — the big one — !important INSIDE @layer beats !important outside it, so appending an override at the bottom of custom-spectrum.css does not override anything in @layer theme. That last one belongs in the ADR.
 - 2026-08-29  MAJOR FINDING 2026-08-29: !important is NOT necessary here. Spectrum's CSS is unlayered, ours is in @layer theme, and unlayered normal declarations beat layered ones — so every one of our normal rules loses to Spectrum and !important is the only way a layered rule can win. The 1,957 are ONE systemic workaround with ONE cause. Proven on a real Spectrum Button: our layered normal rule lost, our unlayered normal rule won, no !important. Consequences: the !important policy can be written NOW rather than after an audit, and the LAYER FIX IS A PREREQUISITE for the !important sweep rather than an afterthought — removing an !important while rules are still layered breaks them. Sequence corrected accordingly.
 - 2026-08-29  ADR-018 written (PROPOSED) and its central claims MEASURED by implementing the layer fix, snapshotting all 8 surfaces before/after, stripping all 1866 !important from custom-spectrum.css, re-snapshotting, then reverting everything. Layer fix alone: 5/8 surfaces identical, 23 of ~209 elements moved, each naming its element and property. Layer fix + 1866 !important removed: 7/8 surfaces IDENTICAL, 7 elements moved. That is the proof that the !importants were compensating for the layer wrapper. Not shipped — the change belongs in phase 4 under the snapshot with each move adjudicated. Also: §6 REVERSES my earlier recommendation (utilities go in @layer overrides, not unlayered) because the measurement changed the answer.
 - 2026-08-29  SELF-AUDIT of ADR-018 before ratification. §§1-2 are safe to ratify as RULES but the evidence does NOT yet authorise migrating existing CSS. Four gaps recorded in the ADR: (1) '5 of 8 surfaces identical' is weaker than it reads — the 3 content-bearing surfaces ALL moved, the 5 that held still have 5-22 elements each, so the honest figure is 23 of 154 content elements, 15%; (2) 467 declarations sit in properties the fingerprint does not capture and 108 of those carry !important (box-shadow 34, border-radius 64, z-index 10) so the sweep would touch things the snapshot cannot see; (3) the 23 moved elements were never visually reviewed; (4) no interaction states captured and never confirmed in a real VS Code host. Bar before migration: fixtures, extended property list, interaction states, human review of every move, Dev Host confirmation. ~1 day.
 - 2026-08-29  FIXTURES BUILT 2026-08-29. All 8 surfaces now render real content: 209 -> 455 elements, none under 30, 8/8 stable. Property list extended 16 -> 23 (box-shadow, border-radius, z-index, transform, overflow, outline, gap), closing the audit gap where 467 declarations incl 108 !important were invisible. Four fixture shapes were INVENTED first and each broke something visibly — registry keyed-vs-array crashed configure, an invented statusUpdate payload crashed dashboard AND integrations to an empty root, the wrong message envelope (data vs payload) crashed them again, and the manifest's missing path/status left projectsList loading forever. Biggest find: WebviewClient matches responses on isResponse+responseToId, not type:'response'+requestId — so NO request had ever been answered in any earlier run; surfaces rendered from init alone and it looked fine. Also: the CSS animation freeze could not beat .animate-pulse because that is !important inside @layer theme and the harness rule is unlayered — the instrument bitten by ADR-018 §1 itself; fixed with the Web Animations API.
-- 2026-08-29  fix(fixtures): make the compiler read the shapes, because the rule alone does not (`a9a7381d0`)
-- 2026-08-29  docs(css): ratify ADR-018 for new code, and build the fixtures its audit demanded (`5afb5a21a`)
-- 2026-08-29  docs(css): audit ADR-018's own evidence before asking for ratification (`b13234633`)
-- 2026-08-29  docs(css): ADR-018 — written, and its central claim MEASURED by doing it (`71dcf0c21`)
-- 2026-08-29  docs(css): !important is NOT necessary here — it compensates for our own layer wrapper (`69b5e9e02`)
-- 2026-08-29  docs(css): rewrite PL-21 phase 4 as an operating procedure, not a gated maybe (`0dd89b778`)
-- 2026-08-29  docs(css): the baseline/change/re-snapshot workflow WORKS — proven on all eight surfaces (`b8de84875`)
-- 2026-08-29  docs(css): correct the driver claim — we DO have Playwright, and it ran the spike (`e846b2a5a`)
-- 2026-08-29  docs(css): PL-21 phase 1 VERIFIED — all eight surfaces, stable, and it detects the bug (`7367668b8`)
-- 2026-08-29  docs(css): file PL-20/PL-21, and SPIKE the question the owner asked (`6183e20c4`)
+- 2026-08-29  fix(fixtures): make the compiler read the shapes, because the rule alone does not (`f9edcad2e`)
+- 2026-08-29  docs(css): ratify ADR-018 for new code, and build the fixtures its audit demanded (`7653556df`)
+- 2026-08-29  docs(css): audit ADR-018's own evidence before asking for ratification (`9502e3d4e`)
+- 2026-08-29  docs(css): ADR-018 — written, and its central claim MEASURED by doing it (`7f05b7e5a`)
+- 2026-08-29  docs(css): !important is NOT necessary here — it compensates for our own layer wrapper (`6a613b46b`)
+- 2026-08-29  docs(css): rewrite PL-21 phase 4 as an operating procedure, not a gated maybe (`91809ddd5`)
+- 2026-08-29  docs(css): the baseline/change/re-snapshot workflow WORKS — proven on all eight surfaces (`3eb262206`)
+- 2026-08-29  docs(css): correct the driver claim — we DO have Playwright, and it ran the spike (`88c0c7f23`)
+- 2026-08-29  docs(css): PL-21 phase 1 VERIFIED — all eight surfaces, stable, and it detects the bug (`418ec510d`)
+- 2026-08-29  docs(css): file PL-20/PL-21, and SPIKE the question the owner asked (`2d1222aad`)
 - 2026-09-08  PHASE 2 (THE AUDIT) DONE 2026-09-08. All six questions answered by measurement against today's tree. Corpus re-measured first: 8,039 CSS lines across 9 sheets (was 8,044), and !important went UP 12 in ten days, 1,957 -> 1,969, which is the untreated-cause signal.
 
 (2) LAYER DISCIPLINE IS ACCUMULATED, NOT DESIGNED, and the audit's headline falls out of it. Of 3,320 declarations, 2,865 are inside a layer and 455 are not. THREE SHEETS DECLARE NO LAYER AT ALL — data-installer.css, connect-services.css, eds-steps.css. custom-spectrum.css then carries a deliberate 104-declaration carve-out at line 6160 whose own comment says it is outside @layer BECAUSE eds-steps declares none, so the exception exists to compensate for the inconsistency.
@@ -358,7 +358,7 @@ layout failures, which no static check can see. Only phase 1 addresses those.
 
 (6) YES, THERE IS A REAL SEAM IN THE 6,212-LINE FILE, and it is a feature seam. 919 top-level rules split 235 utility-family (.text-, .bg-, .border-, .w-) against 684 feature-family across 102 distinct prefixes. 23 prefixes carry 10+ rules and cover 463 of them: .intflow- 51, .project- 43, .integration- 35, .dashboard- 28, .prerequisite- 25, .sidebar- 24, .architecture- 24, .modal- 21, .template- 21, .wizard- 19, .timeline- 19, .brand- 18, .ai- 18. Most already have a feature directory. THE CONSTRAINT ON ACTING ON IT IS ADR-017: a sheet reaches only the bundles whose entry imports it, so moving .dashboard-* out of the global sheet takes it off any surface that does not import the new sheet — which the reachability map above now makes checkable rather than a guess.
 
-(5) INLINE <style> BLOCKS — and the finding that turned into a deletion. Was 4 components / 16 classes. ConfigurationSummary.tsx held 10 of them, and it is DEAD: ts-prune reports it unused, nothing in src imports it, and its only references are two doc comments and its own test. It is the pre-v6 summary, superseded by BuildYourProjectSummary (the generalization of CommerceSummary) when the nested builder landed in 507bf0629. On 2026-08-30 someone measured its 10 classes as redundant copies and wrote TEN enforcer exemptions for them rather than noticing nothing renders the component — the enforcer was appeased instead of the code deleted, which is the shape this repo forbids. Deleting it cascaded to the whole src/core/ui/components/wizard/ directory: StatusSection and configurationSummaryHelpers had no other consumer, and stepStatusHelpers' only consumer was that barrel. Four source modules, three test files, 10 exemptions, 2 equivalent-mutant ledger rows and 3 mutation-baseline rows. PROOF IT WAS INVISIBLE: all eight bundles are byte-identical before and after, because esbuild had already tree-shaken it. Inline blocks then left: 3 components / 6 classes (today one, TimelineNav.tsx's @keyframes, with no classes).
+(5) INLINE <style> BLOCKS — and the finding that turned into a deletion. Was 4 components / 16 classes. ConfigurationSummary.tsx held 10 of them, and it is DEAD: ts-prune reports it unused, nothing in src imports it, and its only references are two doc comments and its own test. It is the pre-v6 summary, superseded by BuildYourProjectSummary (the generalization of CommerceSummary) when the nested builder landed in 1ec3a8427. On 2026-08-30 someone measured its 10 classes as redundant copies and wrote TEN enforcer exemptions for them rather than noticing nothing renders the component — the enforcer was appeased instead of the code deleted, which is the shape this repo forbids. Deleting it cascaded to the whole src/core/ui/components/wizard/ directory: StatusSection and configurationSummaryHelpers had no other consumer, and stepStatusHelpers' only consumer was that barrel. Four source modules, three test files, 10 exemptions, 2 equivalent-mutant ledger rows and 3 mutation-baseline rows. PROOF IT WAS INVISIBLE: all eight bundles are byte-identical before and after, because esbuild had already tree-shaken it. Inline blocks then left: 3 components / 6 classes (today one, TimelineNav.tsx's @keyframes, with no classes).
 
 ALSO CORRECTED: root CLAUDE.md named CommerceSummary as a live component rendered by CommerceStep. It does not exist — it was generalized into BuildYourProjectSummary, which BuildYourProjectStep renders as ONE cross-area summary, not per-area.
 
@@ -378,9 +378,9 @@ TWO INSTRUMENT DEFECTS FOUND BY RUNNING IT, both of the report-clean-while-blind
 ALSO: the harness setup control earned its place again. Port 8899 was answered by an unrelated app inside the browser container and returned a JSON 404 for the sentinel; without that check the run would have fingerprinted eight blank pages and reported everything identical.
 
 STILL OPEN, deliberately not changed: .list-refresh-container is NOT a same-value duplicate — core declares seven properties including height, overflow and flex, while eds declares only max-height, so both apply and the element carries two competing height constraints from two sheets. That is a layout decision, not a duplicate removal.
-- 2026-09-08  fix(css): delete ten inert duplicate utilities, and two instruments that could not see them (`ee3d7e10d`)
-- 2026-09-08  docs(backlog): PL-21 phase 2 — the CSS audit, answered by measurement (`2ffe2ee08`)
-- 2026-09-08  refactor(ui): delete the pre-v6 summary — dead since the nested builder landed (`9268c29ae`)
+- 2026-09-08  fix(css): delete ten inert duplicate utilities, and two instruments that could not see them (`f2edd5d55`)
+- 2026-09-08  docs(backlog): PL-21 phase 2 — the CSS audit, answered by measurement (`b9c24cb11`)
+- 2026-09-08  refactor(ui): delete the pre-v6 summary — dead since the nested builder landed (`f20b0cd3d`)
 - 2026-09-08  PARKED WITH PHASE 4 (owner, 2026-09-08): .list-refresh-container. It is NOT a same-value duplicate and so was excluded from the duplicate deletion. custom-spectrum.css declares seven properties on it — display:flex, flex-direction:column, flex:1, flex:0 0 auto, min-height:0, overflow:auto, height:min(420px, calc(100vh - 22rem)), transition — while eds-steps.css declares only max-height:calc(100vh - 24rem). Different properties, so BOTH apply and the element carries two competing height constraints written in two sheets that were never read together. Deciding which constraint is right is a layout judgement, not a cleanup, and it needs a look at the repo list actually scrolling. Handle it in phase 4 alongside the layer fix.
 - 2026-09-08  PHASE 4 STEP 1 ATTEMPTED AND REVERTED 2026-09-08. The layer fix was implemented and measured, and IT IS NOT BEHAVIOUR-PRESERVING at the resolution we can now see. Nothing shipped. This retracts ADR-018's central migration measurement.
 
@@ -403,61 +403,61 @@ THE FONT-WEIGHT FINDING MATTERS BEYOND THIS ITEM. !important was not only beatin
 A SCRIPT BUG WORTH RECORDING because it nearly shipped as data. The first strip walked the text with a character buffer and dropped the buffer whenever it met a comment, silently deleting 806 lines from custom-spectrum.css while reporting the correct 1,946 removals. It was caught by a check that the file must equal the original once !important is stripped from BOTH — not by reading the diff, which was 5,338 lines. Rewritten index-based so it can only delete the spans it selected, with a fixture proving a comment mentioning !important survives and line counts do not change.
 
 WHAT THIS LEAVES. The layer fix is correct in principle — unlayered normal beats layered normal, and that is why !important exists here. But applying it moves 28% of rendered elements, which is a redesign, not a refactor. The other evidence-bar conditions (a human looks at every moved element; confirm in the Extension Development Host) cannot be met by adjudicating 762 elements one at a time. The next move is the owner's: accept a bounded visual change and review it in batches, or scope the layer fix to one surface at a time so each batch is reviewable.
-- 2026-09-09  refactor(css): cycle 7 — eventing to one entry, progress into an existing sheet (`56a169f17`)
-- 2026-09-09  refactor(css): cycle 6 — integration flow and build summary leave the god file (`e9e44538d`)
-- 2026-09-09  refactor(css): cycle 5 — datapack, and a class the move proved had never worked (`aba424bad`)
-- 2026-09-09  refactor(css): cycle 4 — the ai family, and the shape that keeps breaking tests (`3fc37191f`)
-- 2026-09-09  refactor(css): cycle 3 — brand and expandable leave together, because they are entangled (`15db8b01b`)
-- 2026-09-09  docs(css): ADR-018 carried a measurement this repo has since disproved (`bf0d40af3`)
-- 2026-09-08  fix(css): delete 47 selectors that have matched nothing since before Spectrum 3.16 (`4b57bcf1a`)
-- 2026-09-08  docs(css): the final lane corrects my own recommendation (`230cfae5b`)
-- 2026-09-08  docs(css): research — layers are the fix, co-location is a separate change (`e0c5bf6a5`)
-- 2026-09-08  refactor(css): cycle 1 — .prerequisite-* leaves the god file, empty diff (`cce2007bb`)
-- 2026-09-08  feat(css): step 1 — the ratchets, and a mover that refuses to lie about pixels (`efa11ba69`)
-- 2026-09-08  docs(css): the migration plan — split first, flip second, ratchet all of it (`817690b74`)
-- 2026-09-08  docs(css): phase 4's layer fix, measured and REVERTED — 28% of elements move (`620394d48`)
-- 2026-09-08  feat(tooling): the net can finally see hover, focus and active (`c47eb6041`)
+- 2026-09-09  refactor(css): cycle 7 — eventing to one entry, progress into an existing sheet (`e6bdccb28`)
+- 2026-09-09  refactor(css): cycle 6 — integration flow and build summary leave the god file (`563d30aba`)
+- 2026-09-09  refactor(css): cycle 5 — datapack, and a class the move proved had never worked (`0ae1d1830`)
+- 2026-09-09  refactor(css): cycle 4 — the ai family, and the shape that keeps breaking tests (`177d63610`)
+- 2026-09-09  refactor(css): cycle 3 — brand and expandable leave together, because they are entangled (`68fc29249`)
+- 2026-09-09  docs(css): ADR-018 carried a measurement this repo has since disproved (`1405902a5`)
+- 2026-09-08  fix(css): delete 47 selectors that have matched nothing since before Spectrum 3.16 (`aa7630dd5`)
+- 2026-09-08  docs(css): the final lane corrects my own recommendation (`dfcf30b72`)
+- 2026-09-08  docs(css): research — layers are the fix, co-location is a separate change (`24f2badd5`)
+- 2026-09-08  refactor(css): cycle 1 — .prerequisite-* leaves the god file, empty diff (`d2f741635`)
+- 2026-09-08  feat(css): step 1 — the ratchets, and a mover that refuses to lie about pixels (`b4ea04ddd`)
+- 2026-09-08  docs(css): the migration plan — split first, flip second, ratchet all of it (`3ee78168c`)
+- 2026-09-08  docs(css): phase 4's layer fix, measured and REVERTED — 28% of elements move (`24027b406`)
+- 2026-09-08  feat(tooling): the net can finally see hover, focus and active (`f90c490dd`)
 - 2026-09-09  LOOP 2026-09-08/09: five families moved out of custom-spectrum.css across seven cycles — brand+expandable (31, entangled and unsplittable), ai (18, three entries), datapack (12, unlayered), int+sum (23), eventing+progress (12). 96 rules, every cycle verified by an EMPTY diff across 2,700 elements. Pins 660 -> 564 feature rules and 895 -> 799 total; the file is 6,223 -> 5,545 lines. Also: ADR-018's migration measurement corrected (23/7 replaced by the measured 762/780, and the 'the !importants hold the old rendering in place' conclusion withdrawn), the settled approach written into the ADR for the first time, the handbook's two CSS conventions un-staled, and PL-53 filed for the 351-of-647 classes that appear in no source string. THREE THINGS THE CHECKS CAUGHT THAT READING WOULD NOT: brand could not move alone because two rules cross the family boundary and the leftover still applies, so the diff would have been empty and the split broken; .is-selected has never matched anything (defined only in compound form, counted as styled only because a compound sat in the global sheet) and its two test assertions were redundant with aria-pressed and the background fill; and two suites asserted on where a rule LIVES rather than what it says, one of them defeated by the mover's own @layer wrapper making the first rule per sheet invisible to a brace-splitting parser. Report: .rptc/handoff/2026-09-09-loop-report.md
-- 2026-09-09  refactor(css): the dashboard family goes to its own bundle (`06570ca29`)
-- 2026-09-09  fix(tooling): the interaction net reported a change that never happened (`af3aaf832`)
-- 2026-09-09  feat(tooling): the migration resumes from the repo, not from a conversation (`4d111ad5e`)
-- 2026-09-09  refactor(css): the project family goes to one bundle, and tests stop pinning sheet names (`f120aa62f`)
-- 2026-09-09  docs(css): ADR-018 §3 amended and adopted — reach, not global (`b6892b7b6`)
-- 2026-09-09  Merge loop/2026-09-08-css-migration: 96 CSS rules out of the god file, and the ADR corrected (`cac6c6ac5`)
-- 2026-09-09  docs(handoff): the overnight loop report (`ef817c543`)
-- 2026-09-09  fix(css): nine selectors declared twice in one sheet become one rule each (`ccecea6c9`)
-- 2026-09-09  refactor(css): the Add Integration modal and the wizard rail leave the god file (`8769cf12b`)
-- 2026-09-09  refactor(css): the comments come with the rules, and the sheets say who loads them (`5fb5456b5`)
-- 2026-09-09  fix(tooling): a compound selector is not entanglement, and cycle 3 paid for it (`3fae0f3ce`)
-- 2026-09-09  fix(css): two components were hiding in the utility sheet, and the handbook still had the old rule (`086bdc41c`)
-- 2026-09-09  fix(css): the file is 703 lines, and 365 of the 968 were craters I left (`664cea892`)
-- 2026-09-09  feat(tooling): the mover emits in source order, and `--verify` is the check the diff cannot be (`002b7dd9b`)
-- 2026-09-09  refactor(css): the by-hand lane is empty (`e58bf0850`)
-- 2026-09-09  refactor(css): two more by-hand families, and three sheets that were not verbatim (`69bded28d`)
-- 2026-09-09  refactor(css): the sidebar takes its own styles, breakpoint and all (`3fbad09df`)
-- 2026-09-09  feat(css): ADR-017 §7 — a stylesheet lives where its owner lives (`e0d64d1e3`)
-- 2026-09-09  refactor(css): the mover lane is empty — 46 families, 129 rules, four batches (`4539c588a`)
-- 2026-09-09  refactor(css): .page-* joins the sheet whose reach it already had (`2f848e1ba`)
-- 2026-09-09  refactor(css): the shared Modal leaves, and the last stranded comments go with it (`fa58dd61c`)
-- 2026-09-09  refactor(css): the integration card family leaves, and the follow-ups join the work list (`43fb533a7`)
-- 2026-09-09  feat(tooling): the work list is computed, not written down (`8da30f396`)
-- 2026-09-09  feat(css): ADR-018 step 3 begins — Spectrum layered, sidebar only (`19f092ea8`)
-- 2026-09-09  fix(css): three sheets shipped a rule the browser throws away (`47159f69b`)
-- 2026-09-09  fix(css): the cascade order was backwards — reset belongs below vendor (`90d2ca07a`)
-- 2026-09-09  docs(css): projectsList tried and reverted — step 3 is not a queue (`793897cba`)
-- 2026-09-09  fix(css): the reset and every design token stopped shipping in April (`07b2e7521`)
-- 2026-09-09  refactor(css): custom-spectrum.css becomes utilities.css (`53c171834`)
-- 2026-09-09  refactor(css): one design system — Spectrum's — and tokens.css becomes a map (`2043df846`)
-- 2026-09-10  feat(css): ADR-018 step 3 is done — all eight entries layered (`a372b23f1`)
-- 2026-09-09  docs(css): ADR-018 gains the two decisions that had no record (`f58b08ad1`)
-- 2026-09-10  refactor(css): motion joins the one design system — 84 literals, one scale (`c4432ddd5`)
-- 2026-09-10  feat(tooling): the fingerprint can see motion, and it found a rule on its first run (`c47686d00`)
-- 2026-09-10  refactor(css): !important goes 1,294 -> 0 (`1a2edfae4`)
-- 2026-09-10  refactor(ui): layout parameters become custom properties, not inline styles (`6d6012884`)
-- 2026-09-10  refactor(ui): the rest of the inline styles — 34 sites down to 12 (`79028c880`)
+- 2026-09-09  refactor(css): the dashboard family goes to its own bundle (`8f4c101d0`)
+- 2026-09-09  fix(tooling): the interaction net reported a change that never happened (`58236a0ce`)
+- 2026-09-09  feat(tooling): the migration resumes from the repo, not from a conversation (`479f5c503`)
+- 2026-09-09  refactor(css): the project family goes to one bundle, and tests stop pinning sheet names (`b045938a6`)
+- 2026-09-09  docs(css): ADR-018 §3 amended and adopted — reach, not global (`6d901a5f3`)
+- 2026-09-09  Merge loop/2026-09-08-css-migration: 96 CSS rules out of the god file, and the ADR corrected (`ffa953aa8`)
+- 2026-09-09  docs(handoff): the overnight loop report (`475cf74ae`)
+- 2026-09-09  fix(css): nine selectors declared twice in one sheet become one rule each (`d11f35f94`)
+- 2026-09-09  refactor(css): the Add Integration modal and the wizard rail leave the god file (`f8343a989`)
+- 2026-09-09  refactor(css): the comments come with the rules, and the sheets say who loads them (`73cf636a0`)
+- 2026-09-09  fix(tooling): a compound selector is not entanglement, and cycle 3 paid for it (`028ab33b1`)
+- 2026-09-09  fix(css): two components were hiding in the utility sheet, and the handbook still had the old rule (`d4976c1d9`)
+- 2026-09-09  fix(css): the file is 703 lines, and 365 of the 968 were craters I left (`ff932a724`)
+- 2026-09-09  feat(tooling): the mover emits in source order, and `--verify` is the check the diff cannot be (`2286102cf`)
+- 2026-09-09  refactor(css): the by-hand lane is empty (`2c0b570e5`)
+- 2026-09-09  refactor(css): two more by-hand families, and three sheets that were not verbatim (`357f98d6f`)
+- 2026-09-09  refactor(css): the sidebar takes its own styles, breakpoint and all (`fcccbff5f`)
+- 2026-09-09  feat(css): ADR-017 §7 — a stylesheet lives where its owner lives (`6c2ef7fc8`)
+- 2026-09-09  refactor(css): the mover lane is empty — 46 families, 129 rules, four batches (`e9b0f2e91`)
+- 2026-09-09  refactor(css): .page-* joins the sheet whose reach it already had (`439c17255`)
+- 2026-09-09  refactor(css): the shared Modal leaves, and the last stranded comments go with it (`5c9e47aeb`)
+- 2026-09-09  refactor(css): the integration card family leaves, and the follow-ups join the work list (`cf8113bad`)
+- 2026-09-09  feat(tooling): the work list is computed, not written down (`c4988bf39`)
+- 2026-09-09  feat(css): ADR-018 step 3 begins — Spectrum layered, sidebar only (`938ba5f16`)
+- 2026-09-09  fix(css): three sheets shipped a rule the browser throws away (`fd037b0e9`)
+- 2026-09-09  fix(css): the cascade order was backwards — reset belongs below vendor (`5bcd72b27`)
+- 2026-09-09  docs(css): projectsList tried and reverted — step 3 is not a queue (`b0f4b2fb1`)
+- 2026-09-09  fix(css): the reset and every design token stopped shipping in April (`7082ed7e9`)
+- 2026-09-09  refactor(css): custom-spectrum.css becomes utilities.css (`9a042934a`)
+- 2026-09-09  refactor(css): one design system — Spectrum's — and tokens.css becomes a map (`ffb425a02`)
+- 2026-09-10  feat(css): ADR-018 step 3 is done — all eight entries layered (`f206df953`)
+- 2026-09-09  docs(css): ADR-018 gains the two decisions that had no record (`2e1ae8418`)
+- 2026-09-10  refactor(css): motion joins the one design system — 84 literals, one scale (`eb36262f6`)
+- 2026-09-10  feat(tooling): the fingerprint can see motion, and it found a rule on its first run (`12d05fc18`)
+- 2026-09-10  refactor(css): !important goes 1,294 -> 0 (`d2eb4498d`)
+- 2026-09-10  refactor(ui): layout parameters become custom properties, not inline styles (`aaafe0112`)
+- 2026-09-10  refactor(ui): the rest of the inline styles — 34 sites down to 12 (`90d6a680a`)
 - 2026-09-10  refactor(css): no component writes CSS through a style object any more (`882035540`)
-- 2026-09-10  fix(tooling): the harness proves it is the harness, instead of asking you to (`d37ca2f0a`)
+- 2026-09-10  fix(tooling): the harness proves it is the harness, instead of asking you to (`0702a7bbc`)
 - 2026-09-10  2026-09-10  NOT shipped: every phase of its sequence is complete and the fingerprint is clean, but the last release is beta.145 (2026-08-28) and all 46 CSS commits are unreleased. This is user-facing CSS that no SC has seen. Stays 'built' until a release cut or an owner pass in the Extension Development Host.
-- 2026-09-10  fix(dashboard): tile labels stop breaking mid-word (`3d5aa4367`)
-- 2026-09-10  feat(tooling): a capture records itself, and there is one harness launcher (`ba9989f8d`)
+- 2026-09-10  fix(dashboard): tile labels stop breaking mid-word (`9f3019e4c`)
+- 2026-09-10  feat(tooling): a capture records itself, and there is one harness launcher (`04c7a8037`)
 - 2026-09-11  Shipped in v1.0.0-beta.146 — the 46 CSS commits reached users; owner confirmed two dashboard defects and both were fixed in the same cut

@@ -37,7 +37,7 @@ that no local project records.
 
 ## Shipped so far
 
-- 2026-10-05  fix(eds): Manage DA.live Sites takes pages off the live site (EDS-31) (`e97f43ddd`)
+- 2026-10-05  fix(eds): Manage DA.live Sites takes pages off the live site (EDS-31) (`be447739f`)
 - 2026-10-05  Built, gate green (1831 suites). Not yet run live: needs a throwaway DA.live site to delete; the same-named repository fallback is unproven.
-- 2026-10-05  docs: release test plan gains the page rows; EDS-31 built and logged (`8135d02d0`)
+- 2026-10-05  docs: release test plan gains the page rows; EDS-31 built and logged (`25cc6db6a`)
 - 2026-11-20  Released in v1.0.0-beta.153

@@ -1,6 +1,6 @@
 # Plain words, finished: the safe order (PL-102 slices 3 to 6, with DI-26 and DI-27)
 
-Status: **for the owner to review. Nothing is built.** Written 2026-11-30 on `develop` (`2a4ad10f2`).
+Status: **for the owner to review. Nothing is built.** Written 2026-11-30 on `develop` (`ce27bf2a2`).
 
 Supersedes the "After beta.153" list in `.rptc/plans/plain-failure-wording/overview.md` (slices 3 to
 6). That list named the work; it did not say what must come first. Today's branch showed why the order
@@ -756,7 +756,7 @@ walk one failure per area by hand (or through the extension's own MCP tools) and
 
 #### Slice 5 design (2026-12-01, after owner decisions 12 to 17)
 
-**Where the raw text is**, measured on develop at `c1ae0a17c` (each `notYetPlain` use, from
+**Where the raw text is**, measured on develop at `cca5f5dca` (each `notYetPlain` use, from
 `scripts/lib/plainSentences.js`, by area): 355 uses in 143 files. Dashboard 132, data installer 64,
 storefront (eds) 39, App Builder 24, sign-in 16, AI tools 10, lifecycle 10, project creation 10,
 mesh 9, projects list 8, updates 8, commands 7, then 1 to 5 each in core/ui, components, extension,
@@ -854,7 +854,7 @@ counted until they are done:
 | `commands/repairSiteConfiguration.ts` | Why the site configuration could not be repaired: the Configuration Service's answer, ours and its own words mixed. Type it where it is made (`configServiceRequest.ts`, `repairSiteConfigHeadless.ts`, `repairSiteConfigForProject.ts`, `configurationService.ts`) | Step 5 |
 | `datapackResultWords.tsx` | The result window's outcome line, cut from a title typed `string` | DI-28 |
 
-**Step 4, what is there (measured 2026-12-02 at `d03902351`).** 36 `notYetPlain` uses in 23 files:
+**Step 4, what is there (measured 2026-12-02 at `25d6580b5`).** 36 `notYetPlain` uses in 23 files:
 App Builder 21 in 11, mesh 8 in 6, five dashboard handlers with 1 each, and `projectResetMesh.ts`
 with 2. Another 41 of their own sentences are not typed (App Builder 33, mesh 8). Suggested parts,
 each one commit under the review limit of 60 source files:

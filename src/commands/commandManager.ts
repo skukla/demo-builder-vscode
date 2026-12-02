@@ -555,7 +555,7 @@ export class CommandManager {
             await dataInstaller.openClearWindow('instance');
         });
 
-        // One-shot storefront name migration (heals pre-`164fd251` storefronts
+        // One-shot storefront name migration (heals pre-`7979493b` storefronts
         // without requiring a destructive reset).
         const migrateStorefrontNames = new MigrateStorefrontNamesCommand(
             this.context,

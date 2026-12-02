@@ -28,7 +28,7 @@ that is the inference from the old copy being what keeps the scratch site right.
 ## What is established (2026-10-17, release rows 3.17 and after)
 
 - **Deterministic, not a one-off.** Three resets in a row, same sheet. The retry and
-  the Helix reason in the log (`50904422b`) are what surfaced the message above.
+  the Helix reason in the log (`c93741368`) are what surfaced the message above.
 - **Not how the reset sends the request.** Previewing the sheet from DA.live's own
   editor (blue button, Preview) gives the identical error.
 - **Not our copy format.** Editing a cell in DA.live so DA re-saves the document
@@ -89,10 +89,10 @@ the rows, preview, repeat. Row 72 is the first suspect to remove whole.
 
 ## Shipped so far
 
-- 2026-10-17  fix(eds): a page refused once is retried, and the log keeps Adobe's reason (`50904422b`): the logging that named the error; the retry itself cannot clear this one
+- 2026-10-17  fix(eds): a page refused once is retried, and the log keeps Adobe's reason (`c93741368`): the logging that named the error; the retry itself cannot clear this one
 
 Related: [[EDS-40]], which moved sheet copying to DA.live's native JSON document.
 - 2026-10-17  docs(backlog): EDS-53 records why CitiSignal's checkout sheet will not preview (`3c28a2001`)
-- 2026-10-18  fix(eds): template label files no longer hide the copied sheets (`3d4804ab1`)
-- 2026-10-17  docs(backlog): EDS-53 records why CitiSignal's checkout sheet will not preview (`ffce66d8e`)
-- 2026-11-20  Fix released in v1.0.0-beta.152 (3d4804ab1). A live preview of the checkout sheet on a CitiSignal copy was not re-checked
+- 2026-10-18  fix(eds): template label files no longer hide the copied sheets (`12f23109b`)
+- 2026-10-17  docs(backlog): EDS-53 records why CitiSignal's checkout sheet will not preview (`e97be1b2d`)
+- 2026-11-20  Fix released in v1.0.0-beta.152 (12f23109b). A live preview of the checkout sheet on a CitiSignal copy was not re-checked

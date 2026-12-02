@@ -49,16 +49,16 @@ is; the Adobe row has no choice at all. Nothing an SC who does not read code can
 
 ## Shipped so far
 
-- 2026-10-20  feat(updates): a storefront's local copy is brought up to GitHub after an update (`d5e06e558`)
-- 2026-10-20  docs(backlog): plan Fix with AI for a storefront update that clashes (`cc90205fe`)
+- 2026-10-20  feat(updates): a storefront's local copy is brought up to GitHub after an update (`449f29c6c`)
+- 2026-10-20  docs(backlog): plan Fix with AI for a storefront update that clashes (`132905e87`)
 - 2026-10-21  Built steps 1-5 on feature/update-clash-fix-with-ai: local copy refresh, keep the clash, the three-way question, Fix with AI opening the chosen engine, finish_storefront_update with its checks, Sync Storefront refusal. Not yet run live: release test plan rows 1.19 (Tailspin, owner present) and 1.20.
-- 2026-10-20  feat(updates): a kept clash is offered as a Finish row (`89ce669a2`)
-- 2026-10-20  feat(updates): Fix with AI opens the chosen AI on a kept clash (`97cf24324`)
-- 2026-10-20  feat(ai): finish_storefront_update finishes a clash fixed with AI (`5db61f426`)
-- 2026-10-20  feat(updates): a clash fixed with AI can be finished, or left (`953b67c02`)
-- 2026-10-20  feat(eds): Sync Storefront refuses while an update's clash is kept (`67c2cfb1b`)
-- 2026-10-20  feat(updates): a clashing update asks Fix with AI, Leave it, or Reset (`72d063ae4`)
-- 2026-10-20  feat(updates): a stopped update's clash can be kept in the local copy (`fc1345248`)
-- 2026-10-21  fix(updates): finishing a kept clash accepts what was committed since (`377934fc0`)
-- 2026-10-21  fix(ai): the storefront git-sync hook waits while an update's clash is kept (`f9bcee141`)
+- 2026-10-20  feat(updates): a kept clash is offered as a Finish row (`ccf548260`)
+- 2026-10-20  feat(updates): Fix with AI opens the chosen AI on a kept clash (`8a988212e`)
+- 2026-10-20  feat(ai): finish_storefront_update finishes a clash fixed with AI (`040f3432e`)
+- 2026-10-20  feat(updates): a clash fixed with AI can be finished, or left (`21197596d`)
+- 2026-10-20  feat(eds): Sync Storefront refuses while an update's clash is kept (`773efda0c`)
+- 2026-10-20  feat(updates): a clashing update asks Fix with AI, Leave it, or Reset (`16ad12184`)
+- 2026-10-20  feat(updates): a stopped update's clash can be kept in the local copy (`706cc1771`)
+- 2026-10-21  fix(updates): finishing a kept clash accepts what was committed since (`767bcf16a`)
+- 2026-10-21  fix(ai): the storefront git-sync hook waits while an update's clash is kept (`537c919f8`)
 - 2026-11-21  Reconciled 2026-11-21: steps 1-6 built and in v1.0.0-beta.153. Left: live runs, release rows 1.19 (re-walk on the next real clash), 1.20 and 1.21 (never run).

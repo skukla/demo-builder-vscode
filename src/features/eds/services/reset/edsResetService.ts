@@ -131,7 +131,7 @@ export async function executeEdsReset(
 
     try {
         // Step 0: One-time DA/repo name migration for storefronts created on
-        // pre-`164fd251` builds where the DA site name doesn't match the
+        // pre-`7979493b` builds where the DA site name doesn't match the
         // GitHub repo name. No-op when they already match. Mutates
         // params.daLiveSite and project metadata in place when it runs so
         // the rest of the pipeline uses the new (matching) name.

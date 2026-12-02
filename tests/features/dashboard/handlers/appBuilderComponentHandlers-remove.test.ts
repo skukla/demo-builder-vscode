@@ -129,7 +129,7 @@ describe('handleRemoveAppBuilderComponent', () => {
     /**
      * AB-7 — "remove_integration reports success while leaving deployed code running".
      *
-     * The runner's fix (2b5be4ce0) verifies the Runtime namespace after undeploy and
+     * The runner's fix (d3088f487) verifies the Runtime namespace after undeploy and
      * returns a summary. This handler DISCARDED it and answered a bare
      * `{ success: true }`, so a leftover whose delete failed, or a namespace that
      * could not be listed at all, still reached the user as clean success — the

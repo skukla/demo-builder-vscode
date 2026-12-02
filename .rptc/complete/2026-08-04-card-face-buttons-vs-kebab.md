@@ -1,7 +1,7 @@
 # Face buttons vs the kebab — decide it once, for every tile
 
 **Filed:** 2026-08-04
-**Status: SHIPPED 2026-08-04** — `495b8b78`, Option A, both card kinds at once.
+**Status: SHIPPED 2026-08-04** — `73c6d976`, Option A, both card kinds at once.
 Face buttons are gone; every verb is a kebab item resolved through one
 `statusVerb()`. `FaceAction` / `AttentionKind` / `FACE_LABELS` /
 `IntegrationFaceButton` / `INTEGRATION_ACTIONS` and the mesh matrix's `face`

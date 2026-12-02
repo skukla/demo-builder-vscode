@@ -125,7 +125,7 @@ export function registerComponentRequirementsTool(
             // "inputSchema must be a Zod schema or raw shape", and that throw
             // happens inside `registerExtraTools` — so it takes down registration
             // for EVERY tool, leaving a server that binds its socket and never
-            // answers a handshake. Shipped that way in e26bd01e and found by the
+            // answers a handshake. Shipped that way in 8c2768f6 and found by the
             // probe hanging; no offline check saw it, because the test's fake
             // server ignores the schema argument entirely.
             inputSchema: {

@@ -23,4 +23,4 @@ handler (one path, not a second check), and the triage entry is removed because 
 
 ## Shipped so far
 
-- 2026-11-23  docs(backlog): the owner's loop decisions (`d53dabcb6`)
+- 2026-11-23  docs(backlog): the owner's loop decisions (`2bd4d828d`)

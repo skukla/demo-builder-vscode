@@ -29,7 +29,7 @@ slice 4's real size, which is about 354 places the compiler flags. Nothing is me
 
 ## Shipped (on the branch, not merged)
 
-- `eaec9136d` on `loop/2026-11-30-plain-words`, pushed, with the push check passing. The full
+- `05c67db26` on `loop/2026-11-30-plain-words`, pushed, with the push check passing. The full
   checks passed and the commit check accepted three reviews.
 - The three done scans: dead code, cycles and duplication were all clean
   (`bash .claude/skills/dead-code-scan/scan.sh src`, `circular-dependency-scan/scan.sh src`,

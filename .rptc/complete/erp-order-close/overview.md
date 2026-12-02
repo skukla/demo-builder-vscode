@@ -31,7 +31,7 @@ Steps 1 to 5 write nothing to a real store. Step 6 writes to the test store and 
 
 ## Decided during the build
 
-- Step 1 committed as 6c5f28358 (owner: "Yes"). Order of writes per order: its reset note; its open
+- Step 1 committed as 5a37b9acb (owner: "Yes"). Order of writes per order: its reset note; its open
   returns closed; unhold if held; cancel, or invoice what is not invoiced then refund it all; one
   correcting note only when Commerce's answer differs (a refused cancel, a refund left open).
 - Returns of an order already Canceled or Closed are no longer closed by Clear: a return written
@@ -44,7 +44,7 @@ Steps 1 to 5 write nothing to a real store. Step 6 writes to the test store and 
   never in the order counts or `failed`. A clearing whose integration can now be asked though the
   list said it was held still writes nothing (the token covers the asked stores).
 - Step 3 was skipped on 2026-11-11 (owner: "Skip it."), then done later: one shared table of the
-  order cases, `ac4a6923a` here and `f64bd32` in the integration repo.
+  order cases, `47fd965c0` here and `f64bd32` in the integration repo.
 - Step 6 passed live, 2026-11-11, on `tailspin_test_store` only, with the integration at `d17e9f7`
   deployed to Tailspin (owner: "Yes"). Two orders placed there: one shipped, not invoiced; one with 1
   of 2 items invoiced. Both reached Tailspin ERP. Clear then: invoiced the rest, refunded in full,

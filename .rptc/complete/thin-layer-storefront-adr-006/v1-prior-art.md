@@ -2,12 +2,12 @@
 
 **Recovered:** 2026-06-10, from full git history after `git fetch --unshallow` (the session clone was shallow,
 history from 2026-03-02 only; v1 lived 2026-01-20 → 2026-02-01).
-**Era:** added `6026b695`, CDN-publish fix `cfbd05ba`, removed `f6a7d029` + `06dd6549`.
-**Recover any file at the pre-removal state:** `git show 'f6a7d029^:<path>'`
+**Era:** added `8fd3ebfa`, CDN-publish fix `662950e5`, removed `304144cd` + `a87a39c0`.
+**Recover any file at the pre-removal state:** `git show '304144cd^:<path>'`
 
 > ⚠️ A fresh clone for the TDD phase must run `git fetch --unshallow` first or none of these refs resolve.
 
-## File inventory (all at `f6a7d029^`)
+## File inventory (all at `304144cd^`)
 
 | Path | Role |
 |---|---|
@@ -60,18 +60,18 @@ v2 adds the user-facing toast on top of the same result discipline.
 ## Wiring
 
 - `demo-packages.json` carried `"patches": []` per EDS storefront entry, sibling to
-  `contentPatches`/`contentPatchSource` (verified at `f6a7d029^`, lines 63/92 — empty arrays at removal time,
+  `contentPatches`/`contentPatchSource` (verified at `304144cd^`, lines 63/92 — empty arrays at removal time,
   consistent with the patches having been baked into the fork by `911b6ac8` two days earlier).
 - Patched content flowed as `fileOverrides` into repo write, then:
 
 ## ⚠️ Operational lesson v2 must keep: patched CODE files need an explicit LIVE publish
 
-From `edsHelpers.ts` (added by `cfbd05ba`): `previewCode` only syncs code to the **preview** domain
+From `edsHelpers.ts` (added by `662950e5`): `previewCode` only syncs code to the **preview** domain
 (`.aem.page`); patched code files had to be explicitly published to **live** (`.aem.live`) via
 `getAppliedPatchPaths(patchResults)` → bulk publish. **Step 2 must verify the v2 patch-apply slot ends with the
 patched paths published to live** (or confirm the current reset pipeline's code-sync/publish step already covers
 the patched files) — otherwise patches appear on preview but not on the live demo, which is precisely the failure
-`cfbd05ba` fixed in production.
+`662950e5` fixed in production.
 
 ## Sample payload (shape v2 externalizes to `eds-demo-patches`)
 

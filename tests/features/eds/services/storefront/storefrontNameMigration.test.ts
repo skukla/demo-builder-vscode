@@ -1,5 +1,5 @@
 /**
- * Tests for the storefront name migration that heals pre-`164fd251`
+ * Tests for the storefront name migration that heals pre-`7979493b`
  * storefronts where daLiveSite !== repoName.
  *
  * The migration runs at the front of `executeEdsReset`. These tests
@@ -327,7 +327,7 @@ describe('migrateStorefrontNamingIfNeeded', () => {
         it('reports lost admin grants on a SUCCESSFUL migration', async () => {
             // This path calls updateSiteConfig directly rather than going through
             // siteConfigRegistrar, so it has to carry the loss itself — and it
-            // runs against pre-164fd251 storefronts, the ones most likely to have
+            // runs against pre-7979493b storefronts, the ones most likely to have
             // several admins.
             const configService = makeConfigService(
                 jest.fn().mockResolvedValue({

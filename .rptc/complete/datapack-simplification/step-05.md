@@ -2,7 +2,7 @@
 
 Written 2026-11-13 by a read-only mapping pass (architect agent) from `decisions.md` Phase 6 and
 Open, `prototype-conventions.md`, overview Phase 6, the walked J7 (`mockups/flow/j7-screen.tsx`,
-`j7-batch.ts`, `j7Tour.ts`) and the code at `7639b064c`. Where they differ, `decisions.md` wins.
+`j7-batch.ts`, `j7Tour.ts`) and the code at `e4bc3506d`. Where they differ, `decisions.md` wins.
 
 ## Found first
 - The Datapack Changes step is still built: its title (`ProjectsBatchModal.tsx:111`), Continue and
@@ -158,8 +158,8 @@ P5-Q2: Reset here, Delete via the list (as recommended). P5-Q3: uninstall it. P5
 
 ## Status
 
-R1 a6df67dad, R2 208fb758a, S1 29a59686f, S2 851fa48e1, S3 c65799909; reset stops offering Clear b9c1946b2.
+R1 643c3babc, R2 aeffc2481, S1 c3776392e, S2 7a1bc273b, S3 191c8c4c3; reset stops offering Clear 47b6c6b5a.
 
-S4 bd9a5c987, S5 3e947288b, S6 and reset warnings 919ee94b4, S7 8d038a566. Built except P5-Q8. Live
+S4 4d5abbcdc, S5 d7f82a5ae, S6 and reset warnings 9b74129ec, S7 540f126cc. Built except P5-Q8. Live
 cycles owed: batch reset (storefront and headless, with and without changes), agent reset_project with
 removeData.

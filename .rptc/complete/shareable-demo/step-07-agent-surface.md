@@ -70,7 +70,7 @@ ceilings, two battery prompts (the probe as a read; add as tier 2), two mutation
 anchors, and the generated tool catalog.
 
 **Live check (2026-09-12, `mcp-live-probe` against a second VS Code window launched from
-this worktree, `feature/colleague-storefront@c7c1d9863+`, 113 tools).** The probe read all
+this worktree, `feature/colleague-storefront@1e1e22878+`, 113 tools).** The probe read all
 three real repositories from step 03 as expected: `skukla/acme-bodea` → Edge Delivery,
 B2B on from `config.json`, codes `bodea · bodea_store · bodea_us`, owner is the viewer;
 `adobe-commerce/boilerplate-b2b-template` → shipped, `starter`;

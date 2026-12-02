@@ -14,7 +14,7 @@ service so that data packs are usable anywhere."
 | Route | Takes | Proven |
 |---|---|---|
 | `POST import/json` | `catalog_product`, `advanced_pricing`, `customer`, `customer_address`, `customer_composite`, `customer_finance`, `stock_sources`, `requisition_list` (docs: developer.adobe.com/commerce/webapi/rest/modules/import/) | 195 simple products in 9.8 s; 13 configurables with children linked in about 2 s; delete 200 SKUs in about 2 s |
-| `POST async/bulk/V1/<route>` | any POST or PUT route | product creates (live since 95af3d5de); customer groups, with each new id read from `bulk/{uuid}/detailed-status` → `result_serialized_data` |
+| `POST async/bulk/V1/<route>` | any POST or PUT route | product creates (live since 380e6338c); customer groups, with each new id read from `bulk/{uuid}/detailed-status` → `result_serialized_data` |
 | bulk DELETE | — | fails for products on ACCS ("couldn't be removed", 25 of 25 batches); not used |
 
 Import API behaviour that the design has to carry:

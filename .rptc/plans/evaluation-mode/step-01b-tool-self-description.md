@@ -2,7 +2,7 @@
 
 **Ships:** every tool declares what it IS and what to CALL it, in its own
 definition, instead of four surfaces each guessing from its name.
-**Depends on:** step 01 (shipped, `f40a7a954`).
+**Depends on:** step 01 (shipped, `07ff4041b`).
 **Blocks:** step 04 — the plain-language trace needs authored names and cannot
 invent a fourth transform.
 

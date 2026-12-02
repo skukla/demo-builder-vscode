@@ -96,7 +96,7 @@ Clicking it launches Claude Code based on these settings:
 Clicking launches `claude --continue` in a VS Code integrated terminal rooted at the project. The "Claude Code" terminal is reused across launches (one per project per window), and a prompt click pastes the prompt straight into the live session.
 
 > **The `demoBuilder.ai.surface` and `demoBuilder.ai.dockToRight` settings were REMOVED**
-> in `7bbe1bd9e`, along with the Claude Code extension surface itself. The wand entry
+> in `954e016f1`, along with the Claude Code extension surface itself. The wand entry
 > point has to insert a prompt into the LIVE conversation; the extension's URI handler
 > opens a NEW chat every time with no public API to reach the running one, so every
 > prompt click on that surface lost the conversation it was meant to extend. The

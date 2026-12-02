@@ -212,7 +212,7 @@ directory was.
 **But note how that finding was itself wrong.** It recorded that `showIntegrations.ts` "still
 hand-lists 19 handler references" — read out of the plan's own text, not measured. A
 claim-validation pass later the same day measured it: **0 references.** The hand-list had been
-replaced by `getRegisteredTypes()` in `0b9f0f6d`, and the item was archived as shipped.
+replaced by `getRegisteredTypes()` in `5e94f4ed`, and the item was archived as shipped.
 
 So this scan has a second blind spot beyond the bare-path one in §4: **it verifies that the
 record points at real files, never that the record is true.** A shipped item's links resolve

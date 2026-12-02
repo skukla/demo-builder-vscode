@@ -83,8 +83,8 @@ All tests pass. The warning doesn't fail CI. It does add ~5-30s to the wall-cloc
 
 ## What we ruled out
 
-- BYOM Phase 1 ship (`d859e0ff`): didn't introduce the warning; it was there beforehand.
-- AI context update (`871023df`): same.
+- BYOM Phase 1 ship (`d61ce098`): didn't introduce the warning; it was there beforehand.
+- AI context update (`879c4c10`): same.
 - Auth fix branch: same. Three new test files added today, none use timers.
 - The auth fix's new module-level imports (`projectAppBuilderPredicate.ts`, dynamic imports of `ComponentRegistryManager`): all pure / synchronous classes with no module-level timers, intervals, sockets, or listeners.
 

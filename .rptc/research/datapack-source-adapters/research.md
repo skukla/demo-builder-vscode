@@ -1,6 +1,6 @@
 # Datapack sources as adapters
 
-Researched 2026-11-05, at `ea6121e21` on `fix/release-walk-fixes`. Asked by the owner: the Datapacks
+Researched 2026-11-05, at `c32563df7` on `fix/release-walk-fixes`. Asked by the owner: the Datapacks
 feature should be the glass over whichever data source is on, with each source an adapter, so an SC
 sees little difference between a pack from Demo Builder's store and one from the Data Installer.
 How close are we, and could the sources become one easy-to-read setting that allows either or both?

@@ -32,7 +32,7 @@ the copies **no longer agree**.
   `src/features/eds/handlers/storefrontSetupPhases.ts:282-283` to apply code patches during
   storefront setup.
 - **Failure mode — CORRECTED 2026-08-11 after the fix landed.** The first write-up here (and
-  in commit `ab198c72`) said "change the demo package after a stack is chosen". **That is
+  in commit `a77b8223`) said "change the demo package after a stack is chosen". **That is
   wrong and the scenario is unreachable:** `handlePackageSelect` sets `selectedStack:
   undefined` in the same update (`WelcomeStep.tsx:99`), so the effect's `eds-` guard cannot
   pass on a package change. I asserted a failure mode from reading one of the two functions
@@ -47,7 +47,7 @@ the copies **no longer agree**.
   `demo-packages.json`, `citisignal/eds-paas` carries nine, three of which
   (`product-teaser-*`) are the PDP link-encoding fixes.
 
-  Pinned by `WelcomeStep-edsConfigRefresh.test.tsx` (`dcfd7de1`), whose control confirms the
+  Pinned by `WelcomeStep-edsConfigRefresh.test.tsx` (`dfc7b3d8`), whose control confirms the
   two drift tests fail when the 14-field inline object is reinstated.
 - Proposal: extract one exported `buildEdsConfigFromStorefront(storefront, prev)` and call it
   from both. The standing Rule-of-Three override applies directly — the same behaviour has

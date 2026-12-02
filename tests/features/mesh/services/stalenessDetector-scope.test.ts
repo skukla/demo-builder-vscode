@@ -17,7 +17,7 @@ import type { Project } from '@/types/base';
  * `adobe-commerce-accs` happened to sort after `eds-accs-mesh`. Flip the order and
  * the detector compares the deployed snapshot against the mesh's own STALE copy,
  * finds them equal, and reports clean while the mesh queries a website with no
- * products. That is the failure `4b517cfb` was filed for, on the surface whose
+ * products. That is the failure `536b5559` was filed for, on the surface whose
  * entire job is catching it.
  */
 

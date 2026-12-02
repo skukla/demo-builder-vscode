@@ -7,7 +7,7 @@ Every phase of the datapack simplification is built and committed on fix/release
 2,425 test suites and 38,858 tests. Nothing is pushed.
 
 What is left needs you, in this order:
-1. **Push go**: given 2026-11-13; both pushed (b79801c87, ERP f64bd32).
+1. **Push go**: given 2026-11-13; both pushed (a8d2f0224, ERP f64bd32).
 2. **Live cycles on the test store** (they write to a real store, so they wait for you): Phase 2's
    saves, Undo Last Save and Restore; install, switch and uninstall; batch and agent reset; Clear
    Demo Data; Clear Commerce Instance; the held-attribute cases. Listed per slice below.
@@ -34,19 +34,19 @@ Live notes from the run follow.
 - Each slice: test first (rptc:feat), gate with exit codes captured, then commit.
 
 ## Progress
-- Phase 2 slices 1 to 4 done before the loop started: c4a7a6ca7, 0294c163e, a2b0a0076, 4e8bb0678.
-- Phase 2 slice 5, engine: da0fe7f4c. Undo Last Save installs the save before the newest over it,
+- Phase 2 slices 1 to 4 done before the loop started: fd64a5c6b, 159648ab7, 300d0a896, ac03504a6.
+- Phase 2 slice 5, engine: b439c8316. Undo Last Save installs the save before the newest over it,
   drops unsaved changes, and deletes the newest only after the job succeeds; it keeps a save another
   project uses or one shared in a project file. New agent tool undo_last_save (asks first).
   Evidence: 13 handler tests and 3 watcher tests written first and seen failing; 451 suites, 11,455
   tests pass; both typecheckers and lint clean.
-- Phase 2 slices 5 (screen) and 7: 2872053b8. Undo Last Save in the flyout's More menu with
+- Phase 2 slices 5 (screen) and 7: 8808a8ca6. Undo Last Save in the flyout's More menu with
   "Undo Last Save?" (blue Undo); Version History deleted; saves named by the datapack, never a date
   ("Install My Luma", "Saved to My Luma", "Permanently deletes it."). Full gate green: 2,395 suites,
   38,489 tests, lint, both typecheckers, duplication and dead-code checks.
-- Phase 2 slice 8: eb13bdd2e. Agent tool text, consent copy, the generated import-datapack skill and
+- Phase 2 slice 8: 2aa75c8d4. Agent tool text, consent copy, the generated import-datapack skill and
   the MCP server doc say saves, not versions; undo is undo_last_save. 469 suites pass.
-- Phase 2 slice 6: 3aeac5650. Restore My Luma on the demo's datapack: check first; "My Luma Is Up
+- Phase 2 slice 6: 0586ecb2f. Restore My Luma on the demo's datapack: check first; "My Luma Is Up
   to Date" when nothing changed; "Restore My Luma?" only with unsaved edits; a newer save alone runs
   without asking; a same-version restore is a real uninstall and reinstall. New agent tool
   restore_datapack. Also fixed: undo_last_save ignored its waitSeconds. Full gate green (2,397
@@ -69,7 +69,7 @@ Live notes from the run follow.
   rules (batched at the end), a look on screen, and the live cycle.
   Notes for later slices: two functions (the job hook, the window picker) run past the 50-line
   guideline; categories in Review Records are a flat list until the tree list moves to core (Phase 6).
-- Phase 4, S5: 09e4978eb. A Dry Run that finds a problem offers Fix with AI; the prompt is built from
+- Phase 4, S5: 8efb305f7. A Dry Run that finds a problem offers Fix with AI; the prompt is built from
   what the extension recorded about the Dry Run (fix the datapack, check again, report, never install
   without asking). Full gate green (2,405 suites, 38,663 tests).
 - Phases 3 and 5, S6: a switch opens the new window: "Switch to Bodea?", then "Save Your Changes
@@ -78,15 +78,15 @@ Live notes from the run follow.
   following J7-2), the run "Switching to Bodea", and the one-time tip after the first answer. The
   always-save box and its writer are gone; the setting stays, with glossary words. Full gate green
   (2,408 suites, 38,698 tests).
-- Phases 3 to 5, S7: 176a9e756. Uninstall opens the new window ("Uninstall My Luma?" over the type
+- Phases 3 to 5, S7: bbc326302. Uninstall opens the new window ("Uninstall My Luma?" over the type
   table, red Uninstall, no store name; the save question only with unsaved changes; the run as steps;
   "My Luma Uninstalled"). Every screen path now uses the new window, and the old install window, its
   form, pickers, removal confirm and spinner are deleted, after their still-true tests were ported
   (each dropped case names the decision that ended it). Full gate green (2,399 suites, 38,432 tests).
 - Correction (mine): the plan said to rethink the window's host past 200 lines; it passed that at S6
-  and I missed it. Split done (754e6cec1): host 148 lines, hook 146, every test unchanged; the
+  and I missed it. Split done (e74328820): host 148 lines, hook 146, every test unchanged; the
   data-installer doc now matches the window as built.
-- Phases 3 and 5, S8: ac2229149. Restore's check runs in the window ("Restore My Luma", then "My Luma
+- Phases 3 and 5, S8: 41122de3b. Restore's check runs in the window ("Restore My Luma", then "My Luma
   Is Up to Date", "Restore My Luma?", or straight to the run), per the walked prototype (Q6's
   recommendation). Full gate green (2,400 suites, 38,454 tests).
 - **The install window's rebuild (step-03) is done except S3** (background endings), which waits on
@@ -99,29 +99,29 @@ Live notes from the run follow.
 - Phases 5, 7 and 7b: the screen plan is written (step-04.md: three behaviour-preserving splits, then
   ten slices). It found Delete Store Configuration, Add Unused Items and the flyout's Install over
   another datapack still in the product, and a failed creation install recorded nowhere.
-- Step-04 R1 to R3: c3f663f24. Behaviour-preserving splits (the catalog view under its size cap, the
+- Step-04 R1 to R3: 4fd1de8ce. Behaviour-preserving splits (the catalog view under its size cap, the
   flyout's menu words in their own module, a core step list for the save run). Full gate green (2,403
   suites, 38,474 tests).
 - Found by R1 (an old defect): the flyout was meant to wait for the project's first answer (walk
   F92) but never did, a null-versus-undefined check. Being fixed now, with the header's save button
   (S1), which is built to P4-Q4's recommendation where a datapack has no install record.
-- F92 and step-04 S1: 6a7e13d28. The flyout waits for the project's first answer in a project's
+- F92 and step-04 S1: af7787e66. The flyout waits for the project's first answer in a project's
   Datapacks (two causes fixed). The header's save button is one state that never changes its words:
   waiting, Create, Save (Save, Save As New), Save As New, or none with no install record. Full gate
   green (2,406 suites, 38,507 tests). Not wired: Install from File opening the install window; folded
   into P4-Q10, since it needs the dialog's words and an undo case decided.
-- Step-04 S2: 608a811ec. "Save Changes to My Luma" (read-only type table, "4 changed", Review
+- Step-04 S2: dff2bb4ef. "Save Changes to My Luma" (read-only type table, "4 changed", Review
   Records, no line) and "Save As New Datapack" (one name field, empty or "My Luma" from someone else's,
   error room kept). Add Unused Items removed from the screen and the agent tools; the save refuses a
   taken Save As name. Fixed on the way: a store-less datapack was treated as a library one in two
   places. Full gate green (2,407 suites, 38,521 tests). Note: until AI_CONTEXT_VERSION is bumped after
   Phase 8, existing projects' agent skill still describes the removed inputs (the tools refuse them).
-- Step-04 S3: 2a368ad9c. Create is two windows: a wide picker with everything ticked (Cancel, Next),
+- Step-04 S3: 99f237927. Create is two windows: a wide picker with everything ticked (Cancel, Next),
   then the name (Back, Cancel, Create), ending "My Luma Created". The save only takes item lists, so a
   type ticked whole is read when Next needs it (a spinner on Next; can take seconds on a big store).
   The spinner on Select All Data and its shared code and styles are gone (nothing else drew them).
   Full gate green (2,407 suites, 38,534 tests).
-- Step-04 S4: f86881bac. A save's window shows "Export from Commerce" with its data types under it
+- Step-04 S4: 085027acd. A save's window shows "Export from Commerce" with its data types under it
   ("2 of 5 data types"), then "Save My Luma" as its own row. Found on the way: a failed save used to
   drop every row and show only the sentence; it now ends on the row it stopped on, a failed write on
   the save row. Agents see no change. The steps' styles (bold titles, spacing) moved to the shared
@@ -129,57 +129,57 @@ Live notes from the run follow.
   Style check: no element moved on any of the nine screens (the sample screens draw no run steps, so
   how the save's steps look is for the owner's screenshot pass). Full gate green (2,407 suites,
   38,548 tests). Live save owed.
-- Step-04 S5: e1ec0378a. The datapack panel: Install, "Switch to Bodea" over another installed
+- Step-04 S5: e4f0dd6c3. The datapack panel: Install, "Switch to Bodea" over another installed
   datapack, "Restore My Luma" on the installed one; no save buttons (saving is the header's); the
   More menu in short words (Save as File, Undo Last Save, Share or Stop Sharing; then Uninstall,
   Delete). Delete reads "Delete My Luma?" / "Permanently deletes it." and is hidden on Demo Builder
   datapacks for everyone. The library panel's bar is the More menu alone. Delete Store Configuration
   left the panel; the file load's row stays (P4-Q7). Only the Datapacks screen draws this panel; no
   styles changed. Full gate green (2,408 suites, 38,556 tests).
-- Step-04 S6: 899c1e35c. Cards say "Demo Builder" (and the Show choice "Demo Builder Datapacks");
+- Step-04 S6: ed4c6fccf. Cards say "Demo Builder" (and the Show choice "Demo Builder Datapacks");
   every card and panel date uses one format ("Saved Nov 10, 9:15 AM"); the amber dot says "Newer save
   available" exactly when Restore would install a newer save (one rule shared by Restore and the
   card). Measured in the real stylesheet: on the narrowest card (240px) the date and a tag do not fit
   one line; the tag now stays on the date's line and the date wraps (before, the tag dropped below);
   at 300px all fits. Full gate green on the committed code (2,407 suites, 38,558 tests).
-- Step-04 S7: 4084adc9e. A datapack install that fails during project creation (or an Edit) is now
+- Step-04 S7: 056bbdce3. A datapack install that fails during project creation (or an Edit) is now
   recorded on the project: which datapack, why, when, and how many retries. A partly installed run
   counts as failed (P4-Q11 as recommended). A later success clears it; a later failure adds a retry;
   anything that makes the project name another datapack or none clears it. Agents see the same
   failure and reason when they ask where a datapack would install. Shared project files never carry
   it (pinned by a test). Old projects show nothing. Full gate green (2,408 suites, 38,606 tests).
-- Step-04 S8: a246381f8. A failed install shows on its card (red dot, "Install failed", no check,
+- Step-04 S8: 8a481f7a2. A failed install shows on its card (red dot, "Install failed", no check,
   no border) and in the panel (the label and the reason, then Retry). Retry starts the install and
   opens the install window on it; after two failed retries the button is Fix with AI. A Retry that
   works makes the card show installed again. Agents can do the same (read the failure, start the
   install again). No styles changed. Full gate green (2,409 suites, 38,627 tests).
-- Step-04 S9: 16a8ecbea. The dashboard's Datapacks line says "None" with no datapack; a failed install
+- Step-04 S9: 6da67b9c3. The dashboard's Datapacks line says "None" with no datapack; a failed install
   keeps the bare name and adds the red dot, its hover "Install failed". No agent tool reads this line.
   Full gate green (2,409 suites, 38,632 tests).
-- Step-04 S10: 92bcdbc97. A search that finds nothing under the filter choice on view but finds
+- Step-04 S10: 11ec0c873. A search that finds nothing under the filter choice on view but finds
   datapacks elsewhere says so ("No matches in Recommended. 1 in Community Datapacks.") with a button
   there, on the Datapacks screen and the wizard. Load from File drops its Replace checkbox: the button
   reads "Replace Existing" only when the SC's own library already holds that datapack. Six unused
   styles deleted (none referenced). The builder raised a limit on the Title Case check to allow a
   label built at run time; undone, the labels are written out and the check proved to read them.
-- Step-04 closed: f82e98082. The closing scans found no import cycles and no stale doc names; one
+- Step-04 closed: 31902ce8c. The closing scans found no import cycles and no stale doc names; one
   declared request shape nobody used turned out to be the Review Records request, whose two senders
   passed an untyped object; both now use it (a misspelt field is rejected). Full gate green
   (2,410 suites, 38,653 tests). Phases 5, 7 and 7b are built.
-- Phase 6 plan: b1a767f1b (step-05.md). Found: the one-project reset and delete still use VS Code
+- Phase 6 plan: 3fe75e3ee (step-05.md). Found: the one-project reset and delete still use VS Code
   dialogs; reset still offers Clear (removed 11-12); a batch reset offers Uninstall Datapack and then
   ignores it; a VS Code dialog can appear mid-batch for an added demo whose content site is
   unreachable. Clear gets its own planning pass (P5-Q9). decisions.md corrected: the order rule's
   live test passed on 11-11.
-- Step-05 R1: a6df67dad. A reset, batch reset, delete or Edit that uninstalls the datapack now stops
+- Step-05 R1: 643c3babc. A reset, batch reset, delete or Edit that uninstalls the datapack now stops
   naming it when everything came out of Commerce (the Datapacks screen Uninstall's rule); it keeps
   the name when part was left, the removal failed or was skipped. Only the project record changes.
   Full gate green (2,410 suites, 38,668 tests). Live reset owed.
-- Step-05 R2: 208fb758a. The "Save Your Changes First?" window's frame moved to shared code, so
+- Step-05 R2: aeffc2481. The "Save Your Changes First?" window's frame moved to shared code, so
   the batch reset and delete can use the same window as Switch and Uninstall. Switch and Uninstall's
   tests pass unedited; style check: nothing moved on the nine screens, and the moved rule measured
   in the Datapacks screen matches the old one. Full gate green (2,411 suites, 38,672 tests).
-- Step-05 S1: 29a59686f. Reset and Delete Selected: when a datapack being removed has changes, the
+- Step-05 S1: c3776392e. Reset and Delete Selected: when a datapack being removed has changes, the
   red button opens "Save Your Changes First?" with a Datapack / Save As row per datapack (own under
   its own name, someone else's "My Bodea"), buttons "Reset Without Saving", "Cancel", "Save and
   Reset". The old Datapack Changes step is gone. Found: the run never read the answer for the SC's
@@ -188,53 +188,53 @@ Live notes from the run follow.
   removes one nobody was asked about; its one finding (two projects on one own datapack could not
   both save into it) is fixed and pinned by a test proven red on the old rule. Full gate green
   (2,411 suites, 38,690 tests). Live batch reset owed.
-- Step-05 S2: 851fa48e1. A project's Reset or Delete on the projects list opens the batch window
+- Step-05 S2: 7a1bc273b. A project's Reset or Delete on the projects list opens the batch window
   with one row instead of VS Code dialogs: "Reset Acme Luma?", button "Reset", "Resetting Acme
   Luma", "Acme Luma Reset" (P5-Q1 as recommended). Several projects keep their words. The list's
   old one-project handlers are gone; the dashboard keeps its own until S4; agent tools unchanged.
   Full gate green (2,411 suites, 38,687 tests).
-- Step-05 S3: c65799909. The batch window no longer grows on screen: while it reads, only a
+- Step-05 S3: 191c8c4c3. The batch window no longer grows on screen: while it reads, only a
   spinner with today's words shows where it will open; it appears once, at the questions' size
   (the install window's own mechanism). The run opens as its own window. Full gate green.
-- Reset stops offering Clear: b9c1946b2. The one-project reset (list, dashboard, Edit) no longer reads
+- Reset stops offering Clear: 47b6c6b5a. The one-project reset (list, dashboard, Edit) no longer reads
   the store or asks "Clear Demo Data Too" (owner 11-12). Clear Demo Data itself is unchanged. Full
   gate green (2,411 suites, 38,687 tests).
 - Owner answered P5-Q2, Q3, Q4 and Q9 on 11-13 (all as recommended); recorded in decisions.md.
-- Clear plan: 7a0dc5d3b (step-06.md). Owner answered P6-Q1 to Q4 on 11-13 (recorded in
+- Clear plan: 704db8205 (step-06.md). Owner answered P6-Q1 to Q4 on 11-13 (recorded in
   decisions.md): Clear warns and never refuses; Clear Commerce Instance uses the batch save question;
   failed reads split by kind (per-kind proposal with the owner); the shared order-state table is
   built in beta.153.
-- Step-05 S4: bd9a5c987. The dashboard's Reset opens the one-row batch window there; its Delete
+- Step-05 S4: 4d5abbcdc. The dashboard's Reset opens the one-row batch window there; its Delete
   opens the projects list on its one-row Delete window (owner's P5-Q2). Style check: nothing moved
   on the dashboard, projects list or integrations. Found by that check: the projects list threw on
   every load reading an answer with no data; fixed, with the same latent read in the Updates
   hand-off, both pinned by tests proven red first. Full gate green (2,411 suites, 38,705 tests).
 - Owner answered P6-Q3 on 11-13: failed reads in Clear reuse only existing pieces (recorded).
-- Step-05 S5: 3e947288b. The one-project reset and delete code nothing calls is deleted (the confirm
+- Step-05 S5: d7f82a5ae. The one-project reset and delete code nothing calls is deleted (the confirm
   dialog path, the reset notifications, resetProjectWithUI, deleteProject, deletionConfirmation.ts
   and more); tests that reached live code through it now drive the batch's functions; the batch,
   Edit and agent-tool suites unedited. Found: a batch EDS reset that succeeds with warnings (code
   not published, pages undone, mesh redeploy failed) no longer shows them; that came with S2 and S4.
   Fixing next. P5-Q8's mid-batch dialog is still reachable. Full gate green (2,405 suites, 38,551
   tests).
-- Step-05 S6 and the reset warnings: 919ee94b4. A ticked Uninstall Datapack now uninstalls on every
+- Step-05 S6 and the reset warnings: 9b74129ec. A ticked Uninstall Datapack now uninstalls on every
   reset, not only storefronts (owner's P5-Q3), after the reset checks it can rebuild; a successful
   reset's warnings show as orange lines on its row, from the agent tool's own summarizer; a failed
   row still says what happened to the datapack. An independent review found nothing blocking; its
   should-fix (the removal ran before the rebuild check, so a reset that could not rebuild still
   emptied the store) was fixed and proven by tests that failed with the old order. Full gate green
   (2,406 suites, 38,580 tests). Live reset owed.
-- Step-05 S7: 8d038a566. The agent's reset_project can uninstall the datapack with the same save
+- Step-05 S7: 540f126cc. The agent's reset_project can uninstall the datapack with the same save
   answers as the window (owner's P5-Q4), through the same code as the button; a datapack with
   unsaved changes and no answer is refused and nothing is reset. Aligned on the way: changes 'drop'
   meant something narrower in delete_project than in the windows; both tools now match the windows'
   Without Saving. Full gate green (2,408 suites, 38,606 tests). Live agent reset owed.
 - Reset and delete (step-05) are built, except P5-Q8 (the mid-batch dialog), which is yours.
-- Step-06 C1: fc5edf517. The indented category tree is a shared component; Create Datapack's
+- Step-06 C1: 9bcb55998. The indented category tree is a shared component; Create Datapack's
   categories show as that tree, ticking unchanged. The filter now matches a category's own name (as
   the prototype does), not its full path. Style check: nothing moved; the tree's rules measured in
   the Datapacks screen. Full gate green (2,410 suites, 38,626 tests).
-- Step-06 C2a: f28dc929a. Clear works on every website the project uses, whole (no store picker),
+- Step-06 C2a: 51a1fb5fb. Clear works on every website the project uses, whole (no store picker),
   with a full list per type and no kept reasons; a website another project uses warns and Clear
   continues (owner's P6-Q2); failed reads split by kind from existing pieces (P6-Q3). An independent
   review found one blocking problem (with orders unread, the ERP integration was still asked to close
@@ -243,11 +243,11 @@ Live notes from the run follow.
   uses kept, categories left alone when products or cart rules are unread, access-refused reads
   offering Open Commerce Admin, and the agent's consent naming the websites. Nothing is deleted that
   was not before. Full gate green (2,410 suites, 38,621 tests). Live Clear owed after C3.
-- Step-06 C2b: 07861c7d6. The Clear window as walked: "Clear Bodea Demo Data?", the type table,
+- Step-06 C2b: 4d2991274. The Clear window as walked: "Clear Bodea Demo Data?", the type table,
   Review Records with Removed and Kept tabs (the notice dot on kept counts, categories as a tree),
   red "Clear N Items"; failed reads with the agreed offers. The install window's shared pieces are
   unchanged (its tests unedited); style check: nothing moved. Full gate green (2,411 suites, 38,648).
-- Step-06 C3: 07950f078. Clear Demo Data is complete: pressing Clear asks "Save Your Changes First?"
+- Step-06 C3: c3ee7e25c. Clear Demo Data is complete: pressing Clear asks "Save Your Changes First?"
   when the datapack has changes, uninstalls the datapack through the engine's own removal, then clears
   the rest, in one run window ending with Open Commerce Admin for what Commerce cannot reset. A failed
   save or removal stops before anything else is cleared, with Retry. Two independent reviews found
@@ -259,7 +259,7 @@ Live notes from the run follow.
   once cannot both uninstall. Full gate green (2,415 suites, 38,712 tests). Live cycle owed: install,
   reinstall with nothing sent, Clear, a second Clear changes nothing; plus a store where another demo's
   product and one where your own product carries a datapack attribute.
-- Step-06 C4: 55b4065f5. Clear Commerce Instance: choose websites (each shows which projects use
+- Step-06 C4: 925bce789. Clear Commerce Instance: choose websites (each shows which projects use
   it), then the summary, the warning and "I understand". Each project whose datapack sits wholly on
   the chosen websites of this instance is uninstalled first (the batch save question for unsaved
   changes; its project file written without switching), then the chosen websites are cleared. Two
@@ -271,45 +271,45 @@ Live notes from the run follow.
   (this also protects Uninstall, Reset and Delete); the list is re-checked before any uninstall.
   Full gate green (2,420 suites, 38,764 tests). Live cycle owed: two projects on one website, a
   datapack also on a second website, a project with an older datapack's records.
-- Step-06 C5: 335cb189e. The Datapacks header's Clear button is a Clear menu (Clear Demo Data, Clear
+- Step-06 C5: 25c083c38. The Datapacks header's Clear button is a Clear menu (Clear Demo Data, Clear
   Commerce Instance); two Command Palette entries open the current project's Datapacks with that
   window open, refusing without a project or a Commerce backend. Full gate green (2,422 suites,
   38,794 tests).
-- Step-06 C6: 62ef1ad06. Agents can now do everything both Clear windows do: check_demo_data takes a
+- Step-06 C6: 892abb26c. Agents can now do everything both Clear windows do: check_demo_data takes a
   website choice, and the new clear_commerce_instance clears the chosen websites (needs the instance
   check's token and "I understand"; its consent names the websites, the projects uninstalled first,
   those that keep their datapack and those that lose their demo data). The agent test set's clear
   prompt was out of date (stores, "didn't install"); rewritten, and a prompt added for the new tool.
   Found: the agent-reach scan cannot see the Clear handlers (it only reads one way of registering
   them); recommended as its own fix. Full gate green (2,423 suites, 38,812 tests).
-- Step-06 C7: 4cdce1289. The shared progress window keeps one height: a row's problem takes that
+- Step-06 C7: eee08917c. The shared progress window keeps one height: a row's problem takes that
   row's second line (one line, full text on hover), and the closing sentence under the rows goes
   when a row already says it; warning notes are orange; a status icon no longer grows a window's
   title row. Style check: nothing moved on the nine screens; the new rules measured in the Datapacks
   screen (orange #e87400). Full gate green (2,423 suites, 38,823 tests).
 - Clear (step-06) is built: C1-C7. No import cycles. Live cycles owed (listed per slice above).
-- The shared order-state table: ac4a6923a. The order reset rule's seven cases live in one data file
+- The shared order-state table: 47fd965c0. The order reset rule's seven cases live in one data file
   here; the ERP integration keeps a byte-identical copy, and both repos pin the same fingerprint, so
   a change in one without the other fails a test. The two copies already matched (only this repo's
   header was stale). The ERP half is committed on a local branch there (commerce-erp-integration,
   fix/shared-order-cases, f64bd32, based on the shared main because local main was 72 commits behind),
   NOT pushed: pushing needs the owner's go. Full gate green (2,424 suites, 38,827 tests).
 - Phase 6 (reset, delete and Clear) is built.
-- Phase 8: 44b1b96ac. Agents match the screen: the Data Installer destination is gone for agents
+- Phase 8: ff0c12b51. Agents match the screen: the Data Installer destination is gone for agents
   (D7; copy_library_datapack_to_installer removed, load_datapack_zip forces the library); agent Delete
   can remove a pack of saves whole, as the screen does; every datapack tool's description, narration
   and consent use the screen's words; the import-datapack guide gains a screen-to-tool table, Retry and
   the save question. AI_CONTEXT_VERSION 61 -> 62, so existing projects refresh their guides on the
   next start. The agent test set's copy prompt now checks the agent says it cannot. Full gate green
   (2,425 suites, 38,851 tests). All datapack phases (2 to 8) are built.
-- Phase 1b, the last nine windows: d7f0fcd30. Three moved onto the Steps window, which opens at
+- Phase 1b, the last nine windows: 76cbea220. Three moved onto the Steps window, which opens at
   its content's height and keeps it: Manage APIs, Assign ERP Products (its way out now reads Cancel,
   beside Assign) and AI Capabilities (it no longer shrinks while Regenerate runs). A failed read or
   an empty state is now a small result window. The other six stay in the layout ledger with reasons
   rewritten to match the code; four need your decision (walkthrough queue). The Title Case check
   now reads one more label (AI Capabilities' Close), so its allowance dropped from 66 to 65. No
   stylesheet changed. Full gate green (2,425 suites, 38,858 tests).
-- Phase 1b, done while waiting: ERP Downtime (863c5c2ca) and Edit Demo Package (f8ece2e6e) moved
+- Phase 1b, done while waiting: ERP Downtime (346aa89fa) and Edit Demo Package (0204fead4) moved
   onto the Form layout, whose failure line is what both waited for. Same words; Cancel beside the
   commit, as every form; a read failure is a result window with Close. An unused style rule removed.
   Stopped there: the other nine change size or layout, and nothing here can show how they look (the
@@ -322,7 +322,7 @@ Live notes from the run follow.
 - A docs commit (c8d35d150) swept up a source deletion a builder had staged, because it was made
   with `git add <file> && git commit`, which commits everything staged; the branch did not build at
   that commit. It was the latest commit and unpushed, so it was redone with the docs file only
-  (d44f49d22); the deletion went into S5. The other docs commits of the day were checked: none
+  (e6004a373); the deletion went into S5. The other docs commits of the day were checked: none
   touched a file outside .rptc. Docs commits now name their paths (`git commit -- <paths>`).
 - S6 was committed before its gate passed: the commit command did not depend on the gate's result,
   and one test had failed (a token check reading git's file list still named a file the slice had
@@ -330,7 +330,7 @@ Live notes from the run follow.
   then passed on the committed code. Nothing was pushed. Every commit since depends on the gate.
 - Before the loop I told the owner step-02.md recorded why slice 3 refuses rather than repoints. It
   did not: a hook blocked that command before it ran, and only the file was committed. Recorded now
-  (cb22d910a).
+  (f0cb0a2c8).
 
 ## Walkthrough queue (for the owner)
 - Eleven more questions from the screen plan (step-04.md, P4-Q1 to P4-Q11), each with a

@@ -388,7 +388,7 @@ it.
     // leave the CDN serving a stale config.json. Registered before anything
     // can construct one.
 
-Commit `cbcb927db`, **2026-08-15** — the day of the incident — titled *"register
+Commit `79a6b2d18`, **2026-08-15** — the day of the incident — titled *"register
 one DA.live token source instead of threading it per caller"*. D-3 was raised on
 2026-08-28 and did not account for it.
 

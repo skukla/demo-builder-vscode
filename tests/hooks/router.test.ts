@@ -386,7 +386,7 @@ describe('secret-files rule — public repo defense-in-depth', () => {
  * written, reviewed, and proved dead by its own harness before anyone noticed the
  * gate. The first was caught by a test written for that one rule; this generalises
  * it so the third time fails immediately. (Both rules have since moved to the
- * dev-pipeline plugin's shell guard, 319ab010a; their files are gone here.)
+ * dev-pipeline plugin's shell guard, abfadd4e7; their files are gone here.)
  *
  * The table is checked against the directory in BOTH directions, so a new rule
  * cannot skip it and a deleted one cannot leave a row behind.

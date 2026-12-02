@@ -9,7 +9,7 @@ Scope: docs/architecture/adr/004-claude-code-harness.md, docs/architecture/adr/0
 
 | Finding | Severity | Claim | Verdict | Note |
 |---|---|---|---|---|
-| F1 | medium | Request: the new history says barrel importers were converted as each file was touched, but the barrels were removed in a deliberate sweep on 2026-08-31. | PROPOSE FIX | Now 'All five were retired on 2026-08-31 (355c18c63, 8cc07b66b)'; both commits confirmed with git log. |
+| F1 | medium | Request: the new history says barrel importers were converted as each file was touched, but the barrels were removed in a deliberate sweep on 2026-08-31. | PROPOSE FIX | Now 'All five were retired on 2026-08-31 (ae027582c, 72f7c0587)'; both commits confirmed with git log. |
 | F2 | medium | Correctness: unchanged lines say the 43 re-export indexes are a shrink-only ledger, contradicting the current ban (there before the change). | PROPOSE FIX | Now 'The 43 that predated this were a shrink-only ledger (reExportIndex), emptied on 2026-08-31; it and featureBarrels are now outright bans.' Lines 67 and 85 are about the unenforced core-versus-feature split and the dead-barrel check, not about barrels existing, so they stay. |
 | F3 | medium | Correctness: 'builds and registers every command' is false; other files register commands directly. | PROPOSE FIX | Now 'it builds and registers the commands that extend BaseCommand'. |
 | F4 | medium | Request: '19 remain, seeded so the set cannot grow' is a false present-tense count. | PROPOSE FIX | Now 'It was seeded with 19 on 2026-08-29 so the set cannot grow'. |

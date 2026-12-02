@@ -1,13 +1,13 @@
 # One progress vocabulary and structure for every flow
 
-**Status: all eight slices done (2026-10-16).** Slices 1 to 7 are committed (`dd3710d91`
-to `7461e9409`); slice 8 landed as `a4cb0ee15` (Backlog: PL-59).
+**Status: all eight slices done (2026-10-16).** Slices 1 to 7 are committed (`e9f2a4abb`
+to `23e854b35`); slice 8 landed as `557e5a11b` (Backlog: PL-59).
 
 Owner, 2026-10-16 (release walk): "Everything should be consistent. Republish and project
 creation. Every flow." Approved plan and order the same day.
 
 Evidence: the inventory of 17 progress flows (this session; summarised below). Reset is
-already converted (`1a208f515`, `src/core/utils/resetStages.ts`) and is the model.
+already converted (`42ee02879`, `src/core/utils/resetStages.ts`) and is the model.
 
 ## The structure (all surfaces)
 
@@ -61,20 +61,20 @@ Mesh, App Builder, ERP and AI-files steps already come from the table and keep t
 
 ## Slices (each: TDD, gate, one commit) — all done
 
-1. **[done `dd3710d91`] Shared emitters** — `edsPipeline.ts`, `helixSiteContent.ts`, `catalogPrewarmService.ts`,
+1. **[done `e9f2a4abb`] Shared emitters** — `edsPipeline.ts`, `helixSiteContent.ts`, `catalogPrewarmService.ts`,
    `daLive` copy: emit the vocabulary names; counts as ": n of N <unit>". Every flow that
    runs the pipeline inherits it.
-2. **[done `7960ce701`, `3a53974bc`] Sync Storefront, Refresh Blocks, Project delete** — real steps from the table; line 2
+2. **[done `9fb91b5fb`, `f2027e719`] Sync Storefront, Refresh Blocks, Project delete** — real steps from the table; line 2
    carries their messages (today the first message freezes as the step, or every message
    is a step).
-3. **[done `86f05ed9f`] Republish (dashboard + agent)** — steps from the vocabulary, not one catch-all stage.
-4. **[done `ccf71ef1a`] Project creation + storefront setup (wizard)** — steps from the table (no Title Case,
+3. **[done `b7c9966eb`] Republish (dashboard + agent)** — steps from the vocabulary, not one catch-all stage.
+4. **[done `52f49b7b5`] Project creation + storefront setup (wizard)** — steps from the table (no Title Case,
    no counts on line 1), storefront setup's raw messages to line 2, setup groups reuse
    Reset's group names where the work is the same.
-5. **[done `7461e9409`] Counts misused as positions** — store-change product pages, datapack watcher.
-6. **[done `7461e9409`] Edit keeps Reset's position; generic project reset steps into the table.**
-7. **[done `7461e9409`] Check for Updates / apply** — onto the shared progress routing.
-8. **[done `a4cb0ee15`] Enforcer** — a `tests/sop` suite: every step reported is a table label; no step
+5. **[done `23e854b35`] Counts misused as positions** — store-change product pages, datapack watcher.
+6. **[done `23e854b35`] Edit keeps Reset's position; generic project reset steps into the table.**
+7. **[done `23e854b35`] Check for Updates / apply** — onto the shared progress routing.
+8. **[done `557e5a11b`] Enforcer** — a `tests/sop` suite: every step reported is a table label; no step
    carries a count that is not a position. Handbook convention + count bumps.
 
 ## Watch-outs

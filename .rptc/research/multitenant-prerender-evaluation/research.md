@@ -81,7 +81,7 @@ the **current generic-template** version (no real product data) already:
   leave no orphaned authored doc.
 - **Stays decoupled** — one registration per storefront; the drop-in hydrates real product data
   client-side, as it already does.
-- It is **default-on** in the extension as of commit `7449d99` (`byom.enabled` true,
+- It is **default-on** in the extension as of commit `dce2e5a` (`byom.enabled` true,
   `overlayUrl` defaults to the deployed action).
 
 **Therefore the urgent fix is SEPARABLE from the architecture fork.** Shipping/registering the
@@ -93,7 +93,7 @@ rest on its own timeline.**
 
 If PDPs still 404 with the overlay nominally on, the likely culprits (verify, don't assume):
 the storefront predates the overlay and was never re-created/reset (overlay is registered only
-on create/reset); the released extension build predates `7449d99`; the `render-pdp` action
+on create/reset); the released extension build predates `dce2e5a`; the `render-pdp` action
 isn't actually deployed/returning 200; or the storefront's real PDP URL format doesn't match
 `parsePdpPath`'s `/products/{urlKey}/{sku}` (→ the action 404s it).
 
@@ -129,7 +129,7 @@ the worst of both worlds for demos:
 - A shared service that *stores* per-tenant rendered HTML needs a **per-tenant control plane**:
   a registry of org/site → Commerce endpoint + credentials, plus per-tenant storage
   namespaces and per-tenant state files. That is exactly the secret-management and
-  coupling surface the team **deliberately walked away from** in commit `facaec1` (dropped
+  coupling surface the team **deliberately walked away from** in commit `a6204b5` (dropped
   the shared secret to keep the action stateless and self-service).
 - Stored output introduces **staleness** (Adobe's is up to ~60 min) and a **purge obligation**
   on every reset/edit — re-coupling the service to Demo Builder (§4).

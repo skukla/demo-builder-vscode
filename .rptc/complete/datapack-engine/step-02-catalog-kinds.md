@@ -1,7 +1,7 @@
 # Step 02: the install record and the catalog kinds
 
-Status: **done** 2026-10-27 (`c8670cbc7` record; `548fabcf3` attributes and sets; `5524817b1`
-categories; `39691b4c0` stock; `a0dc9d815` products and quantities). Not yet run against a live
+Status: **done** 2026-10-27 (`0b555af22` record; `e4054c315` attributes and sets; `dc9d9eadb`
+categories; `a6f373083` stock; `53e99086d` products and quantities). Not yet run against a live
 store.
 
 Specification: [catalog-spec.md](../../research/datapack-engine/catalog-spec.md), the service's

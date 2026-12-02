@@ -1,6 +1,6 @@
 # Codebase sweep — 2026-08-18
 
-Run at the `v1.0.0-beta.133` cut, on `develop` at `74f60228`. Propose-only: no code
+Run at the `v1.0.0-beta.133` cut, on `develop` at `665fb0ea`. Propose-only: no code
 was changed by this pass.
 
 ## Movement since last sweep (2026-08-11)
@@ -10,7 +10,7 @@ was changed by this pass.
 | component-extraction | 4 groups | **3 groups** | Improved. No group grew; none is a shared shell |
 | code-duplication (jscpd, `scan.sh`) | 64 clones / 0.70% | **71 clones / 0.66%** | Count up 7, density DOWN. One real cross-feature finding below |
 | circular-dependency | 13 cycles | **14 cycles** | +1, but the two sampled are `import type` in one direction — erased at compile time |
-| dead-code doc-drift | 0 | **0** | One hit found earlier this session and fixed in `74f60228`; back to zero |
+| dead-code doc-drift | 0 | **0** | One hit found earlier this session and fixed in `665fb0ea`; back to zero |
 
 Note on the jscpd number: `scan.sh`'s own thresholds give 71. An ad-hoc
 `--min-lines 5` run gives 142 — **not comparable to the baseline**, and recorded here

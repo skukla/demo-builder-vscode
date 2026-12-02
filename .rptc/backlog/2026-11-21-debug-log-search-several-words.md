@@ -20,5 +20,5 @@ Done when the filter takes several terms (any or all), with the tool's descripti
 
 ## Shipped so far
 
-- 2026-11-23  Loop 2026-11-23: built (cf56b1076, on loop/2026-11-23-backlog): filter takes a string or up to ten terms, matchAll for every term, echoed terms counted against the byte budget. Reviewed (opus, 2 low findings fixed). Live check after merge: the running build is develop's.
-- 2026-11-23  docs(backlog): loop notes for PL-110, PL-72 and AI-80 (`8d93af5ff`)
+- 2026-11-23  Loop 2026-11-23: built (ea4097646, on loop/2026-11-23-backlog): filter takes a string or up to ten terms, matchAll for every term, echoed terms counted against the byte budget. Reviewed (opus, 2 low findings fixed). Live check after merge: the running build is develop's.
+- 2026-11-23  docs(backlog): loop notes for PL-110, PL-72 and AI-80 (`d479a4706`)

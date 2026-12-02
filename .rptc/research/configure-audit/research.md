@@ -1,6 +1,6 @@
 # Configure: what it should do, and where it falls short
 
-Researched 2026-10-13 at `9107c703b` on `loop/2026-10-05-release-candidate`. Asked by the
+Researched 2026-10-13 at `e487c310b` on `loop/2026-10-05-release-candidate`. Asked by the
 owner: "Configuring a project is used more often than editing one, so we need to nail down
 what configuring will do and make sure that it is solid." Three read-only audits (what Save
 does, history and tests, agreement with the other doors), then the findings marked

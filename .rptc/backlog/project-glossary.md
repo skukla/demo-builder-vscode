@@ -67,11 +67,11 @@ direction rather than the comprehension one.
 
 ## Shipped so far
 
-- 2026-08-30  docs(claude-md): add the glossary, drop nine unverifiable stamps (`fda58735e`)
+- 2026-08-30  docs(claude-md): add the glossary, drop nine unverifiable stamps (`cb7cfeee3`)
 
   The sha here was first written as `5bd339c85`, which is dangling. `unlogged
   --write` recorded the sha, and folding its own edit back in with `git commit
   --amend` then replaced that commit — so the record named an object no longer in
   branch history. Log, then commit the log as its OWN commit; never amend after
   logging.
-- 2026-08-30  chore(backlog): point PL-26's log line at a commit that exists (`cacb8ce6d`)
+- 2026-08-30  chore(backlog): point PL-26's log line at a commit that exists (`af7ec871b`)

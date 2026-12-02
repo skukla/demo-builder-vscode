@@ -6,7 +6,7 @@
 > **Current state, measured on `develop` 2026-08-18:**
 >
 > - `src/features/data-installer/` is PRESENT on `develop`. The public API index landed in
->   `41fa521f` (2026-08-16) and roughly fifteen further commits followed through 2026-08-17
+>   `8fc1718b` (2026-08-16) and roughly fifteen further commits followed through 2026-08-17
 >   — removal warnings, the card's instance check, the flyout refresh, reset semantics.
 > - Per `HANDOFF.md`, **Stages 1, 2 and 4 have shipped and Stage 2 is verified live end to
 >   end** (import, watch, reset, targeting). **Stage 3 (export) is the only DoD item left,
@@ -33,7 +33,7 @@
 
 **Branch**: `feature/data-installer` (worktree at
 `demo-builder-vscode.worktrees/feature/data-installer`)
-**State**: **Stage 1 SHIPPED** — merged to `develop` as `a3c07420` (14 commits,
+**State**: **Stage 1 SHIPPED** — merged to `develop` as `568599e1` (14 commits,
 fast-forward). Gate-green at merge: 17 suites / 265 tests in the feature, whole
 suite 988/12,617, `tsc` clean, whole-repo lint 0 problems, `npm run compile` emits
 `dataInstaller-bundle.js`. All four UI surfaces visually confirmed by the user.

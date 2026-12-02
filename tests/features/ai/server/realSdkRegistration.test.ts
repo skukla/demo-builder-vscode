@@ -2,7 +2,7 @@
  * Every tool must register against the REAL McpServer.
  *
  * WHY THIS EXISTS. `get_component_requirements` shipped with a raw JSON-Schema
- * `inputSchema` where the SDK requires zod (commit e26bd01e). The SDK throws
+ * `inputSchema` where the SDK requires zod (commit 8c2768f6). The SDK throws
  * "inputSchema must be a Zod schema or raw shape" — inside `registerExtraTools`,
  * so it aborted registration for EVERY tool and left a server that bound its
  * socket and never answered a handshake. The whole agent surface was dead.
@@ -215,7 +215,7 @@ describe('registration against the real MCP SDK', () => {
                 'raw_json_schema',
                 {
                     needsAuth: false,
-                    description: 'the e26bd01e mistake',
+                    description: 'the 8c2768f6 mistake',
 
                     // Deliberately the wrong shape: a raw JSON Schema where zod is declared.
                     inputSchema: {

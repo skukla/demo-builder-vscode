@@ -136,7 +136,7 @@ in PL-104.
   field the cast hides, and mocks cannot see it. A cast adapting a browser/DOM
   API quirk inside one function (`timer as unknown as { unref?... }`) is noise.
   Fix shape: build the object the callee declares, or widen the callee to
-  `unknown` where it treats the value as opaque (the 9144bee9 comm-manager
+  `unknown` where it treats the value as opaque (the d6c41f1e comm-manager
   precedent) — never delete the cast by loosening the assertion.
 - **Relay chains** (guided, no scanner — judgment decides): a value passed
   through ≥3 hops that never READ it, only forward it, flags a missing
@@ -149,7 +149,7 @@ in PL-104.
   (`unknown`/cast/`Record`) — everything downstream of it is convention-only
   regardless of depth. Fix shape: one shared declaration spread through
   (webviewPayloads precedent), or a deps object whose consumers declare
-  `Pick<>` of what they read (the 3df264c6 HandlerContext precedent) — a bag
+  `Pick<>` of what they read (the 6e00421e HandlerContext precedent) — a bag
   WITHOUT per-consumer Picks just trades threading for partial-construction
   casts, which is how seven of them had accumulated by 2026-08-21.
 - **Call-site signals** (measured 2026-08-21 — raw fan-in is NOT one of them;

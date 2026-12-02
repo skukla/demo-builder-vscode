@@ -105,7 +105,7 @@ Reuse is unchanged: a resumed conversation never re-reads the file, so
 
 ### Measured — A/B, 2026-08-24
 
-Five reconstructed prompts, both arms, live server `develop@043fa0db6`, the same
+Five reconstructed prompts, both arms, live server `develop@919df7877`, the same
 43-tool read-only allowlist. `get_current_project` was called in **3 of 5** control
 runs and **0 of 5** treatment runs. Zero errors in either arm.
 

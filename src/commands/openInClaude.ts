@@ -516,7 +516,7 @@ export async function resetAiOnboardingState(context: vscode.ExtensionContext): 
     await context.globalState.update('demoBuilder.ai.firstClaudeOpenTipShown', undefined);
 
     // No demoBuilder.ai.surface / dockToRight clears any more: those settings
-    // were removed from package.json in 7bbe1bd9, and VS Code REJECTS
+    // were removed from package.json in 954e016f, and VS Code REJECTS
     // `update()` on an unregistered key — so the two clears this block used
     // to attempt could only throw, aborting this function before the
     // claudeCode cleanup below ever ran (callers swallow the rejection with

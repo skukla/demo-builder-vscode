@@ -139,7 +139,7 @@ causes look exactly like one.
   and a real shadow. **The instrument could not see these hover states at all
   before.** Read without checking, this is 17 regressions.
 - **4 cells on integrations**: the "Event providers" button, deliberately removed
-  in `4a3889049`. An element that vanishes shows up as `absent in AFTER`, which is
+  in `282dd884b`. An element that vanishes shows up as `absent in AFTER`, which is
   worth keeping distinct from a value that moved.
 
 The moral for the next comparison: a moved interaction cell has three plausible

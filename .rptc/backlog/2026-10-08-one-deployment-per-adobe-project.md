@@ -107,7 +107,7 @@ Two live registrations confirmed, one per workspace, which is the duplicate the 
 ## Live cleanup, 2026-10-09 01:00 to 01:15 UTC (owner: "Go.")
 
 Run through the running extension's MCP tools on the release-candidate build
-(`loop/2026-10-05-release-candidate@00159e017`), each place read back by API, never
+(`loop/2026-10-05-release-candidate@45cdb5ff1`), each place read back by API, never
 believed from the tool's own answer.
 
 **Before.** Both project records held a deployed pair into Adobe project
@@ -177,9 +177,9 @@ after "Refresh registrations", and Apps > App Management lists one app.
 
 ## Shipped so far
 
-- 2026-10-08  fix(app-builder): one deployment per ERP name in an Adobe project, and a removal confirms its Commerce Admin registration is gone (`0078d4805`)
-- 2026-10-08  fix(authentication): the extension-point registry is a bare map, as the live service answers it (`f3cf95d30`)
-- 2026-10-08  fix(app-builder): name what a removal checks, and say why Adobe refused a delete (`cb5c45420`)
-- 2026-10-08  docs(backlog): AB-69 logs cb5c45420 (`c1ba61c66`)
+- 2026-10-08  fix(app-builder): one deployment per ERP name in an Adobe project, and a removal confirms its Commerce Admin registration is gone (`6f080804b`)
+- 2026-10-08  fix(authentication): the extension-point registry is a bare map, as the live service answers it (`d031f1cd9`)
+- 2026-10-08  fix(app-builder): name what a removal checks, and say why Adobe refused a delete (`8f9ac2157`)
+- 2026-10-08  docs(backlog): AB-69 logs 8f9ac2157 (`d7852c9a2`)
 - 2026-10-19  Reassessed 2026-10-19 (loop): the built scope is on the branch; one browser check remains, in the walkthrough queue
 - 2026-11-20  Released in v1.0.0-beta.153

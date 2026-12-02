@@ -55,4 +55,4 @@ third review of the DI-24 follow-ups.
 
 ## Shipped so far
 
-- 2026-12-01  2026-12-01: slice 5 step 1 (85f67f953, feature/pl-124-slice-5-data-installer): a raw error inside a job, a Node ENOENT included, now shows the fixed sentence on the Datapacks screen and on Reset, with the raw text kept for agents and the log; Commerce's words are still translated. Not merged to develop yet.
+- 2026-12-01  2026-12-01: slice 5 step 1 (3fc5eff9c, feature/pl-124-slice-5-data-installer): a raw error inside a job, a Node ENOENT included, now shows the fixed sentence on the Datapacks screen and on Reset, with the raw text kept for agents and the log; Commerce's words are still translated. Not merged to develop yet.

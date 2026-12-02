@@ -402,7 +402,7 @@ suites mock `@/core/di`. Checked before claiming a hazard.
   non-empty mock sets; extract to `.testUtils` using the testUtils-owns-the-SUT-import
   pattern (§3 of `webview-test-authoring`; 59 precedents in this repo).
 
-  `AdobeAuthStep` is done and is the worked example (`dea9dde05`): the four specs'
+  `AdobeAuthStep` is done and is the worked example (`b7f9b02e9`): the four specs'
   mock blocks were confirmed byte-identical BEFORE moving anything, the testUtils took
   both mocks and re-exported the component, and the result was checked three ways —
   74 tests green, per-file unique assertion sets unchanged (17/12/3/8), and a PLANTED

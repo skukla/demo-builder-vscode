@@ -19,7 +19,7 @@ superseded-by: AI-1a
 
 **Provenance.** Deferred out of phase 5 of `.rptc/complete/ai-surface/` by user decision,
 2026-08-17: this belongs to a pass that ADDS new design skills, not to a pass that
-corrected existing ones. Phase 5's other two findings shipped (`e4efb90f`, `0a94137b`).
+corrected existing ones. Phase 5's other two findings shipped (`c66bb7a2`, `40cf7ab9`).
 
 ## The claim, and why it must be re-checked before it is acted on
 

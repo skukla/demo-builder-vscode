@@ -442,7 +442,7 @@ immune to load order.
 - **Resolved 2026-08-30.** `docs/development/ui-patterns.md` taught `!important` as
   the technique for overriding Spectrum — a document actively teaching the practice
   this ADR calls a symptom. It was dissolved into the `spectrum-webview-ui` skill
-  (`7c6835b2c`), and the guidance did not survive the move: the skill mentions
+  (`d86167d48`), and the guidance did not survive the move: the skill mentions
   `!important` zero times. Nothing now teaches it, so §§1–2 no longer have a
   contradicting document to land against.
 
@@ -481,6 +481,6 @@ On 2026-08-29 roughly a day of work was expected to close it, as phase 4's step 
 ## Reference notes
 
 - `docs/development/ui-patterns.md` — deliberately named, and deliberately gone. It was
-  dissolved into the `spectrum-webview-ui` skill on 2026-08-30 (`7c6835b2c`). The record
+  dissolved into the `spectrum-webview-ui` skill on 2026-08-30 (`d86167d48`). The record
   of what it taught is the point of the Consequences entry above; rewriting that entry to
   stop naming the file would erase the reason the entry exists.

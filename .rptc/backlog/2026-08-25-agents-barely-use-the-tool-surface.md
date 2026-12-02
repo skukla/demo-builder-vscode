@@ -108,7 +108,7 @@ That splits cleanly, and the split is the actionable part:
 **Was open:** the other 76 tools that are neither announced nor used. That triage
 (delete, consolidate, or announce) was answered by the 2026-08-26 battery: agents
 find them by searching, so per-tool decisions moved to `tool-verdicts`
-(`0e9c53ac0`) and AI-1q.
+(`f43a2a2e8`) and AI-1q.
 
 ## What was measured
 
@@ -203,9 +203,9 @@ without asking anyone."
 
 ## Shipped so far
 
-- 2026-08-26  get_commerce_endpoints shipped (15428c005) — the 28-curl gap this item measured; announced via AI_CONTEXT_VERSION 23 (bbcf595a1). The 76 unannounced-and-unused tools remain the open half.
+- 2026-08-26  get_commerce_endpoints shipped (a5093fd71) — the 28-curl gap this item measured; announced via AI_CONTEXT_VERSION 23 (02f45cacd). The 76 unannounced-and-unused tools remain the open half.
 - 2026-08-26  Battery 2026-08-26 WEAKENS the discoverability reading: all 10 prompts opened with ToolSearch and all 10 found the right tool, including read_published_page / list_blocks / list_content / list_installed_datapacks — named ZERO times in the bundle and never called in any real session. Agents find tools by searching, so the 85 unused tools look unNEEDED rather than unfindable. An announcement push would have been wasted work.
 - 2026-08-26  ANSWERED by the 2026-08-26 battery, against the reading this item proposed: discoverability is NOT the constraint. The agent searched and found the right tool on every prompt, including four never named in the bundle and never used in a real session, and found run_commerce_query on first exposure. The 85 unused tools are unneeded, not unfindable. What costs round trips instead: our own tools being subtly wrong, and not knowing HOW to use a capability once found (AI-1k).
-- 2026-08-26  feat(skills): tool-verdicts — answer "is this tool worth having" from evidence (`0e9c53ac0`)
-- 2026-08-26  docs(backlog): AI-1b answered — discoverability is not the constraint (`d9aef2e4e`)
+- 2026-08-26  feat(skills): tool-verdicts — answer "is this tool worth having" from evidence (`f43a2a2e8`)
+- 2026-08-26  docs(backlog): AI-1b answered — discoverability is not the constraint (`ebc95d76a`)
 - 2026-08-26  RE-CHECKED against the real surface: with all four MCP servers available (74 tools), the agent still chose ours on 10 of 10 prompts and reached for another server ZERO times. The earlier answer was measured in a world where our tools were the only option; it survives that being fixed. Caveat: our 10 prompts target OUR jobs — this says we win on our ground, not everywhere.

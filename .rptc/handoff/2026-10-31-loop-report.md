@@ -55,9 +55,9 @@ pack contains, which the item leaves as your decision.
 
 | Commit | What |
 |---|---|
-| `9698ac5fa` | The dialog design: rules written down, Import dialog and progress window converted |
-| `e651eb2bf` | The three fixes the browser check found |
-| `2bc55e293` | The shared-demo plan draft |
+| `38b56bf0c` | The dialog design: rules written down, Import dialog and progress window converted |
+| `971e146c8` | The three fixes the browser check found |
+| `5d6d3a0c4` | The shared-demo plan draft |
 | (latest) | The ambiguous-category note (DI-9) |
 
 Every commit passed the full gate (36,924 tests, both type checks, whole-repo lint, the

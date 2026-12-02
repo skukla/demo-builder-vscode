@@ -2261,7 +2261,7 @@ not.
 >
 > **This entry then broke its own rule**, and that is why it is now enforced. It said "the
 > real key IS `demoBuilder.daLive.defaultOrg`" in the present tense long after that setting
-> was DROPPED (`6e14114b9` — the DA.live org became a GitHub-namespace picker with no
+> was DROPPED (`e065db47b` — the DA.live org became a GitHub-namespace picker with no
 > setting at all). A correction naming a second dead identifier is the original defect
 > wearing the fix's clothes.
 >

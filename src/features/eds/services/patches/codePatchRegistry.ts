@@ -14,7 +14,7 @@
  *   - critical: true patch failure → throws CodePatchCriticalError after the
  *     result is recorded (escape hatch for the rare load-bearing case)
  *
- * Recovered from v1 `templatePatchRegistry` (`git show 'f6a7d029^:…'`).
+ * Recovered from v1 `templatePatchRegistry` (`git show '304144cd^:…'`).
  * Three deltas from v1:
  *   - `filePath` → `target` (matches content-patch naming family)
  *   - Definitions externalized (v1's one structural flaw was bundled payloads)

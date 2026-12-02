@@ -2,13 +2,13 @@
  * Migrate Storefront Names — one-shot palette command
  *
  * Sweeps every project in `~/.demo-builder/projects/`, finds the ones
- * created on pre-`164fd251` builds where the DA.live site name doesn't
+ * created on pre-`7979493b` builds where the DA.live site name doesn't
  * match the GitHub repo name, and migrates each in place — copy DA
  * content to the matching name, re-point Helix at the new URL (fresh
  * contentBusId), patch the manifest, delete the old DA site root.
  *
  * Same underlying operation as the auto-migration that runs on reset
- * (commit 23efd831), but without the destructive parts of reset (no
+ * (commit 938dddc7), but without the destructive parts of reset (no
  * upstream re-copy, no publish pipeline). Lets an SC who has customized
  * a demo heal the naming bug without losing their work.
  *
@@ -188,7 +188,7 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
                         );
 
                         // Reported on BOTH paths: this command runs against the
-                        // pre-164fd251 storefronts, which the migration module
+                        // pre-7979493b storefronts, which the migration module
                         // itself calls "the ones most likely to have several
                         // admins". Nothing in the app can restore them.
                         if (result.lostGrants?.length) {

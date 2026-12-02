@@ -310,7 +310,7 @@ Verified by the `accs-discovery-service` team (research doc at `accs-discovery-s
 
 **Why it matters**: `prepublish-pdp` has no credentials yet. It can call Helix admin freely because Helix doesn't gate those endpoints. `DELETE` (unpublish) is gated, but Phase 1 doesn't need DELETE — the extension owns cleanup via the SC's local tokens.
 
-**If this ever changes** (Helix locks down admin POST): `prepublish-pdp` would need to authenticate. The shape of that authentication is the question we'd revisit. The shared-secret pattern is rejected (see commit `facaec19` rationale); the most likely path is a GitHub App that SCs install on their account. That's significant new infrastructure — at minimum, a multi-day project on the `accs-discovery-service` side. Worth flagging early so it's not a surprise.
+**If this ever changes** (Helix locks down admin POST): `prepublish-pdp` would need to authenticate. The shape of that authentication is the question we'd revisit. The shared-secret pattern is rejected (see commit `a6204b52` rationale); the most likely path is a GitHub App that SCs install on their account. That's significant new infrastructure — at minimum, a multi-day project on the `accs-discovery-service` side. Worth flagging early so it's not a surprise.
 
 ### 4. The URL is Helix-clean; the page carries the SKU
 

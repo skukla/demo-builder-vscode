@@ -92,7 +92,7 @@ describe('MigrateStorefrontNamesCommand — the progress notification', () => {
 
 describe('MigrateStorefrontNamesCommand — lost site grants', () => {
     // The migration re-registers the site config, which REPLACES its role list.
-    // These are the pre-164fd251 storefronts, the ones most likely to have
+    // These are the pre-7979493b storefronts, the ones most likely to have
     // several admins, and nothing in the app can restore them.
     it('warns about admins the re-registration dropped', async () => {
         migrateMock.mockResolvedValue({

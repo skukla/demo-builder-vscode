@@ -49,6 +49,6 @@ path exists in both folders at different sizes.
 
 ## Shipped so far
 
-- 2026-10-18  docs(backlog): EDS-53 built; PL-83 records the hooks resolving shell paths in the wrong folder (`a93155cb4`)
-- 2026-10-19  fix(hooks): a shell edit after a leading cd is checked in the folder it writes (`e02d5791b`)
+- 2026-10-18  docs(backlog): EDS-53 built; PL-83 records the hooks resolving shell paths in the wrong folder (`d00a8b3cd`)
+- 2026-10-19  fix(hooks): a shell edit after a leading cd is checked in the folder it writes (`b3bc42ff3`)
 - 2026-11-20  Released in v1.0.0-beta.153

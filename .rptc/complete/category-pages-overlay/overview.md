@@ -54,7 +54,7 @@ block-library worktrees (uncommitted); nothing has been deployed or written live
 Backlog item: EDS-61 (`/private/tmp/rc-merge/.rptc/backlog/2026-10-22-category-pages-through-the-overlay.md`;
 not yet in this worktree's `.rptc/backlog/`).
 
-Read at: extension worktree `feature/erp-integration` @ `c9b0d1d2a`; `accs-discovery-service`
+Read at: extension worktree `feature/erp-integration` @ `ae1dd14ae`; `accs-discovery-service`
 local checkout on `feature/datapack-store` @ `e4ccd65`, deployed build `origin/main` @ `8035199`
 (the render-pdp, prepublish-pdp and pdp-product code is identical on both, checked with
 `git diff --stat origin/main feature/datapack-store`); block library @ `b160c2f`.
@@ -73,7 +73,7 @@ Live reads were plain GETs (and one read-only Catalog Service query) on the scra
   first visit through the smart-404 script (like product pages today).
 - Demo Builder stops writing a DA.live document per category. The watcher (EDS-27), its setting
   and both agent tools go.
-- EDS-24 has not shipped. Its first commit (`f7b196e3c`) is on no tag, not on `origin/develop`
+- EDS-24 has not shipped. Its first commit (`ce4af3e7e`) is on no tag, not on `origin/develop`
   or `origin/master`. Only dev and scratch sites hold its pages, so the migration is small.
 
 ## 1. How render-pdp decides a request today
@@ -282,7 +282,7 @@ that still carries `pages` is read once by the migration and then rewritten with
 
 | Tool / field | Fate | Where |
 |---|---|---|
-| `add_category_pages` | **Delete** (recommended, D4). There is nothing to add: a category's page exists on first visit, and `sync_content` re-publishes all of them | `src/features/ai/server/categoryPageTools.ts` (deleted in c75b52793); narration `toolNarration.ts:230`; alert copy `agentAlertCopy.ts:213`; ledger `tests/sop/reversibility.ledger.json:118`; pin `tests/templates/spine-chokepoints.test.ts:545` |
+| `add_category_pages` | **Delete** (recommended, D4). There is nothing to add: a category's page exists on first visit, and `sync_content` re-publishes all of them | `src/features/ai/server/categoryPageTools.ts` (deleted in 9a83d0c7e); narration `toolNarration.ts:230`; alert copy `agentAlertCopy.ts:213`; ledger `tests/sop/reversibility.ledger.json:118`; pin `tests/templates/spine-chokepoints.test.ts:545` |
 | `check_category_pages` | **Delete** with it | `categoryPageTools.ts:110-...`; `toolNarration.ts:229` |
 | `sync_content`, `reset_project` | Keep the `categoryPages` field. It now says how many category pages were published, how many old ones were removed, and which edited pages were kept | `storefrontTools.ts:265`, `edsResetTool.ts:168` |
 | `get_settings` allow-list | Remove `demoBuilder.categoryPages.autoAdd` | `settingsTools.ts:79` |

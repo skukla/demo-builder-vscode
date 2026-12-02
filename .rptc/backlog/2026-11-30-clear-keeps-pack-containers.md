@@ -59,5 +59,5 @@ additions in Commerce), so the SC is never asked about them. The owner decides w
 
 ## Shipped so far
 
-- 2026-11-30  fix(datapacks): Clear finishes what other datapacks freed; every removal screen shows plain words (`0d0977b9c`)
-- 2026-11-30  fix(datapacks): Clear takes a datapack's container that holds only what Clear deletes (`3509dca81`)
+- 2026-11-30  fix(datapacks): Clear finishes what other datapacks freed; every removal screen shows plain words (`0fcf2da05`)
+- 2026-11-30  fix(datapacks): Clear takes a datapack's container that holds only what Clear deletes (`e6e943531`)

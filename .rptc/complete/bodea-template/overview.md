@@ -2,7 +2,7 @@
 
 > **⚠️ IMPLEMENTATION shipped 2026-08-17 — the DESIGN IS NOT DONE.** Archived
 > here because the plan's five *build* steps are complete and merged
-> (`6fd76a222` unhid the package on develop + master, after the four pre-unhide
+> (`4a2f82462` unhid the package on develop + master, after the four pre-unhide
 > items closed: store scope read live off the instance, group-hash portability
 > answered, the configurator keeper settled by the port, VIP nav gating deleted
 > rather than deferred). **Do not read this as "Bodea is finished."** The owner

@@ -4,7 +4,7 @@
 # concurrent run does not produce a worse result, it produces a WRONG one, and
 # making it spendable by trying twice would defeat it.
 #
-# Why, measured 2026-08-13 on this 16-core machine, tree clean at 1a66f939:
+# Why, measured 2026-08-13 on this 16-core machine, tree clean at d909e007:
 #
 #   one full suite at a time   10 runs, 0 failed suites
 #   two full suites at once     6 runs, 6 failed (4-6 suites each)

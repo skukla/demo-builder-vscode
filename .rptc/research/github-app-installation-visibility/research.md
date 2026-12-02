@@ -6,10 +6,10 @@
 
 ## Why this matters
 
-`eb6c4523` (Jan 14) checked the App at repo selection — "integrated GitHub App check
+`485a6099` (Jan 14) checked the App at repo selection — "integrated GitHub App check
 into repository selection step with LoadingOverlay spinner for immediate feedback."
 
-`3b178875` (Jan 28) deferred that check for *existing* repos to mid-pipeline, after the
+`87596c35` (Jan 28) deferred that check for *existing* repos to mid-pipeline, after the
 fstab.yaml push. Stated reason: "eliminates false 'App not installed' errors for existing
 repos that haven't been configured with Helix yet."
 
@@ -107,5 +107,5 @@ dirty-repo window. Cheap, independent of everything above.
   or 200 from the status endpoint. Determines whether step 1 needs a short retry. Test by
   creating a repo, installing the App, and polling status from t=0.
 - Whether the trigger-suppressed path changes behavior for repos Helix has never indexed —
-  the 404 case is precisely what `3b178875` was working around, so it needs a live run
+  the 404 case is precisely what `87596c35` was working around, so it needs a live run
   before the ordering change ships.

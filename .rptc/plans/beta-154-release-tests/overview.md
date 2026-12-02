@@ -5,7 +5,7 @@ owner's dev host, and marked with its result and date. The cut waits until every
 **passed**, or the owner has moved it out by name.
 
 Filed 2026-11-29, extended 2026-11-30 to cover everything on develop since beta.153. Build under
-test: develop at `2a4ad10f2` (EDS-71 merged in `1f8dee6c3`). Sections 10 and 11 are placeholders for
+test: develop at `ce27bf2a2` (EDS-71 merged in `901fc15f2`). Sections 10 and 11 are placeholders for
 two items still on branches (DI-24 follow-ups, DI-25): they are not on this build and are not walked
 until they merge. Labels for section 1 read from the source on 2026-11-29: the dashboard's **Refresh Blocks** and **Draft Examples**
 (`StorefrontZone.tsx`), the "How to use:" paragraph (`shippedBlockExamples.ts`), the promote refusal

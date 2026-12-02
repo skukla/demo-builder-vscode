@@ -1,6 +1,6 @@
 # EDS reset sends the whole template in one create-tree, and GitHub times out
 
-> **SHIPPED AND VERIFIED LIVE 2026-08-15 — `6a258b96`.** A real reset of
+> **SHIPPED AND VERIFIED LIVE 2026-08-15 — `c90fee50`.** A real reset of
 > `skukla/demo-builder-test` (on the very template that was failing) logged
 > `Creating tree with 3344 entries in 14 request(s)` and completed the tree in
 > ~14 seconds, where it previously timed out at ~12. Commit `8107a42`, 3,378

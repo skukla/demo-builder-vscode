@@ -27,7 +27,7 @@ an `index.ts`; it will be dead on arrival." Measured 2026-08-30: **48 barrels ex
 and 40 have importers.** The claim was wrong in both directions, which is worse than
 saying nothing, because it is the file agents read as ground truth.
 
-What actually happened is narrower than the doc: commit `75b3b1ce5` deleted the
+What actually happened is narrower than the doc: commit `7bd71ed17` deleted the
 *dead* feature barrels. Live ones survived, and the top of the list is not a legacy
 straggler — it is the documented way this codebase imports:
 
@@ -58,7 +58,7 @@ straggler — it is the documented way this codebase imports:
 
 **The five feature-level barrels that remained on 2026-08-30** (`ai`, `authentication`,
 `data-installer`, `eds`, `sidebar` — 17 importers between them) were legacy under rule
-2. All five were retired on 2026-08-31 (`355c18c63`, `8cc07b66b`), and `featureBarrels`
+2. All five were retired on 2026-08-31 (`ae027582c`, `72f7c0587`), and `featureBarrels`
 in `tests/sop/architecture-rules.test.ts` bans new ones. `eds`'s two importers were both in `dashboard/`, so that barrel was then
 serving exactly the cross-feature import the architecture says should not exist —
 which is the clearest possible argument for rule 2.

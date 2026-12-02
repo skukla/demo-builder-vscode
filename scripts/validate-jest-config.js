@@ -5,7 +5,7 @@
  * Verifies jest.config.js still holds the settings that have a KNOWN failure mode.
  *
  * This script used to pin `maxWorkers` to an exact 50%. That is a throughput tuning
- * knob with no correctness meaning, so it moved (25% → 75% in 3c17791e) and the check
+ * knob with no correctness meaning, so it moved (25% → 75% in 99c5ac39) and the check
  * was never updated — leaving `npm run validate:jest-config` failing on 2026-08-13
  * against a config nobody considered wrong. It is wired into no CI job, so it failed
  * unnoticed for over a week. A validator that pins a value people are supposed to tune
@@ -13,7 +13,7 @@
  *
  * What it checks now is the set of things with a documented way to hurt:
  * - workerIdleMemoryLimit at 256MB — jest.config.js records that 512MB bought 1.7s and
- *   took peak RSS 4.0GB → 6.8GB, reintroducing the OOM exposure 87db88e7 closed.
+ *   took peak RSS 4.0GB → 6.8GB, reintroducing the OOM exposure 84121b03 closed.
  * - maxWorkers present as a percentage, and not so high it starves timing-sensitive
  *   suites. Any value in range passes; the range is the invariant, not the value.
  * - cache settings declared INSIDE `projects`, where they take effect. At the top level
@@ -58,7 +58,7 @@ function validateJestConfig() {
   if (config.workerIdleMemoryLimit !== '256MB') {
     console.error(
       `❌ workerIdleMemoryLimit is ${JSON.stringify(config.workerIdleMemoryLimit)}, expected "256MB".` +
-        ' Raising it reintroduces the OOM exposure 87db88e7 closed — see jest.config.js.'
+        ' Raising it reintroduces the OOM exposure 84121b03 closed — see jest.config.js.'
     );
     ok = false;
   } else {

@@ -218,7 +218,7 @@ const commands = {
             const tools = toolsOf(await rpc('tools/list', {}));
             const names = tools.map((t) => t.name);
             // serverInfo.version names branch@commit + build time + worktree
-            // (feat 06ffe079). This is the ONLY reliable way to know which build
+            // (feat cf5d7006). This is the ONLY reliable way to know which build
             // is answering — the socket is shared and last-writer-wins.
             console.log('serving:', init?.serverInfo?.version ?? '(unknown — build predates serverInfo naming)');
             console.log('tools:  ', names.length);

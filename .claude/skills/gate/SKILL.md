@@ -70,7 +70,7 @@ npm run typecheck:tests 2>&1 | tail -15   # tests/ (tsconfig.test.json) — CI r
 a green tsc is only as good as its file set, and tsc's include globs keep one file
 per basename (.ts beats .tsx): an `index.tsx` beside an `index.ts` barrel is
 silently NEVER typechecked. That gap hid a dead wire read in the dashboard entry
-for months (fixed 20f45f8f). CI runs this on every push; locally it only matters
+for months (fixed c320169c). CI runs this on every push; locally it only matters
 when the file set changed:
 
 ```bash

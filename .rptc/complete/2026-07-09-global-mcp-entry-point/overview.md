@@ -1,7 +1,7 @@
 # Global MCP entry point — proxy socket discovery
 
 **Status:** Shipped 2026-07-09 (promoted from backlog, designed, implemented, and landed same day)
-**Origin:** [`original-backlog-item.md`](original-backlog-item.md) (filed during the in-extension MCP migration, PR #2 / `273a1ba6`)
+**Origin:** [`original-backlog-item.md`](original-backlog-item.md) (filed during the in-extension MCP migration, PR #2 / `77aeb0ea`)
 
 ## Decision (approved)
 
@@ -34,7 +34,7 @@ proxy — not a message-only stub, not a drop of the item.
 - `mcpConfigWriter.ts` — per-project `.mcp.json` with explicit socket env;
   `buildDemoBuilderMcpEntry` + `resolveNodePath` reusable. The pre-migration
   `registerGlobalMcp` (merge-preserving `~/.claude.json` upsert, throws on
-  malformed file) is recoverable from `git show 273a1ba6~1` — resurrect its shape,
+  malformed file) is recoverable from `git show 77aeb0ea~1` — resurrect its shape,
   point it at the proxy.
 
 ## Resolution order (proxy, env unset)

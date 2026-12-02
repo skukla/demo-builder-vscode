@@ -2,7 +2,7 @@
  * Sample Data — the Commerce sub-step that RECORDS a datapack choice, shown as
  * "Datapacks".
  *
- * **The step itself does not import; creation does.** Since 8ab56b934 (2026-08-15)
+ * **The step itself does not import; creation does.** Since 0f1aee9ec (2026-08-15)
  * the build installs the recorded pack after Connection has proven the instance and
  * Business Structure has chosen the scope (`executeSampleDataPhase`), and a failure
  * there is reported and never fails the build. This step only records the choice,

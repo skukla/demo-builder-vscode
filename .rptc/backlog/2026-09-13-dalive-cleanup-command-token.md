@@ -24,7 +24,7 @@ extension on 2026-09-12, with a valid IMS token (23 hours left):
   refused: "Access denied when trying to list directory" (403).
 
 The two agent tools were switched to the DA.live session first, IMS as the fallback
-they had (`cloudResourceTools.ts`, commit `eb8c1ec15`), and worked.
+they had (`cloudResourceTools.ts`, commit `0b3417c16`), and worked.
 
 ## What this item is about
 
@@ -51,4 +51,4 @@ was not measured either and belongs in the same check.
 
 ## Shipped so far
 
-- 2026-09-13  chore(backlog): file the DA.live cleanup command's token question (`790a6545b`)
+- 2026-09-13  chore(backlog): file the DA.live cleanup command's token question (`367e0b518`)

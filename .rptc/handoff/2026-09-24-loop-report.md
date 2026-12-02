@@ -135,7 +135,7 @@ system (the per-website setting is the only source); the shipment, invoice and c
 purchase orders and requisition lists are GraphQL-only reads; Commerce's credit balance
 and the ERP's exposure are different numbers. Two SAP names corrected (scales entity
 `A_SlsPrcgCndnRecordScale`; credit API `API_CRDTMBUSINESSPARTNER_0001`). Commit: this
-worktree `c9432d8e4`.
+worktree `3eec54258`.
 
 ### Home, rail counts, search, journal sentences (AB-26l) — shipped
 
@@ -253,7 +253,7 @@ The loop took the plan's order as the owner's; if you would rather it wait for a
 before building on a built item, say so and it will.
 
 Commits: `demo-erp` `86be509`, `7e8b1cf`, `126cf5f`, `df2075c`; integration `50b1927`,
-`2807a46`, `5625033`, `7537745`, `965e7fe`; this worktree `969c66fc4`. Tests: `demo-erp`
+`2807a46`, `5625033`, `7537745`, `965e7fe`; this worktree `2a6ae44c8`. Tests: `demo-erp`
 244 pass; integration 363 pass, biome clean; 14 headless screen checks stable across two
 runs; six screens looked at.
 
@@ -404,7 +404,7 @@ the demo can have whatever it needs, as long as it is written down.
 | Item | What | Where | Verified by |
 |---|---|---|---|
 | AB-26i | pricing conditions: validity, minimum quantity, value help, why-not | `demo-erp` `66c215e`, integration `d14ea22` | 199 tests, screen fingerprints stable |
-| AB-26a | composite-entity research | worktree `c9432d8e4` | four readers agreeing; every field labelled |
+| AB-26a | composite-entity research | worktree `3eec54258` | four readers agreeing; every field labelled |
 | AB-26l | Home work list, rail counts, shell search, journal sentences | `demo-erp` `5b2a269`, integration `8a313fd` | 13 headless checks incl. cue count = list rows |
 | AB-26n | sticky title line | `demo-erp` `bc5be55` | scroll check |
 | AB-26c | pair-in-a-box harness, eleven journeys | integration `test/box/` | 343 tests green |
@@ -574,11 +574,11 @@ develop merged into this branch, then this list, then the cut from develop.
 - **Why the ERP had been empty:** nothing started the first sync. The extension's ERP client
   called only status, reset and detach, and the integration has no install-time hook, while
   the ERP's home screen, both READMEs and the demo setup guide said it was filled at install.
-  Fixed on this branch (`daca8e0d9`): the catalog entry declares `sync` (the integration's
+  Fixed on this branch (`0bf9fe15b`): the catalog entry declares `sync` (the integration's
   `erp/mirror?background=true`, the Sync records button's call) and the runner makes it once
   the Commerce install answers `installed`. Proven by the re-add at the end of the round trip,
   not yet.
-- **Two agent reads added** (`d6ac0c337`, renamed `18c2fe6ea`): `get_erp_record` (one SKU or
+- **Two agent reads added** (`1946dcf46`, renamed `c0a158406`): `get_erp_record` (one SKU or
   Commerce company id as both systems hold it) and `get_erp_order_trace` (one order's whole
   life). They wrap the integration's Admin page lookup and Follow an order. Live on Bodea: the
   product lookup agrees on both sides; company 2 (Acme Studios) shows a 100000 USD credit

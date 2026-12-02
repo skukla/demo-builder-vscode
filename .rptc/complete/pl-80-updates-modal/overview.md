@@ -1,7 +1,7 @@
 # PL-80: Check for Updates in a modal, with the updates already ticked
 
 Owner approved the design 2026-10-20 ("Yes"). Branch `feature/pl-80-updates-modal`, from
-`loop/2026-10-19-backlog-fixes@48615ed36`.
+`loop/2026-10-19-backlog-fixes@10b44f06b`.
 
 ## What the SC sees
 

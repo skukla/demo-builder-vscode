@@ -591,7 +591,7 @@ const AUTHORING: readonly Instrument[] = (
  * are landing. Every one lived under `.rptc/` reachable from nothing until
  * 2026-08-29, and the cost was concrete: `program-metrics.mjs`, the program's
  * impact meter, had been CRASHING since the ADR-015/017 split moved `hookRefs`
- * to the webview ledger (cf49e8fbd), and nobody knew, because nothing ran it.
+ * to the webview ledger (c6b847553), and nobody knew, because nothing ran it.
  *
  * Note how many of these WRITE. That is why they are on-demand rather than in
  * the sweep, and why `writes` is a required part of the record.

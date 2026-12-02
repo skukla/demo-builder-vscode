@@ -29,7 +29,7 @@ ask the destination for the same paths and report the gap.
    hygiene") have not been quieting anything.
 3. **A sheet "copied" by the published-only route is not served.** The create log said
    `Copied spreadsheet /metadata` and `/redirects`. CHECKED: both answer 404 on the copy. Today's
-   fix for the label sheets (`5bc8251b1`) sends them down the same road, and its converter drops
+   fix for the label sheets (`cfb3ba667`) sends them down the same road, and its converter drops
    the `dnt` sheet, which turns a two-sheet document into one; a single sheet is inferred to
    answer 404 to `?sheet=data`. So that fix is unproven and probably ineffective.
 
@@ -46,7 +46,7 @@ ask the destination for the same paths and report the gap.
 | ADR-008's prototype | Throwaway | Still at `scripts/runtime-surfaces/` (script, test, README) | Duplicates the patches-repo script; nothing references it |
 | colleague-storefront (2026-09-11) | No patches on a colleague's code; content copy listed as "same, no gap" (`research.md:447`) | Built: `storefrontResolver.ts:138-153` | That "no gap" is contradicted by finding 1 |
 
-**Two contradictions.** Commit `5bc8251b1` added 17 names to a probe list, which the June
+**Two contradictions.** Commit `cfb3ba667` added 17 names to a probe list, which the June
 research (lines 8-9) and ADR-010 (alternative 2) both rule out. And the 2026-08-23 reason for
 dropping `placeholderSheets` from the consumer ("the full-tree walk carries them") holds only
 when the SC can list the source org; on the fallback (`daLiveCopyPaths.ts:53-65`) the one sheet
@@ -150,7 +150,7 @@ What this settles:
 
 - **Sheets cannot be copied as HTML tables.** `copySpreadsheetFile` has never produced a sheet,
   which is why `/metadata.json` and `/redirects.json` were missing after "Copied spreadsheet".
-  Today's fix `5bc8251b1` sends the label sheets down that same road and does not work.
+  Today's fix `cfb3ba667` sends the label sheets down that same road and does not work.
   `docs/architecture/eds-content-separation.md:31-36` was right.
 - **The way to write a sheet already exists**: `createJsonSpreadsheet`. A copied sheet should go
   through it, keeping the source's sheet names (a label sheet's is `data`, which is exactly what
@@ -163,7 +163,7 @@ What this settles:
 Also proven live along the way: the agent's `delete_project`, with today's token fix, unpublished
 114 pages and 49 product pages and every checked page then answered 404.
 
-## 9. The live test on bodea, 2026-10-12 (build `f3fdb09f5`)
+## 9. The live test on bodea, 2026-10-12 (build `155aac680`)
 
 A reset of the project built on `org-j/org-k`, then every sheet read back from
 `main--bodea-storefront--skukla.aem.live` and compared with the source.
@@ -199,7 +199,7 @@ built first.
 Still missing on bodea after this: `/cart`, `/checkout` and the other pages in section 4.
 Those are pages, not sheets.
 
-## 10. The second live test on bodea, 2026-10-12 (build `b0df9f441`)
+## 10. The second live test on bodea, 2026-10-12 (build `2e9f87e94`)
 
 A reset of the same project through the complete-copy code. Nothing was repaired by hand.
 
@@ -238,7 +238,7 @@ path the copy carried, whatever told it to.
 
 - **The enrichment folder is published.** `enrichment` is out of `EXCLUDED_FOLDERS`
   (`helix/helixPageDiscovery.ts`). The exclusion came with the first publish feature
-  (`a116f0237`, 2026-01-12) with no reason beyond "PDP enrichment data". The generated
+  (`7075529a6`, 2026-01-12) with no reason beyond "PDP enrichment data". The generated
   robots.txt already disallows `/enrichment/`, so publishing them does not put them in
   search. A reset now also treats a stale enrichment page like any other leftover.
 - **The check covers everything the copy carried.** `findMissingPages` takes two lists: the
@@ -248,7 +248,7 @@ path the copy carried, whatever told it to.
   and is a gap only when the source serves it, so a draft, a stub or an unpublished source page
   is never reported. The source is asked only about those.
 
-**Re-run live on bodea, 2026-10-12 17:00 (`ea1712bb9`).** Both enrichment pages answer 200 (404
+**Re-run live on bodea, 2026-10-12 17:00 (`13f381048`).** Both enrichment pages answer 200 (404
 before), with the source's content. Cart, checkout, search and wishlist still 200; the cart,
 global and order label sheets match the source's row counts (160, 29, 223) with no hand repair.
 The check read 106 paths, not 57, and named one real gap:

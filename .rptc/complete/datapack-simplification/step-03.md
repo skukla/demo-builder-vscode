@@ -2,7 +2,7 @@
 
 Written 2026-11-12 by a read-only mapping pass (architect agent), from `decisions.md`,
 `prototype-conventions.md`, overview Phases 3 to 5, the walked prototype in `mockups/flow/`, and
-the code at `cb22d910a`. The prototype is the agreed picture; where this plan and older plan text
+the code at `f0cb0a2c8`. The prototype is the agreed picture; where this plan and older plan text
 disagree, `decisions.md` wins.
 
 ## What the pass found first

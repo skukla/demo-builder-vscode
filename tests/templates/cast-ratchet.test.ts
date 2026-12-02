@@ -11,8 +11,8 @@
  *
  * If this fails on your change:
  *   1. Preferred: don't cast — build the object the callee declares, narrow
- *      the callee's parameter (Pick<> precedent, 3df264c6), or widen it to
- *      `unknown` where it treats the value as opaque (9144bee9 precedent).
+ *      the callee's parameter (Pick<> precedent, 6e00421e), or widen it to
+ *      `unknown` where it treats the value as opaque (d6c41f1e precedent).
  *   2. If the cast is genuinely a library-typing shim (CardActionsMenu
  *      precedent): document WHY at the site, raise the baseline by exactly
  *      your addition, and say so in the commit message.

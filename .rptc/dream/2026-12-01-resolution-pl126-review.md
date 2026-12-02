@@ -11,6 +11,6 @@ Scope: .claude/skills/cut-release/SKILL.md, .claude/skills/dead-mock-scan/SKILL.
 |---|---|---|---|---|
 | F1 | medium | Correctness: the header names a deleted suite and misstates which suites import the wall. | PROPOSE FIX | Header names the four suites that import it; the paragraph about the deleted suite now points at the action suites' own wall. The second review then corrected the group description and dated the old four-suite measurement. |
 | F2 | low | "every other suite" overstates reach (also mcpConfigWriter.testUtils.ts:44). | PROPOSE FIX | Both now say "every suite that imports it". |
-| F3 | low | Fit: the deployMesh 23-tests event is dated inconsistently or not at all. | PROPOSE FIX | All three sites now say 2026-08-31 (commit 0c159b082), and so does storefrontSetupPhases.testUtils.ts, which the second review found. |
+| F3 | low | Fit: the deployMesh 23-tests event is dated inconsistently or not at all. | PROPOSE FIX | All three sites now say 2026-08-31 (commit cd8f34469), and so does storefrontSetupPhases.testUtils.ts, which the second review found. |
 | F4 | low | Correctness: "both" and "the pair" point at dropped counts. | PROPOSE FIX | "identical in each" and "serves the block-library suites"; the second review then rewrote the projectConfigWriter header properly. |
 | F5 | low | Correctness: misdescribes ADR-016 table as listing suites per class. | PROPOSE FIX | Reworded; the second review then dated it to the table's 2026-08-29 measurement. |

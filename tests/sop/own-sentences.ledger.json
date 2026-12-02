@@ -22,7 +22,7 @@
         "customClass": "A custom error class. Slice 2a has the data installer's extend PlainError."
     },
     "_internalInvariants": "Owner decision 3 (2026-11-30): programmer errors never meant for an SC, and only those: a check that project data, a payload or a setting can trip is not one. Each is a plain Error with our words only, and shows the fixed sentence if one ever reaches a screen. Shrink only: the test pins this key set (own-sentences.invariants.ts), so a row may leave but none may join without a person changing the pin.",
-    "_seeded": "2026-11-30 from develop 74215b226: the scan's own reading, invariants chosen by reading each candidate, then re-checked after two reviews.",
+    "_seeded": "2026-11-30 from develop eb6cd6f90: the scan's own reading, invariants chosen by reading each candidate, then re-checked after two reviews.",
     "own": {
         "src/commands/ResetAllCommand.ts | new Error(sanitizedMessage)": "passedOn",
         "src/commands/claudeCodeFootprint.ts | error: (error as Error).message": "rethrowRaw",

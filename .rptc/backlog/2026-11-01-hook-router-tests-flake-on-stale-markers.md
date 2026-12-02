@@ -34,8 +34,8 @@ test markers were deleted.
 
 ## Shipped so far
 
-- 2026-10-31  fix(test): the hook router's tests no longer flake on markers old runs left (`92000b0ee`)
-- 2026-10-31  fix(hooks): every rule proof and the probe keep their markers to themselves (`175976d61`)
-- 2026-11-15  fix(hooks): the written-paths proof no longer fails while another jest run is live (`05c644154`)
-- 2026-11-15  docs(backlog): record 05c644154 on PL-86 (`c2e9bf73b`)
-- 2026-11-21  Reconciled 2026-11-21: done. tests/hooks/router.test.ts makes a private TMPDIR, and all 22 *.proof.sh files use mktemp and trap. 05c644154 is in v1.0.0-beta.153.
+- 2026-10-31  fix(test): the hook router's tests no longer flake on markers old runs left (`36f3efa36`)
+- 2026-10-31  fix(hooks): every rule proof and the probe keep their markers to themselves (`14846f1b2`)
+- 2026-11-15  fix(hooks): the written-paths proof no longer fails while another jest run is live (`a86dea64e`)
+- 2026-11-15  docs(backlog): record a86dea64e on PL-86 (`072f326ae`)
+- 2026-11-21  Reconciled 2026-11-21: done. tests/hooks/router.test.ts makes a private TMPDIR, and all 22 *.proof.sh files use mktemp and trap. a86dea64e is in v1.0.0-beta.153.
