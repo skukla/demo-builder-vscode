@@ -2106,6 +2106,7 @@ check says so and names the file.
 > (`css-reach.mjs`, from each bundle's esbuild inputs), so a change to one feature's
 > stylesheet needs that surface, not every surface (owner, 2026-11-04); a stylesheet that
 > reaches nothing in the new tree (deleted, moved) needs all of them.
+> A stylesheet that changed only in comments or spacing needs no capture.
 > It proves a baseline was taken, not that anyone read the diff. Bypass with
 > `CSS_BASELINE_BYPASS="reason"`, which keeps the rest of the gate that
 > `--no-verify` discards.
