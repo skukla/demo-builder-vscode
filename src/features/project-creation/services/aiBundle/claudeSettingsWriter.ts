@@ -52,7 +52,7 @@ export interface ClaudeSettings {
 const AIO_GUARD_SIGNATURE = 'Demo Builder targets Adobe orgs per-operation';
 
 /**
- * Matcher for the three commerce-extensibility MCP tools that read/write the
+ * Matcher for the commerce-extensibility MCP tools that read/write the
  * aio CLI's process-global org selection. The extension deliberately stopped
  * using that global state (per-operation targeting via withOrgContext); these
  * tools re-introduce it, and a single unwrapped write once deployed a mesh

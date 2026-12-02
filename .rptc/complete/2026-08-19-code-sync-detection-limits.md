@@ -16,7 +16,7 @@
 > survives in the docblocks of `githubAppService.ts` and
 > `appInstallationResolver.ts`.
 
-**Filed:** 2026-08-19, from the `kukla-bodea` field report.
+**Filed:** 2026-08-19, from the `acme-bodea` field report.
 **Severity:** low as it now stands — the fabrication is contained (`fa7d2b4f`).
 Filed so nobody re-derives this from scratch, and so nobody "fixes" the detector
 by reaching for an API that cannot answer.
@@ -49,7 +49,7 @@ area has come from.
 Measured 2026-08-19, unauthenticated, with a control:
 
 ```
-skukla/kukla-bodea      -> 404  x-error: [admin] no such site
+skukla/acme-bodea      -> 404  x-error: [admin] no such site
 skukla/team-bodea-demo  -> 401  x-error: [admin] not authenticated
 ```
 
@@ -98,7 +98,7 @@ Both measured 2026-08-19; do not re-try these hoping for a different answer:
   its private key. `aem-code-sync` is **Adobe's** App; we do not have it and
   will not get it.
 - `GET /repos/{o}/{r}/commits/{ref}/check-runs` and `/statuses` — Code Sync
-  posts neither. (On `kukla-bodea` this returned `422 No commit found for SHA:
+  posts neither. (On `acme-bodea` this returned `422 No commit found for SHA:
   main`, which is how the missing branch was found.)
 
 Scopes held: `repo`, `user`, `read:org`, `delete_repo`, `workflow`

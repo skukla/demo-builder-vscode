@@ -37,7 +37,7 @@ describe('PrerequisitesStep - Installation Flow', () => {
      * Render the step, load a single Docker prerequisite, put it into the
      * error-with-install state, and wait for the Install button to appear.
      *
-     * PL-9 lane A: all three tests opened with these same 25 lines. Returns the
+     * PL-9 lane A: each test here opened with these same 25 lines. Returns the
      * message-firing handle so each test can drive what happens NEXT, which is
      * the only thing they actually differ on.
      */

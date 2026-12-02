@@ -58,12 +58,12 @@ describe('AdobeProjectPicker — rename', () => {
     it("asks the extension to rename the row's project in the selected org", async () => {
         renderPicker();
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(mockRequest).toHaveBeenCalledWith('rename-adobe-project', {
             orgId: 'org1',
             projectId: 'project1',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
     });
 
@@ -74,7 +74,7 @@ describe('AdobeProjectPicker — rename', () => {
         });
         renderPicker();
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(screen.getByText('You are not a developer on every profile.')).toBeInTheDocument();
         expect(screen.getByLabelText('New Name for Test Project 1')).toBeInTheDocument();
@@ -83,17 +83,17 @@ describe('AdobeProjectPicker — rename', () => {
     it('carries the new title into the selected project', async () => {
         renderPicker({ ...baseState, adobeProject: { ...mockProjects[0] } });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(mockUpdateState).toHaveBeenCalledWith({
-            adobeProject: expect.objectContaining({ id: 'project1', title: 'Kukla Bodea' }),
+            adobeProject: expect.objectContaining({ id: 'project1', title: 'Acme Bodea' }),
         });
     });
 
     it('leaves the selection alone when another project is renamed', async () => {
         renderPicker({ ...baseState, adobeProject: { ...mockProjects[1] } });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(mockUpdateState).not.toHaveBeenCalled();
     });
@@ -101,7 +101,7 @@ describe('AdobeProjectPicker — rename', () => {
     it('writes the selected project back with exactly the fields a row click writes', async () => {
         renderPicker({ ...baseState, adobeProject: { ...mockProjects[0] } });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         // toStrictEqual: the row's `deletable` stamp must not ride into wizard state.
         expect(mockUpdateState).toHaveBeenCalledTimes(1);
@@ -109,7 +109,7 @@ describe('AdobeProjectPicker — rename', () => {
             adobeProject: {
                 id: 'project1',
                 name: 'project-1',
-                title: 'Kukla Bodea',
+                title: 'Acme Bodea',
                 description: 'First test project',
                 org_id: 'org123',
             },
@@ -119,7 +119,7 @@ describe('AdobeProjectPicker — rename', () => {
     it('closes the field and writes nothing when no project is selected', async () => {
         renderPicker({ ...baseState, adobeProject: undefined });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(screen.queryByLabelText('New Name for Test Project 1')).not.toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -129,12 +129,12 @@ describe('AdobeProjectPicker — rename', () => {
     it('sends an undefined orgId when the wizard has no org', async () => {
         renderPicker({ ...baseState, adobeOrg: undefined });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(mockRequest).toHaveBeenCalledWith('rename-adobe-project', {
             orgId: undefined,
             projectId: 'project1',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
     });
 
@@ -151,12 +151,12 @@ describe('AdobeProjectPicker — rename', () => {
             </Provider>
         );
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(mockRequest).toHaveBeenCalledWith('rename-adobe-project', {
             orgId: 'org2',
             projectId: 'project1',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
         expect(mockUpdateState).toHaveBeenCalledTimes(1);
     });
@@ -167,7 +167,7 @@ describe('AdobeProjectPicker — a rename that does not succeed', () => {
         mockRequest.mockResolvedValue({ success: false });
         renderPicker({ ...baseState, adobeProject: { ...mockProjects[0] } });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(screen.getByRole('alert')).toHaveTextContent('Could not rename the project.');
         expect(mockUpdateState).not.toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe('AdobeProjectPicker — a rename that does not succeed', () => {
         mockRequest.mockResolvedValue(undefined);
         renderPicker();
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(screen.getByRole('alert')).toHaveTextContent('Could not rename the project.');
     });
@@ -186,7 +186,7 @@ describe('AdobeProjectPicker — a rename that does not succeed', () => {
         mockRequest.mockRejectedValue(new Error('Request timed out'));
         renderPicker({ ...baseState, adobeProject: { ...mockProjects[0] } });
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(screen.getByRole('alert')).toHaveTextContent('Request timed out');
         expect(mockUpdateState).not.toHaveBeenCalled();
@@ -196,7 +196,7 @@ describe('AdobeProjectPicker — a rename that does not succeed', () => {
         mockRequest.mockRejectedValue(new Error(''));
         renderPicker();
 
-        await renameTo('Test Project 1', 'Kukla Bodea');
+        await renameTo('Test Project 1', 'Acme Bodea');
 
         expect(screen.getByRole('alert')).toHaveTextContent('Could not rename the project.');
     });

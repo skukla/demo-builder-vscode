@@ -38,7 +38,7 @@ jest.setTimeout(30_000);
 /**
  * Resolves once nothing answers on `socketPath` — the previous listener is gone.
  *
- * Two tests waited a flat 50ms for this instead. That is a guess: the successor's
+ * Until 2026-09-02, two tests waited a flat 50ms for this instead. That is a guess: the successor's
  * bind loses to a listener the OS has not torn down yet, and the test fails on a
  * busy moment rather than on a defect. Measured 2026-09-02 — twice in full-suite
  * runs, 8/8 green in isolation, which is the signature of a fixed delay.

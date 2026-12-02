@@ -199,9 +199,9 @@ describe('create_project — the GitHub account the repository is created under'
     });
 
     it('takes an organization when the caller names one', async () => {
-        await toolServer().call({ ...EDS, githubOwner: 'kukla-demos' });
+        await toolServer().call({ ...EDS, githubOwner: 'acme-demos' });
 
-        expect(storefrontSetup.mock.calls[0][1]).toMatchObject({ edsConfig: { githubOwner: 'kukla-demos' } });
+        expect(storefrontSetup.mock.calls[0][1]).toMatchObject({ edsConfig: { githubOwner: 'acme-demos' } });
     });
 
     it('refuses, naming the argument, when GitHub names no account and none is given', async () => {

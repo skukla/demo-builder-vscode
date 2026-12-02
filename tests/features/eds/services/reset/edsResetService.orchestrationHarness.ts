@@ -1,5 +1,5 @@
 /**
- * The wall and fixtures behind the two ORCHESTRATION suites of the
+ * The wall and fixtures behind the ORCHESTRATION suites of the
  * `edsResetService` family (`-orchestration` and `-finalize`).
  *
  * Those suites pin what the reset HANDS each collaborator — the arguments, the

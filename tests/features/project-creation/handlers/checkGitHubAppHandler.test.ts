@@ -241,7 +241,7 @@ describe('checkGitHubApp handler', () => {
 
         /**
          * The trigger IS the remedy, so its whole value is that the answer
-         * changes. Measured on skukla/kukla-bodea, 2026-08-20:
+         * changes. Measured on skukla/acme-bodea, 2026-08-20:
          *
          *   11:20:07.940  Successfully previewed code            <- Helix accepted
          *   11:22:41.850  Code sync polling failed: Maximum ...  <- 154s, unrelated file

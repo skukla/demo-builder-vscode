@@ -7,7 +7,7 @@
  * probes ONE behavioural contract with no JSON shape: the aem.live CDN's
  * rejection of percent-encoded paths (ADR-007's foundation).
  *
- * WHY THIS EXISTS. EDS has 36 service files making external HTTP calls and
+ * WHY THIS EXISTS. EDS has many service files making external HTTP calls and
  * every test is offline — any of those contracts can move and the suite stays
  * green. The four contracts pinned here are precisely the ones that have
  * ALREADY moved or bitten in production: the Helix status two-level semantics

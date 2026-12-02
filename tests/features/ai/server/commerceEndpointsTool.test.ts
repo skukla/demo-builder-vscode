@@ -72,7 +72,7 @@ const ACCS_PROJECT = {
         'eds-storefront': {
             id: 'eds-storefront',
             type: 'frontend',
-            metadata: { githubRepo: 'skukla/kukla-bodea', daLiveOrg: 'skukla' },
+            metadata: { githubRepo: 'skukla/acme-bodea', daLiveOrg: 'skukla' },
         },
     },
 };

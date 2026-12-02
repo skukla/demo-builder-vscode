@@ -84,7 +84,7 @@ const CODE_AND_SETTINGS = RESET_STEP.publishingCodeAndSettings;
 
 const PARAMS = {
     repoOwner: 'skukla',
-    repoName: 'kukla-bodea',
+    repoName: 'acme-bodea',
     daLiveOrg: 'skukla',
     byomOverlayUrl: 'https://overlay.example/render',
 };
@@ -154,7 +154,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
             GITHUB_TOKENS,
             TOKEN_PROVIDER
         );
-        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'kukla-bodea', '/config.json');
+        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'acme-bodea', '/config.json');
     });
 
     it('registers through the shared registrar WITH the publish-key inputs and 403 retry', async () => {
@@ -174,7 +174,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
 
         expect(mockBuildSiteConfigParams).toHaveBeenCalledWith(
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             'skukla',
             'https://overlay.example/render'
         );
@@ -215,7 +215,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
 
         expect(mockLogConfigAccessState).toHaveBeenCalledWith(
             TOKEN_PROVIDER,
-            { owner: 'skukla', repo: 'kukla-bodea' },
+            { owner: 'skukla', repo: 'acme-bodea' },
             logger
         );
     });
@@ -332,7 +332,7 @@ describe('publishConfigAndRegisterSite — the default seam (what production run
 
         // Without the tokenProvider here the CDN keeps serving a stale config.json.
         expect(mockHelixServiceCtor).toHaveBeenCalledWith(logger, GITHUB_TOKENS, TOKEN_PROVIDER);
-        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'kukla-bodea', '/config.json');
+        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'acme-bodea', '/config.json');
     });
 
     it('builds the ConfigurationService from the tokenProvider and logger, and registers through it', async () => {

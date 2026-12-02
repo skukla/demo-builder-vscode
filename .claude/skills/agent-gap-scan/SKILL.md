@@ -197,8 +197,8 @@ happened, what SHOULD have happened, and **where the should-have-fired tool
 comes from** — so the intended journey is understood, not just the failed one.
 "Bad things found" is half an audit.
 
-A real project's agent surface has FOUR MCP servers plus two skill families
-(verified against bodea's bundle, 2026-08-28) — the provenance answer names
+On 2026-08-28 a real project's agent surface had FOUR MCP servers plus two skill
+families (verified against bodea's bundle) — the provenance answer names
 one of these per should-have-fired tool:
 
 | Source | What it owns |

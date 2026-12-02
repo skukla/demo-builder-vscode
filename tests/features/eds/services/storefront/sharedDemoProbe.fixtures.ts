@@ -3,7 +3,7 @@
  * 2026-09-12 (contract tier, ADR-016): the shapes are the files' shapes, not
  * remembered ones. Values that identify an instance are replaced.
  *
- *   - `skukla/kukla-bodea`: a Demo Builder-generated EDS storefront (fstab,
+ *   - `skukla/acme-bodea`: a Demo Builder-generated EDS storefront (fstab,
  *     config.json with codes and the B2B flags, the B2B boilerplate's deps);
  *   - `adobe-commerce/boilerplate-b2b-template`: the B2B boilerplate itself
  *     (no fstab, no config.json; the B2B drop-ins in package.json; `is_template`);
@@ -15,12 +15,12 @@ import type { GitHubRepo } from '@/features/eds/services/types';
 
 /** `GET /repos/{owner}/{repo}`, as `toGitHubRepo` keeps it. */
 export const REPOS: Record<string, GitHubRepo> = {
-    'skukla/kukla-bodea': {
+    'skukla/acme-bodea': {
         id: 1,
-        name: 'kukla-bodea',
-        fullName: 'skukla/kukla-bodea',
-        htmlUrl: 'https://github.com/skukla/kukla-bodea',
-        cloneUrl: 'https://github.com/skukla/kukla-bodea.git',
+        name: 'acme-bodea',
+        fullName: 'skukla/acme-bodea',
+        htmlUrl: 'https://github.com/skukla/acme-bodea',
+        cloneUrl: 'https://github.com/skukla/acme-bodea.git',
         defaultBranch: 'main',
         isTemplate: false,
     },
@@ -64,7 +64,7 @@ export const AISTORE_PACKAGE_JSON = JSON.stringify({
     dependencies: { '@dropins/storefront-company-management': '1.0.0' },
 });
 
-/** The B2B boilerplate's dependency names (kukla-bodea carries the same list). */
+/** The B2B boilerplate's dependency names (acme-bodea carries the same list). */
 export const B2B_TEMPLATE_DEPENDENCIES = [
     '@adobe/adobe-client-data-layer',
     '@adobe/magento-storefront-event-collector',
@@ -124,10 +124,10 @@ export function packageJson(dependencies: string[]): string {
     });
 }
 
-/** kukla-bodea's `fstab.yaml`, verbatim. */
-export const BODEA_FSTAB = 'mountpoints:\n  /: https://content.da.live/skukla/kukla-bodea/\n';
+/** acme-bodea's `fstab.yaml`, verbatim. */
+export const BODEA_FSTAB = 'mountpoints:\n  /: https://content.da.live/skukla/acme-bodea/\n';
 
-/** kukla-bodea's `config.json`, with the instance endpoint replaced. */
+/** acme-bodea's `config.json`, with the instance endpoint replaced. */
 export const BODEA_CONFIG_JSON = JSON.stringify({
     public: {
         default: {

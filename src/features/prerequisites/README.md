@@ -8,7 +8,7 @@ Adobe CLI.
 A prerequisite is a row: how to check it, how to install it, what version satisfies
 it. Adding one is an edit to that file, not new code.
 
-## Two things in that file are easy to miss
+## What is easy to miss in that file
 
 **`perNodeVersion`** — some tools are installed once *per Node major*, not once. The
 Adobe CLI is: a project running Node 18 and Node 20 needs it twice, and "is it

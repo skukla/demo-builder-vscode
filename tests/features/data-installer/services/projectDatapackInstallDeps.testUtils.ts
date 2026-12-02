@@ -1,10 +1,10 @@
 /**
- * Shared harness for the `projectDatapackInstallDeps` suite family (2 suites).
+ * Shared harness for the `projectDatapackInstallDeps` suite family.
  *
  * MEASURED 2026-09-06 — the mock both suites carried, deleted from both and the
  * family re-run:
  *
- *   @/core/shell/pollingService   DEAD in both — 27 tests, all still green
+ *   @/core/shell/pollingService   DEAD in both — 27 tests, all still green on 2026-09-06
  *
  * It was there with a comment saying `PollingService`'s constructor calls
  * `getLogger()` and throws unless the extension has activated. It does not, and

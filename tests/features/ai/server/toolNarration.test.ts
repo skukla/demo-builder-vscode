@@ -145,8 +145,8 @@ describe('a call is narrated with the name it acts on', () => {
         expect(narrationForCall('delete_github_repo', { owner: 'skukla' })).toBe(
             narrationFor('delete_github_repo')
         );
-        expect(narrationForCall('delete_github_repo', { owner: 'skukla', repo: 'kukla-bodea' })).toBe(
-            'Deleting skukla/kukla-bodea'
+        expect(narrationForCall('delete_github_repo', { owner: 'skukla', repo: 'acme-bodea' })).toBe(
+            'Deleting skukla/acme-bodea'
         );
     });
 
@@ -190,8 +190,8 @@ describe('every named form says what it acts on, from the argument that names it
         ['delete_adobe_project', { projectId: '77', projectName: 'Bodea Demo' }, 'Deleting the Bodea Demo project'],
         ['rename_adobe_project', { projectId: '77', projectName: 'Bodea Demo' }, 'Renaming Bodea Demo'],
         ['delete_project', { name: 'bodea-b2b', confirm: true }, 'Deleting the bodea-b2b project'],
-        ['delete_github_repo', { owner: 'skukla', repo: 'kukla-bodea' }, 'Deleting skukla/kukla-bodea'],
-        ['cleanup_dalive_site', { org: 'skukla', site: 'kukla-bodea' }, 'Deleting skukla/kukla-bodea content'],
+        ['delete_github_repo', { owner: 'skukla', repo: 'acme-bodea' }, 'Deleting skukla/acme-bodea'],
+        ['cleanup_dalive_site', { org: 'skukla', site: 'acme-bodea' }, 'Deleting skukla/acme-bodea content'],
         ['delete_page', { path: '/drafts/spring-sale' }, 'Deleting /drafts/spring-sale'],
         ['uninstall_datapack', { datapackName: 'Bodea B2B' }, 'Uninstalling Bodea B2B'],
         ['share_datapack', { datapackName: 'acme-1a2b3c' }, 'Changing who can use the acme-1a2b3c pack'],

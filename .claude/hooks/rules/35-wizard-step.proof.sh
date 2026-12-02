@@ -2,9 +2,9 @@
 # Markers this run's router drops go to a folder of its own, removed on exit (PL-86): in the
 # shared temp folder they outlived the run, and a later session of the same name went silent.
 PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"; trap 'rm -rf "$PROOF_TMP"' EXIT
-# Proves 35-wizard-step.rule routes the three files that must agree about wizard order.
+# Proves 35-wizard-step.rule routes the files that must agree about wizard order.
 #
-# ATTRIBUTES BY MESSAGE, not exit code: fifteen rules share one router and any of
+# ATTRIBUTES BY MESSAGE, not exit code: every rule shares one router and any of
 # them can exit 2, so "something blocked" says nothing about which one answered.
 # Every case uses a FRESH session_id — these rules are `rule_once=1`, and a reused
 # id spends the marker so later cases read as a dead matcher.

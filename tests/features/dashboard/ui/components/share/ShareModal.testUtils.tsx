@@ -34,7 +34,7 @@ import type {
     ShareDatapackChecks,
 } from '@/types/webviewRequests';
 
-export const LINK = 'https://github.com/example/harbor-bodea';
+export const LINK = 'https://github.com/steve/acme-bodea';
 
 export const PREVIEW: DemoPackagePreview = {
     draft: { name: 'Bodea', description: 'Bodea-branded B2B demo' },

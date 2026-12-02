@@ -519,7 +519,7 @@ describe('handleStartStorefrontSetup — the two outcomes', () => {
 
     // EDS-72: creation records the import's commit on the project, for Reset to restore.
     it('hands back what it made from an imported bundle, and nothing for any other project', async () => {
-        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' } };
+        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' } };
         mockExecutePhases.mockResolvedValue({ success: true, repoUrl: 'https://github.com/demo-org/demo-repo', bundleImport });
         const imported = createContext();
         await handleStartStorefrontSetup(imported, payload());

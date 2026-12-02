@@ -13,8 +13,8 @@ half and deliberately does not restate any of it.
 `vscode-theme.css`, `wizard.css`, and `index.css` which imports them. A few
 features carry their own sheet beside their UI (`data-installer`, `eds`).
 
-**A feature stylesheet reaches only the bundles whose entry imports it.** There are
-nine bundles, so a class can be styled on one surface and simply absent on the
+**A feature stylesheet reaches only the bundles whose entry imports it.** Each bundle
+is built alone, so a class can be styled on one surface and simply absent on the
 next, with no error anywhere. That is the single most common styling surprise here.
 
 ## `UNSAFE_className`, and why it is the supported path
@@ -85,6 +85,6 @@ dark-mode borders here tend to use a translucent white rather than a fixed grey.
 - `spectrum-webview-ui` skill — the load-bearing layout traps, including the
   Spectrum `Flex` 450px width constraint
 - `webview-visual-baseline` skill — prove a CSS change moved exactly what it meant
-  to, by computed-style fingerprint across all eight surfaces
+  to, by computed-style fingerprint across every surface
 - [`../../src/core/ui/components/CLAUDE.md`](../../src/core/ui/components/CLAUDE.md)
   — pick an existing component before styling a new one

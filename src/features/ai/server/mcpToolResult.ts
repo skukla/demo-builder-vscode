@@ -15,11 +15,11 @@
  *                  registrar's `shape()` output, which is pre-stringified JSON.
  *
  * So an agent cannot assume every response parses as JSON — refusals are prose.
- * It CAN assume the envelope: `responseEnvelope.test.ts` checks the 46 descriptor
+ * It CAN assume the envelope: `responseEnvelope.test.ts` checks the descriptor
  * rows at runtime and every registrar module at the source, in BOTH halves — this
  * directory and `src/mcp-server.ts`. That second half is named there explicitly,
- * because the first version of the guard scanned this directory only and its ten
- * tools escaped.
+ * because the first version of the guard scanned this directory only and the tools
+ * in `src/mcp-server.ts` escaped.
  *
  * @module features/ai/server/mcpToolResult
  */

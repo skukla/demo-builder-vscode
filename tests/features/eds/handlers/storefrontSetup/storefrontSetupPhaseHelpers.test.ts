@@ -128,7 +128,7 @@ describe('checkGitHubAppForExistingRepo', () => {
          * `/status` reports on the SITE, not the App. A repo Helix has never
          * registered answers HTTP 404 however AEM Code Sync is configured.
          *
-         * Measured on skukla/kukla-bodea 2026-08-20: GitHub listed the repo
+         * Measured on skukla/acme-bodea 2026-08-20: GitHub listed the repo
          * under the AEM Code Sync installation, and this endpoint 404'd anyway
          * -- 28 minutes after a code-sync trigger Helix had accepted, so not lag
          * either. It was still collapsed into "not installed", so the halt told
@@ -148,8 +148,8 @@ describe('checkGitHubAppForExistingRepo', () => {
             //
             // Measured unauthenticated, where 401 means the site exists (auth is
             // checked before existence) and 404 means it does not:
-            //   skukla/kukla-bodea       404  <- App installed, freshly reset
-            //   skukla/kukla-citisignal  401
+            //   skukla/acme-bodea       404  <- App installed, freshly reset
+            //   skukla/acme-citisignal  401
             //   skukla/demo-builder-test 401  <- registered, nothing published
             //   adobe/helix-website      401
             const context = makeContext();
@@ -475,7 +475,7 @@ describe('checkGitHubAppForExistingRepo', () => {
  * installing the App cannot supply a credential.
  */
 /**
- * EDS-23. `/status` answered an inner 400 for skukla/kukla-tailspin both before the
+ * EDS-23. `/status` answered an inner 400 for skukla/acme-tailspin both before the
  * App covered the repository and after. It cannot decide this gate, and failing
  * setup on it would block every repository stuck at 400 — working ones included.
  * Phase 3 decides by the code endpoint's x-error, which does say.
@@ -506,7 +506,7 @@ describe('checkGitHubAppForExistingRepo — an inner 400 that says nothing', () 
 
     /**
      * The hand-on is for an UNDETERMINED inner 400 only. An installed App whose
-     * code status reads 400 is a verdict (kukla-tailspin read exactly that once
+     * code status reads 400 is a verdict (acme-tailspin read exactly that once
      * the App covered it), so the gate passes with nothing more to say; and a
      * definitive "not installed" beside a 400 still earns the dialog.
      */

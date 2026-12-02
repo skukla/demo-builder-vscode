@@ -249,7 +249,7 @@ ERP's. The SC never resets by hand to make the ERPs match the rules. Per ERP, in
 When a removal leaves ONE ERP, its rule is set back to everything before the fills, so a
 single-ERP project looks as it did before the second ERP was added; with no ERP on everything
 left, the pass says how many products belong to no ERP. What the SC still has to do is said in
-the answer's `warning` and on the window: "Harbor ERP owns no products yet: use Assign products
+the answer's `warning` and on the window: "Acme ERP owns no products yet: use Assign products
 on its card to give it some." and "3 products are claimed by both Tailspin ERP and Accuform
 ERP; orders for them are refused until one rule changes." An ERP that owns by an attribute
 other than `erp_owner` is still told to tag products in Commerce. Anything that did not go

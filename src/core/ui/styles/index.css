@@ -351,7 +351,7 @@
    regardless of which stylesheets loaded". It was not: the colour was already a
    `var(--spectrum-*)`, so a missing stylesheet produced a correctly-sized
    INVISIBLE dot. And the case it feared — a utility class not reaching a bundle —
-   is what ADR-017 §6 enforces, verified across all eight bundles.
+   is what ADR-017 §6 enforces, verified across every bundle.
    ========================================================================== */
 @layer theme {
 .status-dot {

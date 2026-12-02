@@ -88,7 +88,7 @@ with **SAP-grade behaviour** underneath (`sap-mapping.md`). All in this item, no
   prices).
 - **Z5 (live, Bodea).** Deploy both; **uninstall then install** the integration's Commerce app
   so the webhooks go; confirm System → Webhooks Subscriptions lists none of ours. Make a contract
-  for Kukla Studios on `accesspoint`: the tier price appears in its shared catalog, Catalog
+  for Acme Studios on `accesspoint`: the tier price appears in its shared catalog, Catalog
   Service with its group header answers the contract price, a cart prices from it. Withdraw
   the contract: the price goes. Reset: nothing of ours is left. Then five carts, for AB-16b.
 

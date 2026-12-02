@@ -263,7 +263,7 @@ async function executePhaseExistingRepo(
     //
     // `admin.hlx.page/status` reports on the SITE, not the App. A repo that is
     // not a storefront yet has no site, so it answers `404 no such site` however
-    // the App is configured — measured on skukla/kukla-bodea 2026-08-20, where
+    // the App is configured — measured on skukla/acme-bodea 2026-08-20, where
     // the App was demonstrably installed (GitHub listed the repo) and the status
     // endpoint 404'd anyway, 28 minutes after a successful code-sync trigger.
     //

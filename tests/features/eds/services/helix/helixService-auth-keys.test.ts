@@ -7,7 +7,7 @@
  * - unpublishPages retry on auth failure
  *
  * The mock wall, the type alias and the fetch swap live in
- * `helixService.testUtils`, shared with the other three suites that mock this
+ * `helixService.testUtils`, shared with the other suites that mock this
  * service's module boundary. It owns the service import so the mocks are
  * registered before the service is loaded; do not import the service here.
  */

@@ -173,7 +173,7 @@ is the derivation the 2026-08-25 audit removed from the server, alive here: it r
 The regex survives only as the fallback for a tool that declares nothing.
 
 This guard exists because two standing rules collide badly: **never call a state-changing tool
-merely to measure it**, and **8 tools take no required arguments** — so an enumerate-and-call
+merely to measure it**, and **some tools take no required arguments** — so an enumerate-and-call
 sweep with `{}` fires them against live resources.
 
 **It began as a denylist of destructive-sounding names, and that was wrong.** A review found it

@@ -1,7 +1,7 @@
 /**
  * Shared setup for the addonUpdateChecker family (ADR-016 / PL-14).
  *
- * No mock wall here on purpose: the two suites fake the GitHub client at DIFFERENT
+ * No mock wall here on purpose: the suites fake the GitHub client at DIFFERENT
  * seams (one drives the real client through fetch, one mocks the client), and a
  * shared wall would silently switch one of them. What they DO share is the fixtures —
  * an installed library, a project, and the keyed secret store production reads.

@@ -337,7 +337,7 @@ function clearContext() {
     return createMockHandlerContext({
         logger: createMockLogger(),
         stateManager: createMockStateManager({
-            getCurrentProject: jest.fn().mockResolvedValue(createMockProject({ name: 'Kukla Bodea' })),
+            getCurrentProject: jest.fn().mockResolvedValue(createMockProject({ name: 'Acme Bodea' })),
         }),
     });
 }
@@ -351,9 +351,9 @@ function sentClearPrompt(): string {
 
 describe('fixClearCheckPrompt', () => {
     it("names the project, each type it could not read with Commerce's words, and the tools that find the cause", () => {
-        const prompt = fixClearCheckPrompt(UNREAD, 'Kukla Bodea') ?? '';
+        const prompt = fixClearCheckPrompt(UNREAD, 'Acme Bodea') ?? '';
 
-        expect(prompt).toContain('Kukla Bodea');
+        expect(prompt).toContain('Acme Bodea');
         expect(prompt).toContain('- Companies: Commerce answered 500 for company');
         expect(prompt).toContain('- Customers: The read timed out');
         expect(prompt).toContain('run_commerce_rest');
@@ -361,11 +361,11 @@ describe('fixClearCheckPrompt', () => {
     });
 
     it('never asks for the clearing', () => {
-        expect(fixClearCheckPrompt(UNREAD, 'Kukla Bodea')).toContain('Do not clear the demo data until I ask you to.');
+        expect(fixClearCheckPrompt(UNREAD, 'Acme Bodea')).toContain('Do not clear the demo data until I ask you to.');
     });
 
     it('CONTROL: has nothing to say when every type was read', () => {
-        expect(fixClearCheckPrompt({}, 'Kukla Bodea')).toBeUndefined();
+        expect(fixClearCheckPrompt({}, 'Acme Bodea')).toBeUndefined();
     });
 });
 

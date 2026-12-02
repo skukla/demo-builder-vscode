@@ -75,7 +75,7 @@ is a workspace recorded PER COMPONENT and read by the target resolver.
 ## Existing projects: no migration is built
 
 **There is no migration feature** (owner, 2026-09-20, correcting a draft of this item that
-designed one). Moving Kukla Bodea onto the model is a TESTING step done by hand, not a
+designed one). Moving Acme Bodea onto the model is a TESTING step done by hand, not a
 capability the extension ships.
 
 An earlier version of this section specified a dashboard action, an MCP tool, a handler and
@@ -252,7 +252,7 @@ append 4 random ones. So a workspace titled "ERP Integration" gets the machine n
 
 - **Name each workspace after the integration it serves.** The workspace machine name
   becomes part of the Runtime namespace — a real one observed this session was
-  `285361-kuklabodeamesh5ngv-stage`, which is org id + project machine name + workspace
+  `285361-acmebodeamesh5ngv-stage`, which is org id + project machine name + workspace
   machine name, lowercased. So the workspace name reaches every action URL for that
   integration, and it is the only label an SC sees in Developer Console. It is also what
   makes a delete confirmable by a person.
@@ -309,7 +309,7 @@ Adobe gives a workspace two fields, and they answer two different questions.
 So the relationship is 1:1 with the component **id**, not with the name the SC typed.
 
 **Why the machine name must not follow a rename.** It reaches the Runtime namespace —
-a real one is `285361-kuklabodeamesh5ngv-stage`, which is org id + project machine name
+a real one is `285361-acmebodeamesh5ngv-stage`, which is org id + project machine name
 + workspace machine name. Renaming it has two possible outcomes and both are bad: either
 the namespace follows, and every deployed action moves to a new URL while the mesh,
 storefront and Commerce config still point at the old one; or it does not, and Console

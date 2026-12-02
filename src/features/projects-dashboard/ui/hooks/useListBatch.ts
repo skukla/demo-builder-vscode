@@ -2,7 +2,7 @@
  * useListBatch — the projects list's Reset and Delete, one project or several, through one window
  * (step-05 S2). Reset Selected and Delete Selected open the batch window on the ticked projects the
  * filter shows; a card's or row's Reset or Delete opens it on that one project, titled by its name
- * ("Reset Kukla Luma?", decisions J7-1), replacing the VS Code dialogs the old `resetProject` and
+ * ("Reset Acme Luma?", decisions J7-1), replacing the VS Code dialogs the old `resetProject` and
  * `deleteProject` messages ran. Both are real cloud operations: the window's red button is the only
  * thing that starts a run.
 

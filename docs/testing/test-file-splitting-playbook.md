@@ -15,7 +15,7 @@ coherently is better left alone than split into four files that all import the s
 mocks. Split when the file has stopped being about one thing — unrelated features
 in one suite, or a `beforeEach` that only half the tests need.
 
-Where the repo stands: 90 test files are over 500 lines and **none is over 750**, so
+Where the repo stands: **no test file is over 750 lines**, so
 the hard limit is satisfied and the rest is judgement rather than a queue to work
 through.
 

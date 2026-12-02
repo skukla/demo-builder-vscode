@@ -20,7 +20,7 @@ import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 const VERSIONED = () =>
     makeDef({
         source: {
-            url: 'https://github.com/skukla/kukla-bodea',
+            url: 'https://github.com/skukla/acme-bodea',
             gitOptions: { tag: 'v1.0.0' },
         },
     });
@@ -42,7 +42,7 @@ describe('which GitHub endpoint the channel selects', () => {
         await install(VERSIONED());
 
         expect(global.fetch).toHaveBeenCalledWith(
-            'https://api.github.com/repos/skukla/kukla-bodea/releases?per_page=20',
+            'https://api.github.com/repos/skukla/acme-bodea/releases?per_page=20',
             { signal: expect.anything() }
         );
         expect(cloneCall()[0]).toContain('--branch "v9.9.9"');
@@ -55,7 +55,7 @@ describe('which GitHub endpoint the channel selects', () => {
         await install(VERSIONED());
 
         expect(global.fetch).toHaveBeenCalledWith(
-            'https://api.github.com/repos/skukla/kukla-bodea/releases?per_page=20',
+            'https://api.github.com/repos/skukla/acme-bodea/releases?per_page=20',
             { signal: expect.anything() }
         );
         expect(cloneCall()[0]).toContain('--branch "v3.0.0"');

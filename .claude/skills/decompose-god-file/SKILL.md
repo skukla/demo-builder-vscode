@@ -158,7 +158,7 @@ finds the count stuck at the one-job floor is DONE, and says so, rather than inv
    service many things reach is hundreds of suites, each re-run per mutant. On 2026-10-08
    that turned a three-minute measurement of `helixSiteContent.ts` into one that had to be
    killed after twenty: 335 suites selected, because its tests still carried the old
-   `helixService` name. More than about 20 suites in the printed list is a finding to
+   `helixService` name. A printed list of more than 20 suites or so is a finding to
    report, not a run to start.
    The old file usually has a row in `reports/mutation/baseline.json` already; that row IS
    the "before", so do not re-measure the unsplit file (on 2026-10-08 one such run took 15

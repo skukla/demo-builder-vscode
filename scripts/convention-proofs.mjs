@@ -359,6 +359,19 @@ const PROOFS = [
         },
     },
     {
+        id: 'hand-counts',
+        convention: 'No sentence states how many of something the repo has now',
+        enforcer: 'tests/sop/no-hand-counts.test.ts',
+        expects: /no file has more hand-typed counts than its ceiling/,
+        // One typed count in a file the ledger does not list.
+        plant: {
+            path: 'docs/zzProofCount.md',
+            content: ['# Planted by convention-proofs.mjs', '', 'There are 22 hook rules.', ''].join(
+                '\n'
+            ),
+        },
+    },
+    {
         id: 'stable-hook-arguments',
         convention: 'A value handed to a hook that depends on it must be stable across renders',
         enforcer: 'tests/sop/stable-hook-arguments.test.ts',
@@ -1771,7 +1784,7 @@ const PROOFS = [
         expects: /every class defined NOWHERE is a reasoned ledger entry/,
         // PLANTED INTO A BUNDLE ENTRY, not into a new file. The first attempt
         // created `src/core/ui/components/ZzProofUndefinedClass.tsx` and reported
-        // UNPROVEN: the scan walks the module graph esbuild resolves from the eight
+        // UNPROVEN: the scan walks the module graph esbuild resolves from the
         // entries, so a component NOTHING IMPORTS is never read. That is correct
         // behaviour by the enforcer — an unreachable file styles no surface — and a
         // wrong plant by me. An entry file is reachable by definition.
@@ -1884,11 +1897,11 @@ function run(cmd, args, cwd) {
 /**
  * Which assertions failed, by name.
  *
- * ATTRIBUTION IS THE POINT, and it is the same lesson the hook proofs learned: 25
- * rules share one router, so "something blocked" says nothing about which rule
- * answered, and they attribute by message instead. Here, six suites back MORE THAN ONE
- * convention — `architecture-rules.test.ts` backs ten — so "the suite went red" does
- * not say which rule caught the violation. Ten proofs against that suite could all be
+ * ATTRIBUTION IS THE POINT, and it is the same lesson the hook proofs learned: every
+ * hook rule shares one router, so "something blocked" says nothing about which rule
+ * answered, and they attribute by message instead. Here, several suites back MORE THAN
+ * ONE convention — `architecture-rules.test.ts` backs many — so "the suite went red" does
+ * not say which rule caught the violation. The proofs against that suite could all be
  * passing for the same reason, or for a reason unrelated to the convention they claim:
  * a syntax error in the planted file turns the suite red just as well.
  *

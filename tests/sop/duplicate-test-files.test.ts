@@ -13,9 +13,9 @@
  *
  * Four files were found and deleted on 2026-08-31, all created by the SAME
  * 2025-11-18 commit — a split of oversized suites that COPIED tests into the new
- * files instead of moving them:
+ * files instead of moving them (the bracketed number is how many tests each held):
  *
- *   installHandler-shellOptions        ⊂ installHandler-fnmShell   (4 tests)
+ *   installHandler-shellOptions        ⊂ installHandler-fnmShell   (4)
  *   installHandler-adobeCLI            ≡ installHandler-adobeCliProgress (4)
  *   installHandler-sharedUtilities     ≡ installHandler.test.ts    (1)
  *   ComponentRegistryManager-registration ≡ -retrieval             (9)
@@ -49,7 +49,7 @@ const ROOT = join(__dirname, '..', '..');
  * Blank out `//` and block comments, preserving offsets so brace matching still
  * works, and never treating a `//` inside a string literal as one.
  *
- * Comments are stripped because the first version of this check compared them and
+ * Comments are stripped because the first version of this check (2026-08-31) compared them and
  * missed a real duplicate: `ComponentRegistryManager-configuration.test.ts` held
  * eight tests all present in `-nodeVersions.test.ts`, whose bodies differed ONLY by
  * the presence of `// Given:` / `// When:` / `// Then:` lines. Identical assertions,
@@ -211,7 +211,7 @@ describe('SOP: no test file duplicates another', () => {
         expect([...A].every(([n, b]) => testBodies(narrated).get(n) === b)).toBe(true);
 
         // ...but a `//` inside a string is not a comment, and blanking it would make
-        // two genuinely different tests look identical.
+        // genuinely different tests look identical.
         const urlA = `it('a', async () => { expect(u).toBe('http://x/1'); });`;
         const urlB = `it('a', async () => { expect(u).toBe('http://x/2'); });`;
         expect(testBodies(urlA).get('a')).not.toEqual(testBodies(urlB).get('a'));

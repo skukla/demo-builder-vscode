@@ -4,7 +4,7 @@
  * The family re-formed on 2026-09-07 (PL-45) when the copy-report tests left for
  * `diagnosticsReport-copyReport.test.ts` — their subjects are declared in
  * `diagnosticsReport.ts` and only re-exported by `diagnostics.ts`. What remained
- * split into `diagnostics-command` and `diagnostics-runAction`, two suites over
+ * split into `diagnostics-command` and `diagnostics-runAction`, suites over
  * one subject with nothing shared between them, which
  * `tests/sop/test-family-setup.test.ts` refuses.
  *

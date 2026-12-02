@@ -188,7 +188,7 @@ describe('verify_ai_setup returns the verdict, not the whole inventory', () => {
 
     // The full listing is the runtime source of truth for which MCP servers a
     // project actually loads — that is how the audit established Playwright
-    // exposes 23 tools, not the 66 its README lists. It must stay reachable.
+    // exposes far fewer tools than its README lists. It must stay reachable.
     it('returns the complete inventory when asked for full', () => {
         const out = JSON.parse(row('verify_ai_setup')!.shape!(RESPONSE, { inventory: 'full' }));
 

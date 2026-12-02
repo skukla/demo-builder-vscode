@@ -50,7 +50,7 @@ import type { Logger } from '@/types/logger';
  * word SESSION. A grant that survived a reload would be a preference the user
  * never set, hiding in a place they cannot see it.
  *
- * Only tools whose copy sets `sessionGrant` can enter this set, so the two tests
+ * Only tools whose copy sets `sessionGrant` can enter this set, so the tests
  * that decide it (recoverable, and does not reach another person) are enforced
  * where they are authored rather than at the call site.
  */

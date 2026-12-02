@@ -11,7 +11,7 @@
  *     diff(before, after)                  // empty === behaviour-preserving
  *
  * WHAT A FINGERPRINT IS. Every element from `body`, keyed by structural path,
- * with 23 computed properties. Not a screenshot: exact string equality, no pixel
+ * with every computed property in PROPS. Not a screenshot: exact string equality, no pixel
  * tolerance, no font drift — and it catches cascade and specificity changes,
  * which is what this codebase's CSS failures actually are.
  */
@@ -93,7 +93,7 @@ const SURFACES = [
  *
  * So this axis is not a light/dark regression check. It is a guard that the
  * IMPOSITION HOLDS. VS Code still supplies its own `--vscode-*` variables from
- * whatever theme the user picked, and our CSS reads 13 of them, so a light-theme
+ * whatever theme the user picked, and our CSS reads some of them, so a light-theme
  * user is where the imposed theme could leak. Measured on the dashboard the same
  * day: 68 app elements, byte-identical colours under both — the imposition holds
  * today, and a diff between the two theme captures is what would show it slipping.
@@ -363,8 +363,9 @@ async function assertHarnessFaithful(sentinel) {
  *
  * Keys are `surface@theme@width`, so `diff()` needs no change: it compares by key
  * and a cell present in one capture and missing from the other is reported as
- * such. A run is 9 x 2 x 3 = 54 loads at the settle time above, so budget a
- * couple of minutes; pass a narrower matrix while iterating on one surface.
+ * such. A full run is one load per surface, theme and width, at the settle time
+ * above, so budget a couple of minutes; pass a narrower matrix while iterating on
+ * one surface.
  */
 async function capture({ surfaces = SURFACES, themes = THEMES, widths = WIDTHS, sentinel } = {}) {
     // Before any load: a surface with no floor (new, or misspelled) is refused here.

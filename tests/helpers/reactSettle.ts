@@ -30,7 +30,7 @@
  * What worked was moving the drain to the OTHER SIDE of the query. Settling
  * BEFORE `findBy*` means the pending responses are applied inside act(), the
  * element is already in the DOM, and the query returns on its first synchronous
- * check without ever entering the wait loop. Same suite family: 165 -> 0, with
+ * check without ever entering the wait loop. Same suite family (2026-08-28): 165 -> 0, with
  * all 85 tests still passing unchanged.
  *
  *   settle() then findBy*   ->  0 warnings
@@ -54,8 +54,8 @@
  *     before-render -> request -> RESOLVED -> after-render
  *
  * The response had already committed before the helper returned. Hoisting the
- * import into `beforeAll` closed the gap and took the suite to zero, with all
- * 116 tests unchanged.
+ * import into `beforeAll` closed the gap and took the suite to zero on 2026-08-29,
+ * with all 116 tests unchanged.
  *
  * If a suite resists every settle placement, look for an await between the
  * render and the settle before looking anywhere else.

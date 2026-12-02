@@ -109,7 +109,7 @@ export interface CheckGitHubAppServices {
  * It deliberately does NOT wait for anything afterwards. It used to poll
  * `https://main--{repo}--{owner}.aem.page/scripts/aem.js` for up to three
  * minutes and report success only if that file appeared, which was wrong twice
- * over. Measured against `skukla/kukla-bodea` on 2026-08-20:
+ * over. Measured against `skukla/acme-bodea` on 2026-08-20:
  *
  *   11:20:07.940  Successfully previewed code: /*      <- Helix accepted it
  *   11:22:41.850  Code sync polling failed: Maximum polling attempts reached

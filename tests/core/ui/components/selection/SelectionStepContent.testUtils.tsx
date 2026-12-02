@@ -3,7 +3,7 @@
  *
  * The component has four states of its own — loading, error, empty, and the
  * loaded list — and everything inside that last one (search field, counts,
- * refresh, no-results) belongs to `SearchableList`, which has 27 tests of its
+ * refresh, no-results) belongs to `SearchableList`, which has tests of its
  * own. So these suites cover the four states and the disabled-item rules, and
  * nothing else.
  */

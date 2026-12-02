@@ -18,7 +18,7 @@ import { mockRequest } from './useComponentConfig.testUtils';
 /**
  * The hook logs the registry failure through webviewLogger, whose `error` writes
  * to console regardless of NODE_ENV — and the console gate fails any suite that
- * prints. The three failure tests below EXPECT that log, so absorb it here rather
+ * prints. The failure tests below EXPECT that log, so absorb it here rather
  * than widen the allowlist ledger.
  */
 jest.mock('@/core/ui/utils/webviewLogger', () => ({

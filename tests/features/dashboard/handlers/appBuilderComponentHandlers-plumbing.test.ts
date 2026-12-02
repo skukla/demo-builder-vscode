@@ -1,7 +1,7 @@
 /**
  * appBuilderComponentHandlers — the shared plumbing under every handler.
  *
- * The three handler suites drive whole operations; these are the pieces each of
+ * The handler suites drive whole operations; these are the pieces each of
  * them passes through and none of them isolates: the guard chain and its typed
  * refusals, the payload → catalog-entry resolution both the button and the MCP
  * tool must reach the same verdict from, the four push channels, and the

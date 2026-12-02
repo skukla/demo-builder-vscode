@@ -259,7 +259,7 @@ describe('create_project_from_file — a headless file reaches creation whole', 
             ],
         });
         // The addon's key and the mesh's key, read from components.json. The stack's
-        // own components are not resolvable here: the shared stub knows only the two
+        // own components are not resolvable here: the shared stub knows only the
         // EDS stacks (see the EDS suite below for a backend's key).
         expect(res.stillNeeded.credentials).toEqual([
             { component: COMPONENT_IDS.HEADLESS_COMMERCE_MESH, key: 'ADOBE_CATALOG_API_KEY' },

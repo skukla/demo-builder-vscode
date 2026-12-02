@@ -22,8 +22,8 @@
  * violated by necessity rather than by choice, and narrowing the pipeline's
  * parameter is real work that has not been done — it is the root the
  * storefrontSetup and edsReset families sit on too. Collecting the casts HERE
- * makes the cost countable: eight of them across the two suites became one per
- * collaborator, in one file, with this note attached.
+ * makes the cost countable: on 2026-08-31, eight of them across the two suites
+ * became one per collaborator, in one file, with this note attached.
  *
  * @see tests/sop/test-family-setup.test.ts
  */

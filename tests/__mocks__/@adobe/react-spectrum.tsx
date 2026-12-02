@@ -125,7 +125,7 @@ const SPECTRUM_PROPS = [
 
 // Helper to filter out Spectrum-specific props
 /**
- * EXPORTED 2026-08-29 (phase 4). Twenty suites define their own Spectrum mock
+ * EXPORTED 2026-08-29 (phase 4). Many suites define their own Spectrum mock
  * — the per-suite convention is correct, and documented in
  * `webview-test-authoring` — but each spread props onto DOM nodes without this
  * filter, which is where the surviving React warnings came from. The filter was

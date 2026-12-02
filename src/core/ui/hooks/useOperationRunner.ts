@@ -44,7 +44,7 @@ export interface ScreenOperation {
     thing: string;
     /**
      * What it acts on, on its own line under the title, when naming it IN the title
-     * would wrap: "Changing destination" over "Kukla Test App 2 · Production".
+     * would wrap: "Changing destination" over "Acme Test App 2 · Production".
      */
     subject?: string;
     /** The failure view's title: "Couldn't redeploy ERP integration". */

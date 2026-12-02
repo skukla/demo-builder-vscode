@@ -15,7 +15,7 @@ status: backlog
 RC testing, 2026-10-06, Import from file with Tailspin's own export:
 
 - **Storefront.** The repository picker opened empty. The SC chose the only
-  sensible-looking entry, `kukla-tailspin`, which is Tailspin's own repository,
+  sensible-looking entry, `acme-tailspin`, which is Tailspin's own repository,
   and nothing said that another project on this machine publishes there. The copy
   would have shared Tailspin's storefront.
 - **Integrations.** "Deploys to: Not set · Set up". The export carries Tailspin's
@@ -33,7 +33,7 @@ not have to.
 **An import or a copy is always a new demo.** The wizard does not ask what the SC
 intends; it fills in new resources and says so in one line each:
 
-> A new GitHub repository, **kukla-tailspin-copy**. [Change]
+> A new GitHub repository, **acme-tailspin-copy**. [Change]
 
 > Your integrations get their own Adobe project, **"Tailspin Copy"** (new). [Change]
 
@@ -44,7 +44,7 @@ not be shared by accident: the storefront's GitHub repository, and the Adobe
 project its integrations deploy into. In both pickers, every entry another project
 on this machine already uses carries a label, whichever project that is:
 
-> kukla-tailspin — *Used by Tailspin*
+> acme-tailspin — *Used by Tailspin*
 
 Picking a labelled entry warns in one sentence: "Tailspin already uses this. Both
 demos would share it, so changes to one appear in the other." Unused entries carry

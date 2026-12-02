@@ -75,7 +75,7 @@ export const DEMO_BUILDER_CONDITIONAL_SKILLS = [
  * `scrape-reference-site` routes between two workflows but actively instructs
  * Playwright use in workflow B; `connect-authenticated-site` is entirely the
  * Playwright `storageState` flow; `refine-visual-match` declares itself
- * Playwright-workflow-only. The other three scraping skills
+ * Playwright-workflow-only. The other scraping skills
  * (`commerce-block-mapper`, `demo-data-injector`, `header-nav-footer`) work on
  * already-scraped material and never touch the tool — an opt-out that removed
  * them would delete working capability.

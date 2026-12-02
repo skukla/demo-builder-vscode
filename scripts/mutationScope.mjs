@@ -6,7 +6,7 @@
  *   node scripts/mutationScope.mjs --json     # every file with its verdict and reason
  *   node scripts/mutationScope.mjs --list included
  *
- * WHY GENERATED. A hand-written list of 859 files is a list that rots — the backlog
+ * WHY GENERATED. A hand-written list of files is a list that rots — the backlog
  * index, the MCP tool catalog and the convention index all rotted here before they were
  * generated, in both directions. This reads the files and re-decides every time, so a
  * new module is classified the day it lands rather than the day someone remembers.
@@ -161,7 +161,7 @@ export function classify(p, ledger) {
                   reason: 'no suite of its own — mentioned by other tests, may be covered indirectly',
               };
     }
-    // NO REACT BLOCK. Two rules used to sit here — one on `.tsx` sources, one on `.ts`
+    // NO REACT BLOCK. A pair of rules used to sit here — one on `.tsx` sources, one on `.ts`
     // sources whose every suite is a React suite — and both existed for a single reason:
     // the focused runner built its jest config from the NODE project, so a jsdom suite
     // could not run. `focusModule.mjs` now picks the project from the SUITES, and runs a

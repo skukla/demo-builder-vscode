@@ -1,11 +1,11 @@
 /**
  * .ai-* styles — the AI zone, capability list and prompt cards.
  *
- * FEATURE-SCOPED (ADR-017 §6). Imported by THREE entries, because three surfaces
+ * FEATURE-SCOPED (ADR-017 §6). Imported by the entries whose surfaces
  * render a component that uses these classes: `dashboard` (ui/main.tsx),
  * `aiOverview` (ui/aiSurface/index.tsx) and `integrations`
  * (ui/integrationsSurface/index.tsx). A class defined here is absent from the
- * other five bundles, and an element using it there renders raw with no error
+ * other bundles, and an element using it there renders raw with no error
  * anywhere.
  *
  * Moved out of utilities.css by the CSS migration
@@ -25,7 +25,7 @@
 
 /* A PERSISTENT scrollbar. macOS paints overlay scrollbars only while you are
    scrolling, so a bounded region at rest looks like a complete list — which is
-   how 10 of 21 skills went missing with nothing to suggest more existed.
+   how skills further down the list went missing with nothing to suggest more existed.
    Nothing else in this app styles a scrollbar; this is the first.
    A bar rather than a bottom fade: a static fade keeps promising more content
    after you have reached the end, and making it honest needs scroll-position

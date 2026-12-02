@@ -10,13 +10,14 @@ ADR-018. Every claim in those documents came from here.
 
 ## What it does
 
-Captures a **computed-style fingerprint** of all nine webview surfaces — every
-element, keyed by structural path, with 23 computed properties — so a CSS change
+Captures a **computed-style fingerprint** of every webview surface — every
+element, keyed by structural path, with every computed property in `PROPS` — so a CSS change
 can be proved behaviour-preserving by an empty diff, or shown to move exactly
 the elements it was meant to.
 
-Since 2026-09-08 it captures each surface at **two themes and three widths**
-(PL-47), keyed `surface@theme@width`. That is 9 x 2 x 3 = 54 loads for all of them.
+Since 2026-09-08 it captures each surface at **every theme in `THEMES` and every width in
+`WIDTHS`** (PL-47), keyed `surface@theme@width`: a full run is one load per surface, theme and
+width.
 
 **Capture only the surfaces your change reaches** (2026-11-04). A stylesheet reaches only
 the bundles whose entry imports it, so a surface it does not reach cannot have moved:
@@ -34,7 +35,7 @@ fixed 2.6s each, one after another: a full run took over half an hour in a throt
 **The theme axis is an IMPOSITION guard, not a light/dark regression check.** The
 extension forces `vscode-dark` on every webview body and the owner confirmed that
 is deliberate — one theme for every user. VS Code still supplies its own
-`--vscode-*` variables from the user's real theme, and our CSS reads 13 of them,
+`--vscode-*` variables from the user's real theme, and our CSS reads some of them,
 so a light-theme user is where the imposed theme could leak. Verified on the
 dashboard the day it was added: 68 app elements, byte-identical colours at both
 themes. A diff between the two theme captures is what would show that slipping.
@@ -65,9 +66,9 @@ failures actually are.
 
 ## Interaction states — `capture-interactions.js` (added 2026-09-08, PL-21 phase 4)
 
-The resting fingerprint cannot see a single one of the **147 rules** in our
-stylesheets that carry an interaction selector — 68 `:hover`, 45 `:focus`, 19
-`:focus-visible`, 8 `:disabled`, 5 `:active`. ADR-018's evidence bar for migrating
+The resting fingerprint cannot see a single rule in our stylesheets that carries an
+interaction selector. On 2026-09-08 there were **147** of them: 68 `:hover`, 45 `:focus`,
+19 `:focus-visible`, 8 `:disabled`, 5 `:active`. ADR-018's evidence bar for migrating
 existing CSS names this explicitly, and says why it matters: interaction states are
 "exactly where Spectrum's own rules concentrate", which is what the layer fix
 changes.
@@ -432,7 +433,7 @@ element's padding (or border), suspect this before hunting for a layout cause.
 
 ## Motion IS captured — and the value to watch is a duration going to `0s`
 
-`MOTION_PROPS` adds seven properties after `PROPS`:
+`MOTION_PROPS` adds these properties after `PROPS`:
 `transition-duration|transition-timing-function|transition-property|animation-duration|animation-timing-function|animation-name|animation-iteration-count`.
 
 They are read in their own pass **with the CSS freeze switched off**, via the
@@ -469,8 +470,8 @@ reach.
   sides of a change, so it is fixture state, not a regression. `diffInteractions`
   now refuses a surface whose element count moved rather than reporting the 36
   phantom differences that shift produces; a count mismatch means re-run, not read.
-- **Three WIDTHS, one height.** The matrix varies width at 420/900/1280 and leaves
-  the viewport height alone, so a `@media (max-height: ...)` rule is never
+- **Width varies, height does not.** The matrix varies width at 420/900/1280
+  (`WIDTHS`) and leaves the viewport height alone, so a `@media (max-height: ...)` rule is never
   exercised and an empty diff says nothing about it. The sidebar's short-panel
   breakpoint is the one that matters today; when you move or touch a
   height-conditional rule, read it directly at two heights instead of trusting the
@@ -479,8 +480,8 @@ reach.
   are where Spectrum's own rules concentrate.
 - **Not confirmed in a real VS Code webview.** The harness supplies `--vscode-*`
   variables by hand; the real host supplies more.
-- **23 properties, not all of them.** Extensible, and extending it is cheap —
-  but a change invisible to all 23 passes.
+- **The properties in `PROPS`, not all of them.** Extensible, and extending it is cheap —
+  but a change invisible to every one of them passes.
 - **Agent-driven.** Playwright is not a repo dependency (5 MB if wanted; the
   browsers are already cached locally). Recommended as a release-cut instrument
   rather than a CI gate — CI runs `npm ci --ignore-scripts` and never builds the

@@ -113,9 +113,9 @@ Plan: overview.md, Phase 6.
 
 | Step | Title | Do this | Judge this one thing |
 |---|---|---|---|
-| J7-1 | Reset One Project | Open Kukla Luma's menu and choose Reset. It opens the batch window with one row (today the product asks a single reset in VS Code dialogs instead). | Should one project's Reset open the batch window with one row, as shown? |
+| J7-1 | Reset One Project | Open Acme Luma's menu and choose Reset. It opens the batch window with one row (today the product asks a single reset in VS Code dialogs instead). | Should one project's Reset open the batch window with one row, as shown? |
 | J7-2 | Reset Several | Press Reset Selected. "Commerce holds" in this panel adds unsaved changes, so the save question follows. | "Reset 3 Projects?", then "Save Your Changes First?" as for Switch and Uninstall. Right? |
-| J7-3 | Delete a Project | Open Kukla Luma's menu and choose Delete. Delete Selected in the header opens it over all three. | The approved delete window, with one row. Right? |
+| J7-3 | Delete a Project | Open Acme Luma's menu and choose Delete. Delete Selected in the header opens it over all three. | The approved delete window, with one row. Right? |
 
 ## J8: The Datapacks Screen
 

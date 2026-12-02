@@ -23,7 +23,7 @@ the old action stayed live until deleted by hand.
 For a redeploy that is the point. For an add into a workspace the add itself created
 moments earlier there can be nothing left behind, and the step still costs the SC a
 wait. Measured on the row 3.16 run (My App, starter kit, new workspace "My App" in
-"Kukla Test App"): 10:06:35 to 10:06:51, about 16 seconds (namespace lookup ~4s, then
+"Acme Test App"): 10:06:35 to 10:06:51, about 16 seconds (namespace lookup ~4s, then
 the package listing), with nothing to find.
 
 The progress line was also wrong for that case: it said "Deleting code the app no

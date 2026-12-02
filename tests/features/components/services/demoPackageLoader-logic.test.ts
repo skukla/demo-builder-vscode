@@ -217,7 +217,7 @@ describe('shipped demo-packages.json (config integrity)', () => {
         });
     });
 
-    it('citisignal exposes its three stacks and an EDS contentSource', async () => {
+    it('citisignal exposes its stacks and an EDS contentSource', async () => {
         const citisignal = await getPackageById('citisignal');
 
         expect(citisignal?.name).toBe('CitiSignal');

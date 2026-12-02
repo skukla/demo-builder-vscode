@@ -52,9 +52,9 @@ import '@/core/ui/styles/modal-text.css';
 // .timeline-* and .wizard-* — the SETUP PROGRESS rail and the wizard shell,
 // including the rail-collapse breakpoint. Wizard-only.
 import '../styles/wizard-timeline.css';
-// .integration-* — IntegrationCard lives in core/ui and three entries render it.
+// .integration-* — IntegrationCard lives in core/ui and several entries render it.
 import '@/core/ui/styles/integration-cards.css';
-// .modal-* — the shared Modal shell. Five of the eight entries render it.
+// .modal-* — the shared Modal shell. Most entries render it.
 import '@/core/ui/styles/modal.css';
 // The wizard's 14 small families, batched into one sheet — see its header.
 import '../styles/wizard-misc.css';
@@ -77,7 +77,7 @@ import '@/core/ui/styles/two-column-layout.css';
 import '../styles/build-areas.css';
 // .inline-notice-*, .inline-rename-* — two small shared components.
 import '@/core/ui/styles/inline-controls.css';
-// The shared UI vocabulary — 19 small families. Seven of the eight entries.
+// The shared UI vocabulary — small families most entries import.
 import '@/core/ui/styles/shared-ui.css';
 // `CardActionsMenu`'s labelled "More ▾" trigger, wherever the menu renders.
 import '@/core/ui/styles/menu-trigger.css';

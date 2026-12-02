@@ -3,7 +3,7 @@
  *
  * WHY THIS IS TYPED, and why that is the whole point of the file.
  *
- * Two suites hand-rolled this object under two different names
+ * Until 2026-08-31, two suites hand-rolled this object under two different names
  * (`createMockSelectionStep`, `createMockUseSelectionStepReturn`), both untyped —
  * one took a bespoke `MockSelectionStepConfig` interface listing the fields by
  * hand, the other took a bare `overrides = {}`. Neither was checked against
@@ -18,7 +18,7 @@
  * return type here means the next field added to the hook fails to compile until
  * this fake carries it. That is the check the two hand-rolls opted out of.
  *
- * The two suites keep their own wrappers and their own defaults: the project
+ * The suites keep their own wrappers and their own defaults: the project
  * picker starts empty, the workspace picker starts loaded. Those differ because
  * the suites test different things, not because anyone disagreed about the shape.
  *

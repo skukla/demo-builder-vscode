@@ -16,7 +16,7 @@
  * The overlap is the set that matters: a cast someone WROTE, in the position the
  * handbook calls a silenced type error, feeding a parameter that declares a type.
  * Four production defects in this repo hid in exactly that shape — a field the
- * callee dispatches on, wrong or absent, with twelve tests agreeing.
+ * callee dispatches on, wrong or absent, with the tests agreeing.
  *
  * WHY `no-unnecessary-type-assertion` CANNOT DO THIS. It flags assertions that do
  * not change the type. `as any` always changes the type, so that rule never sees one

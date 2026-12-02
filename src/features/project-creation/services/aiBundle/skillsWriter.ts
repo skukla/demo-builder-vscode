@@ -79,14 +79,14 @@ const ADOBE_PACKAGE_DIST_RELATIVE = path.join(
  * reads, so the writer and the classifier cannot disagree about what counts as
  * first-party. A missing key here is a compile error.
  *
- * Delivery of the three Playwright-driven skills is gated per
+ * Delivery of the Playwright-driven skills is gated per
  * `SKILL_MCP_TOOL_DEPENDENCIES` — they are NOT written into every project.
  * Exported so other writers — notably the single home Chat
  * (`homeAiContextWriter`) — consume the same set without duplicating the import
  * list. Order is not significant.
  *
- * A second docstring used to sit above this one restating the count ("the 13
- * first-party skills"). It was wrong the moment a fourteenth was added, and the
+ * A second docstring used to sit above this one restating the count of
+ * first-party skills. It was wrong the moment one more was added, and the
  * paragraph below it already said not to restate counts here. Merged.
  */
 const SKILL_CONTENT: Record<(typeof DEMO_BUILDER_ALWAYS_ON_SKILLS)[number], string> = {

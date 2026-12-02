@@ -14,7 +14,7 @@ share the mechanism this ADR is about.
 |  | Extension host | Webviews |
 |---|---|---|
 | Runtime | Node, with the `vscode` API | browser bundles, no `vscode` API |
-| Composition root | `src/extension.ts` | 8 bundle entries (`WEBVIEW_ENTRIES`) |
+| Composition root | `src/extension.ts` | one per bundle entry (`WEBVIEW_ENTRIES`) |
 | How dependencies arrive | constructor / function arguments | React props |
 | Shared-service lookup | a locator, confined to the boundary | impossible — different bundle |
 
@@ -176,7 +176,7 @@ does not. Concretely, 32 ledger rows stopped being enforced:
 - **13** are a real cost, just not this ADR's: a stateless class that ten or more
   suites module-mock. Those moved to ADR-016 as a MEASURE, and a measure is
   weaker than a check — nothing fails if a new one appears. `HelixService` alone
-  accounts for 8 of the 13, at 26 suites. If that list grows rather than shrinks,
+  accounted for 9 of the 13, at 26 suites, on 2026-08-29. If that list grows rather than shrinks,
   the honest response is to give ADR-016 a real check, not to widen this one back.
 
 **What did not change.** The fetch boundary, the composition root, and
@@ -194,7 +194,7 @@ permanent. Recording them here is what makes them decisions rather than a backlo
 nobody got to.
 
 **`src/commands/commandManager.ts` — CommandManager does not extend BaseCommand.**
-It is the REGISTRAR: it builds and registers all 25 commands, so it cannot be one
+It is the REGISTRAR: it builds and registers the commands that extend BaseCommand, so it cannot be one
 of them. Exempt by role.
 
 **`src/types/typeGuards.ts` — runtime code in the types tree.**
@@ -209,8 +209,8 @@ a reason to sit in `src/types/`.
 **`src/core/di/serviceLocator.ts` — core names two feature classes.**
 A locator has to name what it locates. Type-only imports, so no runtime coupling
 and no cycle. Two fixes were measured and rejected before ratifying: extracting
-interfaces does not work (both are classes, and `AuthenticationService` has 44
-public methods across 855 lines, so the copy would drift from the original), and
+interfaces does not work (both are classes, and `AuthenticationService` had 44
+public methods across 855 lines on 2026-08-31, so the copy would drift from the original), and
 converting the callers does not either (all 48 are handlers, commands or MCP
 tools — files this ADR explicitly permits to fetch). A typed-token registry
 (`ServiceLocator.get(AUTH)`, token declared by the owning feature) would remove

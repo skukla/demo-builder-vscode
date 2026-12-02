@@ -70,9 +70,9 @@ Also worth running when:
    When the two paths CANNOT merge — genuinely different channels, one vscode-free — extract
    the shared DECISION and leave the rest, then make the agreement executable. A comment
    saying "these must match" is what failed last time; a test that fails on both surfaces is
-   what replaced it. `core/vscode/progressRegister.ts` is the reference: one edit to the
-   shared rule now fails 12 tests across 5 suites, where before it failed nothing on the
-   second surface.
+   what replaced it. `core/vscode/progressRegister.ts` is the reference: on 2026-08-04
+   one edit to the shared rule failed 12 tests across 5 suites, where before it had failed
+   nothing on the second surface.
 
 ## Heuristics
 - One fact decided twice = real finding. Same verb, different object = not a finding.

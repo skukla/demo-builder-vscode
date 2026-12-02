@@ -129,7 +129,7 @@ describe('useIntegrationsScreenActions', () => {
     it('starts the move under the chosen titles, then closes the journey', () => {
         const { result, start } = setup();
         act(() => result.current.openDestination());
-        const project = { id: 'p1', name: 'proj', title: 'Kukla Mesh' };
+        const project = { id: 'p1', name: 'proj', title: 'Acme Mesh' };
         const workspace = { id: 'w1', name: 'Stage' };
 
         act(() => result.current.handleDestinationChosen({ project, workspace }));
@@ -138,12 +138,12 @@ describe('useIntegrationsScreenActions', () => {
             [
                 {
                     id: 'destination',
-                    name: 'Kukla Mesh, Stage',
+                    name: 'Acme Mesh, Stage',
                     message: 'setProjectDestination',
                     payload: { project, workspace },
                     title: 'Changing Destination',
                     thing: 'Destination',
-                    subject: 'Kukla Mesh, Stage',
+                    subject: 'Acme Mesh, Stage',
                     failureTitle: "Couldn't Change the Destination",
                     successTitle: 'Destination Changed',
                 },

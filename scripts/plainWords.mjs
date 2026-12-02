@@ -15,22 +15,9 @@
  * Agents call it as the `plain_words` pipeline tool (run_tool), never by hand: a hook refuses a
  * hand-typed run (`.claude/hooks/rules/22-toolbox-scripts.rule`, reflect proposal R-277).
  *
- * The report (`scan`, also what no subcommand means):
- *   plain_words scan                     the summary, for a person
- *   plain_words scan --list plain        every plain sentence and where it lands
- *   plain_words scan --list own          every own sentence not yet plain (add --area eds)
- *   plain_words scan --list breaks       every rule break, with the Title Case ones
- *   plain_words scan --drift             code and ledger out of step: rows to add or delete
- *   plain_words scan --json              everything, for an agent
- *
- * The jobs (reflect proposal R-276; `scripts/lib/plainWordsCommands.js`):
- *   plain_words ledger-sync [--dry-run]  write the ledger's `own` map in step with the scan, both ways
- *   plain_words gaps [--area A]          our sentences not yet plain and notYetPlain uses,
- *                                        file by file
- *   plain_words split N [--area A] [--out DIR]   the gaps list in N groups that share no
- *                                        file, each family (feature, first name word) kept whole
- *   plain_words mark FILE:LINE...        mark our sentences there plain (add --dry-run)
- *   plain_words unmark FILE:LINE...      take the plain mark off there (add --dry-run)
+ * The subcommands and their options are in HELP below, which `plain_words help` (or `--help`)
+ * prints with exit 0 (reflect proposal R-282). The jobs beyond `scan` are in
+ * `scripts/lib/plainWordsCommands.js` (reflect proposal R-276).
  *
  * The report always exits 0 (2 on a bad argument), so read its output, not its exit code. The
  * enforced half is the jest suite.
@@ -73,7 +60,7 @@ function parseArgs(argv) {
     const unknown = argv.filter((a) => !known.has(a));
     if (unknown.length || (argv.includes('--list') && !LISTS.has(args.list))) {
         process.stderr.write(
-            `plain:words: unknown argument ${unknown[0] ?? args.list}. See the header of scripts/plainWords.mjs.\n`
+            `plain:words: unknown argument ${unknown[0] ?? args.list}. See plain_words help.\n`
         );
         process.exit(2);
     }
@@ -247,6 +234,30 @@ function printDrift(d) {
 
 const SUBCOMMANDS = ['scan', ...Object.keys(jobs.COMMANDS)];
 
+const HELP = `plain_words: Demo Builder's failure words (PL-124).
+
+The report (scan, also what no subcommand means):
+  scan                          the summary, for a person
+  scan --list plain             every plain sentence and where it lands
+  scan --list own [--area A]    every own sentence not yet plain
+  scan --list breaks            every rule break, with the Title Case ones
+  scan --drift                  code and ledger out of step: rows to add or delete
+  scan --json                   everything, for an agent
+
+The jobs:
+  ledger-sync [--dry-run] [--json]       write the ledger's own map in step with the scan
+  gaps [FILE...] [--area A] [--json]     our sentences not yet plain and notYetPlain uses,
+                                         file by file; FILE narrows it to those files
+  gaps --debt [FILE...] [--area A]       only the notYetPlain uses (raw text reaching a screen)
+  split N [--debt] [--area A] [--out DIR] [--json]
+                                         that list in N groups sharing no file, each family
+                                         (feature, first name word) kept whole
+  mark FILE:LINE... [--dry-run]          mark our sentences there plain
+  unmark FILE:LINE... [--dry-run]        take the plain mark off there
+  help                                   this text
+
+The report exits 0 (2 on a bad argument): read its output, not its exit code.`;
+
 /**
  * Run a job subcommand and return undefined, or return the report's arguments (no subcommand
  * means `scan`). A job never calls process.exit on success: that can drop a large `--json`
@@ -254,6 +265,10 @@ const SUBCOMMANDS = ['scan', ...Object.keys(jobs.COMMANDS)];
  */
 function runJob(argv) {
     const [name, ...rest] = argv;
+    if (['help', '--help', '-h'].includes(name)) {
+        console.log(HELP);
+        return undefined;
+    }
     if (!name || name.startsWith('--') || name === 'scan') return name === 'scan' ? rest : argv;
     const job = jobs.COMMANDS[name];
     try {
@@ -262,7 +277,7 @@ function runJob(argv) {
     } catch (error) {
         if (!(error instanceof jobs.UsageError)) throw error;
         process.stderr.write(
-            `plain:words: ${error.message} Subcommands: ${SUBCOMMANDS.join(', ')}. See the header of scripts/plainWords.mjs.\n`
+            `plain:words: ${error.message} Subcommands: ${SUBCOMMANDS.join(', ')}. See plain_words help.\n`
         );
         process.exitCode = 2;
     }

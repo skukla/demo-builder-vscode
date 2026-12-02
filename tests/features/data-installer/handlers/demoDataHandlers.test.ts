@@ -57,10 +57,10 @@ describe('check-demo-data', () => {
     });
 
     it('names the project as the SC knows it, for the window title', async () => {
-        const titled = createMockProject({ ...PROJECT, title: 'Kukla Bodea' });
+        const titled = createMockProject({ ...PROJECT, title: 'Acme Bodea' });
         const { handlers, context } = setUp({}, sandbox(), titled);
 
-        expect(checked((await handlers['check-demo-data'](context)).data).project).toBe('Kukla Bodea');
+        expect(checked((await handlers['check-demo-data'](context)).data).project).toBe('Acme Bodea');
     });
 
     it("notes what its answer covers by the token, so clear_demo_data's consent can name the websites and the warning (S3)", async () => {

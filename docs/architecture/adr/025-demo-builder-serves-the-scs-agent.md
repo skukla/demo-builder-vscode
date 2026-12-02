@@ -86,7 +86,7 @@ the one prompt that survives an agent told to ask nothing.
 all the tools with nothing to install. The terminal path is kept, unchanged, for SCs on
 their own Claude Code subscription.
 
-**Negative.** Three launch paths to keep working instead of one; each has a live check in
+**Negative.** A launch path per engine (the table above) to keep working instead of one; each has a live check in
 the RC test plan. At the `ask` level a destructive call is asked about twice — once by the
 agent's generic tool approval, once by ours — which is the cost of keeping ours at every
 level.

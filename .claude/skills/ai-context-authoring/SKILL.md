@@ -29,11 +29,11 @@ reverts that file to overwrite behavior — the review grep is "zero direct writ
 skillsWriter/aiContextWriter/mcpConfigWriter". The tier API lives in
 `aiBundleService.ts` (`refreshMcpConfigs` = tier 1 configs, `refreshContextAndSkills`
 = tier 2 content, `generateAIContextFiles` = both + stamp); tier 3 stays
-`installAiDefaultsMcpTools`. The three Playwright-driven skills
+`installAiDefaultsMcpTools`. The Playwright-driven skills
 (`SKILL_MCP_TOOL_DEPENDENCIES` in `@/types/ai`) are written only when
 `@playwright/mcp` is installed, and removed (with proof) when it is not.
 
-## Discipline 2 — the gate has FOUR seams; change all or none
+## Discipline 2 — the gate lives in several seams; change all or none
 
 `projectNeedsAppBuilderTooling` / `aiDefaultsEntryApplies` (`aiToolingGate.ts`) decide who
 gets the App Builder tooling (EDS storefront OR mesh instance OR attached App Builder
@@ -57,7 +57,7 @@ NOT a fifth seam: it lives inside `aiDefaultsEntryApplies` via an injected resol
 
 | Writer | Output | Gating pattern |
 |---|---|---|
-| `skillsWriter.writeSkillFiles` | `.claude/skills/<name>/SKILL.md` dirs | names in `DEMO_BUILDER_ALWAYS_ON_SKILLS` (v27 moved them off flat `<name>.md` — the flat layout is never REGISTERED as a skill by Claude Code, measured 2026-08-27) (3 delivery-gated via `SKILL_MCP_TOOL_DEPENDENCIES`); conditional skills append to the `written` list (e.g. `extend-app-builder-app` on the predicate) |
+| `skillsWriter.writeSkillFiles` | `.claude/skills/<name>/SKILL.md` dirs | names in `DEMO_BUILDER_ALWAYS_ON_SKILLS` (v27 moved them off flat `<name>.md` — the flat layout is never REGISTERED as a skill by Claude Code, measured 2026-08-27) (the delivery-gated ones are the keys of `SKILL_MCP_TOOL_DEPENDENCIES`); conditional skills append to the `written` list (e.g. `extend-app-builder-app` on the predicate) |
 | same, Adobe bundles | prefixed skill DIRS | Two SOURCES: component `aiSkillBundle` copies from the component's own `node_modules` (EDS/aem); the integration-starter-kit copies from `resolveMcpToolsDir()` (installed by the installer — ordering matters, install precedes writers on both paths). `copyAdobeSkillBundle` ENOENT-skips silently |
 | `aiContextWriter.generateAgentsMd` | `AGENTS.md` | Section builders returning `''` when not applicable (e.g. `buildConsoleApiAccess`; builders live in `agentsMdSections.ts`); sanitize every interpolated project value |
 | `mcpConfigWriter` | `.mcp.json`, `.claude/mcp.json`, settings merge | demo-builder entry + per-entry ai-defaults gating; args anchored to the isolated tools dir |
@@ -65,25 +65,22 @@ NOT a fifth seam: it lives inside `aiDefaultsEntryApplies` via an injected resol
 Orchestrated by `generateAIContextFiles` (creation phase 6 + regenerate + update post-step).
 
 **Name no agent outside the engine seam** (ADR-025). The bundle serves Claude Code, Copilot
-CLI and Copilot in VS Code alike: `.mcp.json` is the one file all three read, `AGENTS.md`
-is read by all three, and anything agent-specific — a user-level config path, a hook
+CLI and Copilot in VS Code alike: `.mcp.json` is the one file they all read, `AGENTS.md`
+is read by all of them, and anything agent-specific — a user-level config path, a hook
 format, a launch command — is a field on the descriptor in
 `src/features/ai/engine/agentEngine.ts`, read by asking `describeEngine`. A writer that
-hard-codes `~/.claude.json` or a Claude-only hook shape has quietly opted the other two
+hard-codes `~/.claude.json` or a Claude-only hook shape has quietly opted the others
 out.
 
 ## Test pins that move
 
 - `skillsWriter.hashAndSkip.test.ts` / `skillsWriter.toolGating.test.ts` — these pin the
-  exact skill-file COUNT, and the count depends on gating: **15** always-on with the
-  Playwright tools present, **12** without them (3 of the 15 are delivery-gated via
-  `SKILL_MCP_TOOL_DEPENDENCIES`), plus `extend-app-builder-app` when its predicate holds.
-  A new conditional skill bumps these and needs positive + negative (bare-project) cases.
-
-  *Corrected 2026-08-30 — this bullet read "14 as of v7: 13 always-on + extend-app-builder-app".
-  `DEMO_BUILDER_ALWAYS_ON_SKILLS` holds 14, not 13, so the arithmetic was wrong in both
-  halves. Count the array rather than copying a number from here; the tests are the
-  authority and they were right the whole time.*
+  exact skill-file COUNT, and the count depends on gating: every name in
+  `DEMO_BUILDER_ALWAYS_ON_SKILLS` with the Playwright tools present, minus the
+  delivery-gated keys of `SKILL_MCP_TOOL_DEPENDENCIES` without them, plus
+  `extend-app-builder-app` when its predicate holds. Count the arrays; do not copy a number
+  from here. A new conditional skill bumps these and needs positive + negative
+  (bare-project) cases.
 - `aiContextWriter.writeAgentsMd.test.ts` — add section presence/absence tests.
 - `aiHandlers-setup.test.ts` / `aiHandlers-toolingGate.test.ts` — regenerate gating;
   NOTE its `testUtils` mocks the services barrel: a new export used by `aiHandlers`

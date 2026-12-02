@@ -70,7 +70,7 @@ consent dialog). Narration, ceilings, battery prompts, auth totals (github 14 â†
 113 â†’ 116), the tool catalog and the alerts list updated.
 
 **Live (2026-09-13, isolated dev host, the owner's Bodea project).** `get_share_demo_preview`
-answered the prefilled name and description from the Bodea card, "skukla/kukla-bodea is
+answered the prefilled name and description from the Bodea card, "skukla/acme-bodea is
 public", the default branch, 157 pages indexed, the datapack in the service, and the link.
 The first run refused the project as "not an Edge Delivery project": the service read a
 `daLiveSite` field off the storefront instance that a real project file does not carry (the

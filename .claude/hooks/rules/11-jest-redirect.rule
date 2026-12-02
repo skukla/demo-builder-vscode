@@ -18,18 +18,16 @@
 # cause was documentation — `.rptc/CLAUDE.md` showed the broken form in two places,
 # so sessions copied it. Those lines are fixed; this rule is what stops the form
 # coming back from memory.
+#
+# Only a command that RUNS jest is read (jestCommand.py, reflect proposal R-281), so a
+# commit message that describes this mistake is prose and passes: the commit that
+# introduced this rule was once blocked by it. `2>&1 >&2` names no file and passes too.
 rule_id=jest-redirect
 rule_once=0
 
 rule_match() {
     [ "$1" = "Bash" ] || return 1
-    # A `git commit` never RUNS jest, but its message may well describe this very
-    # mistake — the commit that introduced this rule was blocked by it. Matching
-    # on prose is a false positive, so exclude commits outright.
-    case "$2" in *"git commit"*) return 1 ;; esac
-    # jest … 2>&1 > <target>, where target is not `&` (so `2>&1 >&2` is left alone).
-    printf '%s' "$2" \
-        | grep -qE '(^|[[:space:]/])jest[[:space:]][^|;]*2>&1[[:space:]]*>[[:space:]]*[^&[:space:]]'
+    jest_fact redirect
 }
 
 rule_message() {

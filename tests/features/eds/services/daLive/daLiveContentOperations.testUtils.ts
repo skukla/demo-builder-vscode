@@ -35,8 +35,8 @@ export interface ContentOperationsHarness {
 /**
  * The `beforeEach` the enumeration and transform suites shared verbatim.
  *
- * `mock-ims-token` is the literal seven suites in this directory use. Four
- * others use `test-token` and one uses `mock-token` — nothing asserts on any of
+ * `mock-ims-token` is the literal most suites in this directory use. Others
+ * use `test-token` or `mock-token` — nothing asserts on any of
  * them, so the divergence is cosmetic, but it is why this helper covers the
  * suites it does rather than the whole directory.
  */

@@ -4,16 +4,18 @@
  * file reading and writing around it, which a pure-function test cannot see.
  *
  * Each job runs against a throwaway git folder (the scan lists files with `git ls-files`), never
- * the repo. GIT_* variables are cleared while it runs: under the pre-push hook GIT_DIR points at
- * the real repo, and git would list that instead.
+ * the repo. Under the pre-push hook GIT_DIR points at the real repo. Deleting it from
+ * `process.env` here does NOT help: jest hands a suite its own copy of `process.env`, and a child
+ * process inherits the real one. On 2026-12-01 this suite's `git init` re-initialised the real
+ * repository as bare during a push, so git runs with an explicit env (`runGit`).
  */
 
-import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { compareWithLedger, scanSource } from '../../scripts/lib/ownSentences';
 import { COMMANDS, LEDGER_PATH, UsageError } from '../../scripts/lib/plainWordsCommands';
+import { runGit } from '../helpers/realGit';
 
 const FILE = 'src/features/x/thing.ts';
 const SOURCE = [
@@ -40,7 +42,6 @@ const DEBT_ONLY = [
 
 let root: string;
 let printed: string[];
-const savedGit: Record<string, string | undefined> = {};
 
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 const write = (file: string, text: string) => {
@@ -51,20 +52,9 @@ const output = () => printed.join('\n');
 const ledgerWith = (own: Record<string, string>) =>
     `${JSON.stringify({ _what: 'kept as is', own, internalInvariants: {} }, null, 4)}\n`;
 
-beforeAll(() => {
-    for (const key of Object.keys(process.env).filter((k) => k.startsWith('GIT_'))) {
-        savedGit[key] = process.env[key];
-        delete process.env[key];
-    }
-});
-
-afterAll(() => {
-    Object.assign(process.env, savedGit);
-});
-
 beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-words-commands-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    runGit(root, root, 'init', '-q');
     printed = [];
     jest.spyOn(console, 'log').mockImplementation((...parts: unknown[]) => {
         printed.push(parts.join(' '));
@@ -145,11 +135,12 @@ describe('gaps', () => {
 
         expect(printed).toEqual(
             expect.arrayContaining([
-                expect.stringContaining(`${FILE}  (0 not yet plain, 2 notYetPlain use(s)`),
+                expect.stringContaining(`${FILE}  (2 notYetPlain use(s))`),
                 '1 file(s), 0 sentence(s) not yet plain, 2 notYetPlain use(s).',
             ])
         );
-        expect(output()).toContain('  notYetPlain at lines 2, 3');
+        expect(output()).toContain('  2  call  ');
+        expect(output()).toContain('  3  handed on  ');
     });
 
     it('CONTROL: leaves out the file that defines notYetPlain, as the debt test does', () => {
@@ -177,6 +168,85 @@ describe('gaps', () => {
 
         expect(printed).toStrictEqual([
             '0 file(s), 0 sentence(s) not yet plain, 0 notYetPlain use(s).',
+        ]);
+    });
+
+    // Reflect proposal R-282: a few files read without saving the whole list and searching it.
+    it('PLANTED: given files, lists only those (a ./ path is the same file)', () => {
+        const other = 'src/features/y/other.ts';
+        write(FILE, SOURCE);
+        write(other, "export const g = () => { throw new Error('Other.'); };\n");
+        write(LEDGER_PATH, ledgerWith({}));
+
+        COMMANDS.gaps(root, [`./${other}`]);
+
+        expect([output().includes(other), output().includes(FILE), printed.at(-1)]).toStrictEqual([
+            true,
+            false,
+            '1 file(s), 1 sentence(s) not yet plain, 0 notYetPlain use(s).',
+        ]);
+    });
+
+    it('refuses a file that does not exist, a folder, and a file the scan never reads', () => {
+        write(FILE, SOURCE);
+        write('README.md', 'words\n');
+        write(LEDGER_PATH, ledgerWith({}));
+        expect(() => COMMANDS.gaps(root, ['src/missing.ts'])).toThrow(UsageError);
+        expect(() => COMMANDS.gaps(root, ['src/features'])).toThrow(/is a folder/);
+        expect(() => COMMANDS.gaps(root, ['README.md'])).toThrow(/not a file this scan reads/);
+        // --debt leaves out the file that defines notYetPlain; the plain list reads it.
+        const defining = 'src/core/utils/plainText.ts';
+        write(defining, 'export const x = 1;\n');
+        expect(() => COMMANDS.gaps(root, ['--debt', defining])).toThrow(
+            /not a file this scan reads/
+        );
+        expect(() => COMMANDS.gaps(root, [defining])).not.toThrow();
+        expect(() => COMMANDS.gaps(root, [FILE, '--area', 'y'])).toThrow(/not in the area y/);
+        expect(() => COMMANDS.gaps(root, [FILE, '--area', 'x'])).not.toThrow();
+    });
+});
+
+describe('gaps --debt and split --debt', () => {
+    const DEBT = 'const a = notYetPlain(x);\nconst b = lines.map(notYetPlain);\n';
+    // Where notYetPlain is defined is never a use of it, as in plain-text-debt.test.ts.
+    const DEFINITION = 'export function notYetPlain(text: string) { return notYetPlain(text); }\n';
+
+    it('PLANTED: lists each use with its line, and leaves out where notYetPlain is defined', () => {
+        write(FILE, DEBT);
+        write('src/core/utils/plainText.ts', DEFINITION);
+
+        COMMANDS.gaps(root, ['--debt']);
+
+        expect(printed).toStrictEqual([
+            '## x (1 file(s), 2 use(s))\n',
+            `${FILE}  (2 notYetPlain use(s))\n  1  call  const a = notYetPlain(x);\n  2  handed on  const b = lines.map(notYetPlain);\n`,
+            '1 file(s), 2 notYetPlain use(s).',
+        ]);
+    });
+
+    it('CONTROL: a tree with no use lists no file, and split says nothing is waiting', () => {
+        write(FILE, PLAIN_ONLY);
+
+        COMMANDS.gaps(root, ['--debt']);
+        COMMANDS.split(root, ['2', '--debt']);
+
+        expect(printed).toStrictEqual([
+            '0 file(s), 0 notYetPlain use(s).',
+            'Nothing to split: no notYetPlain use is waiting.',
+        ]);
+    });
+
+    it('split --debt weighs each group by its uses', () => {
+        write(FILE, DEBT);
+        write('src/features/y/other.ts', 'notYetPlain(a);\n');
+
+        COMMANDS.split(root, ['2', '--debt']);
+
+        expect(printed.slice(0, 4)).toStrictEqual([
+            'Group 1: 1 file(s), weight 2, families x:thing',
+            `  ${FILE}`,
+            'Group 2: 1 file(s), weight 1, families y:other',
+            '  src/features/y/other.ts',
         ]);
     });
 });
@@ -211,8 +281,9 @@ describe('split', () => {
 
         expect(fs.readdirSync(out())).toStrictEqual(['group-1.md']);
         const group = fs.readFileSync(path.join(out(), 'group-1.md'), 'utf8');
-        expect(group).toContain(`${FILE}  (0 not yet plain, 2 notYetPlain use(s))`);
-        expect(group).toContain('  notYetPlain at lines 2, 3');
+        expect(group).toContain(`${FILE}  (2 notYetPlain use(s))`);
+        expect(group).toContain('  2  call  ');
+        expect(group).toContain('  3  handed on  ');
         expect(output()).toContain('Group 1: 1 file(s), weight 2, families x:thing');
     });
 

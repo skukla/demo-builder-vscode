@@ -289,13 +289,13 @@ describe('Delete asks in a dialog, every time', () => {
         mockRequest.mockResolvedValue({
             success: false,
             error: 'x',
-            data: { inUse: { users: ['Scratch 1028 C', 'Kukla Luma'], open: false } },
+            data: { inUse: { users: ['Scratch 1028 C', 'Acme Luma'], open: false } },
         });
         renderActions({ detail: OWN, onRemoveData: jest.fn() });
 
         await press(row('Delete'));
 
-        expect(screen.getByText('Scratch 1028 C and Kukla Luma use it. Uninstall it there first.')).toBeInTheDocument();
+        expect(screen.getByText('Scratch 1028 C and Acme Luma use it. Uninstall it there first.')).toBeInTheDocument();
         expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Uninstall' })).toBeNull();
     });
 

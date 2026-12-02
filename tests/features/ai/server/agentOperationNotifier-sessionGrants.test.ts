@@ -9,7 +9,7 @@
  * But a blanket "allow everything this session" would switch the gate off
  * exactly when the agent is doing most, and `demoBuilder.ai.requireAgentConsent`
  * already exists as the deliberate way to run unattended. So a grant is PER
- * TOOL, and only for tools that pass two tests:
+ * TOOL, and only for tools that meet both of these conditions:
  *
  *   1. repeating it is recoverable, and
  *   2. it does not reach another person.
@@ -132,7 +132,7 @@ describe('what may be granted is decided by the AUTHORED copy', () => {
     });
 
     it('never grants a tool whose own consequence says it cannot be undone', () => {
-        // The two tests, applied to the text the author wrote. This is the one
+        // Both conditions, applied to the text the author wrote. This is the one
         // that catches a mistake nobody remembered to think about.
         const contradictions = Object.entries(AGENT_ALERT_COPY)
             .filter(([, c]) => c.sessionGrant && /can't be undone|cannot be undone|is lost/i.test(c.consequence))

@@ -75,9 +75,9 @@ folder's `.mcp.json` names the `demo-builder` server. Every agent reads it:
   trusts; "Register Global MCP" also writes `~/.copilot/mcp-config.json`.
 - **Claude Code** reads it directly; "Register Global MCP" also writes `~/.claude.json`.
 
-There are 158 tools. Copilot does not hand them all to the model at once: models with tool
-search load the ones a request needs by `tool_search`, older ones get them grouped. None is
-dropped (measured 2026-10-06,
+The tools are listed in [`mcp-tools.md`](mcp-tools.md). Copilot does not hand them all to
+the model at once: models with tool search load the ones a request needs by `tool_search`,
+older ones get them grouped. None is dropped (measured 2026-10-06,
 `.rptc/plans/copilot-first-agent-support/step-06-tool-budget.md`). What decides whether the
 right tool is found is its description.
 

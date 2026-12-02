@@ -143,7 +143,7 @@ describe('projectsListHandlers', () => {
         // 29 since step-05 S4: takeDeleteRequest, the project dashboard's Delete arriving on its window.
         // 28 since 2026-11-16 (release test 2.7): the dashboard runs its Delete itself; takeDeleteRequest left.
         // 30 since 2026-11-19: fixUpdateWithAi and checkUpdateRows, an update fixed in place.
-        it('should have exactly 30 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             const types = getRegisteredTypes(projectsListHandlers) as Array<keyof typeof projectsListHandlers>;
             expect(types).toHaveLength(30);
             expect(hasHandler(projectsListHandlers, 'recheckUpdates')).toBe(true);

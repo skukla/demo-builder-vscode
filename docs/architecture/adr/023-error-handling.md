@@ -34,13 +34,13 @@ Four parts. They were decided together because each one falls over without the o
 ### 1. A failure a PERSON reads is translated, never the library's own words
 
 `Request failed with status code 403` names a transport detail and leaves an SC guessing
-which permission, which account, which site. Translated means a per-provider formatter
-(three exist), a domain error's own message, or an honest generic — "Could not reach
+which permission, which account, which site. Translated means a per-provider formatter,
+a domain error's own message, or an honest generic — "Could not reach
 Adobe Console.", or "Demo Builder couldn't tell what went wrong." when nothing says what did.
 No sentence sends a person to Debug Logs (owner, 2026-11-19, PL-102); the raw text still goes
 there.
 
-67 sites predate this and are ledgered shrink-only. A rule arriving as 67 build failures
+67 sites predated this on 2026-09-11 and were ledgered shrink-only. A rule arriving as 67 build failures
 is a rule people switch off.
 
 **The rule is about WHOSE words reach the person, and that is not decidable at the call
@@ -69,7 +69,7 @@ to notice it.
 
 ### 3. A domain error lives with the domain that throws it
 
-`src/core/errors/` held the hierarchy and is now 169 lines holding no classes at all.
+`src/core/errors/` held the hierarchy and now holds no classes at all.
 What survives is `FailureShape`: the four fields a failure carries across a boundary —
 a code for branching, a sentence for the SC, the technical detail for the logs, and
 whether offering Retry is honest.

@@ -106,7 +106,7 @@ module.exports = {
         }],
         '^.+\\.md(\\.template)?$': '<rootDir>/tests/transformers/mdTransformer.js',
         // sanitize-html 2.18.1+ (the security fix) parses through htmlparser2 12, which ships
-        // ESM only, as do its five helpers. Compile just those to CommonJS for jest; esbuild
+        // ESM only, as do its helpers. Compile just those to CommonJS for jest; esbuild
         // bundles them for the extension as they are.
         [`node_modules/(${ESM_ONLY_PARSER_PACKAGES.join('|')})/.+\\.js$`]: ['@swc/jest', {
           module: { type: 'commonjs' },

@@ -38,7 +38,7 @@ jest.mock('@/features/updates/services/thinLayerUpdate', () => ({
 
 const reapply = reapplyPatchesInCheckout as jest.Mock;
 const REAL_GIT_TIMEOUT_MS = 60_000;
-const SC_REPO = 'skukla/kukla-demo';
+const SC_REPO = 'skukla/acme-demo';
 const ADOBE = 'adobe-commerce/boilerplate-b2b-template';
 
 let root = '';

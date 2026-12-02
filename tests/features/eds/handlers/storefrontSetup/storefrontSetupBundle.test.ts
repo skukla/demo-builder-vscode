@@ -28,7 +28,7 @@ const DESCRIPTION = JSON.stringify({
     kind: 'demo',
     version: 2,
     name: 'Bodea',
-    contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' },
+    contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' },
 });
 
 /** A bundle as Export writes it: setup file plus the storefront under `storefront/`. */
@@ -94,12 +94,12 @@ describe('readSetupBundle', () => {
         expect(read.bundle?.files.has('head.html')).toBe(true);
         expect(read.bundle?.contentSource).toStrictEqual({
             org: 'sender',
-            site: 'kukla-bodea',
+            site: 'acme-bodea',
             indexPath: '/query-index.json',
         });
         expect(read.edsConfig.contentSource).toStrictEqual({
             org: 'sender',
-            site: 'kukla-bodea',
+            site: 'acme-bodea',
             indexPath: '/query-index.json',
         });
         for (const field of [
@@ -252,7 +252,7 @@ describe('executePhaseBundleRepo', () => {
         const bundle = {
             files: new Map([['head.html', Buffer.from('<meta>')]]),
             dropped: 2,
-            contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' },
+            contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' },
         };
         const context = createMockHandlerContext({ logger: createMockLogger() });
 

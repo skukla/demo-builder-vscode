@@ -1,7 +1,7 @@
 /**
  * What `activate()` actually WIRES — read past the workspace-trust gate.
  *
- * The two sibling activation suites stop at that gate: neither sets
+ * The sibling activation suites stop at that gate: none of them sets
  * `workspace.isTrusted`, so `!undefined` is true and activation returns at line
  * 322 with two thirds of its body unexecuted. That is what held this module at
  * 8.77% while its suites passed.

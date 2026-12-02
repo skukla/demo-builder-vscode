@@ -468,7 +468,7 @@ describe('attribution (step 04)', () => {
 
     it('attributes ad-hoc picks passed from the draft', async () => {
         // The wizard holds in-flight picks webview-side (`selectedConsoleApis`), so
-        // unlike the dashboard this handler has to be TOLD them. Without this the two
+        // unlike the dashboard this handler has to be TOLD them. Without this the
         // surfaces disagree: the same code reads unowned here and owned there.
         const result = await handleListOrgConsoleApis(makeContext(), {
             componentIds: ['commerce-events'],

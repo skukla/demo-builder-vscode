@@ -459,11 +459,11 @@ describe('wizardHelpers - state & config', () => {
             const auth = { isAuthenticated: true, user: { login: 'steve', name: 'Steve', email: null, avatarUrl: null } } as WizardState['edsConfig'] extends infer E ? (E extends { githubAuth?: infer A } ? A : never) : never;
 
             const stated = buildProjectConfig(
-                { ...base, edsConfig: { repoName: 'r', daLiveOrg: 'o', daLiveSite: 's', githubOwner: 'kukla-demos', githubAuth: auth } },
+                { ...base, edsConfig: { repoName: 'r', daLiveOrg: 'o', daLiveSite: 's', githubOwner: 'acme-demos', githubAuth: auth } },
                 null,
                 packages,
             );
-            expect(stated.edsConfig?.githubOwner).toBe('kukla-demos');
+            expect(stated.edsConfig?.githubOwner).toBe('acme-demos');
 
             const fromAuth = buildProjectConfig(
                 { ...base, edsConfig: { repoName: 'r', daLiveOrg: 'o', daLiveSite: 's', githubAuth: auth } },

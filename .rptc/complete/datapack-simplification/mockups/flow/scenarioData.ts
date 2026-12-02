@@ -106,7 +106,7 @@ export const PACKS: DatapackSummary[] = [
         id: { name: 'my-bodea', version: '20261108-170211' },
         displayName: 'My Bodea',
         description: 'Bodea with the Admin changes saved before the Q4 customer walkthrough.',
-        owner: 'Steve Kukla',
+        owner: 'Steve Acme',
         shared: false,
         mine: true,
         store: 'library',

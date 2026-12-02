@@ -35,13 +35,13 @@ schedules.
 
 ## Procedure
 
-Run all six, then triage. ~30s total.
+Run them all, then triage. ~30s total.
 
 ```bash
 bash .claude/skills/component-extraction-scan/scan-classnames.sh src   # UI markup
 bash .claude/skills/code-duplication-scan/scan.sh src                  # logic (jscpd)
 npx jscpd tests --min-lines 20 --min-tokens 140 --reporters console  # TESTS tree (two floors, below)
-npm run health                                                        # all 17 metrics, with the deltas
+npm run health                                                        # every metric, with the deltas
 bash .claude/skills/circular-dependency-scan/scan.sh src               # cycles (madge)
 bash .claude/skills/dead-code-scan/scan.sh src                         # orphans + doc drift
 bash .claude/skills/architecture-duplication-scan/signals.sh src       # competing impls
@@ -151,7 +151,7 @@ in PL-104.
   (webviewPayloads precedent), or a deps object whose consumers declare
   `Pick<>` of what they read (the 3df264c6 HandlerContext precedent) — a bag
   WITHOUT per-consumer Picks just trades threading for partial-construction
-  casts, which is how seven of them accumulated.
+  casts, which is how seven of them had accumulated by 2026-08-21.
 - **Call-site signals** (measured 2026-08-21 — raw fan-in is NOT one of them;
   a popular function with a small stable contract is architecture working):
   - *Fan-in × weak contract*: rank callees by caller count, flag those whose

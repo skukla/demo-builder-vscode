@@ -1,5 +1,5 @@
 /**
- * Shared harness for the `storefrontSetupPhases` suite family (4 suites).
+ * Shared harness for the `storefrontSetupPhases` suite family.
  *
  * NINETEEN DEAD MOCK DECLARATIONS came out of these four files first, measured
  * 2026-08-31 by deleting each and re-running — individually, then all five modules
@@ -23,7 +23,7 @@
  *   edsHelpers                NEEDED           — SPEC-imported, cannot move
  *
  * "SPEC-imported, cannot move" was the rule the deployMesh family taught by failing
- * 23 tests: a `jest.mock` only hoists above the imports of the module it appears in,
+ * 23 tests on 2026-08-31: a `jest.mock` only hoists above the imports of the module it appears in,
  * not across modules.
  *
  * CORRECTED 2026-09-02: the rule is real, the conclusion was one step too strong.
@@ -35,10 +35,11 @@
  * passing 125 the right way.
  *
  * The four "cannot move" mocks now live in
- * `storefrontSetupPhases.blockLibraries.testUtils.ts` for the two suites whose
+ * `storefrontSetupPhases.blockLibraries.testUtils.ts` for the suites whose
  * bodies agree, imported ahead of this one. They stay out of THIS file because the
- * four suites' bodies only agree in pairs — configService and recovery each differ,
- * so a family-wide version would be wrong for half its callers.
+ * family's bodies agreed only in pairs when this was measured (2026-09-02):
+ * configService and recovery each differed, so a family-wide version would have
+ * been wrong for half its callers.
  *
  * @see tests/sop/test-family-setup.test.ts
  */
@@ -78,8 +79,8 @@ export { executeStorefrontSetupPhases } from '@/features/eds/handlers/storefront
 /**
  * A handler context for storefront setup.
  *
- * CONTENT over a canonical SHAPE (ADR-016 rule 3b). All four suites carried their
- * own 24-line `createMockContext` — the same name PL-16 measured as defined ten
+ * CONTENT over a canonical SHAPE (ADR-016 rule 3b). Until 2026-09-02, all four suites
+ * carried their own 24-line `createMockContext` — the same name PL-16 measured as defined ten
  * times across six return types, and the second family in this batch to have its
  * own copy. The shape now comes from `createMockHandlerContext`; only what setup
  * genuinely needs differently is overridden.
@@ -95,7 +96,7 @@ export function createSetupContext(
     /**
      * What `stateManager.getCurrentProject` resolves.
      *
-     * Defaults to `undefined`, which is what three of the four suites had. The
+     * Defaults to `undefined`, which is what most suites passed by hand before 2026-09-02. The
      * tracking suite passes a real one to prove setup leaves it ALONE: in the wizard
      * the open project is not the one being created, and setup once saved its
      * installed-library records onto it (fixed 2026-10-09).
@@ -129,7 +130,7 @@ import type { StorefrontSetupStartPayload } from '@/types/webviewRequests';
 /**
  * The EDS config the phase suites drive.
  *
- * Two variants existed across the four suites: one taking overrides, one taking
+ * Two variants existed across the phase suites: one taking overrides, one taking
  * none and using different template names. No suite asserts those names — checked
  * 2026-09-02 — so the overrides form is the one kept, being strictly the more
  * capable of the two.

@@ -64,7 +64,7 @@ Nothing automated covers these:
 - an error state displays, and messages still round-trip in both directions
 
 The `webview-visual-baseline` skill is the automated counterpart for CSS changes —
-it fingerprints computed styles across all eight surfaces — but it cannot tell you
+it fingerprints computed styles across every surface — but it cannot tell you
 a button stopped working.
 
 ## Related

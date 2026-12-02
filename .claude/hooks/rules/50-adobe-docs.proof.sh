@@ -15,7 +15,7 @@ PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"; trap 'rm -rf "$PROOF_TMP"'
 # matcher. `*mcp__*`, `*WebFetch*` and `*WebSearch*` are what admit these payloads;
 # rule 20 shipped an arm that was unreachable for weeks for exactly this reason.
 #
-# ATTRIBUTES BY MESSAGE, not by exit code — twelve rules share one router.
+# ATTRIBUTES BY MESSAGE, not by exit code — every rule shares one router.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 fired_rule() {

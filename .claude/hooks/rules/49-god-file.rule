@@ -7,7 +7,7 @@
 # never been enforced anywhere: `godFile` in tests/sop refers only to the CSS god
 # file, the tooling registry holds no source-size instrument, and `npm run sweep`
 # does not run one. Agent 11 runs only when a person asks. Measured 2026-09-10:
-# 67 source files are over their limit, the worst at 1,156 lines against 400.
+# 67 source files were over their limit, the worst at 1,156 lines against 400.
 #
 # It fires on the file you are ALREADY editing, which is the one moment the
 # information is actionable — and once per session, so it states the fact and gets

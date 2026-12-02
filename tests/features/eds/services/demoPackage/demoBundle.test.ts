@@ -12,7 +12,7 @@ import { projectFileV2 } from '../../../../helpers/projectFileFixtures';
 const DESCRIPTION: SharedDemoDescription = { kind: 'demo', version: 1, name: 'Bodea' };
 const SETTINGS = projectFileV2();
 
-function archive(entries: Record<string, string>, root = 'skukla-kukla-bodea-abc1234/'): Buffer {
+function archive(entries: Record<string, string>, root = 'skukla-acme-bodea-abc1234/'): Buffer {
     const zip = new AdmZip();
     zip.addFile(root, Buffer.alloc(0));
     for (const [name, content] of Object.entries(entries)) zip.addFile(`${root}${name}`, Buffer.from(content, 'utf-8'));

@@ -11,7 +11,7 @@
  *
  * What is INSIDE the loaded list — the search field, the item counts, the refresh
  * button, the no-results line — belongs to `SearchableList` and is covered by its
- * 27 tests. Selecting a row is covered there too. Deliberately not repeated here.
+ * own tests. Selecting a row is covered there too. Deliberately not repeated here.
  *
  * The harness lives in `.testUtils` and owns the component import, so this file
  * never reaches for the subject directly (webview-test-authoring §3).

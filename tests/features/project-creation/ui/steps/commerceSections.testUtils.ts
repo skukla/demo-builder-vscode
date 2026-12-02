@@ -1,10 +1,10 @@
 /**
  * Shared config fixtures for the commerceSections suites.
  *
- * Both suites drive the module from the REAL stacks.json / demo-packages.json —
+ * The suites drive the module from the REAL stacks.json / demo-packages.json —
  * the whole point of the module is that it is config-driven, so a hand-built
  * stack list would test the fixture rather than the brands that actually ship.
- * Held in one place so the two suites cannot drift into two different readings
+ * Held in one place so the suites cannot drift into different readings
  * of the same config.
  */
 

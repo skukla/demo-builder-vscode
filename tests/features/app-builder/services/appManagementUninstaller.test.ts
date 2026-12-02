@@ -34,7 +34,7 @@ jest.mock('@/features/app-builder/services/appManagementClient', () => ({
     AppManagementClient: jest.fn(),
 }));
 
-const NS_BASE = 'https://285361-kuklabodeamesh5ngv-stage.adobeioruntime.net/api/v1/web';
+const NS_BASE = 'https://285361-acmebodeamesh5ngv-stage.adobeioruntime.net/api/v1/web';
 
 /** The uninstaller's own budget arithmetic: TIMEOUTS.LONG over a 5s poll interval. */
 const POLL_ROUNDS = Math.ceil(TIMEOUTS.LONG / 5000);
@@ -50,10 +50,10 @@ function paasProject(): Project {
         path: '/tmp/demo',
         adobe: {
             organization: '285361',
-            organizationName: 'Kukla Org',
+            organizationName: 'Acme Org',
             projectId: 'p-1',
-            projectName: 'KuklaBodeaMesh5NgV',
-            projectTitle: 'Kukla Bodea Mesh',
+            projectName: 'AcmeBodeaMesh5NgV',
+            projectTitle: 'Acme Bodea Mesh',
             workspace: 'w-1',
             workspaceName: 'Stage',
             workspaceTitle: 'Stage',
@@ -105,10 +105,10 @@ describe('uninstallAppManagementApp', () => {
         expect(client.startUninstallation).toHaveBeenCalledWith({
             appData: {
                 consumerOrgId: '285361',
-                orgName: 'Kukla Org',
+                orgName: 'Acme Org',
                 projectId: 'p-1',
-                projectName: 'KuklaBodeaMesh5NgV',
-                projectTitle: 'Kukla Bodea Mesh',
+                projectName: 'AcmeBodeaMesh5NgV',
+                projectTitle: 'Acme Bodea Mesh',
                 workspaceId: 'w-1',
                 workspaceName: 'Stage',
                 workspaceTitle: 'Stage',

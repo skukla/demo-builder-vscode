@@ -125,7 +125,7 @@ const FIND: Record<TourTarget, () => HTMLElement | null> = {
     'flyout-fix': () => byText('.db-drawer.open button', 'Fix with AI'),
     retry: () => dialogButton('Retry'),
     'fix-with-ai': () => dialogButton('Fix with AI'),
-    'project-menu': () => document.querySelector<HTMLElement>('[data-project="Kukla Luma"] [aria-label^="More actions"]'),
+    'project-menu': () => document.querySelector<HTMLElement>('[data-project="Acme Luma"] [aria-label^="More actions"]'),
     'menu-reset': () => byText('[role=menuitem]', 'Reset'),
     'menu-delete': () => byText('[role=menuitem]', 'Delete'),
     // J7: the product's batch window (ProjectsBatchModal): its confirm, its Datapack Changes step, its run.

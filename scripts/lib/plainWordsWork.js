@@ -10,6 +10,7 @@
  */
 
 const { compareWithLedger } = require('./ownSentences');
+const { debtSites } = require('./plainSentences');
 
 /**
  * What counts as not yet plain: the same three kinds `own-sentences.test.ts` holds each area's
@@ -91,28 +92,46 @@ function gapsByFile(sites, fileGaps = {}, areaOf = () => '', area = undefined) {
 }
 
 /**
- * The worklist with each file's `notYetPlain` uses added: `debt` (how many) and `debtLines` (the
- * line of each, one entry per use). They are most of the work left, and invisible to the
- * own-sentences scan, which reads only sentences that were never marked. A file with uses and no
- * listed sentence joins the list. `debtByFile` maps a file to its lines (`debtLines` in
- * `plainSentences.js`); it holds only the files wanted, and only files with one use or more.
+ * The `notYetPlain` uses, file by file (`gaps --debt`): places that still hand raw text to a
+ * screen. `sources` are `{ file, text }`; each use comes from `debtSites`, the counter the debt
+ * ceiling in `plain-text-debt.test.ts` uses, so the listing and the ceiling cannot disagree. A
+ * file with no use is left out. Sorted by area (each entry carries it), then by file.
  */
-function withDebt(worklist, debtByFile) {
-    const byFile = new Map(worklist.map((entry) => [entry.file, { ...entry }]));
-    for (const [file, lines] of Object.entries(debtByFile)) {
-        if (!byFile.has(file)) byFile.set(file, { file, sentences: [] });
-        Object.assign(byFile.get(file), { debt: lines.length, debtLines: lines });
+function debtByFile(sources, areaOf = () => '', area = undefined) {
+    return sources
+        .filter(({ file }) => !area || areaOf(file) === area)
+        .map(({ file, text }) => {
+            const lines = text.split('\n');
+            const debt = debtSites(text).map((site) => ({
+                ...site,
+                code: lines[site.line - 1].trim(),
+            }));
+            return { file, area: areaOf(file), sentences: [], debt };
+        })
+        .filter((entry) => entry.debt.length > 0)
+        .sort((a, b) => a.area.localeCompare(b.area) || a.file.localeCompare(b.file));
+}
+
+/**
+ * The worklist with each file's `notYetPlain` uses added (`uses` is `debtByFile`'s list). They are
+ * most of the work left, and invisible to the own-sentences scan, which reads only sentences that
+ * were never marked. A file with uses and no listed sentence joins the list.
+ */
+function withDebt(worklist, uses) {
+    const byFile = new Map(worklist.map((entry) => [entry.file, entry]));
+    for (const { file, debt } of uses) {
+        byFile.set(file, { ...(byFile.get(file) ?? { file, sentences: [] }), debt });
     }
     return [...byFile.values()].sort((a, b) => a.file.localeCompare(b.file));
 }
 
 /**
  * How much work a file is: its listed sentences, its `notYetPlain` uses, and one for each shape
- * the scan only counts.
+ * the scan only counts. So `split` balances by work, not by files.
  */
 function weightOf(entry) {
     const counted = Object.values(entry.gaps ?? {}).reduce((sum, n) => sum + n, 0);
-    return entry.sentences.length + (entry.debt ?? 0) + counted;
+    return entry.sentences.length + (entry.debt?.length ?? 0) + counted;
 }
 
 /**
@@ -181,6 +200,7 @@ module.exports = {
     syncLedger,
     ledgerText,
     gapsByFile,
+    debtByFile,
     withDebt,
     familyOf,
     splitWork,

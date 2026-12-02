@@ -71,13 +71,13 @@ anchors, and the generated tool catalog.
 
 **Live check (2026-09-12, `mcp-live-probe` against a second VS Code window launched from
 this worktree, `feature/colleague-storefront@c7c1d9863+`, 113 tools).** The probe read all
-three real repositories from step 03 as expected: `skukla/kukla-bodea` → Edge Delivery,
+three real repositories from step 03 as expected: `skukla/acme-bodea` → Edge Delivery,
 B2B on from `config.json`, codes `bodea · bodea_store · bodea_us`, owner is the viewer;
 `adobe-commerce/boilerplate-b2b-template` → shipped, `starter`;
 `skukla/citisignal-nextjs` → headless on `master`, B2B unknown. The same repository read
 from its site address gave the same answer; a bad link refuses in the field's words.
 `add_shared_demo` from the site address (own repository: no fork, no confirm) put
-`added:skukla/kukla-bodea` in `list_demo_packages` under the two Edge Delivery stacks;
+`added:skukla/acme-bodea` in `list_demo_packages` under the two Edge Delivery stacks;
 `forget_added_demo` refused without confirm naming the demo and a project count of zero,
 then forgot it, and the list was back to the three shipped packages.
 
@@ -90,7 +90,7 @@ same block inline) and, when there is none, refuses with `needsAuth: 'github'`; 
 dialog shows "Sign in to GitHub first" and what to do. Confirmed live after a rebuild
 and `reload_window`.
 
-**Found and fixed by the live check (2):** `kukla-bodea` publishes no `/full-index.json`
+**Found and fixed by the live check (2):** `acme-bodea` publishes no `/full-index.json`
 while its home page is live and its pages are listed under `/sitemap.json`, the path the
 Bodea brand's catalog entry names. The probe and the copy step each spelled the default
 path themselves, so the probe said "no published pages" for a published site and a
@@ -112,7 +112,7 @@ the tightening: the same site answers `indexPath: /sitemap.json`, 157 pages.
 
 **Live run of the whole flow (2026-09-12, owner's go-ahead, DA.live token pasted into the
 second window).** The colleague's own repository is private to the owner's account, so a
-zip the colleague had shared was pushed by hand to `kukla-demos/citisignal-b2b-summit` as
+zip the colleague had shared was pushed by hand to `acme-demos/citisignal-b2b-summit` as
 the stand-in (an organization repository, so the fork path runs). Through the tools:
 `probe_shared_demo` read it (Edge Delivery, B2B on from `config.json`, content site
 `summit-team/citisignal-b2b-summit` under `/sitemap.json`, 61 pages, no fork yet);

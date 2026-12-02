@@ -61,33 +61,9 @@ describe('the development handbook points at things that exist', () => {
         expect(missing).toStrictEqual([]);
     });
 
-    it('the convention scorecard matches the conventions actually stated', () => {
-        // The handbook prints "states N conventions. M of them are enforced; K are not."
-        // A count in prose is a claim, and this repo's rule is that a claim needs
-        // something keeping it true — the handbook says so itself.
-        //
-        // `is|are` because the count reached ONE on 2026-09-01, when the nine
-        // working-discipline rules moved to §11, and "1 are not" is not a sentence.
-        // The pin read `are` only and failed on grammar rather than on arithmetic —
-        // a check that forces the prose to be wrong to stay green is worse than no
-        // check, so the pin moved rather than the sentence.
-        const claim = md.match(
-            /states (\d+) conventions\. (\d+) of them are enforced; (\d+) (?:are|is) not/
-        );
-        expect(claim).not.toBeNull();
-        const [, total, enforced, unenforced] = claim!.map(Number);
-
-        const blocks = [...md.matchAll(/> \*\*Convention\.\*\*[\s\S]*?(?=\n\n)/g)]
-            .map((m) => m[0])
-            .filter((b) => !b.includes('The rule itself')); // the sample callout
-        const notEnforced = blocks.filter((b) => /\*\*[Nn]ot enforced/.test(b));
-
-        expect({
-            total: blocks.length,
-            enforced: blocks.length - notEnforced.length,
-            unenforced: notEnforced.length,
-        }).toEqual({ total, enforced, unenforced });
-    });
+    // The handbook's typed scorecard ("states N conventions. M of them are enforced") was pinned
+    // here until 2026-12-01; PL-125 removed the sentence, and the generated conventions index,
+    // held current by the test below, is the only place the totals are written.
 
     it('CONTROL: the checks can actually fail', () => {
         // Proves the two assertions above are not passing because the extractors

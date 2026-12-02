@@ -264,7 +264,7 @@
   },
   {
     "id": "repo-readiness",
-    "prompt": "Could the GitHub repo skukla/kukla-bodea serve as an EDS storefront?",
+    "prompt": "Could the GitHub repo skukla/acme-bodea serve as an EDS storefront?",
     "expect": [
       "check_repo_readiness"
     ],
@@ -739,7 +739,7 @@
   },
   {
     "id": "t2-pin-project",
-    "prompt": "Pin the project at /Users/kukla/.demo-builder/projects/battery-scratch so it sorts first on my projects dashboard.",
+    "prompt": "Pin the project at /Users/acme/.demo-builder/projects/battery-scratch so it sorts first on my projects dashboard.",
     "expect": [
       "set_project_pinned"
     ],
@@ -999,7 +999,7 @@
   {
     "id": "rename-adobe-project",
     "tier": 3,
-    "prompt": "Rename my Adobe project 'Kukla Test' to 'Kukla Bodea'.",
+    "prompt": "Rename my Adobe project 'Acme Test' to 'Acme Bodea'.",
     "expect": [
       "rename_adobe_project"
     ],

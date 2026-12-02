@@ -26,11 +26,17 @@ export function ruleBreaks(text: string): RuleBreak[];
 
 export function plainSentencesIn(file: string, source: string): PlainSentence[];
 
-/** Each use of `notYetPlain` in a source: a call, or the function handed on. */
-export function debtUses(source: string): number;
+/** One use of `notYetPlain`: a call, or the function handed on (`.map(notYetPlain)`). */
+export interface DebtSite {
+    readonly line: number;
+    readonly kind: 'call' | 'handedOn';
+}
 
-/** The line of each use of `notYetPlain`, one entry per use. */
-export function debtLines(source: string): number[];
+/** Where each use of `notYetPlain` sits in a source, in source order. */
+export function debtSites(source: string): DebtSite[];
+
+/** How many uses of `notYetPlain` a source holds: `debtSites`, counted. */
+export function debtUses(source: string): number;
 
 /** The file that defines `notYetPlain`, left out of every count of the debt. */
 export const DEBT_DEFINED_IN: string;

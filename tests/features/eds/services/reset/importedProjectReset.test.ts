@@ -8,7 +8,7 @@ import { forImportedProject, restoredSentence } from '@/features/eds/services/re
 import type { EdsResetParams } from '@/features/eds/services/reset/edsResetParams';
 import { createMockProject } from '../../../../helpers/projectFake';
 
-const SENDER_PAGES = { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' };
+const SENDER_PAGES = { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' };
 
 function brandParams(project = createMockProject({ name: 'p', path: '/p' })): EdsResetParams {
     return {

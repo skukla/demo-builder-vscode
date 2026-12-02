@@ -101,7 +101,7 @@ describe('the window itself', () => {
         mockRequest.mockResolvedValue({ success: false, error: 'name taken' });
         const { hook, onCreated } = setup();
 
-        await createNamed(hook, 'project', 'Kukla Demo');
+        await createNamed(hook, 'project', 'Acme Demo');
 
         expect(hook.result.current.error).toBe('name taken');
         expect(hook.result.current.setupFailure).toBeUndefined();

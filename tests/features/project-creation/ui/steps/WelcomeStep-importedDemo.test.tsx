@@ -12,7 +12,7 @@ import '@testing-library/jest-dom';
 const IMPORTED: ImportedFrom = {
     bundleName: 'Bodea Summit',
     bundlePath: '/Users/sc/Downloads/bodea-demo-bundle.zip',
-    sourceRepository: 'sender/kukla-bodea',
+    sourceRepository: 'sender/acme-bodea',
 };
 
 describe('WelcomeStep — an imported demo bundle', () => {

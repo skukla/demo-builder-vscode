@@ -119,7 +119,7 @@ of Commerce instance to associate.
   per-invocation env, secrets never written.
   - **Empirical caveat (2026-08-27, step 2a):** the `aio console workspace
     download` JSON that `runtimeCredentials` already fetches carries only the
-    credentials that EXIST on that workspace — a real workspace (Kukla Bodea
+    credentials that EXIST on that workspace — a real workspace (Acme Bodea
     Mesh / Stage) returned one `apikey` credential and no
     `oauth_server_to_server` entry, because the S2S credential is created
     on-demand and had never been needed there. So S2S injection must (1) run

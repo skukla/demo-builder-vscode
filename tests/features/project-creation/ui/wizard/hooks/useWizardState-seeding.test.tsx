@@ -245,7 +245,7 @@ describe('mode, name and selections', () => {
 
     // EDS-72: Import from File's bundle rides the seed; the Welcome step and setup read it.
     it('carries an imported bundle into the state, and none for a plain import or a create', () => {
-        const importedFrom = { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/kukla-bodea' };
+        const importedFrom = { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/acme-bodea' };
         const imported = stateFor({ importedSettings: { source: { project: 'acme', extension: '1.0.0' }, importedFrom } });
         expect(imported.importedFrom).toStrictEqual(importedFrom);
         // No storefront of the sender's is seeded, bundle or not (PL-56d).

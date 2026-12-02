@@ -205,7 +205,7 @@ const FAILURE_ADVICE = plain(
  * Failure warning: names every failed item WITH Adobe's reason for it; the delete is
  * safely retryable. The reason was collected per item and dropped here until
  * 2026-10-09, when "Read-only project cannot be deleted" reached the owner as
- * `Failed: project "Kukla Bodea Mesh"` and nothing else.
+ * `Failed: project "Acme Bodea Mesh"` and nothing else.
  */
 function buildFailureMessage(result: ConsoleProjectTeardownResult, title: string): PlainText {
     const failed = plainList(

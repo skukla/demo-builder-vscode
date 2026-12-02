@@ -3,11 +3,12 @@
  *
  * Tests for the GitHub OAuth state management hook.
  *
- * Coverage: 4 tests
- * - Initial state check (1 test)
- * - Auth status updates (1 test)
- * - OAuth flow state (1 test)
- * - Error handling (1 test)
+ * Covers:
+ * - Initial state and auth status updates
+ * - The sign-in flow and its error
+ * - The reported flags
+ * - The actions
+ * - Incoming pushes
  */
 
 import {
@@ -429,7 +430,7 @@ describe('useGitHubAuth Hook', () => {
             expect(result.current.isChecking).toBe(false);
         });
 
-        it('unsubscribes from all three pushes on unmount', async () => {
+        it('unsubscribes from every push on unmount', async () => {
             const { useGitHubAuth } = await import('@/features/eds/ui/hooks/useGitHubAuth');
             const { unmount } = renderHook(() =>
                 useGitHubAuth({ state: createDefaultState(), updateState: mockUpdateState })

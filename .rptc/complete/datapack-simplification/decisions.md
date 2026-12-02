@@ -194,8 +194,8 @@ Reset and delete:
 - Reset and delete use the approved `ProjectsBatchModal`, unchanged; no Commerce radio (J7-2,
   owner 2026-11-12: "We already have a modal experience we've approved for mass action, deletes,
   and resets.").
-- One project opens the same batch window with one row, titled by name: "Reset Kukla Luma?",
-  "Delete Kukla Luma?", replacing today's VS Code dialogs (J7-1, owner 2026-11-12: "Yes").
+- One project opens the same batch window with one row, titled by name: "Reset Acme Luma?",
+  "Delete Acme Luma?", replacing today's VS Code dialogs (J7-1, owner 2026-11-12: "Yes").
 - No Datapack Changes step: when datapacks have changes, the button runs into the "Save Your
   Changes First?" question used by Switch and Uninstall, as one window with one row per datapack,
   buttons "Reset Without Saving", "Cancel", "Save and Reset" (J7-2, owner 2026-11-12: "Yes, but
@@ -497,7 +497,7 @@ An audit found five walk answers that contradicted earlier decisions. The owner'
 - "My Luma (install failed)" on the dashboard, became the bare name with the hover (J6-4).
 - Reset over a prototype batch window with a Commerce radio, became the product's
   `ProjectsBatchModal` unchanged (J7-2).
-- "Reset 1 Project?" for one project, became "Reset Kukla Luma?" (J7-1).
+- "Reset 1 Project?" for one project, became "Reset Acme Luma?" (J7-1).
 - The batch "Datapack Changes" step, became the Switch and Uninstall save question (J7-2).
 - "Saved as My Bodea" as plain text, became an editable name field on every row (J7-2).
 - The column heading "Save Changes To", became "Save As" (J7-2).

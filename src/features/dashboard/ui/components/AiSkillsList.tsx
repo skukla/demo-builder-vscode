@@ -102,15 +102,15 @@ function gatedReasonLabel(reason: 'setting-disabled' | 'tool-missing'): string {
  * Only the cases `titleFromSlug` gets WRONG are listed — the rest derive
  * correctly and an entry here would just be another thing to keep in sync.
  *
- * Storefront six: the "What the skills provide" table at
+ * Storefront skills: the "What the skills provide" table at
  * experienceleague.adobe.com/developer/commerce/storefront/ai/boilerplate-skills/
  * — sentence case, and "Drop-in developer" hyphenated even though the skill id
  * is `dropin-developer`.
  *
- * App Builder seven: the titled table in the `commerce-extensibility-tools`
+ * App Builder skills: the titled table in the `commerce-extensibility-tools`
  * README, which is the only place Adobe writes display titles for them (the
  * docs list slash commands instead). It uses Title Case; we render sentence
- * case so one list does not mix two conventions, keeping DevOps as the proper
+ * case so one list does not mix conventions, keeping DevOps as the proper
  * noun it is. Both read 2026-08-26.
  */
 const SKILL_TITLE_OVERRIDES: Readonly<Record<string, string>> = {

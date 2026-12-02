@@ -26,7 +26,7 @@ into `core/ui/` at its **second** consumer, never speculatively.
 
 | You want | Read |
 |---|---|
-| The rules, each naming its enforcer | [handbook §7](../../../docs/development/handbook.md) — 20 conventions, 18 enforced |
+| The rules, each naming its enforcer | [handbook §7](../../../docs/development/handbook.md) |
 | Why the webview side is ruled separately at all | [ADR-017](../../../docs/architecture/adr/017-webview-architecture.md) |
 | Why CSS works the way it does here | [ADR-018](../../../docs/architecture/adr/018-css-architecture.md) |
 | An existing component, before you write one | [`components/CLAUDE.md`](components/CLAUDE.md) — pick by JOB |
@@ -38,9 +38,9 @@ into `core/ui/` at its **second** consumer, never speculatively.
 | To prove a CSS change moved only what it meant to | `webview-visual-baseline` skill |
 | To add a wizard step or a Build-Your-Project area | `wizard-step-authoring` skill |
 
-## The four facts that explain most surprises here
+## The facts that explain most surprises here
 
-**There are eight bundles, not one.** `WEBVIEW_ENTRIES` in `esbuild.config.js` lists
+**Every surface is its own bundle.** `WEBVIEW_ENTRIES` in `esbuild.config.js` lists
 them, and each is its own composition root. A feature stylesheet reaches only the
 bundles whose entry imports it — so a class can be styled on one surface and simply
 absent on the next, **with no error anywhere**. This is the single most common styling
@@ -52,8 +52,7 @@ component testable without a running extension.
 
 **The message channel is a ratified singleton.** `acquireVsCodeApi()` can be called
 only once per webview, so there is nothing to vary and nothing to inject. One channel
-per bundle — the sidebar is the last one still hand-rolling its own, which is a latent
-crash rather than a style difference (PL-19).
+per bundle; the sidebar was the last to stop hand-rolling its own (PL-19).
 
 **You cannot see this UI, and neither can any tool here.** It renders inside a VS Code
 webview: no Playwright, no screenshot, no reachable devtools. The global "verify in the
@@ -62,9 +61,10 @@ screenshot rather than reporting a visual result you did not see.
 
 ## React's own rules, and the one that took a type checker to enforce
 
-Three of React's conventions fail the build here: `rules-of-hooks` (a hook called
-conditionally or below a return), `jsx-key`, and the a11y checks on `alt-text` and
-`aria-props`. `exhaustive-deps` is a WARNING, and CI allows warnings — the zero-warning
+These React conventions fail the build here: `rules-of-hooks` (a hook called
+conditionally or below a return), `jsx-key`, and the a11y checks on `alt-text`,
+`aria-props`, `aria-role` and `role-supports-aria-props` (`eslint.config.mjs` holds the
+list). `exhaustive-deps` is a WARNING, and CI allows warnings — the zero-warning
 bar in the `gate` skill is what actually catches it.
 
 **A value passed INTO a hook must be stable across renders.** This was listed here as
@@ -96,7 +96,7 @@ caller-written callbacks in dependency arrays, re-subscribing its message listen
 every render of three wizard surfaces. `useActivateOnKey` handed all five tile call
 sites a new keydown handler every render.
 
-Three things are NOT violations: a **destructured** parameter (the object is torn apart
+These are NOT violations: a **destructured** parameter (the object is torn apart
 in the signature, so nothing depends on it), a **spread** dependency (`[...conditions,
 setX]` depends on the elements), and React's own hooks — `useState([])` reads its
 argument once, and the `[]` in `useMemo(fn, [])` IS the dependency array.

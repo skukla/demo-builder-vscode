@@ -8,8 +8,8 @@
  * or a repo written to that the SC asked to keep, and both look like a normal
  * successful run.
  *
- * The two existing suites both enter through the branch they are about: the pin
- * suite hands in a `createdRepo`, the appGate suite an `existingRepo`. Neither
+ * The pin suite and the appGate suite each enter through the branch they are
+ * about: the pin suite hands in a `createdRepo`, the appGate suite an `existingRepo`. Neither
  * asks what happens when the inputs disagree — and they do disagree in
  * practice, because `createdRepo` survives in the wizard state after the SC
  * goes back and switches to an existing repo.

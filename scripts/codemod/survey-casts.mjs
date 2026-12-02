@@ -19,7 +19,7 @@
  *   (x as any).foo         ACCESS       — reaching past the type to poke at it
  *
  * Four production defects in this repo hid behind the ARGUMENT shape — a field the
- * callee dispatches on, wrong or absent, with twelve tests agreeing. So the counts
+ * callee dispatches on, wrong or absent, with the tests agreeing. So the counts
  * below are not trivia: they say how much of a family is mechanical and how much
  * needs a person.
  *

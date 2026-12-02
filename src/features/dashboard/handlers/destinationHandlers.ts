@@ -41,7 +41,7 @@ import {
 } from '@/features/project-creation/services/appBuilderComponentRunnerDeps';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
-import { defineHandlers, type HandlerContext, type MessageHandler } from '@/types/handlers';
+import type { HandlerContext, MessageHandler } from '@/types/handlers';
 import type {
     DestinationRef,
     SetProjectDestinationRequestPayload as SetProjectDestinationPayload,
@@ -330,10 +330,6 @@ export async function confirmLeavingAdobeProject(
     const choice = await showPlainWarning(title, { modal: true, detail }, 'Move');
     return choice === 'Move';
 }
-
-export const destinationHandlers = defineHandlers({
-    setProjectDestination: handleSetProjectDestination,
-});
 
 /**
  * Send one component's status to the channel ITS card actually reads.

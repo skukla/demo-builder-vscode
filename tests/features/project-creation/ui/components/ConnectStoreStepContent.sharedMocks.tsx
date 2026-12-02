@@ -6,7 +6,8 @@
  * (2026-09-02) shows only ONE wall — StoreSelectionRow — identical across all
  * three test suites; `advanced` carries its own LoadingDisplay,
  * ConfigFieldRenderer, useComponentConfig and useStoreDiscovery. So this file
- * serves two suites, not three, and `advanced` deliberately does not import it.
+ * serves only the base and sections suites, and `advanced` deliberately does not
+ * import it.
  *
  * An earlier attempt at this family extracted on module NAMES rather than
  * bodies and broke six tests; it was reverted the same day. That is why the

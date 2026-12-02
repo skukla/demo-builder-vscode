@@ -1,7 +1,7 @@
 /**
  * ProjectDashboardScreen - Back Navigation Tests
  *
- * The mock wall lives in `ProjectDashboardScreen.testUtils` with the other six
+ * The mock wall lives in `ProjectDashboardScreen.testUtils` with the other
  * suites of this screen. This one carried its own copy of 21 of those 23 mocks
  * until 2026-09-02 — it was the only sibling that never adopted the shared file,
  * and the clone ledger found it duplicating a helper sitting beside it.

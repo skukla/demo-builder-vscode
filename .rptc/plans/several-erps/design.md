@@ -250,7 +250,7 @@ for a mixed order; whether any SKU is sold by two ERPs.
    so (3) and (4) cover the invoicing question. Switching Payment on Account on is a setup step
    (integration `583825e`).
 
-Left on Bodea: orders 3000000014 (Complete), 3000000015 and 3000000016 (Processing, part invoiced; 16 charged $120 to Kukla Studios' credit), both also
+Left on Bodea: orders 3000000014 (Complete), 3000000015 and 3000000016 (Processing, part invoiced; 16 charged $120 to Acme Studios' credit), both also
 sent to the Northwind ERP by the deployed integration; test attribute `erp_test_number` on 14.
 The test buyers were deleted; the payment setting is back to its default.
 

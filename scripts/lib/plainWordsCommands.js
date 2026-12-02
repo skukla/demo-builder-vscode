@@ -76,25 +76,29 @@ function printForAPerson({ goneInvariants, unreasoned, notAnInvariant }) {
 }
 
 /**
- * The line of each `notYetPlain` use in each wanted file, counted as the debt test counts them:
- * the same match (`debtLines`, behind `debtUses`) and the defining file left out. Read from the
- * scan's own parse (`tree.parsed`), as the report counts the debt.
+ * The sources `--debt` lists the `notYetPlain` uses from: every scanned file but the one that
+ * defines it. Exported so plain-text-debt.test.ts holds THIS list to its ceiling.
  */
-function debtByFile(parsed, area) {
-    const out = {};
-    for (const { file, sourceFile } of parsed) {
-        if (file === plainLib.DEBT_DEFINED_IN || (area && own.areaOf(file) !== area)) continue;
-        const lines = plainLib.debtLines(sourceFile.text);
-        if (lines.length) out[file] = lines;
-    }
-    return out;
+function debtSources(root) {
+    return own
+        .sourceFiles(root)
+        .filter((file) => file !== plainLib.DEBT_DEFINED_IN)
+        .map((file) => ({ file, text: fs.readFileSync(path.join(root, file), 'utf8') }));
 }
 
-function worklist(root, area) {
+/**
+ * The work list: unmarked sentences and `notYetPlain` uses, or with `debt` only the uses. The full
+ * list takes its sources from the scan's own parse, so no file is read twice.
+ */
+function worklist(root, area, debt = false) {
+    if (debt) return work.debtByFile(debtSources(root), own.areaOf, area);
     const { ledger, tree } = scan(root);
     const sites = tree.sites.map((s) => ({ ...s, kind: own.ledgerKind(ledger, s) }));
     const listed = work.gapsByFile(sites, tree.gapsByFile, own.areaOf, area);
-    return work.withDebt(listed, debtByFile(tree.parsed, area));
+    const sources = tree.parsed
+        .filter(({ file }) => file !== plainLib.DEBT_DEFINED_IN)
+        .map(({ file, sourceFile }) => ({ file, text: sourceFile.text }));
+    return work.withDebt(listed, work.debtByFile(sources, own.areaOf, area));
 }
 
 const GAP_WORDS = {
@@ -112,46 +116,77 @@ function gapNote(gaps) {
     return parts.length ? `; counted but not listed: ${parts.join(', ')}` : '';
 }
 
-function debtNote(entry) {
-    return entry.debt ? `, ${entry.debt} notYetPlain use(s)` : '';
+const DEBT_WORDS = { call: 'call', handedOn: 'handed on' };
+
+/** What a file's heading counts. A file listed only for its uses leaves the sentences out. */
+function countsText({ sentences, debt = [], gaps }) {
+    const parts = [];
+    if (sentences.length || !debt.length) parts.push(`${sentences.length} not yet plain`);
+    if (debt.length) parts.push(`${debt.length} notYetPlain use(s)`);
+    return `${parts.join(', ')}${gapNote(gaps)}`;
 }
 
 function entryText(entry) {
-    const plainCount = `${entry.sentences.length} not yet plain`;
-    const counts = `${plainCount}${debtNote(entry)}${gapNote(entry.gaps)}`;
-    const head = `${entry.file}  (${counts})`;
+    const head = `${entry.file}  (${countsText(entry)})`;
     const rows = entry.sentences.map(
         (s) => `  ${s.line}  ${s.kind}  ${s.sink}  ${s.text.replace(/\s+/g, ' ').slice(0, 160)}`
     );
-    const lines = entry.debtLines ?? [];
-    const debt = lines.length ? [`  notYetPlain at lines ${lines.join(', ')}`] : [];
-    return [head, ...rows, ...debt].join('\n');
+    const uses = (entry.debt ?? []).map(
+        (d) => `  ${d.line}  ${DEBT_WORDS[d.kind]}  ${d.code.slice(0, 160)}`
+    );
+    return [head, ...rows, ...uses].join('\n');
 }
 
+/**
+ * `gaps FILE...` (reflect proposal R-282): the list narrowed to those files, so a few files
+ * are read without saving the whole list and searching it.
+ */
 function gaps(root, argv) {
-    const opts = options(argv, ['--area'], ['--json']);
-    if (opts.rest.length) throw new UsageError(`gaps takes no words (${opts.rest[0]}).`);
-    const list = worklist(root, opts.area);
+    const opts = options(argv, ['--area'], ['--json', '--debt']);
+    const only = new Set(opts.rest.map((given) => repoFile(root, given)));
+    // A file the scan never reads would answer "0 not yet plain", which reads as clean.
+    const readable = (file) => !(opts.debt && file === plainLib.DEBT_DEFINED_IN);
+    const scanned = new Set(only.size ? own.sourceFiles(root).filter(readable) : []);
+    const unread = [...only].find((file) => !scanned.has(file));
+    if (unread) throw new UsageError(`${unread} is not a file this scan reads.`);
+    const elsewhere = opts.area && [...only].find((file) => own.areaOf(file) !== opts.area);
+    if (elsewhere) throw new UsageError(`${elsewhere} is not in the area ${opts.area}.`);
+    const list = worklist(root, opts.area, opts.debt).filter(
+        (entry) => only.size === 0 || only.has(entry.file)
+    );
     if (opts.json) return console.log(JSON.stringify(list, null, 2));
+    if (opts.debt) {
+        printByArea(list);
+        const uses = list.reduce((n, e) => n + e.debt.length, 0);
+        return console.log(`${list.length} file(s), ${uses} notYetPlain use(s).`);
+    }
     for (const entry of list) console.log(`${entryText(entry)}\n`);
     const sentences = list.reduce((n, e) => n + e.sentences.length, 0);
-    const debt = list.reduce((n, e) => n + (e.debt ?? 0), 0);
+    const debt = list.reduce((n, e) => n + (e.debt?.length ?? 0), 0);
     const files = `${list.length} file(s)`;
     console.log(`${files}, ${sentences} sentence(s) not yet plain, ${debt} notYetPlain use(s).`);
 }
 
+/** The debt list under one heading per area (the list arrives sorted by area). */
+function printByArea(list) {
+    for (const [area, entries] of Object.entries(Object.groupBy(list, (e) => e.area))) {
+        const uses = entries.reduce((n, e) => n + e.debt.length, 0);
+        console.log(`## ${area} (${entries.length} file(s), ${uses} use(s))\n`);
+        for (const entry of entries) console.log(`${entryText(entry)}\n`);
+    }
+}
+
 function split(root, argv) {
-    const opts = options(argv, ['--area', '--out'], ['--json']);
+    const opts = options(argv, ['--area', '--out'], ['--json', '--debt']);
     const groups = Number(opts.rest[0]);
     if (opts.rest.length !== 1 || !Number.isInteger(groups) || groups < 1) {
         throw new UsageError('split needs one whole number of groups, 1 or more: split 3.');
     }
-    const bins = work.splitWork(worklist(root, opts.area), groups);
+    const bins = work.splitWork(worklist(root, opts.area, opts.debt), groups);
     if (opts.out) writeGroups(opts.out, bins);
     if (opts.json) return console.log(JSON.stringify(bins, null, 2));
-    if (!bins.length) {
-        return console.log('Nothing to split: no sentence and no notYetPlain use is waiting.');
-    }
+    const waiting = opts.debt ? 'no notYetPlain use' : 'no sentence and no notYetPlain use';
+    if (!bins.length) return console.log(`Nothing to split: ${waiting} is waiting.`);
     bins.forEach((bin, i) => {
         console.log(
             `Group ${i + 1}: ${bin.files.length} file(s), weight ${bin.weight}, ` +
@@ -178,6 +213,16 @@ function writeGroups(dir, bins) {
     });
 }
 
+/** A file as the scan names it: repo-relative, forward slashes (`./src/x.ts` is `src/x.ts`). */
+function repoFile(root, given) {
+    const file = path.relative(root, path.resolve(root, given)).split(path.sep).join('/');
+    if (!fs.existsSync(path.join(root, file))) throw new UsageError(`${given} does not exist.`);
+    if (fs.statSync(path.join(root, file)).isDirectory()) {
+        throw new UsageError(`${given} is a folder: name files, or use --area.`);
+    }
+    return file;
+}
+
 /** `FILE:LINE` spots grouped by file. */
 function spotsByFile(root, spots, verb) {
     if (!spots.length) throw new UsageError(`${verb} needs one or more FILE:LINE spots.`);
@@ -185,9 +230,7 @@ function spotsByFile(root, spots, verb) {
     for (const spot of spots) {
         const m = /^(.+):(\d+)$/.exec(spot);
         if (!m) throw new UsageError(`${spot} is not FILE:LINE.`);
-        // Repo-relative with forward slashes, as the scan names files (`./src/x.ts` is `src/x.ts`).
-        const file = path.relative(root, path.resolve(root, m[1])).split(path.sep).join('/');
-        if (!fs.existsSync(path.join(root, file))) throw new UsageError(`${m[1]} does not exist.`);
+        const file = repoFile(root, m[1]);
         byFile.set(file, [...(byFile.get(file) ?? []), Number(m[2])]);
     }
     return byFile;
@@ -238,4 +281,4 @@ function unmark(root, argv) {
 
 const COMMANDS = { 'ledger-sync': ledgerSync, gaps, split, mark, unmark };
 
-module.exports = { COMMANDS, UsageError, LEDGER_PATH, scan };
+module.exports = { COMMANDS, UsageError, LEDGER_PATH, scan, debtSources };

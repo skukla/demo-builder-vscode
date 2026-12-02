@@ -1,5 +1,5 @@
 /**
- * Shared harness for the `openAi` suite family (2 suites).
+ * Shared harness for the `openAi` suite family.
  *
  * MEASURED 2026-09-06 — the mock both suites carried, deleted from both and the
  * family re-run:

@@ -3,7 +3,7 @@
  *
  * FEATURE-SCOPED DESPITE LIVING IN core/ui (ADR-017 §6, and §3 as amended
  * 2026-09-09: reach, not global). `Modal` is in core/ui/components/ui, but only
- * EIGHT entries import it — wizard, dashboard, configure, integrations,
+ * these entries import it — wizard, dashboard, configure, integrations,
  * aiOverview, dataInstaller, siteAccess and projectsList (the Updates modal,
  * PL-80). `sidebar` does not.
  *
@@ -598,7 +598,7 @@
 }
 
 /* What the operation acts on, under a short title instead of inside a long one that
- * wrapped ("Changing destination to Kukla Test App 2 · Production", 2026-10-28). Wraps
+ * wrapped ("Changing destination to Acme Test App 2 · Production", 2026-10-28). Wraps
  * rather than cutting off: nothing in a dialog ends in an ellipsis (dialog design rules). */
 .modal-progress-subject {
     font-size: 14px;

@@ -1,7 +1,7 @@
 /**
  * createHandler — the DECISIONS behind the payloads it sends.
  *
- * The four sibling suites assert with objectContaining almost everywhere, which
+ * The sibling suites assert with objectContaining almost everywhere, which
  * proves the fields they name and leaves the rest of every payload free. This
  * one pins the payloads WHOLE where the handler builds them, and drives the
  * three branches nothing reached: edit mode against the duplicate-name check,

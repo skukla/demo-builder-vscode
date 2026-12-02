@@ -19,9 +19,9 @@ const CATALOGS_PATH =
 
 const PUBLIC = { id: 1, name: 'Default (General)', customer_group_id: 1, type: 1 };
 const SERVERSAVVY = { id: 12, name: 'ServerSavvy Solutions', customer_group_id: 16, type: 0 };
-const KUKLA = { id: 14, name: 'Kukla Studios', customer_group_id: 19, type: 0 };
+const ACME = { id: 14, name: 'Acme Studios', customer_group_id: 19, type: 0 };
 
-function commerce(companies: object[], catalogs: object[] = [PUBLIC, SERVERSAVVY, KUKLA]) {
+function commerce(companies: object[], catalogs: object[] = [PUBLIC, SERVERSAVVY, ACME]) {
     return jest.fn(async (path: string) =>
         JSON.stringify({ items: path.startsWith('company/') ? companies : catalogs }),
     );
@@ -43,17 +43,17 @@ describe('companies-have-own-catalogs', () => {
             { id: 18, company_name: 'Altura', customer_group_id: 1 },
             { id: 19, company_name: 'ServerSavvy Solutions', customer_group_id: 16 },
             { id: 20, company_name: 'RackMaster', customer_group_id: 1 },
-            { id: 21, company_name: 'Kukla Studios', customer_group_id: 19 },
+            { id: 21, company_name: 'Acme Studios', customer_group_id: 19 },
         ]));
         expect(result).toStrictEqual({
             done: true,
-            note: 'ServerSavvy Solutions and Kukla Studios each have their own shared catalog. Altura and RackMaster use the public one.',
+            note: 'ServerSavvy Solutions and Acme Studios each have their own shared catalog. Altura and RackMaster use the public one.',
         });
     });
 
     it('says it in words when every company has its own, or one is on the public catalog', async () => {
-        expect((await check(commerce([{ id: 21, company_name: 'Kukla Studios', customer_group_id: 19 }]))).note).toBe(
-            'Kukla Studios has its own shared catalog.',
+        expect((await check(commerce([{ id: 21, company_name: 'Acme Studios', customer_group_id: 19 }]))).note).toBe(
+            'Acme Studios has its own shared catalog.',
         );
         expect((await check(commerce([{ id: 18, company_name: 'Altura', customer_group_id: 1 }]))).note).toBe(
             'Altura uses the public shared catalog.',
@@ -64,11 +64,11 @@ describe('companies-have-own-catalogs', () => {
         // The 2026-09-25 mistake: a bare group made for one company left it in no catalog.
         const result = await check(commerce([
             { id: 18, company_name: 'Altura', customer_group_id: 1 },
-            { id: 21, company_name: 'Kukla Studios', customer_group_id: 18 },
+            { id: 21, company_name: 'Acme Studios', customer_group_id: 18 },
         ]));
         expect(result).toStrictEqual({
             done: false,
-            note: 'Kukla Studios is in no shared catalog (customer group 18 has none).',
+            note: 'Acme Studios is in no shared catalog (customer group 18 has none).',
         });
     });
 

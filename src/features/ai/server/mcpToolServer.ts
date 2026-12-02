@@ -3,7 +3,7 @@
  *
  * WHY THIS EXISTS. Until 2026-08-31 every registrar took `server: McpToolServer` — 30 sites.
  * That is not a cosmetic gap: `tests/features/ai/server/` stubs the server and
- * THROWS THE SCHEMA AWAY (20 of 22 suites write
+ * THROWS THE SCHEMA AWAY (on 2026-08-31, 20 of 22 suites wrote
  * `registerTool(name, _def: unknown, handler)`), so registration is checked by
  * nothing at all. The `mcp-tool-authoring` skill records the cost in its own
  * words — "tsc cannot cover the gap either, because `server` is typed `any`" —

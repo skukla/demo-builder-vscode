@@ -57,9 +57,9 @@ const FIELDS: { [K in keyof Required<Project>]: Decision<Project[K]> } = {
     importedFrom: {
         roundTrips: {
             bundleName: 'Bodea Summit',
-            sourceRepository: 'sender/kukla-bodea',
+            sourceRepository: 'sender/acme-bodea',
             commit: 'import-commit',
-            contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' },
+            contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' },
         },
     },
     datapack: {

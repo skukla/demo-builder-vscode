@@ -56,10 +56,10 @@ straggler — it is the documented way this codebase imports:
 4. **A barrel with zero importers is dead code and gets deleted**, under the repo's
    standing no-soft-deprecation rule.
 
-**The five feature-level barrels that remain** (`ai`, `authentication`,
-`data-installer`, `eds`, `sidebar` — 17 importers between them) are legacy under rule
-2. Convert their importers to deep imports when you are already in the file; do not
-sweep. `eds`'s two importers are both in `dashboard/`, so that barrel is currently
+**The five feature-level barrels that remained on 2026-08-30** (`ai`, `authentication`,
+`data-installer`, `eds`, `sidebar` — 17 importers between them) were legacy under rule
+2. All five were retired on 2026-08-31 (`355c18c63`, `8cc07b66b`), and `featureBarrels`
+in `tests/sop/architecture-rules.test.ts` bans new ones. `eds`'s two importers were both in `dashboard/`, so that barrel was then
 serving exactly the cross-feature import the architecture says should not exist —
 which is the clearest possible argument for rule 2.
 
@@ -77,8 +77,9 @@ live file.
 `@/types`, so it ratifies practice rather than fighting it, and it names the one shape
 that is genuinely harmful: a feature barrel that makes cross-feature imports easy.
 
-**Negative.** The five surviving feature barrels are legacy under this rule and will be
-converted opportunistically, so the codebase stays inconsistent for a while.
+**Negative.** The feature barrels that survived on 2026-08-30 were legacy under this rule,
+to be converted opportunistically, so the codebase stayed inconsistent for a while. They
+have since gone.
 
 **Neutral.** Not enforced. A dead-barrel check is possible but needs real module
 resolution — a first attempt using a regex produced false matches by treating any
@@ -105,8 +106,8 @@ far side of the line. **1,935 imports reach into a module from outside it agains
 
 **So the rule is now one rule, and it covers core.** A module is imported by the
 path that defines the symbol. No new re-export-only `index.ts` anywhere. The 43
-that predate this are a shrink-only ledger (`reExportIndex`); `featureBarrels` is
-empty and is now an outright ban.
+that predated this were a shrink-only ledger (`reExportIndex`), emptied on 2026-08-31;
+it and `featureBarrels` are now outright bans.
 
 **What was checked and deliberately NOT used as a reason.** The published case
 against barrels is mostly performance, and it does not transfer here. Atlassian

@@ -24,7 +24,7 @@ them; anything shared has to be written to run in both.
 Start here, because everything else depends on it.
 
 The extension runs in two places. **The host** is Node: it talks to VS Code, the file
-system, and Adobe's APIs. **The webviews** are browser pages — eight of them, each a
+system, and Adobe's APIs. **The webviews** are browser pages, each a
 separate React bundle with no access to Node or VS Code. They communicate by passing
 messages.
 
@@ -70,16 +70,16 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 
 > **Convention.** Nothing under `src/core/` imports `@/features` or `@/commands`.
 > [src/core/CLAUDE.md](../../src/core/CLAUDE.md) · Enforced by the `layerDirection`
-> ledger in `tests/sop/architecture-rules.exemptions.json` — seven predate the rule
-> and the set may only shrink.
+> ledger in `tests/sop/architecture-rules.exemptions.json` — each exception in it carries
+> its reason, and the set may only shrink.
 > *Why:* it is what keeps the dependency graph acyclic, which is the premise the cycle
 > scan and "move it to core" both rest on.
 >
 > **This rule was ratified on 2026-08-30, and how it got here is worth knowing.** It had
 > been stated as absolute law in `src/core/CLAUDE.md` — with a "❌", which reads as a
 > guarantee — while appearing in no handbook entry, no ADR and no convention, enforced by
-> nothing, and violated seven times. Two of the seven are commands that merely live in the
-> wrong directory, one is `import type` only, and four are real. A prohibition that exists
+> nothing, and violated seven times. Two of the seven were commands that merely lived in the
+> wrong directory, one was `import type` only, and four were real. A prohibition that exists
 > in one directory's prose is a wish; this is the version with a check behind it.
 
 > **Convention.** No import cycles in `src/`. A module never reaches itself through its
@@ -104,7 +104,7 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 > ... enforced by eslint": nothing enforced it, and 857 imports crossed features, 644 of
 > them into `services/`. A ledger for even the narrower rule would have opened with about
 > 160 exceptions, most of them handler maps whose job is to combine features.
-> *Why:* a feature's services are its public face; reaching past them into its internals is how two features quietly become one.
+> *Why:* a feature's services are its public face; reaching past them into its internals is how separate features quietly become one.
 
 > **Convention.** A module is imported by the path that DEFINES the symbol. No
 > re-export-only `index.ts` — not in `core/`, not in a feature. **The ledger is
@@ -124,11 +124,11 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 > banned outright, and re-adding an exemption to any of them fails the build naming
 > the rule.
 > *Why:* a symbol reachable by two paths is a symbol whose home nobody can name. It is
-> also the rule this codebase already follows: **1,935 imports reach into a module from
-> outside it, against 162 from within**, so the barrels were the minority report, not the
-> convention. Eight of the nine webview bundle entries are `index.tsx` by necessity
-> and are read from `WEBVIEW_ENTRIES`, so the check cannot drift from the build. The
-> ninth — the dashboard — is `main.tsx`, because an `index.ts` barrel used to sit
+> also the rule this codebase already follows: **on 2026-08-31, 1,935 imports reached into a module
+> from outside it, against 162 from within**, so the barrels were the minority report, not the
+> convention. Every webview bundle entry but the dashboard's is `index.tsx` by necessity,
+> and they are read from `WEBVIEW_ENTRIES`, so the check cannot drift from the build. The
+> dashboard's is `main.tsx`, because an `index.ts` barrel used to sit
 > beside it and tsc keeps only one file per basename. That barrel is gone, so the
 > constraint is too; the rename is simply not worth an entry-point change.
 >
@@ -144,7 +144,7 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 > **The published performance case was checked and does NOT apply here** — that check is
 > the reason the rule is scoped to legibility. Atlassian measured -75% build minutes
 > removing barrels across 90,000 files; Angular removed them from its linker for 500ms-1s.
-> Our whole typecheck is 3.95s over 2,202 files, and the suite runs in full rather than
+> Our whole typecheck took 3.95s over 2,202 files on 2026-08-31, and the suite runs in full rather than
 > selecting affected tests, so the mechanism behind those wins has nothing to bite on.
 > Adopted for one reason, not three.
 
@@ -153,8 +153,8 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 > SUBJECT — `WizardContainer.tsx`, `loadingHTML.ts`, `commerceSections.ts`.
 > *Why:* the first makes a component findable from its filename and guessable from
 > its symbol, which is the part that actually pays. Enforced by
-> `tests/sop/naming-conventions.test.ts`; two files are exempt, each with its reason,
-> and the list may only shrink.
+> `tests/sop/naming-conventions.test.ts`; the exempt files are listed there, each with its
+> reason, and the list may only shrink.
 >
 > **This replaced a four-row rule that contradicted itself, and the correction is the
 > interesting part.** It read "commands are `camelCase`, React components
@@ -175,7 +175,7 @@ close into a cycle and "move it to `core/`" stops being a safe answer.
 
 ## 3. Code gets what it needs handed to it
 
-**Position.** Functional by default — roughly nine functions for every class. Dependencies
+**Position.** Functional by default — functions far outnumber classes. Dependencies
 are handed in rather than fetched, except at the four edges the platform calls into.
 
 That is the arrangement. This is the rule that keeps it working, and it is the one most
@@ -208,8 +208,8 @@ covers the single exception.
 
 ### When to write a class
 
-Rarely. There are around 1,350 exported functions here and 150 exported classes, and the
-classes fall into four groups:
+Rarely. Exported functions here far outnumber exported classes, and the classes fall
+into four groups:
 
 - **Commands** — VS Code expects an object with a lifecycle
 - **Errors** — so failures can be caught by type
@@ -274,12 +274,12 @@ check says so and names the file.
 
 ## 4. Much of the behaviour is data, not code
 
-**Position.** Prefer a row in a registry to a new class. Twelve schema-backed JSON files
+**Position.** Prefer a row in a registry to a new class. Schema-backed JSON files
 describe what the extension supports, and most additions are edits to them.
 
 Before writing a class, check whether the thing you want is a row in a file.
 
-Twelve JSON registries define components, prerequisites, stacks, demo packages, block
+JSON registries define components, prerequisites, stacks, demo packages, block
 libraries, wizard steps, API services and AI defaults. Each has a schema beside it. They
 live in `src/features/*/config/`.
 
@@ -467,7 +467,7 @@ meant.
 > **Catalogued 2026-08-30.** The rule and its ratchet already existed; the name
 > "Pattern B" was used across fifteen files — including two source files and two
 > per-directory `CLAUDE.md`s — and defined in none of them. An enforced convention
-> absent from this handbook makes the scorecard below an undercount, which is worth
+> absent from this handbook makes the generated scorecard an undercount, which is worth
 > more than the wording: it means "57 of 63 enforced" was measuring the catalogue,
 > not the codebase.
 
@@ -499,7 +499,7 @@ meant.
 > *Why:* the extension's job at a failure is to say what went wrong and what to do about
 > it, and `Request failed with status code 403` does neither — it names a transport
 > detail and leaves an SC to guess which permission, which account, which site.
-> Translated means a per-provider formatter (three exist), a domain error's own message,
+> Translated means a per-provider formatter, a domain error's own message,
 > or an honest generic — "Could not reach Adobe Console.", or when nothing says what went
 > wrong, "Demo Builder couldn't tell what went wrong." — which is less specific and never
 > misleading. No sentence sends a person to Debug Logs; the Open Debug Logs button may (owner,
@@ -514,8 +514,8 @@ meant.
 > and a person decides which kind each site is when they retire it — a row leaving the
 > ledger is a claim that someone looked.
 >
-> 67 sites predate the rule and are ledgered; the list may only shrink, because a rule
-> arriving as 67 build failures is a rule people switch off.
+> The sites that predate the rule are ledgered; the list may only shrink, because a rule
+> arriving as a wall of build failures is a rule people switch off.
 >
 > **A result that crosses into several screens carries only the plain words, never the raw
 > line beside them.** A datapack removal's outcome (`DatapackRemoval`) feeds Reset's row,
@@ -541,8 +541,8 @@ meant.
 > `tests/sop/own-sentences.test.ts` against `own-sentences.ledger.json` (PL-124), in both
 > directions; the `plain_words` toolbox tool reports the plain sentences, the own sentences not
 > yet plain, and the wording rules a plain sentence breaks, and writes the ledger in step
-> (`ledger-sync`), lists and splits the work (`gaps`, `split N`) and marks sentences (`mark`,
-> `unmark`).
+> (`ledger-sync`), lists and splits the work (`gaps`, `split N`: unmarked sentences and
+> `notYetPlain` uses, or with `--debt` only the uses) and marks sentences (`mark`, `unmark`).
 > Raw text and words meant only for an agent ("Call again with changes:\"drop\"") travel in a
 > response's `agentDetail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
 > which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` fails on any
@@ -661,7 +661,7 @@ meant.
 > A LONE read can be right — the storefront-name migration reads the raw site as its
 > detection signal, and a log line should print what was stored. What breaks is the
 > PAIR: a DA.live target assembled from both halves with one read raw. So the check
-> is about pairs, and the three entries in its ledger are places the pair is not a
+> is about pairs, and the entries in its ledger are places the pair is not a
 > target being assembled. Enforced by `tests/sop/derived-fields.test.ts`.
 
 > **Convention.** On the wizard's progress view, a trailing "…" marks an ACTION in
@@ -671,7 +671,7 @@ meant.
 > "Repository ready" — and the ellipsis is what tells them apart at a glance. It
 > belongs to the action, not to the line it sits on, so a sub-step still running
 > takes one and reads as part of a larger whole ("Verifying the library previewed…"),
-> while the second line that merely names its target does not: "skukla/kukla-bodea…"
+> while the second line that merely names its target does not: "skukla/acme-bodea…"
 > says nothing true. Measured 2026-09-20 — 66 of 71 first lines already follow it,
 > and of the second lines, 6 of 8 actions carry one against 0 of 23 targets. The
 > remaining exceptions end in a live count ("Publishing to CDN (12/40)"), where the
@@ -735,11 +735,11 @@ meant.
 > a sign-in affordance, with the re-auth action already on the status header. It reads
 > `isAuthenticated()` silently now, which is what the agent path always did.
 >
-> Five modules own the surfaces and call VS Code's progress directly because that is their
+> These modules own the surfaces and call VS Code's progress directly because that is their
 > job: `baseCommand.ts`, `progressRegister.ts`, `operationBackgroundNotice.ts`,
-> `browserSignInNotice.ts` and `agentOperationNotifier.ts`. 20 other sites predate the
-> router and are ledgered with the reason each still opens its own notification; the list
-> may only shrink. Each of the 13 blocking dialogs names the decision it gates, so a new
+> `browserSignInNotice.ts` and `agentOperationNotifier.ts`. The other sites that predate the
+> router are ledgered with the reason each still opens its own notification; the list
+> may only shrink. Each blocking dialog names the decision it gates, so a new
 > one cannot arrive without someone saying what it asks. Enforced by
 > `tests/sop/progress-surface.test.ts` against `progress-surface.ledger.json`.
 
@@ -750,11 +750,11 @@ meant.
 **Position.** One composition root per surface. Logic lives in hooks, rendering in
 components, and styling in cascade layers rather than in specificity fights.
 
-Each of the nine webviews has one entry file. That entry mounts the app, reads the
+Each webview has one entry file. That entry mounts the app, reads the
 initial data, and decides which stylesheets load — it is the only place that does. Below
 it, components receive what they need as props.
 
-**Business logic goes in hooks.** There are about 65 hooks to 110 components. A component
+**Business logic goes in hooks.** A component
 renders and handles interaction; a hook holds the state machine, the calls to the host,
 and the derived data. When a component starts growing conditionals about what the data
 *means*, that has become a hook's job.
@@ -792,7 +792,7 @@ Know the difference before relying on it.
 > (`emptyLiteralProps`), seeded EMPTY on 2026-08-31 because `src/` had none: a flat ban,
 > not a ledger.
 >
-> What stays a judgement, with the counts that make it one: 90 inline arrows
+> What stays a judgement, with the counts that made it one on 2026-08-31: 90 inline arrows
 > (overwhelmingly event handlers, harmless) and 34 non-empty array/object literals
 > (presentational lists and `UNSAFE_style`, covered by their own rules). Whether one of
 > those reaches a dependency array cannot be decided without following it into the
@@ -802,15 +802,15 @@ Know the difference before relying on it.
 > once and carried by every bundle.
 > *Why:* layer precedence is fixed by the FIRST declaration a bundle sees, and sheets
 > arrive in whatever order the bundle graph produces. The declaration lived only in
-> `index.css`, which seven of the eight entries import — the SIDEBAR carried none and
+> `index.css`, which every entry but the sidebar imports — the SIDEBAR carried none and
 > took whatever order its own graph emitted. It worked by luck, which is the failure
 > ADR-018 named in advance and nothing was checking for.
 > **The order was `vendor < reset` until 2026-09-09 and that was wrong**: a reset
 > neutralises the BROWSER, so it belongs BELOW the component library, and `reset.css`
 > claimed to be the lowest layer while the declaration made it second-lowest. It cost
 > nothing only while Spectrum's CSS was unlayered. `@layer vendor` now carries that CSS
-> for the entries named in `LAYERED_VENDOR_ENTRIES` (esbuild.config.js) — two so far,
-> each measured at ZERO moved elements; under the old order the projects list moved 45
+> for the entries named in `LAYERED_VENDOR_ENTRIES` (esbuild.config.js) — every entry now;
+> each one layered after the fact moved ZERO elements; under the old order the projects list moved 45
 > of 77, all of it from one `font: inherit` in the reset.
 > [ADR-018 §1](../architecture/adr/018-css-architecture.md) · Enforced by `layerOrder`
 > in `tests/sop/stylesheet-bundles.test.ts` — every declaration byte-identical, every
@@ -826,12 +826,12 @@ Know the difference before relying on it.
 > NOTHING — empty diff across 2,700 elements and 168 interaction cells. Being
 > unlayered only matters where a vendor rule actually competes for the same property
 > on the same element, and for these it never did.
-> **A component's `<style>` block counts.** Five files build CSS that way; three
-> assemble a standalone `<!DOCTYPE html>` page which loads none of our sheets, where
-> layers mean nothing. The other two render into a webview beside the layered sheets,
-> and their six rules sat outside every layer — invisible to a check that reads `.css`
-> only, while this convention said "every rule". Both are layered now and the check
-> reads style blocks too.
+> **A component's `<style>` block counts.** Some files build CSS that way. Those that
+> assemble a standalone `<!DOCTYPE html>` page load none of our sheets, so
+> layers mean nothing there. The ones that rendered into a webview beside the layered
+> sheets held six rules outside every layer — invisible to a check that read `.css`
+> only, while this convention said "every rule". On 2026-09-09 those rules moved into
+> sheets, the blocks were deleted, and the check now reads style blocks too.
 > [ADR-018 §1](../architecture/adr/018-css-architecture.md) · Enforced by the
 > `unlayeredRuleCeiling` pin at 0 in `tests/sop/stylesheet-bundles.test.ts`, plus a
 > style-block check with a planted-violation control.
@@ -1069,9 +1069,10 @@ check says so and names the file.
 > nothing (owner, 2026-11-08).
 > Enforced by `tests/sop/modal-waits.test.ts`.
 
-> **Convention.** Every window is one of five layouts, and each layout is one component: Form
-> (`FormDialog`), Confirm (`ConfirmActionDialog`), Progress (`ProgressDialog`), Result
-> (`ResultDialog`) and Guide (`GuideDialog`), all in `core/ui/components/ui/`. The component owns the
+> **Convention.** Every window is one of a fixed set of layouts, and each layout is one
+> component: Form (`FormDialog`), Confirm (`ConfirmActionDialog`), Progress
+> (`ProgressDialog`), Result (`ResultDialog`), Guide (`GuideDialog`) and Steps
+> (`StepsDialog`), all in `core/ui/components/ui/` and listed as `LAYOUTS` in its enforcer. The component owns the
 > width, the spacing, the kinds of text, the button order and how the window ends; a caller passes
 > words and actions, and has no prop for a size, a margin or a class. Confirm is small, and so is
 > Progress unless it shows rows; a result is small, and keeps the size of the run it ends only when
@@ -1090,7 +1091,7 @@ check says so and names the file.
 > rules written down and drawn differently in nearly every window, because each window assembled
 > `Modal` on the spot. A rule a component owns cannot drift window by window.
 > Enforced by `tests/sop/modal-layouts.test.ts`: a file that renders `Modal` itself fails, except
-> the five layouts and the windows its ledger lists, each still to move, and the ledger may only
+> the layouts and the windows its ledger lists, each still to move, and the ledger may only
 > shrink. The result's look is enforced by `tests/core/ui/components/feedback/ResultBody.test.tsx`,
 > `tests/core/ui/components/ui/ResultDialog.test.tsx` and
 > `tests/core/ui/components/ui/ProgressDialog.test.tsx` (no icon in the title, the mark and the
@@ -1152,16 +1153,16 @@ check says so and names the file.
 
 > **Convention.** Before adding a script to `scripts/`, read what the instrument
 > registry already runs.
-> *Why:* `tests/sop/toolingRegistry.ts` lists 39 instruments and a suite fails the build
-> when it and the disk disagree — but nothing stops a fortieth being written for a job
-> one of the 39 already does. On 2026-09-10 four throwaway scanners were written for
+> *Why:* `tests/sop/toolingRegistry.ts` lists the instruments and a suite fails the build
+> when it and the disk disagree — but nothing stops a new one being written for a job
+> an existing one already does. On 2026-09-10 four throwaway scanners were written for
 > measurements registered instruments already report, twice producing a wrong number.
 > Enforced by `.claude/hooks/rules/33-new-instrument.rule`, which lists the registry's
 > contents at the moment you create the file.
 
 > **Convention.** Capture a visual baseline before changing a stylesheet.
-> *Why:* a CSS change that breaks a surface produces no error anywhere. Nine bundles
-> exist and a feature stylesheet reaches only the ones whose entry imports it, so a class
+> *Why:* a CSS change that breaks a surface produces no error anywhere. Each bundle
+> is built alone and a feature stylesheet reaches only the ones whose entry imports it, so a class
 > can be styled on one surface and absent on the next with everything still green.
 > [ADR-018](../architecture/adr/018-css-architecture.md) sets this as the evidence bar
 > for changing existing CSS.
@@ -1173,7 +1174,7 @@ check says so and names the file.
 > and silently disagrees with the others.
 > Enforced by `.claude/hooks/rules/35-wizard-step.rule`.
 
-> **Convention.** The AI-bundle gate has four seams; change all or none.
+> **Convention.** The AI-bundle gate lives in several seams; change all or none.
 > *Why:* `buildMcpConfig`, `installAiDefaultsMcpTools`, `componentInstallationOrchestrator`
 > and `handleRegenerateAiFiles` each apply the same predicate over separate call chains.
 > Miss one and project creation and "Regenerate AI Files" produce different bundles,
@@ -1197,14 +1198,14 @@ check says so and names the file.
 > Enforced two ways: `.claude/hooks/rules/49-god-file.rule` measures the file you are
 > editing and states the number (numbered last so a specific route wins over a generic
 > size notice), and `tests/sop/god-file-ratchet.test.ts` pins the counts so they can
-> only fall — `godFileCandidates` at 68 (the population) and `godFileCoupled` at 31
+> only fall — `godFileCandidates` (the population) and `godFileCoupled`
 > (the ones that also show a coupling signal, which is the actual work list).
 >
 > Two numbers because line count alone is not a finding: `decompose-god-file` says a
 > file over threshold WITHOUT coupling should be left alone, and pinning only the
 > population would reward splitting cohesive files to move a number.
-> `appBuilderComponentRunner.ts` is 1,122 lines with 11 imports and a 7-symbol public
-> surface; it is long and it is not a god file.
+> When this rule landed, `appBuilderComponentRunner.ts` was 1,122 lines with 11 imports and
+> a 7-symbol public surface: long, and not a god file.
 
 > **Convention.** Never push with the pre-push gate disabled.
 > *Why:* the gate runs pre-push rather than pre-commit because several enforcers
@@ -1400,8 +1401,8 @@ promising an agent that every response parses.
 > fully enumerable list of capabilities in the repo — every tool is a `registerTool(…)`
 > call or a `{ tool: … }` row. The human surface has no equivalent registry (a button is
 > a React element), so this rules the half that can be ruled instead of guessing at the
-> rest. Of 109 tools, 15 create something; 11 name a reversal and 4 carry a written
-> reason they cannot, and that second number is pinned so it can only fall.
+> rest. Every tool named with a create verb names its reversal or carries a written
+> reason it cannot, and the count of reasons is pinned so it can only fall.
 > *The first pass wrote 6, and two of them were wrong* — a gap was recorded without
 > checking whether the capability already existed. `set_console_apis` sets
 > subscriptions to exactly a list, so it un-adds what `add_console_apis` added;
@@ -1409,8 +1410,8 @@ promising an agent that every response parses.
 > `install_datapack` put there. Both were found by asking "is there already a
 > reversal?" instead of "is the name paired?", which is the question the ledger exists
 > to force and which its own author skipped.
-> *Not a naming rule, and that was measured:* inferring `delete_x` from `create_x` flags
-> ten tools of which at least three are reversible under another verb — `deploy_mesh` by
+> *Not a naming rule, and that was measured:* inferring `delete_x` from `create_x` flagged
+> ten tools on 2026-09-11, of which at least three are reversible under another verb — `deploy_mesh` by
 > `delete_mesh`, `deploy_integration` by `remove_integration`, `publish_page` by
 > `delete_page`. A rule that fires on correct code teaches people to ignore it.
 > Enforced by `tests/sop/reversibility-ledger.test.ts`. It proves a reversal EXISTS, not
@@ -1477,7 +1478,7 @@ promising an agent that every response parses.
 > walk back: it DELETES something, or it PUSHES to a live site. Merely mutating is
 > deliberately not the bar — deploys, lifecycle and config writes stay ungated, because
 > they are reversible and gating them would make the agent surface useless for routine
-> work. Three irreversible tools go further and require the resource's name echoed back.
+> work. The most destructive tools go further and require the resource's name echoed back.
 > *Why:* reach decides, not the verb. `promote_block_to_library` was ungated because it
 > only *adds* things and `refresh_block_library` because "rebuild" sounds local; both push
 > to a live site. `set_console_apis` says "set" and removes — a delete wearing a setter's
@@ -1497,11 +1498,11 @@ promising an agent that every response parses.
 > **IT WAS A LEDGER FIRST, AND THE LEDGER IS NOW DELETED.** No static check can tell
 > whether a tool touches credentials — compliance is reached three ways (`runGuards`, a
 > bespoke pre-flight, or nothing because none is needed) and two scans failed in opposite
-> directions trying: a file-level one gave 37 tools each other's signals because 23 share
+> directions trying: a file-level one gave tools each other's signals because many share
 > a descriptor file, and a per-handler one reported nothing for `add_console_apis`, whose
 > handler demonstrably calls `runGuards`.
 >
-> So all 114 tools were reviewed one at a time against a shrink-only ledger, each row
+> So every tool was reviewed one at a time against a shrink-only ledger, each row
 > carrying a verdict and a reason. When it reached zero unreviewed (2026-09-01) every
 > verdict moved into the code as a `needsAuth` declaration and the ledger was deleted —
 > the arc `featureBarrels` took, and the one the type-erasing-cast ceiling finished
@@ -1513,8 +1514,8 @@ promising an agent that every response parses.
 > `republish` each need GitHub AND DA.live, and a single value would
 > have dropped exactly the sign-in an agent then fails to offer.
 >
-> **The surface is 114 tools, and no previous count was right**: the `tool-verdicts`
-> skill says 107, an earlier pass said 102. Both missed `dataInstallerDescriptors.ts`
+> **Hand counts of the surface disagreed**: the review counted 114 tools on 2026-08-31, while
+> the `tool-verdicts` skill said 107 and an earlier pass 102. Both missed `dataInstallerDescriptors.ts`
 > (8) and `statusDescriptors.ts` (4).
 >
 > **THE REVIEW FOUND THREE HANDOFF SHAPES, AND THIS RULE NAMED ONE.** `needsAuth` is
@@ -1547,8 +1548,8 @@ promising an agent that every response parses.
 >
 > `defaultShape` now returns a failure WHOLE when it carries more than `error`/`code`.
 > The terse string stays for the common case, because it is deliberate — this output is
-> billed as context tokens on every call. All three custom shapes delegate to it on
-> failure, so the one change reaches every descriptor tool. Guarded by a regression test
+> billed as context tokens on every call. On 2026-09-01 all three custom shapes delegated to it on
+> failure, so the one change reached every descriptor tool. Guarded by a regression test
 > that asserts the `needsAuth` marker survives, and a control that a plain failure still
 > gets the terse string.
 >
@@ -1574,7 +1575,7 @@ promising an agent that every response parses.
 > could not have caught this, because a rejected promise says nothing about what
 > happened before it.
 >
-> **All 114 tools now satisfy this rule.** It went from a scan finding to a fact about
+> **Every tool now satisfies this rule.** It went from a scan finding to a fact about
 > the surface in one day; what made that possible was reading every tool rather than
 > trying to detect the breaches statically, which failed three times.
 
@@ -1589,7 +1590,7 @@ promising an agent that every response parses.
 how they were called. Contract tests only where something crosses a network boundary.
 Effectiveness is measured by mutation testing, not coverage.
 
-Around 15,400 tests across 1,200 files, mirroring the source layout.
+The tests mirror the source layout.
 
 Three kinds, chosen by what you are testing:
 
@@ -1693,8 +1694,8 @@ breaks the code on purpose and reports what nothing noticed.
 > secret. On 2026-09-03 a fixture written minutes earlier — a clone URL whose "token"
 > was the literal word `gh-token` — raised an alert on a pushed commit. Nothing to
 > rotate, but the rule is never-enters, and an alert triaged by hand each time teaches
-> people to dismiss alerts. Two helper tests that assert an injected-URL contract and
-> two validators that must accept a credentialed URL now build the value with
+> people to dismiss alerts. The helper tests that assert an injected-URL contract and
+> the validators that must accept a credentialed URL now build the value with
 > `new URL()` and set `.username`/`.password` — the same proof, spelled by no literal.
 > Prose counts too: write "user-colon-password-at-host", not the shape.
 > Enforced by `tests/sop/no-credential-shaped-fixtures.test.ts`.
@@ -1755,7 +1756,7 @@ breaks the code on purpose and reports what nothing noticed.
 > **Convention.** A canonical fake covers its subject's WHOLE public surface, and
 > invents nothing.
 > *Why:* both halves have failed here. A fake NARROWER than the need is one nobody
-> adopts — `stateManagerFake` answered a single method for months while fifty suites
+> adopts — `stateManagerFake` answered a single method for months while dozens of suites
 > hand-rolled their own in 22 distinct shapes, so the builder grew the divergence it
 > existed to stop. A fake with INVENTED members is worse because it is silent: five
 > appeared in hand-rolled StateManager fakes that are not on StateManager at all, and
@@ -1783,8 +1784,8 @@ breaks the code on purpose and reports what nothing noticed.
 > **Convention.** Before designing a way to hand a mocked collaborator in — or to share
 > one between suites — delete the mock and run the suite. If it still passes, the mock was
 > the whole problem.
-> *Why:* asked twice and answered the same way both times. 28 suites mocked a service
-> module and 22 needed no injection at all. Then eleven split-suite families were merged
+> *Why:* asked twice and answered the same way both times. Of the suites that mocked a service
+> module, most (22 of 28) needed no injection at all. Then eleven split-suite families were merged
 > and **79 of their shared mocks were dead** — deleted from every suite that carried them
 > with nothing failing. Two working sessions went into designing seams for files that only
 > needed a deletion, because the question asked was "how would this suite hand the service
@@ -1803,14 +1804,14 @@ breaks the code on purpose and reports what nothing noticed.
 > subject takes that fake by constructor; probed one at a time the mock looks essential, so
 > probe the SET. And a mock the SPEC imports cannot move to a shared file at all — a
 > `jest.mock` only hoists above the imports of the module it appears in, which cost 23
-> failing tests to learn.
+> failing tests to learn on 2026-08-31.
 
 > **Convention.** A test file that carries its own `jest.mock('vscode', factory)` says, in a
 > `// Own vscode mock:` comment within three lines above it, what the shared mock cannot do
 > for that suite. Enforced by `tests/sop/own-vscode-mocks-say-why.test.ts`.
 > *Why:* a factory REPLACES `tests/__mocks__/vscode.ts`, so each one is a second description
 > of the vscode API that can drift. Of 56 such files, 7 needed nothing the shared mock
-> lacks and lost the factory. The other 49 say why they stay: most name the member the shared
+> lacks and lost the factory. The rest say why they stay: most name the member the shared
 > one cannot supply (a resolving `executeCommand`, a recording `createFileSystemWatcher`, a
 > `{url}` `Uri.parse`), and a few say their assertions are written against suite-local mocks
 > the factory forwards to, which the shared `jest.fn` members could replace with a rewrite.
@@ -1837,7 +1838,7 @@ that the accessor asked for more than it reads:
 | Accessor | Asked for | Actually read | Files that built their own instead |
 |---|---|---|---|
 | `getGitHubServices` | a whole `HandlerContext` | `context.context.secrets` | 5 |
-| `componentRegistryFrom` | a whole `HandlerContext` | `.componentRegistry` | *(7 constructions exist; not yet adjudicated)* |
+| `componentRegistryFrom` | a whole `HandlerContext` | `.componentRegistry` | *(several constructions exist; not yet adjudicated)* |
 
 In the first case the width was the whole cause: four of the five callers hold a
 `SecretStorage` and no context, so they *could not* call it. Narrowing the accessor
@@ -1880,8 +1881,8 @@ check says so and names the file.
 
 > **Convention.** A fake standing in for a real type comes from the builder for that
 > type. `{...} as unknown as Project` is a fake with the type check switched off.
-> Enforced by the `castCeilings` pins in `tests/sop/canonical-fakes.ledger.json` —
-> nine types that already have a builder, and the count for each may only fall.
+> Enforced by `tests/sop/canonical-fakes.ledger.json`: `castCeilings` pins each type that
+> still has casts, and its count may only fall; `castBans` lists the types already at zero.
 > *Why:* every fixture defect found on 2026-08-31 was hiding behind one of these
 > casts, and none of them was visible to any check. Twenty-six StateManager members
 > faked for methods that DO NOT EXIST — three called nowhere in `src/`, one belonging
@@ -1889,15 +1890,15 @@ check says so and names the file.
 > passed `as never`. `{ status: 'running' }` standing in for a Project. Each one
 > typechecked, each one passed, because a cast is an instruction to stop checking.
 >
-> **The target is zero for these nine, and only these nine.** They are not the
+> **The target is zero for these types, and only these.** They are not the
 > reasonable-looking casts — they are the ones with a builder sitting next to them:
-> `Project` (198), `HandlerContext` (59), `Logger`, `StateManager`, and friends, 410
-> in total. A cast to a type with NO builder is not counted and is often right: a
+> `Project`, `HandlerContext`, `Logger`, `StateManager` and friends (410 in total on
+> 2026-08-31). A cast to a type with NO builder is not counted and is often right: a
 > fetch `Response` stub carrying three of its twenty members is correct when the code
 > reads three. The rule is *use the builder that exists*, not *never cast*.
 >
-> A ceiling rather than a file ledger, because 324 files carry one of these and that
-> is too many rows to keep honest, while nine numbers maintain themselves. The pin
+> A ceiling rather than a file ledger, because 324 files carried one of these on 2026-08-31, and that
+> is too many rows to keep honest, while a short list of numbers maintains itself. The pin
 > demands EXACT equality: lowering a count means lowering the pin in the same commit,
 > so the ratchet cannot slacken and a regression cannot hide beneath a stale number.
 >
@@ -1920,23 +1921,23 @@ check says so and names the file.
 > Enforced by `tests/sop/builder-uniqueness.test.ts`.
 
 > **Convention.** A fake that has a builder in `tests/helpers/` is imported, not written
-> again inline. Enforced by `tests/sop/canonical-fakes.test.ts` — a shrink-only ledger
-> grandfathers the files that already do, so it stops new copies rather than demanding a
-> sweep.
-> *Why:* 420 files hand-roll a logger, and the count was still climbing — about twenty new
+> again inline. Enforced by `tests/sop/canonical-fakes.test.ts` — its shrink-only ledger
+> grandfathered the files that already did, stopping new copies rather than demanding a
+> sweep, and has since emptied.
+> *Why:* on 2026-08-31, 420 files hand-rolled a logger, and the count was still climbing — about twenty new
 > hand-rolled fakes appeared in one day of dependency-injection work, because each newly
 > converted service needs a fake and typing one is faster than finding the builder. The
 > pool is a chore; the rate is the problem.
 
 > **Convention.** A fake that a SECOND feature directory needs lives in `tests/helpers/`.
 > A `*.testUtils.ts` beside a suite is for setup specific to that subject.
-> *Why:* the test is mechanical — does another feature need it? The suite already holds
-> 98 builder functions; the problem was never unwillingness to share but that 14 of those
-> NAMES are defined in more than one file, so there is no canonical one to find and
-> writing another is cheaper than searching.
+> *Why:* the test is mechanical — does another feature need it? The suite already held
+> 98 builder functions when this landed; the problem was never unwillingness to share but
+> that 14 of those NAMES were defined in more than one file, so there was no canonical one
+> to find and writing another was cheaper than searching.
 > [ADR-016](../architecture/adr/016-test-strategy.md) · Enforced by
-> `tests/sop/canonical-fakes.test.ts` § "a fake two feature directories need lives in
-> tests/helpers/".
+> `tests/sop/canonical-fakes.test.ts` § "a fake more than one feature directory needs
+> lives in tests/helpers/".
 >
 > **It was filed as unenforceable — "where a builder belongs is a judgement about who
 > needs it" — and that was wrong.** The rule's own wording gives the test: *does a
@@ -1989,7 +1990,7 @@ check says so and names the file.
 > rule: a **destructured** parameter (the object is torn apart in the signature, so
 > nothing depends on it), a **spread** dependency (`[...conditions, setX]` depends on
 > the elements), and **React's own hooks** — `useState([])` reads its argument once
-> and the `[]` in `useMemo(fn, [])` IS the dependency array (1,077 correct sites).
+> and the `[]` in `useMemo(fn, [])` IS the dependency array (1,077 correct sites on 2026-09-01).
 >
 > The fix is one of three: hoist it to a module constant when it is genuinely
 > constant, memoise it when it derives from state, or hold it in a ref inside the
@@ -2010,7 +2011,7 @@ check says so and names the file.
 > components. Nothing here needs what it offers.
 >
 > **`React.memo(...)` is unaffected.** Memoisation is a per-component performance
-> decision, not a house style, and five components use it correctly.
+> decision, not a house style, and the components that use it do so correctly.
 > Enforced by `tests/sop/one-component-form.test.ts`; the corpus was emptied by
 > `scripts/codemod/react-fc-to-function.mjs` (37 sites, 33 files).
 
@@ -2028,7 +2029,7 @@ check says so and names the file.
 > |---|---|---|
 > | `unknown` + a type guard | you do not know the type yet | the correct default |
 > | `: never` as a RETURN type | the function does not return | `handleStreamingError(...): never` |
-> | `(args: any)` at a real interop boundary | the input is genuinely untyped | the MCP SDK hands over untyped args — 51 of the 61 `: any` in `src/` |
+> | `(args: any)` at a real interop boundary | the input is genuinely untyped | the MCP SDK hands over untyped args — most of the `: any` in `src/` |
 > | `as unknown as X` | the value cannot be expressed in the target's terms | `children as unknown as CollectionChildren<object>` |
 >
 > That last row is why `src/` reached zero: `CardActionsMenu` held the final
@@ -2079,8 +2080,8 @@ check says so and names the file.
 
 > **Convention.** A stylesheet change is not pushed until a RESTING visual
 > baseline has been captured while it was in the tree.
-> *Why:* a CSS change that breaks a surface produces no error anywhere — there are
-> nine webview bundles and a feature stylesheet reaches only the ones whose entry
+> *Why:* a CSS change that breaks a surface produces no error anywhere — each
+> webview bundle is built alone and a feature stylesheet reaches only the ones whose entry
 > imports it, so a class can be styled on one surface and absent on the next with
 > nothing failing. On 2026-09-10 a dashboard regression reached a release
 > spot-check because the day's CSS work was verified with the INTERACTION capture
@@ -2094,7 +2095,7 @@ check says so and names the file.
 > tree before the commit, so a timestamp rule would reject the correct workflow.
 > A capture counts when it covered every surface the pushed stylesheets reach
 > (`css-reach.mjs`, from each bundle's esbuild inputs), so a change to one feature's
-> stylesheet needs that surface, not all nine (owner, 2026-11-04); a stylesheet that
+> stylesheet needs that surface, not every surface (owner, 2026-11-04); a stylesheet that
 > reaches nothing in the new tree (deleted, moved) needs all of them.
 > It proves a baseline was taken, not that anyone read the diff. Bypass with
 > `CSS_BASELINE_BYPASS="reason"`, which keeps the rest of the gate that
@@ -2132,16 +2133,18 @@ check says so and names the file.
 ## 10. What stops this drifting
 
 **Position.** A convention without an enforcer will drift. Each one below says which kind
-it is, and the count of unenforced rules is stated rather than hidden.
+it is, and an unenforced rule says so in its callout rather than hiding.
 
 Conventions decay unless something checks them. Four layers do:
 
-- **Hooks** stop a bad action as it happens — 22 rules in `.claude/hooks/rules/`
-- **Enforcer suites** fail the build when code drifts — 77 in `tests/sop/`
+- **Hooks** stop a bad action as it happens — the rules in `.claude/hooks/rules/`
+- **Enforcer suites** fail the build when code drifts — the suites in `tests/sop/`
 - **Typecheck and lint** run over the whole repository in CI
 - **Scans** measure at release cuts: duplication, dead code, agent coverage (import cycles moved to an enforcer suite on 2026-10-08)
 
-**This handbook states 151 conventions. 148 of them are enforced; 3 are not.**
+**How many conventions this handbook states, and how many are enforced, is in the generated
+[conventions index](conventions.md),** which counts the callouts on this page every time it
+is regenerated. Nearly all are enforced; the ones that are not say so in their callout.
 
 The last one to get there was "vendor CSS sits in the lowest cascade layer", and it was
 outstanding because it was **not yet true**: `@layer vendor` existed in no bundle, so a
@@ -2149,7 +2152,8 @@ check would have failed the build rather than protected anything. It was a rule 
 start date, not debt. The CSS migration (PL-21) reached all eight bundles on 2026-09-10
 and the check went in with it.
 
-Everything else on this page has something that fails the build when it is broken.
+Every convention on this page that does not say **Not enforced** has something that fails
+the build when it is broken.
 
 **Nine rules left this list on 2026-09-01 and are now [§11 Working
 discipline](#11-working-discipline).** None was deleted. They turn on a judgement no
@@ -2159,15 +2163,16 @@ remembered — and counting them here made the score describe two different thin
 once. The owner's directive that started it was *"if it cannot be enforced, it probably
 shouldn't be a convention"*, and the honest reading of "probably" is the second half of
 the test: a rule that cannot be enforced AND prevents no defect anyone can name should
-go. All nine prevent one that is named and dated, so all nine stayed — under a heading
+go. Each of them prevents one that is named and dated, so all of them stayed — under a heading
 that claims nothing about the build.
 
-**This paragraph is why the scorecard above it is generated.** It once read "the fifteen
-that remain" and "fourteen cannot have an enforcer" beside a count of eleven, and listed
-five rules that had since been enforced. Nothing caught that, because a number written
-in prose is checked by nothing — the same defect these rules keep warning about, in the
-document that warns about it. Counts come from `npm run docs:conventions` now, and
-`tests/sop/handbook-links.test.ts` fails when a sentence here disagrees with them.
+**This paragraph is why the scorecard lives in the generated index, not here.** It once
+read "the fifteen that remain" and "fourteen cannot have an enforcer" beside a count of
+eleven, and listed five rules that had since been enforced. Nothing caught that, because a
+number written in prose is checked by nothing — the same defect these rules keep warning
+about, in the document that warns about it. For a while the sentence was pinned to the
+generated count by a test; since 2026-12-01 (PL-125) the page states no convention count, and
+`npm run docs:conventions` writes the only one.
 
 The count of unenforced conventions **tripled** across 2026-08-30/31, and that is the
 scorecard getting honest rather than the codebase getting worse. Every one of them was
@@ -2185,11 +2190,12 @@ barrels, the dependency envelope, handlers not rendering, the message-channel si
 the `!important` ceiling, inline-style totals, and component style blocks staying local.
 An eighth — exit codes read through a pipe — became the tenth hook rule.
 
-The numbers above are checked by `tests/sop/handbook-links.test.ts`, because a count
-written in prose is a claim like any other — this document says so two sections up.
+Those numbers are dated history. The current totals are written only by the generated
+[conventions index](conventions.md), because a count written in prose is a claim like any
+other — this document says so two sections up.
 
-A convention here is **one thing you can violate, with one thing that catches you**. If a
-callout names two enforcers, it is two conventions, unless both guard the same rule.
+A convention here is **one thing you can violate, with one thing that catches you**. A
+callout that names more than one enforcer is more than one convention, unless they guard the same rule.
 
 ### Checking things
 
@@ -2321,6 +2327,20 @@ not.
 > code a reader would copy.
 > Enforced by `tests/sop/doc-module-refs.test.ts`.
 
+> **Convention.** No sentence states how many of something the repo has now. Name the
+> source, link the generated index, or date the number; history stays. A typed count fails
+> even when it is right.
+> *Why:* a count typed into prose is true the day it is written, and nothing ties it to the
+> thing it counts, so it goes wrong with no error anywhere. The tests that used to pin such
+> counts to the disk made the drift loud but not cheaper: adding one enforcer meant retyping
+> the same totals in several documents. The owner ruled on 2026-12-01 that no count anywhere
+> should be hand-maintained. The scan reads Markdown prose, code comments and test titles for
+> a number before a countable noun, from a table whose rows each read their true number from
+> the source. The counts already in the repo when this landed were cleared in batches, and
+> the worklist that held them was deleted, so the ban is flat. A count of something outside
+> the repo goes in the suite's `DELIBERATE` map with its reason.
+> Enforced by `tests/sop/no-hand-counts.test.ts`.
+
 > **Convention.** Delete obsolete code. No deprecated stubs, no accepted-but-ignored
 > options. [CLAUDE.md](../../CLAUDE.md) · Enforced by measurement — `.claude/skills/dead-code-scan`.
 > *Why:* a deprecated stub still has to be read, understood and skipped by everyone who meets it.
@@ -2365,9 +2385,9 @@ Every link in this file is checked by `tests/sop/handbook-links.test.ts`.
 
 ## 11. Working discipline
 
-The nine rules below were counted as conventions until 2026-09-01, and the count was
+Nine of the rules below were counted as conventions until 2026-09-01, and the count was
 the problem. A convention here is a statement about the CODE, and every one of them is
-checked by something that fails the build. These nine turn on a judgement no check can
+checked by something that fails the build. They turn on a judgement no check can
 make — mostly about how you investigate a question, once about the code but resting on
 the same kind of call. Averaging the two made "70 of 80 enforced" a number that
 described neither.
@@ -2381,7 +2401,7 @@ habit you have to keep yourself.
 
 The test for keeping one is the owner's, from the directive that started this: a rule
 that cannot be enforced AND that nobody can point at a defect for should be deleted, not
-preserved because it reads well. All nine pass the second half. If one ever stops
+preserved because it reads well. All of them pass the second half. If one ever stops
 passing it, delete it.
 
 > **Discipline.** Before writing a check, ask whether a tool here already performs
@@ -2411,11 +2431,11 @@ passing it, delete it.
 > *Why:* a stale child selection is how an operation targets a resource nobody chose —
 > the failure `withOrgContext` and the org-mismatch guard exist to catch downstream. The
 > place it belongs is the selection handler's `onSelect`, where `useSelectionStep` puts
-> it. Obeyed at 7 sites today.
-> **Not enforced**, and this one cannot be: 14 sites assign the parent field and reading
-> them shows most are not selections at all — one preserves a previous value, one builds
+> it.
+> **Not enforced**, and this one cannot be: reading the sites that assign the parent field
+> shows most are not selections at all — one preserves a previous value, one builds
 > a display object, one assembles a payload from already-resolved context. A detector
-> written from the field name would report eight violations of which roughly none are
+> written from the field name would report violations of which roughly none are
 > real, and a check that cries wolf gets switched off.
 
 > **Discipline.** The three tiers, and which applies.

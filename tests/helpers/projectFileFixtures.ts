@@ -97,7 +97,7 @@ export function projectFileV2(overrides: Partial<ProjectFile> = {}): ProjectFile
         source: {
             project: 'bodea',
             extension: '1.0.0-test',
-            storefront: { githubRepo: 'sender/kukla-bodea', daLiveOrg: 'sender' },
+            storefront: { githubRepo: 'sender/acme-bodea', daLiveOrg: 'sender' },
         },
         selections: {},
         configs: {},

@@ -36,7 +36,7 @@ and the AccuformNMC signs for it in one checkout" (`deliverables/analysis/topics
   stocked in the Northwind Warehouse source.
 - `brand` is a select holding Bodea's phone brands only.
 - Two ERPs: Northwind (`erp`), Contoso (`demo-erp-2`) — see AB-51 for the ids.
-- Four companies; ServerSavvy and Kukla Studios have their own shared catalogs; the ERPs hold
+- Four companies; ServerSavvy and Acme Studios have their own shared catalogs; the ERPs hold
   0 contracts and 0 pricing conditions (the last fill predates the price-group seeding).
 - No second brand's products exist. accuform.com is behind Cloudflare (403 to fetch and to the
   harness browser, 2026-09-30), so AccuformNMC products are MADE for the demo, not scraped.

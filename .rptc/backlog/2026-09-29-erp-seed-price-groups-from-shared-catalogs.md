@@ -18,7 +18,7 @@ catalogs with prices.
 ## What is true today (verified live + in code, 2026-09-29)
 
 - Bodea has three CUSTOM shared catalogs (GET /V1/sharedCatalog): ServerSavvy Solutions
-  (customer_group_id 16), Platinum Buyer (17), Kukla Studios (19); type 0 = custom. Some carry
+  (customer_group_id 16), Platinum Buyer (17), Acme Studios (19); type 0 = custom. Some carry
   custom tier prices (commerce-tier-prices.js cites ServerSavvy `accessmesh` fixed 49).
 - The mock ERP HAS a full pricing model: `demo-erp/lib/price-groups.js`, `contracts.js` +
   `contract-prices.js` (customer price lists — customer's own, then its price group's),

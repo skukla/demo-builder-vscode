@@ -71,7 +71,7 @@ describe('choosing websites', () => {
     it('names the projects using each website, two then how many more, and nothing for a website none uses', async () => {
         await openWindow();
 
-        expect(screen.getByText('Used by Kukla Luma and Luma Test')).toBeInTheDocument();
+        expect(screen.getByText('Used by Acme Luma and Luma Test')).toBeInTheDocument();
         expect(screen.getByText('Used by Bodea, Bodea EU and 2 more')).toBeInTheDocument();
         expect(screen.queryByText(/Used by\s*$/)).not.toBeInTheDocument();
         expect(screen.getAllByText(/^Used by/)).toHaveLength(2);
@@ -165,7 +165,7 @@ describe('the batch save question (P6-Q4)', () => {
             screen.getByRole('heading', { name: 'Save Your Changes First?' })
         ).toBeInTheDocument();
         expect(screen.getByText('Luma')).toBeInTheDocument();
-        expect(screen.getByRole('textbox', { name: 'Save As, Kukla Luma' })).toHaveValue(
+        expect(screen.getByRole('textbox', { name: 'Save As, Acme Luma' })).toHaveValue(
             'My Luma 2'
         );
         expect(
@@ -189,7 +189,7 @@ describe('the batch save question (P6-Q4)', () => {
         await press(button('Save and Clear'));
 
         expect(onClear).toHaveBeenCalledWith('instance-tok-1', ['Main Website'], {
-            '/p/kukla-luma': { saveAs: 'My Luma 2' },
+            '/p/acme-luma': { saveAs: 'My Luma 2' },
         });
     });
 
@@ -199,13 +199,13 @@ describe('the batch save question (P6-Q4)', () => {
         await press(button('Clear Without Saving'));
 
         expect(onClear).toHaveBeenCalledWith('instance-tok-1', ['Main Website'], {
-            '/p/kukla-luma': 'drop',
+            '/p/acme-luma': 'drop',
         });
     });
 
     it("holds the save while a name is one of the SC's own", async () => {
         await asked();
-        const field = screen.getByRole('textbox', { name: 'Save As, Kukla Luma' });
+        const field = screen.getByRole('textbox', { name: 'Save As, Acme Luma' });
         fireEvent.change(field, { target: { value: 'my luma' } });
         await settle();
 
@@ -263,7 +263,7 @@ describe('a list read again (review items 5 and 6)', () => {
 
     it('says which projects keep their data, and counts only those that lose it', async () => {
         const kept = 'Luma Test keeps its datapack Luma Test Pack, which is also on the website bodea, and its data on these websites.';
-        answering({ ...INSTANCE_CHECK, instance: { ownNames: [], alwaysSave: false, projects: [{ path: '/p/kukla-luma', name: 'Kukla Luma' }, { path: '/p/luma-test', name: 'Luma Test', kept }] } });
+        answering({ ...INSTANCE_CHECK, instance: { ownNames: [], alwaysSave: false, projects: [{ path: '/p/acme-luma', name: 'Acme Luma' }, { path: '/p/luma-test', name: 'Luma Test', kept }] } });
         await openWindow();
         await toSummary();
 

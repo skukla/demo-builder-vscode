@@ -38,7 +38,7 @@ A record with no env vars whose live read fails (signed out, timeout) reports
 changes, because it has never been deployed. That case is deliberate: telling a user their mesh is current when nobody
 knows is worse than asking them to redeploy.
 
-## Two accessors, and they are not interchangeable
+## The accessors are not interchangeable
 
 - `getMeshComponentInstance` — the component instance. Its `status` drives
   deploying/error in the UI.

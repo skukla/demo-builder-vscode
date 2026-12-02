@@ -8,7 +8,7 @@
  * `SearchableList` (selected keys, autofocus, the refresh button's label).
  *
  * What is INSIDE `SearchableList` — the search field's own behaviour, the counts,
- * the no-results line — belongs to its 27 tests and is not repeated here. What is
+ * the no-results line — belongs to its own tests and is not repeated here. What is
  * pinned here is the ARGUMENT this component hands it.
  */
 

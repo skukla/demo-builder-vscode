@@ -2,8 +2,8 @@
  * The shared UI vocabulary — selection, loading, status, search, config, copyable
  * text, footers and the rest. Nineteen families, 64 rules.
  *
- * FEATURE-SCOPED (ADR-017 §6) but only just: imported by SEVEN of the eight
- * entries, everything except `sidebar`. That is the honest union of what these
+ * FEATURE-SCOPED (ADR-017 §6) but only just: imported by every
+ * entry except `sidebar`. That is the honest union of what these
  * families reach, measured one at a time from esbuild's graph.
  *
  * WHAT THIS BUYS, STATED PLAINLY. For a family like `.dashboard-*` or

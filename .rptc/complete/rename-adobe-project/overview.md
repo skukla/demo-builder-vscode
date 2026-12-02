@@ -3,7 +3,7 @@
 ## Context
 
 Bodea's Adobe project can't be fixed (its credential is locked by 103 Commerce profiles the
-owner isn't a developer on), so the plan is to move Bodea onto the working "Kukla Test"
+owner isn't a developer on), so the plan is to move Bodea onto the working "Acme Test"
 project and rename that project. Demo Builder can create and delete Adobe projects from the
 UI and the agent tools, but it can't rename one: the only rename today is a quiet side
 effect of renaming a demo (`syncRemoteProjectTitle` in `projectRenameService.ts`), and only
@@ -71,7 +71,7 @@ project wizard and the Integrations "Change" / Add flow, so both get it.
   - the tool: consent, schema, narration, and the counts.
 - `npm run gate`.
 - Live (the owner, in the Extension Development Host): open Integrations → Change, rename
-  "Kukla Test" to "Kukla Bodea", and check it in Developer Console. I don't run the cloud
+  "Acme Test" to "Acme Bodea", and check it in Developer Console. I don't run the cloud
   rename myself.
 
 ## As built (2026-09-19) — where it differs from the design above

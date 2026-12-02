@@ -15,7 +15,7 @@ plan: dynamic-commerce-pages
      provenance, the measurements and the caveats are what make an item useful
      months later. The frontmatter carries the structure so the prose need not. -->
 
-Filed 2026-10-01 from the AB-53 rebuild (`skukla/kukla-tailspin`), when the owner asked how
+Filed 2026-10-01 from the AB-53 rebuild (`skukla/acme-tailspin`), when the owner asked how
 the storefront's nav could reach the actual products: "our North American site is a catchall
 site with several brands — not just the signage one. So how could we easily get to the
 specific categories for cabinets and signs and so forth?"

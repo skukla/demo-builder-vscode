@@ -14,7 +14,7 @@ import { createSuccessResult, createFailureResult } from '../../../helpers/comma
  * CONVERTED 2026-08-28 (ADR-015): waitForMeshDeployment receives its executor
  * instead of fetching one, so this no longer touches the service registry —
  * it records the fake the suites will HAND IN via createDefaultOptions().
- * Kept as a named function so the four sibling suites did not have to change
+ * Kept as a named function so the sibling suites did not have to change
  * a line.
  */
 let handedInExecutor: any;

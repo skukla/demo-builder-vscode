@@ -398,10 +398,10 @@ describe('isComponentSelected', () => {
 
     it('should find component in appBuilder array', () => {
         const selection: ComponentSelection = {
-            appBuilder: ['kukla-integration'],
+            appBuilder: ['acme-integration'],
         };
 
-        expect(isComponentSelected('kukla-integration', selection)).toBe(true);
+        expect(isComponentSelected('acme-integration', selection)).toBe(true);
     });
 
     it('should return false for unselected component', () => {

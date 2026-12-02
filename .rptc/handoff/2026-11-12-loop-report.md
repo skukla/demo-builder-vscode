@@ -189,8 +189,8 @@ Live notes from the run follow.
   both save into it) is fixed and pinned by a test proven red on the old rule. Full gate green
   (2,411 suites, 38,690 tests). Live batch reset owed.
 - Step-05 S2: 851fa48e1. A project's Reset or Delete on the projects list opens the batch window
-  with one row instead of VS Code dialogs: "Reset Kukla Luma?", button "Reset", "Resetting Kukla
-  Luma", "Kukla Luma Reset" (P5-Q1 as recommended). Several projects keep their words. The list's
+  with one row instead of VS Code dialogs: "Reset Acme Luma?", button "Reset", "Resetting Acme
+  Luma", "Acme Luma Reset" (P5-Q1 as recommended). Several projects keep their words. The list's
   old one-project handlers are gone; the dashboard keeps its own until S4; agent tools unchanged.
   Full gate green (2,411 suites, 38,687 tests).
 - Step-05 S3: c65799909. The batch window no longer grows on screen: while it reads, only a
@@ -403,7 +403,7 @@ Live notes from the run follow.
   name may run sideways) is for the screenshot pass. (c) Each row shows the project under the
   datapack's name (two projects on one datapack would otherwise read the same); not in the mockup.
 - From S2: the window's words follow the number of projects, so ticking one project and pressing
-  Reset Selected also reads "Reset Kukla Luma?" ("Reset 1 Project" is gone). Recommend keeping it.
+  Reset Selected also reads "Reset Acme Luma?" ("Reset 1 Project" is gone). Recommend keeping it.
 - From S6: when only a row carries warnings the window's title stays green (the same question as Q9;
   recommend amber).
 - From C1: the category filter matches a category's own name (typing "gear" shows Gear, not every

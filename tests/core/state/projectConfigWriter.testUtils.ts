@@ -1,11 +1,11 @@
 /**
- * Shared setup for the two manifest-writing suites.
+ * Shared setup for the manifest-writing suites.
  *
- * Both cover a field that must stay ABSENT when unset — `title` in one,
- * `commerceStoreStructure` in the other — and both need the same three things
- * to ask that question: a mocked `fs/promises`, a project to write, and a way
- * to read back the JSON the writer actually handed to disk. Roughly forty lines,
- * identical in both.
+ * It supplies the three things such a suite needs: a mocked `fs/promises`, a
+ * project to write, and a way to read back the JSON the writer actually handed to
+ * disk. The field suites (`-title`, `-storeStructure`, `-manifestFields`) use it to
+ * check that a field stays ABSENT when unset; its setup was once copied into each
+ * suite that needed it.
  *
  * The subject is `ProjectConfigWriter`, and the suites carry its stem so the
  * mirror convention finds them: they were named `projectManifest-*` until
@@ -28,7 +28,7 @@ export const mockLogger = createMockLogger();
 /**
  * A project with the fields the writer touches, and nothing more.
  *
- * The name is arbitrary — neither suite asserts it. They assert which KEYS the
+ * The name is arbitrary — no suite asserts it. They assert which KEYS the
  * written manifest carries.
  */
 export function createTestProject(overrides: Partial<Project> = {}): Project {

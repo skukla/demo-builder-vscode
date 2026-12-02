@@ -1,5 +1,5 @@
 /**
- * Shared setup for the deleteHandler family (2 suites): the services the handler fetches.
+ * Shared setup for the deleteHandler family: the services the handler fetches.
  *
  * Both suites hand the handler a command executor and an auth service through the
  * ServiceLocator. The `jest.mock('@/core/di/serviceLocator')` itself stays in each

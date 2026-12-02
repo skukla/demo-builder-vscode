@@ -42,7 +42,8 @@ lookup service and PDP stuff."
   Two stores that can both hold a pack diverge.
 - **The service's source is available and current** (found 2026-10-01). Live repository
   `Adobe-CoreTech/dsc-data-installer-api` on github.com — INTERNAL, readable with the
-  `kukla_adobe` GitHub account (`gh auth token --user kukla_adobe`), not with `skukla`. Last
+  owner's internal GitHub account (`gh auth token --user <internal account>`), not with
+  `skukla`. Last
   pushed 2026-09-02; cloned beside our two repos as `dsc-data-installer-api`. A snapshot from
   2026-03-06 also sits there as `data-installer-api-b2b` — 105 commits behind, lacking the
   `shared` flag, `datapack_type` and the installation tracking; use the clone, not the snapshot.
@@ -75,7 +76,7 @@ deployment's configuration. It is one function in the code:
   whatever the real context holds, which is exactly how the bug shipped (the rule in our root
   CLAUDE.md, "a mock cannot see a malformed call", in someone else's repo).
 - The fix is spreading `getMongoParams(params)` into the context (one line plus a test).
-  Prepared as a local branch in the clone, never pushed: the `kukla_adobe` account has
+  Prepared as a local branch in the clone, never pushed: the internal account has
   pull-only access, forking is disabled, `main` is protected.
 - **"The service is locked" is no longer true.** PR #12 was merged 2026-09-02 and #10
   (Node 22) on 2026-07-09, each by one of the service's maintainers. There are maintainers to

@@ -64,7 +64,7 @@ describe('StorefrontSetupStep — completion', () => {
     // EDS-72: creation records the import's commit on the project, for Reset.
     it("hands the wizard what setup made from an imported bundle", () => {
         const { updateState } = renderStep();
-        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' } };
+        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' } };
 
         pushComplete({ message: 'Storefront setup completed successfully!', bundleImport });
 

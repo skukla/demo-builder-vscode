@@ -72,7 +72,7 @@ export function createMockStateManager(
 }
 
 /**
- * The previous one-method helper, kept because two suites use it and its shape —
+ * The previous one-method helper, kept because some suites use it and its shape —
  * "a state manager that resolves THIS project" — is the single most common need.
  *
  * @param project - what `getCurrentProject` resolves to; `null` for "no project".

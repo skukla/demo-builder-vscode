@@ -86,17 +86,17 @@ describe('getSetupChecklist', () => {
     // integration's own workspace when it has one, else the project's.
     it("names the integration's Adobe project and workspace in the App Management step", async () => {
         const { context, project } = setup();
-        project.adobe = { ...project.adobe, projectTitle: 'Kukla Tailspin', workspaceTitle: 'Production' };
+        project.adobe = { ...project.adobe, projectTitle: 'Acme Tailspin', workspaceTitle: 'Production' };
         const listing = async () => {
             const result = await handleGetSetupChecklist(context, { id: 'erp-integration' });
             const items = (result.data as { items: Array<{ id: string; enter?: string[] }> }).items;
             return items.find((item) => item.id === 'app-management-listing')?.enter;
         };
-        expect(await listing()).toStrictEqual(['Kukla Tailspin', 'Production']);
+        expect(await listing()).toStrictEqual(['Acme Tailspin', 'Production']);
 
         const component = project.appBuilderComponents?.['erp-integration'];
         if (component) component.workspace = { id: '1', name: 'TailspinERP1', title: 'Tailspin ERP' };
-        expect(await listing()).toStrictEqual(['Kukla Tailspin', 'Tailspin ERP']);
+        expect(await listing()).toStrictEqual(['Acme Tailspin', 'Tailspin ERP']);
     });
 });
 

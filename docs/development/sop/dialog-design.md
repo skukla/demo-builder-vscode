@@ -40,7 +40,7 @@ the ones that replace them, and `tests/sop/datapack-words.test.ts` catches the m
 
 ## Layouts
 
-Every dialog is built from five. A dialog that walks through several (Install goes
+Every dialog is built from the layouts below. A dialog that walks through several (Install goes
 form, confirm, progress, result) shows one at a time.
 
 | Layout | Component | Holds | Usual width |
@@ -50,6 +50,7 @@ form, confirm, progress, result) shows one at a time.
 | **Progress** | `ProgressDialog` | A spinner, what is happening, how far, and the time. One project's run moves these lines from step to step, as the wizard does (a datapack install, switch, update, restore or uninstall: "Installing Products", "1,200 of 2,046"); only a run over several projects shows a row per project (`WorkRow`). How it ended is drawn in the same window (`ResultBody`) | small from start to finish; a run shown as rows keeps the box its rows need, and its result too when the result has a list to read |
 | **Result** | `ResultDialog` | The thing as the title; in the body the large status mark, the outcome under it, then only what is left to know or do (`ResultBody`) | small; a run's result keeps the run's window only when it has a list to read |
 | **Guide** | `GuideDialog` | Steps with their state, one step open (the demo setup guide; a pack's setup step is a guide of one) | large |
+| **Steps** | `StepsDialog` | One window that goes form, running, result without changing size; its title says the step it is on | large; small (`compact`) when no step holds a list or a form |
 
 ## Rules
 
@@ -243,8 +244,8 @@ step.
 
 ## Where it is built
 
-The five layouts, `core/ui/components/ui/` `FormDialog`, `ConfirmActionDialog`, `ProgressDialog`,
-`ResultDialog` and `GuideDialog`, each built on `Modal` and the only files that render it
+The layouts, `core/ui/components/ui/` `FormDialog`, `ConfirmActionDialog`, `ProgressDialog`,
+`ResultDialog`, `GuideDialog` and `StepsDialog`, each built on `Modal` and the only files that render it
 (`tests/sop/modal-layouts.test.ts`; its ledger lists the windows still to move).
 `core/ui/components/feedback/ResultBody.tsx` (every result's body: the mark, the outcome, the lines,
 "Took …"; styled by `.result-body` in `modal.css`).

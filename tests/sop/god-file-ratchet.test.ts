@@ -13,7 +13,7 @@
  * with Agent 11's exclusions: tests, type-definition files, barrels, config.
  *
  * WHY IT DID NOT EXIST UNTIL 2026-09-10. `godFile` appeared in `tests/sop/` only as
- * the CSS one. `toolingRegistry.ts` holds 39 instruments and none measures source
+ * the CSS one. `toolingRegistry.ts` held no instrument that measured source
  * size, so `npm run sweep` ran no such check. The rule's only cadence was a person
  * typing `/sop-scan`. Measured the day this landed: 68 files over their limit, the
  * worst at 1,157 lines against 400.

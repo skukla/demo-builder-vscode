@@ -144,7 +144,7 @@ What survived the retirement, and why it matters when reading the code:
 
 - **`src/mcp-server.ts` still exists**, but only as a **shared, `vscode`-free
   tool-registration module.** Its `registerProjectTools(server, projectsDir)`
-  registers the file-based tools (ten today), and the in-extension server
+  registers the file-based tools, and the in-extension server
   calls it (see §6). The standalone *bootstrap* (the `StdioServerTransport`
   process entry) is gone.
 - Only **`dist/mcp-proxy.js`** is built as a standalone artifact now (see
@@ -218,7 +218,7 @@ Wiring lives in `src/extension.ts`:
 Tool registration on each connection happens in two layers:
 
 1. `registerProjectTools(server, projectsDir)` — the shared file-based
-   tools from `src/mcp-server.ts` (ten as of EDS-71 step 4c; the name-by-name pin
+   tools from `src/mcp-server.ts` (the name-by-name pin
    is `inExtensionMcpServer.test.ts`).
 2. A `registerExtraTools` callback (injected by `extension.ts` so the server
    module stays free of `vscode`/handler imports) that calls every other
@@ -387,7 +387,7 @@ confirm-refusal and preflight early returns), bespoke tools at the source level
 (a registrar module must import a builder and must not hand-roll the envelope).
 The source scan covers `src/features/ai/server/` **and** `src/mcp-server.ts` —
 the second is listed by name, because the first version of the guard scanned the
-directory alone and the ten file-based project tools escaped it.
+directory alone and the file-based project tools escaped it.
 
 **Confirmation gating for destructive ops.** A tool requires an explicit
 `confirm: true` when its effect is hard to walk back: it deletes something, or it
@@ -545,10 +545,11 @@ storefront) and, when the Updates window that kept the clash is still showing th
 by flipping its row (`fixEndedNotice.ts`, EDS-56). The answer's `scNotified` is the
 sentence the user was shown, so the agent need not send them to look.
 
-**Extra-strict gating for irreversible ops.** Three tools require a `confirmName`
+**Extra-strict gating for irreversible ops.** Some tools require a `confirmName`
 that exactly echoes the resource, so an agent can't destroy the wrong one on a
-fuzzy match: `delete_project` (project name), `delete_github_repo` (`owner/repo`),
-and `cleanup_dalive_site` (`org/site`).
+fuzzy match — `delete_project`, `delete_github_repo`, `delete_adobe_project` and
+`delete_adobe_workspace` among them. Each tool's description says what it echoes; the generated
+[`mcp-tools.md`](mcp-tools.md) lists them (search it for `confirmName`).
 
 **Whether a deleted storefront is really down.** `cleanup_dalive_site` and
 `delete_project` (with `deleteDaLiveSite`) run the storefront teardown. It unpublishes
@@ -1630,7 +1631,7 @@ config when a project is created (and on "Regenerate AI files"):
   (AI_CONTEXT_VERSION 21) for every project that gets the App Builder tooling
   (`projectNeedsAppBuilderTooling`) and unconditionally for the home Chat. It
   blocks the commerce-extensibility MCP's `aio-configure-global`, `aio-app-use`
-  and `aio-where` — the three tools that write/read the `aio` CLI's
+  and `aio-where` — the tools that write/read the `aio` CLI's
   process-global org selection, which the extension deliberately stopped using
   in favour of per-operation `withOrgContext` (`orgContextEnv.ts`). An unwrapped
   path once deployed a mesh into a DELETED project for two days. The command is

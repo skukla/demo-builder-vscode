@@ -137,8 +137,8 @@ switch the gate off exactly when the agent is doing most, and
 unattended.
 
 **Which tools qualify is authored, not inferred** — `sessionGrant` on each
-`AGENT_ALERT_COPY` entry, required so every entry decides. Two tests, and a tool
-must pass BOTH:
+`AGENT_ALERT_COPY` entry, required so every entry decides. A tool must pass both
+of these tests:
 
 1. **Repeating it is recoverable.** Anything whose consequence says "can't be
    undone" fails immediately.

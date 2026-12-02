@@ -641,13 +641,13 @@ export const DECISIONS: Record<string, StepDecisions> = {
             {
                 "topic": "",
                 "asked": "Should one project's Reset open the batch window with one row, as shown?",
-                "verdict": "Change: One project: the batch window titled by name, Reset Kukla Luma? / Delete Kukla Luma?, in place of Reset 1 Project?. Product change (ProjectsBatchModal titleOf); the prototype still shows the product's title.",
+                "verdict": "Change: One project: the batch window titled by name, Reset Acme Luma? / Delete Acme Luma?, in place of Reset 1 Project?. Product change (ProjectsBatchModal titleOf); the prototype still shows the product's title.",
                 "words": "\"Yes\"",
                 "date": "2026-11-12"
             }
         ],
         "build": [
-            "Reset or delete of one project: the batch window with one row, titled \"Reset Kukla Luma?\" / \"Delete Kukla Luma?\" (ProjectsBatchModal titleOf and runLabel), replacing today's VS Code dialogs."
+            "Reset or delete of one project: the batch window with one row, titled \"Reset Acme Luma?\" / \"Delete Acme Luma?\" (ProjectsBatchModal titleOf and runLabel), replacing today's VS Code dialogs."
         ]
     },
     "J7-2": {

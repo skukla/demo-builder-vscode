@@ -56,7 +56,8 @@ export {
  * `MockServiceGroup` and `MockField` were declared here — shapes invented beside
  * the component that consumes them, which is exactly the case the compiler cannot
  * hold production to. Every fixture then needed `as any` to reach the component:
- * 56 casts across three suites, all paying for a type this file could import.
+ * 56 casts across three suites by 2026-09-01, all paying for a type this file
+ * could import.
  *
  * `import type` is erased at runtime, so this does NOT defeat the specs' inline
  * mock of `useComponentConfig` — it borrows the module's TYPES only.

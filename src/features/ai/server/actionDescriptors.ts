@@ -244,7 +244,7 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
                     // App Management install sends; a destination written without it leaves
                     // the project unable to install one AT ALL, and the refusal names an
                     // internal field ("missing workspaceName") long after the move that
-                    // caused it. Kukla Bodea was moved this way on 2026-09-18.
+                    // caused it. Acme Bodea was moved this way on 2026-09-18.
                     name: z
                         .string()
                         .min(1)

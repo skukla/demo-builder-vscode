@@ -20,7 +20,10 @@ const DOC = readFileSync(join(ROOT, 'docs/systems/sharing-a-demo.md'), 'utf8');
 
 /** The `Field` column of the table under "The description file". */
 function documentedFields(): string[] {
-    const section = DOC.slice(DOC.indexOf('## The description file'), DOC.indexOf('## What is read when there is no file'));
+    const section = DOC.slice(
+        DOC.indexOf('## The description file'),
+        DOC.indexOf('## What is read when there is no file')
+    );
     return [...section.matchAll(/^\| `([A-Za-z]+)` \|/gm)].map((m) => m[1]);
 }
 
@@ -34,8 +37,11 @@ function example(): unknown {
 describe('the sharing how-to', () => {
     it('names every field of the description file, and no other', () => {
         const schemaFields = Object.keys(
-            (schema as { definitions: { SharedDemoDescription: { properties: Record<string, unknown> } } }).definitions
-                .SharedDemoDescription.properties,
+            (
+                schema as {
+                    definitions: { SharedDemoDescription: { properties: Record<string, unknown> } };
+                }
+            ).definitions.SharedDemoDescription.properties
         ).sort();
         expect(documentedFields().sort()).toEqual(schemaFields);
     });
@@ -51,7 +57,12 @@ describe('the sharing how-to', () => {
         expect(DOC).toContain(`\`${SHARED_DEMO_FILE_NAME}\``);
         for (const path of CONTENT_INDEX_PATHS) expect(DOC).toContain(`\`${path}\``);
         for (const file of CANONICAL_STOREFRONT_FILES) expect(DOC).toContain(`\`${file}\``);
-        expect(DOC).toContain(`\`${B2B_DROPINS[0]}\``);
-        expect(DOC).toContain(`and the other ${B2B_DROPINS.length - 1}`);
+        // The company drop-ins the doc lists, exactly: a removed one fails as well as a new one.
+        const bullet = DOC.slice(
+            DOC.indexOf('any of the company drop-ins'),
+            DOC.indexOf('means B2B is on')
+        );
+        const listed = [...bullet.matchAll(/`(@dropins\/[\w-]+)`/g)].map((m) => m[1]);
+        expect([...listed].sort()).toEqual([...B2B_DROPINS].sort());
     });
 });

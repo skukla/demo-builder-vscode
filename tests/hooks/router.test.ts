@@ -4,8 +4,8 @@
  * Five hooks had grown with the same twelve lines of scaffolding copied between
  * them — payload parse, session marker, message on stderr, exit 2. Two of them
  * (`reuse-first-router` and `webview-test-skill-router`) were character-identical
- * apart from a `case` pattern, a marker name and a message. Bash carried two
- * separate entries, so every Bash call spawned two processes.
+ * apart from a `case` pattern, a marker name and a message. Bash was listed
+ * twice, so every Bash call spawned two processes.
  *
  * They are now one dispatcher plus five rule files. These are the first tests any
  * of the hooks have had, and they exist because consolidating means a bug reaches

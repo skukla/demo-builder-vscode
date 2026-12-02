@@ -1,7 +1,7 @@
 # ADR-004: Claude Code (CLI) as the AI Harness
 
 **Status**: Superseded by [ADR-025](025-demo-builder-serves-the-scs-agent.md) (2026-10-06) —
-Claude Code is now one of three agents, and Copilot in VS Code is the default. Its delivery
+Claude Code is now one of the agents Demo Builder supports, and Copilot in VS Code is the default. Its delivery
 mechanics were already **superseded by [ADR-019](019-claude-code-delivery-terminal-only.md)**.
 
 > **Read ADR-019 for what is true today. EVERYTHING below this line is the May 2026
@@ -33,7 +33,7 @@ mechanics were already **superseded by [ADR-019](019-claude-code-delivery-termin
 
 ### The Problem
 
-Demo Builder generates an `.claude/` directory inside every project (skills, MCP config, settings) and an extension-host MCP server that exposes seven project tools to AI agents. We had three plausible harnesses to target:
+Demo Builder generates an `.claude/` directory inside every project (skills, MCP config, settings) and an extension-host MCP server that, on 2026-05-21, exposed seven project tools to AI agents. We had three plausible harnesses to target:
 
 1. **VS Code Chat** (the native chat panel in VS Code)
 2. **Anthropic's Claude Code VS Code extension** (`anthropic.claude-code`) — a chat panel inside VS Code, bundled with the Claude Code CLI
@@ -377,7 +377,7 @@ explicit-intent case on the no-prompt "Open in Claude Code" tile path.
   constant colocated with the other AI globalState keys.
 - `src/core/base/baseCommand.ts` — `createTerminal(name, cwd?, location?)`
   signature extended with optional location passthrough.
-- `src/features/dashboard/handlers/aiHandlers.ts` — three new handlers
+- `src/features/dashboard/handlers/aiHandlers.ts` — new handlers
   (`copyAiPrompt`, `browseClaudeSessions`,
   `markSessionsBrowserAutoShown`); `handleVerifyAiSetup` response
   extended with `extensionInstalled`, `sessionsBrowserAutoShown`,
@@ -494,7 +494,7 @@ surface` removed).
 
 ### What changed
 
-The original ADR described the MCP server as **"a standalone stdio process
+The original ADR (2026-05-21) described the MCP server as **"a standalone stdio process
 (`dist/mcp-server.js`)… with no `vscode` import"** exposing **seven project
 tools**. That standalone process is **retired.** The server now runs
 **in-extension** (`src/features/ai/server/inExtensionMcpServer.ts`) on a
@@ -513,9 +513,9 @@ and the tools do the same work as the UI (single source of truth).
 ### What this supersedes / preserves
 
 - **Superseded:** "standalone stdio process / `dist/mcp-server.js`" and the
-  "seven tools" count. The surface is now the full agent toolset.
+  "seven tools" count of 2026-05-21. The surface is now the full agent toolset.
 - **Preserved:** `src/mcp-server.ts` remains as a `vscode`-free module whose
-  `registerProjectTools` still provides the original seven file-based tools as a
+  `registerProjectTools` still provides the original file-based tools as a
   subset; and the "discoverable via project `.mcp.json`, usable by any MCP
   client (Cursor/Codex)" goal still holds — clients now spawn the proxy.
 

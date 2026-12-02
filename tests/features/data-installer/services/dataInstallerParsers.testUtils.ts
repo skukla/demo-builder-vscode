@@ -1,7 +1,7 @@
 /**
  * Shared setup for the dataInstallerParsers suites.
  *
- * The parsers are pure, so there is nothing to mock — what the two suites share
+ * The parsers are pure, so there is nothing to mock — what the suites share
  * is their INPUT: the fixture loader, and the minimal wire row that carries
  * nothing but an identity.
  *

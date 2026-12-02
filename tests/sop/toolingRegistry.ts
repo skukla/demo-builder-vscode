@@ -242,7 +242,7 @@ const PERIODIC: readonly Instrument[] = [
         kind: 'npm-script',
         cadence: 'periodic',
         resultKind: 'report',
-        what: "mutation baseline rows whose module or mirroring suite changed after the row was recorded — a floor that may sit ABOVE the truth. Lists only; `mutationSweep.mjs --stale` is the overnight re-measure",
+        what: 'mutation baseline rows whose module or mirroring suite changed after the row was recorded — a floor that may sit ABOVE the truth. Lists only; `mutationSweep.mjs --stale` is the overnight re-measure',
         runs: 'npm run test:mutation:stale -- --limit 30',
     },
 ];
@@ -527,12 +527,12 @@ const NPM_CHECKS: readonly Instrument[] = [
         id: 'plain:words',
         kind: 'npm-script',
         cadence: 'on-demand',
-        what: "Demo Builder's failure words (PL-124). Subcommands: scan, ledger-sync, gaps, split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks and the debt counts; ledger-sync writes the own-sentences ledger in step with the code; gaps lists unmarked sentences by file; split groups them for helpers (reflect proposal R-276)",
+        what: "Demo Builder's failure words (PL-124). Subcommands: help, scan, ledger-sync, gaps [FILE], split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and where it lands, every own sentence not yet plain by kind and area, rule breaks and the debt counts; ledger-sync writes the own-sentences ledger in step with the code; gaps lists unmarked sentences by file, and with --debt every notYetPlain use by area and file; split groups either list for helpers, balanced by work (reflect proposal R-276)",
         runs: 'npm run plain:words',
         resultKind: 'report',
         writes: true,
         unwiredReason:
-            "a working-session step: each plain-words slice runs it to prove its area done (owner decision 7, 2026-11-30); the enforced half is tests/sop/own-sentences.test.ts, which runs in every jest run",
+            'a working-session step: each plain-words slice runs it to prove its area done (owner decision 7, 2026-11-30); the enforced half is tests/sop/own-sentences.test.ts, which runs in every jest run',
     },
 ];
 
@@ -544,7 +544,10 @@ const AUTHORING: readonly Instrument[] = (
     [
         ['gate', 'the inner-loop quality gate: scoped jest + tsc + eslint'],
         ['cut-release', 'the VSIX beta release process'],
-        ['component-release', 'publish a version of a component the builder owns, after every check'],
+        [
+            'component-release',
+            'publish a version of a component the builder owns, after every check',
+        ],
         ['worktree-setup', 'create/relocate a worktree and start the preview loop'],
         ['adobe-org-context', 'the canonical IMS org/auth model for any org guard'],
         ['eds-publish-and-config', 'Helix/DA.live/Config Service auth and scoping traps'],
@@ -668,13 +671,13 @@ export const NON_INSTRUMENT_SCRIPTS: Readonly<Record<string, string>> = {
     '.rptc/complete/datapack-simplification/mockups/flow/scenario-integrations.js':
         "the click-through prototype's scripted fake host for the integrations bundle; a mockup the owner clicks, not a check",
     '.rptc/complete/datapack-simplification/mockups/flow/build-j1.js':
-        "bundles the click-through prototype for the owner to open; a build step for a mockup, not a check",
+        'bundles the click-through prototype for the owner to open; a build step for a mockup, not a check',
     '.rptc/complete/datapack-simplification/mockups/flow/gen-decisions.mjs':
         "regenerates the prototype's decisions panel from prototype-feedback.md; a mockup's data step, not a check",
     '.rptc/complete/datapack-simplification/mockups/flow/gen-journeys.mjs':
         "regenerates journeys.md from the prototype's review steps (its --check only compares two plan files); not a check of the product",
     '.rptc/complete/datapack-simplification/mockups/flow/log-verdict.mjs':
-        "writes one owner verdict into prototype-feedback.md during a walk; a record-keeping step, not a check",
+        'writes one owner verdict into prototype-feedback.md during a walk; a record-keeping step, not a check',
     '.rptc/complete/datapack-simplification/mockups/flow/steps-loader.mjs':
         "loads the prototype's review steps for the two generators above; a helper, not a check",
     '.rptc/plans/datapack-store/step02-roundtrip.sh':

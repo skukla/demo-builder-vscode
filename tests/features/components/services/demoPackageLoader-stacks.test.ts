@@ -1,5 +1,5 @@
 /**
- * The two stacks.json lookups, and the injection seam every packages lookup has.
+ * The stacks.json lookups, and the injection seam every packages lookup has.
  *
  * WHY SEPARATE FROM `-logic`. That suite injects a packages fixture, which is the
  * right way to test the loader's LOGIC. These two functions have no such seam —

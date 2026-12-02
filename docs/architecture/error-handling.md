@@ -16,9 +16,9 @@ The full rule, including why cancellation is a *success* carrying a failure, is 
 ## Typed errors, for code that must branch
 
 Use a type when something downstream must *distinguish* failures; use a message when it
-only has to show one. `ErrorCode` is the programmatic companion — 201 uses across 47
-files — and is what lets a UI offer "Sign in" for an auth failure and "Retry" for a
-network one without matching on message text.
+only has to show one. `ErrorCode` is the programmatic companion, and is what lets a
+UI offer "Sign in" for an auth failure and "Retry" for a network one without matching
+on message text.
 
 **A domain error class lives with the domain that throws it.** That is where the
 practice actually is, measured 2026-09-10 across all 21 error classes in `src/`:
