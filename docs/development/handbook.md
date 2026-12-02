@@ -1033,6 +1033,15 @@ check says so and names the file.
 > extension shows with the compiler and fails one that says "in Settings" with no way to open the
 > setting beside it, proving itself on planted messages.
 
+> **Convention.** Wording the owner has rejected does not come back on any screen. Each rejection
+> adds a row to `tests/sop/rejected-words.test.ts`, with what to write instead, in the change that
+> fixes it.
+> *Why:* a rejection was fixed only on the screen it was made about. "Reading what to take back"
+> went on 2026-11-16, and three uninstall failures still said "take back" on 2026-12-02.
+> Enforced by `tests/sop/rejected-words.test.ts`, which reads every string in `src/` that could reach
+> a screen, the JSON config and `package.json`, and proves each row on its own example. It matches phrases, so new wording that reads as
+> machine-written still needs a person.
+
 > **Convention.** A datapack has one set of words, and every screen takes them from
 > `features/data-installer/datapackWords.ts`: it is **installed** and **uninstalled**, never
 > imported or removed; the trial run is **Dry Run**; the settings it carries are its **Store

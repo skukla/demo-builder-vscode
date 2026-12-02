@@ -25,6 +25,9 @@ npm run typecheck:tests  # Typecheck tests/ (tsconfig.test.json) — CI gates on
 npx jest --no-coverage > "$SCRATCH/jest-output.txt" 2>&1   # Full suite (~20s, see below)
 ```
 
+While you work, use the `quick_check` toolbox tool instead of typing these: `["check"]` typechecks
+and lints what changed, `["test", PATH, ...]` runs tests and shows only the failures.
+
 `$SCRATCH` is your session scratchpad directory (the harness names it at session
 start). The redirect order and the destination are both load-bearing — see
 Test-Command Gotchas below.

@@ -361,6 +361,7 @@ export async function removePack(
     const settings = settingObjects.length > 0 ? await putBackSettings(commerce, settingObjects, (o) => recorder.drop(o)) : undefined;
     const leaving = target.alsoLeaving ? { alsoLeaving: target.alsoLeaving } : {};
     const { take, kept } = await decideRemovals(commerce.get, removalOrder({ ...record, created: [...created] }).filter((o) => o.kind !== STORE_CONFIG_KIND), leaving);
+    // rejected-words: not on screen (a log line)
     took(`decided what to take back: ${take.length} objects, ${kept.length} kept`);
     // In the record's order, with as few calls as Commerce allows (`removalRuns.ts`).
     let taken = 0;
@@ -373,6 +374,7 @@ export async function removePack(
     };
     const refused = await takeBackAll({ ...commerce, log: target.log, deleted: counter.deleted }, recorder, take, said);
     // DI-20: "everything" only when nothing was refused.
+    // rejected-words: not on screen (a log line)
     took(refused.length === 0 ? 'took everything back' : `took back ${taken}, Commerce refused ${refused.length}`);
     if (kept.length === 0 && refused.length === 0) await forgetInstallRecord(files, target.projectPath, target.pack);
     const keptRoot = await keptRootStep(commerce.get, kept, record.rootStep?.storeRootId);

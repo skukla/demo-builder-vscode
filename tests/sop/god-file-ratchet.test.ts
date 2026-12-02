@@ -40,29 +40,13 @@
  */
 import { execSync } from 'child_process';
 import { readFileSync } from 'fs';
-import { basename, join } from 'path';
+import { join } from 'path';
 
+import { excluded, limitFor } from '../../scripts/lib/fileLimits';
 import { expectCeiling, loadLedger, workingTreeFiles } from './architectureScan';
 
 const ROOT = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' }).trim();
 const LEDGER = loadLedger('architecture-rules.exemptions.json');
-
-/** Agent 11's four kinds and their limits. Anything else has no stated limit. */
-function limitFor(path: string): { kind: string; limit: number } | null {
-    if (path.includes('/handlers/')) return { kind: 'handler', limit: 500 };
-    if (path.includes('/services/')) return { kind: 'service', limit: 400 };
-    if (path.endsWith('.tsx')) return { kind: 'component', limit: 350 };
-    if (path.includes('/utils/') || path.includes('/helpers/')) return { kind: 'util', limit: 300 };
-    return null;
-}
-
-/** Agent 11's exclusions, verbatim: tests, type definitions, barrels, config. */
-function excluded(path: string): boolean {
-    const base = basename(path);
-    if (base.includes('.test.') || base.includes('.spec.')) return true;
-    if (['types.ts', 'interfaces.ts', 'index.ts', 'index.tsx'].includes(base)) return true;
-    return path.includes('/config/');
-}
 
 const SOURCES = workingTreeFiles('src')
     .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))

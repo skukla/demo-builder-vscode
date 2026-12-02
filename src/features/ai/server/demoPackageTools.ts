@@ -153,6 +153,7 @@ export function registerDemoPackageTools(server: McpToolServer, ctxFactory: () =
         {
             needsAuth: ['github'],
             annotations: { readOnlyHint: false, destructiveHint: false },
+            // rejected-words: not on screen (only an agent reads it)
             description:
                 "Export the open project as a file to send to someone who can't reach your GitHub or the shared services: one zip bundle with the ticked parts — setup (your settings, never a credential) and the storefront (the repository's code with the demo's description file inside, Edge Delivery only). Written inside the project directory as <project>-demo-bundle.zip unless path is given. Setup alone writes the plain settings file the projects list imports. Prefer sharing a link (save_demo_package): a file has no history and never gets later changes. When the setup part names your own private library pack, the answer carries packNote: teammates cannot use its data until it is shared (share_datapack, after asking the user).",
             inputSchema: {

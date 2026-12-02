@@ -86,17 +86,18 @@ export async function takeBack(commerce: RemovalAccess, object: CreatedObject): 
     const remover = REMOVERS[object.kind];
     if (!remover) {
         throw new PlainError(
-            plainLine`The install record lists a ${nounOf(object.kind, 1)}, which Demo Builder cannot take back.`,
+            plainLine`The install record lists a ${nounOf(object.kind, 1)}, which Demo Builder cannot uninstall.`,
             `The install record lists a ${object.kind}, which Demo Builder cannot take back.`,
         );
     }
     try {
         await remover(commerce, object);
     } catch (error) {
+        // rejected-words: not on screen (raw detail for the log)
         const what = `Could not take back ${object.kind} ${object.id}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
         throw new PlainError(
-            plainLine`Could not take back ${nounOf(object.kind, 1)} ${plainName(object.key ?? object.id)}.`,
+            plainLine`Could not uninstall ${nounOf(object.kind, 1)} ${plainName(object.key ?? object.id)}.`,
             `${what}: ${error instanceof Error ? error.message : String(error)}`,
         );
     }

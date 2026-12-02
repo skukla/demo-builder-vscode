@@ -29,6 +29,17 @@ The proposals tool (`proposals list`) is the record; each closes from a commit c
 `Reflect: R-N`. R-118 may already be met by the memory rule "Think About It Means Discuss";
 check, and close it with a commit that says so if it is.
 
+## Audit, 2026-12-02
+
+Each was checked against the code and the sessions since it was accepted. The owner agreed:
+
+- **Built:** R-45, R-46 and R-47 as one toolbox tool, `quick_check` (`check`, `test`, `mutate`); R-54
+  as `tests/sop/rejected-words.test.ts`.
+- **Closed, not built:** R-64 (`quick_check check` shows the sizes), R-52 (about three stops in two
+  weeks), R-118 and R-81 (kept as agent notes; no repeat found).
+- **Left:** R-17, the live probe that waits until the server is serving. Build it when live testing
+  starts again: the loops it replaces were all typed in one session, the last on 2026-11-20.
+
 ## Shipped so far
 
 - 2026-11-20  docs(backlog): file the pipeline review's Demo Builder items (`2d3fa91a7`)

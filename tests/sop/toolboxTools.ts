@@ -33,8 +33,8 @@ export interface ToolboxTool {
     readonly copy?: false;
 }
 
-/** The tools declared by hand before this list existed; they stay listed. */
-export const LISTED_BY_HAND: readonly string[] = ['compile', 'ledger'];
+/** The tools declared by hand, which stay listed because agents need them all day. */
+export const LISTED_BY_HAND: readonly string[] = ['compile', 'ledger', 'quick_check'];
 
 /**
  * The PERIODIC instruments that write tracked files (the set below). Every other writer is
