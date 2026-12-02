@@ -98,3 +98,88 @@ run "$TIMEOUT_RUN" "timeout 600 npx jest | tail"               BLOCK
 run "$ENV_CMD"     "env CI=1 npx jest | tail"                  BLOCK
 run "$SUBSHELL"    "(npx jest) | tail"                         BLOCK
 run "$TIME_GREP"   "time grep jest | head — not a jest run"    pass
+
+# The command is read as a shell reads it (jestCommand.py). Matching on split text let every
+# BLOCK case here through for a day, and refused most of the pass ones.
+NL=$'\n'
+echo
+echo "=== a jest run anywhere a shell would run one ==="
+run "cd /repo${NL}npx jest x | tail -5"            "on the second line"        BLOCK
+run "# don't wait${NL}npx jest x | tail"           "after a comment line"      BLOCK
+run "npx jest x \\${NL}  --ci | tail"              "over a continued line"     BLOCK
+run 'for i in 1 2; do npx jest x | tail -3; done'  "in a for loop"             BLOCK
+run 'if npx jest x | grep -q FAIL; then date; fi'  "in an if"                  BLOCK
+run '! npx jest x | grep FAIL'                     "after !"                   BLOCK
+run 'timeout -s KILL 600 npx jest x | tail'        "timeout with an option"    BLOCK
+run 'ls t | xargs -n 1 npx jest | tail'            "through xargs"             BLOCK
+run 'NODE_OPTIONS="--a --b" npx jest x | tail'     "quoted VAR value"          BLOCK
+run 'echo "$(npx jest x | tail)"'                  "in a quoted \$( )"         BLOCK
+run 'npx jest $(ls t; ls u) | tail'                "with a \$( ) argument"     BLOCK
+run 'bash -c "cd /r && npx jest x | tail"'         "in bash -c"                BLOCK
+run 'bash -c "npx jest x" | tail'                  "bash -c piped outside"     BLOCK
+run 'npx jest x 2>&1 | tail'                       "2>&1 before the pipe"      BLOCK
+run 'npm run test:unit | tail'                     "an npm script that is jest" BLOCK
+run "npx jest x |${NL}  tail -5"                   "pipe at the end of a line" BLOCK
+run 'timeout "$T" npx jest x | tail'               "timeout with a variable"   BLOCK
+run 'case $x in a) npx jest x | tail;; esac'       "in a case arm"             BLOCK
+run 'caffeinate -s npm test | tail'                "caffeinate -s npm test"    BLOCK
+run 'run() { npx jest "$1" | tail -5; }; run a'    "in a function body"        BLOCK
+run 'npm exec jest x | tail'                       "npm exec jest"             BLOCK
+
+echo
+echo "=== jest as text, or an npm test script that is not jest ==="
+run "npx jest x > o 2>&1${NL}grep FAIL o | head"   "pager on the next line"    pass
+run 'ps -A | grep -E "stryker|jest" | head'        "jest after | in quotes"    pass
+run 'grep -E "a|npx jest x" f | head'              "npx jest in quotes"        pass
+run "cat > n.md <<'EOF'${NL}npx jest x | tail${NL}EOF" "in a heredoc body"     pass
+run 'bash -c "npx jest x > o 2>&1; grep T o" | head' "bash -c, jest to a file" pass
+run 'command -v jest | head'                     "command -v jest"           pass
+run 'npm run test:typecheck | tail -5'             "npm script that is tsc"    pass
+
+# A group, loop, `if` or function is one command to the pipe after it (2026-12-02).
+echo
+echo "=== a whole group or loop piped into a pager ==="
+run '{ npx jest x; } | tail'                       "{ } | tail"                BLOCK
+run '(cd /r; npx jest x; date) 2>&1 | tail'        "( ) | tail"                BLOCK
+run 'for t in a b; do npx jest $t; done | tail -5' "for loop | tail"           BLOCK
+run "for t in a b; do${NL}  npx jest \$t 2>&1${NL}done | grep Tests" "for loop over lines | grep" BLOCK
+run 'while read t; do npx jest $t; done < f | tail' "while loop | tail"        BLOCK
+run 'if true; then npx jest x; fi | tail'          "if | tail"                 BLOCK
+run 'case $x in a|b) npx jest x;; esac | tail'     "case | tail"               BLOCK
+run 'for t in a; do if true; then npx jest $t; fi; done | tail' "if inside a loop | tail" BLOCK
+run "npx jest x | {${NL}  tail -5; }"              "jest | { tail }"           BLOCK
+run 'run() { npx jest "$1"; }; run a | tail'       "a function that runs jest | tail" BLOCK
+run "function run {${NL}npx jest x${NL}}${NL}run | tail" "function keyword form | tail" BLOCK
+run "bash <<'EOF'${NL}npx jest x | tail${NL}EOF"   "in a script fed to bash"   BLOCK
+run "bash <<'EOF' | tail${NL}npx jest x${NL}EOF"   "a script fed to bash | tail" BLOCK
+
+echo
+echo "=== the same shapes with jest's output in a file, or no jest run ==="
+run 'for t in a b; do npx jest $t > o 2>&1; tail -3 o; done | head' "loop, jest to a file" pass
+run '{ npx jest x; } > o 2>&1; tail o'             "{ } > file, then tail"     pass
+run '{ npx jest x; } > o 2>&1; { cat o; } | tail'  "another group piped"       pass
+run 'for t in a; do npx jest x > o 2>&1; done; for f in o; do cat $f; done | tail' "another loop piped" pass
+run 'for jest in a b; do echo $jest; done | tail'  "a loop variable named jest" pass
+run 'case $x in jest) ls;; esac | tail'            "a case pattern named jest" pass
+run 'run() { npx jest x; }; ls | tail'             "function defined, not piped" pass
+run 'run() { npx jest x > o 2>&1; }; run | tail'   "function with jest to a file" pass
+run 'echo { npx jest x | cat; echo } done | tail'  "braces as arguments"       pass
+run 'out=$(npx jest x); { echo "$out"; } | tail'   "jest captured in a variable" pass
+run "bash s.sh <<'EOF' | tail${NL}npx jest x${NL}EOF" "a heredoc read as data"  pass
+
+echo
+echo "=== brackets: no ; before a closing word, zsh loops, and brackets that run nothing ==="
+run 'for t in a; do (npx jest x) done | tail'      "( ) done | tail"           BLOCK
+run 'if test -f a; then { npx jest x; } fi | tail' "{ } fi | tail"             BLOCK
+run 'for t in a; do if true; then npx jest x; fi done | tail' "fi done | tail" BLOCK
+run 'if (test -f a) then (npx jest x) fi | tail'   "if ( ) then ( ) fi | tail" BLOCK
+run 'for t (a b) { npx jest $t; } | tail'          "zsh: for t (a b) { } | tail" BLOCK
+run 'for t (a b) npx jest $t | tail'               "zsh: for t (a b) command | tail" BLOCK
+run 'for ((i=0;i<2;i++)); do npx jest x; done | tail' "for (( )) | tail"       BLOCK
+run '((npx jest x) | tail)'                        "a subshell in a subshell"  BLOCK
+run "((n = 1 << 2))${NL}npx jest x | tail"         "after a bit shift"         BLOCK
+run 'diff <(npx jest x | tail) b'                  "in <( )"                   BLOCK
+run 'for t in a; do npx jest $t | tee o >/dev/null; tail o; done | head' "loop, jest to a file by tee" pass
+run 'if [[ $c =~ (jest|grep) ]]; then ls; fi'      "a regex group naming jest" pass
+run 'cmd=(npx jest x | tail); ls'                  "an array naming jest"      pass
+run "a=()${NL}for t in a; do npx jest x; done | tail" "after an empty array"   BLOCK

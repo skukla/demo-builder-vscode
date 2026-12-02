@@ -135,6 +135,13 @@ function entryText(entry) {
 function gaps(root, argv) {
     const opts = options(argv, ['--area'], ['--json', '--debt']);
     const only = new Set(opts.rest.map((given) => repoFile(root, given)));
+    // A file the scan never reads would answer "0 not yet plain", which reads as clean.
+    const readable = (file) => !(opts.debt && file === DEBT_DEFINED_IN);
+    const scanned = new Set(only.size ? own.sourceFiles(root).filter(readable) : []);
+    const unread = [...only].find((file) => !scanned.has(file));
+    if (unread) throw new UsageError(`${unread} is not a file this scan reads.`);
+    const elsewhere = opts.area && [...only].find((file) => own.areaOf(file) !== opts.area);
+    if (elsewhere) throw new UsageError(`${elsewhere} is not in the area ${opts.area}.`);
     const list = worklist(root, opts.area, opts.debt).filter(
         (entry) => only.size === 0 || only.has(entry.file)
     );

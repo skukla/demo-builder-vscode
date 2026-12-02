@@ -127,8 +127,28 @@ named() {
 echo
 echo "=== the refusal names the run holding jest, and what to do next ==="
 mkdir -p "$TMP/nojobs"
-named "$TMP/live" "$TMP/nojobs" 'a run no job started: named, and how to stop it' \
-  'pid 900001' 'belongs to no dev-pipeline job' 'kill 900001'
+named "$TMP/live" "$TMP/nojobs" 'a run no job started: named' \
+  'pid 900001' 'belongs to no dev-pipeline job'
+
+# A run whose parent is gone (the subshell ends at once, so pid 1 adopts the sleep).
+(sleep 300 >/dev/null 2>&1 </dev/null & printf '%s' "$!" > "$TMP/orphan.pid")
+ORPHAN=$(cat "$TMP/orphan.pid")
+printf '%s\n' "$ORPHAN node /repo/node_modules/.bin/jest --ci" > "$TMP/orphan"
+named "$TMP/orphan" "$TMP/nojobs" 'a run with no parent left: how to stop a stray' \
+  "pid $ORPHAN" 'what started it is gone' "kill $ORPHAN"
+kill "$ORPHAN" 2>/dev/null
+
+# The same, started through npm from an agent's shell: pid 1 adopts the `bash -c`, which
+# still has npm below it, which still has jest below it.
+(bash -c '(exec -a npm bash -c "sleep 300 & echo \$! > \"$0\"; wait" "$0"); true' "$TMP/npm-child.pid" \
+  >/dev/null 2>&1 </dev/null & printf '%s' "$!" > "$TMP/npm.pid")
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$TMP/npm-child.pid" ] && break; sleep 0.1; done
+NPM_CHILD=$(cat "$TMP/npm-child.pid" 2>/dev/null)
+printf '%s\n' "${NPM_CHILD:-none} node /repo/node_modules/.bin/jest --ci" > "$TMP/npm-orphan"
+named "$TMP/npm-orphan" "$TMP/nojobs" 'an orphan started through npm: still a stray' \
+  "pid ${NPM_CHILD:-none}" 'what started it is gone' "kill ${NPM_CHILD:-none}"
+[ -n "$NPM_CHILD" ] && kill "$NPM_CHILD" 2>/dev/null
+kill "$(cat "$TMP/npm.pid")" 2>/dev/null
 
 # Its output goes nowhere: a sleep left holding this script's stdout keeps a reader waiting.
 bash -c 'sleep 300 & wait' >/dev/null 2>&1 </dev/null &
@@ -149,6 +169,11 @@ else
   printf '%s' '{"repo": "/r", "tool": "checks", "commands": []}' > "$TMP/jobs/$JOB/spec.json"
   named "$TMP/owned" "$TMP/jobs" 'a run a checks job started: named, and how to wait' \
     "pid $CHILD" "belongs to dev-pipeline job $JOB (checks)" "job_status with job $JOB"
+  # A finished job keeps its pid file, so it must not claim the run; and a run with a living
+  # parent may be another session's, so the refusal must not offer to kill it.
+  printf '%s' '{}' > "$TMP/jobs/$JOB/result.json"
+  named "$TMP/owned" "$TMP/jobs" 'a run of another session: wait, never kill' \
+    "pid $CHILD" 'belongs to no dev-pipeline job' 'do not kill it' "ps -p $CHILD"
 fi
 # The child first: once its parent is gone it is no longer findable by parent.
 [ -n "$CHILD" ] && kill "$CHILD" 2>/dev/null

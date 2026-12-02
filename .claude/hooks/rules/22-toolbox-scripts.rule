@@ -80,11 +80,12 @@ the script: run_tool with ["plain_words", <subcommand>, ...args].
 
   scan [--drift | --list plain|own|breaks | --area A | --json]   the report
   ledger-sync [--dry-run]       write the own-sentences ledger in step with the code
-  gaps [--debt] [--area A] [--json]   sentences not yet plain, file by file
-                                (--debt: every notYetPlain use instead)
+  gaps [FILE...] [--debt] [--area A] [--json]   sentences not yet plain, file by file
+                                (FILE: only those; --debt: every notYetPlain use instead)
   split N [--debt] [--area A] [--out DIR]   that list in N groups that share no file
   mark FILE:LINE... [--dry-run]    mark our sentences there plain
   unmark FILE:LINE... [--dry-run]  take the plain mark off there
+  help                          every subcommand with its options
 
 If the job you need is not one of these, the tool is missing a subcommand. Say so to the
 owner and name the subcommand it needs. Do not write a script to do it instead.

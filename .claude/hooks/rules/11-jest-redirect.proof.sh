@@ -44,6 +44,10 @@ run "grep jest notes.txt $BAD_ORDER"      "jest as a grep pattern"    "pass"
 run "npx jest x > a 2>&1; ls $BAD_ORDER"  "bad order, other statement" "pass"
 run "TMPDIR=/x npx jest $BAD_ORDER"       "VAR=x npx jest, bad order" "BLOCK"
 run "time npx jest $BAD_ORDER"            "time npx jest, bad order"  "BLOCK"
+run "cd /repo"$'\n'"npx jest x $BAD_ORDER" "bad order on line two"    "BLOCK"
+run "git commit -m x && npx jest $BAD_ORDER" "a real run after a commit" "BLOCK"
+run "for t in a; do npx jest \$t; done $BAD_ORDER" "bad order on a whole loop" "BLOCK"
+run "for t in a; do npx jest \$t; done $GOOD_ORDER" "good order on a whole loop" "pass"
 
 # Added after the rule blocked its own commit message.
 run "git commit -m 'fixed the $BAD_ORDER thing in jest docs'" "commit MENTIONING it" "pass"

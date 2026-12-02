@@ -8,8 +8,9 @@
  * engine does not install (`unsupportedKinds`), and the rows the install would refuse
  * (`packRowProblems`), checked for the website `--website` names (default `base`). These are
  * the install's and the dry run's own row checks, compiled from `src/`; nothing is
- * re-implemented. The dry run's store-layer checks (`layerProblems`) need the store's own
- * websites and stores, so they are not run here. Reads only: no Commerce, no network.
+ * re-implemented. A settings layer inside the zip is checked too (`layerProblems`); one that
+ * is only in the datapack library is not, because reading it needs the network. Reads only:
+ * no Commerce, no network.
  *
  * Exit 0 when every pack is clean, 1 when any has a problem, 2 when it could not run.
  *
@@ -30,6 +31,7 @@ export {
     packRowProblems,
     unsupportedKinds,
 } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+export { layerProblems } from '@/features/data-installer/services/demoBuilderEngine/layerStep';
 `;
 
 /** The zip paths and the website the rows are checked for. */
@@ -53,7 +55,11 @@ function checkOne(modules, path, website) {
     }
     const items = Object.fromEntries(file.items.map((item) => [item.dataType, item.records]));
     const unsupported = modules.unsupportedKinds(items);
-    const problems = modules.packRowProblems(items, website);
+    const layer = file.settingsLayer ? { state: 'found', layer: file.settingsLayer } : { state: 'none' };
+    const problems = [
+        ...modules.packRowProblems(items, website),
+        ...modules.layerProblems(layer, website).map((p) => `settings layer: ${p}`),
+    ];
     const lines = [
         ...(unsupported.length ? [`kinds Demo Builder does not install: ${unsupported.join(', ')}`] : []),
         ...problems.map((p) => `refused: ${p}`),
@@ -63,7 +69,7 @@ function checkOne(modules, path, website) {
 
 async function main() {
     const { files, website } = parseArgs(process.argv.slice(2));
-    if (files.length === 0) {
+    if (files.length === 0 || !website) {
         console.error('usage: node scripts/datapackCheck.mjs pack.zip [more.zip ...] [--website base]');
         process.exitCode = 2;
         return;

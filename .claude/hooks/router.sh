@@ -112,12 +112,26 @@ print("\x1f".join([
     g(ti.get("file_path")),
     g(ti.get("content")) or g(ti.get("new_string")),
     g(o.get("session_id")) or "nosession",
+    # The command with its line breaks kept, as \x1e, for jest_fact below.
+    g((ti.get("command") or "").replace("\n", "\x1e")),
 ]))
 ' 2>/dev/null) || exit 0
 [ -z "$fields" ] && exit 0
 
-IFS=$'\037' read -r TOOL CMD FILE CONTENT SESSION <<<"$fields"
+IFS=$'\037' read -r TOOL CMD FILE CONTENT SESSION CMD_LINES <<<"$fields"
 [ -n "$SESSION" ] || SESSION=nosession
+
+# True when jestCommand.py says FACT (test-run, pager or redirect) of this command. Rules 10,
+# 11 and 15 ask it, so the three agree on what running jest means. Read once, and only for a
+# command that could start jest.
+JEST_FACTS=""
+jest_fact() {
+    case "$CMD" in *jest*|*npm*test*) ;; *) return 1 ;; esac
+    [ -n "$JEST_FACTS" ] || JEST_FACTS=" $(printf '%s' "$CMD_LINES" | tr '\036' '\n' \
+        | python3 "$(dirname "${BASH_SOURCE[0]}")/jestCommand.py" 2>/dev/null | tr '\n' ' ') "
+    case "$JEST_FACTS" in *" $1 "*) return 0 ;; esac
+    return 1
+}
 
 RULES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rules"
 [ -d "$RULES_DIR" ] || exit 0

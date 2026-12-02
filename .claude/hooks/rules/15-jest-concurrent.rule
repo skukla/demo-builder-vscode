@@ -52,7 +52,8 @@
 # `<git common dir>/dev-pipeline-jobs/<job id>/pid`, so a job whose pid is an
 # ancestor of the jest process owns it. That folder is shared by every worktree, so
 # a job from a sibling worktree is found too. The message then gives the one next
-# step that fits: wait on that job with job_status, or stop a run no job owns.
+# step that fits: wait on that job with job_status; stop an old run whose parent is
+# gone; or wait for a run no job owns, which may be another session's or a terminal's.
 # DBV_JEST_JOBS_DIR overrides the jobs folder, for the proof.
 #
 # WHAT THIS DOES NOT COVER. A PreToolUse hook only sees Claude's own tool calls.
@@ -94,6 +95,22 @@ _jc_ancestors_of() {
     printf '%s' "$out"
 }
 
+# The pid of what started a run: its parent, past the npm and shell `-c` processes in
+# between (`npx jest` and `npm test` add npm; an agent's Bash tool adds `zsh -c`). When
+# the starter dies, pid 1 adopts one of those, so jest's own parent still looks alive.
+_jc_starter_of() {
+    local p="$1" n=0
+    while [ "$n" -lt 8 ]; do
+        p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+        case "$(ps -o command= -p "${p:-0}" 2>/dev/null)" in
+            npm\ *|npx\ *|*node\ */npm\ *|*node\ */npx\ *) n=$((n + 1)) ;;
+            sh\ -c\ *|bash\ -c\ *|zsh\ -c\ *|/bin/sh\ -c\ *|/bin/bash\ -c\ *|/bin/zsh\ -c\ *) n=$((n + 1)) ;;
+            *) break ;;
+        esac
+    done
+    printf '%s' "$p"
+}
+
 # One paragraph naming a live run: its pid, when it started, and the dev-pipeline
 # job that started it (or that none did), ending in the next step to take.
 _jc_describe() {
@@ -127,23 +144,26 @@ _jc_describe() {
         printf '  passed or failed, then re-run.\n'
     else
         printf 'pid %s, started %s, belongs to no dev-pipeline job.\n' "$pid" "$started"
-        printf '  Next: if nothing you started is waiting on it, it is a stray; stop it with\n'
-        printf '  kill %s and re-run.\n' "$pid"
+        # No job does not mean a stray: another session or a terminal may be waiting on it.
+        # A run whose starter is gone (adopted by pid 1) is the one that can be.
+        if [ "$(_jc_starter_of "$pid")" = "1" ]; then
+            printf '  Next: what started it is gone. If it started over an hour ago it is a stray:\n'
+            printf '  stop it with kill %s and re-run. Otherwise wait for it to end.\n' "$pid"
+        else
+            printf '  Next: another session or a terminal may be waiting on it, so do not kill it.\n'
+            printf '  Wait until ps -p %s finds nothing, then re-run.\n' "$pid"
+        fi
     fi
 }
-
-# Whether some pipeline segment RUNS jest, rather than merely naming it. The first cut
-# of this rule matched `jest` as a word anywhere, which fired on
-# `ps -Ao pid=,command= | grep jest`; the command-word test that replaced it now lives
-# in jest-command.sh, shared with rules 10 and 11 (reflect proposal R-281).
-. "$(dirname "${BASH_SOURCE[0]}")/jest-command.sh"
 
 rule_match() {
     [ "$1" = "Bash" ] || return 1
 
-    # Covers `npx jest`, the `node --max-old-space-size=... node_modules/.bin/jest`
-    # form in package.json, and the `npm test` / `npm run test:*` wrappers.
-    jest_invoked_in "$2" || return 1
+    # Whether the command RUNS jest, not merely names it: the first cut of this rule
+    # fired on `ps -Ao pid=,command= | grep jest`. Covers `npx jest`, the
+    # `node --max-old-space-size=... node_modules/.bin/jest` form in package.json, and
+    # `npm test` / `npm run test*` (the Stryker ones too: they contend as well).
+    jest_fact test-run || return 1
 
     local snapshot
     if [ -n "$DBV_JEST_PS" ] && [ -f "$DBV_JEST_PS" ]; then

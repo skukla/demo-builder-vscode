@@ -145,11 +145,22 @@ describe('gaps', () => {
         ]);
     });
 
-    it('refuses a given file that does not exist, and a folder (it would match nothing)', () => {
+    it('refuses a file that does not exist, a folder, and a file the scan never reads', () => {
         write(FILE, SOURCE);
+        write('README.md', 'words\n');
         write(LEDGER_PATH, ledgerWith({}));
         expect(() => COMMANDS.gaps(root, ['src/missing.ts'])).toThrow(UsageError);
         expect(() => COMMANDS.gaps(root, ['src/features'])).toThrow(/is a folder/);
+        expect(() => COMMANDS.gaps(root, ['README.md'])).toThrow(/not a file this scan reads/);
+        // --debt leaves out the file that defines notYetPlain; the plain list reads it.
+        const defining = 'src/core/utils/plainText.ts';
+        write(defining, 'export const x = 1;\n');
+        expect(() => COMMANDS.gaps(root, ['--debt', defining])).toThrow(
+            /not a file this scan reads/
+        );
+        expect(() => COMMANDS.gaps(root, [defining])).not.toThrow();
+        expect(() => COMMANDS.gaps(root, [FILE, '--area', 'y'])).toThrow(/not in the area y/);
+        expect(() => COMMANDS.gaps(root, [FILE, '--area', 'x'])).not.toThrow();
     });
 });
 
