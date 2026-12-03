@@ -28,6 +28,8 @@ import { z } from 'zod';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { projectByName } from '@/core/utils/projectByName';
 import { tellFixEnded } from '@/features/updates/handlers/fixEndedNotice';
 import { finishClash, leaveClash, previewClash } from '@/features/updates/services/pendingClashFinish';
 import { createFinishDeps } from '@/features/updates/services/pendingClashFinishDeps';
@@ -35,10 +37,11 @@ import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
-async function projectNamed(ctx: HandlerContext, name: string): Promise<Project | undefined> {
-    const entry = (await ctx.stateManager.getAllProjects()).find((p) => p.name === name);
-    if (!entry) return undefined;
-    return (await ctx.stateManager.loadProjectFromPath(entry.path)) ?? undefined;
+async function projectNamed(ctx: HandlerContext, asked: string): Promise<Project | { said: PlainText }> {
+    const found = projectByName(await ctx.stateManager.getAllProjects(), asked);
+    if ('said' in found) return found;
+    const project = await ctx.stateManager.loadProjectFromPath(found.project.path);
+    return project ?? { said: plainLine`The project "${plainName(asked)}" could not be opened.` };
 }
 
 function updateContextOf(ctx: HandlerContext): UpdateContext {
@@ -72,7 +75,7 @@ export function registerFinishStorefrontUpdateTool(server: McpToolServer, ctxFac
                 + 'drops the fix instead and puts the local copy back. Demo Builder tells the SC itself when the fix is '
                 + 'finished or dropped; scNotified is what they were shown.',
             inputSchema: {
-                project: z.string().describe('The project name (as get_project_status takes it)'),
+                project: z.string().describe('The project: its folder name or its title (from list_projects)'),
                 leave: z.boolean().optional().describe('Drop the fix and put the local copy back, instead of finishing'),
                 confirm: z.boolean().optional().describe('Set true to finish (or leave); omit to only preview'),
             },
@@ -80,9 +83,9 @@ export function registerFinishStorefrontUpdateTool(server: McpToolServer, ctxFac
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         async (args: any) => {
             const ctx = ctxFactory();
-            const name = String(args?.project ?? '').trim();
-            const project = name ? await projectNamed(ctx, name) : undefined;
-            if (!project) return asText({ error: `No project named "${name}"` });
+            const project = await projectNamed(ctx, String(args?.project ?? '').trim());
+            if ('said' in project) return asText({ error: project.said }, project.said);
+            const { name } = project;
             const updateCtx = updateContextOf(ctx);
 
             const preview = await previewClash(project, updateCtx);

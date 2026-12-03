@@ -155,7 +155,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     prerequisites: 1,
     dashboard: 1,
     'projects-dashboard': 5,
-    ai: 150,
+    ai: 147,
     mcp: 27,
     'mcp-server': 2,
     authentication: 29,

@@ -167,8 +167,9 @@ describe('AI_CONTEXT_VERSION', () => {
     // 69: draft-block-examples leaves a Commerce page's blocks and the plumbing alone (EDS-71 step 4d).
     // 70: the datapacks skill names check.alreadyThere (DI-19).
     // 71: sign_in switches the GitHub account, and what `enterpriseManaged` means (AI-87).
-    it('is 71 (switching the GitHub account, AI-87)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(71);
+    // 72: a project's name may have spaces, and the tools take its title (AI-86).
+    it('is 72 (project names with spaces, AI-86)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(72);
     });
 });
 

@@ -13,6 +13,7 @@ import { z } from 'zod';
 import {
     EDS,
     HEADLESS,
+    capturedWizardState,
     defaultStorefrontSetup,
     executeProjectCreation,
     getGitHubServices,
@@ -71,6 +72,25 @@ describe('create_project — argument guards', () => {
         const res = await toolServer().call({ ...HEADLESS, projectName: '  my-proj  ' });
 
         expect(res).toMatchObject({ created: true, name: 'my-proj' });
+    });
+
+    // AI-86: an agent was refused a name the wizard takes, and told the SC spaces aren't allowed.
+    it.each([
+        ['headless', HEADLESS],
+        ['Edge Delivery', EDS],
+    ])('takes a name with spaces for a %s project: a folder name and a title', async (_, call) => {
+        const res = await toolServer().call({ ...call, projectName: 'Bodea B2B Demo' });
+
+        expect(res).toMatchObject({ created: true, name: 'bodea-b2b-demo', title: 'Bodea B2B Demo' });
+        expect(capturedWizardState()).toMatchObject({ projectName: 'bodea-b2b-demo', projectTitle: 'Bodea B2B Demo' });
+    });
+
+    it('says why a name with no letters is refused', async () => {
+        expect(await toolServer().outcome({ ...HEADLESS, projectName: '!!!' })).toMatchObject({
+            kind: 'failed',
+            said: '"!!!" has no letters to build a folder name from',
+        });
+        expect(executeProjectCreation).not.toHaveBeenCalled();
     });
 
     // AI-89: "Creating the project, done" used to show when nothing was created.

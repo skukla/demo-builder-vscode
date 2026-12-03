@@ -12,7 +12,9 @@ wizard.
 
 Required for every project:
 
-- `projectName` — the new project's name
+- `projectName` — the new project's name, as the user says it. Spaces and capitals are fine: it
+  becomes the title ("Bodea B2B Demo"), and the folder name is made from it (`bodea-b2b-demo`).
+  The answer has both, as `title` and `name`. The other project tools take either.
 - `package` — demo package id (e.g. `citisignal`)
 - `stack` — frontend+backend stack id (e.g. `headless-paas`, `eds-paas`)
 
@@ -32,7 +34,7 @@ requires `confirm: true`. Without it the tool refuses. Confirm with the user bef
 passing `confirm: true`.
 
 ```
-create_project projectName="acme" package="citisignal" stack="eds-paas" \
+create_project projectName="Acme Demo" package="citisignal" stack="eds-paas" \
   repoName="acme-storefront" daLiveOrg="acme" daLiveSite="acme" confirm=true
 ```
 

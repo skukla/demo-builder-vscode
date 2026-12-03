@@ -262,14 +262,16 @@ function buildHomeWhatYouCanDo(): string {
         '- **See every project:** call `list_projects` to list all Demo Builder projects.',
         '- **Create a new project:** call `create_project` to scaffold a new demo (EDS or',
         '  headless) end to end — see the `create-eds-project` skill in `.claude/skills/`.',
+        '  Give it the name the user says; spaces are fine, and the folder name is made from it.',
         '  From an exported project file, call `create_project_from_file` with its absolute path;',
         '  the file never carries credentials or the Adobe workspace (same skill, section 7).',
         '- **Check or change sign-in:** call `get_auth_status` to see the current Adobe',
         '  sign-in, and `sign_in` to authenticate. To use a different GitHub account, pass',
         '  `switchAccount: true` once the user is signed in to github.com with it.',
         '- **Operate on a project by name:** the project tools accept a `projectName` argument,',
-        '  so you can run them against any existing project (`get_project`, `sync_storefront`,',
-        '  `promote_block_to_library`, `deploy_mesh`, etc.).',
+        '  its folder name or its title, so you can run them against any existing project',
+        '  (`get_project`, `sync_storefront`, `promote_block_to_library`, etc.). A tool without one,',
+        '  such as `deploy_mesh`, acts on your current project: call `set_current_project` first.',
     ].join('\n');
 }
 
@@ -279,8 +281,7 @@ function buildHomeWorkingOnProjects(currentProjectName?: string): string {
         "You can **read and edit any project's files directly** — every project is a",
         'subdirectory of this root, so you do NOT open a project separately to work on it.',
         'You can also operate on projects **by name** via the tools (`list_projects`,',
-        '`create_project`, `get_project`, `sync_storefront`, `promote_block_to_library`,',
-        '`deploy_mesh`, etc.).',
+        '`create_project`, `get_project`, `sync_storefront`, `promote_block_to_library`, etc.).',
         '',
         buildActiveProjectDirective(currentProjectName),
         '',

@@ -66,6 +66,18 @@ describe('ProjectDirectoryScanner', () => {
         expect(projects[0].path).toBe(path.join(tempRoot, 'demo-a'));
     });
 
+    it('gives the title a project file has, and lists a project whose file has none or is broken', async () => {
+        for (const [name, content] of [['a', '{"title":"A Demo"}'], ['b', '{}'], ['c', '{broken']]) {
+            await fs.mkdir(path.join(tempRoot, name));
+            await fs.writeFile(path.join(tempRoot, name, '.demo-builder.json'), content);
+        }
+
+        const projects = await new ProjectDirectoryScanner(logger).getAllProjects();
+
+        const titles = Object.fromEntries(projects.map((project) => [project.name, project.title]));
+        expect(titles).toEqual({ a: 'A Demo', b: undefined, c: undefined });
+    });
+
     it('skips directories without a .demo-builder.json manifest', async () => {
         await fs.mkdir(path.join(tempRoot, 'not-a-project'));
 

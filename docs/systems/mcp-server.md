@@ -663,6 +663,12 @@ consent dialog shows the Uninstall Datapack choice under the open project's name
 
 ### A creation's name, and a creation that fails (2026-10-16)
 
+The `projectName` a creating tool takes is the name as the user says it, spaces included. It
+becomes the title and the folder name is made from it (`projectNaming`, which the rename uses
+too); the answer has both, as `title` and `name`. A tool that takes an existing project takes
+either, in any letter case (`projectByName`). A title two projects have is refused, with both
+folder names (AI-86).
+
 `runProjectCreation` — which `create_project`, `create_project_from_file` and
 `copy_project` all end in — first runs the wizard's own name check
 (`projectNameProblem`): an unsafe name, or one a project already has, is refused before

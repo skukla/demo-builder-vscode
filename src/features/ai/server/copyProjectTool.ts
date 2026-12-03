@@ -2,7 +2,7 @@
  * copy_project — the agent's Copy from Existing (PL-56f).
  *
  * The projects list's Copy opens a picker and then the wizard; this takes the
- * source project's NAME and creates the copy headlessly. It reads the source the
+ * source project's name or title and creates the copy headlessly. It reads the source the
  * way the human Copy does (`copySeedFromProject`: the file Export writes, read back
  * through `readProjectFile`) and then goes down `create_project_from_file`'s own
  * second half (`createFromProjectFile`), which ends in `runProjectCreation`. No
@@ -18,6 +18,7 @@ import { NEW_PROJECT_FIELDS, createFromProjectFile } from './createProjectFromFi
 import { notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { plainLine, plainName } from '@/core/utils/plainText';
+import { projectByName } from '@/core/utils/projectByName';
 import { copySeedFromProject } from '@/features/projects-dashboard/services/settingsSerializer';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectFile } from '@/types/projectFile';
@@ -58,7 +59,7 @@ export function registerCopyProjectTool(server: McpToolServer, ctxFactory: () =>
                 'repository and DA.live site: pass a repoName, daLiveOrg and daLiveSite that are not the ' +
                 "source's. Requires confirm:true",
             inputSchema: {
-                sourceProject: z.string().describe('Name of the project to copy (from list_projects)'),
+                sourceProject: z.string().describe('The project to copy: its folder name or its title (from list_projects)'),
                 ...NEW_PROJECT_FIELDS,
             },
         },
@@ -71,14 +72,14 @@ export function registerCopyProjectTool(server: McpToolServer, ctxFactory: () =>
             }
             const ctx = ctxFactory();
             const summaries = await ctx.stateManager.getAllProjects();
-            const match = summaries.find((p) => p.name === sourceProject);
-            if (!match) {
+            const found = projectByName(summaries, sourceProject);
+            if ('said' in found) {
                 return notCreated(
-                    { error: `No project named "${sourceProject}"`, projects: summaries.map((p) => p.name) },
-                    plainLine`There is no project named "${plainName(sourceProject)}".`,
+                    { error: found.said, projects: summaries.map((p) => p.name) },
+                    found.said,
                 );
             }
-            const project = await ctx.stateManager.loadProjectFromPath(match.path);
+            const project = await ctx.stateManager.loadProjectFromPath(found.project.path);
             const unopened = plainLine`The project "${plainName(sourceProject)}" could not be opened.`;
             if (!project) return notCreated({ error: `Failed to load project "${sourceProject}"` }, unopened);
 

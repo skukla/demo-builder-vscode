@@ -86,6 +86,12 @@ describe('finish_storefront_update', () => {
         expect(previewMock).toHaveBeenCalledWith(expect.objectContaining({ name: 'tailspin' }), expect.anything());
     });
 
+    it('finds it by its title too', async () => {
+        getAllProjects.mockResolvedValue([{ ...TAILSPIN, title: 'Tailspin Toys', lastModified: new Date() }]);
+
+        expect(await server().call({ project: 'tailspin toys' })).toMatchObject({ project: 'tailspin', ...PREVIEW });
+    });
+
     it('without confirm, previews and changes nothing', async () => {
         const out = await server().call({ project: 'tailspin' });
 
@@ -178,7 +184,7 @@ describe('finish_storefront_update', () => {
     });
 
     it('refuses an unknown project', async () => {
-        await expect(server().call({ project: 'nope' })).resolves.toEqual({ error: 'No project named "nope"' });
+        await expect(server().call({ project: 'nope' })).resolves.toEqual({ error: 'There is no project named "nope".' });
         expect(previewMock).not.toHaveBeenCalled();
     });
 });

@@ -30,6 +30,7 @@ import type { McpToolServer } from './mcpToolServer';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { knownCause } from '@/core/utils/failureSentence';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { projectByName } from '@/core/utils/projectByName';
 import type { AskSaveAsName } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { type SharedOnline, sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
@@ -56,12 +57,12 @@ export function registerDeleteProjectTool(
             description:
                 `Permanently delete a project: its local files, optionally (removeData:true) its datapack's data in Commerce first, which datapackData reports (the user's changes in it are saved into their own pack; when the pack is not theirs it answers code CHANGES_NEED_ANSWER and deletes nothing until changes is keep with saveAs, or drop; changes:"drop" loses the user's changes in any pack, their own included; a removal that does not finish, or that leaves part in Commerce, deletes nothing and error names what was left), and optionally its GitHub repo and DA.live site (which also unpublishes the storefront and removes its product pages; productPages in the result says what happened to them; daLiveSite.publishSummary says whether the pages are gone, checked on the live host, or that it could not tell). When the pages are still live it stops: nothing else is deleted, the project is kept, and stopped says why. Irreversible. Requires confirm:true and confirmName="<project name>".`,
             inputSchema: {
-                name: z.string().describe('Name of the project to delete'),
+                name: z.string().describe('The project to delete: its folder name or its title (from list_projects)'),
                 confirm: z.boolean().optional().describe('Must be true to proceed'),
                 confirmName: z
                     .string()
                     .optional()
-                    .describe('Must equal the project name exactly — guards this irreversible deletion'),
+                    .describe('Must equal `name` exactly — guards this irreversible deletion'),
                 deleteGithubRepo: z
                     .boolean()
                     .optional()
@@ -110,15 +111,16 @@ export function registerDeleteProjectTool(
 
             const ctx = ctxFactory();
             const summaries = await ctx.stateManager.getAllProjects();
-            const match = summaries.find((p) => p.name === name);
-            if (!match) {
+            const found = projectByName(summaries, name);
+            if ('said' in found) {
                 return asText(
-                    { deleted: false, error: `No project named "${name}"`, projects: summaries.map((p) => p.name) },
-                    plainLine`There is no project named "${plainName(name)}".`,
+                    { deleted: false, error: found.said, projects: summaries.map((p) => p.name) },
+                    found.said,
                 );
             }
 
-            const project = await ctx.stateManager.loadProjectFromPath(match.path);
+            const folder = found.project.name;
+            const project = await ctx.stateManager.loadProjectFromPath(found.project.path);
             if (!project) {
                 return asText(
                     { deleted: false, error: `Failed to load project "${name}"` },
@@ -136,18 +138,18 @@ export function registerDeleteProjectTool(
             const { choice, kept } = keepShared(asked, await sharedOnlineOf(ctx.stateManager, extractEdsMetadata(project), [project.path]));
             const removable = choice.removeData === true && (await hasRemovableData(project));
             const ran = await runAgentDelete(ctx, project, choice, { removable, args });
-            if ('stop' in ran) return asText({ deleted: false, name, ...ran.stop }, ran.said);
+            if ('stop' in ran) return asText({ deleted: false, name: folder, ...ran.stop }, ran.said);
 
             const data = choice.removeData ? { datapackData: dataOutcome(removable, ran.run) } : {};
             const cloud = agentCloudOutcome(project, ran.run, ran.results);
             // Stopped: the data was not all removed, or pages are still live (EDS-65). The
             // project is how a second try finds what is left.
             if (ran.run.stopped) {
-                return asText({ deleted: false, name, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped }, ran.run.stopped);
+                return asText({ deleted: false, name: folder, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped }, ran.run.stopped);
             }
             return asText({
                 deleted: true,
-                name,
+                name: folder,
                 ...data,
                 ...cloud,
                 ...(kept.length > 0 ? { kept } : {}),

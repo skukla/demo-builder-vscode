@@ -89,7 +89,7 @@ describe('a marked projects-list sentence survives the plain-words door word for
 
     it.each([
         ['an empty name', '   ', {}, 'Project name cannot be empty'],
-        ['a name with no letters or numbers', '!!!', {}, '"!!!" has no letters or numbers to build a folder name from'],
+        ['a name with no letters', '!!!', {}, '"!!!" has no letters to build a folder name from'],
         ['a running demo', 'New Name', { status: 'running' as const }, 'Cannot rename project while demo is running. Stop the demo first.'],
     ])('the rename refuses %s in its own words', async (_case, name, fields, said) => {
         const result = await renameProjectCore(createMockHandlerContext(), createMockProject(fields), name);

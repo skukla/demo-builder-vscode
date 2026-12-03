@@ -124,7 +124,7 @@ describe('delete_project', () => {
         registerDeleteProjectTool(s, ctxFactory);
         const res = await s.call({ name: 'gamma', confirm: true, confirmName: 'gamma' });
         expect(res).toMatchObject({
-            error: expect.stringMatching(/No project named "gamma"/),
+            error: 'There is no project named "gamma".',
             projects: ['alpha', 'beta'],
         });
         expect(deleteProjectFilesMock).not.toHaveBeenCalled();
@@ -140,6 +140,31 @@ describe('delete_project', () => {
             name: 'alpha',
             path: '/p/alpha',
         });
+    });
+
+    it('deletes the project whose title it is, and answers with its folder name', async () => {
+        getAllProjects.mockResolvedValue([{ name: 'alpha', title: 'Alpha Demo', path: '/p/alpha' }]);
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+
+        const res = await s.call({ name: 'Alpha Demo', confirm: true, confirmName: 'Alpha Demo' });
+
+        expect(res).toEqual({ deleted: true, name: 'alpha' });
+        expect(loadProjectFromPath).toHaveBeenCalledWith('/p/alpha');
+    });
+
+    it('deletes nothing when two projects have the title', async () => {
+        getAllProjects.mockResolvedValue([
+            { name: 'alpha', title: 'Demo', path: '/p/alpha' },
+            { name: 'beta', title: 'Demo', path: '/p/beta' },
+        ]);
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+
+        const res = await s.call({ name: 'Demo', confirm: true, confirmName: 'Demo' });
+
+        expect(res).toMatchObject({ deleted: false, error: expect.stringContaining('alpha, beta') });
+        expect(deleteProjectFilesMock).not.toHaveBeenCalled();
     });
 
     it('requires a name when called with no arguments at all', async () => {
@@ -467,9 +492,9 @@ describe('what each input is described as', () => {
         const shape = s.schema().inputSchema as Record<string, z.ZodTypeAny>;
 
         expect(Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, v.description]))).toEqual({
-            name: 'Name of the project to delete',
+            name: 'The project to delete: its folder name or its title (from list_projects)',
             confirm: 'Must be true to proceed',
-            confirmName: 'Must equal the project name exactly — guards this irreversible deletion',
+            confirmName: 'Must equal `name` exactly — guards this irreversible deletion',
             deleteGithubRepo:
                 "Also delete the project's GitHub repository (default: false, or true when the cleanupBehavior setting is deleteAll)",
             deleteDaLiveSite:

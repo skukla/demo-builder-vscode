@@ -10,7 +10,10 @@ import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import type { Logger } from '@/types/logger';
 
 export interface ProjectSummary {
+    /** The folder name. */
     name: string;
+    /** What the SC called it; absent on a project made before titles, or with a project file that can't be read. */
+    title?: string;
     path: string;
     lastModified: Date;
 }
@@ -47,8 +50,11 @@ export class ProjectDirectoryScanner {
                         await fs.access(manifestPath);
                         const stats = await fs.stat(manifestPath);
 
+                        const title = await this.readTitle(manifestPath);
+
                         projects.push({
                             name: entry.name,
+                            ...(title ? { title } : {}),
                             path: projectPath,
                             lastModified: stats.mtime,
                         });
@@ -75,5 +81,15 @@ export class ProjectDirectoryScanner {
         }
 
         return projects;
+    }
+
+    /** A project file that can't be read still lists its project, under its folder name. */
+    private async readTitle(manifestPath: string): Promise<string | undefined> {
+        try {
+            const { title } = JSON.parse(await fs.readFile(manifestPath, 'utf-8'));
+            return typeof title === 'string' ? title : undefined;
+        } catch {
+            return undefined;
+        }
     }
 }

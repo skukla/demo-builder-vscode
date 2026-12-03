@@ -13,6 +13,7 @@
  *
  * ├── mcp/projectSecurity        — path/name guards, the .env allowlist,
  * │                                config-path allowlist, storefront lookup
+ * ├── mcp/projectFolder          — which project folder a name or title means
  * ├── mcp/projectToolHandlers    — list/get project, config read/write
  * ├── mcp/storefrontSyncHandler  — sync_storefront (+ rebase-and-retry)
  * ├── mcp/blockAuthoring         — manifest reads + HTML sanitizer
@@ -46,6 +47,7 @@ import type {
     McpToolCredentials,
     ProjectFileHooks,
 } from './mcp/credentials';
+import { projectFolder } from './mcp/projectFolder';
 import { projectToolHandlers } from './mcp/projectToolHandlers';
 import { storefrontSyncHandler } from './mcp/storefrontSyncHandler';
 import { asRawText, asText } from '@/features/ai/server/mcpToolResult';
@@ -113,7 +115,8 @@ export function registerProjectTools(
 
     const projectNameSchema = z
         .string()
-        .describe('Project name (directory name under ~/.demo-builder/projects/)');
+        .describe('The project: its folder name or its title (list_projects has both)');
+    const folder = (asked: string): Promise<string> => projectFolder(projectsDir, asked);
     const offsetSchema = z
         .number()
         .int()
@@ -139,7 +142,7 @@ export function registerProjectTools(
             annotations: { readOnlyHint: true, destructiveHint: false },
             title: 'List Projects',
             description:
-                'List all Demo Builder projects: name, path, and pinned when set. To learn which project ' +
+                'List all Demo Builder projects: name (the folder), title (what the user calls it), path, and pinned when set. To learn which project ' +
                 'your tools act on, use get_current_project.',
             inputSchema: { offset: offsetSchema, limit: limitSchema },
         },
@@ -164,7 +167,7 @@ export function registerProjectTools(
             },
         },
         async (args: any) =>
-            asRawText(await toolHandlers.getProject(projectsDir, args.projectName, args.full === true)),
+            asRawText(await toolHandlers.getProject(projectsDir, await folder(args.projectName), args.full === true)),
     );
 
     server.registerTool(
@@ -184,7 +187,7 @@ export function registerProjectTools(
             asRawText(
                 await toolHandlers.getComponentConfig(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.configRelPath as string,
                 ),
             ),
@@ -210,7 +213,7 @@ export function registerProjectTools(
             asRawText(
                 await toolHandlers.updateProjectConfig(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.configRelPath as string,
                     args.content as string,
                 ),
@@ -233,7 +236,7 @@ export function registerProjectTools(
             asRawText(
                 await toolHandlers.syncStorefront(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.commitMessage as string,
                     await resolveCredentials(),
                 ),
@@ -257,7 +260,7 @@ export function registerProjectTools(
             asRawText(
                 await toolHandlers.listBlocks(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.offset,
                     args.limit,
                 ),
@@ -289,7 +292,7 @@ export function registerProjectTools(
             asRawText(
                 await toolHandlers.getBlockAuthoringShape(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.blockName as string | undefined,
                     args.search as string | undefined,
                     // The example page is read only for one block; the index is local.
@@ -323,7 +326,7 @@ export function registerProjectTools(
             asRawText(
                 await toolHandlers.listBlocksNeedingExamples(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.offset,
                     args.limit,
                     await resolveCredentials(),
@@ -391,7 +394,7 @@ export function registerProjectTools(
             return asRawText(
                 await toolHandlers.promoteBlockToLibrary(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.blockId as string,
                     args.title as string,
                     args.unsafeHTML as string,
@@ -437,7 +440,7 @@ export function registerProjectTools(
             return asRawText(
                 await toolHandlers.removeBlockFromLibrary(
                     projectsDir,
-                    args.projectName,
+                    await folder(args.projectName),
                     args.blockId as string,
                     await resolveCredentials(),
                     projectFileHooks,

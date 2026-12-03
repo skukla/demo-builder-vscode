@@ -480,3 +480,14 @@ is created before step 4.
    Press it. Expect the repository created under the account you switch to, with no second press.
 
 **Result:**
+
+#### 14.4 An agent's project has a name with spaces (AI-86)
+
+Headless, with a stack that deploys nothing, so no cloud calls. Ends by deleting the project.
+
+1. Ask the agent: "Create a headless project called Walk Demo 154." Expect it to go ahead with that name.
+2. Expect the projects list to show "Walk Demo 154", and the project's folder to be `walk-demo-154`.
+3. Ask the agent: "Which package does Walk Demo 154 use?" Expect an answer, not "no such project".
+4. Ask the agent to delete Walk Demo 154. Expect VS Code to ask first, then the project gone.
+
+**Result:**

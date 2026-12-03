@@ -73,7 +73,8 @@ describe('continue_project_creation', () => {
             hint: expect.stringContaining('continue_project_creation'),
         });
 
-        const raw = await tool.raw({ projectName: 'agent-demo', answer: 'Check Again' });
+        // By its title, as the agent gave it (AI-86).
+        const raw = await tool.raw({ projectName: 'Agent Demo', answer: 'Check Again' });
         expect(JSON.parse(raw)).toStrictEqual({ created: true, name: 'agent-demo' });
         expectWithinCeiling('continue_project_creation', raw);
     });

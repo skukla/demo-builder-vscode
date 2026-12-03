@@ -8150,7 +8150,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 262,
+            "line": 263,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing validateToken leaves githubOk unassigned instead of false. Both readings are falsy at the 'if (!githubOk)' below, so the tool returns the same needsAuth:'github' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (225 -> 226): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (226 -> 252): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -8163,7 +8163,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 280,
+            "line": 281,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing isAuthenticated leaves daLiveOk unassigned instead of false. Both readings are falsy at the 'if (!daLiveOk)' below, so the tool returns the same needsAuth:'dalive' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (240 -> 241): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (241 -> 267): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -10149,7 +10149,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 277,
+            "line": 266,
             "mutants": 1,
             "category": "block",
             "reason": "The else branch contains a single logger.warn and nothing else \u2014 no state change, no return, no call the caller can observe. Emptying it leaves the rename result, the project object and every collaborator call identical.",
@@ -10162,7 +10162,7 @@
             "anchors": [
                 "} catch (rollbackError) {"
             ],
-            "line": 333,
+            "line": 322,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying the catch drops a logger.error and a 'return false'; falling off the end returns undefined instead, and the caller's guard is 'if (!undone)' \u2014 falsy either way. Same branch, same message, same result.",
@@ -10266,7 +10266,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 283,
+            "line": 272,
             "mutants": 1,
             "category": "block",
             "reason": "The remote-sync catch body is a single logger.warn. Emptying it still swallows the Console failure, still leaves the local rename successful and its result unchanged, and still leaves adobe.projectTitle recording the title that was never applied \u2014 the only difference is whether a line reaches the log channel.",
@@ -14169,7 +14169,7 @@
             "anchors": [
                 "deleteGithubRepo: tickOf(args?.deleteGithubRepo),"
             ],
-            "line": 131,
+            "line": 133,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The optional chain on this line is unreachable as a guard. The line runs only after the name check returned for an empty name, and name can be non-empty only when args?.name produced a non-empty string, which requires args to be an object. So args is never null or undefined here and the plain read behaves identically on every input the handler can be called with, including a call with no arguments at all, which returns at the name check and has its own test. The same reasoning is already recorded for the two chains on the confirm line; Stryker planted this one against 25 tests, nine of them driving this line with ticked, unticked and non-boolean values, and all stayed green. Re-anchored 2026-10-19 (89 -> 94): the line now hands the value to tickOf (AI-71) instead of comparing it to true; the chain is the same read of args, behind the same name guard.",
@@ -14182,7 +14182,7 @@
             "anchors": [
                 "deleteDaLiveSite: tickOf(args?.deleteDaLiveSite),"
             ],
-            "line": 132,
+            "line": 134,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The optional chain on this line is unreachable as a guard. The line runs only after the name check returned for an empty name, and name can be non-empty only when args?.name produced a non-empty string, which requires args to be an object. So args is never null or undefined here and the plain read behaves identically on every input the handler can be called with, including a call with no arguments at all, which returns at the name check and has its own test. The same reasoning is already recorded for the two chains on the confirm line; Stryker planted this one against 25 tests, nine of them driving this line with ticked, unticked and non-boolean values, and all stayed green. Re-anchored 2026-10-19 (90 -> 95): the line now hands the value to tickOf (AI-71) instead of comparing it to true; the chain is the same read of args, behind the same name guard.",

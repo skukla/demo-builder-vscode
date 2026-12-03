@@ -1050,7 +1050,7 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
             newName: z
                 .string()
                 .min(1)
-                .describe('New project name (letters, digits, hyphens, underscores only)'),
+                .describe('New name, as the user says it: spaces are fine. It becomes the title, and the folder name is made from it'),
         },
     },
     {

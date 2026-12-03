@@ -117,6 +117,17 @@ describe('renameProjectCore', () => {
         expect(mockRename).not.toHaveBeenCalled();
     });
 
+    // AI-86: an agent could once make a folder with capitals, and on macOS it is found by either name.
+    it('renames a project whose folder changes only in letter case', async () => {
+        const project = { ...projectToRename(), name: 'Acme-Demo', path: '/projects/Acme-Demo' };
+        mockAccess.mockResolvedValue(undefined);
+
+        const result = await renameProjectCore(renameHandlerContext(), project, 'Acme Demo');
+
+        expect(result.success).toBe(true);
+        expect(mockRename).toHaveBeenCalledWith('/projects/Acme-Demo', '/projects/acme-demo');
+    });
+
     it('should rename the folder on disk', async () => {
         const project = projectToRename();
         const context = renameHandlerContext();
@@ -349,7 +360,7 @@ describe('renaming by TITLE', () => {
 
         expect(result).toStrictEqual({
             success: false,
-            error: '"!!!" has no letters or numbers to build a folder name from',
+            error: '"!!!" has no letters to build a folder name from',
         });
         expect(mockRename).not.toHaveBeenCalled();
     });

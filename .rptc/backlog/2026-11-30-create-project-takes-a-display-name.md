@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Agents can name a project the way the wizard does, spaces included
@@ -53,3 +53,4 @@ Filed 2026-11-30 from a colleague's bug report.
 ## Shipped so far
 
 - 2026-11-30  docs(backlog): file the 2026-11-30 field reports (EDS-85, AI-85 to AI-87) (`ebb7e4e16`)
+- 2026-12-03  Built, not seen live: release walk 14.4. Every project tool that takes a name takes the folder name or the title, through one lookup (projectByName); the naming itself is shared with the rename (projectNaming). list_projects now answers titles.

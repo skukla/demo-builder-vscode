@@ -54,6 +54,7 @@ import { createWorkingProjectStateManager } from '@/core/state/workingProjectSta
 import { knownCause } from '@/core/utils/failureSentence';
 import { plain } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
+import { projectNaming } from '@/core/validation/projectNaming';
 import {
     getAutoSelectedOptionalDependencies,
     getStackById,
@@ -312,9 +313,20 @@ export type CreationSeed = Partial<
     >
 >;
 
+/** A new project's name, as every creating tool takes it (AI-86). */
+export const NEW_PROJECT_NAME = z
+    .string()
+    .describe(
+        'Name for the new project, as the user says it: spaces and capitals are fine ("Bodea B2B Demo"). ' +
+            'It becomes the title, and the folder name is made from it ("bodea-b2b-demo"). The answer has both.',
+    );
+
 /** What the two creation paths share: the ids, and the row when the package is an added demo (D2). */
 interface CreateArgs {
+    /** The folder name. */
     projectName: string;
+    /** What the SC called it, as the wizard keeps it. */
+    title: string;
     pkgId: string;
     stackId: string;
     demo?: AddedDemo;
@@ -417,6 +429,7 @@ async function creationConfig(
 ): Promise<ProjectCreationConfig> {
     const state: ProjectConfigSource = {
         projectName: args.projectName,
+        projectTitle: args.title,
         selectedPackage: args.pkgId,
         selectedStack: args.stackId,
         // Mesh ids ride selectedAppBuilderComponents (D3) — buildProjectConfig
@@ -468,6 +481,7 @@ async function createHeadless(
         return asText({
             created: true,
             name: args.projectName,
+            title: args.title,
             path: path.join(projectsDir(), args.projectName),
             // Not the block tools or sync_storefront: both need an Edge Delivery storefront.
             hint: 'Operate on it by name with the project tools (get_project_status, start_demo, update_project_config, …).',
@@ -745,6 +759,7 @@ async function createEds(
         return asText({
             created: true,
             name: args.projectName,
+            title: args.title,
             path: path.join(projectsDir(), args.projectName),
             repoUrl,
             ...(caveats?.length ? { caveats } : {}),
@@ -785,6 +800,7 @@ async function storeViewWarnings(
 
 /** One creation, as either door states it: `create_project`'s arguments, or a project file's. */
 interface CreationRequest {
+    /** The name as typed: its title. The folder name is made from it (AI-86). */
     projectName: string;
     pkgId: string;
     stackId: string;
@@ -816,7 +832,9 @@ interface CreationRequest {
  * @returns the tool result
  */
 export async function runProjectCreation(ctx: HandlerContext, request: CreationRequest) {
-    const { projectName } = request;
+    const naming = projectNaming(request.projectName);
+    if ('said' in naming) return notCreated({ error: naming.said }, naming.said);
+    const { name: projectName, title } = naming;
     // The wizard's name check, before anything is built: creation removes whatever
     // folder already has this name, so a reused name deleted that project (AI-73).
     const problem = await projectNameProblem(ctx.stateManager, { projectName });
@@ -836,7 +854,7 @@ export async function runProjectCreation(ctx: HandlerContext, request: CreationR
     const stop = claimCreationStop(target);
     try {
         const result = await whileRunning(target, 'creating', () =>
-            resolveAndCreate(building, request, stop.signal),
+            resolveAndCreate(building, { ...request, projectName, title }, stop.signal),
         );
         // The agent goes on working on what it made: its next tools act on the new project.
         if (ctx.agentWorkingProject && (await projectExistsAt(ctx, target))) ctx.agentWorkingProject.path = target;
@@ -852,7 +870,11 @@ async function projectExistsAt(ctx: HandlerContext, folder: string): Promise<boo
 }
 
 /** The run itself, once the name is known to be usable. */
-async function resolveAndCreate(ctx: HandlerContext, request: CreationRequest, stopSignal: AbortSignal) {
+async function resolveAndCreate(
+    ctx: HandlerContext,
+    request: CreationRequest & Pick<CreateArgs, 'title'>,
+    stopSignal: AbortSignal,
+) {
     const { pkgId, stackId, link, ...rest } = request;
     if (rest.importedFrom && !stackId.startsWith('eds-')) {
         return notCreated(
@@ -922,7 +944,7 @@ export function registerCreateProjectTool(
             description:
                 "Create a new Demo Builder project headlessly from a package + stack. The package is a shipped brand id, an added demo's id (added:owner/repo, from list_demo_packages), or a colleague's demo given as link (probed and added first). EDS stacks also provision a GitHub repo + DA.live content. storeScope sets the store codes at creation, as configure_project does. Can pause for the user mid-run (a new repo needs the AEM Code Sync GitHub App, which only they can install): they are prompted in VS Code and the call resumes by itself, up to 30 minutes — tell them, and do not retry while it runs. A step that fails pauses the creation: the call answers paused:true with the step, the reason (with agentDetail, the run's own words, when there are any) and its answers, every step before it done. Fix the cause, then answer with continue_project_creation. An ACCS stack records the session's Adobe organization, as the wizard does: sign in and select_org first. Requires confirm:true",
             inputSchema: {
-                projectName: z.string().describe('Name for the new project'),
+                projectName: NEW_PROJECT_NAME,
                 package: z
                     .string()
                     .optional()

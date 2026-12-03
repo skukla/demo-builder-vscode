@@ -411,7 +411,10 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v71 (2026-12-03, AI-87): create-eds-project and the home AGENTS.md say how to switch the GitHub
 // account, and what the `enterpriseManaged` hand-back means. Existing bundles would send the
 // agent to a plain sign-in, which brings the company's account back.
-export const AI_CONTEXT_VERSION = 71;
+// v72 (2026-12-03, AI-86): a new project's name may have spaces, and the project tools take a title
+// as well as a folder name (create-eds-project, register- and remove-custom-block, the home
+// AGENTS.md). Existing bundles would go on telling SCs that names can't have spaces.
+export const AI_CONTEXT_VERSION = 72;
 
 /**
  * Component IDs for standardized component instance access

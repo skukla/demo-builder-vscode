@@ -36,7 +36,7 @@ import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { z } from 'zod';
 import { declaredEnvVarKeys } from './componentRequirementsTool';
-import { parseStoreScope, runProjectCreation, type CreationSeed } from './createProjectTool';
+import { NEW_PROJECT_NAME, parseStoreScope, runProjectCreation, type CreationSeed } from './createProjectTool';
 import { asText, notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { storeScopeSchema } from './storeScope';
@@ -214,7 +214,7 @@ const text = (value: unknown): string | undefined => (value ? String(value) : un
  * repository and site are the caller's, never the ones the file came from.
  */
 export const NEW_PROJECT_FIELDS = {
-    projectName: z.string().describe('Name for the new project'),
+    projectName: NEW_PROJECT_NAME,
     repoName: z.string().optional().describe('EDS only: name for YOUR new GitHub storefront repo'),
     githubOwner: z
         .string()

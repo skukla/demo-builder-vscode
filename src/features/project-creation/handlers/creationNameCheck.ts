@@ -46,8 +46,11 @@ export async function projectNameProblem(
         const summary = failureSentence(plain('Invalid project name'), error);
         return { summary, detail: summary, invalid };
     }
+    // In any letter case: on macOS and Windows `acme-demo` IS the folder of an `Acme-Demo` an agent
+    // once made, and creation's first step would remove it (AI-86).
+    const folder = config.projectName.toLowerCase();
     const taken = (await stateManager.getAllProjects()).find(
-        (p) => p.name === config.projectName && p.path !== config.editProjectPath,
+        (p) => p.name.toLowerCase() === folder && p.path !== config.editProjectPath,
     );
     if (!taken) return undefined;
     return {
