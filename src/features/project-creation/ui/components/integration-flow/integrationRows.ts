@@ -22,6 +22,7 @@ import type { AppBuilderComponentRequirement } from '../../../services/appBuilde
 import { isMeshSelected } from '../../steps/tileStatus';
 import { BASELINE_CODE } from './apiAccessConstants';
 import { RESERVED_EXISTING_KEY, type IntegrationKind } from './flowStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { pairedSystemOf } from '@/features/app-builder/services/pairNames';
 import { systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -280,4 +281,11 @@ export function resolveIntegrationRows(
     }
 
     return [...meshRowOf(state, meshComponent, needsSetup), ...catalogRows, ...customRows];
+}
+
+/** Why another row stops this name, or null: names are compared trimmed and without case. */
+export function nameTaken(name: string, id: string, rows: readonly IntegrationRow[]): PlainText | null {
+    const asked = name.trim().toLowerCase();
+    const taken = rows.some((row) => row.id !== id && row.name.trim().toLowerCase() === asked);
+    return taken ? plain('That name is already used by another integration.') : null;
 }

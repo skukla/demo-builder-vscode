@@ -323,11 +323,6 @@ describe('workspaceHandlers', () => {
             await expect(handleSelectWorkspace(mockContext, { workspaceId })).rejects.toThrow(
                 'No project selected'
             );
-            // The UI is told WHAT failed, not handed an empty envelope.
-            expect(mockContext.sendMessage).toHaveBeenCalledWith('error', {
-                message: 'Failed to select workspace',
-                details: 'No project selected - cannot select workspace without project context',
-            });
             expect(mockContext.sendMessage).not.toHaveBeenCalledWith(
                 'workspaceSelected',
                 expect.anything(),

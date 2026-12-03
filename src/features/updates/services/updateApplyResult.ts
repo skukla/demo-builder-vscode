@@ -11,15 +11,10 @@
 
 import { rawWords, thenKnownCause } from '@/core/utils/failureSentence';
 import { plain, plainJoin, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { describeEdit } from '@/features/updates/services/templateSyncMessages';
 import type { ClashEdit, UpdateNote } from '@/features/updates/services/templateSyncTypes';
 import type { Logger } from '@/types/logger';
-
-/** Raw words without secrets, every line of them: git names the cause below its first line. */
-function redacted(raw: string): string {
-    return raw.split('\n').map((line) => sanitizeErrorForLogging(line)).join('\n');
-}
 
 /**
  * Record an item that failed: its line, and the raw words behind it, redacted, for an agent, the
@@ -28,7 +23,7 @@ function redacted(raw: string): string {
 export function recordFailed(result: CategoryResult, line: PlainText, raw?: string): void {
     result.failCount++;
     result.errors.push(line);
-    if (raw) (result.agentDetail ??= []).push(redacted(raw));
+    if (raw) (result.agentDetail ??= []).push(sanitizeLinesForLogging(raw));
 }
 
 /**

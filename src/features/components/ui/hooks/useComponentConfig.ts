@@ -55,7 +55,7 @@ export interface UseComponentConfigProps {
 interface UseComponentConfigReturn {
     componentConfigs: ComponentConfigs;
     isLoading: boolean;
-    loadError: string | null;
+    loadError: PlainText | null;
     serviceGroups: ServiceGroup[];
     validationErrors: Record<string, PlainText>;
     touchedFields: Set<string>;
@@ -128,7 +128,7 @@ export function useComponentConfig({
     const [validationErrors, setValidationErrors] = useState<Record<string, PlainText>>({});
     const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
     const [isLoading, setIsLoading] = useState(registryCache === undefined);
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<PlainText | null>(null);
 
     // Stable refs for callbacks to avoid re-render loops in effects
     const onConfigsChangeRef = useRef(onConfigsChange);
@@ -191,7 +191,7 @@ export function useComponentConfig({
                 registryInFlight = undefined;
                 log.error('Failed to load components:', error);
                 if (cancelled) return;
-                setLoadError('Failed to load component configuration. Please try again.');
+                setLoadError(plain('Failed to load component configuration. Please try again.'));
                 setIsLoading(false);
             }
         };

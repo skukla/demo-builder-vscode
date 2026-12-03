@@ -4,11 +4,13 @@
  * Extracts long validation chains to named functions for improved readability.
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * Progress state minimal interface for predicate
  */
 interface ProgressState {
-    error?: string;
+    error?: PlainText;
 }
 
 /**

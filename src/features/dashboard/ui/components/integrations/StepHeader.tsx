@@ -41,15 +41,16 @@ import {
     notSetUpStatus,
     savedStepStatus,
 } from '@/core/ui/components/ui/SetupStepHeader';
+import { plainSlice, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 /**
  * A run's problem as this step's banner says it: without the step's own name in front, which
  * the run adds to tell steps apart and the title above already says (row 4.14, 2026-10-28).
  */
-function problemOf(item: SetupChecklistItem, problem: string): string {
+function problemOf(item: SetupChecklistItem, problem: PlainText): PlainText {
     const lead = `${item.label ?? item.title}: `;
-    return problem.startsWith(lead) ? problem.slice(lead.length) : problem;
+    return problem.startsWith(lead) ? plainSlice(problem, lead.length) : problem;
 }
 
 /** A run going, or one that failed, on this step: what the banner says instead of the step's state. */

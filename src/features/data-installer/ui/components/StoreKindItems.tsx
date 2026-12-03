@@ -15,12 +15,13 @@ import React from 'react';
 import { KIND_NOUNS, type PickableKind, type StoreItemPage } from '../../pickableKinds';
 import { StoreItemChecklist } from './StoreItemChecklist';
 import { StageWait } from '@/core/ui/components/feedback/StageWait';
+import type { PlainText } from '@/core/utils/plainText';
 import { readingKind } from '@/core/utils/waitStages';
 
 export interface StoreKindItemsProps {
     kind: PickableKind;
     page: StoreItemPage | null;
-    failure?: string;
+    failure?: PlainText;
     loading: boolean;
     picked: string[];
     onChange: (ids: string[]) => void;

@@ -52,12 +52,13 @@ import { IntegrationCard } from '@/core/ui/components/integrations/IntegrationCa
 import type { CardAction, IntegrationCardModel } from '@/core/ui/components/integrations/integrationCardModel.types';
 import { StepAreaShell } from '@/core/ui/components/layout/StepAreaShell';
 import { DestinationContext } from '@/core/ui/components/ui/DestinationContext';
+import type { PlainText } from '@/core/utils/plainText';
 import { getAvailableAppBuilderComponents } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { AddIntegrationFlowModal } from '@/features/project-creation/ui/components/integration-flow/AddIntegrationFlowModal';
 import type { FlowMode } from '@/features/project-creation/ui/components/integration-flow/flowStages';
 import { buildReservedIds } from '@/features/project-creation/ui/components/integration-flow/instanceId';
 import { isApiEditable, sublineFor, toIntegrationCards } from '@/features/project-creation/ui/components/integration-flow/integrationCards';
-import { resolveIntegrationRows, type IntegrationRow } from '@/features/project-creation/ui/components/integration-flow/integrationRows';
+import { nameTaken, resolveIntegrationRows, type IntegrationRow } from '@/features/project-creation/ui/components/integration-flow/integrationRows';
 import {
     PairedSystemNameDialog,
     pairedSystemTarget,
@@ -86,11 +87,6 @@ export interface IntegrationsStepProps extends BaseStepProps {
     notice?: React.ReactNode;
     /** Catalog entries the Add Integration modal greys out, and what to do instead. */
     unavailable?: UnavailableEntries;
-}
-
-/** Case-insensitive, whitespace-trimmed name comparison. */
-function sameName(a: string, b: string): boolean {
-    return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /**
@@ -328,14 +324,10 @@ export function IntegrationsStep({
      * the card's Settings.
      */
     const commitRename = useCallback(
-        async (id: string, raw: string): Promise<string | null> => {
-            const trimmed = raw.trim();
-            const taken = rows.filter((row) => row.id !== id).map((row) => row.name);
-            if (taken.some((name) => sameName(name, trimmed))) {
-                return 'That name is already used by another integration.';
-            }
-            onRenameAppBuilderComponent(id, trimmed);
-            return null;
+        async (id: string, raw: string): Promise<PlainText | null> => {
+            const refused = nameTaken(raw, id, rows);
+            if (!refused) onRenameAppBuilderComponent(id, raw.trim());
+            return refused;
         },
         [rows, onRenameAppBuilderComponent],
     );

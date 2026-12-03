@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import type { StartableOperation } from '@/core/ui/hooks/useOperationRunner';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
-import { plainLine, plainName } from '@/core/utils/plainText';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 import type { OperationChange, OperationProgressPayload } from '@/types/webviewPayloads';
 
@@ -44,7 +44,7 @@ export interface GuideRun {
     /** What the last run changed, by step id. */
     results: Record<string, OperationChange>;
     /** What Commerce refused, or why the run stopped. */
-    problem?: string;
+    problem?: PlainText;
     start: (mode: GuideRunMode, stepIds: string[]) => void;
 }
 

@@ -94,12 +94,13 @@ import {
  * `handedOn` to 333, `messageFields` to 144 and `callsNotFollowed` to 38.
  * Lowered again 2026-12-03 (step 6's first part: the error fields a screen draws are typed): `uiWords` to
  * 41, `messageFields` to 127 and `handedOn` to 332. Its second part, the screens' own sentences: `uiWords` to 9.
+ * Its third part, the last screens: `uiWords` to 7, `messageFields` to 123 and `handedOn` to 329.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 9,
+    uiWords: 7,
     modalWarnings: 0,
-    messageFields: 127,
-    handedOn: 332,
+    messageFields: 123,
+    handedOn: 329,
     callsNotFollowed: 38,
 };
 

@@ -44,10 +44,11 @@ import { IntegrationStatusLabel } from './IntegrationStatusLabel';
 import { SetupStatus, setupStatusText } from './SetupStatus';
 import { InlineRenameField } from '@/core/ui/components/forms/InlineRenameField';
 import { useActivateOnKey } from '@/core/ui/hooks/useActivateOnKey';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface IntegrationCardProps {
     /** Rename commit (renamable cards only): null on success, else an error string. */
-    onRename: (id: string, name: string) => Promise<string | null>;
+    onRename: (id: string, name: string) => Promise<PlainText | null>;
     /** The derived card model — never raw entries. */
     model: IntegrationCardModel;
     /**

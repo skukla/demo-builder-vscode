@@ -12,7 +12,7 @@
 
 import React from 'react';
 import { ResultBody } from '@/core/ui/components/feedback/ResultBody';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 export const FILE_SAVED = plain('File Saved');
 export const FILE_NOT_SAVED = plain("Couldn't Save File");
@@ -33,7 +33,7 @@ export function savedWhere(filePath: string): string {
 }
 
 /** The result: the mark, File Saved, and where the file went; or Couldn't Save File, and why. */
-export function ShareResult({ path, failure }: { path?: string; failure?: string }): React.ReactElement {
+export function ShareResult({ path, failure }: { path?: string; failure?: PlainText }): React.ReactElement {
     if (failure !== undefined) return <ResultBody status="error" outcome={FILE_NOT_SAVED} lines={[failure]} />;
     return <ResultBody status="success" outcome={FILE_SAVED} lines={[savedWhere(path ?? '')]} />;
 }

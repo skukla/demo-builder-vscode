@@ -34,7 +34,7 @@ function unreadCheck(kind: 'slow' | 'refused' | 'strange'): ClearCheck {
         ],
         records: { ...BODEA_CHECK.records, companies: { removed: [], kept: [] } },
         unread: { companies: kind },
-        ...(kind === 'slow' ? { problem: "Commerce didn't answer for Companies." } : {}),
+        ...(kind === 'slow' ? { problem: plain("Commerce didn't answer for Companies.") } : {}),
     };
 }
 

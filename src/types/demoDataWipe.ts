@@ -123,7 +123,7 @@ export interface ClearCheck {
     token: string;
     datapack?: ClearDatapack;
     /** One sentence naming the types Commerce was too slow to answer: Retry, and the clearing waits. */
-    problem?: string;
+    problem?: PlainText;
     /** Another local project uses one of these websites: one sentence naming it. Informational; the SC may go on. */
     warning?: PlainText;
     /** The ERP step, when an ERP integration serves some of these websites: their orders are counted under orders. */

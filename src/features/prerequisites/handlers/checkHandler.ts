@@ -16,7 +16,6 @@ import type { PrerequisiteDefinition, PrerequisiteStatus } from '@/features/prer
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext, type PrerequisiteCheckState } from '@/types/handlers';
 import { SimpleResult } from '@/types/results';
-import { toError } from '@/types/typeGuards';
 import type { PrerequisiteCheckSummary, PrerequisiteStatusPayload, PrerequisitesCompletePayload, PrerequisitesLoadedPayload } from '@/types/webviewPayloads';
 import type { CheckPrerequisitesRequestPayload } from '@/types/webviewRequests';
 
@@ -390,10 +389,6 @@ export async function handleCheckPrerequisites(
         return { success: true };
     } catch (error) {
         context.logger.error('Prerequisites check failed:', error as Error);
-        await context.sendMessage('error', {
-            message: 'Failed to check prerequisites',
-            details: toError(error).message,
-        });
         return { success: false, error: plain('Failed to check prerequisites'), code: ErrorCode.UNKNOWN };
     }
 }

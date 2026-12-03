@@ -8,6 +8,7 @@ import {
 import { markStepCompleted } from '@/core/ui/utils/stepCompletion';
 import { vscode } from '@/core/ui/utils/vscode-api';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { WizardState, WizardStep } from '@/types/webview';
@@ -67,7 +68,7 @@ async function handleStepBackendCalls(
         if (wizardState.adobeProject?.id) {
             const result = (await vscode.request('select-project', {
                 projectId: wizardState.adobeProject.id,
-            })) as { success: boolean; error?: string };
+            })) as { success: boolean; error?: PlainText };
             if (!result.success) {
                 throw new Error(result.error || 'Failed to select project');
             }
@@ -78,7 +79,7 @@ async function handleStepBackendCalls(
             const result = (await vscode.request('select-workspace', {
                 workspaceId: wizardState.adobeWorkspace.id,
                 projectId: wizardState.adobeProject?.id,
-            })) as { success: boolean; error?: string };
+            })) as { success: boolean; error?: PlainText };
             if (!result.success) {
                 throw new Error(result.error || 'Failed to select workspace');
             }

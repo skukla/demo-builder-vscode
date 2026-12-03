@@ -32,6 +32,7 @@ import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
 import { isLeftToDo } from '@/core/ui/components/integrations/setupLeftToDo';
 import { SetupStepFacts } from '@/core/ui/components/ui/SetupStepFacts';
 import { cn } from '@/core/ui/utils/classNames';
+import type { PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 /** The text mark a skipped step carries in the list: a dash. */
@@ -174,7 +175,7 @@ export interface StepProps {
     /** Check all steps is checking this step now: its banner shows the spinner. */
     checking?: boolean;
     /** What went wrong on this step: a check that failed, or a save. On the shown step only. */
-    problem?: string;
+    problem?: PlainText;
 }
 
 /** A notice line's room: one line of the notice's own class, never shown. */

@@ -103,13 +103,6 @@ describe('the Adobe CLI fallback: our sentence, the CLI words as the raw message
     });
 });
 
-/** What the select doors send the wizard: the `error` push's details (the dispatcher forwards the same message). */
-function pushedDetails(context: ReturnType<typeof createMockHandlerContext>): unknown[] {
-    return (context.sendMessage as jest.Mock).mock.calls
-        .filter(([type]: unknown[]) => type === 'error')
-        .map(([, data]: unknown[]) => (data as { details?: unknown }).details);
-}
-
 describe('the Console selection refusals reach the wizard word for word', () => {
     it('select-workspace with no project selected', async () => {
         const said = 'No project selected - cannot select workspace without project context';
@@ -119,7 +112,6 @@ describe('the Console selection refusals reach the wizard word for word', () => 
 
         expect(plainFailure(thrown)).toBe(said);
         expect((thrown as Error).message).toBe(said);
-        expect(pushedDetails(context)).toStrictEqual([said]);
     });
 
     it('select-project with no organization selected', async () => {
@@ -132,7 +124,6 @@ describe('the Console selection refusals reach the wizard word for word', () => 
 
         expect(plainFailure(thrown)).toBe(said);
         expect((thrown as Error).message).toBe(said);
-        expect(pushedDetails(context)).toStrictEqual([said]);
     });
 });
 

@@ -1238,7 +1238,7 @@
             "anchors": [
                 "(prereq.id === 'node' && nodeMissing)"
             ],
-            "line": 183,
+            "line": 182,
             "mutants": 3,
             "category": "branch",
             "reason": "nodeMissing can only ever be true for the 'node' prerequisite: it is assigned solely inside the `prereq.id === 'node'` guard on line 198 and initialised false otherwise. So mutating this operand \u2014 to true, to false, or to !== \u2014 cannot change the value of the disjunction for any input.",
@@ -1251,7 +1251,7 @@
             "anchors": [
                 "if (!prereq) continue;"
             ],
-            "line": 290,
+            "line": 289,
             "mutants": 1,
             "category": "branch",
             "reason": "`if (false)` removes a guard that the loop bound already makes unreachable: i is strictly less than prerequisites.length, so prerequisites?.[i] is never undefined for a dense array. The guard exists to satisfy the optional-index type, not to handle a reachable state.",
@@ -1264,7 +1264,7 @@
             "anchors": [
                 "if (checkResult.installed) {"
             ],
-            "line": 336,
+            "line": 335,
             "mutants": 4,
             "category": "branch",
             "reason": "Both arms of this if/else do nothing but call context.stepLogger.log \u2014 one with a tick and a version suffix, one with a cross. Flipping the condition, emptying either block, changes only WHICH step-log line prints. Killing it would mean asserting a logger call's arguments, which pins wording rather than behaviour.",
@@ -1277,7 +1277,7 @@
             "anchors": [
                 "for (let i = 0; i < (prerequisites?.length ?? 0); i++) {"
             ],
-            "line": 288,
+            "line": 287,
             "mutants": 1,
             "category": "branch",
             "reason": "`<` to `<=` runs one extra iteration at i === length, where `prerequisites?.[i]` is undefined and the very next line (`if (!prereq) continue;`) skips it. No collaborator is called and no message is sent on that iteration, so no test can observe it.",
@@ -1290,7 +1290,7 @@
             "anchors": [
                 "if (prereq.id === 'node' && nodeVersionStatus && nodeVersionStatus.length > 0) {"
             ],
-            "line": 172,
+            "line": 171,
             "mutants": 3,
             "category": "branch",
             "reason": "Each surviving mutant weakens one operand into a condition the OTHER operands already enforce. `prereq.id === 'node'` to true: nodeVersionStatus is assigned only inside the id === 'node' arm of the check loop, so it is undefined for every other prerequisite and the conjunction still short-circuits. `length > 0` to true or to >= 0: the only case they admit is an empty array, where the body's `some(v => !v.installed)` is false anyway, so nodeMissing does not move.",
@@ -1303,7 +1303,7 @@
             "anchors": [
                 "const userOptionalDeps = payload?.selectedOptionalDependencies ?? [];"
             ],
-            "line": 214,
+            "line": 213,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line sits inside `if (payload?.selectedStack)`, so payload is known truthy by the time it runs. Dropping the optional chain cannot throw.",
@@ -1316,7 +1316,7 @@
             "anchors": [
                 "const prereq = prerequisites?.[i];"
             ],
-            "line": 289,
+            "line": 288,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The loop bound is `i < (prerequisites?.length ?? 0)`, so the body runs only when prerequisites is truthy. Dropping the optional chain cannot throw.",
@@ -1329,7 +1329,7 @@
             "anchors": [
                 "const nodeVersionStatus = await context.prereqManager?.checkMultipleNodeVersions(nodeVersionMapping);"
             ],
-            "line": 92,
+            "line": 91,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires the check loop to be running over a non-empty prerequisite list, and that list comes from `context.prereqManager?.resolveDependencies(...)` earlier in the SAME invocation. A context whose prereqManager is undefined therefore never gets here \u2014 the loop has nothing to iterate. So no input can distinguish the optional chain from a plain member access.",
@@ -1342,7 +1342,7 @@
             "anchors": [
                 "const cachedResults = context.prereqManager?.getCacheManager().getPerVersionResults(prereq.id);"
             ],
-            "line": 141,
+            "line": 140,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires the check loop to be running over a non-empty prerequisite list, and that list comes from `context.prereqManager?.resolveDependencies(...)` earlier in the SAME invocation. A context whose prereqManager is undefined therefore never gets here \u2014 the loop has nothing to iterate. So no input can distinguish the optional chain from a plain member access.",
@@ -1355,7 +1355,7 @@
             "anchors": [
                 "checkResult = prereq ? await context.prereqManager?.checkPrerequisite(prereq) : undefined;"
             ],
-            "line": 313,
+            "line": 312,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires the check loop to be running over a non-empty prerequisite list, and that list comes from `context.prereqManager?.resolveDependencies(...)` earlier in the SAME invocation. A context whose prereqManager is undefined therefore never gets here \u2014 the loop has nothing to iterate. So no input can distinguish the optional chain from a plain member access.",
@@ -3089,18 +3089,6 @@
         {
             "module": "src/features/project-creation/ui/steps/IntegrationsStep.tsx",
             "anchors": [
-                "return a.trim().toLowerCase() === b.trim().toLowerCase();"
-            ],
-            "mutants": 1,
-            "category": "other",
-            "reason": "The surviving mutant drops the trim from 'b'. The only caller is commitRename, whose 'b' is already 'raw.trim()', and its own caller InlineRenameField trims before that again. No value reaching this parameter has surrounding whitespace, so the second trim cannot change an answer. The 'a' side IS killable and is killed \u2014 a stored name can carry padding.",
-            "decision": "none \u2014 the b-side trim is redundant with the caller, and the helper is right to keep it",
-            "recorded": "2026-09-04",
-            "source": "mutationLedger add"
-        },
-        {
-            "module": "src/features/project-creation/ui/steps/IntegrationsStep.tsx",
-            "anchors": [
                 "project={project?.title ?? project?.name}"
             ],
             "mutants": 2,
@@ -3115,7 +3103,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 178,
+            "line": 174,
             "mutants": 1,
             "category": "other",
             "reason": "A useCallback whose dependency array is empty is stable for the component's whole life. The mutant replaces it with a one-element array holding the SAME string literal on every render, and React compares dependencies with Object.is per element, so the callback is still created once and never recreated. Nothing observable differs.",
@@ -3192,18 +3180,6 @@
             "category": "branch",
             "reason": "CardAction spans nine verbs, but the wizard's card only ever emits three: menuActionsFor gives a pre-deploy card Manage APIs, Settings (for the ERP pair) and Remove, and onOpen calls handleCardAction with 'manage-apis' explicitly. Remove and Manage APIs each return before this line, so the only value that reaches it is already 'settings' and the comparison cannot answer false. It stays because the shared CardAction union does carry the other six. Re-triaged 2026-10-10 (PL-70 MUT-02): this row was written for the 'manage-apis' comparison when it was the last one; Settings arrived after it, the 'manage-apis' mutant is now killed by the ERP Settings test, and the unanswerable comparison moved one line down.",
             "decision": "none \u2014 no other action reaches this line from the wizard's card",
-            "recorded": "2026-09-04",
-            "source": "mutationLedger add"
-        },
-        {
-            "module": "src/features/project-creation/ui/steps/IntegrationsStep.tsx",
-            "anchors": [
-                "const trimmed = raw.trim();"
-            ],
-            "mutants": 1,
-            "category": "other",
-            "reason": "InlineRenameField trims before it calls onRename ('const trimmed = value.trim()' in its own commit) and cancels outright on an empty or unchanged result, so the raw string arriving here never carries surrounding whitespace. The trim is defence at the seam rather than a decision this caller can exercise; the WRITE it feeds is separately pinned by the whitespace test, which is what would catch it going missing from the other side.",
-            "decision": "none \u2014 the only caller has already trimmed",
             "recorded": "2026-09-04",
             "source": "mutationLedger add"
         },
@@ -4450,7 +4426,7 @@
             "anchors": [
                 "const ids = state.selectedAppBuilderComponents ?? [];"
             ],
-            "line": 266,
+            "line": 267,
             "mutants": 1,
             "category": "ArrayDeclaration",
             "reason": "Stryker fills the ?? [] fallback with a one-element array of its own marker string. Every id the loop cannot resolve is dropped: no source record is keyed by it, components.find returns undefined, and the iteration hits continue. The marker id therefore adds no row and the result is identical to the empty fallback.",
@@ -12210,18 +12186,6 @@
             "source": "PL-22 batch MUT-02"
         },
         {
-            "module": "src/core/ui/components/ErrorBoundary.tsx",
-            "anchors": [
-                "{this.state.error?.message || 'An unexpected error occurred'}"
-            ],
-            "mutants": 1,
-            "category": "optionalChain",
-            "reason": "Dropping the ?. would throw only in a render where hasError is true and error is null, and no such render exists: the only writer of hasError is getDerivedStateFromError, which sets error in the same object. Reaching it would mean calling setState from outside the component. The other side IS tested \u2014 a message-less error shows the fallback copy.",
-            "decision": "none \u2014 the chain matches the declared Error | null and costs nothing",
-            "recorded": "2026-09-06",
-            "source": "PL-22 batch MUT-02"
-        },
-        {
             "module": "src/core/handlers/errorHandling.ts",
             "anchors": [
                 "} else if (typeof errorOrMessage === 'string') {"
@@ -12265,7 +12229,7 @@
             "anchors": [
                 "const handleClick = useCallback((): void => onOpen?.(model.id), [model.id, onOpen]);"
             ],
-            "line": 114,
+            "line": 115,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker drops the ?. and calls onOpen(model.id) unconditionally, but handleClick is only ever wired up inside pressProps, which is {} when onOpen is absent \u2014 no role, no tabIndex, no onClick and no onKeyDown \u2014 so there is no path on which handleClick runs with onOpen undefined. The guard is required by the compiler (onOpen is optional), not by any reachable input. Verified by planting a non-null-asserted call and re-running the suite: 29 tests, all still green.",
@@ -13202,7 +13166,7 @@
             "anchors": [
                 "setPhase('creating');"
             ],
-            "line": 180,
+            "line": 181,
             "mutants": 1,
             "category": "string",
             "reason": "The phase written here is the one the step already holds: the initial phase is 'creating', and the only other value the pre-flight assigns ('github-app-install') returns before this line. When progress has already moved the phase on (a completed event at mount), the phase effect re-derives it from progress on the next commit whatever this writes, so a blanked or unchanged value renders the same settled screen.",
@@ -13902,7 +13866,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 174,
+            "line": 170,
             "mutants": 1,
             "category": "other",
             "reason": "A useCallback whose dependency array is empty is stable for the component's whole life. The mutant replaces it with a one-element array holding the SAME string literal on every render, and React compares dependencies with Object.is per element, so the callback is still created once and never recreated. Nothing observable differs. Same argument as the row for line 202: this is openAdd's array, that one openDestination's.",

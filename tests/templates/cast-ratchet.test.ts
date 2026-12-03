@@ -31,7 +31,9 @@ import * as path from 'path';
 // took its `stacksConfig as unknown as StacksConfig` cast with it.
 // 2026-10-20: 25 → 24. Deleting the old auto-updater (PL-80) took its
 // `error as unknown as Error` with it.
-const BASELINE = 24;
+// 2026-12-03: 24 → 23. The crashed-screen text (PL-124) sends the component stack to the
+// Debug Logs as text, so its `as unknown as Error` went.
+const BASELINE = 23;
 
 const ROOT = path.join(__dirname, '../..');
 

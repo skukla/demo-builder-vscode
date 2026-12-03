@@ -23,6 +23,7 @@ import type { TypeRow } from './installRows';
 import { LeadText } from '@/core/ui/components/ui/LeadText';
 import type { ActionButton, ModalStatus, ModalWait } from '@/core/ui/components/ui/Modal';
 import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface JobSummaryWindowProps {
     title: string;
@@ -30,7 +31,7 @@ export interface JobSummaryWindowProps {
     status?: ModalStatus;
     rows: readonly TypeRow[];
     /** What could not be read, as the problem line under the table says it. */
-    problem?: string;
+    problem?: PlainText;
     /** The check has answered: the table is known. */
     ready: boolean;
     waiting: ModalWait | false;

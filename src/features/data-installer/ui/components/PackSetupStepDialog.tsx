@@ -24,6 +24,7 @@ import { GuideDialog } from '@/core/ui/components/ui/GuideDialog';
 import type { ActionButton } from '@/core/ui/components/ui/Modal';
 import { SetupStepFacts } from '@/core/ui/components/ui/SetupStepFacts';
 import { STATUS_COPY, SetupStepHeader, type StepStatusView, savedStepStatus } from '@/core/ui/components/ui/SetupStepHeader';
+import type { PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 export interface PackSetupStepDialogProps {
@@ -31,7 +32,7 @@ export interface PackSetupStepDialogProps {
     /** A Check is running. */
     checking: boolean;
     /** Why the last Check could not answer, in the SC's words; it decides the banner while shown. */
-    failure?: string;
+    failure?: PlainText;
     onCheck: () => void;
     /** The Admin is being opened: the browser takes a few seconds to start. */
     openingAdmin?: boolean;
@@ -45,7 +46,7 @@ export interface PackSetupStepDialogProps {
  * panel does, not the guide's "Already set up in the store.", which read oddly right after the SC
  * did it (owner, 2026-10-31).
  */
-function statusOf(item: SetupChecklistItem, failure: string | undefined): StepStatusView {
+function statusOf(item: SetupChecklistItem, failure: PlainText | undefined): StepStatusView {
     if (failure) return { label: STATUS_COPY.unknown, tone: 'warning', line: failure };
     const saved = savedStepStatus(item);
     return item.state === 'done' && item.note ? { ...saved, line: item.note } : saved;

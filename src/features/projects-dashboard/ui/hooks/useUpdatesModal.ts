@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { UPDATES_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 import type {
     ApplyUpdatesResponse,
@@ -73,7 +73,7 @@ export interface RowFix {
     /** Check Again is asking. */
     checking: boolean;
     /** Why Fix with AI did not open. */
-    problem?: string;
+    problem?: PlainText;
 }
 
 /** Fixing the updates that did not apply, a row at a time. */

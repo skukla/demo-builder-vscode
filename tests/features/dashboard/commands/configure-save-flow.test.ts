@@ -192,7 +192,7 @@ describe('ConfigureProjectWebviewCommand - save spine', () => {
 
             expect(result).toEqual({
                 success: false,
-                error: 'No project found',
+                error: 'Failed to save configuration: No project found',
                 code: ErrorCode.CONFIG_INVALID,
             });
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
@@ -200,14 +200,14 @@ describe('ConfigureProjectWebviewCommand - save spine', () => {
             );
         });
 
-        it('surfaces a persistence failure with the underlying message', async () => {
+        it('surfaces a persistence failure in our words', async () => {
             stateManager.saveProject.mockRejectedValue(new Error('disk full'));
 
             const result = await save(command).handleSaveConfiguration({ configChanges: {} });
 
             expect(result).toEqual({
                 success: false,
-                error: 'disk full',
+                error: 'Failed to save configuration.',
                 code: ErrorCode.CONFIG_INVALID,
             });
             // The notification says it in plain words (PL-124 2e); the raw words reach the log.

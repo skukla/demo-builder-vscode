@@ -219,17 +219,10 @@ export async function handleSelectProject(
         }
 
         // Route through the canonical helper so we never accept a project under a
-        // wrong-org context. A mismatch surfaces a structured ORG_MISMATCH message
-        // (no terminal instruction) and aborts the selection.
+        // wrong-org context. A mismatch aborts the selection with a sentence of ours
+        // (no terminal instruction); ORG_MISMATCH is in the raw words for the log.
         const ctxResult = await resolveOrgContext(context, currentOrg.id);
         if (ctxResult.status !== 'ok') {
-            await context.sendMessage('error', {
-                message: 'Failed to select project',
-                details: orgMismatchMessage(ctxResult.status),
-                code: ErrorCode.ORG_MISMATCH,
-                targetOrg: ctxResult.targetOrg,
-                status: ctxResult.status,
-            });
             throw new PlainError(
                 orgMismatchMessage(ctxResult.status),
                 `ORG_MISMATCH: cannot select project in org ${currentOrg.id}`,
@@ -258,11 +251,6 @@ export async function handleSelectProject(
     } catch (error) {
         context.debugLogger.debug('[Project] Exception caught in handleSelectProject:', error);
         context.logger.error('Failed to select project:', error as Error);
-        // A sentence of ours when the failure carries one; the raw words are in the log above.
-        await context.sendMessage('error', {
-            message: 'Failed to select project',
-            details: plainOf(error) ?? toError(error).message,
-        });
         // Re-throw so the handler can send proper response
         throw error;
     }

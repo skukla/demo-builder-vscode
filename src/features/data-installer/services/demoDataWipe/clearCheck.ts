@@ -30,7 +30,7 @@ import type { WipeCategory } from './wipeReads';
 import type { WipeScope } from './wipeScope';
 import { classifyTransience } from '@/core/errors';
 import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
-import { andList } from '@/core/utils/andList';
+import { plainAnd, plainLine, plainName } from '@/core/utils/plainText';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import type { ClearCheck, ClearRecords, ClearUnread } from '@/types/demoDataWipe';
 
@@ -119,7 +119,7 @@ export function checkOf(inputs: CheckInputs): Omit<ClearCheck, 'project' | 'toke
         ...(Object.keys(unread).length > 0 ? { unread } : {}),
         total: rows.reduce((sum, row) => sum + row.count, 0),
         ...(slow.length > 0
-            ? { problem: `Commerce didn't answer for ${andList(slow.map(dataTypeLabel))}.` }
+            ? { problem: plainLine`Commerce didn't answer for ${plainAnd(slow.map((type) => plainName(dataTypeLabel(type))))}.` }
             : {}),
     };
 }

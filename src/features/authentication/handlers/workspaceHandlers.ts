@@ -8,7 +8,7 @@
 
 import { classifyTransience } from '@/core/errors';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { knownPlain, PlainError, plain, plainOf } from '@/core/utils/plainText';
+import { knownPlain, PlainError, plain } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -129,10 +129,6 @@ export async function handleSelectWorkspace(
         return { success: true };
     } catch (error) {
         context.logger.error('[Workspace] Failed to select workspace:', error as Error);
-        await context.sendMessage('error', {
-            message: 'Failed to select workspace',
-            details: plainOf(error) ?? toError(error).message,
-        });
         // Re-throw so the handler can send proper response
         throw error;
     }

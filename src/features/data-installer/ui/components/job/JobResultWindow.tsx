@@ -13,13 +13,14 @@ import { datapackResultWords, KeptRootFacts } from '../datapackResultWords';
 import type { ResultContent } from '../importResult';
 import type { ActionButton } from '@/core/ui/components/ui/Modal';
 import { ResultWindow } from '@/core/ui/components/ui/ResultDialog';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface JobResultWindowProps {
     result: ResultContent;
     actionButtons?: ActionButton[];
     onClose: () => void;
     /** Fix with AI had nothing to fix: the extension's refusal, on the problem line (step-07 P5). */
-    problem?: string;
+    problem?: PlainText;
     /**
      * The Admin step's Check: runs the uninstall again, which takes the category out once the store
      * no longer uses it, or ends on the same step (walk F153).

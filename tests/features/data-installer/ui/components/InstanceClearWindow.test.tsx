@@ -20,6 +20,7 @@ import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { InstanceClearWindow } from '@/features/data-installer/ui/components/InstanceClearWindow';
 import type { ClearCheck, DemoDataRequest } from '@/types/demoDataWipe';
 import type { HandlerResponse } from '@/types/handlers';
+import { plain } from '@/core/utils/plainText';
 
 const mockRequest = webviewClient.request as jest.Mock;
 
@@ -215,7 +216,7 @@ describe('the batch save question (P6-Q4)', () => {
 });
 
 describe('a list read again (review items 5 and 6)', () => {
-    const SLOW: ClearCheck = { ...INSTANCE_CHECK_NO_CHANGES, token: 'instance-slow', unread: { companies: 'slow' }, problem: "Commerce didn't answer for Companies." };
+    const SLOW: ClearCheck = { ...INSTANCE_CHECK_NO_CHANGES, token: 'instance-slow', unread: { companies: 'slow' }, problem: plain("Commerce didn't answer for Companies.") };
     const AGAIN: ClearCheck = { ...INSTANCE_CHECK_NO_CHANGES, token: 'instance-again' };
 
     it('unticks "I understand" when Retry brings a new list', async () => {

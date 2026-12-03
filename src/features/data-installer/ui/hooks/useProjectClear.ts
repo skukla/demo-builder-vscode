@@ -13,6 +13,7 @@ import { useCallback, useState } from 'react';
 import { type DemoDataCheckState, useDemoDataCheck } from './useDemoDataCheck';
 import { useFixWithAi } from './useFixWithAi';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import type { PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 
 export interface ProjectClear extends DemoDataCheckState {
@@ -25,7 +26,7 @@ export interface ProjectClear extends DemoDataCheckState {
      * Why a way to a fix did not open, for the problem line: Commerce Admin's refusal, or Fix with AI's
      * when there is nothing to fix (step-07 P5). Absent when it opened.
      */
-    fixProblem?: string;
+    fixProblem?: PlainText;
     fixWithAi: () => void;
     openAdmin: () => void;
 }
@@ -34,7 +35,7 @@ export interface ProjectClear extends DemoDataCheckState {
 export type ClearFixes = Pick<ProjectClear, 'fixProblem' | 'fixWithAi' | 'openAdmin'>;
 
 export function useClearFixes(): ClearFixes {
-    const [adminProblem, setAdminProblem] = useState<string | undefined>(undefined);
+    const [adminProblem, setAdminProblem] = useState<PlainText | undefined>(undefined);
     const fix = useFixWithAi('clear-check');
     const openAdmin = useCallback((): void => {
         setAdminProblem(undefined);

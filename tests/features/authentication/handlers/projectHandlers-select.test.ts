@@ -8,6 +8,7 @@
  */
 
 import { handleSelectProject } from '@/features/authentication/handlers/projectHandlers';
+import { plainOf } from '@/core/utils/plainText';
 import { createMockContext } from './projectHandlers.testUtils';
 import { validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 import { entityServicesOf } from '../../../helpers/authenticationServiceFake';
@@ -84,17 +85,6 @@ describe('projectHandlers - Selection', () => {
             );
         });
 
-        it('reports the missing org on the error channel with its exact wording', async () => {
-            entityServicesOf(mockContext.authManager).resolver.getCurrentOrganization.mockResolvedValue(undefined);
-
-            await expect(handleSelectProject(mockContext, { projectId: 'proj-123' })).rejects.toThrow();
-
-            expect(mockContext.sendMessage).toHaveBeenCalledWith('error', {
-                message: 'Failed to select project',
-                details: 'No organization selected - cannot select project without org context',
-            });
-        });
-
         it('without an auth manager: the same missing-org refusal, not a crash', async () => {
             const ctx = { ...mockContext, authManager: undefined };
 
@@ -120,7 +110,7 @@ describe('projectHandlers - Selection', () => {
             );
         });
 
-        it('routes through ensureOrgContext and sends ORG_MISMATCH when target org needs re-login', async () => {
+        it('routes through ensureOrgContext and refuses when target org needs re-login', async () => {
             const projectId = 'proj-123';
             // Current org is selectable in getCurrentOrganization, but the selectable
             // list does NOT contain it -> needs_relogin escalation.
@@ -128,15 +118,11 @@ describe('projectHandlers - Selection', () => {
                 { id: 'different-org', code: 'D', name: 'Different' },
             ]);
 
-            await expect(handleSelectProject(mockContext, { projectId })).rejects.toThrow();
+            const refused = await handleSelectProject(mockContext, { projectId }).catch((error: unknown) => error);
 
-            const errorCall = mockContext.sendMessage.mock.calls.find(
-                (c: unknown[]) => c[0] === 'error',
-            );
-            expect(errorCall).toBeDefined();
-            const payload = errorCall![1] as { details?: string; code?: string };
-            expect(payload.code).toBe('ORG_MISMATCH');
-            expect(payload.details ?? '').not.toContain('aio console org select');
+            expect((refused as Error).message).toContain('ORG_MISMATCH');
+            expect(plainOf(refused)).toEqual(expect.any(String));
+            expect(plainOf(refused)).not.toContain('aio console org select');
         });
 
         it('accepts the selection (no global mutation) when target org is selectable', async () => {

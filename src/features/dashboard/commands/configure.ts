@@ -397,12 +397,13 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             this.logger.error('[Configure] Failed to save configuration:', error as Error);
             // Our own sentence after the colon; another failure's words are in the log above.
             const said = plainOf(error);
-            await showPlainError(
-                said ? plainLine`Failed to save configuration: ${said}` : plain('Failed to save configuration.'),
-            );
+            const sentence = said
+                ? plainLine`Failed to save configuration: ${said}`
+                : plain('Failed to save configuration.');
+            await showPlainError(sentence);
             return {
                 success: false,
-                error: (error as Error).message,
+                error: sentence,
                 code: ErrorCode.CONFIG_INVALID,
             };
         }
