@@ -85,6 +85,10 @@ const adminResponse = (status: number, xError?: string, codeStatus?: number) => 
     headers: { get: (h: string) => (h.toLowerCase() === 'x-error' ? (xError ?? null) : null) },
 });
 
+const ANSWERED_WITHOUT_STATUS =
+    `AEM answered (HTTP 200) but did not say what it knows about the code in ${REPO}. ` +
+    'Wait a minute, then run diagnostics again.';
+
 describe('probeGitHubCredential', () => {
     beforeEach(() => jest.clearAllMocks());
 
@@ -468,7 +472,36 @@ describe('probeGitHubCredential', () => {
 
             expect(result.adminApi?.codeStatus).toBeUndefined();
             expect(result.adminApi?.error).toBeUndefined();
-            expect(result.verdict).toMatch(/healthy/i);
+            expect(result.verdict).toBe(ANSWERED_WITHOUT_STATUS);
+        });
+
+        // EDS-89: AEM answered, so "Couldn't reach AEM" sent people to check their connection.
+        it('says AEM answered when its answer is not JSON', async () => {
+            routeFetch({
+                user: okUser(),
+                repo: okRepo(true),
+                admin: {
+                    ...adminResponse(200),
+                    json: jest.fn().mockRejectedValue(new SyntaxError('Unexpected token <')),
+                },
+            });
+
+            const result = await probeGitHubCredential(tokenService(TOKEN), REPO, makeLogger());
+
+            expect(result.adminApi).toEqual({ httpStatus: 200 });
+            expect(result.verdict).toBe(ANSWERED_WITHOUT_STATUS);
+        });
+
+        it('still says AEM is unreachable when its answer was cut off', async () => {
+            routeFetch({
+                user: okUser(),
+                repo: okRepo(true),
+                admin: { ...adminResponse(200), json: jest.fn().mockRejectedValue(new Error('terminated')) },
+            });
+
+            const result = await probeGitHubCredential(tokenService(TOKEN), REPO, makeLogger());
+
+            expect(result.verdict).toMatch(/Couldn't reach AEM \(terminated\)/);
         });
 
         it('leaves the code status unknown when the AEM body is empty', async () => {
