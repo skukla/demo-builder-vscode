@@ -50,6 +50,7 @@ function project(overrides: Partial<Project> = {}): Project {
     return createMockProject({
         name: 'shop',
         path: '/p/shop',
+        selectedStack: 'eds-accs',
         componentSelections: { backend: 'adobe-commerce-accs' },
         componentConfigs: { 'adobe-commerce-accs': { ACCS_WEBSITE_CODE: 'citisignal' } },
         commerceStoreStructure: {
@@ -164,6 +165,16 @@ describe('replaceStoreScopePages', () => {
         expect(result.lines).toStrictEqual([]);
         expect(p.edsStorefrontState?.catalogPagesPending).toBeUndefined();
         expect(p.edsStorefrontStatusSummary).toBe('published');
+    });
+
+    it('leaves the storefront out of date when a setting was saved since the publish began (EDS-76)', async () => {
+        const p = project({ componentConfigs: { 'adobe-commerce-accs': { ACCS_WEBSITE_CODE: 'saved-since' } } });
+        const { deps } = await setUp(p);
+
+        await replaceStoreScopePages(p, deps);
+
+        expect(p.edsStorefrontState?.catalogPagesPending).toBeUndefined();
+        expect(p.edsStorefrontStatusSummary).toBe('stale');
     });
 
     it('hands the removal the Helix site by GitHub owner and repo', async () => {

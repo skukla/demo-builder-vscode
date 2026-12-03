@@ -36,6 +36,7 @@ import {
     type ProductPageRemovalResult,
     type ProductPageSite,
 } from './productPageRemoval';
+import { statusAfterPublish } from './storefrontStalenessDetector';
 import { clearCatalogPagesPending } from './storeScopeChange';
 import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -164,9 +165,9 @@ async function publishProductPages(deps: StoreScopePagesDeps, report: StoreScope
 
 async function clearMarker(project: Project, deps: StoreScopePagesDeps): Promise<void> {
     clearCatalogPagesPending(project);
-    // The doors call this only after a config publish the CDN took, so the marker was
-    // all that kept the storefront stale.
-    if (project.edsStorefrontStatusSummary === 'stale') project.edsStorefrontStatusSummary = 'published';
+    // The doors call this only after a config publish the CDN took, so what is left to keep the
+    // storefront stale is a setting saved since that publish began (EDS-76).
+    if (project.edsStorefrontStatusSummary === 'stale') project.edsStorefrontStatusSummary = statusAfterPublish(project);
     try {
         await deps.persist(project);
     } catch (error) {
