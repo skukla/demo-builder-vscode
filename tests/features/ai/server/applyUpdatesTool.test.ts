@@ -34,6 +34,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
 import { callRequestsConsent } from '@/features/ai/server/inExtensionMcpServer';
 import { emptyResult, type ApplyUpdatesResult } from '@/features/updates/services/updateApplyResult';
+import { plain } from '@/core/utils/plainText';
 
 const computeMock = computeProjectUpdateSelections as jest.Mock;
 const applyMock = applyUpdatesHeadless as jest.Mock;
@@ -214,7 +215,7 @@ describe('apply_updates', () => {
             successCount: 1,
             failCount: 0,
             errors: [],
-            installed: ['Added 1 block from Demo Builder Blocks to test-storefront.'],
+            installed: [plain('Added 1 block from Demo Builder Blocks to test-storefront.')],
         };
         applyMock.mockResolvedValueOnce(applyResult({ blockLibraryInstall: installResult, totalApplied: 1 }));
         const s = fakeServer();
@@ -260,7 +261,7 @@ describe('apply_updates', () => {
         const boilerplate = {
             successCount: 0,
             failCount: 1,
-            errors: ['Tailspin (Adobe boilerplate): The update stopped on 1 file that was edited (…).'],
+            errors: [plain('Tailspin (Adobe boilerplate): The update stopped on 1 file that was edited (…).')],
             clashes: [{
                 project: 'Tailspin',
                 projectName: 'tailspin',
@@ -459,7 +460,7 @@ describe('apply_updates — integrations', () => {
     });
 
     it('with confirm, hands the apply a context that can run the pair update, and reports the category', async () => {
-        const integration = { successCount: 1, failCount: 0, errors: [], applied: ['Updated from a to b.'] };
+        const integration = { successCount: 1, failCount: 0, errors: [], applied: [plain('Updated from a to b.')] };
         applyMock.mockResolvedValueOnce(applyResult({ integration, totalApplied: 1 }));
         const s = fakeServer();
         registerApplyUpdatesTool(s, ctxFactory);

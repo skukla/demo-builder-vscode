@@ -22,6 +22,7 @@
 
 import * as vscode from 'vscode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { describeUpdateLeftOut } from '@/features/eds/services/addedEntriesRecord';
 import { applyAdobeMcpUpdate } from '@/features/updates/services/adobeMcpUpdateCore';
@@ -38,9 +39,10 @@ import { applyFinish } from '@/features/updates/services/updateApplyFinish';
 import {
     answeredClashOutcome,
     emptyResult,
-    failureWords,
     mergeInto,
     outcomeOf,
+    recordFailed,
+    recordFailure,
     type ApplyUpdatesResult,
     type CategoryResult,
     type ItemOutcome,
@@ -85,8 +87,7 @@ function storefrontWrites(s: UpdateSelections): Array<{ project: Project }> {
 }
 
 /** A library kept under the `ask` setting: the core records only its name. */
-const KEPT_BLOCKS: DescribeItem = (result) => outcomeOf(result, () => 'Not updated — your blocks were kept.');
-
+const KEPT_BLOCKS: DescribeItem = (result) => outcomeOf(result, () => plain('Not updated — your blocks were kept.'));
 
 // ==========================================================
 // Per-category apply cores (modal-free)
@@ -101,23 +102,19 @@ async function applyForkSync(
     if (items.length === 0) return result;
     const svc = new ForkSyncService(ctx.secrets, ctx.logger);
     for (const item of items) {
-        onProgress?.(S.syncingSourceRepos.label, `${item.owner}/${item.repo}`);
+        const repo = plainName(`${item.owner}/${item.repo}`);
+        onProgress?.(S.syncingSourceRepos.label, repo);
         try {
             const r = await svc.syncFork(item.owner, item.repo, item.branch);
             if (r.success) {
                 result.successCount++;
                 ctx.logger.info(`[Updates] Fork synced: ${item.owner}/${item.repo}`);
             } else {
-                result.failCount++;
-                result.errors.push(
-                    `${item.owner}/${item.repo}: ${r.conflict ? 'diverged from upstream (cannot fast-forward)' : r.message || 'sync failed'}`,
-                );
+                // Only a fork with changes of its own answers without succeeding; any other failure throws.
+                recordFailed(result, plainLine`${repo}: this repository has changes of its own, so it was not updated.`, r.message);
             }
         } catch (error) {
-            result.failCount++;
-            result.errors.push(
-                `${item.owner}/${item.repo}: ${failureWords(error)}`,
-            );
+            recordFailure(result, repo, plain('The repository was not updated.'), error);
             ctx.logger.error(
                 `[Updates] Fork sync error: ${item.owner}/${item.repo}`,
                 error as Error,
@@ -161,10 +158,7 @@ async function applyComponents(
                 result.successCount++;
                 ctx.logger.info(`[Updates] Updated ${update.componentId} in ${project.name}`);
             } catch (error) {
-                result.failCount++;
-                result.errors.push(
-                    `${update.componentId} in ${project.name}: ${failureWords(error)}`,
-                );
+                recordFailure(result, plainName(`${shown} in ${project.name}`), plain('The component was not updated.'), error);
                 ctx.logger.error(
                     `[Updates] Failed to update ${update.componentId} in ${project.name}`,
                     error as Error,
@@ -195,8 +189,7 @@ async function applyAdobeMcp(
             await applyAdobeMcpUpdate(project, packageName, latestVersion, ctx);
             result.successCount++;
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${project.name}: ${failureWords(error)}`);
+            recordFailure(result, plainName(project.name), plain('The AI tools were not updated.'), error);
             ctx.logger.error(
                 `[Updates] Failed to update ${packageName} in ${project.name}`,
                 error as Error,
@@ -240,13 +233,12 @@ async function applyAddons(
             if (note) (result.leftOut ??= []).push(note);
             // Kept under 'ask', by a person's answer or by the headless default: not applied.
             if (setting === 'ask' && behavior === 'disabled') {
-                (result.deferred ??= []).push(item.library.name);
+                (result.deferred ??= []).push(plainName(item.library.name));
             } else {
                 result.successCount++;
             }
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${item.library.name}: ${failureWords(error)}`);
+            recordFailure(result, plainName(item.library.name), plain('The block library was not updated.'), error);
             ctx.logger.error(
                 `[Updates] Failed to update block library "${item.library.name}"`,
                 error as Error,
@@ -276,8 +268,7 @@ async function applyBlockLibraryInstalls(
             result.successCount++;
             (result.installed ??= []).push(describeInstallOutcome(outcome, getProjectDisplayName(item.project)));
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${item.library.name}: ${failureWords(error)}`);
+            recordFailure(result, plainName(item.library.name), plain('The block library was not added.'), error);
             ctx.logger.error(
                 `[Updates] Failed to install block library "${item.library.name}"`,
                 error as Error,

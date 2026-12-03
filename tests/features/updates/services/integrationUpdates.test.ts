@@ -64,7 +64,7 @@ function probe() {
 
 function makeCtx() {
     const updateIntegrationPair = jest.fn<ReturnType<IntegrationPairUpdater>, Parameters<IntegrationPairUpdater>>(
-        async () => ({ success: true, detail: 'Updated from a to b.' }),
+        async () => ({ success: true, detail: plain('Updated from a to b.') }),
     );
     return {
         secrets: createMockSecretStorage().secrets,
@@ -184,7 +184,7 @@ describe('applyIntegrationUpdates', () => {
         ctx.updateIntegrationPair.mockImplementation(async (_project, _id, report) => {
             report('Fetching the update');
             report('Deploying', 'Running aio app deploy');
-            return { success: true, detail: 'Updated from a to b.' };
+            return { success: true, detail: plain('Updated from a to b.') };
         });
 
         const result = await applyIntegrationUpdates([item], ctx, onProgress);
@@ -236,7 +236,7 @@ describe('applyIntegrationUpdates', () => {
 
     it('keeps the raw words of an update that landed, for an agent', async () => {
         const ctx = makeCtx();
-        ctx.updateIntegrationPair.mockResolvedValue({ success: true, detail: 'Updated.', agentDetail: 'subscribe answered 400' });
+        ctx.updateIntegrationPair.mockResolvedValue({ success: true, detail: plain('Updated.'), agentDetail: 'subscribe answered 400' });
 
         const result = await applyIntegrationUpdates([pair()], ctx);
 

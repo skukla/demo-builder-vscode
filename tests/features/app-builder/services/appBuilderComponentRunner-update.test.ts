@@ -283,7 +283,7 @@ describe('updateAppBuilderComponent', () => {
 
             expect(result).toEqual({
                 success: true,
-                detail: 'Deployed 7804f3e, which an earlier update fetched but did not deploy.',
+                detail: 'Deployed the newer code, which an earlier update fetched but did not deploy.',
             });
             expect(deps.installComponentDependencies).toHaveBeenCalledTimes(1);
             expect(deps.deployApp).toHaveBeenCalledTimes(1);

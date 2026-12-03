@@ -311,6 +311,7 @@ describe('merge strategy — the exact git conversation', () => {
             strategy: 'merge',
             syncedCommit: '',
             error: `The template update could not be applied: ${reason}.`,
+            said: 'The template update could not be applied.',
         });
         expect(gitCalls()).not.toContainEqual(expect.stringMatching(/reset --hard|read-tree/));
         expect(pushed()).toBe(false);
@@ -338,6 +339,7 @@ describe('merge strategy — the exact git conversation', () => {
             success: false,
             strategy: 'merge',
             syncedCommit: '',
+            said: expect.stringMatching(/^The update stopped on 1 file/),
             conflicts: ['blocks/hero/hero.js'],
             clash: {
                 source: { owner: 'adobe', repo: 'aem-boilerplate-commerce' },

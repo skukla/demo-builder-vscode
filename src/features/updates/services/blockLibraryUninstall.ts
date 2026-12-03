@@ -21,8 +21,8 @@
 
 import { sameRepo } from './blockLibraryInstall';
 import { COMPONENT_IDS } from '@/core/constants';
+import { knownCause } from '@/core/utils/failureSentence';
 import {
-    notYetPlain,
     PlainError,
     plain,
     plainClause,
@@ -77,7 +77,7 @@ export interface BlockLibraryUninstallOutcome {
     /** Authoring entries left in place because the SC changed them. */
     leftEntries: LeftEntry[];
     /** Why the DA.live block list was not updated, when it was not. */
-    daLiveError?: string;
+    daLiveError?: PlainText;
 }
 
 function storefrontMetadata(project: Project): Record<string, unknown> | undefined {
@@ -166,14 +166,14 @@ async function removeFromDaLive(
     repoName: string,
     blockIds: string[],
     deps: BlockLibraryUninstallDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (blockIds.length === 0) return undefined;
     const metadata = storefrontMetadata(project);
     const org = stringOf(metadata?.daLiveOrg);
     // Legacy-first, repository fallback — the rule `extractRepublishParams` reads it by.
     const site = stringOf(metadata?.daLiveSite) ?? repoName;
-    if (!org) return 'this project has no DA.live organization';
-    if (!deps.daLive) return 'not signed in to DA.live';
+    if (!org) return plain('this project has no DA.live organization');
+    if (!deps.daLive) return plain('not signed in to DA.live');
     try {
         for (const blockId of blockIds) {
             await deps.daLive.removeBlockFromLibrary(org, site, { blockId });
@@ -181,7 +181,7 @@ async function removeFromDaLive(
         return undefined;
     } catch (error) {
         deps.logger.warn(`[Updates] DA.live block list not updated: ${(error as Error).message}`);
-        return (error as Error).message;
+        return plainClause(knownCause(error) ?? plain('DA.live gave an error'));
     }
 }
 
@@ -276,7 +276,7 @@ export async function applyBlockLibraryUninstall(
 }
 
 function describeLeftBlock(block: LeftBlock): PlainText {
-    const id = notYetPlain(block.id);
+    const id = plainName(block.id);
     if (block.reason === 'shared') return plainLine`${id} (also in ${plainName(String(block.sharedWith))})`;
     if (block.reason === 'changed') return plainLine`${id} (changed since it was added)`;
     return plainLine`${id} (could not be compared with the library)`;
@@ -319,12 +319,12 @@ export function describeUninstallOutcome(
     if (outcome.leftEntries.length > 0) {
         const noun = outcome.leftEntries.length === 1 ? plain('entry') : plain('entries');
         const named = plainList(
-            outcome.leftEntries.map((entry) => plainLine`${notYetPlain(entry.id)} (${notYetPlain(entry.file)})`),
+            outcome.leftEntries.map((entry) => plainLine`${plainName(entry.id)} (${plainName(entry.file)})`),
         );
         sentences.push(plainLine`Left ${outcome.leftEntries.length} authoring ${noun} changed by hand: ${named}.`);
     }
     if (outcome.daLiveError) {
-        sentences.push(plainLine`The removed blocks were not taken off DA.live (${plainClause(notYetPlain(outcome.daLiveError))}).`);
+        sentences.push(plainLine`The removed blocks were not taken off DA.live (${outcome.daLiveError}).`);
     }
     return plainJoin(sentences);
 }

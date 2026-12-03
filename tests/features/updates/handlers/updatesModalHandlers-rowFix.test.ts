@@ -147,6 +147,10 @@ describe('whether a retry can help a failed row', () => {
             expect.objectContaining({ state: 'failed', retryable: false }),
             { id: template?.id, state: 'failed', message: "The app didn't deploy.", retryable: true },
         ]);
+        // The SC's AI gets the raw words with the sentence (PL-124).
+        await h.handleFixUpdateWithAi(ctx, { id: template?.id ?? '' });
+        const [, request] = mockExecuteCommand.mock.calls.find(([c]) => c === 'demoBuilder.openInClaude') ?? [];
+        expect(request.prompt).toContain("- What it said: The app didn't deploy. (connect ETIMEDOUT)");
     });
 });
 

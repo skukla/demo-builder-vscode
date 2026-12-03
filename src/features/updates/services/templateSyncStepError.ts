@@ -1,4 +1,4 @@
-import { PlainError, type PlainText } from '@/core/utils/plainText';
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 
 /**
  * A template update step that failed.
@@ -22,15 +22,14 @@ export class TemplateSyncStepError extends PlainError {
 }
 
 /**
- * A required Demo Builder fix that no longer fits the updated code, so the update stopped. A
- * plain `Error`, not a {@link PlainError}: its sentence names the fix by its id, which is not a
- * name the SC chose and so is never marked plain, and dropping it would lose the one word that
- * says which fix it was (PL-124 slice 2d, rules 2 and 3). The patch engine's own text is logged
- * where this is thrown (`reapplyPatchesInCheckout`).
+ * A required Demo Builder fix that no longer fits the updated code, so the update stopped. The SC's
+ * sentence leaves out the fix's id, a code nobody chose; the message names it, for an agent and the
+ * log. The patch engine's own text is logged where this is thrown (`reapplyPatchesInCheckout`).
  */
-export class RequiredFixUnfitError extends Error {
+export class RequiredFixUnfitError extends PlainError {
     constructor(patchId: string) {
         super(
+            plain('A required Demo Builder fix no longer fits the updated code, so the update was not applied. Reset the project to rebuild it at the tested version.'),
             `A required Demo Builder fix (${patchId}) no longer fits the updated code, `
                 + 'so the update was not applied. Reset the project to rebuild it at the tested version.',
         );

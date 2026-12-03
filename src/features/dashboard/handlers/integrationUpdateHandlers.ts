@@ -35,7 +35,7 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, PlainError, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { rawFrom } from '@/features/app-builder/services/appBuilderRunAnswers';
 import {
@@ -57,7 +57,7 @@ import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 import type { OperationPosition } from '@/types/webviewPayloads';
 
-type UpdateResult = GuardableResult & { detail?: string };
+type UpdateResult = GuardableResult & { detail?: PlainText };
 type Report = (message: string, subMessage?: string, position?: OperationPosition) => void;
 
 /**

@@ -828,6 +828,9 @@ develop (2026-12-02).
 (`tests/sop/plain-text-debt.test.ts`, whose notes say what each step changed). **Next: step 5,
 everything else** (its file list is below), then 6. Each step starts on the owner's word.
 
+**2026-12-03: step 5 is done** (5a, and 5b in three commits), all on develop, and the debt is zero.
+**Next: step 6, the ban**: "What step 6, the ban, needs" below.
+
 **Step 3 results (2026-12-02).** The storefront holds no `notYetPlain`. Both recorded exceptions
 (decision 15) are typed: the patch report's pop-up and the BYOM warning. Its own sentences not yet
 typed fell from 89 to 51. The 51 stay for one of these reasons:
@@ -931,6 +934,37 @@ beside the agent's text (`said` on `asText` and `asRawText`, read by `saidBehind
 passes its handler's `error`. A tool that gives none is named without a reason ("Agent: Changing Commerce
 records failed."), and the log keeps the answer.
 
+**5b, third part: the updates (2026-12-03).** Nothing in `src/` is passed through any more. Each kind of
+update that fails says what was not updated (`recordFailure`, which replaced `failureWords`). A template
+update carries its sentence in `said` beside the words for an agent (`refusal`, `mergeFailure`), and a
+required fix that no longer fits is said without its id. What an update could not put back is an
+`UpdateNote`: the line an SC reads, and `raw` naming the fix. The raw words go to the log, to
+`categories.<kind>.agentDetail` for an agent, to the Retry check, and to Fix with AI's prompt.
+
+**What step 6, the ban, needs (2026-12-03).** Step 5 is done. Step 6 starts on the owner's word.
+- **Delete `notYetPlain`** from `plainText.ts`. Nothing in `src/` calls it. Tests still name it: some build a
+  typed fixture with it (use `plain` or `plainName`), and some prove the debt counter or the own-sentences
+  scan (these change with the ban).
+- **Turn the debt test into a ban** with its two controls (`tests/sop/plain-text-debt.test.ts`), and take
+  `--debt` out of the `plain_words` tool, whose list is now empty.
+- **Delete `tests/sop/user-facing-errors.test.ts` and its ledger**, as decided. First check each ledger row
+  left: one whose text still reaches a screen needs its own sentence, not the deletion.
+- **Two leftovers the type does not cover yet.** `PrerequisiteStatusPayload.message` is still a `string`.
+  The `'error'` messages `projectHandlers.ts`, `workspaceHandlers.ts` and `checkHandler.ts` send seem to have
+  no listener in any webview: confirm it, then delete them.
+- **`plainName` is the one door left for raw text.** It marks any string, so the handbook's rule and the
+  reviewer brief have to say it is for names, ids and paths only.
+- **Widen the words check, write the convention into the handbook,** and bring the own-sentences gap
+  ceilings down to what remains.
+- **DI-27** is built: the record holds the SC's sentence (`shown`) beside the raw `reason`, every screen
+  draws `shown`, and an old record shows only a sentence of ours it can match, else a fallback. Nothing is
+  left for step 6.
+- **DI-28** is built (5b's first part). Nothing is left for step 6.
+- **DI-29** is still open and stands on its own: a copy where every data type fails names no reason. The
+  ban neither needs it nor fixes it.
+- **Filed on the way, not part of the ban:** PL-128 (a failed Adobe project delete says too much) and AI-88
+  (an agent's failed create, delete or reset reads as done).
+
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
   becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the
@@ -972,7 +1006,6 @@ fails names no reason).
 
 - **DI-26** (engine job errors plain): its own half in slice 2a, its fields in slice 4, its fallback
   in slice 5. Built (`.rptc/backlog/2026-11-30-engine-job-errors-plain.md`).
-- **DI-27** (creation install failure stored raw): slices 3, 4 and 6. Filed, and still open
-  (`.rptc/backlog/2026-11-30-creation-install-failure-plain.md`). Check what slice 5 step 1 already
-  did for it before working it.
+- **DI-27** (creation install failure stored raw): slices 3, 4 and 5. Built
+  (`.rptc/backlog/2026-11-30-creation-install-failure-plain.md`).
 - **PL-102** stays open until slice 5 merges.

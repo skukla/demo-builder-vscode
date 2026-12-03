@@ -4,7 +4,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
@@ -53,7 +53,7 @@ export class ExtensionUpdater {
             const reload = await askDuringOperation(
                 {
                     title: plain('Reload to Finish Updating'),
-                    message: plainLine`Demo Builder updated to v${notYetPlain(newVersion)}. Reload the window to start using it?`,
+                    message: plainLine`Demo Builder updated to v${plainName(newVersion)}. Reload the window to start using it?`,
                 },
                 'Reload Now',
                 'Later',

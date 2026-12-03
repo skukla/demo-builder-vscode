@@ -32,6 +32,7 @@ import { installQuickEdit } from '@/features/eds/services/quickEditPublisher';
 import { extractResetParams, resolveStorefrontConfig } from '@/features/eds/services/reset/edsResetParams';
 import { bringStorefrontUpToDate } from '@/features/eds/services/storefront/storefrontUpToDate';
 import { RequiredFixUnfitError } from '@/features/updates/services/templateSyncStepError';
+import type { UpdateNote } from '@/features/updates/services/templateSyncTypes';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -126,11 +127,16 @@ export async function reapplyPatchesInCheckout(
     return results;
 }
 
-/** One plain line per patch the update could not put back. */
-export function patchesNotPutBack(results: readonly CodePatchResult[]): string[] {
+/** One of Demo Builder's fixes an update could not put back, named by its id for an agent and the log. */
+export function fixNotPutBack(patchId: string, reason = 'no reason given'): UpdateNote {
+    return { line: plain('A Demo Builder fix could not be put back.'), raw: `A Demo Builder fix could not be put back: ${patchId} (${reason}).` };
+}
+
+/** A note per patch the update could not put back. */
+export function patchesNotPutBack(results: readonly CodePatchResult[]): UpdateNote[] {
     return results
         .filter((r) => !r.applied)
-        .map((r) => `A Demo Builder fix could not be put back: ${r.patchId} (${r.reason ?? 'no reason given'}).`);
+        .map((r) => fixNotPutBack(r.patchId, r.reason));
 }
 
 /**
@@ -151,14 +157,14 @@ const ROW_OVERLAY: OverlayResolver = (fromConfig) => fromConfig;
  * overlay as off: no first-visit script in 404.html, so Demo Builder's old copy stayed in
  * delayed.js and the Adobe boilerplate update failed on it (Tailspin, 2026-10-30).
  *
- * @returns one plain line per piece that could not be put back
+ * @returns a note per piece that could not be put back
  */
 export async function restoreDemoBuilderPieces(
     project: Project,
     fileOps: RepoFileAccess,
     logger: Logger,
     resolveOverlay: OverlayResolver = ROW_OVERLAY,
-): Promise<string[]> {
+): Promise<UpdateNote[]> {
     const extracted = extractResetParams(project);
     if (!extracted.success) return [];
     const { repoOwner, repoName, daLiveOrg, daLiveSite } = extracted.params;
@@ -166,10 +172,13 @@ export async function restoreDemoBuilderPieces(
     const { smart404 } = await bringStorefrontUpToDate(
         fileOps, repoOwner, repoName, byomOverlayUrl, logger, daLiveOrg, daLiveSite,
     );
-    const lines: string[] = [];
+    const notes: UpdateNote[] = [];
     if (!smart404.installed && byomOverlayUrl) {
-        lines.push(`The missing-product page handling could not be put back: ${smart404.reason ?? 'unknown reason'}.`);
+        notes.push({
+            line: plain('The missing-product page handling could not be put back.'),
+            raw: `The missing-product page handling could not be put back: ${smart404.reason ?? 'unknown reason'}.`,
+        });
     }
     await installQuickEdit(fileOps, repoOwner, repoName, logger);
-    return lines;
+    return notes;
 }

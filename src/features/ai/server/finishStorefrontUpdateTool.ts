@@ -103,7 +103,7 @@ export function registerFinishStorefrontUpdateTool(server: McpToolServer, ctxFac
             }
             const outcome = await finishClash(project, createFinishDeps(updateCtx));
             if (outcome.kind === 'finished') {
-                return asText({ project: name, ...outcome, scNotified: tellFixEnded(project, preview.track, 'finished', outcome.localCopyClean) });
+                return asText({ project: name, ...outcome, notes: outcome.notes.map((note) => note.raw ?? note.line), scNotified: tellFixEnded(project, preview.track, 'finished', outcome.localCopyClean) });
             }
             if (outcome.kind === 'moved-on') {
                 return asText({ project: name, ...outcome, scNotified: tellFixEnded(project, preview.track, 'moved-on') });

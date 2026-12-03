@@ -90,14 +90,15 @@ import {
  * step's refusal are typed `PlainText` now and handed on whole, their raw words beside them. An
  * eighth (2026-12-03, step 5b's second part): `handedOn` 333 -> 335, the same shape: a creation
  * step's refusal (`refused.error`) is thrown whole as a `PlainError`, and an agent tool's refusal
- * before its handler (`refused`) is answered whole.
+ * before its handler (`refused`) is answered whole. Lowered 2026-12-03 (its third part, the updates):
+ * `handedOn` to 333, `messageFields` to 144 and `callsNotFollowed` to 38.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 50,
     modalWarnings: 0,
-    messageFields: 146,
-    handedOn: 335,
-    callsNotFollowed: 39,
+    messageFields: 144,
+    handedOn: 333,
+    callsNotFollowed: 38,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
@@ -135,13 +136,15 @@ const INVARIANT_CEILING = 51;
  * answers whose sentence is in the `said` beside them. Project creation 25 -> 18 (2026-12-03, step
  * 5b's second part): what it keeps is codes a program compares and raw words only the log, an agent
  * or a typed sentence's raw half reads. The AI tools 153 -> 152 the same day: an agent's refused unmark.
+ * Updates 74 -> 39 (2026-12-03, its third part): what it keeps names a file, a commit or a fix's id
+ * for an agent and the log, beside the sentence the SC reads.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
     eds: 50,
     'app-builder': 12,
     mesh: 1,
-    updates: 74,
+    updates: 39,
     'project-creation': 18,
     prerequisites: 1,
     dashboard: 1,

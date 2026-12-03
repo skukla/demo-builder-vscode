@@ -104,7 +104,13 @@ describe('finish_storefront_update', () => {
     });
 
     it('finishes through the one finishing path, with the deps built for it', async () => {
-        finishMock.mockResolvedValue({ kind: 'finished', commit: 'c'.repeat(40), files: PREVIEW.files, notes: [], localCopyClean: true });
+        finishMock.mockResolvedValue({
+            kind: 'finished',
+            commit: 'c'.repeat(40),
+            files: PREVIEW.files,
+            notes: [{ line: 'A Demo Builder fix could not be put back.', raw: 'fix-gone (gone)' }, { line: "Fixed the checkout page's labels." }],
+            localCopyClean: true,
+        });
 
         const out = await server().call({ project: 'tailspin', confirm: true });
 
@@ -112,7 +118,7 @@ describe('finish_storefront_update', () => {
             expect.objectContaining({ name: 'tailspin' }),
             { builtFrom: expect.objectContaining({ extensionPath: '/ext' }) },
         );
-        expect(out).toMatchObject({ project: 'tailspin', kind: 'finished' });
+        expect(out).toMatchObject({ project: 'tailspin', kind: 'finished', notes: ['fix-gone (gone)', "Fixed the checkout page's labels."] });
     });
 
     // Owner, 2026-10-30: the AI finished and the SC was never told. The agent is told the SC

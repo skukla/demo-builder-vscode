@@ -8,7 +8,7 @@
  */
 
 import { FIX_WITH_AI } from '@/core/utils/fixWithAi';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -35,7 +35,7 @@ export const questionsInModal: UpdateQuestions = {
     async onClash(project: Project, { canReset }: ClashQuestion): Promise<ClashAnswer> {
         // The owner's words (2026-10-24): no file names, the AI is handed those. The project
         // is named for the notification this falls back to.
-        const first = plainLine`This update changes something that was already edited in ${plainName(getProjectDisplayName(project))}'s storefront. Use AI to keep both changes. ${notYetPlain(whenItGoesLiveSentence(agentConsentRequired()))}`;
+        const first = plainLine`This update changes something that was already edited in ${plainName(getProjectDisplayName(project))}'s storefront. Use AI to keep both changes. ${whenItGoesLiveSentence(agentConsentRequired())}`;
         const message = canReset ? plainLine`${first}\nOr use the update and drop those edits.` : first;
         const answer = await askDuringOperation(
             { title: plain('The update clashes with your edits'), message },

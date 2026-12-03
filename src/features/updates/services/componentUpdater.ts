@@ -7,7 +7,7 @@ import type { ComponentRelease } from '@/core/releases/componentRelease';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { nodeForInstall } from '@/core/shell/demoBuilderNode';
-import { PlainError, plain, plainLine, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { moveCloneToRelease } from '@/features/app-builder/services/integrationReleaseSource';
 import type { SourceUpdateResult } from '@/features/app-builder/services/integrationSourceUpdate';
@@ -221,7 +221,8 @@ export class ComponentUpdater {
                 } catch (rollbackError) {
                     // Rollback itself failed - critical situation
                     this.logger.error('[Updates] CRITICAL: Rollback failed', rollbackError as Error);
-                    throw new Error(
+                    throw new PlainError(
+                        plainLine`The update failed, and the version before it could not be put back. A copy of it is in the folder ${plainName(snapshotPath)}.`,
                         `Update failed AND rollback failed. Manual recovery required. Snapshot at: ${snapshotPath}`,
                     );
                 }

@@ -28,6 +28,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { COMPONENT_IDS } from '@/core/constants';
 import { FULL_COMMIT_SHA } from '@/core/utils/commitSha';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
@@ -76,7 +77,18 @@ function isAsideRecord(value: unknown): value is NonNullable<PendingClash['aside
 
 export type KeepClashOutcome =
     | { kind: 'kept'; storefrontPath: string; files: string[] }
-    | { kind: 'not-kept'; reason: string };
+    | NotKept;
+
+/** Why a clash could not be kept: for the SC, and with the file or git's reason for an agent. */
+interface NotKept {
+    kind: 'not-kept';
+    reason: PlainText;
+    agentDetail?: string;
+}
+
+function notKept(reason: PlainText, agentDetail?: string): NotKept {
+    return { kind: 'not-kept', reason, ...(agentDetail && agentDetail !== reason ? { agentDetail } : {}) };
+}
 
 const FIELD = 'pendingClash';
 
@@ -162,11 +174,11 @@ async function applyInCopy(
     request: KeepClashRequest,
     token: string,
     recordedEntries: RecordedEntriesReader,
-): Promise<string | undefined> {
+): Promise<NotKept | undefined> {
     const { source, base, target, preserveFiles } = request.clash;
     const sourceUrl = injectTokenIntoUrl(`https://github.com/${source.owner}/${source.repo}.git`, token);
     const fetched = await copy.git(`git fetch --quiet "${sourceUrl}" ${base} ${target}`, TIMEOUTS.LONG);
-    if (fetched.code !== 0) return `the ${source.owner}/${source.repo} versions could not be fetched`;
+    if (fetched.code !== 0) return notKept(plainLine`the ${plainName(`${source.owner}/${source.repo}`)} versions could not be fetched`);
 
     // The patch is written outside the copy, so it never shows up as a local change.
     const patchDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'kept-clash-'));
@@ -177,8 +189,8 @@ async function applyInCopy(
         // The copy holds only what was just applied (it refreshed clean), so this loses nothing.
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
         return outcome.kind === 'failed'
-            ? `the change could not be applied there (${outcome.reason})`
-            : 'the change did not clash there the way it did on GitHub';
+            ? notKept(plain('the change could not be applied there'), `the change could not be applied there (${outcome.reason})`)
+            : notKept(plain('the change did not clash there the way it did on GitHub'));
     } finally {
         await fsPromises.rm(patchDir, { recursive: true, force: true });
     }
@@ -215,15 +227,16 @@ export function parseRawDiff(output: string): Record<string, string | null> {
  * record it. The caller saves the project when the outcome is `kept`.
  */
 export async function keepClash(project: Project, request: KeepClashRequest, ctx: UpdateContext): Promise<KeepClashOutcome> {
-    const notKept = (reason: string): KeepClashOutcome => ({ kind: 'not-kept', reason });
     const github = getGitHubServices(ctx.secrets);
     const token = (await github.tokenService.getToken())?.token;
-    if (!token) return notKept('GitHub is not signed in');
+    if (!token) return notKept(plain('GitHub is not signed in'));
     const copy = await openLocalCopy(project, ctx, token);
-    if (!copy) return notKept('this project has no local copy of its storefront');
+    if (!copy) return notKept(plain('this project has no local copy of its storefront'));
 
     const refreshed = await refreshLocalStorefront(copy.git, copy);
-    if (refreshed.kind === 'left') return notKept(`its local copy was left as it is: ${refreshed.reason}`);
+    if (refreshed.kind === 'left') {
+        return notKept(plainLine`its local copy was left as it is: ${refreshed.plain}`, `its local copy was left as it is: ${refreshed.reason}`);
+    }
     let prepared: SetAside;
     try {
         prepared = await prepareCopy(copy, project, request, ctx);
@@ -232,13 +245,13 @@ export async function keepClash(project: Project, request: KeepClashRequest, ctx
         // to the Debug Logs through the logger's sanitizer; the outcome stays the same.
         ctx.logger.error(`[Updates] Could not prepare the local copy of ${project.name} for the update`, error as Error);
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
-        return notKept('its local copy could not be prepared for the update');
+        return notKept(plain('its local copy could not be prepared for the update'));
     }
     const problem = await applyInCopy(copy, request, token, recordedEntriesReader(project, github.fileOperations, ctx.logger));
     if (problem) {
         // The copy refreshed clean, so this drops only what was just prepared and applied.
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
-        return notKept(problem);
+        return problem;
     }
 
     const { track, clash, conflicts, fixes } = request;
@@ -246,7 +259,7 @@ export async function keepClash(project: Project, request: KeepClashRequest, ctx
     const applied = await stagedChange(copy);
     if (!applied) {
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
-        return notKept('what the update changed could not be read back');
+        return notKept(plain('what the update changed could not be read back'));
     }
     const note = `${track} update ${clash.base.slice(0, 7)}..${clash.target.slice(0, 7)}: ${conflicts.join(', ')}`;
     const head = (await copy.git('git rev-parse HEAD', TIMEOUTS.QUICK)).stdout.trim();

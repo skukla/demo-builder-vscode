@@ -60,7 +60,7 @@ export interface RunnerResult {
     /** COMPONENT_REMOVAL_STOPPED: a removal stopped before undeploying (remove only). */
     code?: ErrorCode;
     /** Plain-words line on what an update did (update only). */
-    detail?: string;
+    detail?: PlainText;
     /** Post-undeploy Runtime verification (remove only) — see AB-7. */
     runtimeCleanup?: RuntimeCleanupSummary;
     /** What removal undid of the ERP integration's Commerce writes (remove only). */

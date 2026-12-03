@@ -27,7 +27,7 @@ import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { clearUpdateAvailable, runsOlderCode } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { toError } from '@/types/typeGuards';
 
@@ -204,23 +204,19 @@ export async function updateAppBuilderComponent(
     }
     await forgetUpdate(project, id, deps);
     const detail =
-        fetched.status === 'current' ? redeployedDetail(fetched.to, fetchedEarlier) : fetched.detail;
+        fetched.status === 'current' ? redeployedDetail(fetchedEarlier) : fetched.detail;
     return { ...deployed, detail };
 }
-
-/** How much of a commit an answer names, as git's own short form does. */
-const SHORT_COMMIT = 7;
 
 /**
  * What an update that found the clone current says once it has deployed anyway: the
  * code was fetched by an earlier update whose deploy failed, or the last deploy failed,
  * or Commerce holds an older version. "Already up to date" would be false.
  */
-function redeployedDetail(commit: string | undefined, fetchedEarlier: boolean): string {
-    if (fetchedEarlier && commit) {
-        return `Deployed ${commit.slice(0, SHORT_COMMIT)}, which an earlier update fetched but did not deploy.`;
-    }
-    return 'The code was already current; deployed it again so the running app matches.';
+function redeployedDetail(fetchedEarlier: boolean): PlainText {
+    return fetchedEarlier
+        ? plain('Deployed the newer code, which an earlier update fetched but did not deploy.')
+        : plain('The code was already current; deployed it again so the running app matches.');
 }
 
 /**

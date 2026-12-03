@@ -48,6 +48,13 @@ export interface ClashEdit {
     from?: string;
 }
 
+/** Something an update that landed could not put back, or put right, for the SC to know (EDS-51). */
+export interface UpdateNote {
+    line: PlainText;
+    /** Which of Demo Builder's fixes, by its id, and why: for an agent and the log. */
+    raw?: string;
+}
+
 /** Result of template sync operation */
 export interface TemplateSyncResult {
     /** Whether sync completed successfully */
@@ -75,11 +82,8 @@ export interface TemplateSyncResult {
     error?: string;
     /** The same, when it is a sentence for the SC rather than words for an agent. */
     said?: PlainText;
-    /**
-     * Plain lines about a SUCCESSFUL update the SC should know: a Demo Builder fix or
-     * piece that could not be put back (EDS-51). Absent when there is nothing to say.
-     */
-    notes?: string[];
+    /** What the SC should know about a SUCCESSFUL update. Absent when there is nothing to say. */
+    notes?: UpdateNote[];
 }
 
 /**

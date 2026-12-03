@@ -19,7 +19,7 @@ export function describeEdit(edit: ClashEdit): PlainText {
 }
 
 /** The clashing files in plain words, a semicolon between: each says whose edit it holds. */
-function describeEdits(edits: readonly ClashEdit[]): PlainText {
+export function describeEdits(edits: readonly ClashEdit[]): PlainText {
     return edits.map(describeEdit).reduce<PlainText | undefined>(
         (all, one) => (all === undefined ? one : plainLine`${all}; ${one}`),
         undefined,
@@ -51,6 +51,11 @@ export const NO_RECORDED_VERSION = plain(
 /** A full or abbreviated commit SHA — the only shape a recorded version may take. */
 export const COMMIT_SHA = /^[0-9a-f]{7,40}$/i;
 
+/** For the SC; {@link notInTemplateHistory} names the version and the template for an agent. */
+export const VERSION_NOT_IN_TEMPLATE = plain(
+    "The storefront's recorded template version is not in the template's history. Reset it to its template once so updates have a new starting point.",
+);
+
 /** Unmarked: it names the version by its commit, a code nobody chose (PL-124 rules 2 and 3). */
 export function notInTemplateHistory(base: string, target: TemplateSyncTarget): string {
     return `The storefront's recorded template version (${base.substring(0, 7)}) is not in `
@@ -62,14 +67,22 @@ export function failure(strategy: 'merge' | 'reset', error: string, said?: Plain
     return { success: false, strategy, syncedCommit: '', error, ...(said ? { said } : {}) };
 }
 
+/** A failure whose words the SC and an agent both read. */
+export function refusal(strategy: 'merge' | 'reset', said: PlainText): TemplateSyncResult {
+    return failure(strategy, said, said);
+}
+
+/** What an update that stopped without a sentence of its own says. */
+export const TEMPLATE_NOT_FINISHED = plain('The template update could not finish.');
+
 /**
- * What the SC reads when a step throws. A failed step says which step; anything
- * else gets an honest generic. git's output is logged, never returned.
+ * What an agent reads when a step throws. A failed step says which step, a required fix names
+ * itself; anything else gets an honest generic. git's output is logged, never returned.
  */
 export function describeStepFailure(error: unknown): string {
     if (error instanceof TemplateSyncStepError) return error.plain;
     if (error instanceof RequiredFixUnfitError) return error.message;
-    return plain('The template update could not finish.');
+    return TEMPLATE_NOT_FINISHED;
 }
 
 /**

@@ -73,7 +73,7 @@ describe('applyFinish', () => {
             kind: 'finished',
             commit: 'c'.repeat(40),
             files: CLASH.files,
-            notes: ['A Demo Builder fix could not be put back: x (y).'],
+            notes: [{ line: plain('A Demo Builder fix could not be put back.'), raw: 'x (y)' }],
             localCopyClean: true,
         });
 
@@ -86,8 +86,9 @@ describe('applyFinish', () => {
             errors: [],
             applied: [
                 'Tailspin: the Adobe boilerplate update fixed with AI is finished and live.',
-                'Tailspin: A Demo Builder fix could not be put back: x (y).',
+                'Tailspin: A Demo Builder fix could not be put back.',
             ],
+            agentDetail: ['x (y)'],
         });
     });
 
@@ -148,7 +149,8 @@ describe('applyFinish', () => {
 
         const result = await finish();
 
-        expect(result.errors).toEqual(['Tailspin: not finished yet, because x.']);
+        expect(result.errors).toEqual(['Tailspin: the fix is not finished yet.']);
+        expect(result.agentDetail).toEqual(['Not finished yet, because x.']);
         expect(leaveMock).not.toHaveBeenCalled();
     });
 

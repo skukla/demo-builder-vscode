@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A failed creation install keeps its raw reason, and the dashboard shows it
@@ -31,3 +31,7 @@ its source, then convert every screen, then switch unknown text to a plain sente
 ## Constraints
 
 - Not fixed with DI-24. Nothing runs against a live store for this fix.
+
+## Shipped so far
+
+- 2026-12-03  Built in ab2fd2273 (the record keeps the SC's sentence in shown beside the raw reason; screens draw shown) and 3fc5eff9c (old records show only a sentence of ours they match, else a fallback). Checked in the code 2026-12-03 while closing PL-124 step 5.

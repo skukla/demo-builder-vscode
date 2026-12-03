@@ -15,7 +15,7 @@ import {
     vscode,
     setupUpdater,
 } from './componentUpdater.testUtils';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { PlainError, plain, plainOf } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import type { Project } from '@/types/base';
 
@@ -250,6 +250,19 @@ describe('ComponentUpdater - Extended Coverage', () => {
             moveToRelease.mockRejectedValueOnce(new PlainError(plain('The release has no files.'), 'raw words'));
 
             expect(await failedUpdate()).toBe('Update failed and was rolled back: The release has no files.');
+        });
+
+        it('says where the old version is when it could not be put back either', async () => {
+            moveToRelease.mockRejectedValueOnce(new Error('git exited 128'));
+            (fs.rename as jest.Mock).mockRejectedValueOnce(new Error('EPERM'));
+
+            const error = await updater
+                .updateComponent(mockProject, 'test-component', 'v1.0.0', '1.0.0')
+                .catch((e: unknown) => e);
+
+            expect(plainOf(error)).toMatch(
+                /^The update failed, and the version before it could not be put back\. A copy of it is in the folder \S+\.$/
+            );
         });
     });
 

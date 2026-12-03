@@ -133,10 +133,13 @@ describe('a marked updates sentence survives the plain-words door word for word 
         expect(plainFailure(new Error(RAW))).toBe(COULDNT_TELL);
     });
 
-    it('CONTROL: the required-fix stop stays unmarked (it names the fix by its id) and keeps its words', () => {
+    it('the required-fix stop says it without the fix\'s id, and names the fix for an agent', () => {
         const thrown = new RequiredFixUnfitError('commerce-pdp-fix');
 
-        expect(plainFailure(thrown)).toBe(COULDNT_TELL);
+        expect(plainFailure(thrown)).toBe(
+            'A required Demo Builder fix no longer fits the updated code, so the update was not applied. '
+                + 'Reset the project to rebuild it at the tested version.',
+        );
         expect(describeStepFailure(thrown)).toBe(
             'A required Demo Builder fix (commerce-pdp-fix) no longer fits the updated code, so the update '
                 + 'was not applied. Reset the project to rebuild it at the tested version.',

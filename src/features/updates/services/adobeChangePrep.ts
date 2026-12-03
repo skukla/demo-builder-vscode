@@ -22,6 +22,7 @@ import { checkoutFiles } from '@/features/updates/services/checkoutFiles';
 import { setAsideOwnPieces, type SetAside } from '@/features/updates/services/setAsidePieces';
 import type { GitStep } from '@/features/updates/services/templateMergeBase';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
+import type { UpdateNote } from '@/features/updates/services/templateSyncTypes';
 import { restoreDemoBuilderPieces, type OverlayResolver } from '@/features/updates/services/thinLayerUpdate';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -37,19 +38,19 @@ export interface AdobeChangePrepDeps {
     readLive?: () => Promise<CodePatch[]>;
 }
 
-/** What preparing did: what was set aside, and a plain line per repair that could not be made. */
+/** What preparing did: what was set aside, and a note per repair that could not be made. */
 export interface AdobeChangePrep {
     aside: SetAside;
-    lines: string[];
+    notes: UpdateNote[];
 }
 
 /**
  * Demo Builder's repairs (`restoreDemoBuilderPieces`), written into the checkout at `dir`
  * rather than GitHub, so they reach GitHub only with the update's own push.
  *
- * @returns one plain line per piece that could not be put back
+ * @returns a note per piece that could not be put back
  */
-export function repairInCheckout(dir: string, project: Project, logger: Logger, resolveOverlay?: OverlayResolver): Promise<string[]> {
+export function repairInCheckout(dir: string, project: Project, logger: Logger, resolveOverlay?: OverlayResolver): Promise<UpdateNote[]> {
     return restoreDemoBuilderPieces(project, checkoutFiles(dir), logger, resolveOverlay);
 }
 
@@ -61,7 +62,7 @@ export function repairInCheckout(dir: string, project: Project, logger: Logger, 
  */
 export async function prepareForAdobeChange(deps: AdobeChangePrepDeps): Promise<AdobeChangePrep> {
     const { dir, git, project, logger } = deps;
-    const lines = await repairInCheckout(dir, project, logger, deps.resolveOverlay);
+    const notes = await repairInCheckout(dir, project, logger, deps.resolveOverlay);
     const live = deps.readLive ? await deps.readLive() : (await readShippedPatches(logger)).live;
     const aside = await setAsideOwnPieces(dir, live);
     if (aside.patches.length > 0 || aside.quickEdit) {
@@ -75,5 +76,5 @@ export async function prepareForAdobeChange(deps: AdobeChangePrepDeps): Promise<
     // `git apply --index` needs the index to match the working tree.
     const staged = await git('git add -A', TIMEOUTS.QUICK);
     if (staged.code !== 0) throw new TemplateSyncStepError(plain('Could not prepare the storefront for the update.'), staged.stderr);
-    return { aside, lines };
+    return { aside, notes };
 }

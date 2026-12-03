@@ -83,6 +83,7 @@ describe('merging a template update from the recorded version (real git)', () =>
             success: false,
             strategy: 'merge',
             syncedCommit: '',
+            said: expect.stringMatching(/^The update stopped on 1 file/),
             conflicts: ['A.txt'],
             // The change that clashed, so it can be applied again where the clash is kept (EDS-57).
             clash: {
@@ -266,7 +267,10 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
         expect(originFile(fx, 'scripts/app.js')).toBe('const shown = true;');
         expect(commitsOnOrigin(fx)).toBe(before + 1);
         expect(result.notes).toEqual([
-            expect.stringMatching(/^A Demo Builder fix could not be put back: fix-gone \(/),
+            {
+                line: 'A Demo Builder fix could not be put back.',
+                raw: expect.stringMatching(/^A Demo Builder fix could not be put back: fix-gone \(/),
+            },
         ]);
     }, REAL_GIT_TIMEOUT_MS);
 

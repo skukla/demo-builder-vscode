@@ -21,6 +21,7 @@ import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { plain } from '@/core/utils/plainText';
 
 function catalog(id: string) {
     const entry = blockLibraries.libraries.find((l) => l.id === id);
@@ -431,7 +432,7 @@ describe('applyBlockLibraryUninstall', () => {
 
         const outcome = await applyBlockLibraryUninstall({ project, library: record }, makeDeps());
 
-        expect(outcome.daLiveError).toBe('token expired');
+        expect(outcome.daLiveError).toBe('DA.live gave an error');
         expect(project.installedBlockLibraries).toStrictEqual([]);
     });
 
@@ -520,7 +521,7 @@ describe('describeUninstallOutcome', () => {
                 ...base,
                 removedBlockIds: ['a'],
                 leftEntries: [{ file: 'component-models.json', id: 'hero' }],
-                daLiveError: 'not signed in to DA.live',
+                daLiveError: plain('not signed in to DA.live'),
             },
             'demo',
         );
@@ -532,12 +533,19 @@ describe('describeUninstallOutcome', () => {
         );
     });
 
-    it('keeps which library was removed when the DA.live error is a network one: only that piece is translated', () => {
-        const text = describeUninstallOutcome({ ...base, removedBlockIds: ['a'], daLiveError: 'fetch failed' }, 'demo');
+    it('says DA.live did not answer when the connection dropped', async () => {
+        repos({ 'me/demo-storefront': { 'blocks/hero/hero.js': HERO_JS } });
+        daLive.removeBlockFromLibrary.mockRejectedValue(new Error('fetch failed'));
+        const record = installed({});
 
-        expect(text).toBe(
-            'Removed 1 block that Acme Blocks added to demo. ' +
-                'The removed blocks were not taken off DA.live (No answer came in time).',
+        const outcome = await applyBlockLibraryUninstall(
+            { project: edsProject({ installedBlockLibraries: [record] }), library: record },
+            makeDeps(),
+        );
+
+        expect(outcome.daLiveError).toBe('No answer came in time');
+        expect(describeUninstallOutcome(outcome, 'demo')).toContain(
+            'The removed blocks were not taken off DA.live (No answer came in time).',
         );
     });
 });

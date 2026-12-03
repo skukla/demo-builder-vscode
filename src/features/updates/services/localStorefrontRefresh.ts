@@ -24,6 +24,7 @@ import * as path from 'path';
 import { COMPONENT_IDS } from '@/core/constants';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
@@ -37,7 +38,7 @@ export type LocalRefreshOutcome =
     | { kind: 'refreshed'; from: string; to: string }
     | { kind: 'current' }
     /** `reason` names the file, for the log and the agent; `plain` names none, for the SC's row (owner, 2026-10-24). */
-    | { kind: 'left'; reason: string; plain?: string };
+    | { kind: 'left'; reason: string; plain: PlainText };
 
 export interface LocalRefreshRequest {
     /** The local copy's folder. */
@@ -48,7 +49,7 @@ export interface LocalRefreshRequest {
     branch: string;
 }
 
-const left = (reason: string, plain?: string): LocalRefreshOutcome => ({ kind: 'left', reason, ...(plain ? { plain } : {}) });
+const left = (said: PlainText, reason: string = said): LocalRefreshOutcome => ({ kind: 'left', reason, plain: said });
 
 /** One `git status --porcelain=v1 -z` entry: two status letters and a path. */
 interface LocalChange {
@@ -91,17 +92,17 @@ async function drop(git: GitStep, storefrontPath: string, change: LocalChange): 
 }
 
 /** Clear every local change GitHub already holds; why not, with and without the file, when one it does not. */
-async function clearLocalChanges(git: GitStep, storefrontPath: string): Promise<{ reason: string; plain: string } | undefined> {
+async function clearLocalChanges(git: GitStep, storefrontPath: string): Promise<LocalRefreshOutcome | undefined> {
     const status = await git('git status --porcelain=v1 -z --untracked-files=all', TIMEOUTS.QUICK);
-    if (status.code !== 0) return { reason: 'its git status could not be read', plain: 'its git status could not be read' };
+    if (status.code !== 0) return left(plain('its git status could not be read'));
     const changes = parseStatus(status.stdout);
     for (const change of changes) {
         if (!(await matchesGitHub(git, change))) {
-            return { reason: `it has a local change GitHub does not have (${change.file})`, plain: 'it has a local change GitHub does not have' };
+            return left(plain('it has a local change GitHub does not have'), `it has a local change GitHub does not have (${change.file})`);
         }
     }
     for (const change of changes) {
-        if (!(await drop(git, storefrontPath, change))) return { reason: `${change.file} could not be reset`, plain: 'a local change could not be reset' };
+        if (!(await drop(git, storefrontPath, change))) return left(plain('a local change could not be reset'), `${change.file} could not be reset`);
     }
     return undefined;
 }
@@ -118,23 +119,23 @@ export async function refreshLocalStorefront(
 ): Promise<LocalRefreshOutcome> {
     const { storefrontPath, remoteUrl, branch } = request;
     const current = await git('git rev-parse --abbrev-ref HEAD', TIMEOUTS.QUICK);
-    if (current.code !== 0) return left('it is not a git repository');
-    if (current.stdout.trim() !== branch) return left(`it is on ${current.stdout.trim()}, not ${branch}`);
+    if (current.code !== 0) return left(plain('it is not a git repository'));
+    if (current.stdout.trim() !== branch) return left(plainLine`it is on ${plainName(current.stdout.trim())}, not ${plainName(branch)}`);
 
     const fetched = await git(`git fetch --quiet "${remoteUrl}" "${branch}"`, TIMEOUTS.LONG);
-    if (fetched.code !== 0) return left('GitHub could not be reached');
+    if (fetched.code !== 0) return left(plain('GitHub could not be reached'));
     const head = (await git('git rev-parse HEAD', TIMEOUTS.QUICK)).stdout.trim();
     const target = (await git('git rev-parse FETCH_HEAD', TIMEOUTS.QUICK)).stdout.trim();
 
     const behind = await git(`git merge-base --is-ancestor ${head} ${target}`, TIMEOUTS.QUICK);
-    if (behind.code !== 0) return left('it has commits GitHub does not have');
+    if (behind.code !== 0) return left(plain('it has commits GitHub does not have'));
 
     const unsafe = await clearLocalChanges(git, storefrontPath);
-    if (unsafe) return left(unsafe.reason, unsafe.plain);
+    if (unsafe) return unsafe;
     if (head === target) return { kind: 'current' };
 
     const merged = await git(`git merge --ff-only --quiet ${target}`, TIMEOUTS.NORMAL);
-    if (merged.code !== 0) return left('the fast-forward failed');
+    if (merged.code !== 0) return left(plain('the fast-forward failed'));
     return { kind: 'refreshed', from: head, to: target };
 }
 
@@ -211,7 +212,7 @@ export async function refreshLocalStorefronts(
             const outcome = await refreshLocalStorefront(copy.git, copy);
             if (outcome.kind === 'left') {
                 ctx.logger.info(`[Updates] Local storefront copy of ${project.name} left as it is: ${outcome.reason}`);
-                onCopy?.(project, { state: 'skipped', message: `Left as it is: ${outcome.plain ?? outcome.reason}.` });
+                onCopy?.(project, { state: 'skipped', message: plainLine`Left as it is: ${outcome.plain}.` });
                 continue;
             }
             if (outcome.kind === 'refreshed') {
@@ -220,7 +221,7 @@ export async function refreshLocalStorefronts(
             onCopy?.(project, { state: 'done' });
         } catch (error) {
             ctx.logger.warn(`[Updates] Could not refresh the local storefront copy of ${project.name}: ${(error as Error).message}`);
-            onCopy?.(project, { state: 'skipped', message: "Not brought up to date. Demo Builder couldn't tell what went wrong." });
+            onCopy?.(project, { state: 'skipped', message: plain("Not brought up to date. Demo Builder couldn't tell what went wrong.") });
         }
     }
 }

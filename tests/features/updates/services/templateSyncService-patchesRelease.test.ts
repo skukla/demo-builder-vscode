@@ -149,7 +149,7 @@ describe('a release that only changes patches', () => {
         const result = await service().syncWithTemplate(project(commit), { strategy: 'merge' });
 
         expect(result.notes).toEqual(
-            expect.arrayContaining([expect.stringContaining('a-fix')]),
+            expect.arrayContaining([expect.objectContaining({ raw: expect.stringContaining('a-fix') })]),
         );
     }, REAL_GIT_TIMEOUT_MS);
 });

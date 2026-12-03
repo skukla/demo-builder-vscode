@@ -26,7 +26,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { UPDATES_OPERATION_ID } from '@/core/utils/operationIds';
-import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainSlice, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type OperationOutcome, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { integrationUpdateProbe, updateIntegrationPairFor } from '@/features/dashboard/handlers/integrationUpdateHandlers';
@@ -79,13 +79,13 @@ const ALREADY_APPLYING = plain('Updates are already being applied.');
 const CHECKING = 'Checking for updates';
 /** Rows whose update lands in the storefront repository. */
 const STOREFRONT_KINDS = new Set(['forkSync', 'template', 'boilerplate', 'finish', 'blockLibrary', 'blockLibraryInstall']);
-const DEMO_RUNNING = 'Not updated — its demo is running.';
-const EXTENSION_FAILED = "Not updated. Demo Builder couldn't tell what went wrong.";
+const DEMO_RUNNING = plain('Not updated — its demo is running.');
+const EXTENSION_FAILED = plain("Not updated. Demo Builder couldn't tell what went wrong.");
 
 /** Tells the screen where one row has got to, and counts the rows that did not apply. */
 interface RowTeller {
-    /** `agentDetail`: the raw words behind a message already in ours. Only the Retry check reads them. */
-    tell: (id: string, state: UpdateRowState, message?: string, agentDetail?: string) => void;
+    /** `agentDetail`: the raw words behind the message. Only the Retry check and Fix with AI's prompt read them. */
+    tell: (id: string, state: UpdateRowState, message?: PlainText, agentDetail?: string) => void;
     notApplied: () => number;
 }
 
@@ -104,13 +104,12 @@ function rowTellerFor(context: HandlerContext, shownId: (id: string) => string =
     return {
         tell: (id, state, message, agentDetail) => {
             if (state === 'failed' || state === 'skipped') notApplied++;
-            recordOutcome(shownId(id), state, message);
+            recordOutcome(shownId(id), state, agentDetail ? `${message ?? ''} (${agentDetail})`.trim() : message);
             // Read off the raw words, before they are made plain, by the one classifier the automatic
             // retries use: can a retry help? (owner, 2026-11-19)
             const raw = agentDetail ?? message ?? '';
             const retry = state === 'failed' ? { retryable: classifyTransience(raw).retryable } : {};
-            // An update's line is not yet typed at its source (PL-102 slice 3).
-            void tellScreen(context, { id: shownId(id), state, ...(message ? { message: notYetPlain(message) } : {}), ...retry });
+            void tellScreen(context, { id: shownId(id), state, ...(message ? { message } : {}), ...retry });
         },
         notApplied: () => notApplied,
     };
@@ -299,7 +298,7 @@ async function applyTicked(
         // A step of its own, but not an update: told without counting toward "did not apply".
         onLocalCopy: (project, outcome) => {
             const message = lineOf(outcome);
-            void tellScreen(context, { id: localCopyRowId(project.path), state: outcome.state, ...(message ? { message: notYetPlain(message) } : {}) });
+            void tellScreen(context, { id: localCopyRowId(project.path), state: outcome.state, ...(message ? { message } : {}) });
         },
         // Ahead of it, so the project's steps are counted with it from the first.
         onLocalCopyAhead: (project) => void tellScreen(context, { id: localCopyRowId(project.path), state: 'waiting' }),
@@ -354,7 +353,7 @@ async function stillWaiting(context: HandlerContext, listed: PendingUpdateRow[],
 }
 
 /** What a row says under it once it has ended: a note when done, why when not. */
-function lineOf(outcome: ItemOutcome): string | undefined {
+function lineOf(outcome: ItemOutcome): PlainText | undefined {
     if (outcome.state === 'done') return outcome.note;
     return outcome.state === 'running' ? undefined : outcome.message;
 }
@@ -364,12 +363,12 @@ function lineOf(outcome: ItemOutcome): string | undefined {
  * boilerplate): …"): the apply names the project for the agent's totals, and on screen the
  * project's card already says it (owner, 2026-11-19).
  */
-function withoutProjectName(line: string | undefined, entry: object): string | undefined {
+function withoutProjectName(line: PlainText | undefined, entry: object): PlainText | undefined {
     const project = 'project' in entry ? entry.project : undefined;
     const name = project && typeof project === 'object' && 'name' in project ? project.name : undefined;
     if (!line || typeof name !== 'string') return line;
     const lead = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\([^)]*\\))?: `);
-    return line.replace(lead, '');
+    return plainSlice(line, lead.exec(line)?.[0].length ?? 0);
 }
 
 /** A selection entry whose clash the apply kept for fixing. */

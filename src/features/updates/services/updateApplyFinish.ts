@@ -11,25 +11,25 @@
 
 import { COMPONENT_IDS } from '@/core/constants';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { finishClash, leaveClash, type FinishOutcome } from '@/features/updates/services/pendingClashFinish';
 import { createFinishDeps } from '@/features/updates/services/pendingClashFinishDeps';
-import { emptyResult, failureWords, whenItGoesLiveSentence, type CategoryResult } from '@/features/updates/services/updateApplyResult';
+import { emptyResult, recordFailed, recordFailure, recordNotes, whenItGoesLiveSentence, type CategoryResult } from '@/features/updates/services/updateApplyResult';
 import type { OnProgress, UpdateQuestions } from '@/features/updates/services/updateApplyTemplate';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { UpdateSelections } from '@/features/updates/services/updateSelections';
 import type { Project } from '@/types/base';
 
 /** What happens next to a fix that is not finished, by the SC's answer. */
-function nextFor(answer: 'fix' | 'later', questions: UpdateQuestions): string {
-    if (answer === 'later') return 'the fix waits in Check for Updates.';
-    return `the AI is having another go. ${whenItGoesLiveSentence(questions.aiAsksFirst())}`;
+function nextFor(answer: 'fix' | 'later', questions: UpdateQuestions): PlainText {
+    if (answer === 'later') return plain('the fix waits in Check for Updates.');
+    return plainLine`the AI is having another go. ${whenItGoesLiveSentence(questions.aiAsksFirst())}`;
 }
 
-const WHICH: Record<'template' | 'boilerplate', string> = {
-    template: 'update',
-    boilerplate: 'Adobe boilerplate update',
+const WHICH: Record<'template' | 'boilerplate', PlainText> = {
+    template: plain('update'),
+    boilerplate: plain('Adobe boilerplate update'),
 };
 
 async function settleUnfinished(
@@ -40,17 +40,16 @@ async function settleUnfinished(
     result: CategoryResult,
     questions?: UpdateQuestions,
 ): Promise<void> {
-    const name = getProjectDisplayName(project);
+    const name = plainName(getProjectDisplayName(project));
     const answer = questions ? await questions.onUnfinished(project, reason) : 'later';
-    result.failCount++;
     if (answer === 'leave') {
         await leaveClash(project, ctx);
-        result.errors.push(plainLine`${plainName(name)}: the fix was dropped. The update will be offered again.`);
+        recordFailed(result, plainLine`${name}: the fix was dropped. The update will be offered again.`);
         return;
     }
     // An agent gets the reason to act on; a person gets what happens next (owner, 2026-10-24).
-    const next = questions ? nextFor(answer, questions) : `not finished yet, because ${reason}.`;
-    result.errors.push(`${name}: ${next}`);
+    const next = questions ? nextFor(answer, questions) : plain('the fix is not finished yet.');
+    recordFailed(result, plainLine`${name}: ${next}`, questions ? undefined : `Not finished yet, because ${reason}.`);
     const storefrontPath = project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT]?.path;
     // A clash still kept, so the SC's AI can be opened on it again (the boundary does that).
     (result.clashes ??= []).push({
@@ -62,18 +61,17 @@ async function settleUnfinished(
     });
 }
 
-function record(project: Project, entry: UpdateSelections['finish'][number], outcome: FinishOutcome, result: CategoryResult): void {
-    const name = getProjectDisplayName(project);
+function record(project: Project, entry: UpdateSelections['finish'][number], outcome: FinishOutcome, result: CategoryResult, ctx: UpdateContext): void {
+    const name = plainName(getProjectDisplayName(project));
     const which = WHICH[entry.clash.track];
     if (outcome.kind === 'finished') {
         result.successCount++;
-        (result.applied ??= []).push(`${name}: the ${which} fixed with AI is finished and live.`, ...outcome.notes.map((n) => `${name}: ${n}`));
+        (result.applied ??= []).push(plainLine`${name}: the ${which} fixed with AI is finished and live.`);
+        recordNotes(result, outcome.notes, ctx.logger, name);
     } else if (outcome.kind === 'moved-on') {
-        result.failCount++;
-        result.errors.push(plainLine`${plainName(name)}: a newer version came out, so the fix was dropped. Check for updates again.`);
+        recordFailed(result, plainLine`${name}: a newer version came out, so the fix was dropped. Check for updates again.`);
     } else if (outcome.kind === 'failed') {
-        result.failCount++;
-        result.errors.push(`${name}: the ${which} was not finished: ${outcome.reason}.`);
+        recordFailed(result, plainLine`${name}: the ${which} was not finished: ${outcome.reason}.`);
     }
 }
 
@@ -93,10 +91,9 @@ export async function applyFinish(
         try {
             const outcome = await finishClash(project, deps);
             if (outcome.kind === 'not-fixed') await settleUnfinished(project, entry, outcome.reason, ctx, result, questions);
-            else record(project, entry, outcome, result);
+            else record(project, entry, outcome, result, ctx);
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${getProjectDisplayName(project)}: ${failureWords(error)}`);
+            recordFailure(result, plainName(getProjectDisplayName(project)), plain('The fix was not finished.'), error);
             ctx.logger.error(`[Updates] Finishing the kept clash failed for ${project.name}`, error as Error);
         }
     }

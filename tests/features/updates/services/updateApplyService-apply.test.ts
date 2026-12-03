@@ -27,6 +27,7 @@ import {
     resetFakes,
 } from './updateApplyService.testUtils';
 import * as vscode from 'vscode';
+import { classifyTransience } from '@/core/errors';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
@@ -67,27 +68,21 @@ describe('fork sync', () => {
         expect(ForkSyncServiceCtor).not.toHaveBeenCalled();
     });
 
-    it.each([
-        [
-            'the service message',
-            { success: false, message: 'upstream gone' },
-            'me/a: upstream gone',
-        ],
-        ['a fallback when it has none', { success: false, message: '' }, 'me/a: sync failed'],
-        [
-            'the divergence wording over the message',
-            { success: false, conflict: true, message: 'x' },
-            'me/a: diverged from upstream (cannot fast-forward)',
-        ],
-    ])('a failed sync records %s', async (_label, answer, wording) => {
-        mockSyncFork.mockResolvedValue(answer);
+    it('a fork with changes of its own is said so, GitHub\'s wording kept for an agent', async () => {
+        const message = 'Fork has diverged from upstream and cannot be fast-forwarded';
+        mockSyncFork.mockResolvedValue({ success: false, conflict: true, message });
 
         const res = await applyUpdatesHeadless(
             { ...emptySelections(), forkSync: [fork] },
             makeCtx()
         );
 
-        expect(res.forkSync).toEqual({ successCount: 0, failCount: 1, errors: [wording] });
+        expect(res.forkSync).toEqual({
+            successCount: 0,
+            failCount: 1,
+            errors: ['me/a: this repository has changes of its own, so it was not updated.'],
+            agentDetail: [message],
+        });
     });
 
     it('a thrown error is recorded sanitized, logged, and the loop continues', async () => {
@@ -104,7 +99,8 @@ describe('fork sync', () => {
         expect(res.forkSync).toEqual({
             successCount: 1,
             failCount: 1,
-            errors: ['me/a: network down'],
+            errors: ['me/a: The repository was not updated.'],
+            agentDetail: ['network down\nat stack'],
         });
         expect(ctx.logger.error).toHaveBeenCalledTimes(1);
         expect(mockSyncFork).toHaveBeenLastCalledWith('me', 'b', 'main');
@@ -168,6 +164,7 @@ describe('template sync', () => {
             success: false,
             strategy: 'reset',
             error: 'Could not fetch the template.',
+            said: plain('Could not fetch the template.'),
         });
 
         const res = await applyUpdatesHeadless(
@@ -185,9 +182,18 @@ describe('template sync', () => {
     });
 
     it.each([
-        ['its error', { success: false, error: 'merge aborted' }, 'demo: merge aborted'],
-        ['Unknown error when it has none', { success: false }, 'demo: Unknown error'],
-    ])('a failed result records %s and records no commit', async (_label, answer, wording) => {
+        [
+            'its own sentence, the raw words for an agent',
+            { success: false, error: 'git exited 128', said: plain('Could not fetch the template.') },
+            { errors: ['demo: Could not fetch the template.'], agentDetail: ['git exited 128'] },
+        ],
+        [
+            'that it did not finish, when it has no sentence',
+            { success: false, error: 'merge aborted' },
+            { errors: ['demo: The template update could not finish.'], agentDetail: ['merge aborted'] },
+        ],
+        ['the same, when it says nothing', { success: false }, { errors: ['demo: The template update could not finish.'] }],
+    ])('a failed result records %s, and no commit', async (_label, answer, recorded) => {
         mockSyncWithTemplate.mockResolvedValue(answer);
 
         const res = await applyUpdatesHeadless(
@@ -195,19 +201,21 @@ describe('template sync', () => {
             makeCtx()
         );
 
-        expect(res.template).toEqual({ successCount: 0, failCount: 1, errors: [wording] });
+        expect(res.template).toEqual({ successCount: 0, failCount: 1, ...recorded });
         expect(mockUpdateLastSyncedCommit).not.toHaveBeenCalled();
     });
 
     describe('merge conflicts', () => {
+        const STOPPED = plain(
+            'The update stopped on 1 file that was edited (blocks/hero/hero.js, an edit made in this storefront). Nothing was changed: the storefront on GitHub is as it was.',
+        );
         const CONFLICTED = {
             success: false,
             strategy: 'merge',
             syncedCommit: '',
             conflicts: ['blocks/hero/hero.js'],
-            error:
-                'The update stopped on 1 file that was edited (blocks/hero/hero.js, an edit made in this storefront). '
-                + 'Nothing was changed: the storefront on GitHub is as it was.',
+            error: STOPPED,
+            said: STOPPED,
         };
 
         it('by default STOP: reported as a failure naming the file, no reset, no commit recorded', async () => {
@@ -262,11 +270,11 @@ describe('template sync', () => {
             );
 
             expect(mockSyncWithTemplate).toHaveBeenCalledTimes(1);
-            expect(res.template.errors).toEqual(['demo: clone failed']);
+            expect(res.template.errors).toEqual(['demo: The template update could not finish.']);
         });
     });
 
-    it('a thrown error is recorded sanitized to its first line', async () => {
+    it('a thrown error is kept whole for an agent', async () => {
         mockSyncWithTemplate.mockRejectedValue(new Error('git exploded\nat stack'));
 
         const res = await applyUpdatesHeadless(
@@ -274,7 +282,8 @@ describe('template sync', () => {
             makeCtx()
         );
 
-        expect(res.template.errors).toEqual(['demo: git exploded']);
+        expect(res.template.errors).toEqual(['demo: The template update could not finish.']);
+        expect(res.template.agentDetail).toEqual(['git exploded\nat stack']);
     });
 
     it('a synced project has its template-sourced library skipped by the add-on step', async () => {
@@ -428,9 +437,22 @@ describe('components', () => {
         expect(res.component).toEqual({
             successCount: 1,
             failCount: 1,
-            errors: ['mesh in demo: git fetch failed'],
+            errors: ['mesh in demo: The component was not updated. No answer came in time.'],
+            agentDetail: ['git fetch failed\nat stack'],
         });
         expect(ctx.logger.error).toHaveBeenCalledTimes(1);
+    });
+
+    // git prints "Cloning into" first and the cause below it: the Retry check reads the whole.
+    it('keeps every line of the raw words, so the Retry check sees a cause below the first, and no secret', async () => {
+        const raw = "Cloning into 'x'...\nfatal: unable to access: Operation timed out\nBearer abcdefghijklmnopqrstuvwxyz0123456789";
+        mockUpdateComponent.mockRejectedValueOnce(new PlainError(plain('Update failed: GitHub timed out.'), raw));
+
+        const res = await applyUpdatesHeadless({ ...emptySelections(), component: [item(edsProject())] }, makeCtx());
+
+        const [kept] = res.component.agentDetail ?? [];
+        expect(classifyTransience(kept).retryable).toBe(true);
+        expect(kept).not.toContain('abcdefghijklmnopqrstuvwxyz0123456789');
     });
 });
 
@@ -471,7 +493,8 @@ describe('Adobe MCP', () => {
         expect(res.adobeMcp).toEqual({
             successCount: 0,
             failCount: 1,
-            errors: ['demo: npm update failed'],
+            errors: ['demo: The AI tools were not updated.'],
+            agentDetail: [expect.stringMatching(/^npm update failed/)],
         });
         expect(ctx.logger.error).toHaveBeenCalledTimes(1);
     });
@@ -538,7 +561,8 @@ describe('add-ons', () => {
         expect(res.addon).toEqual({
             successCount: 0,
             failCount: 1,
-            errors: ['Lib A: upstream 404'],
+            errors: ['Lib A: The block library was not updated.'],
+            agentDetail: ['upstream 404\nat stack'],
         });
         expect(ctx.logger.error).toHaveBeenCalledTimes(1);
     });

@@ -232,6 +232,7 @@ describe('CRITERION 3 — conflicts surface rather than resolving silently', () 
             success: false,
             strategy: 'merge',
             syncedCommit: '',
+            said: expect.stringMatching(/^The update stopped on 2 files/),
             conflicts: ['blocks/hero/hero.js', 'styles/styles.css'],
             clash: {
                 source: { owner: 'adobe', repo: 'aem-boilerplate-commerce' },

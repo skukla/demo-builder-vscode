@@ -20,6 +20,7 @@ import { createMockProject } from '../../../helpers/projectFake';
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
+import { plain } from '@/core/utils/plainText';
 
 const syncForkMock = jest.fn();
 const syncWithTemplateMock = jest.fn();
@@ -158,7 +159,7 @@ describe('applyUpdatesHeadless', () => {
         const res = await applyUpdatesHeadless(sel, ctx);
         expect(res.forkSync.successCount).toBe(1);
         expect(res.forkSync.failCount).toBe(1);
-        expect(res.forkSync.errors[0]).toMatch(/me\/b: diverged/);
+        expect(res.forkSync.errors[0]).toBe('me/b: this repository has changes of its own, so it was not updated.');
     });
 
     it('updates components and saves the project once', async () => {
@@ -220,12 +221,13 @@ describe('applyUpdatesHeadless', () => {
         expect(res.template.successCount).toBe(1);
     });
 
-    it("tells the agent, in plain lines, which fix a template update could not put back (EDS-51)", async () => {
+    it('says a fix could not be put back, once, and tells the agent and the log which (EDS-51)', async () => {
+        const line = plain('A Demo Builder fix could not be put back.');
         syncWithTemplateMock.mockResolvedValue({
             success: true,
             syncedCommit: 'c1',
             strategy: 'merge',
-            notes: ['A Demo Builder fix could not be put back: fix-gone (gone).'],
+            notes: [{ line, raw: 'fix-gone (gone)' }, { line, raw: 'fix-two (gone)' }],
         });
         const sel = emptySelections();
         sel.template = [{ project }];
@@ -234,7 +236,9 @@ describe('applyUpdatesHeadless', () => {
 
         expect(res.template.successCount).toBe(1);
         // Read under the project's own heading, so no name in front (owner, 2026-10-22).
-        expect(res.template.applied).toEqual(['A Demo Builder fix could not be put back: fix-gone (gone).']);
+        expect(res.template.applied).toEqual([line]);
+        expect(res.template.agentDetail).toEqual(['fix-gone (gone)', 'fix-two (gone)']);
+        expect(ctx.logger.warn).toHaveBeenCalledTimes(2);
     });
 
     it('aggregates totals across categories', async () => {

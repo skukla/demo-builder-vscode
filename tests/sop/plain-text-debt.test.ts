@@ -155,8 +155,13 @@ const ROOT = join(__dirname, '..', '..');
  *   copy is typed where it is written; a tool's failed answer carries its sentence for the SC beside
  *   the agent's text (`saidBehind`), so the warning never repeats a server's words. The 8 left are
  *   the updates feature's.
+ * - 8 -> 0 on 2026-12-03, slice 5 step 5b, its third part, the updates. Each kind of update that
+ *   fails says what was not updated (`recordFailure`), a template update its own sentence (`said`),
+ *   and a fix that could not be put back is said without its id (`UpdateNote`); the raw words go to
+ *   the log, an agent, the Retry check and Fix with AI. Nothing is passed through any more; step 6
+ *   deletes `notYetPlain` and turns this ceiling into a ban.
  */
-const CEILING = 8;
+const CEILING = 0;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

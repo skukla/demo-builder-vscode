@@ -13,9 +13,10 @@
  * @module features/updates/services/updateClash
  */
 
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { keepClash, type ClashTrack } from '@/features/updates/services/pendingClash';
-import { describeEdit } from '@/features/updates/services/templateSyncMessages';
+import { describeEdits } from '@/features/updates/services/templateSyncMessages';
 import type { TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
 import { isThinLayerProject, templateResetRefusal } from '@/features/updates/services/thinLayerUpdate';
 import type { ClashReport } from '@/features/updates/services/updateApplyResult';
@@ -67,7 +68,12 @@ export async function decideClash(
     return answer === 'reset' && question.canReset ? 'reset' : 'stop';
 }
 
-const LABEL: Record<ClashTrack, string> = { template: '', boilerplate: ' (Adobe boilerplate)' };
+const LABEL: Record<ClashTrack, PlainText> = { template: plain(''), boilerplate: plain(' (Adobe boilerplate)') };
+
+/** Why a clash was not kept, with the file or git's reason when there is one. */
+function asAgentReads(notKept: { reason: PlainText; agentDetail?: string }): string {
+    return notKept.agentDetail ?? notKept.reason;
+}
 
 /**
  * Report a clash that stops here (not kept): the sync's own sentence, and the files.
@@ -78,19 +84,20 @@ export function stoppedClash(
     project: Project,
     track: ClashTrack,
     r: TemplateSyncResult,
-    notKept?: string,
-): { line: string; report: ClashReport } {
-    const reason = notKept ? ` It could not be kept for fixing: ${notKept}.` : '';
+    notKept?: { reason: PlainText; agentDetail?: string },
+): { line: PlainText; report: ClashReport } {
+    const reason = notKept ? plainLine` It could not be kept for fixing: ${notKept.reason}.` : plain('');
     const name = getProjectDisplayName(project);
+    const clashed = r.said ?? plain('The update clashed with edits in the storefront.');
     return {
-        line: `${name}${LABEL[track]}: ${r.error ?? 'the update clashed'}${reason}`,
+        line: plainLine`${plainName(name)}${LABEL[track]}: ${clashed}${reason}`,
         report: {
             project: name,
             projectName: project.name,
             track,
             files: r.conflicts ?? [],
             ...(r.edits ? { edits: r.edits } : {}),
-            ...(notKept ? { notKept } : {}),
+            ...(notKept ? { notKept: asAgentReads(notKept) } : {}),
         },
     };
 }
@@ -104,20 +111,20 @@ export async function keepForFixing(
     track: ClashTrack,
     r: TemplateSyncResult,
     ctx: UpdateContext,
-): Promise<{ line: string; report: ClashReport }> {
+): Promise<{ line: PlainText; report: ClashReport }> {
     const conflicts = r.conflicts ?? [];
-    if (!r.clash || conflicts.length === 0) return stoppedClash(project, track, r, 'the update did not say what clashed');
+    if (!r.clash || conflicts.length === 0) {
+        return stoppedClash(project, track, r, { reason: plain('the update did not say what clashed') });
+    }
     const fixes = track === 'template' && isThinLayerProject(project);
     const outcome = await keepClash(project, { track, clash: r.clash, conflicts, fixes }, ctx);
-    if (outcome.kind === 'not-kept') return stoppedClash(project, track, r, outcome.reason);
+    if (outcome.kind === 'not-kept') return stoppedClash(project, track, r, outcome);
     await ctx.stateManager.saveProject(project);
     const name = getProjectDisplayName(project);
-    const noun = conflicts.length === 1 ? 'file clashes' : 'files clash';
+    const noun = conflicts.length === 1 ? plain('file clashes') : plain('files clash');
+    const files = r.edits?.length ? describeEdits(r.edits) : plainList(conflicts.map(plainName));
     return {
-        line:
-            `${name}${LABEL[track]}: ${conflicts.length} ${noun} with edits in the storefront ` +
-            `(${r.edits?.length ? r.edits.map(describeEdit).join('; ') : conflicts.join(', ')}). ` +
-            "It is kept in the project's local copy to fix with AI; nothing was pushed.",
+        line: plainLine`${plainName(name)}${LABEL[track]}: ${conflicts.length} ${noun} with edits in the storefront (${files}). It is kept in the project's local copy to fix with AI; nothing was pushed.`,
         report: {
             project: name,
             projectName: project.name,

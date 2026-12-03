@@ -138,7 +138,8 @@ describe('keepClash', () => {
 
         await expect(keepClash(project, request(), updateContext())).resolves.toEqual({
             kind: 'not-kept',
-            reason: 'its local copy was left as it is: it has a local change GitHub does not have (notes.txt)',
+            reason: 'its local copy was left as it is: it has a local change GitHub does not have',
+            agentDetail: 'its local copy was left as it is: it has a local change GitHub does not have (notes.txt)',
         });
 
         expect(read('notes.txt')).toBe('only here\n');

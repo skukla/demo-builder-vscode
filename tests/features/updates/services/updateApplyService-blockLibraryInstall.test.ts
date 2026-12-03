@@ -164,7 +164,8 @@ describe('applyUpdatesHeadless — block library installs', () => {
         expect(res.blockLibraryInstall).toEqual({
             successCount: 0,
             failCount: 1,
-            errors: [`${LIBRARY.name}: No blocks found in source libraries`],
+            errors: [`${LIBRARY.name}: The block library was not added.`],
+            agentDetail: ['No blocks found in source libraries'],
         });
         expect(res.totalFailed).toBe(1);
         expect(project.installedBlockLibraries).toStrictEqual(recordsBefore);
