@@ -26,6 +26,7 @@ import {
     mockHasProject,
     mockGetCurrentProject,
     mockInitialize,
+    mockEveryWindow,
 } from './extension.testUtils';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
@@ -306,11 +307,8 @@ describe('activate() past the workspace-trust gate', () => {
         });
 
         it('focuses the Demo Builder view on a cold start at the projects root', async () => {
-            const os = require('os');
-            // shouldAutoReopenProjectsList compares against the homedir base, which
-            // is NOT the DEMO_BUILDER_PROJECTS_DIR the re-home check uses — so this
-            // path reaches the cold-start branch without re-homing first.
-            setWorkspaceFolder(path.join(os.homedir(), '.demo-builder', 'projects'));
+            // Wherever the projects folder is (the suite moves it with DEMO_BUILDER_PROJECTS_DIR).
+            setWorkspaceFolder(resolveProjectsRoot());
 
             await activate(createActivationContext());
 
@@ -318,6 +316,17 @@ describe('activate() past the workspace-trust gate', () => {
             expect(mockExecuteCommand).toHaveBeenCalledWith(
                 'workbench.view.extension.demoBuilder',
             );
+            // Chats here have the tools, so there is nothing to offer.
+            expect(mockEveryWindow).not.toHaveBeenCalled();
+        });
+
+        // AI-84: the offer is made where it is true.
+        it.each(['/work/scratch', undefined])('looks whether to offer the tools in a window on %s', async (folder) => {
+            setWorkspaceFolder(folder);
+
+            await activate(createActivationContext());
+
+            expect(mockEveryWindow).toHaveBeenCalledTimes(1);
         });
     });
 });

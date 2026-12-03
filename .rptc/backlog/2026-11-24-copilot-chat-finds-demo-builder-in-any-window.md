@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register
@@ -88,3 +88,7 @@ answered.
   Copilot or Claude Code in any folder"). Today's name means nothing to an SC.
 
 Filed 2026-11-24 from a colleague's bug report.
+
+## Shipped so far
+
+- 2026-12-03  The owner chose option 2: ask once, with a button. In a window whose AI chats can't reach Demo Builder, an SC who has a project is asked once whether to turn the tools on in every window. Turn On runs the command that was Register Global MCP. The command is now called Turn On AI Tools in Every Window, and a new one, Turn Off AI Tools in Every Window, undoes it and counts as a no. Diagnostics says which windows' chats have the tools. Agents get no tool for this: it writes into the agents' own settings, which is the SC's choice, and an agent that can't reach us could not call it. Not seen live: release test 14.6. Option 3, registering with VS Code itself, stays with AI-12.

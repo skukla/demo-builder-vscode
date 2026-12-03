@@ -98,12 +98,13 @@ import {
  * The ban, with four hooks nothing used deleted: `uiWords` to 5.
  * A ninth rise (2026-12-03, EDS-91): `handedOn` 329 -> 330, the same shape: a library GitHub does not
  * have is now met in two places in an update (`updateCore.ts`), so its one `PlainText` sentence
- * (`libraryGone`) is handed on whole to the error each throws.
+ * (`libraryGone`) is handed on whole to the error each throws. `messageFields` lowered the same day
+ * to 121 (AI-84): the one-time tip's message is typed `PlainText`.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
-    messageFields: 123,
+    messageFields: 121,
     handedOn: 330,
     callsNotFollowed: 38,
 };

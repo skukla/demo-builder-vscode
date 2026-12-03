@@ -160,7 +160,7 @@ describe('CommandManager', () => {
             );
         });
 
-        it('should register all 41 commands (resetAll only in dev mode)', () => {
+        it('should register all 42 commands (resetAll only in dev mode)', () => {
             commandManager.registerCommands();
 
             // 34 → 37: `signInAdobe` (PL-5), `signInDaLive` (EDS-9) and
@@ -180,7 +180,8 @@ describe('CommandManager', () => {
             // 40 since demoBuilder.clearDemoData and demoBuilder.clearCommerceInstance: the
             // Command Palette's doors to the Datapacks header's two Clear windows (step 06 C5, P6-Q5).
             // 41 since demoBuilder.signOutAdobe: Sign In's counterpart (owner, 2026-11-19).
-            expect(vscode.commands.registerCommand).toHaveBeenCalledTimes(41);
+            // 42 since demoBuilder.unregisterGlobalMcp: the undo of registerGlobalMcp (AI-84).
+            expect(vscode.commands.registerCommand).toHaveBeenCalledTimes(42);
 
             // Verify all commands are registered (in order of registration)
             const expectedCommands = [
@@ -223,6 +224,7 @@ describe('CommandManager', () => {
             'demoBuilder.signInGitHub',
                 'demoBuilder.signOutAdobe',
                 'demoBuilder.registerGlobalMcp',
+                'demoBuilder.unregisterGlobalMcp',
                 'demoBuilder.migrateStorefrontNames',
                 'demoBuilder.setRecommendedZoom',
                 'demoBuilder.resetZoom',

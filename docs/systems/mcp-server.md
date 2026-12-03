@@ -168,8 +168,8 @@ When Claude Code starts a session in a Demo Builder project:
    catalog over it.
 
 When the entry carries **no** `DEMO_BUILDER_MCP_SOCKET` — the global
-`~/.claude.json` entry written by the **Demo Builder: Register Global MCP**
-command — the proxy resolves its own target
+`~/.claude.json` entry written by **Demo Builder: Turn On AI Tools in Every
+Window** — the proxy resolves its own target
 (`src/features/ai/server/mcpSocketDiscovery.ts`): the cwd-derived socket if its
 file exists, else a newest-mtime-first liveness sweep of the socket directory
 that connects to a running extension window (several open windows tiebreak to
@@ -1659,12 +1659,13 @@ config when a project is created (and on "Regenerate AI files"):
 - All three are added to the project's **`.gitignore`** — they contain
   machine-specific absolute paths and must not be committed.
 
-Additionally, the **Demo Builder: Register Global MCP** palette command
+Additionally, the **Demo Builder: Turn On AI Tools in Every Window** palette command
 (`src/features/project-creation/services/aiBundle/globalMcpRegistration.ts`) upserts a
 `demo-builder` entry into the user-scope config of every agent that keeps one
 (`GLOBAL_MCP_CONFIGS`: `~/.claude.json` and `~/.copilot/mcp-config.json`) — same
 command/args but **no** socket env, so the proxy discovers a running window at
-launch (see §5). Explicit opt-in only; it merge-preserves everything else in the
+launch (see §5). Explicit opt-in only (asked once, AI-84), and **Turn Off AI Tools in Every
+Window** takes the entry out again; it merge-preserves everything else in the
 file and refuses to overwrite a malformed one.
 
 **Which agent reads what** (ADR-025). The window is homed at the projects root,

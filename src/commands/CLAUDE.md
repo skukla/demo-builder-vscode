@@ -21,6 +21,7 @@ works, because each file carries a substantial header comment.
 | `openModernizationAgent.ts` | Opens the AEM Experience Modernization Agent console with a tip about the current project's repo |
 | `refreshBlockLibrary.ts` | Dashboard action, EDS-only — rebuilds the DA.live block list from the storefront's code and pages |
 | `showPromptsPicker.ts` | Prompt QuickPick; dispatches to `openInClaude` (insert) or `openAi` (manage) |
+| `toolsInEveryWindow.ts` | Turns Demo Builder's tools on and off for AI chats in every window (the `registerGlobalMcp` and `unregisterGlobalMcp` ids), and offers it once at start-up |
 
 These modules are not commands but support them:
 

@@ -6,6 +6,7 @@
  */
 
 import { showOneTimeTip } from '@/core/utils/oneTimeTip';
+import { plain } from '@/core/utils/plainText';
 import * as vscode from 'vscode';
 
 // Create a mock globalState (Memento)
@@ -37,7 +38,7 @@ describe('showOneTimeTip', () => {
 
         const result = showOneTimeTip(globalState, {
             stateKey: 'test.tipShown',
-            message: 'Test tip message',
+            message: plain('Test tip message'),
             actions: ['Save', 'Open Settings'],
         });
 
@@ -54,7 +55,7 @@ describe('showOneTimeTip', () => {
 
         const result = showOneTimeTip(globalState, {
             stateKey: 'test.tipShown',
-            message: 'Test tip message',
+            message: plain('Test tip message'),
             actions: ['Save'],
         });
 
@@ -67,7 +68,7 @@ describe('showOneTimeTip', () => {
 
         showOneTimeTip(globalState, {
             stateKey: 'my.tipKey',
-            message: 'Tip',
+            message: plain('Tip'),
             actions: ['OK'],
         });
 
@@ -81,7 +82,7 @@ describe('showOneTimeTip', () => {
 
         showOneTimeTip(globalState, {
             stateKey: 'test.tipShown',
-            message: 'Tip',
+            message: plain('Tip'),
             actions: ['Save', 'Cancel'],
             onAction,
         });
@@ -99,7 +100,7 @@ describe('showOneTimeTip', () => {
 
         showOneTimeTip(globalState, {
             stateKey: 'test.tipShown',
-            message: 'Tip',
+            message: plain('Tip'),
             actions: ['Save'],
             onAction,
         });
@@ -116,7 +117,7 @@ describe('showOneTimeTip', () => {
         expect(() => {
             showOneTimeTip(globalState, {
                 stateKey: 'test.tipShown',
-                message: 'Tip',
+                message: plain('Tip'),
                 actions: ['OK'],
             });
         }).not.toThrow();
@@ -127,12 +128,12 @@ describe('showOneTimeTip', () => {
 
         const result1 = showOneTimeTip(globalState, {
             stateKey: 'test.tipShown',
-            message: 'Tip',
+            message: plain('Tip'),
             actions: ['OK'],
         });
         const result2 = showOneTimeTip(globalState, {
             stateKey: 'test.tipShown',
-            message: 'Tip',
+            message: plain('Tip'),
             actions: ['OK'],
         });
 
@@ -146,12 +147,12 @@ describe('showOneTimeTip', () => {
 
         const result1 = showOneTimeTip(globalState, {
             stateKey: 'tip.one',
-            message: 'First tip',
+            message: plain('First tip'),
             actions: ['OK'],
         });
         const result2 = showOneTimeTip(globalState, {
             stateKey: 'tip.two',
-            message: 'Second tip',
+            message: plain('Second tip'),
             actions: ['OK'],
         });
 

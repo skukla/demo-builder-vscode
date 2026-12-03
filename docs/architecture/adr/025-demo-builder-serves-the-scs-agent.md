@@ -62,7 +62,7 @@ and the "AI Ready" badge both ask it, so they cannot disagree.
 models as the panel, so to an SC it was a technical choice they should not have to make.
 Any value but `claude-code` — including a stale `copilot-cli` or `auto` — resolves to the
 default. Its tools still reach an SC who runs `copilot` themselves: it reads the projects
-root's `.mcp.json` in a trusted folder, and "Register Global MCP" writes
+root's `.mcp.json` in a trusted folder, and "Turn On AI Tools in Every Window" writes
 `~/.copilot/mcp-config.json` (`GLOBAL_MCP_CONFIGS` — a list of agent CLIs, deliberately
 not the engine list).
 

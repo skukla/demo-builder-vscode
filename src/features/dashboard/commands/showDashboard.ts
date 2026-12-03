@@ -1,5 +1,4 @@
 import * as fsPromises from 'fs/promises';
-import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { BundledPanelCommand } from '@/commands/bundledPanelCommand';
@@ -8,6 +7,7 @@ import { WebviewCommunicationManager } from '@/core/communication/webviewCommuni
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
+import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { getStackById, loadDemoPackages } from '@/features/components/services/demoPackageLoader';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import { aiHandlers } from '@/features/dashboard/handlers/aiHandlers';
@@ -30,9 +30,6 @@ import {
     getEdsDaLiveUrl,
 } from '@/types/typeGuards';
 import type { DashboardInitialData, DashboardOpenOptions } from '@/types/webviewPayloads';
-
-/** Absolute path to the Demo Builder projects directory (`~/.demo-builder/projects`). */
-const DEMO_BUILDER_PROJECTS_BASE = path.join(os.homedir(), '.demo-builder', 'projects');
 
 /**
  * Decide whether closing the project dashboard should auto-reopen the projects
@@ -65,7 +62,7 @@ export function shouldAutoReopenProjectsList(
 ): boolean {
     if (transitionInProgress) return false;
     if (!workspaceFolderPath) return false;
-    const rel = path.relative(DEMO_BUILDER_PROJECTS_BASE, workspaceFolderPath);
+    const rel = path.relative(resolveProjectsRoot(), workspaceFolderPath);
     // rel starts with '..' (or is absolute) when the path is outside the base
     // — including traversal attempts. Those are not Demo Builder contexts.
     if (rel.startsWith('..') || path.isAbsolute(rel)) {

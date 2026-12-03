@@ -3385,18 +3385,6 @@
             "source": "MUT-06 batch, aiDefaultsInstaller focus run 2026-09-04"
         },
         {
-            "module": "src/features/project-creation/services/aiBundle/globalMcpRegistration.ts",
-            "anchors": [
-                "if (!servers || typeof servers !== 'object') return false;"
-            ],
-            "mutants": 1,
-            "category": "branch",
-            "reason": "Stryker drops the `typeof servers !== 'object'` half of the guard, leaving `!servers`. Every truthy non-object this can reach behaves identically with or without it: `servers` comes from JSON.parse, so a truthy non-object is a string, a number or true, and indexing any of them with 'demo-builder' yields undefined \u2014 the `if (!entry) return false` on the next line returns exactly what the guard would have returned, with no write either way. The only value that would diverge is a function, which JSON cannot produce.",
-            "decision": "none \u2014 the typeof half is what makes the cast on the next line honest, and null (typeof 'object') is caught by the other half",
-            "recorded": "2026-09-04",
-            "source": "MUT-06 batch, globalMcpRegistration focus run 2026-09-04"
-        },
-        {
             "module": "src/features/prerequisites/handlers/continueHandler.ts",
             "anchors": [
                 "if (prereq.id === 'node' && nodeVersionStatus && nodeVersionStatus.length > 0) {"
@@ -6649,7 +6637,7 @@
             "anchors": [
                 "const panel = BaseWebviewCommand.getActivePanel('demoBuilder.projectDashboard');"
             ],
-            "line": 316,
+            "line": 313,
             "mutants": 1,
             "category": "branch",
             "reason": "Same shape as the Configure command's copy: forcing the following 'if (panel)' true calls dispose() on undefined, and the TypeError lands in the try/catch already there for the already-disposed case. Both paths end as a no-op. The false variant is killed by the test that asserts an open panel is disposed.",
@@ -7206,7 +7194,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 866,
+            "line": 862,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call. That the catch EXISTS is tested \u2014 activation must survive this step failing, and a test drives the failure and asserts activation still completes \u2014 so emptying the body changes only which line reaches a log channel. Here the step is starting the in-extension MCP server, whose failure must never abort activation. Re-anchored 2026-10-19 (840 -> 841): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (841 -> 846): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (846 -> 848): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (850 -> 832): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (832 -> 837): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (837 -> 835): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -7231,7 +7219,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 588,
+            "line": 584,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a logger.error plus a showErrorMessage whose text is built from the error. Activation's own tests assert showErrorMessage was NOT called on every success path, which is the observable half; the wording of the message when it IS called is the rest. Re-anchored 2026-10-19 (574 -> 576): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (576 -> 579): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (580 -> 563): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (563 -> 568): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (568 -> 569): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -7244,7 +7232,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 970,
+            "line": 966,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call. That the catch EXISTS is tested \u2014 activation must survive this step failing, and a test drives the failure and asserts activation still completes \u2014 so emptying the body changes only which line reaches a log channel. Here it is the manifest-format sweep. Re-anchored 2026-10-19 (947 -> 948): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (948 -> 953): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (953 -> 955): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (957 -> 939): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (939 -> 944): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (944 -> 942): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -7554,7 +7542,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 654,
+            "line": 634,
             "mutants": 1,
             "category": "block",
             "reason": "This is the inner fallback in openComponent: the README open already failed, the package.json open has now failed too, and the body is a single logger.debug. Emptying it leaves the catch in place, so the folder is still revealed and the command still reports success - which the flows suite asserts by driving both file probes to reject. The only difference is whether one debug line prints. Re-anchored 2026-10-19 (608 -> 609): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-20 (609 -> 614): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (614 -> 613): unchanged code; the global MCP registration toast above it became one line. Re-anchored 2026-10-30 (608 -> 618): unchanged code; the projects list command above it now closes the dashboard inside a webview transition (PL-80). Re-anchored 2026-10-31 (618 -> 626): unchanged code; the Sign In commands above it ask in modals now. Re-anchored 2026-11-07 (626 -> 631): unchanged code; the Datapack Library's command was registered above it. Re-anchored 2026-11-13 (631 -> 639): unchanged code; the Command Palette's two Clear commands were registered above it (step 06 C5).",
@@ -13859,7 +13847,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 187,
+            "line": 188,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (debugLogger.warn that the agent-trace file sink is unavailable). That the catch EXISTS is tested: extension-activationSeams 'degrades to channel-only when the storage path cannot be created' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (181 -> 183): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (183 -> 181): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (182 -> 177): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (177 -> 178): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (178 -> 179): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -13872,7 +13860,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 305,
+            "line": 306,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.error that seeding the default AI prompts failed). That the catch EXISTS is tested: extension-activationSeams 'does not abort activation when seeding fails' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (292 -> 294): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (294 -> 292): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (293 -> 288): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (288 -> 289): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (289 -> 290): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -13885,7 +13873,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 623,
+            "line": 619,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.warn that the global MCP entry could not be refreshed). That the catch EXISTS is tested: extension-mcpAndHome 'does not abort activation when the repair throws' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (610 -> 612): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (612 -> 615): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (616 -> 599): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (599 -> 604): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (604 -> 605): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -13898,7 +13886,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 911,
+            "line": 907,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the secret sweep was skipped). That the catch EXISTS is tested: extension-activationSweeps 'does not let a failed secret sweep stop the sweeps after it' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (886 -> 887): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (887 -> 892): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (892 -> 894): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (896 -> 878): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (878 -> 883): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (883 -> 881): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -13911,7 +13899,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 926,
+            "line": 922,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the DA.live token move was skipped). That the catch EXISTS is tested: extension-activationSweeps 'does not let a failed DA.live token move take activation down' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (901 -> 902): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (902 -> 907): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (907 -> 909): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (911 -> 893): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (893 -> 898): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (898 -> 896): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -13924,7 +13912,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 948,
+            "line": 944,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the publish-key renewal sweep was skipped). That the catch EXISTS is tested: extension-activationSweeps 'does not let a failing sweep take activation down with it' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (923 -> 924): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (924 -> 929): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (929 -> 931): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (933 -> 915): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (915 -> 920): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (920 -> 918): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -13937,7 +13925,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 1023,
+            "line": 1019,
             "mutants": 1,
             "category": "block",
             "reason": "The catch body is a single logger call (logger.debug that the Node sweep was skipped). That the catch EXISTS is tested: extension-nodeSweep 'shows nothing, and does not fail activation, when the sweep throws' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (997 -> 998): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-19 (998 -> 1003): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (1003 -> 1005): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (1007 -> 989): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (989 -> 994): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (994 -> 992): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
@@ -14329,7 +14317,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 367,
+            "line": 370,
             "mutants": 1,
             "category": "block",
             "reason": "The catch in checkStorefrontOrigin holds a logger.debug call and 'return undefined'. Emptying it leaves the catch in place, so the failed read is still swallowed, and the function then falls off its end \u2014 which answers undefined, the same value. The only difference is whether the debug line prints. Planted 2026-10-10 with the body removed and all 23 tests pass, including the one that makes the read throw and checks the section is left out.",

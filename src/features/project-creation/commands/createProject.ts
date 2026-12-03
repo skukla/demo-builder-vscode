@@ -390,8 +390,8 @@ export class CreateProjectWebviewCommand extends BundledPanelCommand<WizardIniti
 
             showOneTimeTip(this.context.globalState, {
                 stateKey: 'blockLibraries.defaultsTipShown',
-                message:
-                    'Tip: Save your block library selections as defaults for future EDS projects.',
+                message: plain(
+                    'Tip: Save your block library selections as defaults for future EDS projects.'),
                 actions: ['Save as Defaults', 'Open Settings'],
                 onAction: (selection) => {
                     if (selection === 'Save as Defaults') {

@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { CommandManager } from '@/commands/commandManager';
+import { offerInEveryWindow } from '@/commands/toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { describeBuildInfo, readBuildInfo } from '@/core/build/buildInfo';
 import { registerBuildStamp } from '@/core/build/buildStampUi';
@@ -555,10 +556,6 @@ export async function activate(context: vscode.ExtensionContext) {
         // Note: Update checks are triggered when the sidebar is first activated
         // (see SidebarProvider.resolveWebviewView)
 
-        // Global MCP registration is consent-gated and triggered after first
-        // project creation completes (see executor.ts). The user is asked once;
-        // the choice persists in globalState. No activation-time auto-write.
-
         // Always-root home model: the VS Code window must stay homed at the
         // projects root so the home `.mcp.json` there reaches the root MCP socket
         // and one home Chat can address any project by name. If this window opened
@@ -576,13 +573,12 @@ export async function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // Cold start always lands on the projects list as the home screen. For a
-        // root-anchored (or non-project) workspace, focus the Demo Builder
-        // Activity Bar so the sidebar webview resolves; its visibility handler
-        // (SidebarProvider.resolveWebviewView) then opens the projects list.
+        // Cold start lands on the projects list as the home screen: focus the Activity Bar so the
+        // sidebar resolves; its visibility handler (resolveWebviewView) opens the list. In any
+        // other window, AI chats can't reach Demo Builder yet (AI-84).
         if (shouldAutoReopenProjectsList(ws, false)) {
             await vscode.commands.executeCommand('workbench.view.extension.demoBuilder');
-        }
+        } else void offerInEveryWindow(context, stateManager, logger);
 
         logger.info('[Extension] Ready');
     } catch (error) {

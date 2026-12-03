@@ -144,7 +144,7 @@ describe('no bundle writer writes around the hash-and-skip seam', () => {
         'globalMcpRegistration.ts':
             "Read-merge-writes ONE key (mcpServers['demo-builder']) in Claude Code's user " +
             'config ~/.claude.json, keeping everything else and refusing a file it cannot ' +
-            "parse. Outside any project; only on the explicit 'Register Global MCP' command.",
+            "parse. Outside any project; only when the SC turns the tools on or off in every window.",
         'aiDefaultsInstaller.ts':
             "Writes package.json in the project's .demo-builder-mcp/ tools directory: the " +
             'npm manifest for the MCP tool packages. A machine file the installer owns, ' +

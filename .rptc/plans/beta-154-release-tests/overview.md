@@ -606,3 +606,18 @@ on the owner's go. Ends with the project deleted.
    2 blocks were replaced and name hero-6 as left because it was changed.
 
 **Result:**
+
+### 14.6 Demo Builder's tools in every window (AI-84)
+
+Needs a project, and `demo-builder` not yet in `~/.copilot/mcp-config.json` (run **Demo Builder: Turn
+Off AI Tools in Every Window** if it is, then **Reset AI Onboarding** in a development window, or use
+a profile that was never asked).
+
+1. Open VS Code on any folder that is not a Demo Builder project. It asks once: "Use Demo
+   Builder from AI chats in every window, not only its own?"
+2. Press **Turn On**. The status bar says the tools are on in every window.
+3. Start a new Copilot chat in that window, in agent mode, and ask for your projects. It lists them
+   through Demo Builder.
+4. Run **Demo Builder: Turn Off AI Tools in Every Window** and start a new chat. The tools are gone.
+5. Reload the window. It does not ask again. **Demo Builder: Diagnostics** says the tools in every
+   window's chats are on for none, and names the command that turns them on.

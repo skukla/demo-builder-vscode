@@ -231,9 +231,11 @@ jest.mock('@/features/project-creation/services/aiBundle/homeAiContextWriter', (
 }));
 
 export const mockRefreshGlobalMcpIfPresent = jest.fn();
+export const mockEveryWindow = jest.fn(async () => ['claude', 'copilot']);
 jest.mock('@/features/project-creation/services/aiBundle/globalMcpRegistration', () => ({
     ...jest.requireActual('@/features/project-creation/services/aiBundle/globalMcpRegistration'),
     refreshGlobalMcpIfPresent: (...a: unknown[]) => mockRefreshGlobalMcpIfPresent(...a),
+    agentsWithGlobalMcp: () => mockEveryWindow(),
 }));
 
 /**

@@ -6,14 +6,14 @@
  * the user never ends up in a bare workspace with no Demo Builder navigation.
  */
 
-import * as os from 'os';
 import * as path from 'path';
+import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import {
     screenAfterClose,
     shouldAutoReopenProjectsList,
 } from '@/features/dashboard/commands/showDashboard';
 
-const PROJECTS_BASE = path.join(os.homedir(), '.demo-builder', 'projects');
+const PROJECTS_BASE = resolveProjectsRoot();
 
 describe('shouldAutoReopenProjectsList', () => {
     it('returns false when there is no workspace folder open', () => {

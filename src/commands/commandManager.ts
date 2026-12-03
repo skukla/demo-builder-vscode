@@ -1,5 +1,4 @@
 import * as fsPromises from 'fs/promises';
-import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ConfigureCommand } from './configure';
@@ -12,14 +11,13 @@ import { RepairSiteConfigurationCommand } from './repairSiteConfiguration';
 import { ResetAiOnboardingCommand } from './ResetAiOnboardingCommand';
 import { ResetAllCommand } from './ResetAllCommand';
 import { ShowPromptsPickerCommand } from './showPromptsPicker';
+import { turnOffInEveryWindow, turnOnInEveryWindow } from './toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { openUrl } from '@/core/utils/browserUtils';
-import { failureSentence } from '@/core/utils/failureSentence';
 import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { formatMinutes } from '@/core/utils/timeFormatting';
 import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
-import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { signInToAdobe } from '@/features/authentication/handlers/signInToAdobe';
 import { ConfigureProjectWebviewCommand } from '@/features/dashboard/commands/configure';
 import { ShowAiCommand } from '@/features/dashboard/commands/openAi';
@@ -35,7 +33,6 @@ import { SyncStorefrontCommand } from '@/features/lifecycle/commands/syncStorefr
 import { ViewStatusCommand } from '@/features/lifecycle/commands/viewStatus';
 import { DeployMeshCommand } from '@/features/mesh/commands/deployMesh';
 import { CreateProjectWebviewCommand } from '@/features/project-creation/commands/createProject';
-import { registerGlobalMcp } from '@/features/project-creation/services/aiBundle/globalMcpRegistration';
 import { ShowProjectsListCommand } from '@/features/projects-dashboard/commands/showProjectsList';
 import { CheckUpdatesCommand } from '@/features/updates/commands/checkUpdates';
 import { Project } from '@/types/base';
@@ -505,26 +502,9 @@ export class CommandManager {
             }
         });
 
-        // Global MCP registration (~/.claude.json) — explicit opt-in. The entry
-        // points at the proxy with no pinned socket, so it discovers a running
-        // extension window from any cwd (global ops like create_project work
-        // without an open project). Per-project .mcp.json remains the default.
-        this.registerCommand('demoBuilder.registerGlobalMcp', async () => {
-            try {
-                const written = await registerGlobalMcp(
-                    path.join(this.context.extensionPath, 'dist'),
-                );
-                this.logger.info(`[MCP] global registration written to ${written.join(', ')}`);
-                // Just the files, by the paths an SC recognises: the longer sentence this
-                // replaced was cut off in the toast before the second path (2026-10-22).
-                const files = written.map((file) => file.replace(os.homedir(), '~')).join(' and ');
-                // A success: a ✅ line that goes by itself (owner, 2026-10-15).
-                showSuccessInStatusBar(`Registered in ${files}`);
-            } catch (error) {
-                this.logger.error('[MCP] global registration failed', error as Error);
-                void showPlainError(failureSentence(plain('Could not register the global MCP entry'), error));
-            }
-        });
+        // Demo Builder's tools in every window's AI chat, and back (AI-84).
+        this.registerCommand('demoBuilder.registerGlobalMcp', () => turnOnInEveryWindow(this.context, this.logger));
+        this.registerCommand('demoBuilder.unregisterGlobalMcp', () => turnOffInEveryWindow(this.context, this.logger));
 
         // Data Installer surface (palette-opened). Deliberately NOT a tab
         // replacement: the datapack catalog is global to the service rather than

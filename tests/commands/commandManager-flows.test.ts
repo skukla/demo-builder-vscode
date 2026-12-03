@@ -39,7 +39,7 @@ beforeEach(() => {
     mockGetTokenStatus.mockReset().mockResolvedValue({ isAuthenticated: false });
     mockLogin.mockReset().mockResolvedValue(true);
     mockDaLiveAuthQuickPick.mockReset().mockResolvedValue({ success: true });
-    mockRegisterGlobalMcp.mockReset().mockResolvedValue('/home/sc/.claude.json');
+    mockRegisterGlobalMcp.mockReset().mockResolvedValue(['/home/sc/.claude.json']);
     mockValidateGitHubToken.mockReset().mockResolvedValue({ valid: false, reason: 'no-token' });
     mockSignInToGitHub.mockReset().mockResolvedValue({ login: 'org-j' });
     mockAccess.mockReset().mockResolvedValue(undefined);
@@ -327,22 +327,15 @@ describe('signInDaLive', () => {
 // =============================================================================
 
 describe('registerGlobalMcp', () => {
-    it('registers against the extension’s dist directory and names the files it wrote', async () => {
+    it('registers against the extension’s dist directory and says what changed', async () => {
         const h = harness();
-        const os = require('os') as { homedir: () => string };
-        mockRegisterGlobalMcp.mockResolvedValue([
-            `${os.homedir()}/.claude.json`,
-            `${os.homedir()}/.copilot/mcp-config.json`,
-        ]);
 
         await h.handlerFor('demoBuilder.registerGlobalMcp')();
 
         expect(mockRegisterGlobalMcp).toHaveBeenCalledWith('/test/extension/path/dist');
-        // Both agents, by the paths an SC would recognise — and no agent named, since
-        // whichever one they use is the one that just became reachable.
         // A success: a ✅ status-bar line that goes by itself (owner, 2026-10-15).
         expect((vscode.window.setStatusBarMessage as jest.Mock).mock.calls[0][0]).toBe(
-            '✅ Registered in ~/.claude.json and ~/.copilot/mcp-config.json'
+            "✅ Demo Builder's tools are on in every window. Start a new chat to use them"
         );
     });
 
@@ -353,7 +346,7 @@ describe('registerGlobalMcp', () => {
         await h.handlerFor('demoBuilder.registerGlobalMcp')();
 
         expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Could not register the global MCP entry.'
+            "Could not turn on Demo Builder's tools in every window."
         );
         expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
     });
@@ -365,7 +358,7 @@ describe('registerGlobalMcp', () => {
         await h.handlerFor('demoBuilder.registerGlobalMcp')();
 
         expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Could not register the global MCP entry.'
+            "Could not turn on Demo Builder's tools in every window."
         );
     });
 });

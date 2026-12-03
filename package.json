@@ -84,7 +84,12 @@
             },
             {
                 "command": "demoBuilder.registerGlobalMcp",
-                "title": "Register Global MCP",
+                "title": "Turn On AI Tools in Every Window",
+                "category": "Demo Builder"
+            },
+            {
+                "command": "demoBuilder.unregisterGlobalMcp",
+                "title": "Turn Off AI Tools in Every Window",
                 "category": "Demo Builder"
             },
             {

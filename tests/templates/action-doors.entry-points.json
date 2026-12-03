@@ -252,6 +252,7 @@
                 "command:demoBuilder.signOutAdobe",
                 "command:demoBuilder.startDemo",
                 "command:demoBuilder.stopDemo",
+                "command:demoBuilder.unregisterGlobalMcp",
                 "handler:add-shared-demo",
                 "handler:addAppBuilderComponent",
                 "handler:addConsoleApis",

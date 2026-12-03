@@ -317,6 +317,7 @@ describe('resetAiOnboardingState', () => {
         const cleared = globalState.update.mock.calls.map((c) => c[0]);
         expect(cleared).toEqual([
             'demoBuilder.ai.clipboardFallbackTipShown',
+            'demoBuilder.ai.everyWindowAsked',
             'demoBuilder.ai.pendingClaudeLaunch',
             'demoBuilder.ai.extensionAvailableOfferShown',
             'demoBuilder.ai.extensionMismatchWarningShown',

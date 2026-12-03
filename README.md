@@ -62,7 +62,8 @@ Available from the Command Palette (all prefixed **Demo Builder:**):
 - `Demo Builder: Diagnostics` - Run comprehensive system diagnostics
 - `Demo Builder: Manage Site Access` - View, add or remove the Configuration Service admins on the project's storefront
 - `Demo Builder: Repair Site Configuration` - Re-run a refused Configuration Service registration, then republish
-- `Demo Builder: Register Global MCP` - Register the Demo Builder MCP server for agents outside a project
+- `Demo Builder: Turn On AI Tools in Every Window` - Use Demo Builder from Copilot or Claude Code chats in any window, not only its own
+- `Demo Builder: Turn Off AI Tools in Every Window` - Undo that
 - `Demo Builder: Migrate Storefront Names` - One-shot fix for projects whose DA.live site name differs from the GitHub repo
 - `Demo Builder: Sync Storefront` - Push local storefront changes and publish them
 - `Demo Builder: Open in Claude Code` - Launch Claude Code on the current project

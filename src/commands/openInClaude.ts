@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { hasConversation as hasClaudeConversation } from './claudeSessionStore';
+import { EVERY_WINDOW_ASKED_KEY } from './toolsInEveryWindow';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { plainLine, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
@@ -500,6 +501,7 @@ export class OpenInClaudeCommand extends BaseCommand {
 export async function resetAiOnboardingState(context: vscode.ExtensionContext): Promise<void> {
     // Active one-time flags
     await context.globalState.update(CLIPBOARD_FALLBACK_TIP_SHOWN_KEY, undefined);
+    await context.globalState.update(EVERY_WINDOW_ASKED_KEY, undefined);
     // Legacy pending-launch record, retired in the always-root home-Chat model.
     // Still cleared so users upgrading from the anchor-on-demand build don't
     // carry a dead record forward.
