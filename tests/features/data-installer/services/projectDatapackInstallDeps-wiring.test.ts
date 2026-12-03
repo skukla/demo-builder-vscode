@@ -109,11 +109,14 @@ describe('inventory', () => {
         expect(client.batchGetDataItems).toHaveBeenCalledWith(PACK, ['categories', 'products']);
     });
 
-    it('answers empty — not an exception — when the service is unreachable, and the log says why', async () => {
+    // DI-34: it answered "nothing held", and the SC read that the datapack was empty.
+    it("answers the Data Installer's own reason when it can't be asked, and the log has it", async () => {
         unreachable();
         const context = importHarness();
 
-        await expect(buildSampleDataDeps(context, PROJECT, jest.fn()).inventory(PACK)).resolves.toStrictEqual([]);
+        await expect(buildSampleDataDeps(context, PROJECT, jest.fn()).inventory(PACK)).resolves.toStrictEqual({
+            said: 'The Data Installer is turned off. Turn it on in Settings.',
+        });
 
         // Once: the library is asked first and refused too.
         expect(context.logger.warn).toHaveBeenCalledTimes(1);

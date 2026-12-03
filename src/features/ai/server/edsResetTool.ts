@@ -28,10 +28,11 @@ import { plainLine, plainName } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { detectProjectOrgMismatch } from '@/features/authentication/services/detectProjectOrgMismatch';
-import { resetCaveats, type EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
+import type { EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
 import type { MissingApp } from '@/features/eds/services/reset/edsResetPreflight';
 import { resetEdsProject, type ResetAsker } from '@/features/eds/services/reset/edsResetRun';
 import { restoredSentence } from '@/features/eds/services/reset/importedProjectReset';
+import { resetCaveats } from '@/features/eds/services/reset/resetCaveats';
 import { FailedAfterDatapack } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -145,6 +146,8 @@ function agentReport(phases: Phase[]): ReportStage {
 
 /** What a finished reset answers: what it did and could not do, in the words the SC reads. */
 function finishedAnswer(project: Project, result: EdsResetResult, datapack: { datapack?: string }, phases: Phase[]) {
+    // As repair_site_configuration answers them; the sentence is in `error` or `caveats`.
+    const lost = result.lostGrants ? { lostGrants: result.lostGrants } : {};
     if (!result.success) {
         return asText(
             {
@@ -152,6 +155,7 @@ function finishedAnswer(project: Project, result: EdsResetResult, datapack: { da
                 project: project.name,
                 stage: 'eds-reset',
                 error: result.error,
+                ...lost,
                 ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
                 errorType: result.errorType,
                 ...datapack,
@@ -168,6 +172,7 @@ function finishedAnswer(project: Project, result: EdsResetResult, datapack: { da
         // What the reset could not do, in the words the SC sees; content kept on purpose is the
         // note, not a caveat, as the batch row and the Edit say it (owner walk Q6).
         ...caveatsOf({ ...result, contentKept: undefined }),
+        ...lost,
         ...noteOf(result.contentKept),
         // An imported project goes back to its import (EDS-72 decision 1): said in words.
         ...restoredOf(project),

@@ -11,7 +11,7 @@
  */
 
 import type { LeftoverPagesResult } from '../storefront/leftoverPages';
-import { datapackLeftSomething, datapackStepLine, type DatapackRemoval } from './resetDatapackStep';
+import type { DatapackRemoval } from './resetDatapackStep';
 import { COMPONENT_IDS } from '@/core/constants';
 import { plain, PlainError, plainFailure, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
@@ -116,6 +116,10 @@ export interface EdsResetResult extends HandlerResponse {
     meshRedeployed?: boolean;
     /** Specific error type for UI handling */
     errorType?: string;
+    /** Masked addresses of site admins the reset took out and could not put back (EDS-95). */
+    lostGrants?: string[];
+    /** The same, as the sentence the SC reads. */
+    lostAdmins?: PlainText;
     /**
      * Set when the reset could not publish the storefront's code, even after the
      * site was registered: a sentence for the SC, shown first among the warnings,
@@ -169,29 +173,6 @@ export interface EdsResetResult extends HandlerResponse {
     datapackRemoval?: DatapackRemoval;
     /** Additional error details */
     errorDetails?: Record<string, unknown>;
-}
-
-/**
- * A reset that finished, and what it finished around, in the words the SC reads, in this order:
- * that the code could not be published (the site serves nothing until it is), a step the reset
- * finished around (the site configuration not written, the mesh not redeployed: a success that
- * carries an `error`), a page step that left something undone, what the content pipeline could not
- * do (EDS-55), and a datapack a batch asked to uninstall that did not all come out. The agent's `caveats` and a
- * batch row's warnings both read it (step-05, 2026-11-13: the batch had dropped them).
- *
- * @returns the lines, none when the reset did all it set out to
- */
-export function resetCaveats(
-    result: Pick<EdsResetResult, 'codeNotPublished' | 'error' | 'pageWarnings' | 'pipelineWarnings' | 'contentKept' | 'datapackRemoval'>,
-): PlainText[] {
-    return [
-        ...(result.codeNotPublished ? [result.codeNotPublished] : []),
-        ...(result.error ? [result.error] : []),
-        ...(result.pageWarnings ?? []),
-        ...(result.pipelineWarnings ?? []),
-        ...(result.contentKept ? [result.contentKept] : []),
-        ...(datapackLeftSomething(result.datapackRemoval) ? [datapackStepLine(result.datapackRemoval)] : []),
-    ];
 }
 
 /**

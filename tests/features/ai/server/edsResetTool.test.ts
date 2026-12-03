@@ -226,6 +226,18 @@ describe('reset_project on an Edge Delivery project', () => {
         expect(res).toMatchObject({ reset: true, caveats: [configNotWritten, undone] });
     });
 
+    // EDS-95: as repair_site_configuration answers them, whether the reset worked or not.
+    it.each([
+        ['worked', { success: true }, { reset: true, caveats: ['Re-add them.'] }],
+        ['failed', { success: false, error: 'It stopped.' }, { reset: false, error: 'It stopped.' }],
+    ])('names the site admins a reset that %s lost', async (_, result, answer) => {
+        const s = fakeServer();
+        registerResetProjectTool(s, ctxFactory);
+        executeEdsResetMock.mockResolvedValueOnce({ ...result, lostGrants: ['a***@example.com'], lostAdmins: 'Re-add them.' });
+
+        expect(await s.call({ confirm: true })).toMatchObject({ ...answer, lostGrants: ['a***@example.com'] });
+    });
+
     it('adds what the content pipeline could not do to the caveats (EDS-40, EDS-55)', async () => {
         const missingPages =
             '2 pages the source has are missing from this storefront: /cart, /checkout';

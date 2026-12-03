@@ -15,12 +15,12 @@
 import { EDIT_CANCELLED } from './creationStop';
 import type { ProgressTracker } from './shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import { diffConfigs } from '@/features/dashboard/services/configureConfigChanges';
 import { stageSettingsChange } from '@/features/dashboard/services/projectSettingsChange';
-import { resetCaveats } from '@/features/eds/services/reset/edsResetParams';
 import { resetEdsProjectWithUI } from '@/features/eds/services/reset/edsResetUI';
+import { resetCaveats } from '@/features/eds/services/reset/resetCaveats';
 import type { MeshChanges } from '@/features/mesh/services/types';
 import { regenerateProjectEnvFiles } from '@/features/project-creation/helpers/envFileRegeneration';
 import { generateAIContextFiles } from '@/features/project-creation/services/aiBundle/aiBundleService';
@@ -121,8 +121,10 @@ export async function applyPackageChange(
         throw new PlainError(plain('Storefront reset cancelled by user. The new package is saved; use Reset to finish.'));
     }
     if (!reset.success) {
+        const failed = plain('The storefront reset failed. The new package is saved; use Reset to try again.');
         throw new PlainError(
-            plain('The storefront reset failed. The new package is saved; use Reset to try again.'),
+            // The next reset has nothing to say about admins this one lost (EDS-95).
+            reset.lostAdmins ? plainLine`${failed} ${reset.lostAdmins}` : failed,
             // Which step stopped, and the raw words: the pause offers Retry by them (`classifyTransience`).
             'The storefront reset failed. The new package is saved; use Reset to try again. ' +
                 (`${reset.error ?? ''} ${reset.agentDetail ?? ''}`.trim() || 'No reason given.'),

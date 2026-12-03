@@ -111,9 +111,10 @@ export async function registerConfigurationService(
         // Losing the site's admin list is unrecoverable from inside the app, so it
         // gets said out loud on every path — not just the repair command's.
         if (registration.lostGrants?.length) {
-            showPlainWarning(
-                lostGrantsMessage(registration.lostGrants, plain('The site configuration was written')),
-            );
+            const done = registration.registered
+                ? plain('The site configuration was written')
+                : plain('The old site configuration was removed');
+            showPlainWarning(lostGrantsMessage(registration.lostGrants, done));
         }
 
         if (registration.registered) {
@@ -164,7 +165,14 @@ export async function registerConfigurationService(
             );
         }
     } catch (error) {
-        if (error instanceof DaLiveAuthError) throw error;
+        if (error instanceof DaLiveAuthError) {
+            if (error.lostGrants?.length) {
+                showPlainWarning(
+                    lostGrantsMessage(error.lostGrants, plain('The old site configuration was removed')),
+                );
+            }
+            throw error;
+        }
         logger.error(
             `[Storefront Setup] Configuration Service failed: ${(error as Error).message}`,
         );

@@ -52,6 +52,7 @@ import type { EdsResetParams, EdsResetProgress, EdsResetResult } from './edsRese
 import { takeOutProductPages, withLeftoverPages, withPageSentences } from './edsResetProductPages';
 import { resetRepoToTemplate } from './edsResetRepoHelper';
 import { forImportedProject } from './importedProjectReset';
+import { withLostAdmins } from './resetCaveats';
 import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
 import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { RESET_BASE_STEPS, RESET_STEP, resetStageLabel } from '@/core/utils/resetStages';
@@ -128,6 +129,9 @@ export async function executeEdsReset(
 
     let filesReset = 0;
     let contentCopied = 0;
+    // Said at the end, however the reset ends: nothing in the app can give these admins back.
+    const lost: string[] = [];
+    let configWritten = false;
 
     try {
         // Step 0: One-time DA/repo name migration for storefronts created on
@@ -147,16 +151,10 @@ export async function executeEdsReset(
             configServiceForMigration,
             context.logger,
         );
+        lost.push(...(migrationResult.lostGrants ?? []));
         if (migrationResult.error) {
-            const { error, lostGrants } = migrationResult;
-            return {
-                success: false,
-                // In the failure itself: nothing in the app can give these admins back.
-                error: lostGrants?.length
-                    ? plainLine`${error} ${lostGrantsMessage(lostGrants, plain('The old site configuration was removed'))}`
-                    : error,
-                ...(migrationResult.agentDetail ? { agentDetail: migrationResult.agentDetail } : {}),
-            };
+            const { error, agentDetail } = migrationResult;
+            return withLostAdmins({ success: false, error, ...(agentDetail ? { agentDetail } : {}) }, lost, configWritten);
         }
         if (migrationResult.lostGrants?.length) {
             report(
@@ -178,7 +176,7 @@ export async function executeEdsReset(
             report,
         );
 
-        const { configWritten } = await publishConfigAndRegisterSite(
+        const siteConfig = await publishConfigAndRegisterSite(
             params,
             githubTokenService,
             tokenProvider,
@@ -186,6 +184,8 @@ export async function executeEdsReset(
             report,
             services,
         );
+        configWritten = siteConfig.configWritten;
+        lost.push(...(siteConfig.lostGrants ?? []));
         // The first publish failed; the site is registered now (owner, 2026-10-22).
         const codeNotPublished = await republishCodeIfMissed(
             params,
@@ -255,8 +255,8 @@ export async function executeEdsReset(
         const withCode = notOnSite ? { ...warned, codeNotPublished: notOnSite } : warned;
         const linksNote = brokenLinksSentence(content.brokenLinks);
         const withLinks = linksNote ? { ...withCode, brokenLinks: linksNote } : withCode;
-        return withLeftoverPages(withLinks, content.leftoverPages);
+        return withLostAdmins(withLeftoverPages(withLinks, content.leftoverPages), lost, configWritten);
     } catch (error) {
-        return handleResetError(error, atStep, context.logger);
+        return withLostAdmins(handleResetError(error, atStep, context.logger), lost, configWritten);
     }
 }

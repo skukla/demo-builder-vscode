@@ -92,7 +92,7 @@ const runReset: RunReset = async (context, project, answer, report) => {
     const { isEdsProject } = await import('@/types/typeGuards');
     if (isEdsProject(project)) {
         const { resetEdsProjectWithUI } = await import('@/features/eds/services/reset/edsResetUI');
-        const { resetCaveats } = await import('@/features/eds/services/reset/edsResetParams');
+        const { resetCaveats } = await import('@/features/eds/services/reset/resetCaveats');
         const { datapackStepLine, savedIntoLine } = await import('@/features/eds/services/reset/resetDatapackStep');
         const result = await resetEdsProjectWithUI({
             meshDeps: { commandManager, authManager },

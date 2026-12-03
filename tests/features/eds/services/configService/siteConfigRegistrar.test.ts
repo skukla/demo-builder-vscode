@@ -181,6 +181,44 @@ describe('registerSiteConfig', () => {
         expect(result.lostGrants).toEqual(['a****@x.test']);
     });
 
+    // EDS-96: a first write that loses admins and then ends in a 403 is tried again, and the retry's
+    // own answer knows nothing of them.
+    describe('admins the FIRST write lost', () => {
+        const LOST = { grantsRestored: false, lostGrants: ['a****@x.test'] };
+        const exists = () => jest.fn().mockResolvedValue({ success: false, statusCode: 409 });
+        const firstLosesThen = (next: object) =>
+            jest
+                .fn()
+                .mockResolvedValueOnce({ success: false, statusCode: 403, ...LOST })
+                .mockResolvedValue(next);
+
+        it.each([
+            ['succeeds', { success: true }, ['a****@x.test']],
+            ['loses others', { success: true, grantsRestored: false, lostGrants: ['b****@x.test'] }, ['a****@x.test', 'b****@x.test']],
+        ])('are named when the retry %s', async (_, next, named) => {
+            const result = await run(service(exists(), firstLosesThen(next)), true);
+
+            expect(result).toEqual({ registered: true, lostGrants: named });
+        });
+
+        it('are named when every retry is refused', async () => {
+            const result = await run(service(exists(), firstLosesThen({ success: false, statusCode: 403 })), true);
+
+            expect(result).toEqual({ registered: false, statusCode: 403, lostGrants: ['a****@x.test'] });
+        });
+
+        it('are named when the sign-in ends on the retry', async () => {
+            const register = jest
+                .fn()
+                .mockResolvedValueOnce({ success: false, statusCode: 409 })
+                .mockResolvedValue({ success: false, statusCode: 401 });
+
+            await expect(run(service(register, firstLosesThen({ success: true })), true)).rejects.toMatchObject({
+                lostGrants: ['a****@x.test'],
+            });
+        });
+    });
+
     it('keeps retrying across the full backoff instead of stopping after one attempt', async () => {
         const register = jest.fn().mockResolvedValue({ success: false, statusCode: 409 });
         const update = jest.fn().mockResolvedValue({ success: false, statusCode: 403 });

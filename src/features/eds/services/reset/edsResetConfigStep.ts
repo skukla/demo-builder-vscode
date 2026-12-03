@@ -86,7 +86,7 @@ export async function publishConfigAndRegisterSite(
     report: (step: number, message: string) => void,
     /** Service seam — see {@link ConfigStepServices}. Production never passes it. */
     services?: ConfigStepServices,
-): Promise<{ configWritten: boolean }> {
+): Promise<{ configWritten: boolean; lostGrants?: string[] }> {
     // Reported on the RESULT, not just the progress line. Steps 8-11 overwrite
     // that line within seconds, so a run that skipped this write used to end with
     // '"<project>" reset successfully' — repo rewritten, PDPs dead, user misled.
@@ -95,6 +95,7 @@ export async function publishConfigAndRegisterSite(
     // could never be observed (a mutation run proved the `true` that used to sit here
     // was dead).
     let configWritten: boolean;
+    let lostGrants: string[] | undefined;
 
     // Step 6: Publish config.json to CDN.
     // The tokenProvider IS required. A comment here used to claim the GitHub
@@ -142,8 +143,9 @@ export async function publishConfigAndRegisterSite(
             retryOn403: true,
             onProgress: (message) => report(RESET_STEP.publishingCodeAndSettings, message),
         });
-        if (outcome.lostGrants?.length) {
-            report(RESET_STEP.publishingCodeAndSettings, `⚠️ ${lostGrantsMessage(outcome.lostGrants, plain('Site configuration updated'))}`);
+        lostGrants = outcome.lostGrants;
+        if (lostGrants?.length) {
+            report(RESET_STEP.publishingCodeAndSettings, `⚠️ ${lostGrantsMessage(lostGrants, plain('Site configuration updated'))}`);
         }
         const configResult = {
             success: outcome.registered,
@@ -192,7 +194,7 @@ export async function publishConfigAndRegisterSite(
                     'The reset will continue — afterwards, sign in and run ' +
                     '"Demo Builder: Repair Site Configuration" to finish it.',
             );
-            return { configWritten: false };
+            return { configWritten: false, lostGrants: configError.lostGrants };
         }
         if (byomOverlayUrl) {
             // Same constant as the branch above. "Reset again" lived here and is
@@ -208,5 +210,5 @@ export async function publishConfigAndRegisterSite(
         configWritten = false;
     }
 
-    return { configWritten };
+    return { configWritten, lostGrants };
 }

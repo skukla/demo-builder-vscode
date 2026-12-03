@@ -77,7 +77,7 @@ export interface SiteRegistrationOutcome {
     error?: string;
     /** The same, when it is a sentence of ours for the SC rather than the service's words. */
     said?: PlainText;
-    /** Masked addresses whose grants the update could not restore. */
+    /** Masked addresses whose grants no update of this call could restore, its retries included. */
     lostGrants?: string[];
 }
 
@@ -125,7 +125,8 @@ export interface RegisterSiteConfigParams {
 export async function registerSiteConfig(
     params: RegisterSiteConfigParams,
 ): Promise<SiteRegistrationOutcome> {
-    const outcome = await writeSiteConfig(params);
+    const lost: LostGrants = [];
+    const outcome = await writeSiteConfig(params, lost);
     if (outcome.registered) {
         // Keyed by the GitHub pair: Helix API keys are per code repo, and
         // `codeOwner`/`codeRepo` say so unambiguously where `org`/`site` do not.
@@ -135,15 +136,25 @@ export async function registerSiteConfig(
             params.logger,
         );
     }
-    return outcome;
+    return lost.length > 0 ? { ...outcome, lostGrants: lost } : outcome;
 }
+
+/**
+ * The admins lost so far in one call. An update that loses some and then ends in a 403 is tried
+ * again, and the try that succeeds knows nothing of them (EDS-96). A list, not a set: the addresses
+ * are masked, and two people can have the same one.
+ */
+type LostGrants = string[];
 
 /**
  * The registration protocol itself — 409 becomes an update, 401 throws, 403 may
  * be admin-role propagation worth waiting out.
  */
-async function writeSiteConfig(params: RegisterSiteConfigParams): Promise<SiteRegistrationOutcome> {
-    const { configurationService, siteParams, logger, retryOn403, onProgress } = params;
+async function writeSiteConfig(
+    params: RegisterSiteConfigParams,
+    lost: LostGrants,
+): Promise<SiteRegistrationOutcome> {
+    const { configurationService, siteParams, logger, retryOn403 } = params;
 
     const first = await configurationService.registerSite(siteParams);
     if (first.success) {
@@ -151,7 +162,7 @@ async function writeSiteConfig(params: RegisterSiteConfigParams): Promise<SiteRe
         return { registered: true };
     }
 
-    const handled = await applyRegistrationResult(first, configurationService, siteParams, logger);
+    const handled = await applyRegistrationResult(first, params, lost);
     // The 409→update outcome, or the original failure when nothing handled it.
     const outcome = handled ?? {
         registered: false,
@@ -166,16 +177,9 @@ async function writeSiteConfig(params: RegisterSiteConfigParams): Promise<SiteRe
     // `first.statusCode` meant the propagation retry never ran for an existing
     // site, which is every reset and every edit.
     if (outcome.statusCode === 403 && retryOn403) {
-        const retried = await retryWhilePropagating(
-            configurationService,
-            siteParams,
-            logger,
-            onProgress,
-        );
+        const retried = await retryWhilePropagating(params, lost);
         // The outcome, verbatim — not a fresh literal, and with no `?? 403`
-        // fallback. Collapsing it dropped `lostGrants`, so an update that
-        // succeeded on retry while failing to hand the admin list back reported a
-        // clean success. And the fallback could only ever have fired on a resolved
+        // fallback. The fallback could only ever have fired on a resolved
         // failure carrying its own status (exhaustion already returns 403 via
         // `last`), stamping 403 on unrelated errors and sending the user off to
         // grant themselves a role they already hold.
@@ -194,26 +198,19 @@ async function writeSiteConfig(params: RegisterSiteConfigParams): Promise<SiteRe
  */
 async function applyRegistrationResult(
     result: ConfigServiceResult,
-    configurationService: RegistrarConfigService,
-    siteParams: SiteParams,
-    logger: Logger,
+    { configurationService, siteParams, logger }: RegisterSiteConfigParams,
+    lost: LostGrants,
 ): Promise<SiteRegistrationOutcome | null> {
     if (result.statusCode === 409) {
         logger.info('[ConfigService] Site config exists, updating');
         const update = await configurationService.updateSiteConfig(siteParams);
+        if (update.grantsRestored === false) lost.push(...(update.lostGrants ?? []));
         // The UPDATE's 401 throws too. Checking only the first response meant an
         // existing site — every reset and every edit, since those always 409 —
         // reported a dead session as a registration failure, and all three
         // surfaces then prescribed a reset instead of a sign-in.
         if (update.statusCode === 401) {
-            const authError = new DaLiveAuthError(
-                plain('Configuration Service authentication failed'),
-                `Configuration Service authentication failed: ${update.error}`,
-            );
-            // The write may have destroyed the admin list before failing to
-            // authenticate; the throw is the only way out, so they ride on it.
-            if (update.grantsRestored === false) authError.lostGrants = update.lostGrants;
-            throw authError;
+            throw sessionEnded(update.error, lost);
         }
         if (!update.success) {
             logger.warn(`[ConfigService] Site config update warning: ${update.error}`);
@@ -226,16 +223,23 @@ async function applyRegistrationResult(
             statusCode: update.success ? undefined : update.statusCode,
             error: update.success ? undefined : update.error,
             said: update.success ? undefined : update.said,
-            ...(update.grantsRestored === false && { lostGrants: update.lostGrants }),
         };
     }
-    if (result.statusCode === 401) {
-        throw new DaLiveAuthError(
-            plain('Configuration Service authentication failed'),
-            `Configuration Service authentication failed: ${result.error}`,
-        );
-    }
+    if (result.statusCode === 401) throw sessionEnded(result.error, lost);
     return null;
+}
+
+/**
+ * The DA.live session ended. A write before it may have destroyed the admin list; the throw is the
+ * only way out, so the lost admins ride on it.
+ */
+function sessionEnded(error: string | undefined, lost: LostGrants): DaLiveAuthError {
+    const ended = new DaLiveAuthError(
+        plain('Configuration Service authentication failed'),
+        `Configuration Service authentication failed: ${error}`,
+    );
+    if (lost.length > 0) ended.lostGrants = lost;
+    return ended;
 }
 
 /**
@@ -247,11 +251,10 @@ async function applyRegistrationResult(
  * which is what makes waiting worth doing.
  */
 async function retryWhilePropagating(
-    configurationService: RegistrarConfigService,
-    siteParams: SiteParams,
-    logger: Logger,
-    onProgress?: (message: string) => void | Promise<void>,
+    params: RegisterSiteConfigParams,
+    lost: LostGrants,
 ): Promise<SiteRegistrationOutcome> {
+    const { configurationService, siteParams, logger, onProgress } = params;
     const delays = CONFIG_SERVICE_PROPAGATION_DELAYS_MS;
     // Carries the last refusal out, so an exhausted loop reports the status it
     // actually saw rather than a bare `{ registered: false }`.
@@ -276,12 +279,7 @@ async function retryWhilePropagating(
             return { registered: true };
         }
 
-        const handled = await applyRegistrationResult(
-            retry,
-            configurationService,
-            siteParams,
-            logger,
-        );
+        const handled = await applyRegistrationResult(retry, params, lost);
         const outcome = handled ?? {
             registered: false,
             statusCode: retry.statusCode,

@@ -99,8 +99,11 @@ export function typesToInstall(declared: string[], stored: string[]): string[] {
 
 /** What the phase needs, injected so every branch is testable without a service. */
 export interface SampleDataDeps {
-    /** The types the store that holds this pack actually stores for it. */
-    inventory: (pack: DatapackLocation) => Promise<string[]>;
+    /**
+     * The types the store that holds this pack actually stores for it, or why that store could not be
+     * asked, in its own sentence (DI-34): the Data Installer is turned off, or has no usable address.
+     */
+    inventory: (pack: DatapackLocation) => Promise<string[] | { said: PlainText }>;
     /**
      * Typed with the write client's OWN request shape, so the literal built
      * below is checked against it. This boundary shipped a wrong-shape request
@@ -217,6 +220,7 @@ async function runSampleDataJob(
     const source = recorded.store;
     try {
         const stored = await deps.inventory({ ...id, ...(source ? { store: source } : {}) });
+        if ('said' in stored) return refusedBecause(stored.said);
         const dataTypes = typesToInstall(stored, stored);
         if (dataTypes.length === 0) return refusedBecause(plain('The service holds no data for this datapack.'));
 

@@ -77,13 +77,14 @@ export function buildSampleDataDeps(
         // Asked of the store that holds the pack: the Data Installer unless the project
         // recorded the library.
         inventory: async ({ store, ...id }) => {
-            const held = async (from: DatapackStoreName): Promise<string[]> => {
+            const held = async (from: DatapackStoreName): Promise<string[] | { said: PlainText }> => {
                 const access = await resolveDataInstallerAccess(context, from);
                 if (!access.ok) {
-                    // The caller only hears "nothing held", and the guard's own line for a Data
-                    // Installer that is off is debug (DI-23). The library is only the first try.
-                    if (from === 'installer') context.logger.warn(`[Data Installer] ${id.name} could not be read: ${access.response.error ?? 'no access'}`);
-                    return [];
+                    const said = access.response.error ?? DATAPACKS_UNAVAILABLE;
+                    // The guard's own line for a Data Installer that is off is debug (DI-23), and this
+                    // project needs it. The library is only the first try.
+                    if (from === 'installer') context.logger.warn(`[Data Installer] ${id.name} could not be read: ${said}`);
+                    return { said };
                 }
                 const detail = await access.client.getDatapackDetail(id);
                 if (detail.dataTypes.length === 0) return [];
@@ -92,7 +93,7 @@ export function buildSampleDataDeps(
             if (store === 'library') return held('library');
             // The datapack store's copy first, as the install reads it (`readPackItems`).
             const fromStore = await held('library').catch(() => []);
-            return fromStore.length > 0 ? fromStore : held('installer');
+            return 'said' in fromStore || fromStore.length === 0 ? held('installer') : fromStore;
         },
 
         startImport: async (request) => startChecked(await engineOnce(), request, 'install'),

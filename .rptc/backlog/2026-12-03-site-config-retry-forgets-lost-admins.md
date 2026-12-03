@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # A site configuration written on a retry forgets the admins the first try lost
@@ -19,3 +19,7 @@ a repair and a reset all go through it.
 
 What to do: collect `lostGrants` from the first write and from every retry, and put them on the
 outcome, whether it succeeds or not.
+
+## Shipped so far
+
+- 2026-12-03  Built: every admin a call lost is on its outcome, or on the sign-in error it ends with, however many tries it took. The wizard now names them too when the DA.live sign-in ends on the write. Not seen live: it needs a site with a second admin and a 403 at the right moment.

@@ -157,6 +157,18 @@ describe('applyPackageChange', () => {
         );
     });
 
+    // EDS-95: the reset that is tried next has nothing to say about them.
+    it('names the site admins a failed reset lost', async () => {
+        const { project, context, progress } = setup();
+        (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({ success: false, error: 'It stopped.', lostAdmins: 'Re-add a***@example.com.' });
+
+        const thrown = await applyPackageChange(context, project, toBodea, { resets: true }, progress).catch(
+            (e: unknown) => e,
+        );
+
+        expect(plainFailure(thrown)).toMatch(/use Reset to try again\. .*a\*\*\*@example\.com/);
+    });
+
     it('keeps the raw words behind a failed reset, which Retry is decided on', async () => {
         const { project, context, progress } = setup();
         (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({

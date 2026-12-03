@@ -18,7 +18,8 @@ import {
 } from './edsResetUI.testUtils';
 import { plain } from '@/core/utils/plainText';
 import type { DemoSourceCheck } from '@/features/eds/services/reset/demoSourceCheck';
-import { resetCaveats, type EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
+import type { EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
+import { resetCaveats } from '@/features/eds/services/reset/resetCaveats';
 import type { Project, ProjectStatus } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 

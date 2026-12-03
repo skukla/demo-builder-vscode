@@ -334,6 +334,19 @@ describe('removeSampleData', () => {
         expect(d.startImport).not.toHaveBeenCalled();
     });
 
+    // DI-34: both said "The service holds no data for this datapack." about a service never asked.
+    it.each([
+        ['removal', removeSampleData],
+        ['install', installSampleData],
+    ])("a %s says the Data Installer's own reason when it could not be asked", async (_, job) => {
+        const said = plain('The Data Installer is turned off. Turn it on in Settings.');
+        const d = deps({ inventory: jest.fn().mockResolvedValue({ said }) });
+
+        expect(await job(project(), d)).toEqual({ ran: false, skipped: true, reason: said, said });
+        expect(d.startDelete).not.toHaveBeenCalled();
+        expect(d.startImport).not.toHaveBeenCalled();
+    });
+
     it('removes from the same scope the pack was installed into', async () => {
         const d = deps();
 

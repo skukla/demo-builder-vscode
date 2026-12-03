@@ -24,7 +24,7 @@ import {
     vscode,
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
-import { resetCaveats } from '@/features/eds/services/reset/edsResetParams';
+import { resetCaveats } from '@/features/eds/services/reset/resetCaveats';
 import { plain } from '@/core/utils/plainText';
 import { LEFT_LINE, RESULT_LEFT_IN_STORE } from '../../../../helpers/datapackRemovalFixtures';
 import type { SampleDataProgress } from '@/features/data-installer/services/projectDatapackInstallDeps';

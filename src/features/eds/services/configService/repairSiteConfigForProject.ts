@@ -110,7 +110,8 @@ export async function repairSiteConfigForProject(
             ...agentDetailOf(error),
         };
     }
-    const lost = [...new Set([...lostGrants, ...(repaired.lostGrants ?? [])])];
+    // A list: two people can have the same masked address.
+    const lost = [...lostGrants, ...(repaired.lostGrants ?? [])];
     return lost.length ? { ...repaired, lostGrants: lost } : repaired;
 }
 

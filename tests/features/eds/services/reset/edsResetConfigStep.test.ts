@@ -228,9 +228,18 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
         });
         const report = jest.fn();
 
-        await run({}, report);
+        // And on the result: the progress line is replaced by the next step (EDS-95).
+        await expect(run({}, report)).resolves.toEqual({ configWritten: true, lostGrants: ['admin'] });
 
         expect(report).toHaveBeenCalledWith(CODE_AND_SETTINGS, expect.stringContaining('lost: admin'));
+    });
+
+    it('hands on the admins lost before the DA.live sign-in ended', async () => {
+        const ended = new DaLiveAuthError(plain('session expired'));
+        ended.lostGrants = ['admin'];
+        mockRegisterSiteConfig.mockRejectedValue(ended);
+
+        await expect(run({}, jest.fn())).resolves.toEqual({ configWritten: false, lostGrants: ['admin'] });
     });
 });
 
