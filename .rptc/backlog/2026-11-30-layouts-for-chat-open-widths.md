@@ -61,6 +61,11 @@ them the chat-open case.
    - Into beta.154: the dashboard design, tabs on a second line, Prompt Library cards, and the failed
      install reason (DI-33).
    - The project summary that is hidden at 1180 and below: "Not needed". Do not propose it again.
+
+   Built the same day, all four: the tabs on a second line, the dashboard's one row (the owner saw
+   pictures of it and said "Yes, build it in"), two Prompt Library cards across below 848, and DI-33.
+   The live checks are section 13 of `.rptc/plans/beta-154-release-tests/overview.md`. What is above
+   describes the screens before that.
 3. One convention: chat-open widths are the design target; shared breakpoints; one card-grid
    pattern; windows and drawers that follow a resize. Enforced by a test, and the baseline captures
    700 and 1000.

@@ -13,7 +13,7 @@
 
 import { webviewClientHandlers } from '../../../../helpers/webviewClientMock';
 import React from 'react';
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 jest.mock('@adobe/react-spectrum', () => {
@@ -56,6 +56,9 @@ async function renderTile(): Promise<void> {
     await act(async () => undefined);
 }
 
+/** The card itself, without its hover text, which says the line too. */
+const card = (): ReturnType<typeof within> => within(screen.getByRole('button'));
+
 describe('DataInstallerTile', () => {
     it('names the surface it opens', async () => {
         await renderTile();
@@ -89,7 +92,7 @@ describe('DataInstallerTile', () => {
         await renderTile();
 
         expect(posted.request).toHaveBeenCalledWith('get-datapack-line', {});
-        expect(screen.getByText('Luma, eds-compatible')).toBeInTheDocument();
+        expect(card().getByText('Luma, eds-compatible')).toBeInTheDocument();
     });
 
     it('reads the line again when the dashboard comes back into view: an import changes it', async () => {
@@ -100,7 +103,7 @@ describe('DataInstallerTile', () => {
             document.dispatchEvent(new Event('visibilitychange'));
         });
 
-        expect(screen.getByText('Venia, eds-compatible')).toBeInTheDocument();
+        expect(card().getByText('Venia, eds-compatible')).toBeInTheDocument();
     });
 
     // Release test 1.10 (2026-11-16): after Luma installed, the dashboard still read "None": coming
@@ -114,7 +117,15 @@ describe('DataInstallerTile', () => {
             webviewClientHandlers.get('datapack-list-changed')?.({});
         });
 
-        expect(screen.getByText('Luma')).toBeInTheDocument();
+        expect(card().getByText('Luma')).toBeInTheDocument();
+    });
+
+    // A datapack's name can be longer than its card, which cuts it short (PL-123).
+    it('says the whole name on hover, at every width', async () => {
+        await renderTile();
+
+        const line = within(screen.getByRole('tooltip')).getByText('Luma, eds-compatible');
+        expect(line).toHaveClass('dashboard-tile-tooltip-line--always');
     });
 
     it('wears no dot while the install has not failed', async () => {
@@ -130,8 +141,8 @@ describe('DataInstallerTile', () => {
         await renderTile();
 
         expect(screen.getByTestId('datapacks-failed')).toBeInTheDocument();
-        expect(screen.getByRole('tooltip')).toHaveTextContent(/^Install failed$/);
-        expect(screen.getByText('My Luma')).toBeInTheDocument();
+        expect(screen.getByRole('tooltip')).toHaveTextContent(/^My Luma Install failed$/);
+        expect(card().getByText('My Luma')).toBeInTheDocument();
         expect(screen.getByRole('button')).toHaveAttribute('aria-label', 'Datapacks, Install failed');
     });
 
@@ -141,7 +152,7 @@ describe('DataInstallerTile', () => {
         await renderTile();
 
         expect(screen.getByTestId('datapacks-newer')).toHaveAttribute('data-variant', 'warning');
-        expect(screen.getByRole('tooltip')).toHaveTextContent(/^Newer version available$/);
+        expect(screen.getByRole('tooltip')).toHaveTextContent(/^Release Save Test 2 Newer version available$/);
     });
 
     it('keeps the error dot over the amber one when both are true', async () => {

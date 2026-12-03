@@ -25,7 +25,11 @@ jest.mock('@adobe/react-spectrum', () => {
         ),
         Text: ({ children, ...props }: any) => <span {...domProps(props)}>{children}</span>,
         TooltipTrigger: ({ children }: any) => <>{children}</>,
-        Tooltip: ({ children }: any) => <span role="tooltip">{children}</span>,
+        Tooltip: ({ children, UNSAFE_className }: any) => (
+            <span role="tooltip" className={UNSAFE_className}>
+                {children}
+            </span>
+        ),
         ProgressCircle: ({ 'aria-label': label }: any) => <span role="progressbar" aria-label={label} />,
     };
 });
@@ -117,7 +121,7 @@ describe('DashboardTile', () => {
             />
         );
 
-        expect(screen.getByText('Connected systems')).toBeInTheDocument();
+        expect(within(screen.getByRole('button')).getByText('Connected systems')).toBeInTheDocument();
         const title = container.querySelector('.dashboard-tile-title') as HTMLElement;
         expect(within(title).getByText('Integrations')).toBeInTheDocument();
         expect(within(title).getByTestId('dot')).toHaveAttribute('data-variant', 'warning');
@@ -157,7 +161,58 @@ describe('DashboardTile', () => {
             <DashboardTile label="Integrations" description="Connected systems" icon={icon} onPress={jest.fn()} />
         );
 
-        expect(screen.getByText('Connected systems')).toBeInTheDocument();
+        expect(within(screen.getByRole('button')).getByText('Connected systems')).toBeInTheDocument();
+    });
+
+    // PL-123: below 900px a card shows no second line, so the hover text holds it. The stylesheet
+    // decides at which widths it shows (openRowLayout.test.ts).
+    describe('the second line on hover', () => {
+        it('is the whole hover text of a card with nothing else to say', () => {
+            render(
+                <DashboardTile
+                    label="Manage Commerce"
+                    description="The Commerce Admin"
+                    icon={icon}
+                    onPress={jest.fn()}
+                />
+            );
+
+            const tip = screen.getByRole('tooltip');
+            expect(tip).toHaveTextContent(/^The Commerce Admin$/);
+            expect(tip).toHaveClass('dashboard-tile-tooltip--line-only');
+        });
+
+        it('comes before what the card says anyway, which shows at every width', () => {
+            render(
+                <DashboardTile
+                    label="Integrations"
+                    description="Connected systems"
+                    tooltip="View and manage"
+                    icon={icon}
+                    onPress={jest.fn()}
+                />
+            );
+
+            const tip = screen.getByRole('tooltip');
+            expect(tip).not.toHaveClass('dashboard-tile-tooltip--line-only');
+            expect(tip.firstElementChild).toHaveTextContent('Connected systems');
+            expect(tip.firstElementChild).not.toHaveClass('dashboard-tile-tooltip-line--always');
+            expect(tip).toHaveTextContent(/View and manage$/);
+        });
+
+        it('shows at every width when the card can cut it short', () => {
+            render(
+                <DashboardTile
+                    label="Datapacks"
+                    description="A Very Long Datapack Name, eds-compatible"
+                    descriptionCanBeCut
+                    icon={icon}
+                    onPress={jest.fn()}
+                />
+            );
+
+            expect(screen.getByRole('tooltip').firstElementChild).toHaveClass('dashboard-tile-tooltip-line--always');
+        });
     });
 
     it('keeps the dot inside the tile so hover targets one element', () => {
