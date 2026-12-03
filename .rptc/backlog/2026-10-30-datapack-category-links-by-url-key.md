@@ -72,9 +72,11 @@ same save share, and leave every other key as it is. A url key never holds a sla
 can't be mistaken for one, and a datapack with no shared key comes out exactly as today. About two days with
 the live cycle.
 
-**Questions for the owner:** (1) May a save write the category's path for a key that two categories share?
-Recommendation: yes, only for those. (2) Bodea: re-save it once that ships, or correct its 22 links by hand?
-Recommendation: re-save it from a store where the 22 products were put in the right category first.
+**The owner's answer, 3 December 2026.** Asked "When a datapack is saved and two of its categories share an
+address name, may the save write the category's full path for those?", the owner chose "Yes, built after
+beta.154 (Recommended)". Bodea is saved again after that, from a store where its 22 products are in the right
+category. So nothing here waits on a decision: the design above is the one to build, once beta.154 is out, and
+Bodea's new save follows it.
 
 Until then an install says when a key names two categories, and where the products went (part 3).
 
