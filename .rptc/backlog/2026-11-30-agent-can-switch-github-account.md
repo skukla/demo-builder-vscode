@@ -78,4 +78,4 @@ Filed 2026-11-30 from a colleague's bug report.
 ## Shipped so far
 
 - 2026-11-30  docs(backlog): file the 2026-11-30 field reports (EDS-85, AI-85 to AI-87) (`ebb7e4e16`)
-- 2026-12-03  built, not seen live: release walk 12.3. The hand-back says enterpriseManaged:true, the same field get_auth_status has, where this item sketched reason:"enterprise-managed-account". The account's name decides ahead of time, and GitHub's own refusal is the backstop. Found on the way and fixed: after a switch, Demo Builder went on acting as the old account until the window reloaded.
+- 2026-12-03  built, not seen live: release walk 13.3. The hand-back says enterpriseManaged:true, the same field get_auth_status has, where this item sketched reason:"enterprise-managed-account". The account's name decides ahead of time, and GitHub's own refusal is the backstop. Found on the way and fixed: after a switch, Demo Builder went on acting as the old account until the window reloaded.

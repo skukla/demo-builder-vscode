@@ -11,6 +11,7 @@
 
 import { layerNotAskedLine } from '../settingsLayer';
 import { askedRows } from './askedKinds';
+import { takesOptions } from './attributeInputs';
 import { loadStoreSets } from './attributeSetsKind';
 import { ATTRIBUTE_OPTION_KIND, INSTALLS_WITH } from './attributesKind';
 import { sameText } from './b2bReads';
@@ -22,7 +23,7 @@ import { type LayerLookup, layerLeftOutLine, layerProblems, layerRowsToApply, lo
 import { placeCategories, rootPlacement } from './packRoot';
 import { rootPreview } from './packRootStep';
 import { GIFT_CARD_KIND } from './productKinds';
-import { productLookups } from './productLookups';
+import { type ProductLookups, type StoreAttribute, productLookups } from './productLookups';
 import { rememberComparison } from './recentComparison';
 import { containersLine, decideRemovals } from './removers';
 import { type KindPlan, type PlannedObject, keptLine, keptOf, ownedFrom, planRepeat, rebasedRecord, removalsOf } from './repeatInstall';
@@ -110,21 +111,27 @@ async function inventoryInStore(inventory: () => Promise<Inventory>, kind: strin
 
 const INVENTORY_KINDS = new Set([SOURCE_KIND, STOCK_KIND, LINK_KIND]);
 
+/** The store's attribute an option (`<attribute code>/<label>`) is of, or none. */
+const attributeOfOption = (lk: ProductLookups, key: string): Promise<StoreAttribute | undefined> =>
+    lk.attribute(key.slice(0, key.indexOf('/'))).catch(() => undefined);
+
 /**
  * Which of these options (`<attribute code>/<label>`) their attribute already has, matched the way
  * install matches them (`addMissingOptions`). An attribute's options are made with it and are not
  * recorded on their own, so nothing else says so.
  */
-async function optionsInStore(ctx: KindContext, keys: string[]): Promise<Set<string>> {
-    const lk = productLookups(ctx);
+async function optionsInStore(lk: ProductLookups, keys: string[]): Promise<Set<string>> {
     const present = await Promise.all(
-        keys.map(async (key) => {
-            const slash = key.indexOf('/');
-            const attribute = await lk.attribute(key.slice(0, slash)).catch(() => undefined);
-            return attribute?.options?.some((option) => sameText(option.label, key.slice(slash + 1))) ?? false;
-        }),
+        keys.map(async (key) => (await attributeOfOption(lk, key))?.options?.some((option) => sameText(option.label, key.slice(key.indexOf('/') + 1))) ?? false),
     );
     return new Set(keys.filter((_key, i) => present[i]));
+}
+
+/** The options an install would look at: none with no label, and none of an attribute the store holds as a yes/no (DI-32). */
+async function optionsToTake(lk: ProductLookups, keys: string[]): Promise<string[]> {
+    const named = keys.filter((key) => !isBlankOption(key));
+    const taken = await Promise.all(named.map(async (key) => takesOptions((await attributeOfOption(lk, key))?.frontend_input)));
+    return named.filter((_key, i) => taken[i]);
 }
 
 /**
@@ -154,7 +161,7 @@ async function assignmentsInStore(ctx: KindContext, keys: string[]): Promise<Set
 }
 
 /** Which of these pack rows the store already has, for the kinds told apart (see `inStore`). */
-async function alreadyInStore(ctx: KindContext, kind: string, keys: string[], inventory: () => Promise<Inventory>): Promise<Set<string>> {
+async function alreadyInStore(ctx: KindContext, lk: ProductLookups, kind: string, keys: string[], inventory: () => Promise<Inventory>): Promise<Set<string>> {
     if (keys.length === 0) return new Set();
     if (INVENTORY_KINDS.has(kind)) return inventoryInStore(inventory, kind, keys);
     if (kind === CART_RULE_KIND || kind === COUPON_KIND) {
@@ -168,11 +175,10 @@ async function alreadyInStore(ctx: KindContext, kind: string, keys: string[], in
         return new Set(keys.filter((sku) => found.has(sku.toLowerCase())));
     }
     if (kind === 'product_attributes') {
-        const lk = productLookups(ctx);
         const present = await Promise.all(keys.map((code) => lk.attribute(code).then(() => true, () => false)));
         return new Set(keys.filter((_code, i) => present[i]));
     }
-    if (kind === 'attribute_options') return optionsInStore(ctx, keys);
+    if (kind === ATTRIBUTE_OPTION_KIND) return optionsInStore(lk, keys);
     if (kind === 'attribute_sets') {
         await loadStoreSets(ctx);
         return new Set(keys.filter((name) => ctx.session.setIds.has(name)));
@@ -188,8 +194,7 @@ const keyOfObject = (object: CreatedObject) => object.key ?? object.id;
  * attribute has and a pack copied from a store carries. Install matches it to the store's and sends
  * nothing (`addMissingOptions`), so the preview neither counts nor names it (F61, 2026-11-07).
  */
-const isBlankOption = (kind: string, key: string): boolean =>
-    kind === ATTRIBUTE_OPTION_KIND && key.slice(key.indexOf('/') + 1).trim() === '';
+const isBlankOption = (key: string): boolean => key.slice(key.indexOf('/') + 1).trim() === '';
 
 /** Every name, for an update's spot check (step-07 U1), rather than the first few. */
 const allNamed = (names: string[]): Named => ({ count: names.length, names });
@@ -199,11 +204,12 @@ async function summarize(ctx: KindContext, plans: readonly KindPlan[], taken: re
     const name = allNames ? allNamed : named;
     const keptHere = (o: PlannedObject) => o.outcome === 'remove' && !taken.includes(o.object);
     const inventory = onceInventory(ctx);
+    const lk = productLookups(ctx);
     return Promise.all(
         plans.map(async ({ kind, objects, added: asked }) => {
-            const added = asked.filter((key) => !isBlankOption(kind, key));
+            const added = kind === ATTRIBUTE_OPTION_KIND ? await optionsToTake(lk, asked) : asked;
             const keyed = (test: (o: PlannedObject) => boolean) => objects.filter(test).map((o) => keyOfObject(o.object));
-            const there = await alreadyInStore(ctx, kind, added, inventory);
+            const there = await alreadyInStore(ctx, lk, kind, added, inventory);
             return {
                 kind,
                 update: name(keyed((o) => o.outcome === 'update')),

@@ -19,3 +19,7 @@ The colour is empty, so the inactive labels disappear.
 
 Fix in the library: use a colour the template defines (such as `--color-brand-700`), or give the
 `var()` a fallback.
+
+## Shipped so far
+
+- 2026-12-03  Still there at 31ca953. Fix tried in a local copy (a #000 fallback in the three places); a message for the demo team is written for the owner to send.

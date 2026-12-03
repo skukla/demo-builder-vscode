@@ -104,9 +104,9 @@ async function installWithBlockLibraries(
         logger.info(
             `[EdsReset] Reinstalled ${blockResult.blocksCount} unique blocks from ${allLibraries.length - (blockResult.unreadLibraries?.length ?? 0)} libraries (+ inspector tagging)`,
         );
-        return blockResult;
+    } else {
+        logger.warn(`[EdsReset] Block library reinstall failed: ${blockResult.error}`);
     }
-    logger.warn(`[EdsReset] Block library reinstall failed: ${blockResult.error}`);
     return blockResult;
 }
 
@@ -190,9 +190,8 @@ async function reinstallBlockLibraries(
         );
         if (result.unreadLibraries?.length) {
             // The reset took their blocks out and could not put them back. Unrecorded, Check for
-            // Updates offers them again; recorded, the missing folders would read as removed by
-            // hand (EDS-85). Saved with the project at the end of the reset.
-            // By repository: two libraries can share a name.
+            // Updates offers them again; recorded, the missing folders would read as removed by hand
+            // (EDS-85). Saved at the end of the reset. By repository: two libraries can share a name.
             const repoOf = ({ owner, repo }: AddonSource): string => `${owner}/${repo}`.toLowerCase();
             const unread = new Set(result.unreadLibraries.map((lib) => repoOf(lib.source)));
             project.installedBlockLibraries = project.installedBlockLibraries?.filter(
@@ -236,6 +235,8 @@ export async function resetRepoToTemplate(
     buildComplete: boolean;
     /** The commit the reset made; everything committed after it is checked on the site (`codeServed.ts`). */
     resetCommitSha: string;
+    /** The settings the config.json in that commit was generated from. */
+    publishedConfigs: Record<string, unknown>;
 }> {
     const {
         repoOwner,
@@ -287,7 +288,7 @@ export async function resetRepoToTemplate(
     }
 
     // Built once the template's revision is known: the label files read the template there.
-    const { fileOverrides, stubPaths } = await buildResetFileOverrides(
+    const { fileOverrides, stubPaths, publishedConfigs } = await buildResetFileOverrides(
         params,
         githubFileOps,
         { owner: templateOwner, repo: templateRepo, ref: templateRef },
@@ -393,5 +394,6 @@ export async function resetRepoToTemplate(
         templateCommitSha,
         buildComplete,
         resetCommitSha: resetResult.commitSha,
+        publishedConfigs,
     };
 }

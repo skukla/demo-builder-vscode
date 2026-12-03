@@ -12,8 +12,9 @@ import { fakeContext } from './demoBuilderEngine.testUtils';
 
 const SIZE = { attribute_id: 144, attribute_code: 'size', frontend_input: 'select', is_user_defined: true, options: [{ label: 'XS', value: '166' }, { label: '32', value: '178' }] };
 
-async function sizeOf(value: string) {
+async function sizeOf(value: string, skippedOption?: string) {
     const ctx = await fakeContext({ 'products/attributes/size': SIZE });
+    if (skippedOption) ctx.session.skipped = [{ kind: 'attribute_options', key: skippedOption, reason: 'Commerce did not keep it' }];
     ctx.session.setIds.set('Bottom', 9);
     const row = parseProductRows([{ product: { sku: 'MP01-32-Black', name: 'Caesar Warm-Up Pant', attribute_set_id: 'Bottom', type_id: 'simple', custom_attributes: [{ attribute_code: 'size', value }] } }])[0];
     const { product } = (await toCommerceProduct(productLookups(ctx), row, 1)) as { product: { custom_attributes: Array<{ attribute_code: string; value: unknown }> } };
@@ -31,6 +32,15 @@ describe('a number as a select value', () => {
 
     it('goes as it is when the attribute has no option of either', async () => {
         await expect(sizeOf('7')).resolves.toBe('7');
+    });
+
+    // DI-32: the option is the pack's own, so neither the number nor the option with that id is right.
+    it.each(['7', '166'])('stops the row when it is an option this install skipped (%s)', async (value) => {
+        await expect(sizeOf(value, `size/${value}`)).rejects.toMatchObject({ kind: 'attribute_options', missing: `size/${value}` });
+    });
+
+    it('stops a row naming a skipped option in words, whatever its case', async () => {
+        await expect(sizeOf('petite', 'size/Petite')).rejects.toMatchObject({ kind: 'attribute_options', missing: 'size/Petite' });
     });
 });
 

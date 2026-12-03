@@ -115,6 +115,7 @@ export const REPO_RESULT = {
     filesReset: 5,
     canonicalCodePatchResults: [] as CodePatchResult[],
     buildComplete: true,
+    publishedConfigs: {} as Record<string, unknown>,
 };
 
 function createProject(): Project {

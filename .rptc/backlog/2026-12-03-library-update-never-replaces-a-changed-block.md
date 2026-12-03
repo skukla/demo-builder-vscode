@@ -1,0 +1,29 @@
+---
+id: EDS-91
+kind: fix
+area: eds
+needs: []
+value: high
+status: backlog
+---
+
+# A block library update never replaces a block the storefront already has
+
+Filed 2026-12-03, found while working out how a Bodea block fix (EDS-80, EDS-81) reaches storefronts
+that exist today. It does not.
+
+Check for Updates offers a library's new release when a file under `blocks/` changed
+(`addonUpdateChecker.ts`, `changesNothingInstalled`). Applying it runs the same installer as creation
+(`updateCore.ts`, `applyBlockLibraryUpdateResolved`), and that installer skips every block folder the
+storefront already has (`blockCollectionHelpers.ts`, `installBlockCollections`: "only ADDS new
+blocks"). Nothing is copied, yet the library's `commitSha` and `version` are saved as the new ones.
+So the SC sees an update, applies it, and still has the old block. The next check says the library is
+up to date. Only a new project or a reset gets the fix.
+
+EDS-28 noted this on 2026-10-05 and did not fix it.
+
+**Fix (recommended).** Replace a block's files when they are still exactly the library's files at the
+recorded commit, and leave and name a block the SC changed. `blockLibraryRemoval.ts` already makes
+that comparison (git blob sha at the recorded commit); use the same one. One trap: projects updated
+before this fix have a recorded commit newer than their files, so every changed block would look
+edited by the SC. Compare those with the library's earlier releases too, or they stay stuck.

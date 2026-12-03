@@ -29,6 +29,7 @@ import {
     readOrNull,
     segment,
 } from './kindContext';
+import { needsUnskipped } from './refusedRows';
 import { plainLine, plainName } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 
@@ -222,6 +223,16 @@ function categoryLookups(
     };
 }
 
+/**
+ * Stop a row that names an option this install skipped, so the row is skipped too, saying so.
+ *
+ * @param key - `<attribute code>/<label>`, matched whatever its case, as labels are
+ */
+function needsOption(ctx: KindContext, key: string): void {
+    const skipped = ctx.session.skipped?.find((row) => row.kind === 'attribute_options' && equalLabel(row.key, key));
+    if (skipped) needsUnskipped(ctx.session, skipped.kind, skipped.key);
+}
+
 /** Attributes and their options: code to attribute and back, label to option id and back. */
 function attributeLookups(
     ctx: KindContext,
@@ -256,9 +267,10 @@ function attributeLookups(
             // By label first; then by the option's own code, which is what a layout field
             // stores and a pack sends (`1column`, never "1 column").
             const options = (await attribute(code)).options ?? [];
-            const option =
-                options.find((o) => equalLabel(o.label, label)) ??
-                options.find((o) => o.value === label);
+            const named = options.find((o) => equalLabel(o.label, label));
+            // One this install skipped is never another option that happens to have its name as an id.
+            if (!named) needsOption(ctx, `${code}/${label}`);
+            const option = named ?? options.find((o) => o.value === label);
             if (!option?.value)
                 throw new MissingNameError(
                     'product_attributes',

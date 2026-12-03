@@ -355,11 +355,57 @@ owner's go. Writes to Commerce. Ends back at zero.
 
 **Result:**
 
-## 12. The colleague reports fixed for beta.154
+## 12. A datapack over a store that already has its yes/no attributes (DI-32)
+
+Labels as in sections 2 and 3. Needs the new Commerce instance, with nothing of Carvello in it. Starts
+on the owner's go. Writes to Commerce. Ends back at zero, with the Data Installer's own data removed in
+12.3.
+
+Not checked live before this: that Commerce does not keep an option sent to a yes/no attribute, and that
+the packs corrected in the library on 2026-12-03 install over a Data Installer store.
+
+#### 12.1 Carvello into an empty store, then again
+
+1. Install Carvello from My Datapacks. Expect a plain "Installed", with no rows "not added".
+2. In Commerce Admin, open the attribute **Winter Tire?** Expect a Yes/No attribute. Open a tire
+   and expect its Winter Tire? value as the datapack has it.
+3. Ask the agent to preview installing Carvello again (`preview_datapack_changes`). Expect nothing
+   to add, update or remove, and no attribute options counted.
+4. Install Carvello again. Expect "Installed", no "Took out" line, and nothing not added.
+5. **Uninstall** it. Expect "Uninstalled", and Winter Tire? gone from Commerce Admin.
+
+**Result:**
+
+#### 12.2 Carvello over a store the Data Installer filled
+
+1. Install Carvello with the Data Installer service, into the same store.
+2. Install Carvello from My Datapacks. Expect it to finish. Before this fix it stopped at
+   Attributes over the option "string".
+3. Expect no row "not added" because of an attribute or an option. Expect the products the store
+   already had to be counted apart.
+4. In Commerce Admin, open Winter Tire? Expect it unchanged.
+
+**Result:**
+
+#### 12.3 The old form of the datapack, then uninstall
+
+1. Add the copy of Carvello kept from before the correction as a datapack of its own (its attributes
+   still have the option "string"), and install it over the same store.
+2. Expect it to finish as 12.2 did, with no option counted in the preview.
+3. Have the agent send the option "string" to Winter Tire? by itself (`write_commerce_rest`,
+   `POST products/attributes/winter_tire/options`), then read the attribute's options. Expect Yes and
+   No only. Note here what Commerce answered.
+4. **Uninstall** both datapacks. Expect "Uninstalled", and Winter Tire? still in Commerce Admin,
+   since the Data Installer made it.
+5. Remove the Data Installer's data with **Clear Demo Data**. Expect the store back at zero.
+
+**Result:**
+
+## 13. The colleague reports fixed for beta.154
 
 Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on that day.
 
-#### 12.1 Opening Datapacks with the Data Installer turned off (DI-23)
+#### 13.1 Opening Datapacks with the Data Installer turned off (DI-23)
 
 1. In VS Code's settings, switch off `demoBuilder.dataInstaller.enabled`.
 2. Open **Datapacks**, then look at the **Demo Builder: Debug Logs** output.
@@ -369,7 +415,7 @@ Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on th
 
 **Result:**
 
-#### 12.2 A custom block library whose repository is gone (EDS-85)
+#### 13.2 A custom block library whose repository is gone (EDS-85)
 
 Use a throwaway storefront project. Applying writes to its GitHub repository, so this starts on the
 owner's go.
@@ -387,7 +433,7 @@ owner's go.
 
 **Result:**
 
-#### 12.3 A GitHub account your company manages (AI-87)
+#### 13.3 A GitHub account your company manages (AI-87)
 
 Needs a company-managed GitHub account (its name ends in `_` and the company) and a personal one. Nothing
 is created before step 4.

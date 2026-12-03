@@ -306,7 +306,12 @@ async function createOrRebuild(
     const { ProjectSetupContext } = await import(
         '@/features/project-creation/services/ProjectSetupContext'
     );
-    const setupContext = new ProjectSetupContext(context, registry, project, config);
+    // The files are written from these same settings, secrets included: without the defaults, an
+    // agent's project published a config.json that its own record did not describe (EDS-76).
+    const setupContext = new ProjectSetupContext(context, registry, project, {
+        ...config,
+        componentConfigs: fillCreationDefaults(typedConfig, registry, typedConfig.componentConfigs ?? {}),
+    });
 
     const componentDefinitions = await loadComponentDefinitions(
         typedConfig,
@@ -416,6 +421,7 @@ async function createOrRebuild(
         isEdsStack,
         edsComponentPath,
         progressTracker,
+        setupContext.getComponentConfigs() ?? {},
     )));
 
     step();

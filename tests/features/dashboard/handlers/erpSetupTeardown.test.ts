@@ -35,14 +35,14 @@ jest.mock('@/features/dashboard/services/setupCheckReader', () => ({
     erpNamesOf: () => ['Tailspin ERP', 'Accuform ERP'],
     setupCheckReader: async () => ({ read: jest.fn(), scope: { websiteCode: 'tailspin' } }),
 }));
-jest.mock('@/features/components/services/appBuilderComponentLinks', () => ({
-    systemsUsedBy: (_project: unknown, id: string) => (id === 'erp-integration' ? ['demo-erp', 'demo-erp-2'] : []),
-}));
 jest.mock('@/features/app-builder/services/erpList', () => ({
-    erpListIdOf: (_project: unknown, id: string) => ({ 'demo-erp': 'tailspin', 'demo-erp-2': 'accuform' } as Record<string, string>)[id],
+    erpListIdOf: (_project: unknown, id: string) => ({ 'demo-erp': 'tailspin', 'demo-erp-2': 'accuform', 'demo-pim': 'someone-else' } as Record<string, string>)[id],
 }));
 jest.mock('@/features/components/services/appBuilderComponentCatalogLoader', () => ({
-    getAppBuilderComponentCatalog: () => [],
+    getAppBuilderComponentCatalog: () => [
+        { id: 'demo-erp', kind: 'system', boundTo: 'erp-integration', systemType: 'ERP' },
+        { id: 'demo-pim', kind: 'system', boundTo: 'pim-integration', systemType: 'PIM' },
+    ],
     getAppBuilderComponentEntry: () => ({ setupSteps: [{ id: 'price-scope-website' }] }),
 }));
 
@@ -57,9 +57,11 @@ const PREPARED: StorePreparationRecord = { at: 'then', steps: { 'price-scope-web
 function project() {
     return createMockProject({
         appBuilderComponents: {
-            'erp-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'erp' }, erpOwnerSets: SETS, storePreparation: PREPARED },
+            'erp-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'erp' }, systems: ['demo-erp', 'demo-erp-2'], erpOwnerSets: SETS, storePreparation: PREPARED },
             'demo-erp': { kind: 'system', status: 'deployed', usedBy: 'erp-integration', source: { owner: 's', repo: 'demo-erp' } },
-            'demo-erp-2': { kind: 'system', status: 'deployed', usedBy: 'erp-integration', source: { owner: 's', repo: 'demo-erp' } },
+            'demo-erp-2': { kind: 'system', catalogId: 'demo-erp', status: 'deployed', usedBy: 'erp-integration', source: { owner: 's', repo: 'demo-erp' } },
+            'pim-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'pim' }, systems: ['demo-pim'] },
+            'demo-pim': { kind: 'system', status: 'deployed', usedBy: 'pim-integration', source: { owner: 's', repo: 'demo-pim' } },
             mesh: { kind: 'mesh', status: 'deployed', source: { owner: 's', repo: 'mesh' } },
         },
     });
@@ -116,8 +118,9 @@ describe('undoErpSetup', () => {
         expect(mockUndoPreparation).not.toHaveBeenCalled();
     });
 
-    it('CONTROL: for anything else, does nothing and opens no Commerce', async () => {
-        expect(await undoErpSetup(createMockHandlerContext(), project(), 'mesh', report)).toBeUndefined();
+    // AB-85: a system that is not an ERP has no products tagged for it.
+    it.each(['mesh', 'pim-integration', 'demo-pim'])('CONTROL: for %s, does nothing and opens no Commerce', async (id) => {
+        expect(await undoErpSetup(createMockHandlerContext(), project(), id, report)).toBeUndefined();
         expect(mockOpenCommerce).not.toHaveBeenCalled();
     });
 

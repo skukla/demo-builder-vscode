@@ -1,5 +1,5 @@
 ---
-id: DI-32
+id: DI-34
 kind: fix
 area: data-installer
 needs: []

@@ -46,6 +46,7 @@ export interface FailureDuring {
 const NOUNS: Record<string, [string, string]> = {
     attribute_sets: ['attribute set', 'attribute sets'],
     product_attributes: ['attribute', 'attributes'],
+    attribute_options: ['attribute option', 'attribute options'],
     attribute_assign_to_set: ['attribute in a set', 'attributes in sets'],
     categories: ['category', 'categories'],
     customer_groups: ['customer group', 'customer groups'],

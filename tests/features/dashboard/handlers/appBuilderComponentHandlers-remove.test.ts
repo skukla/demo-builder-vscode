@@ -30,6 +30,7 @@
 import {
     handleRemoveAppBuilderComponent,
     mockApplyErpOwnership,
+    mockGetAppBuilderComponentCatalog,
     mockRemoveAppBuilderComponent,
     mockSendAppBuilderComponentsSnapshot,
     mockTestDeveloperPermissions,
@@ -288,6 +289,9 @@ describe('handleRemoveAppBuilderComponent', () => {
 });
 
 describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integration (AB-70)', () => {
+    const catalogOf = (systemType: string) => [{ id: 'demo-erp', kind: 'system', boundTo: 'erp-integration', systemType }];
+    beforeEach(() => mockGetAppBuilderComponentCatalog.mockReturnValue(catalogOf('ERP')));
+    afterEach(() => mockGetAppBuilderComponentCatalog.mockReturnValue([]));
 
     /** Two ERPs on one integration; the removal mock leaves the record as it is. */
     function twoErps() {
@@ -329,6 +333,28 @@ describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integra
             success: true,
             data: { warning: "Ownership was not applied across the remaining ERPs: Adobe sign-in required. Use Fill ERPs from Commerce on the integration's card." },
         });
+    });
+
+    it('runs no pass when the systems left are not ERPs (AB-85)', async () => {
+        mockGetAppBuilderComponentCatalog.mockReturnValue(catalogOf('PIM'));
+        const { mockContext } = twoErps();
+        mockTestDeveloperPermissions(true);
+
+        await handleRemoveAppBuilderComponent(mockContext, { id: 'demo-erp-2' });
+
+        expect(mockApplyErpOwnership).not.toHaveBeenCalled();
+    });
+
+    it('runs no pass when another system leaves an integration that still serves an ERP (AB-85)', async () => {
+        mockGetAppBuilderComponentCatalog.mockReturnValue([...catalogOf('ERP'), { id: 'demo-pim', kind: 'system', boundTo: 'erp-integration', systemType: 'PIM' }]);
+        const { mockContext, mockProject } = twoErps();
+        mockProject.appBuilderComponents!['demo-erp-2'].catalogId = 'demo-pim';
+        mockTestDeveloperPermissions(true);
+
+        await handleRemoveAppBuilderComponent(mockContext, { id: 'demo-erp-2' });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalled();
+        expect(mockApplyErpOwnership).not.toHaveBeenCalled();
     });
 
     it('runs no pass for a component that is not an ERP of an integration', async () => {

@@ -42,7 +42,7 @@ const ADMIN = BODEA_COMPANY_ROW.variables.input.company_admin.email;
 
 interface Case {
     reads: Record<string, unknown>;
-    run: (ctx: KindContext) => Promise<void>;
+    run: (ctx: KindContext) => Promise<unknown>;
     pending: PendingObject;
     /** Writes that do answer, so the run reaches the create under test. */
     answered?: (call: SentCall) => unknown;

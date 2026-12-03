@@ -39,7 +39,7 @@ import type {
 import { removeAppBuilderComponent } from '@/features/app-builder/services/appBuilderRemoveRun';
 import type { CommerceDetachResult } from '@/features/app-builder/services/erpDetach';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
-import { systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
+import { isErp, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import { isMeshNeededByPackage, MESH_NEEDED_NOTE } from '@/features/components/services/demoPackageLoader';
 import {
     buildDefaultRunnerDeps,
@@ -94,8 +94,9 @@ export async function removeWithCleanup(
     report: (stage: string, step?: string, position?: OperationPosition) => void,
     force = false,
 ): Promise<GuardableResult> {
-    // Read before the removal: the entry leaves the map when it succeeds.
-    const integrationId = getAppBuilderComponent(project, id)?.usedBy;
+    // Read before the removal: the entry leaves the map when it succeeds. Only an ERP that
+    // leaves changes what the ERPs left own, not a system of another type (AB-85).
+    const leavingErpOf = isErp(project, id, getAppBuilderComponentCatalog()) ? getAppBuilderComponent(project, id)?.usedBy : undefined;
     const neededMesh =
         getAppBuilderComponent(project, id)?.kind === 'mesh' &&
         isMeshNeededByPackage(project.selectedPackage, project.selectedStack);
@@ -129,8 +130,8 @@ export async function removeWithCleanup(
         const left = plainLine`Its store setup was not fully undone: ${plainJoin(undone.failed)}`;
         return { ...removed, warnings: [...(removed.warnings ?? []), left] };
     }
-    if (!removed.success || !integrationId) return removed;
-    return applyOwnershipAfterRemove(context, removed, project, integrationId, report);
+    if (!removed.success || !leavingErpOf) return removed;
+    return applyOwnershipAfterRemove(context, removed, project, leavingErpOf, report);
 }
 
 /**
@@ -162,7 +163,9 @@ async function applyOwnershipAfterRemove(
     report: (message: string, subMessage?: string) => void,
 ): Promise<GuardableResult> {
     const credentials = context.context?.secrets;
-    if (systemsUsedBy(project, integrationId, getAppBuilderComponentCatalog()).length === 0) return removed;
+    const catalog = getAppBuilderComponentCatalog();
+    const erpsLeft = systemsUsedBy(project, integrationId, catalog).filter((id) => isErp(project, id, catalog));
+    if (erpsLeft.length === 0) return removed;
     const authManager = ServiceLocator.getAuthenticationService();
     const applied = await applyErpOwnership(
         project,

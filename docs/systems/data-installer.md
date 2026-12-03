@@ -763,6 +763,9 @@ store yet; the step 14 plan's live-test script covers them.
 | Rows | What happens |
 |---|---|
 | Swatch attributes (`swatch_visual`, `swatch_text`) | made in the service's two steps: the attribute, then each option with its swatch as its value |
+| Options of a yes/no attribute, or of any but a dropdown, multi-select or swatch, in the pack or in the store | never sent, counted or compared: Commerce has Yes and No of its own and lists no other (DI-32) |
+| An option Commerce does not list back | skipped with the products that need it, and the install goes on; nothing of it is recorded, and the next install tries it again |
+| An attribute's flag that says "string" (an API reference's sample text) | left out, so Commerce uses its own default |
 | A company region named by `region_code` or by name | turned into its region id from the country's regions; a region the country lacks stops the install, naming it, before anything is made for that company |
 | Shared-catalog product SKUs | the spaces around them are trimmed; their case is kept |
 | A product's `additional_attributes` object | turned into custom attributes; the row's own custom attribute of the same code wins |
