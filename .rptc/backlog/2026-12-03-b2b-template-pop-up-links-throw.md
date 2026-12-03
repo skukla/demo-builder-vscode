@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: active
 ---
 
 # Pop-up links do nothing on every B2B storefront
@@ -22,3 +22,7 @@ Fix: a small patch in `skukla/eds-demo-patches` (`b2b`). The same change was tri
 Isle5 on 2026-12-03 and opens, closes and reopens the page in a dialog: import the default export,
 load the linked page with `loadFragment` from `blocks/fragment/fragment.js`, pass its nodes to
 `createModal`, then call `showModal()`.
+
+## Shipped so far
+
+- 2026-12-03  Patch modal-links-open built on the branch fix/pop-up-links of skukla/eds-demo-patches, in both B2B ledgers, with a canary check that opens, closes and reopens the pop-up and fails without the patch. Proved on a local copy of the canary storefront. Held: the owner sees the before and after first. Left: merge (its gate then releases it), and add the id to the six codePatches lists in demo-packages.json, which the canary reads from this repo's master.
