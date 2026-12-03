@@ -723,11 +723,13 @@ export interface PrerequisiteStatusPayload {
 
 /**
  * `prerequisite-install-complete` — an install finished (or was already
- * satisfied); the webview resumes checking from the next row.
+ * satisfied); the webview resumes checking from the next row, or from this one
+ * when there was nothing to install, because then the row has had no status.
  */
 export interface PrerequisiteInstallCompletePayload {
     index: number;
     continueChecking: boolean;
+    nothingToInstall?: true;
 }
 
 /** One prerequisite's outcome in the completion summary. */

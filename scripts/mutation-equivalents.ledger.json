@@ -1496,22 +1496,9 @@
         {
             "module": "src/features/prerequisites/handlers/installHandler.ts",
             "anchors": [
-                "if (!targetVersions || targetVersions.length === 0) {"
-            ],
-            "line": 125,
-            "mutants": 1,
-            "category": "branch",
-            "reason": "targetVersions comes from getTargetNodeVersions, which returns sortedMissingMajors only when its length is above zero, otherwise [version] or undefined. It can never hand back an EMPTY array, so the second half of this guard has no input that makes it decide anything the first half did not.",
-            "decision": "Kept: the length check states the contract the caller relies on rather than depending on the helper's internals.",
-            "recorded": "2026-09-04",
-            "source": "PL-22 MUT-01, 2026-09-04"
-        },
-        {
-            "module": "src/features/prerequisites/handlers/installHandler.ts",
-            "anchors": [
                 "if (installableVersions.length < missingNodeVersions.length) {"
             ],
-            "line": 156,
+            "line": 146,
             "mutants": 5,
             "category": "branch",
             "reason": "The whole block is one context.logger.debug call naming the versions that will actually be installed. Flipping the comparison, forcing it either way, or emptying the block changes which debug line prints; targetVersions is computed on the next line from installableVersions regardless.",
@@ -1524,7 +1511,7 @@
             "anchors": [
                 "if (defaultSteps.length > 0) {"
             ],
-            "line": 226,
+            "line": 215,
             "mutants": 2,
             "category": "branch",
             "reason": "Forcing this guard true when there are no default steps computes lastVersion, logs it, and then iterates an empty array \u2014 no step runs and no message is pushed. The only difference is one debug line, and lastVersion cannot throw because this arm is already inside `targetVersions?.length`.",
@@ -1537,7 +1524,7 @@
             "anchors": [
                 "if (dependents && dependents.length > 0) {"
             ],
-            "line": 307,
+            "line": 296,
             "mutants": 2,
             "category": "branch",
             "reason": "dependents is the result of Array.filter, so it is either undefined (when currentPrerequisites is absent, which the first operand already catches) or an array. Admitting a length of zero enters a forEach over nothing. No cache entry is invalidated either way.",
@@ -1550,7 +1537,7 @@
             "anchors": [
                 "if (isTimeoutErr) {"
             ],
-            "line": 328,
+            "line": 335,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying the THEN arm removes three logging calls and nothing else \u2014 the warning payload built below reads isTimeoutErr again for its message, so the branch itself has no other effect. The ELSE arm is not equivalent and is killed by a test asserting that a non-timeout failure reaches the error logger.",
@@ -1563,7 +1550,7 @@
             "anchors": [
                 "if (overallInstalled) {"
             ],
-            "line": 412,
+            "line": 419,
             "mutants": 4,
             "category": "branch",
             "reason": "Anchored at 463 and covering the else at 469 too. Both arms of this if/else do nothing but call logger.info/logger.warn and debugLogger.debug; overallInstalled is read again below for the status, installed and canInstall fields of the payload, which tests do pin. Flipping or emptying either arm changes only which line is logged.",
@@ -1576,7 +1563,7 @@
             "anchors": [
                 "const index = resolved?.findIndex((p) => p.id === payload.prerequisiteId) ?? -1;"
             ],
-            "line": 465,
+            "line": 472,
             "mutants": 1,
             "category": "other",
             "reason": "The -1 default applies only when resolved is undefined, and the very next line returns undefined on `!resolved` regardless of the index. findIndex itself returns -1 rather than undefined when it finds nothing, so the coalesce never fires on a defined list.",
@@ -1589,7 +1576,7 @@
             "anchors": [
                 "if (typeof payload.prereqId !== 'number') return undefined;"
             ],
-            "line": 473,
+            "line": 480,
             "mutants": 1,
             "category": "branch",
             "reason": "Removing the guard reads currentPrerequisiteStates.get(undefined), which is undefined, so the function returns undefined exactly as the guard would have \u2014 and the caller's error message is chosen from the payload, not from how the resolution failed. No payload distinguishes the two.",
@@ -1602,33 +1589,7 @@
             "anchors": [
                 "const pluginCommands = await context.prereqManager?.getPluginInstallCommands(prereq.id, plugin.id);"
             ],
-            "line": 258,
-            "mutants": 1,
-            "category": "optionalChain",
-            "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
-            "decision": "Kept: consistent with the other reads of the same optional field.",
-            "recorded": "2026-09-04",
-            "source": "PL-22 MUT-01, 2026-09-04"
-        },
-        {
-            "module": "src/features/prerequisites/handlers/installHandler.ts",
-            "anchors": [
-                "context.prereqManager?.getCacheManager().invalidate(prereq.id);"
-            ],
-            "line": 301,
-            "mutants": 1,
-            "category": "optionalChain",
-            "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
-            "decision": "Kept: consistent with the other reads of the same optional field.",
-            "recorded": "2026-09-04",
-            "source": "PL-22 MUT-01, 2026-09-04"
-        },
-        {
-            "module": "src/features/prerequisites/handlers/installHandler.ts",
-            "anchors": [
-                "context.prereqManager?.getCacheManager().invalidate(dep.id);"
-            ],
-            "line": 309,
+            "line": 247,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1641,7 +1602,7 @@
             "anchors": [
                 "installResult = prereq ? await context.prereqManager?.checkPrerequisite(prereq) : undefined;"
             ],
-            "line": 597,
+            "line": 602,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1654,7 +1615,7 @@
             "anchors": [
                 "finalNodeVersionStatus = await context.prereqManager?.checkMultipleNodeVersions(mapping);"
             ],
-            "line": 616,
+            "line": 621,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -13789,7 +13750,7 @@
             ],
             "mutants": 1,
             "category": "optionalChain",
-            "reason": "Stryker drops the '?.', which would throw only if toolVersions were undefined while prereq.perNodeVersion is true (the '&&' short-circuits otherwise). For a per-node-version prerequisite the single caller has just assigned toolVersions from resolvePerNodeTargetVersions, which returns earlyReturn \u2014 and the handler returns \u2014 whenever the list would be missing or empty. So on this line a per-node-version prerequisite always holds a non-empty array and the chain never short-circuits; the parameter is typed optional because the non-per-node callers pass undefined. Killing it would need a per-node-version install with no target versions, which the handler cannot reach.",
+            "reason": "Stryker drops the '?.', which would throw only if toolVersions were undefined while prereq.perNodeVersion is true (the '&&' short-circuits otherwise). For a per-node-version prerequisite the single caller has just assigned toolVersions from resolvePerNodeTargetVersions, which returns undefined \u2014 and the handler returns \u2014 whenever the list would be missing or empty. So on this line a per-node-version prerequisite always holds a non-empty array and the chain never short-circuits; the parameter is typed optional because the non-per-node callers pass undefined. Killing it would need a per-node-version install with no target versions, which the handler cannot reach.",
             "decision": "none \u2014 a per-node-version prerequisite reaches the plugin loop only with a non-empty version list",
             "recorded": "2026-10-10",
             "source": "PL-70 batch MUT-02, installHandler focus run"

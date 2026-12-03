@@ -15,7 +15,9 @@ import { handleInstallPrerequisite } from '@/features/prerequisites/handlers/ins
 import type { PrerequisiteDefinition } from '@/features/prerequisites/services/types';
 import type { HandlerContext } from '@/types/handlers';
 import {
+    cacheInvalidateMock,
     createInstallHandlerContext,
+    mockAdobeCliPrereq,
     mockNodePrereq,
     mockNodeResult,
     setupMockCommandExecutor,
@@ -55,7 +57,7 @@ describe('deciding whether Node needs installing at all', () => {
 
         expect(context.prereqManager!.checkVersionSatisfaction).toHaveBeenCalledWith('20');
         expect(payloadsOfType(context, 'prerequisite-install-complete')).toEqual([
-            { index: 0, continueChecking: true },
+            { index: 0, continueChecking: true, nothingToInstall: true },
         ]);
         expect(result).toEqual({ success: true });
         expect(context.progressUnifier!.executeStep).not.toHaveBeenCalled();
@@ -70,10 +72,22 @@ describe('deciding whether Node needs installing at all', () => {
         const result = await handleInstallPrerequisite(context, { prereqId: 0 });
 
         expect(payloadsOfType(context, 'prerequisite-install-complete')).toEqual([
-            { index: 0, continueChecking: true },
+            { index: 0, continueChecking: true, nothingToInstall: true },
         ]);
         expect(result).toEqual({ success: true });
         expect(context.progressUnifier!.executeStep).not.toHaveBeenCalled();
+    });
+
+    it('forgets the earlier answer before it says the install is over, so the next check really looks', async () => {
+        // The check kept "not installed" for five minutes; the SC installed it by hand since.
+        (context.prereqManager!.checkVersionSatisfaction as jest.Mock).mockResolvedValue(true);
+
+        await handleInstallPrerequisite(context, { prereqId: 0, version: '20' });
+
+        const invalidate = cacheInvalidateMock(context);
+        expect(invalidate).toHaveBeenCalledWith(mockNodePrereq.id);
+        expect(invalidate.mock.invocationCallOrder[0])
+            .toBeLessThan((context.sendMessage as jest.Mock).mock.invocationCallOrder[0]);
     });
 
     it('matches an installed major by the START of its label, not its end', async () => {
@@ -87,7 +101,7 @@ describe('deciding whether Node needs installing at all', () => {
         await handleInstallPrerequisite(context, { prereqId: 0 });
 
         expect(payloadsOfType(context, 'prerequisite-install-complete')).toEqual([
-            { index: 0, continueChecking: true },
+            { index: 0, continueChecking: true, nothingToInstall: true },
         ]);
         expect(context.progressUnifier!.executeStep).not.toHaveBeenCalled();
     });
@@ -136,7 +150,7 @@ describe('deciding whether Node needs installing at all', () => {
 
         expect(context.prereqManager!.checkMultipleNodeVersions).not.toHaveBeenCalled();
         expect(payloadsOfType(context, 'prerequisite-install-complete')).toEqual([
-            { index: 0, continueChecking: true },
+            { index: 0, continueChecking: true, nothingToInstall: true },
         ]);
     });
 });
@@ -161,12 +175,14 @@ describe('a context with no prerequisites manager behind it', () => {
     it('completes the Node path when the multi-version check has nowhere to go either', async () => {
         const bare = createInstallHandlerContext({ prereqManager: undefined });
         aim(bare, mockNodePrereq);
+        // Node and a tool that depends on it, both of whose cached answers it would forget.
+        bare.sharedState.currentPrerequisites = [mockNodePrereq, { ...mockAdobeCliPrereq, depends: ['node'] }];
 
         const result = await handleInstallPrerequisite(bare, { prereqId: 0 });
 
         expect(result).toEqual({ success: true });
         expect(payloadsOfType(bare, 'prerequisite-install-complete')).toEqual([
-            { index: 0, continueChecking: true },
+            { index: 0, continueChecking: true, nothingToInstall: true },
         ]);
     });
 

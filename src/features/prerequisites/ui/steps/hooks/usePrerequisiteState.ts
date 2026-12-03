@@ -200,13 +200,15 @@ export function usePrerequisiteState(
     useEffect(() => {
         const unsubscribeInstallComplete = webviewClient.onMessage('prerequisite-install-complete', (data) => {
             const typedData = data as PrerequisiteInstallCompletePayload;
-            const { index, continueChecking } = typedData;
+            const { index, continueChecking, nothingToInstall } = typedData;
             // The install is over, whatever its row says: Recheck and Install work again.
             setInstallingIndex(null);
 
             if (continueChecking) {
+                // Nothing to install sent this row no status, so its answer comes from the check.
+                const fromIndex = nothingToInstall ? index : index + 1;
                 setTimeout(() => {
-                    void runCheck('continue-prerequisites', { fromIndex: index + 1 }).then(endStoppedCheck);
+                    void runCheck('continue-prerequisites', { fromIndex }).then(endStoppedCheck);
                 }, FRONTEND_TIMEOUTS.CONTINUE_CHECK_DELAY);
             }
         });

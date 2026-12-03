@@ -18,6 +18,7 @@ import {
 import { FRONTEND_TIMEOUTS } from '@/core/ui/utils/frontendTimeouts';
 import { NO_ANSWER_IN_TIME, plain, PlainError } from '@/core/utils/plainText';
 import type { SimpleResult } from '@/types/results';
+import type { PrerequisiteInstallCompletePayload } from '@/types/webviewPayloads';
 
 const TWO = [
     { id: 0, name: 'Node.js', description: 'JavaScript runtime', optional: false },
@@ -107,6 +108,22 @@ describe('a prerequisites check that stops', () => {
             'Failed to check the rest of the prerequisites',
         );
         expect(screen.getByRole('button', { name: 'Recheck' })).toBeEnabled();
+    });
+
+    it('an install with nothing left to install checks its own row again, not the next one', async () => {
+        const fire = await renderLoadedStep(TWO, 'Node.js');
+        fire.fireStatus({ ...NODE_PASSED, status: 'error', canInstall: true, message: 'Node.js is not installed' });
+        await press(screen.getByRole('button', { name: 'Install' }));
+        const installed = mockOnMessage.mock.calls.find(([type]) => type === 'prerequisite-install-complete')?.[1];
+
+        await act(async () => {
+            installed?.({
+                index: 0, continueChecking: true, nothingToInstall: true,
+            } satisfies PrerequisiteInstallCompletePayload);
+            jest.advanceTimersByTime(FRONTEND_TIMEOUTS.CONTINUE_CHECK_DELAY);
+        });
+
+        expect(mockRequest).toHaveBeenLastCalledWith('continue-prerequisites', { fromIndex: 0 });
     });
 
     it('CONTROL: a check that finished shows no notice', async () => {

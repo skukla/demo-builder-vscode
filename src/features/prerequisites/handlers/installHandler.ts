@@ -67,8 +67,8 @@ function getTargetNodeVersions(
  * THE NODE PREREQUISITE NEVER REACHES HERE, which is why it has no case. Its only
  * caller writes `targetVersions || determineNodeVersionsForInstall(...)`, and
  * `targetVersions` is assigned in exactly one place — inside `if (prereq.id === 'node')`
- * — from `resolveNodeTargetVersions`, which returns `earlyReturn` for every case where
- * the list would be missing or empty. So for Node the left side is always a non-empty
+ * — from `resolveNodeTargetVersions`, and the handler stops there when the list is
+ * missing (it is never empty). So for Node the left side is always a non-empty
  * array and this function is never called; for anything else it is called and the id is
  * never 'node'.
  *
@@ -93,17 +93,15 @@ function determineNodeVersionsForInstall(
  */
 async function resolveNodeTargetVersions(
     context: HandlerContext,
-    prereqId: number,
     version?: string,
-): Promise<{ targetVersions: string[] | undefined; earlyReturn: boolean }> {
+): Promise<string[] | undefined> {
     if (version) {
         context.debugLogger.debug(`[Prerequisites] Checking if Node ${version}.x is already satisfied`);
         const satisfied = await context.prereqManager?.checkVersionSatisfaction(version);
         if (satisfied) {
             context.logger.debug(`[Prerequisites] Node ${version}.x already installed, skipping installation`);
             context.debugLogger.debug(`[Prerequisites] Version satisfaction check passed - no installation needed for Node ${version}`);
-            await context.sendMessage('prerequisite-install-complete', { index: prereqId, continueChecking: true } satisfies PrerequisiteInstallCompletePayload);
-            return { targetVersions: undefined, earlyReturn: true };
+            return undefined;
         }
         context.debugLogger.debug(`[Prerequisites] Node ${version}.x not satisfied, proceeding with installation`);
     }
@@ -120,27 +118,19 @@ async function resolveNodeTargetVersions(
     context.debugLogger.trace(`[Prerequisites] Missing major versions: ${JSON.stringify(missingMajors)}`);
     const sortedMissingMajors = missingMajors.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
     context.debugLogger.trace(`[Prerequisites] Sorted missing majors for installation: ${JSON.stringify(sortedMissingMajors)}`);
-    const targetVersions = getTargetNodeVersions(sortedMissingMajors, version);
-
-    if (!targetVersions || targetVersions.length === 0) {
-        context.logger.debug(`[Prerequisites] All required Node versions already installed`);
-        await context.sendMessage('prerequisite-install-complete', { index: prereqId, continueChecking: true } satisfies PrerequisiteInstallCompletePayload);
-        return { targetVersions: undefined, earlyReturn: true };
-    }
-
-    return { targetVersions, earlyReturn: false };
+    return getTargetNodeVersions(sortedMissingMajors, version);
 }
 
 /**
  * Determine which Node versions need a per-node-version tool installed.
  * Filters to versions that are missing the tool AND present in fnm.
+ * Returns undefined if none are left.
  */
 async function resolvePerNodeTargetVersions(
     context: HandlerContext,
     prereq: PrerequisiteDefinition,
-    prereqId: number,
     version?: string,
-): Promise<{ targetVersions: string[] | undefined; earlyReturn: boolean }> {
+): Promise<string[] | undefined> {
     const versionsToCheck = version ? [version] : perNodeVersionMajors();
 
     const perNodeStatus = await checkPerNodeVersionStatus(prereq, versionsToCheck, context);
@@ -159,13 +149,12 @@ async function resolvePerNodeTargetVersions(
 
     const targetVersions = installableVersions.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
 
-    if (!targetVersions || targetVersions.length === 0) {
+    if (targetVersions.length === 0) {
         context.logger.debug(`[Prerequisites] ${prereq.name} already installed for all required Node versions or no Node versions available in fnm`);
-        await context.sendMessage('prerequisite-install-complete', { index: prereqId, continueChecking: true } satisfies PrerequisiteInstallCompletePayload);
-        return { targetVersions: undefined, earlyReturn: true };
+        return undefined;
     }
 
-    return { targetVersions, earlyReturn: false };
+    return targetVersions;
 }
 
 /**
@@ -299,7 +288,7 @@ function invalidateCaches(
     prereq: { id: string },
 ): void {
     context.prereqManager?.getCacheManager().invalidate(prereq.id);
-    context.logger.debug(`[Prerequisites] Cache invalidated for ${prereq.id} after installation`);
+    context.logger.debug(`[Prerequisites] Cache invalidated for ${prereq.id}`);
 
     const dependents = context.sharedState.currentPrerequisites?.filter(p =>
         p.depends?.includes(prereq.id),
@@ -310,6 +299,24 @@ function invalidateCaches(
             context.logger.debug(`[Prerequisites] Cache invalidated for dependent ${dep.id} (depends on ${prereq.id})`);
         });
     }
+}
+
+/**
+ * End an install that found nothing to install. The row has had no answer, so the check that
+ * follows starts at it, and the cached "not installed" is dropped so that check really looks (PL-132).
+ */
+async function endWithNothingToInstall(
+    context: HandlerContext,
+    prereq: PrerequisiteDefinition,
+    prereqId: number,
+): Promise<SimpleResult> {
+    context.logger.debug(`[Prerequisites] Nothing to install for ${prereq.name}`);
+    invalidateCaches(context, prereq);
+    const over: PrerequisiteInstallCompletePayload = {
+        index: prereqId, continueChecking: true, nothingToInstall: true,
+    };
+    await context.sendMessage('prerequisite-install-complete', over);
+    return { success: true };
 }
 
 /**
@@ -531,9 +538,8 @@ export async function handleInstallPrerequisite(
         // Determine target versions for Node.js
         let targetVersions: string[] | undefined = undefined;
         if (prereq.id === 'node') {
-            const nodeResult = await resolveNodeTargetVersions(context, prereqId, version);
-            if (nodeResult.earlyReturn) return { success: true };
-            targetVersions = nodeResult.targetVersions;
+            targetVersions = await resolveNodeTargetVersions(context, version);
+            if (!targetVersions) return await endWithNothingToInstall(context, prereq, prereqId);
         }
 
         // Generate install steps
@@ -577,9 +583,8 @@ export async function handleInstallPrerequisite(
 
         // Resolve per-node-version target versions
         if (prereq.perNodeVersion) {
-            const perNodeResult = await resolvePerNodeTargetVersions(context, prereq, prereqId, version);
-            if (perNodeResult.earlyReturn) return { success: true };
-            targetVersions = perNodeResult.targetVersions;
+            targetVersions = await resolvePerNodeTargetVersions(context, prereq, version);
+            if (!targetVersions) return await endWithNothingToInstall(context, prereq, prereqId);
         }
 
         // Execute installation steps

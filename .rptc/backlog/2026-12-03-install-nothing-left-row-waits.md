@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # Install on a tool that is already there leaves its row reading "Installing"
@@ -23,3 +23,7 @@ An SC meets it after installing the tool by hand, or on a second press after a f
 What to do: have the check that follows start at this row, not the next one
 (`usePrerequisiteState.ts`, `fromIndex`), so the row gets its real answer. Do not simply send `success`: the
 third place can also mean that the Node version the tool needs is missing.
+
+## Shipped so far
+
+- 2026-12-03  Built. When Install finds nothing left to install, the check that follows starts at that row, so it gets its real answer. The earlier 'not installed' was also kept for five minutes, so it is dropped first. Tests only: not seen live.
