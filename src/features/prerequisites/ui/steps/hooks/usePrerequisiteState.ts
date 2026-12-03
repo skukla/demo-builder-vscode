@@ -242,12 +242,8 @@ export function usePrerequisiteState(
                 return newChecks;
             });
 
-            setInstallingIndex(prev => {
-                if (status === 'success' && prev === index) {
-                    return null;
-                }
-                return prev;
-            });
+            // Every status but 'checking' ends this row's install, a failed one too (PL-130).
+            if (status !== 'checking') setInstallingIndex(prev => (prev === index ? null : prev));
         });
 
         const unsubscribeComplete = webviewClient.onMessage('prerequisites-complete', () => {

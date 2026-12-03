@@ -161,7 +161,8 @@ describe('when verification after the install fails', () => {
 
         expect(await handleInstallPrerequisite(context, { prereqId: 0 })).toEqual({
             success: false,
-            error: 'Installation verification failed',
+            error: 'Installation verification failed. Click Recheck to verify.',
+            agentDetail: 'No result returned when Git was checked after its install',
             code: 'UNKNOWN',
         });
     });

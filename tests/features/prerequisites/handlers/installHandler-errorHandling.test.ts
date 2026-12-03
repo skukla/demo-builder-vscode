@@ -124,8 +124,14 @@ describe('Install Handler - Error Handling', () => {
         const result = await handleInstallPrerequisite(mockContext, { prereqId: 0 });
 
         expect(result).toEqual(
-            expect.objectContaining({ success: false, error: 'Installation verification failed' })
+            expect.objectContaining({ success: false, error: 'Installation verification failed. Click Recheck to verify.' })
         );
+        // The row says so: without a status of its own it read "Installing" for good (PL-130).
+        expect(mockContext.sendMessage).toHaveBeenLastCalledWith('prerequisite-status', {
+            index: 0,
+            status: 'error',
+            message: 'Installation verification failed. Click Recheck to verify.',
+        });
         // And it must NOT report a status built from a result it does not have.
         expect(mockContext.sendMessage).not.toHaveBeenCalledWith(
             'prerequisite-status',

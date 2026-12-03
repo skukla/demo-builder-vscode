@@ -600,8 +600,11 @@ export async function handleInstallPrerequisite(
         }
 
         if (!installResult) {
-            context.logger.error(`[Prerequisites] Installation verification failed - no result returned for ${prereq.name}`);
-            return { success: false, error: plain('Installation verification failed'), code: ErrorCode.UNKNOWN };
+            // Thrown, so the catch below ends the row's wait too (PL-130).
+            throw new PlainError(
+                plain('Installation verification failed. Click Recheck to verify.'),
+                `No result returned when ${prereq.name} was checked after its install`,
+            );
         }
 
         // Build final version status

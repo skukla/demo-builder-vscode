@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A failed prerequisite install leaves Install and Recheck switched off
@@ -21,3 +21,7 @@ Recheck to verify", and Recheck cannot be clicked until they leave the step and 
 What to do: switch them back on for any status of that row other than `checking`. Also give the row a
 status when `handleInstallPrerequisite` answers "Installation verification failed": it answers without
 one today, so the row keeps reading "Installing".
+
+## Shipped so far
+
+- 2026-12-03  Built. Any status of the installing row but "checking" turns Install and Recheck back on. An install whose check afterwards answers with nothing now ends the row too: "Installation verification failed. Click Recheck to verify." Not seen live.

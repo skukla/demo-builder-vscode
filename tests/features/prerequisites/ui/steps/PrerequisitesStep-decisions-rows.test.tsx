@@ -163,6 +163,46 @@ describe('the Install button', () => {
 
         expect(screen.getByRole('button', { name: 'Recheck' })).toBeDisabled();
     });
+
+    // PL-130: the row said "Click Recheck", and Recheck could not be clicked.
+    it.each([
+        ['failed', 'error', 'The installation failed.'],
+        ['could not be checked', 'warning', 'Click Recheck to verify.'],
+    ])('turns Recheck back on when the install %s', async (_how, status, message) => {
+        const fire = await failed();
+        // The check is over: every other row has its answer.
+        [1, 2].forEach((index) => fire.fireStatus({ index, status: 'success', message: 'Installed' }));
+        await user().click(screen.getByRole('button', { name: 'Install' }));
+        fire.fireStatus({ index: 0, name: 'Node.js', status: 'checking', message: 'Step 1 of 2', required: true });
+        expect(screen.getByRole('button', { name: 'Recheck' })).toBeDisabled();
+
+        fire.fireStatus({ index: 0, status, message });
+
+        await waitFor(() => screen.getByText(message));
+        expect(screen.getByRole('button', { name: 'Recheck' })).toBeEnabled();
+        await user().click(screen.getByRole('button', { name: 'Recheck' }));
+        expect(posted('check-prerequisites').at(-1)).toMatchObject({ isRecheck: true });
+    });
+
+    it('offers Install again on a row whose install failed', async () => {
+        const fire = await failed();
+        await user().click(screen.getByRole('button', { name: 'Install' }));
+
+        fire.fireStatus({ index: 0, status: 'error', message: 'The installation failed.' });
+
+        await waitFor(() => screen.getByText('The installation failed.'));
+        expect(screen.getByRole('button', { name: 'Install' })).toBeEnabled();
+    });
+
+    it("another row's status does not end the install", async () => {
+        const fire = await failed();
+        await user().click(screen.getByRole('button', { name: 'Install' }));
+
+        fire.fireStatus({ index: 1, name: 'npm', status: 'error', message: 'npm is not installed', required: true });
+
+        await waitFor(() => screen.getByText('npm is not installed'));
+        expect(screen.getByRole('button', { name: 'Recheck' })).toBeDisabled();
+    });
 });
 
 describe('while an install is running', () => {
