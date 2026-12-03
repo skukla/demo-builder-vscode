@@ -65,7 +65,8 @@
 .step-nav {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    /* The label stays beside the first line when the tabs take two (PL-123). */
+    align-items: baseline;
     flex: 0 0 auto;
     width: 100%;
     box-sizing: border-box;
@@ -79,7 +80,7 @@
     border-bottom: 1px solid var(--spectrum-global-color-gray-200);
 }
 
-/* All-caps area label — pinned at the strip's left edge (doesn't scroll with tabs). */
+/* All-caps area label — at the strip's left edge, beside the first line of tabs. */
 .step-nav-area {
     font-size: var(--spectrum-global-dimension-font-size-50);
     color: var(--spectrum-global-color-gray-700);

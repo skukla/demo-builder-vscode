@@ -400,3 +400,31 @@ the packs corrected in the library on 2026-12-03 install over a Data Installer s
 5. Remove the Data Installer's data with **Clear Demo Data**. Expect the store back at zero.
 
 **Result:**
+
+## 13. Screens with the chat open (PL-123, DI-33)
+
+On develop. Look only, no cloud calls, except 13.2. Walk with the chat panel open beside the editor,
+then drag the editor between narrow (about 700 pixels) and wide. The pictures these are checked
+against came from a test browser on a Mac, so check a real window, and a Windows one if there is one.
+
+#### 13.1 The tabs take a second line
+
+1. Start a new project and go to **Build Your Project** with an ACCS backend, so there are six
+   Commerce tabs. Narrow the editor until they do not fit.
+2. Expect the last tabs (Catalog, Datapacks) on a second line, all whole, and no scrollbar under the
+   tabs. Expect the COMMERCE label beside the first line.
+3. Widen the editor. Expect one line again, looking as before.
+4. Open **Configure** on a project with a storefront and do the same. Expect Storefront always on
+   screen.
+
+**Result:**
+
+#### 13.2 A failed install's reason can be read (DI-33)
+
+Starts on the owner's go. Writes to Commerce. Can be walked with any install that fails in this plan.
+
+1. Install a datapack and make it stop part way (turn the network off while products install).
+2. Expect the red reason under the data type that stopped, in lines as wide as its column, not one
+   word per line. Expect the rest of the list still in the window.
+
+**Result:**

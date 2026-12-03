@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: backlog
+status: active
 ---
 
 # Every screen is designed for the width the chat panel leaves
@@ -34,7 +34,7 @@ With the chat open the webview gets roughly 700 to 1000px.
   too, and below 708 Business Structure starts to be cut. The same strip on **Configure** cuts
   Storefront below 754.
 - **Wizard (Build Your Project)**: the project summary is hidden at 1180px and below
-  (`build-areas.css:41-45`), so with the chat open the SC never sees it (confirmed).
+  (`build-areas.css:41-45`). The owner does not need it there (answer below).
 - **Prompt Library**: always three columns (`PromptGrid.tsx:110`); 147px for text at 700. Long names
   are cut there, with no hover text to read the rest.
 - **Datapack windows**: the wide window keeps a fixed 320px rail (`data-installer.css:360`); at 700
@@ -55,8 +55,12 @@ them the chat-open case.
 ## What to do
 
 1. Done 2026-12-03: pictures at 700, 900, 1000 and 1280 (the page lists what has no picture).
-2. Done 2026-12-03: three dashboard designs, A recommended. Waits for the owner's choice, and for
-   which of the small fixes go into beta.154.
+2. Done 2026-12-03: three dashboard designs. The owner's answers the same day, word for word:
+   - Dashboard: "One row always, but I don't want a ton of text wrapping on the tiles because then it
+     makes the tiles super tall."
+   - Into beta.154: the dashboard design, tabs on a second line, Prompt Library cards, and the failed
+     install reason (DI-33).
+   - The project summary that is hidden at 1180 and below: "Not needed". Do not propose it again.
 3. One convention: chat-open widths are the design target; shared breakpoints; one card-grid
    pattern; windows and drawers that follow a resize. Enforced by a test, and the baseline captures
    700 and 1000.

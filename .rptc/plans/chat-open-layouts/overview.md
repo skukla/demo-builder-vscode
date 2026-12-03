@@ -1,6 +1,8 @@
 # Screens with the chat open (PL-123, steps 1 and 2)
 
-2026-12-03. Pictures and designs only. Nothing in `src/` changed. The owner chooses what is built.
+2026-12-03. The pictures and designs the owner chose from. Their answers are in the PL-123 item: one
+row always with short tiles, the tabs, the Prompt Library cards and DI-33 go into beta.154, and the
+project summary is "Not needed".
 
 - `chat-open-layouts.html`: the page. Pictures of every screen reached at 700, 900, 1000 and 1280
   pixels, the three dashboard designs, and the proposal for beta.154. It needs no network.
@@ -28,8 +30,7 @@ tile is narrower than today. Nothing moves to another row when the chat opens.
 
 - **Proposed for beta.154**: option A, tabs that continue on a second line, two prompt cards across
   below 848, and DI-33.
-- **Later**: a Your Project button that opens the summary in the side panel, then one width rule for
-  all screens with a test, and 700 and 1000 in the visual baseline.
+- **Later**: one width rule for all screens with a test, and 700 and 1000 in the visual baseline.
 
 ## How the pictures were made
 

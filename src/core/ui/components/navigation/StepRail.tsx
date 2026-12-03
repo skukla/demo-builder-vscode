@@ -3,10 +3,11 @@
  *
  * A presentational, fully-controlled HORIZONTAL rail of step tabs. Each step is a real
  * `<button role="tab">` inside an `<ol role="tablist" aria-orientation="horizontal">`;
- * the `.vsteplist` CSS lays them out left-to-right and the active tab is scrolled into
- * view whenever the strip overflows. Labels only — no leading marks, no numbered circles,
- * no connector rail: the active highlight (accent bar + fill + bold label) carries "where
- * you are" and muted text carries reachability. `aria-selected` flags the active step.
+ * the `.vsteplist` CSS lays them out left-to-right, and tabs that do not fit continue on a
+ * second line, so every tab is on screen at every width (owner, 2026-12-03). Labels only: no
+ * leading marks, no numbered circles, no connector rail. The active highlight (accent bar +
+ * fill + bold label) carries "where you are" and muted text carries reachability.
+ * `aria-selected` flags the active step.
  *
  * Only REACHED steps (`done` / `current`) call `onSelect(id)` — a user can navigate BACK
  * to a reached step, never AHEAD to an `upcoming` one; `upcoming` and `locked` are
@@ -27,7 +28,7 @@
  * @module core/ui/components/navigation/StepRail
  */
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { useEnterExit } from '@/core/ui/hooks/useEnterExit';
 import { cn } from '@/core/ui/utils/classNames';
 
@@ -133,32 +134,20 @@ function StepButton({
 }
 
 /**
- * The controlled step rail. Rendered as a horizontal, scrollable tab strip by the
- * `.vsteplist` CSS; when the tabs overflow, the active one is scrolled into view on
- * every step change.
+ * The controlled step rail. Rendered as a horizontal tab strip by the `.vsteplist` CSS.
  *
  * @param props - the steps, the active id, and the onSelect callback
  * @returns the step rail element
  */
 export function StepRail({ steps, activeId, onSelect }: StepRailProps) {
-    const listRef = useRef<HTMLOListElement>(null);
-
     // Shared enter orchestration (cf. TimelineNav): only a newly-revealed tab animates
     // in (flicker-free via useLayoutEffect), and the first render doesn't animate every
     // tab. We render the CURRENT steps (not the hook's exit-inclusive displayItems) — a
     // removed tab disappears instantly so the click feels responsive.
     const { isEntering } = useEnterExit(steps);
 
-    // Keep the active tab visible when the strip scrolls (more tabs than fit).
-    // block:'nearest' avoids nudging the page vertically; jsdom lacks the API
-    // (optional-chained so tests don't throw).
-    useEffect(() => {
-        const active = listRef.current?.querySelector<HTMLElement>(`[data-step="${activeId}"]`);
-        active?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }, [activeId]);
-
     return (
-        <ol ref={listRef} className="vsteplist" role="tablist" aria-orientation="horizontal">
+        <ol className="vsteplist" role="tablist" aria-orientation="horizontal">
             {steps.map((step) => (
                 <StepButton
                     key={step.id}

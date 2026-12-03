@@ -20,6 +20,7 @@ import {
     StepRail,
     type StepTab,
 } from '@/core/ui/components/navigation/StepRail';
+import { declares, ruleFor } from '../../../../helpers/cssRules';
 
 const renderWithProvider = (ui: React.ReactElement) =>
     render(<Provider theme={defaultTheme}>{ui}</Provider>);
@@ -284,54 +285,20 @@ describe('StepRail', () => {
         });
     });
 
-    describe('keeping the active tab in view', () => {
-        // jsdom does not implement scrollIntoView at all, so the component's optional
-        // call short-circuits and the arguments are never evaluated unless we supply it.
-        let scrollIntoView: jest.Mock;
-
-        beforeEach(() => {
-            scrollIntoView = jest.fn();
-            (Element.prototype as unknown as Record<string, unknown>).scrollIntoView =
-                scrollIntoView;
+    // PL-123: the strip scrolled, so with the chat open Catalog and Datapacks were off screen.
+    // Read from the stylesheet, because jsdom resolves no layout.
+    describe('every tab stays on screen', () => {
+        it('puts tabs that do not fit on a second line, and never scrolls', () => {
+            const strip = ruleFor('.vsteplist');
+            expect(strip).toMatch(/flex-wrap:\s*wrap;/);
+            expect(declares(strip, 'overflow-x')).toBe(false);
+            expect(declares(strip, 'overflow')).toBe(false);
         });
 
-        afterEach(() => {
-            delete (Element.prototype as unknown as Record<string, unknown>).scrollIntoView;
-        });
-
-        it('scrolls the ACTIVE tab into view, nearest on both axes (no vertical nudge)', () => {
-            renderWithProvider(
-                <StepRail steps={STEPS} activeId="connection" onSelect={jest.fn()} />,
-            );
-            expect(scrollIntoView).toHaveBeenCalledTimes(1);
-            expect(scrollIntoView.mock.instances[0]).toBe(tab('connection'));
-            expect(scrollIntoView).toHaveBeenCalledWith({
-                block: 'nearest',
-                inline: 'nearest',
-            });
-        });
-
-        it('re-scrolls when the active step changes — not only on first render', () => {
-            const { rerender } = renderWithProvider(
-                <StepRail steps={STEPS} activeId="connection" onSelect={jest.fn()} />,
-            );
-            scrollIntoView.mockClear();
-
-            rerender(
-                <Provider theme={defaultTheme}>
-                    <StepRail steps={STEPS} activeId="backend" onSelect={jest.fn()} />
-                </Provider>,
-            );
-
-            expect(scrollIntoView).toHaveBeenCalledTimes(1);
-            expect(scrollIntoView.mock.instances[0]).toBe(tab('backend'));
-        });
-
-        it('scrolls nothing when the active id matches no rendered step', () => {
-            renderWithProvider(
-                <StepRail steps={STEPS} activeId="nonexistent" onSelect={jest.fn()} />,
-            );
-            expect(scrollIntoView).not.toHaveBeenCalled();
+        it('keeps each tab whole, on one line', () => {
+            const tabRule = ruleFor('.vsteplist-step');
+            expect(tabRule).toMatch(/flex:\s*0 0 auto;/);
+            expect(tabRule).toMatch(/white-space:\s*nowrap;/);
         });
     });
 
