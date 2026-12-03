@@ -184,7 +184,7 @@ describe("agentCloudOutcome: the agent's answer from the button delete", () => {
     });
 
     it('carries no stop that came from the datapack, which is not an online outcome', () => {
-        expect(agentCloudOutcome(storefrontProject(), { stopped: 'Its datapack was not uninstalled.' }, [])).toStrictEqual({});
+        expect(agentCloudOutcome(storefrontProject(), { stopped: plain('Its datapack was not uninstalled.') }, [])).toStrictEqual({});
     });
 
     it('says nothing about resources the delete was not asked to touch', () => {

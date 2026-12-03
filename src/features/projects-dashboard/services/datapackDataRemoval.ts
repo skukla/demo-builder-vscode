@@ -14,6 +14,7 @@
  * @module features/projects-dashboard/services/datapackDataRemoval
  */
 
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
@@ -23,7 +24,7 @@ import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
 /** The delete's stop when the removal left part of the datapack in the store on purpose. */
-const LEFT_IN_COMMERCE = 'Part of its datapack was left in Commerce, so the project was kept';
+const LEFT_IN_COMMERCE = plain('Part of its datapack was left in Commerce, so the project was kept');
 
 /**
  * Whether a delete of this project may remove datapack data: not when the project has no datapack,
@@ -38,7 +39,7 @@ export async function hasRemovableData(project: Project): Promise<boolean> {
 
 /** What the removal before a delete says: why the delete stops, or where the changes went first. */
 export interface DeleteDataRemoval {
-    stopped?: string;
+    stopped?: PlainText;
     saved?: string;
     /** Nothing ran: no install record and no website and store view, so nothing was installed. */
     nothingInstalled?: true;
@@ -65,13 +66,15 @@ export async function removeDataBeforeDelete(context: HandlerContext, project: P
 }
 
 /** Why the delete stops, or undefined when the data all came out. */
-function stopOf(removal: DatapackRemoval): string | undefined {
+function stopOf(removal: DatapackRemoval): PlainText | undefined {
     const { kept, partly, leftInStore } = removal;
     // Part left in Commerce on purpose: deleting the files would leave it with no project naming it (step-07 D1).
     if (leftInStore) {
         const says = removalSays(removal);
-        return says ? `${LEFT_IN_COMMERCE}: ${says}` : `${LEFT_IN_COMMERCE}.`;
+        return says ? plainLine`${LEFT_IN_COMMERCE}: ${says}` : plainLine`${LEFT_IN_COMMERCE}.`;
     }
     if (kept === undefined) return undefined;
-    return partly ? `Part of its datapack was uninstalled, so the project was kept: ${kept}` : `Its datapack was not uninstalled, so the project was kept: ${kept}`;
+    return partly
+        ? plainLine`Part of its datapack was uninstalled, so the project was kept: ${kept}`
+        : plainLine`Its datapack was not uninstalled, so the project was kept: ${kept}`;
 }

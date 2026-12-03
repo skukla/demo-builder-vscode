@@ -51,6 +51,8 @@ import { isMeshComponentId , NO_GUEST_PRODUCTS_WARNING } from '@/core/constants'
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import {
     getAutoSelectedOptionalDependencies,
@@ -454,7 +456,7 @@ async function createHeadless(
             // Undo what the failed creation built, as the wizard does (owner, 2026-10-16).
             await cleanupFailedCreation(ctx, config);
             if (isOrgMismatchError(err)) return orgMismatchResult(leanOrg(adobe?.org));
-            return asText({ created: false, error: err instanceof Error ? err.message : String(err) });
+            return asText({ created: false, ...stoppedOf(err), error: err instanceof Error ? err.message : String(err) }, knownCause(err));
         }
         return asText({
             created: true,
@@ -497,6 +499,11 @@ function importedFromOf(importedFrom: ImportedFrom | undefined): { importedFrom?
 /** What setup made from a bundle, for creation to record (EDS-72); nothing for any other project. */
 function bundleImportOf(made: BundleImportResult | undefined): { bundleImport?: BundleImportResult } {
     return made ? { bundleImport: made } : {};
+}
+
+/** A creation someone stopped says so: it did not fail, and an agent must not retry it. */
+function stoppedOf(error: unknown): { stopped?: true } {
+    return (error as { code?: unknown } | undefined)?.code === ErrorCode.CANCELLED ? { stopped: true } : {};
 }
 
 /**
@@ -630,17 +637,21 @@ async function createEds(
     );
     if (setupRes.code === ErrorCode.CANCELLED) return stoppedDuringSetup(setupRes, events);
     if (!setupRes.success) {
-        return asText({
-            created: false,
-            stage: 'storefront-setup',
-            error: setupRes.error ?? 'Storefront setup did not complete.',
-            ...(setupRes.agentDetail ? { agentDetail: setupRes.agentDetail } : {}),
-            phases: toPhaseTimeline(events),
-            rerunSafe: true,
-            hint:
-                'Fix the cause (e.g. re-auth via sign_in) and call create_project again. If this run already ' +
-                'created the repository, add adoptExisting:true so the retry uses it rather than failing on its name.',
-        });
+        const error = setupRes.error ?? plain('Storefront setup did not complete.');
+        return asText(
+            {
+                created: false,
+                stage: 'storefront-setup',
+                error,
+                ...(setupRes.agentDetail ? { agentDetail: setupRes.agentDetail } : {}),
+                phases: toPhaseTimeline(events),
+                rerunSafe: true,
+                hint:
+                    'Fix the cause (e.g. re-auth via sign_in) and call create_project again. If this run already ' +
+                    'created the repository, add adoptExisting:true so the retry uses it rather than failing on its name.',
+            },
+            error,
+        );
     }
     // The completion payload names the repository `githubRepo` (typed on
     // StorefrontSetupCompletePayload); `repoUrl` was an invented key, read as
@@ -690,16 +701,26 @@ async function createEds(
             // The storefront it provisioned first stays, as it does in the wizard.
             await cleanupFailedCreation(capturing, config);
             if (isOrgMismatchError(err)) return orgMismatchResult(leanOrg(adobe?.org));
-            return asText({
-                created: false,
-                stage: 'project-creation',
-                error: err instanceof Error ? err.message : String(err),
-                phases: toPhaseTimeline(events),
-                rerunSafe: true,
-                hint:
-                    'The storefront was provisioned but project finalization failed. Call create_project again ' +
-                    'with adoptExisting:true, which uses the repository and site this run made.',
-            });
+            const stop = stoppedOf(err);
+            const next = stop.stopped
+                ? { hint: 'Someone stopped it. The storefront this run made was kept. Ask the user before creating the project again.' }
+                : {
+                      rerunSafe: true,
+                      hint:
+                          'The storefront was provisioned but project finalization failed. Call create_project again ' +
+                          'with adoptExisting:true, which uses the repository and site this run made.',
+                  };
+            return asText(
+                {
+                    created: false,
+                    ...stop,
+                    stage: 'project-creation',
+                    error: err instanceof Error ? err.message : String(err),
+                    phases: toPhaseTimeline(events),
+                    ...next,
+                },
+                knownCause(err),
+            );
         }
 
         return asText({
@@ -780,7 +801,7 @@ export async function runProjectCreation(ctx: HandlerContext, request: CreationR
     // The wizard's name check, before anything is built: creation removes whatever
     // folder already has this name, so a reused name deleted that project (AI-73).
     const problem = await projectNameProblem(ctx.stateManager, { projectName });
-    if (problem) return asText({ created: false, error: problem.detail });
+    if (problem) return asText({ created: false, error: problem.detail }, problem.detail);
     const target = creationPath({ projectName });
     // Built as its own project, not as the person's current one (AI-15): creation saves
     // the project at every phase, and each real save made it current, so an agent's

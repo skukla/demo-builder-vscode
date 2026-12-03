@@ -22,6 +22,7 @@ import { agentSiteCode } from './agentProjectCleanup';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { knownCause } from '@/core/utils/failureSentence';
 import {
     getDaLiveAuthService,
     getGitHubServices,
@@ -193,10 +194,8 @@ export function registerCloudResourceTools(
                     ctx.logger,
                 );
             } catch (err) {
-                return asText({
-                    created: false,
-                    error: err instanceof Error ? err.message : String(err),
-                });
+                const error = err instanceof Error ? err.message : String(err);
+                return asText({ created: false, error }, knownCause(err));
             }
 
             // The repo EXISTS before its template content does. Reporting success
@@ -280,14 +279,11 @@ export function registerCloudResourceTools(
                     logger: ctx.logger,
                 });
                 // A storefront with no working DA.live sign-in is kept, so its code can go later.
-                if (kept) return asText({ deleted: false, kept: true, repo: fullName, error: kept });
+                if (kept) return asText({ deleted: false, kept: true, repo: fullName, error: kept }, kept);
                 return asText({ deleted: true, repo: fullName, ...(code ? { siteCode: agentSiteCode(code) } : {}) });
             } catch (err) {
-                return asText({
-                    deleted: false,
-                    repo: fullName,
-                    error: err instanceof Error ? err.message : String(err),
-                });
+                const error = err instanceof Error ? err.message : String(err);
+                return asText({ deleted: false, repo: fullName, error }, knownCause(err));
             }
         },
     );
@@ -395,23 +391,26 @@ export function registerCloudResourceTools(
                         },
                     ),
                 );
-                return asText({
-                    deleted: torn.contentDeleted,
-                    site: fullName,
-                    deletedCount: torn.deletedCount,
-                    unpublishedPages: torn.unpublishedPages,
-                    stillPublished: torn.stillPublished,
-                    publishState: torn.publishState,
-                    publishSummary: torn.publishSummary,
-                    ...(torn.productPages ? { productPages: torn.productPages.summary } : {}),
-                    ...(torn.stillPublished && !args?.githubRepo
-                        ? {
-                              note: 'The source is gone but the published pages are still live. Call again with githubRepo:"owner/repo" to take them off the CDN.',
-                          }
-                        : {}),
-                    error: torn.error,
-                    ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
-                });
+                return asText(
+                    {
+                        deleted: torn.contentDeleted,
+                        site: fullName,
+                        deletedCount: torn.deletedCount,
+                        unpublishedPages: torn.unpublishedPages,
+                        stillPublished: torn.stillPublished,
+                        publishState: torn.publishState,
+                        publishSummary: torn.publishSummary,
+                        ...(torn.productPages ? { productPages: torn.productPages.summary } : {}),
+                        ...(torn.stillPublished && !args?.githubRepo
+                            ? {
+                                  note: 'The source is gone but the published pages are still live. Call again with githubRepo:"owner/repo" to take them off the CDN.',
+                              }
+                            : {}),
+                        error: torn.error,
+                        ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
+                    },
+                    torn.error,
+                );
             } catch (err) {
                 if (isOrgMismatchError(err)) return orgMismatchResult();
                 throw err;

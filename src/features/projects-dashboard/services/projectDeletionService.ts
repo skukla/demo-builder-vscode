@@ -44,8 +44,7 @@ export interface AnsweredDelete {
  * What the delete did: why it stopped, where the changes went first, whether the datapack
  * had nothing installed to remove, and the storefront teardown's and site code's results.
  */
-export interface ProjectDeleteRun extends Omit<EdsCleanupOutcome, 'stopped'> {
-    stopped?: string;
+export interface ProjectDeleteRun extends EdsCleanupOutcome {
     saved?: string;
     /** Removing the datapack's data found nothing of it ever installed (`removeDataBeforeDelete`). */
     nothingInstalled?: true;

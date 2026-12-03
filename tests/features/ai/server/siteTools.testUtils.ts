@@ -67,6 +67,7 @@ jest.mock('@/features/eds/services/storefront/storefrontNameMigrationForProject'
         mockMigrateStorefrontNameForProject(...a),
 }));
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import { registerSiteTools } from '@/features/ai/server/siteTools';
 import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
 import type { HandlerContext } from '@/types/handlers';
@@ -166,6 +167,10 @@ export function buildHarness(currentProject: unknown) {
         async call(name: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
             const out = await tools.get(name)!(args);
             return JSON.parse(out.content[0].text);
+        },
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(name: string, args: Record<string, unknown> = {}): Promise<AgentOutcome> {
+            return outcomeOf(await tools.get(name)!(args));
         },
         /**
          * Call with NO argument object at all — what a client sends for a tool it

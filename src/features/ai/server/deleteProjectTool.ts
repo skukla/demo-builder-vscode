@@ -28,6 +28,8 @@ import { CHANGES_DESCRIPTION, changesAnswer, changesNeedAnswer, type DatapackAns
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { knownCause } from '@/core/utils/failureSentence';
+import type { PlainText } from '@/core/utils/plainText';
 import type { AskSaveAsName } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { type SharedOnline, sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
@@ -120,14 +122,14 @@ export function registerDeleteProjectTool(
             const { choice, kept } = keepShared(asked, await sharedOnlineOf(ctx.stateManager, extractEdsMetadata(project), [project.path]));
             const removable = choice.removeData === true && (await hasRemovableData(project));
             const ran = await runAgentDelete(ctx, project, choice, { removable, args });
-            if ('stop' in ran) return asText({ deleted: false, name, ...ran.stop });
+            if ('stop' in ran) return asText({ deleted: false, name, ...ran.stop }, ran.said);
 
             const data = choice.removeData ? { datapackData: dataOutcome(removable, ran.run) } : {};
             const cloud = agentCloudOutcome(project, ran.run, ran.results);
             // Stopped: the data was not all removed, or pages are still live (EDS-65). The
             // project is how a second try finds what is left.
             if (ran.run.stopped) {
-                return asText({ deleted: false, name, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped });
+                return asText({ deleted: false, name, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped }, ran.run.stopped);
             }
             return asText({
                 deleted: true,
@@ -141,8 +143,10 @@ export function registerDeleteProjectTool(
     );
 }
 
-/** What the agent's delete hands back: the button delete's run and rows, or why it answered early. */
-type AgentDelete = { run: ProjectDeleteRun; results: CleanupResultItem[] } | { stop: Record<string, unknown> };
+/** What the agent's delete hands back: the button delete's run and rows, or why it answered early (`said`: for the SC). */
+type AgentDelete =
+    | { run: ProjectDeleteRun; results: CleanupResultItem[] }
+    | { stop: Record<string, unknown>; said?: PlainText };
 
 /**
  * The button's own delete (`runProjectDelete`, PL-104 fix 6): the datapack's data first, then
@@ -180,7 +184,7 @@ async function runAgentDelete(
         return { run, results };
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
-        return { stop: { ...agentCloudOutcome(project, {}, results), error } };
+        return { stop: { ...agentCloudOutcome(project, {}, results), error }, said: knownCause(err) };
     }
 }
 

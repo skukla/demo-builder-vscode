@@ -47,6 +47,23 @@ describe('the builders declare failure', () => {
         expect(asText({ success: false, error: 'nope' }).isError).toBe(true);
     });
 
+    // AI-88: a reset that failed answers `{ reset: false, error }` with no `success`, and the window
+    // said it was done.
+    it.each(['created', 'deleted', 'migrated', 'published', 'renamed', 'reset', 'written'])(
+        'asText marks { %s: false } beside an error',
+        (field) => {
+            expect(asText({ [field]: false, error: 'nope' }).isError).toBe(true);
+            expect(asText({ [field]: true, error: 'a step it went on without' }).isError).toBeUndefined();
+        },
+    );
+
+    it('asText leaves a paused creation, a stopped one and an unpublished page unmarked', () => {
+        expect(asText({ created: false, paused: true, reason: 'why', answers: ['Retry'] }).isError).toBeUndefined();
+        expect(asText({ created: false, stopped: true, message: 'Storefront setup stopped.' }).isError).toBeUndefined();
+        expect(asText({ created: false, stopped: true, error: 'Project creation cancelled by user' }).isError).toBeUndefined();
+        expect(asText({ published: false, status: 404 }).isError).toBeUndefined();
+    });
+
     it('asText leaves a successful answer unmarked', () => {
         // Absent, not `false`. The protocol treats the field as optional, and an
         // explicit false on every success would be noise on the wire.

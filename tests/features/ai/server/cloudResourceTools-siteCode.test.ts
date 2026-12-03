@@ -102,6 +102,7 @@ describe('delete_github_repo — the code removal it hands the delete to', () =>
             repo: 'acme/shop',
             error: kept,
         });
+        expect(await server.outcome('delete_github_repo', CONFIRMED)).toEqual({ kind: 'failed', text: kept, said: kept });
     });
 
     it('says nothing about code for a repository that was not a storefront', async () => {

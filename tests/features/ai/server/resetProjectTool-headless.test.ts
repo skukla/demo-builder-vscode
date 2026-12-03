@@ -45,12 +45,13 @@ jest.mock('@/core/utils/agentPhaseChannel', () => ({
 }));
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { runWithAdobeTarget } from '@/features/ai/server/adobeTargetStore';
 import { executeEdsReset } from '@/features/eds/services/reset/edsResetService';
 import { executeProjectReset } from '@/features/lifecycle/services/projectResetService';
 import type { Project } from '@/types/base';
 import { createMockProject } from '../../../helpers/projectFake';
-import { callResetProject as call, getCurrentProject, logger } from './resetProjectTool.testUtils';
+import { callResetProject as call, getCurrentProject, logger, resetProjectOutcome } from './resetProjectTool.testUtils';
 
 const executeProjectResetMock = executeProjectReset as jest.Mock;
 
@@ -223,6 +224,16 @@ describe('reset_project on a headless project', () => {
             project: 'headless-demo',
             error: 'No components found for this project stack',
         });
+    });
+
+    // AI-88: "Agent: Resetting the project, done" used to show after a reset that failed.
+    it('a reset that failed reads as failed in the window, in our words only', async () => {
+        const said = plain('No components found for this project stack');
+        executeProjectResetMock.mockResolvedValueOnce({ success: false, error: said });
+        expect(await resetProjectOutcome({ confirm: true })).toEqual({ kind: 'failed', text: said, said });
+
+        executeProjectResetMock.mockRejectedValueOnce(new Error('fatal: could not read Username'));
+        expect(await resetProjectOutcome({ confirm: true })).toEqual({ kind: 'failed', text: 'The reset did not finish.' });
     });
 
     it('answers a thrown failure as re-runnable and never passes the raw text on', async () => {

@@ -278,7 +278,7 @@ describe('runDeleteBatch', () => {
                 report('Deleting the repository');
                 return {};
             })
-            .mockResolvedValueOnce({ stopped: 'Pages are still live.' })
+            .mockResolvedValueOnce({ stopped: plain('Pages are still live.') })
             .mockRejectedValueOnce(new Error('disk full'));
         const told: ProjectsBatchRowStatus[] = [];
         const answer = (p: Project) => ({ path: p.path, deleteGitHubRepo: true, deleteDaLiveSite: false, removeDatapackData: false });

@@ -212,6 +212,7 @@ describe('delete_event_provider', () => {
 
         expect(out.deleted).toBe(false);
         expect(out.failed).toEqual([{ kind: 'registration', id: 'reg-1', error: 'HTTP 500' }]);
+        expect(out.error).toBe('Not everything was deleted.');
     });
 
     it('runs the same guards as the list — no workspace, no delete', async () => {

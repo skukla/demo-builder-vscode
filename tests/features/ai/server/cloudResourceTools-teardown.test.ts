@@ -245,5 +245,10 @@ describe('cleanup_dalive_site — what it answers from the teardown’s result',
             error: "The site's content couldn't be deleted from DA.live.",
             agentDetail: 'DA.live answered 500',
         });
+        // AI-88: the window says it failed, and why.
+        expect(await server.outcome('cleanup_dalive_site', CONFIRMED)).toMatchObject({
+            kind: 'failed',
+            said: "The site's content couldn't be deleted from DA.live.",
+        });
     });
 });

@@ -362,12 +362,14 @@ model so it can self-correct and retry with different arguments.
 
 `asText` sets it from the answer's own top-level `success`, because handlers already
 answer `{ success, … }` (Pattern B) — so the fact is present and this only restates it
-in the protocol's vocabulary. `asRawText` takes a string and therefore has to be TOLD:
+in the protocol's vocabulary. A tool that answers what it did instead (`{ deleted: false,
+error }`, and the same with `created`, `migrated`, `published`, `renamed`, `reset` and `written`) has
+failed too, when there is an `error` beside it and it does not say `stopped: true`. `asRawText` takes a string and therefore has to be TOLD:
 `asRawText(text, { isError: true })`. The descriptor registrar does both — the handler's
 failure branch and the confirm refusal, which is an input-validation error an agent
 corrects by calling again with `confirm: true`.
 
-**Only the top-level `success` counts.** Cancellation is
+**Only the top level counts.** Cancellation is
 `{ success: true, data: { success: false, error: 'cancelled' } }` — a handler that ran
 correctly and is reporting that the user backed out. Marking that as a tool failure
 would tell an agent to retry something a person just declined.

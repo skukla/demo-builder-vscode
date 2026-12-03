@@ -529,6 +529,10 @@ describe('migrate_storefront_name', () => {
             error: "The storefront couldn't be moved to its new name.",
             agentDetail: 'Copy failed: 507',
         });
+        // AI-88: the window says it failed, and why.
+        expect(
+            await harness().outcome('migrate_storefront_name', { ...atDemo, confirm: true, confirmName: 'demo' }),
+        ).toMatchObject({ kind: 'failed', said: "The storefront couldn't be moved to its new name." });
     });
 
     it('reports a publish key that was NOT re-minted', async () => {

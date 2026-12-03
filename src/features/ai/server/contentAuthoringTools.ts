@@ -40,6 +40,8 @@ import { runWithAdobeTarget } from './adobeTargetStore';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { daLiveOps, helixFor, storefrontTarget, type StorefrontTarget } from './storefrontPages';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { buildSourceUrl, resolveDaPath } from '@/features/eds/services/daLive/daLiveContentHelpers';
@@ -62,6 +64,12 @@ const MAX_PUBLISHED_READ_BYTES = 30_000;
  * audit: a list whose size is the data's, not the tool's.
  */
 const CONTENT_PAGE_SIZE = 100;
+
+/** A page DA.live did not save, for the SC. */
+const NOT_SAVED = plain("DA.live didn't save the page.");
+
+/** A page taken off the site whose content DA.live did not delete, for the SC. */
+const LEFT_IN_DALIVE = plain("The page was unpublished, but its content couldn't be deleted from DA.live.");
 
 const NEEDS_DALIVE = {
     needsAuth: 'dalive',
@@ -397,10 +405,10 @@ export function registerContentAuthoringTools(
                     }),
                 );
             } catch (err) {
-                return asText({ written: false, path: webPath, error: message(err) });
+                return asText({ written: false, path: webPath, error: message(err) }, knownCause(err));
             }
             if (!write.success) {
-                return asText({ written: false, path: webPath, error: write.error });
+                return asText({ written: false, path: webPath, error: write.error ?? NOT_SAVED }, knownCause(write.error) ?? NOT_SAVED);
             }
             if (!publish) {
                 return asText({ written: true, published: false, path: webPath, sourcePath });
@@ -455,7 +463,7 @@ export function registerContentAuthoringTools(
                 );
                 return asText({ published: true, path: webPath });
             } catch (err) {
-                return asText({ published: false, path: webPath, error: message(err) });
+                return asText({ published: false, path: webPath, error: message(err) }, knownCause(err));
             }
         },
     );
@@ -571,22 +579,27 @@ export function registerContentAuthoringTools(
             // failure mode does.
             let unpublished = false;
             let unpublishError: string | undefined;
+            let unpublishCause: PlainText | undefined;
             try {
                 unpublished = await runWithAdobeTarget(() =>
                     helixFactory(r.ctx).unpublishPage(daLiveOrg, daLiveSite, webPath),
                 );
             } catch (err) {
                 unpublishError = message(err);
+                unpublishCause = knownCause(err);
             }
             if (!unpublished) {
-                return asText({
-                    deleted: false,
-                    unpublished: false,
-                    path: webPath,
-                    error:
-                        unpublishError ??
-                        'Unpublish failed. The DA.live source was left in place so the page can still be removed — retry, or check site access.',
-                });
+                return asText(
+                    {
+                        deleted: false,
+                        unpublished: false,
+                        path: webPath,
+                        error:
+                            unpublishError ??
+                            'Unpublish failed. The DA.live source was left in place so the page can still be removed — retry, or check site access.',
+                    },
+                    unpublishCause ?? plain("The page couldn't be unpublished, so it was left in DA.live."),
+                );
             }
 
             // The preview copy goes too: without it the page stayed on the site's
@@ -605,21 +618,21 @@ export function registerContentAuthoringTools(
                 const result = await runWithAdobeTarget(() =>
                     daLiveOps(r.ctx).sourceOps.deleteSource(daLiveOrg, daLiveSite, sourcePath),
                 );
-                return asText({
-                    deleted: result.success,
-                    unpublished,
-                    previewRemoved,
-                    path: webPath,
-                    ...(result.error ? { error: result.error } : {}),
-                });
+                return asText(
+                    {
+                        deleted: result.success,
+                        unpublished,
+                        previewRemoved,
+                        path: webPath,
+                        ...(result.success ? {} : { error: result.error ?? LEFT_IN_DALIVE }),
+                    },
+                    LEFT_IN_DALIVE,
+                );
             } catch (err) {
-                return asText({
-                    deleted: false,
-                    unpublished,
-                    previewRemoved,
-                    path: webPath,
-                    error: message(err),
-                });
+                return asText(
+                    { deleted: false, unpublished, previewRemoved, path: webPath, error: message(err) },
+                    LEFT_IN_DALIVE,
+                );
             }
         },
     );

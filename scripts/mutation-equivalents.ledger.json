@@ -7492,7 +7492,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 137,
+            "line": 145,
             "mutants": 1,
             "category": "block",
             "reason": "This catch fires only when the URL constructor rejects the string this module just built from a base host that passed SAFE_COORDINATE and a path that passed toWebPath. Both validators run before it, so no reachable input produces a URL the parser refuses, and the guard exists as the assertion that survives someone loosening those rules rather than as a live branch.",
@@ -7505,7 +7505,7 @@
             "anchors": [
                 "return false;"
             ],
-            "line": 138,
+            "line": 146,
             "mutants": 1,
             "category": "branch",
             "reason": "The value returned from the unreachable catch above it. Reaching this line at all requires a malformed URL, which cannot be produced downstream of SAFE_COORDINATE and toWebPath, so flipping the answer from false to true changes nothing any test or caller can observe.",
@@ -7543,7 +7543,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 199,
+            "line": 207,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch leaves githubOk holding the false its initialiser gave it, so a throwing token check is still treated as unauthenticated - which is what the GitHub pre-flight suite asserts. The assignment inside the catch restates the initialiser rather than changing it, so removing it is unobservable.",
@@ -7568,7 +7568,7 @@
             "anchors": [
                 "bytes > MAX_PUBLISHED_READ_BYTES"
             ],
-            "line": 677,
+            "line": 690,
             "mutants": 2,
             "category": "branch",
             "reason": "This condition chooses between the whole body and a slice of it at the cap. Slicing a body that is at or under the cap returns that body unchanged, so both mutants - always slicing, and slicing at the boundary - produce a byte-identical content field. The sibling condition two lines down decides the truncated flag, which IS observable and is pinned at both the ordinary and the exact-cap sizes.",
@@ -8189,7 +8189,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 256,
+            "line": 258,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing validateToken leaves githubOk unassigned instead of false. Both readings are falsy at the 'if (!githubOk)' below, so the tool returns the same needsAuth:'github' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (225 -> 226): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (226 -> 252): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -8202,7 +8202,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 271,
+            "line": 273,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing isAuthenticated leaves daLiveOk unassigned instead of false. Both readings are falsy at the 'if (!daLiveOk)' below, so the tool returns the same needsAuth:'dalive' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (240 -> 241): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (241 -> 267): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -8631,7 +8631,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 45,
+            "line": 46,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch makes githubAuthed return undefined instead of false, and its single call site is 'if (!(await githubAuthed(ctx)))' - which takes the same branch for both, returning the needsAuth handoff. The function's return type is boolean, so no caller can distinguish them either; the test that a throwing token validation is treated as unauthenticated already covers the path and passes under both.",
@@ -8656,7 +8656,7 @@
             "anchors": [
                 "if (args?.confirm !== true || args?.confirmName !== fullName) {"
             ],
-            "line": 263,
+            "line": 262,
             "mutants": 2,
             "category": "optionalChain",
             "reason": "delete_github_repo reads args?.owner and args?.repo above this line and returns early unless both are non-empty, so by the time the confirmation gate runs, args is known to be an object carrying them. Dropping either optional chain here cannot throw on any input that reaches the line. The chains on the owner and repo reads ARE killed, by the no-arguments test - which is where a missing argument object actually arrives.",
@@ -8669,7 +8669,7 @@
             "anchors": [
                 "if (args?.confirm !== true || args?.confirmName !== fullName) {"
             ],
-            "line": 365,
+            "line": 361,
             "mutants": 2,
             "category": "optionalChain",
             "reason": "cleanup_dalive_site's copy of the same situation: args?.org and args?.site are read above and the tool returns early unless both are non-empty strings, so args is an object by the time this gate runs and the optional chains cannot fire. Both halves of the gate - confirm:true and the confirmName echo - are killed by their own tests, including one that supplies a correct echo without confirm. Re-anchored 2026-10-28 (342 -> 344): unchanged code, moved when delete_github_repo keeps a storefront with no working DA.live sign-in (EDS-67).",
@@ -8682,7 +8682,7 @@
             "anchors": [
                 "const offset = Math.max(0, Math.trunc(args?.offset ?? 0));"
             ],
-            "line": 320,
+            "line": 316,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line is inside list_dalive_sites, past its \"org is required\" guard, which reads args?.org and returns early when it is empty - so args is an object with a non-empty org string by the time pagination is computed. Dropping the optional chain here cannot throw on any input that reaches the line. The identical line in list_github_repos has no guard in front of it and its chain IS killed, by the test that calls that tool with no argument object at all. Re-anchored 2026-10-28 (297 -> 299): unchanged code, moved when delete_github_repo keeps a storefront with no working DA.live sign-in (EDS-67).",
@@ -8695,7 +8695,7 @@
             "anchors": [
                 "const limit = Math.min(100, Math.max(1, Math.trunc(args?.limit ?? 30)));"
             ],
-            "line": 321,
+            "line": 317,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line is inside list_dalive_sites, past its \"org is required\" guard, which reads args?.org and returns early when it is empty - so args is an object with a non-empty org string by the time pagination is computed. Dropping the optional chain here cannot throw on any input that reaches the line. The identical line in list_github_repos has no guard in front of it and its chain IS killed, by the test that calls that tool with no argument object at all. Re-anchored 2026-10-28 (298 -> 300): unchanged code, moved when delete_github_repo keeps a storefront with no working DA.live sign-in (EDS-67).",
@@ -9198,7 +9198,7 @@
             "anchors": [
                 "if (!mgr) return null;"
             ],
-            "line": 58,
+            "line": 59,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this guard false changes nothing the caller can see. With no manager the very next statement calls mgr.isAuthenticated() inside the try, which throws a TypeError, and the catch arm converts it to the same null this line returns. Both paths hand back null for the same input, so no assertion on any tool's output can separate them.",
@@ -9211,7 +9211,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 61,
+            "line": 62,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch makes authedManager return undefined where it returned null. Every caller tests only falsiness - create/workspace do 'if (!mgr)' and delete does 'if (!(await authedManager(ctx)))' - so undefined and null take the identical branch and produce the identical NEEDS_ADOBE handoff. The declared return type already admits null, so nothing downstream distinguishes them either.",
@@ -14221,7 +14221,7 @@
             "anchors": [
                 "deleteGithubRepo: tickOf(args?.deleteGithubRepo),"
             ],
-            "line": 115,
+            "line": 117,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The optional chain on this line is unreachable as a guard. The line runs only after the name check returned for an empty name, and name can be non-empty only when args?.name produced a non-empty string, which requires args to be an object. So args is never null or undefined here and the plain read behaves identically on every input the handler can be called with, including a call with no arguments at all, which returns at the name check and has its own test. The same reasoning is already recorded for the two chains on the confirm line; Stryker planted this one against 25 tests, nine of them driving this line with ticked, unticked and non-boolean values, and all stayed green. Re-anchored 2026-10-19 (89 -> 94): the line now hands the value to tickOf (AI-71) instead of comparing it to true; the chain is the same read of args, behind the same name guard.",
@@ -14234,7 +14234,7 @@
             "anchors": [
                 "deleteDaLiveSite: tickOf(args?.deleteDaLiveSite),"
             ],
-            "line": 116,
+            "line": 118,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "The optional chain on this line is unreachable as a guard. The line runs only after the name check returned for an empty name, and name can be non-empty only when args?.name produced a non-empty string, which requires args to be an object. So args is never null or undefined here and the plain read behaves identically on every input the handler can be called with, including a call with no arguments at all, which returns at the name check and has its own test. The same reasoning is already recorded for the two chains on the confirm line; Stryker planted this one against 25 tests, nine of them driving this line with ticked, unticked and non-boolean values, and all stayed green. Re-anchored 2026-10-19 (90 -> 95): the line now hands the value to tickOf (AI-71) instead of comparing it to true; the chain is the same read of args, behind the same name guard.",

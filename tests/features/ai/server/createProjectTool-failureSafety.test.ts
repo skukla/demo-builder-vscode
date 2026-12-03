@@ -11,6 +11,7 @@
  */
 
 import { onWorkChanged, runningWork } from '@/core/state/projectWorkRunning';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
 import {
     EDS,
@@ -94,6 +95,19 @@ describe('create_project — a creation that fails is cleaned up', () => {
 
         const [ranWith, config] = (executeProjectCreation as jest.Mock).mock.calls[0];
         expect(cleanupFailedCreation).toHaveBeenCalledWith(ranWith, config);
+    });
+
+    // AI-88: "Creating the project, done" used to show after each of these.
+    it('a creation that failed reads as failed in the window, with our sentence when there is one', async () => {
+        const said = plain('The mesh could not be deployed.');
+        (executeProjectCreation as jest.Mock).mockRejectedValueOnce(new PlainError(said, 'aio exited 1'));
+        expect(await toolServer().outcome(HEADLESS)).toEqual({ kind: 'failed', text: 'aio exited 1', said });
+
+        (executeProjectCreation as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+        expect(await toolServer().outcome(EDS)).toEqual({ kind: 'failed', text: 'disk full' });
+
+        storefrontSetup.mockResolvedValueOnce({ success: false, error: said });
+        expect(await toolServer().outcome(EDS)).toEqual({ kind: 'failed', text: said, said });
     });
 
     it('cleans up nothing after a creation that worked', async () => {

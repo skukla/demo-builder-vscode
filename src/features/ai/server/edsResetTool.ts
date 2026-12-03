@@ -23,6 +23,8 @@ import { requireDaLive, requireGitHub } from './edsToolGuards';
 import { asText } from './mcpToolResult';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { detectProjectOrgMismatch } from '@/features/authentication/services/detectProjectOrgMismatch';
@@ -84,15 +86,18 @@ interface Refusal {
 /** The AEM Code Sync app is missing: the refusal, with the link to give the user. */
 function appMissingAnswer(project: Project, missing: MissingApp): ToolResult {
     const repo = `${missing.repoOwner}/${missing.repoName}`;
-    return asText({
-        reset: false,
-        project: project.name,
-        errorType: 'APP_NOT_INSTALLED',
-        error:
-            `The AEM Code Sync GitHub App is not installed on ${repo}, so code changes would not reach the ` +
-            'site. Give the user installUrl to install it, then reset again.',
-        installUrl: missing.installUrl,
-    });
+    return asText(
+        {
+            reset: false,
+            project: project.name,
+            errorType: 'APP_NOT_INSTALLED',
+            error:
+                `The AEM Code Sync GitHub App is not installed on ${repo}, so code changes would not reach the ` +
+                'site. Give the user installUrl to install it, then reset again.',
+            installUrl: missing.installUrl,
+        },
+        plainLine`The AEM Code Sync GitHub App is not installed on ${plainName(repo)}.`,
+    );
 }
 
 /**
@@ -141,17 +146,20 @@ function agentReport(phases: Phase[]): ReportStage {
 /** What a finished reset answers: what it did and could not do, in the words the SC reads. */
 function finishedAnswer(project: Project, result: EdsResetResult, datapack: { datapack?: string }, phases: Phase[]) {
     if (!result.success) {
-        return asText({
-            reset: false,
-            project: project.name,
-            stage: 'eds-reset',
-            error: result.error,
-            ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
-            errorType: result.errorType,
-            ...datapack,
-            phases,
-            rerunSafe: true,
-        });
+        return asText(
+            {
+                reset: false,
+                project: project.name,
+                stage: 'eds-reset',
+                error: result.error,
+                ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+                errorType: result.errorType,
+                ...datapack,
+                phases,
+                rerunSafe: true,
+            },
+            result.error,
+        );
     }
     return asText({
         reset: true,
@@ -218,13 +226,16 @@ export async function runEdsReset(
         return finishedAnswer(project, result, await datapackAnswer(project, answered, result.datapackRemoval), phases);
     } catch (err) {
         const removal = err instanceof FailedAfterDatapack ? err.removal : undefined;
-        return asText({
-            reset: false,
-            stage: 'eds-reset',
-            error: err instanceof Error ? err.message : String(err),
-            ...(await datapackAnswer(project, answered, removal)),
-            phases,
-            rerunSafe: true,
-        });
+        return asText(
+            {
+                reset: false,
+                stage: 'eds-reset',
+                error: err instanceof Error ? err.message : String(err),
+                ...(await datapackAnswer(project, answered, removal)),
+                phases,
+                rerunSafe: true,
+            },
+            knownCause(err),
+        );
     }
 }

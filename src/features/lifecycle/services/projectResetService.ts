@@ -21,7 +21,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import {
@@ -137,7 +137,7 @@ export interface ProjectResetDeps {
 /** A reset's answer, with what the mesh leg did (an agent has no notification to read it from). */
 export interface ProjectResetOutcome {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** The mesh deploy's own words behind `error`, for an agent. */
     agentDetail?: string;
     meshRedeployed?: boolean;
@@ -226,7 +226,7 @@ async function rebuildComponents(
 async function runResetSteps(
     deps: ProjectResetDeps,
     show: ReportStage,
-    beforeRebuild?: () => Promise<string | undefined>,
+    beforeRebuild?: () => Promise<PlainText | undefined>,
 ): Promise<ProjectResetOutcome> {
     const { project, context, logPrefix = '[ProjectReset]', commandManager, authManager } = deps;
     context.logger.info(`${logPrefix} Resetting project: ${project.name}`);
@@ -313,7 +313,7 @@ async function resetWithDatapack(
     stopUnanswered: boolean,
 ): Promise<{ outcome: ProjectResetOutcome; removal?: DatapackRemoval }> {
     const step: { removal?: DatapackRemoval } = {};
-    const removeFirst = async (): Promise<string | undefined> => {
+    const removeFirst = async (): Promise<PlainText | undefined> => {
         step.removal = await removeAnsweredDatapack(deps.project, deps.context, report, answered);
         return stopUnanswered && step.removal?.unanswered ? step.removal.kept : undefined;
     };

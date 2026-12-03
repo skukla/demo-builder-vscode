@@ -67,10 +67,17 @@ export function saidBehind(result: unknown): PlainText | undefined {
     return typeof result === 'object' && result !== null ? saidBeside.get(result) : undefined;
 }
 
+/** What a tool says it did. One of these `false` beside an `error` is a failure: `{ deleted: false, error }`. */
+const DID_FIELDS = ['created', 'deleted', 'migrated', 'published', 'renamed', 'reset', 'written'] as const;
+
 /**
  * Did this answer represent a FAILED call?
  *
- * ONLY the top-level `success` counts, and that is the whole subtlety. Cancellation
+ * ONLY the top level counts, and that is the whole subtlety: its `success`, or one of
+ * {@link DID_FIELDS} beside an `error` (AI-88: "Resetting the project, done" showed after a reset
+ * that failed). The `error` is needed, because a paused creation and a page that is simply not
+ * published say `false` too, and neither failed. `stopped: true` is someone's stop, not a failure.
+ * Cancellation
  * is deliberately modelled as `{ success: true, data: { success: false, error:
  * 'cancelled' } }` — the handler ran and answered correctly, and the thing it reports
  * is that the user backed out. A check that recursed would mark every cancelled
@@ -78,20 +85,19 @@ export function saidBehind(result: unknown): PlainText | undefined {
  * declined.
  */
 function isFailedAnswer(value: unknown): boolean {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        (value as { success?: unknown }).success === false
-    );
+    if (typeof value !== 'object' || value === null) return false;
+    const answer = value as Record<string, unknown>;
+    if (answer.success === false) return true;
+    if (answer.stopped === true) return false;
+    return typeof answer.error === 'string' && DID_FIELDS.some((field) => answer[field] === false);
 }
 
 /**
  * Wrap a JSON-serializable value as an MCP text result.
  *
- * A value whose OWN `success` is `false` is marked as a tool execution error, because
- * this repo's handlers answer by returning `{ success, … }` (Pattern B) — so that
- * field already carries the fact, and translating it into the protocol's envelope is
- * a restatement rather than a new judgement.
+ * A value that says it failed ({@link isFailedAnswer}) is marked as a tool execution error: the
+ * answer already carries the fact, and translating it into the protocol's envelope is a
+ * restatement rather than a new judgement.
  *
  * @param value - anything JSON-serializable; the tool's answer
  * @param said - for a failed answer, the sentence the SC reads in the window

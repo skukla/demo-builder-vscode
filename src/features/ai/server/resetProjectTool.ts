@@ -37,6 +37,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { knownCause } from '@/core/utils/failureSentence';
 import { stageLine } from '@/core/utils/stageLine';
 import { datapackStepLine, FailedAfterDatapack, type AnsweredDatapack } from '@/features/eds/services/reset/resetDatapackStep';
 import { executeProjectReset, type ProjectResetOutcome } from '@/features/lifecycle/services/projectResetService';
@@ -78,7 +79,7 @@ async function headlessAnswer(project: Project, outcome: ProjectResetOutcome, an
     }
     const datapack = await datapackAnswer(project, answered, removal);
     if (!outcome.success) {
-        return asText({ reset: false, project: project.name, error: outcome.error, ...datapack, phases });
+        return asText({ reset: false, project: project.name, error: outcome.error, ...datapack, phases }, outcome.error);
     }
     return asText({
         reset: true,
@@ -142,19 +143,21 @@ async function runHeadlessReset(ctx: HandlerContext, project: Project, args: Dat
         return await headlessAnswer(project, outcome, answered, phases);
     } catch (cause) {
         ctx.logger.error('[Agent] Project reset failed', cause instanceof Error ? cause : undefined);
-        return asText({
-            reset: false,
-            project: project.name,
-            stage: 'project-reset',
-            // The error can reach the SC in the agent-failure warning, so it is plain; what the agent
-            // does next is its own field (owner, 2026-11-19, PL-102 decision 5).
-            error: 'The reset did not finish.',
-            next: 'Read the cause with read_debug_logs, fix it, and call reset_project again.',
-            // The store was touched before the failure: say what became of it.
-            ...(cause instanceof FailedAfterDatapack ? { datapack: datapackStepLine(cause.removal) } : {}),
-            phases,
-            rerunSafe: true,
-        });
+        return asText(
+            {
+                reset: false,
+                project: project.name,
+                stage: 'project-reset',
+                // What the agent does next is its own field (owner, 2026-11-19, PL-102 decision 5).
+                error: 'The reset did not finish.',
+                next: 'Read the cause with read_debug_logs, fix it, and call reset_project again.',
+                // The store was touched before the failure: say what became of it.
+                ...(cause instanceof FailedAfterDatapack ? { datapack: datapackStepLine(cause.removal) } : {}),
+                phases,
+                rerunSafe: true,
+            },
+            knownCause(cause),
+        );
     }
 }
 

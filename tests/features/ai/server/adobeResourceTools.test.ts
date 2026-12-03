@@ -31,6 +31,8 @@ jest.mock('@/core/di/serviceLocator', () => ({
 }));
 
 import { z } from 'zod';
+import { plain } from '@/core/utils/plainText';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerAdobeResourceTools } from '@/features/ai/server/adobeResourceTools';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -64,8 +66,11 @@ function serve(opts: { authed?: boolean; noManager?: boolean } = {}) {
         { registerTool: (n: string, _d: unknown, h: never) => tools.set(n, h) },
         ctxFactory
     );
-    return async (name: string, args: unknown) =>
+    const parsed = async (name: string, args: unknown) =>
         JSON.parse((await tools.get(name)!(args)).content[0].text);
+    /** The same call, as the window reports it (`agentOutcome`). */
+    const outcome = async (name: string, args: unknown) => outcomeOf(await tools.get(name)!(args));
+    return Object.assign(parsed, { outcome });
 }
 
 /**
@@ -496,6 +501,16 @@ describe('delete_adobe_workspace', () => {
             projectId: 'proj-1',
             note: 'Runtime namespace kept',
         });
+    });
+
+    // AI-88: the window says it failed, in our words; Adobe's stay with the agent.
+    it("a refused delete reads as failed in the window, without Adobe's words", async () => {
+        deleteWorkspace.mockResolvedValue({ error: '403 - Forbidden' });
+        expect(await serve().outcome('delete_adobe_workspace', CONFIRMED)).toEqual({ kind: 'failed', text: '403 - Forbidden' });
+
+        const said = plain('You are not a developer in this organization.');
+        deleteWorkspace.mockResolvedValue({ error: '403 - Forbidden', said });
+        expect(await serve().outcome('delete_adobe_workspace', CONFIRMED)).toEqual({ kind: 'failed', text: '403 - Forbidden', said });
     });
 
     it("answers Adobe's refusal as the reason it is", async () => {

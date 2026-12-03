@@ -58,7 +58,8 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
     runWithAdobeTarget: jest.fn(async (fn: () => Promise<unknown>) => fn()),
 }));
 
-import { plain } from '@/core/utils/plainText';
+import { plain, PlainError } from '@/core/utils/plainText';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerResetProjectTool } from '@/features/ai/server/resetProjectTool';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -107,6 +108,10 @@ function fakeServer() {
         },
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await tools.get('reset_project')!(args)).content[0].text);
+        },
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(args?: unknown) {
+            return outcomeOf(await tools.get('reset_project')!(args));
         },
     };
 }
@@ -560,6 +565,19 @@ describe('reset_project on an Edge Delivery project', () => {
             rerunSafe: true,
         });
         expect(res.phases).toHaveLength(1);
+    });
+
+    // AI-88: the window said "done" after each of these.
+    it('a reset that failed reads as failed in the window, with our sentence', async () => {
+        const said = plain('GitHub is limiting requests. Wait a few minutes.');
+        const s = fakeServer();
+        registerResetProjectTool(s, ctxFactory);
+
+        executeEdsResetMock.mockResolvedValueOnce({ success: false, error: said, agentDetail: 'HTTP 429' });
+        expect(await s.outcome({ confirm: true })).toEqual({ kind: 'failed', text: said, said });
+
+        executeEdsResetMock.mockRejectedValueOnce(new PlainError(said, 'HTTP 429'));
+        expect(await s.outcome({ confirm: true })).toEqual({ kind: 'failed', text: 'HTTP 429', said });
     });
 
     it('catches a thrown error as a re-runnable failure', async () => {
