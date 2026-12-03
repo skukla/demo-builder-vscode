@@ -70,6 +70,25 @@ const FAKE_CATALOG: Record<string, AppBuilderComponentCatalogEntry> = {
         listedAs: { envVar: 'ERP_ID', adapter: 'demo-erp' },
         source: { owner: 'skukla', repo: 'demo-erp', branch: 'main' },
     },
+    // The same shape with a system that is not an ERP (AB-85).
+    'pim-integration': {
+        id: 'pim-integration',
+        name: 'PIM integration',
+        description: 'the integration',
+        kind: 'integration',
+        addOnce: true,
+        source: { owner: 'adobe', repo: 'pim-integration', branch: 'main' },
+    },
+    'demo-pim': {
+        id: 'demo-pim',
+        name: 'PIM',
+        description: 'the PIM it uses',
+        kind: 'system',
+        boundTo: 'pim-integration',
+        systemType: 'PIM',
+        listedAs: { envVar: 'PIM_ID', adapter: 'demo-pim' },
+        source: { owner: 'adobe', repo: 'demo-pim', branch: 'main' },
+    },
     // Added once like the ERP integration, but no system lists itself under it, and it
     // declares a setup step whose value is entered once per ERP it uses.
     'solo-with-setup': {

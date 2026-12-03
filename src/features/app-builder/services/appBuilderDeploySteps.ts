@@ -19,7 +19,7 @@ import { reconcileComponentSelections } from '@/core/state/componentSelectionRec
 import { failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
-import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
+import { integrationUsing, isErp, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import type { TransformedComponentDefinition } from '@/types/components';
@@ -262,14 +262,16 @@ export async function listSystemsAfterDeploy(
               ? integrationUsing(project, entry.id, deps.catalog)
               : undefined;
     if (!integrationId) return undefined;
-    deps.onProgress?.(OPERATION_STAGES.deploying.label, 'Telling the integration about its ERPs');
+    const allErps = systemsUsedBy(project, integrationId, deps.catalog).every((id) => isErp(project, id, deps.catalog));
+    const systems = allErps ? plain('ERPs') : plain('systems');
+    deps.onProgress?.(OPERATION_STAGES.deploying.label, `Telling the integration about its ${systems}`);
     const reason = await deps.listSystems(project, integrationId);
     if (!reason) return undefined;
     deps.logger.warn(
-        `[AppBuilderComponent Runner] ${integrationId} was not sent its ERP list: ${reason}`,
+        `[AppBuilderComponent Runner] ${integrationId} was not sent its list of ${systems}: ${reason}`,
     );
     const name = project.appBuilderComponents?.[integrationId]?.name ?? integrationId;
-    return plainLine`${plainName(name)} was not told about its ERPs (${plainClause(reason)}). Redeploy it to send the list again.`;
+    return plainLine`${plainName(name)} was not told about its ${systems} (${plainClause(reason)}). Redeploy it to send the list again.`;
 }
 
 /**

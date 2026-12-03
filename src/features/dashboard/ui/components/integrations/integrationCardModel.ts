@@ -50,6 +50,7 @@ import {
     isBlankSource,
 } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import {
+    ERP_SYSTEM_TYPE,
     isAddedSystem,
     listedSystemOf,
     strandedSystem,
@@ -203,9 +204,9 @@ function buildMenuActions(
 }
 
 /**
- * A system card's kebab items: its screen, Assign products and its simulated downtime
- * (AB-59) (only while it and the integration they run through are both deployed), its
- * redeploy, its removal
+ * A system card's kebab items: its screen; an ERP's Assign products and simulated downtime
+ * (AB-59) (only while it and the integration they run through are both deployed; a system of
+ * another type has neither, AB-85); its redeploy, its removal
  * (which takes its integration too). No Manage APIs: a system's APIs are part
  * of the project's set, not its own choice.
  */
@@ -214,27 +215,27 @@ function buildSystemMenuActions(
     url: string | undefined,
     usedBy: LinkedCard | undefined,
     hasUpdate: boolean,
-    assign: { listed: boolean; assigned: boolean },
+    erp: { isErp: boolean; listed: boolean; assigned: boolean },
 ): CardAction[] {
     if (status === 'deploying' || usedBy?.status === 'deploying') return [];
     const verb = statusVerb(status, hasUpdate);
-    const resettable = status === 'deployed' && usedBy?.status === 'deployed';
+    const erpReached = erp.isErp && status === 'deployed' && usedBy?.status === 'deployed';
     // An ERP in its integration's list can be given products (AB-74); its modal reads the rule
     // and says so when the rule is not erp_owner, since the rule lives in the integration.
-    const assignable = resettable && assign.listed;
+    const assignable = erpReached && erp.listed;
     return [
         ...(verb ? [verb] : []),
         ...(url ? (['open'] as CardAction[]) : []),
         // In the order an SC sets an ERP up and demos it (owner, 2026-10-19): which products it
         // owns, with the undo under it, then its data, then the demo moment.
         ...(assignable ? (['assign-products'] as CardAction[]) : []),
-        ...(assignable && assign.assigned ? (['undo-assignment'] as CardAction[]) : []),
+        ...(assignable && erp.assigned ? (['undo-assignment'] as CardAction[]) : []),
         // No fill here: adding, removing, assigning and a settings change already refill every
         // ERP, and Commerce changed by hand is out of date for every ERP at once, which the
         // integration's Fill from Commerce covers (owner, 2026-10-19). Then its simulated
         // downtime (AB-59), which reaches the ERP through the same integration. Its look is
         // set on the ERP's own screen, not here (owner, 2026-10-02).
-        ...(resettable ? (['simulate-downtime'] as CardAction[]) : []),
+        ...(erpReached ? (['simulate-downtime'] as CardAction[]) : []),
         ...(status === 'deployed' ? (['redeploy'] as CardAction[]) : []),
         'remove',
     ];
@@ -530,7 +531,7 @@ function inUseOrder(actions: CardAction[], installation: IntegrationCardModel['i
 
 /**
  * The ERP integration's own verbs, just above Remove, on a deployed integration that is
- * added once and serves a list of systems:
+ * added once and serves a list of ERPs:
  * - "Add another ERP" (AB-16), the only way to a second ERP, since the gallery adds the
  *   integration once;
  * - "Fill from Commerce" for every ERP it serves, and "Reset ERPs" — the reset always
@@ -545,7 +546,7 @@ function withErpActions(
     const kind = entry.catalogId ?? entry.id;
     const addsErps =
         getAppBuilderComponentEntry(kind)?.addOnce &&
-        listedSystemOf(kind, getAppBuilderComponentCatalog());
+        listedSystemOf(kind, getAppBuilderComponentCatalog())?.systemType === ERP_SYSTEM_TYPE;
     if (status !== 'deployed' || !addsErps) return actions;
     return aboveRemove(actions, ['add-erp', 'load-demo-data', 'reset-records']);
 }
@@ -626,7 +627,7 @@ export function deriveSystemCard(
             screenUrl,
             usedBy,
             Boolean(entry.updateAvailable),
-            { listed: Boolean(catalogEntry?.listedAs), assigned: Boolean(entry.erpAssignment) },
+            { isErp: type === ERP_SYSTEM_TYPE, listed: Boolean(catalogEntry?.listedAs), assigned: Boolean(entry.erpAssignment) },
         ),
         canRename: false,
         ...(usedBy ? { linked: { cards: [usedBy] } } : {}),

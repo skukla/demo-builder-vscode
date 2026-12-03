@@ -24,7 +24,7 @@ import { removeOwnerFromSets, stoppedSet } from '@/features/app-builder/services
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
 import { undoPreparation, type PreparationDeps } from '@/features/app-builder/services/storePreparation/storePreparationEngine';
 import { getAppBuilderComponentCatalog, getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
-import { systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
+import { isErp, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import { erpNamesOf, setupCheckReader } from '@/features/dashboard/services/setupCheckReader';
 import { openCommerce, writeOwnerValues, type CommerceClient } from '@/features/project-creation/services/erpAssignProducts';
 import type { Project } from '@/types/base';
@@ -55,19 +55,15 @@ interface TeardownRun {
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
-/** The ERPs (component ids) whose tags go: every one the integration serves, the ERP removed, or none. */
-function tagOwnersOf(integration: boolean, served: string[], isErp: boolean, id: string): string[] {
-    if (integration) return served;
-    return isErp ? [id] : [];
-}
-
 /** The ERP list ids whose tags go: every ERP the integration serves, or the one ERP removed. */
 function listIdsFor(project: Project, id: string): { listIds: string[]; integration: boolean } {
     const catalog = getAppBuilderComponentCatalog();
-    const served = systemsUsedBy(project, id, catalog);
     const state = getAppBuilderComponent(project, id);
+    // Only an ERP's products carry a tag; a system of another type has none to clear (AB-85).
+    const served = systemsUsedBy(project, id, catalog).filter((system) => isErp(project, system, catalog));
+    const itself = state?.usedBy && isErp(project, id, catalog) ? [id] : [];
     const integration = served.length > 0 || Boolean(state?.storePreparation || state?.erpOwnerSets);
-    return { listIds: tagOwnersOf(integration, served, Boolean(state?.usedBy), id).flatMap((erp) => erpListIdOf(project, erp, catalog) ?? []), integration };
+    return { listIds: [...served, ...itself].flatMap((erp) => erpListIdOf(project, erp, catalog) ?? []), integration };
 }
 
 /** Clear `erp_owner` on every product tagged for one of these ERPs, in one bulk call. */
