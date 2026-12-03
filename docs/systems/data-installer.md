@@ -544,19 +544,19 @@ three things differed:
 
 A data type the service has no schema for, store configuration, is refused before any write too.
 
-**A copy where nothing landed takes its empty datapack away again** (DI-30; owner, 2026-12-03: yes, in
-that case only). It is the one thing Demo Builder deletes from the Data Installer, in
-`removeEmptyInstallerCopy` (`emptyInstallerCopy.ts`), and only when this copy created the datapack, the
+**A copy or a file load where nothing landed takes its empty datapack away again** (DI-30 and DI-31;
+owner, 2026-12-03: yes for the copy, in that case only, and yes for the file load, under the same
+rules). It is the one thing Demo Builder deletes from the Data Installer, in
+`removeEmptyInstallerCopy` (`emptyInstallerCopy.ts`), and only when this run created the datapack, the
 store itself refused every data type, and the store, asked again, says it holds nothing. A gateway's
 timeout, an answer that does not say, or a read that fails leaves the datapack there, and the SC reads
 that it may still be in the Data Installer. The service cannot delete on a condition, so data someone
-else adds between that read and the delete would go with it. Loading a file into the Data Installer does
-not do this.
+else adds between that read and the delete would go with it.
 
 **Not offered on screen yet** (owner, 2026-11-06): the Data Installer does not let our accounts write
-to it, so Copy to the Data Installer would fail every time. The button is off
-(`COPY_TO_INSTALLER_SHOWN` in `PackActions.tsx`, one line to turn on once access exists). The agent
-tools stay, and a refusal for who we are (401 or 403) answers in plain words
+to it, so writing there would fail every time. Copy to the Data Installer, and the Data Installer as Add
+from File's destination, are off (`INSTALLER_WRITES_SHOWN` in `installerWrites.ts`, one line to turn on
+once access exists), and agents have neither. A refusal for who we are (401 or 403) answers in plain words
 (`INSTALLER_WRITE_REFUSED`) rather than the service's.
 
 ### An ACO pack from a Commerce store

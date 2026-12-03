@@ -36,6 +36,8 @@ import { layerWords, settingsLayerName } from '../services/datapackCatalog';
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
 import {
     DatapackTransferError,
+    packMayBeLeft,
+    type PackWriteOutcome,
     readPackFromStore,
     writePackToStore,
 } from '../services/datapackTransfer';
@@ -47,6 +49,7 @@ import {
     readDatapackZip,
 } from '../services/datapackZip';
 import { packIdFor } from '../services/demoPack';
+import { type EmptyCopyDeps, removeEmptyInstallerCopy } from '../services/emptyInstallerCopy';
 import { InstallerFormError, toInstallerForm } from '../services/installerForm';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { projectPath, readPackFile, writeZip } from './datapackFiles';
@@ -122,16 +125,21 @@ function asNewDatapack(pack: DatapackFile, displayName: string): DatapackFile {
 /**
  * A datapack this load created in My Datapacks and could put nothing in is deleted before the load
  * answers (review of step-07 F1/F2): left, it was an empty datapack with no Delete offered, holding
- * the name Keep Both took. Never in the Data Installer, where only a copy's own empty datapack is
- * deleted (`emptyInstallerCopy.ts`); never a pack the load only updated. No layer was loaded for it (`loadFileLayer` runs only after a type
- * landed), so there is nothing else to take.
+ * the name Keep Both took. Never a pack the load only updated. In the Data Installer, which other
+ * teams share, the copy's stricter rules decide (`emptyInstallerCopy.ts`, DI-31). No layer was loaded
+ * for it (`loadFileLayer` runs only after a type landed), so there is nothing else to take.
  */
 async function removeIfEmpty(
     context: HandlerContext,
-    load: { writer: DatapackStoreWriter; target: DatapackStoreName; id: DatapackId; outcome: { pack: string; stored: string[] } },
+    load: { client: EmptyCopyDeps['client']; writer: DatapackStoreWriter; target: DatapackStoreName; id: DatapackId; outcome: PackWriteOutcome },
 ): Promise<{ removed?: true; removedNot?: string }> {
-    const { writer, target, id, outcome } = load;
-    if (target !== 'library' || outcome.pack !== 'created' || outcome.stored.length > 0) return {};
+    const { client, writer, target, id, outcome } = load;
+    if (outcome.pack !== 'created' || outcome.stored.length > 0) return {};
+    if (target === 'installer') {
+        const log = (line: string) => context.logger.info(`${LOG_PREFIX} ${line}`);
+        const became = await removeEmptyInstallerCopy({ client, writer, log }, id, outcome);
+        return became === 'removed' ? { removed: true } : { removedNot: `${id.name}@${id.version} may still be in the Data Installer.` };
+    }
     try {
         await writer.deleteDatapack(id);
         return { removed: true };
@@ -139,6 +147,24 @@ async function removeIfEmpty(
         context.logger.warn(`${LOG_PREFIX} Could not delete the empty ${id.name}@${id.version}: ${error instanceof Error ? error.message : String(error)}`);
         return { removedNot: `${id.name}@${id.version} may still be in My Datapacks, empty: it could not be deleted.` };
     }
+}
+
+/** A load that stored nothing; in the Data Installer, a datapack left there also stops the next try. */
+function nothingStored(target: DatapackStoreName, emptied: { removedNot?: string }): PlainText {
+    if (target === 'library' || emptied.removedNot === undefined) return plain('No data type could be stored.');
+    return plain(
+        'No data type could be stored. The datapack may still be in the Data Installer, and then loading the file again is refused.',
+    );
+}
+
+const NOT_LOADED = plain('The datapack file could not be loaded.');
+
+/** A load that failed once it was writing: a dropped connection can leave the datapack there, in whatever state (DI-31). */
+function cutOffLoad(target: DatapackStoreName): PlainText {
+    if (target === 'library') return NOT_LOADED;
+    return plain(
+        'The file did not finish loading. The datapack may be in the Data Installer, and then loading the file again is refused.',
+    );
 }
 
 /** Keep Both's pack under its new name, or the refusal of a name the SC already has. */
@@ -224,6 +250,12 @@ export function failure(
         code: known ? ErrorCode.INVALID_OPERATION : ErrorCode.UNKNOWN,
         ...(agentWords ? { agentDetail: agentWords } : {}),
     };
+}
+
+/** A load that threw; `fallback` is its sentence unless the store itself refused to create the datapack. */
+function loadFailure(context: HandlerContext, target: DatapackStoreName, error: unknown, fallback: PlainText): HandlerResponse {
+    const refused = target === 'installer' ? installerWriteRefusal(error) : undefined;
+    return refused ?? failure(context, error, packMayBeLeft(error) ? fallback : NOT_LOADED);
 }
 
 async function saveTarget(
@@ -335,6 +367,7 @@ export const datapackZipHandlers = defineHandlers({
         if (!payload?.path) return { success: false, error: plain('Open a datapack file first.') };
         const refused = refusedBeforeReading(payload, target);
         if (refused) return refused;
+        let fallback = NOT_LOADED;
         try {
             const file = await openSource(context, payload.path);
             if (!file) return { success: false, error: plain('Open a datapack file first.') };
@@ -363,6 +396,7 @@ export const datapackZipHandlers = defineHandlers({
                 // Only Demo Builder's own store takes a large list in parts (`itemParts.ts`).
                 inParts: target === 'library',
             });
+            fallback = cutOffLoad(target);
             const outcome = await writePackToStore(writer, pack, {
                 update: payload.update === true,
             }).catch((error: unknown) => {
@@ -382,10 +416,10 @@ export const datapackZipHandlers = defineHandlers({
                 context.logger.warn(`${LOG_PREFIX} ${label}: ${f.reason}`),
             );
             const settingsLayer = pack.settingsLayer && outcome.stored.length > 0 ? await loadFileLayer(context, pack.settingsLayer, payload.update === true) : undefined;
-            const emptied = await removeIfEmpty(context, { writer, target, id: pack.id, outcome });
+            const emptied = await removeIfEmpty(context, { client: access.client, writer, target, id: pack.id, outcome });
             return {
                 success: outcome.stored.length > 0,
-                ...(outcome.stored.length === 0 ? { error: plain('No data type could be stored.') } : {}),
+                ...(outcome.stored.length === 0 ? { error: nothingStored(target, emptied) } : {}),
                 data: {
                     datapackName: pack.id.name,
                     version: pack.id.version,
@@ -398,7 +432,7 @@ export const datapackZipHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return (target === 'installer' ? installerWriteRefusal(error) : undefined) ?? failure(context, error, plain('The datapack file could not be loaded.'));
+            return loadFailure(context, target, error, fallback);
         }
     },
 });

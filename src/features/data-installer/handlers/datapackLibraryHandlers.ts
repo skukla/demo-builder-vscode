@@ -5,8 +5,8 @@
  * - `delete-library-datapack` — remove one of the caller's own library packs; the
  *   undo of loading a file into the library. Never a Demo Builder datapack (step-07 A1). Library only, by construction: the
  *   library lets only a pack's owner delete it, and the Data Installer has no such
- *   check, so deleting there is offered nowhere in the extension (one copy's own empty
- *   datapack is the only exception, `emptyInstallerCopy.ts`). A pack this SC shared
+ *   check, so deleting there is offered nowhere in the extension (the empty datapack
+ *   a copy or a file load just created is the only exception, `emptyInstallerCopy.ts`). A pack this SC shared
  *   in a project file says so, without confirm and with it (`sharedInFiles.ts`). A version takes
  *   its settings layer of the same version with it (step 09): a save writes the two together, and
  *   is undone by deleting the version.
@@ -33,7 +33,7 @@
 
 import { settingsLayerName } from '../services/datapackCatalog';
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
-import { readPackFromStore, writePackToStore } from '../services/datapackTransfer';
+import { packMayBeLeft, readPackFromStore, writePackToStore } from '../services/datapackTransfer';
 import { myVersions } from '../services/demoPack';
 import { removeEmptyInstallerCopy } from '../services/emptyInstallerCopy';
 import { toInstallerForm } from '../services/installerForm';
@@ -431,7 +431,8 @@ export const datapackLibraryHandlers = defineHandlers({
         if (!library.ok) return library.response;
         const installer = await resolveDataInstallerAccess(context, 'installer');
         if (!installer.ok) return installer.response;
-        let fallback = plain('The datapack could not be copied.');
+        const notCopied = plain('The datapack could not be copied.');
+        let fallback = notCopied;
         try {
             // In the Data Installer's form, or refused, before anything is sent (`installerForm.ts`).
             const { pack, changes } = toInstallerForm(await readPackFromStore(library.client, id, 'library'));
@@ -466,7 +467,7 @@ export const datapackLibraryHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return installerWriteRefusal(error) ?? failure(context, error, fallback);
+            return installerWriteRefusal(error) ?? failure(context, error, packMayBeLeft(error) ? fallback : notCopied);
         }
     },
 });

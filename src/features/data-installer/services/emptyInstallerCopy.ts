@@ -1,13 +1,15 @@
 /**
- * The empty datapack a copy into the Data Installer leaves when nothing landed (DI-30).
+ * The empty datapack a copy into the Data Installer, or a file loaded into it, leaves when nothing
+ * landed (DI-30, DI-31).
  *
- * A copy creates the datapack first and sends its data types after. When every type is refused, the
- * empty datapack would stay in a catalog other teams share, and the next copy would be refused because
- * one by that name is there.
+ * Both create the datapack first and send its data types after. When every type is refused, the empty
+ * datapack would stay in a catalog other teams share, and the next try would be refused because one by
+ * that name is there. "Copy" below is either of the two.
  *
  * This is the ONLY place Demo Builder deletes from the Data Installer, which has no ownership check, no
- * undo, and a delete that takes the data with it. Owner, 2026-12-03: yes, "in that case only". So every
- * one of these has to hold, and anything that can't be told leaves the datapack alone:
+ * undo, and a delete that takes the data with it. Owner, 2026-12-03: yes for the copy, "in that case
+ * only", and yes for a file load, "same rules". So every one of these has to hold, and anything that
+ * can't be told leaves the datapack alone:
  *
  * - THIS copy created it: the store answered `created`, never that it was there.
  * - Nothing landed, and every refusal was the store's own. An answer from in front of it (408, 502 and
@@ -88,7 +90,7 @@ export async function removeEmptyInstallerCopy(
             deps.log(`${label} may still be in the Data Installer, empty: the delete did not find it`);
             return 'left';
         }
-        deps.log(`Deleted the empty ${label} this copy created in the Data Installer`);
+        deps.log(`Deleted the empty ${label}, just created, from the Data Installer`);
         return 'removed';
     } catch (error) {
         deps.log(

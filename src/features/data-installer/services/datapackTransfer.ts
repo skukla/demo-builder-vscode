@@ -132,6 +132,13 @@ const BAD_GATEWAY = 502;
 const mayStillLand = (status: number): boolean => status === REQUEST_TIMEOUT || status >= BAD_GATEWAY;
 
 /**
+ * Whether an error that ended a write can leave the pack in the store: a dropped connection, or an
+ * answer from in front of it. Not the store's own refusal, which ends a write only at the create.
+ */
+export const packMayBeLeft = (error: unknown): boolean =>
+    !(error instanceof DataInstallerApiError) || mayStillLand(error.status);
+
+/**
  * Write a pack into a store.
  *
  * An existing pack with the same name and version is refused unless `update` is set; `shared`

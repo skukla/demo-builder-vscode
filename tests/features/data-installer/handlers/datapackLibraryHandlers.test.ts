@@ -346,6 +346,20 @@ describe('copy-library-datapack-to-installer', () => {
         });
     });
 
+    it('says the same when a gateway gave up waiting for the create', async () => {
+        answering({ 'create-datapack': 504 });
+
+        expect(await copyTailspin()).toMatchObject({
+            error: 'The copy did not finish. The datapack may be in the Data Installer, and then copying it again is refused.',
+        });
+    });
+
+    it('a copy the Data Installer refuses to create says only that', async () => {
+        answering({ 'create-datapack': 400 });
+
+        expect(await copyTailspin()).toMatchObject({ success: false, error: 'The datapack could not be copied.' });
+    });
+
     it('a copy that failed before anything was sent says only that', async () => {
         library.getDatapackDetail.mockRejectedValueOnce(new TypeError('network down'));
 

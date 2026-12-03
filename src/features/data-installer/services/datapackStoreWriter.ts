@@ -125,7 +125,7 @@ export class DatapackStoreWriter {
      * Meant for the datapack LIBRARY only, which lets a pack's owner delete it and
      * answers anyone else as if the pack did not exist. The Data Installer has no such
      * check, so only `removeEmptyInstallerCopy` sends this to it, for an empty datapack the same
-     * copy created (DI-30).
+     * copy or file load created (DI-30, DI-31).
      *
      * @returns `deleted`, or `not-found` when the store holds no pack of the caller's by that id
      * @throws DataInstallerApiError for any other refusal
