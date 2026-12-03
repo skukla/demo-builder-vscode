@@ -5,7 +5,8 @@
  * - `delete-library-datapack` — remove one of the caller's own library packs; the
  *   undo of loading a file into the library. Never a Demo Builder datapack (step-07 A1). Library only, by construction: the
  *   library lets only a pack's owner delete it, and the Data Installer has no such
- *   check, so deleting there is offered nowhere in the extension. A pack this SC shared
+ *   check, so deleting there is offered nowhere in the extension (one copy's own empty
+ *   datapack is the only exception, `emptyInstallerCopy.ts`). A pack this SC shared
  *   in a project file says so, without confirm and with it (`sharedInFiles.ts`). A version takes
  *   its settings layer of the same version with it (step 09): a save writes the two together, and
  *   is undone by deleting the version.
@@ -24,7 +25,8 @@
  *   name sent back, and an existing pack is never overwritten.
  *
  * A copy into the Data Installer cannot be undone from the extension — deleting there
- * is withheld for the reason above.
+ * is withheld for the reason above. A copy where nothing landed takes the empty datapack it
+ * created away again (DI-30).
  *
  * @module features/data-installer/handlers/datapackLibraryHandlers
  */
@@ -33,6 +35,7 @@ import { settingsLayerName } from '../services/datapackCatalog';
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
 import { readPackFromStore, writePackToStore } from '../services/datapackTransfer';
 import { myVersions } from '../services/demoPack';
+import { removeEmptyInstallerCopy } from '../services/emptyInstallerCopy';
 import { toInstallerForm } from '../services/installerForm';
 import { rememberPackName } from '../services/packNames';
 import { myLayerVersions } from '../services/settingsLayer';
@@ -48,6 +51,16 @@ import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 const LOG_PREFIX = '[Data Installer]';
+
+/** A copy where nothing landed; `left` when its datapack could not be shown to be empty, or not removed. */
+function nothingCopied(left: boolean): Pick<HandlerResponse, 'error'> {
+    if (!left) return { error: plain('No data type could be copied.') };
+    return {
+        error: plain(
+            'No data type could be copied. The datapack may still be in the Data Installer, and then copying it again is refused.',
+        ),
+    };
+}
 
 export interface DeleteLibraryDatapackPayload {
     datapackName?: string;
@@ -418,11 +431,17 @@ export const datapackLibraryHandlers = defineHandlers({
         if (!library.ok) return library.response;
         const installer = await resolveDataInstallerAccess(context, 'installer');
         if (!installer.ok) return installer.response;
+        let fallback = plain('The datapack could not be copied.');
         try {
             // In the Data Installer's form, or refused, before anything is sent (`installerForm.ts`).
             const { pack, changes } = toInstallerForm(await readPackFromStore(library.client, id, 'library'));
             // No `update`: an existing pack in the shared catalog is refused, never replaced.
-            const outcome = await writePackToStore(writerFor(context, installer, 'installer'), pack);
+            const writer = writerFor(context, installer, 'installer');
+            // From here a dropped connection can leave the datapack there, in whatever state (DI-30).
+            fallback = plain(
+                'The copy did not finish. The datapack may be in the Data Installer, and then copying it again is refused.',
+            );
+            const outcome = await writePackToStore(writer, pack);
             const label = `${id.name}@${id.version}`;
             context.logger.info(
                 `${LOG_PREFIX} Copied ${label} from the datapack library into the Data Installer: ${outcome.stored.length} of ${pack.items.length} data types`,
@@ -430,9 +449,14 @@ export const datapackLibraryHandlers = defineHandlers({
             outcome.failed.forEach((f) =>
                 context.logger.warn(`${LOG_PREFIX} ${label}: ${f.reason}`),
             );
+            const empty = await removeEmptyInstallerCopy(
+                { client: installer.client, writer, log: (line) => context.logger.info(`${LOG_PREFIX} ${line}`) },
+                pack.id,
+                outcome,
+            );
             return {
                 success: outcome.stored.length > 0,
-                ...(outcome.stored.length === 0 ? { error: plain('No data type could be copied.') } : {}),
+                ...(outcome.stored.length === 0 ? nothingCopied(empty === 'left') : {}),
                 data: {
                     datapackName: id.name,
                     version: id.version,
@@ -442,7 +466,7 @@ export const datapackLibraryHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return installerWriteRefusal(error) ?? failure(context, error, plain('The datapack could not be copied.'));
+            return installerWriteRefusal(error) ?? failure(context, error, fallback);
         }
     },
 });

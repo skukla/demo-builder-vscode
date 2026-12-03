@@ -35,6 +35,8 @@ const library = {
     getDataItem: jest.fn(),
     findDatapacks: jest.fn(),
 };
+/** The Data Installer's reads: only a copy where nothing landed makes any. */
+const installer = { getDatapackDetail: jest.fn(), batchGetDataItems: jest.fn() };
 let fetchMock: jest.Mock;
 
 function contextFor(project: Project | null, withPanel: boolean) {
@@ -58,7 +60,7 @@ beforeEach(() => {
     mockAccess.mockImplementation(async (_context: unknown, store: string) =>
         store === 'library'
             ? { ok: true, client: library, baseUrl: STORE, getToken: async () => 'tok' }
-            : { ok: true, client: {}, baseUrl: INSTALLER, getToken: async () => 'tok' }
+            : { ok: true, client: installer, baseUrl: INSTALLER, getToken: async () => 'tok' }
     );
     fetchMock = jest.fn(async () => ({
         ok: true,
@@ -257,6 +259,98 @@ describe('copy-library-datapack-to-installer', () => {
             error: expect.stringContaining('already exists'),
         });
         expect(sentRoutes()).toEqual([`${INSTALLER}/create-datapack`]);
+    });
+
+    /** Each route's answer by status; anything not named is a 201. */
+    const answering = (statuses: Record<string, number>) =>
+        fetchMock.mockImplementation(async (url: unknown) => {
+            const status = Object.entries(statuses).find(([route]) => String(url).includes(route))?.[1] ?? 201;
+            return { ok: status < 400, status, text: async () => '{"error":"refused"}' };
+        });
+    const copyTailspin = () => copy(contextFor(null, false), { datapackName: 'tailspin', version: 'v1', confirmName: 'tailspin' });
+    const deletes = () =>
+        (fetchMock.mock.calls as Array<[string, RequestInit]>).filter(([, init]) => init.method === 'DELETE').map(([url]) => url);
+    const holdsNothing = () => {
+        installer.getDatapackDetail.mockResolvedValue({ ...DETAIL, dataTypes: [] });
+        installer.batchGetDataItems.mockResolvedValue({
+            present: [],
+            missing: ['categories', 'customer_groups'],
+            presentCount: 0,
+            missingCount: 2,
+            requestedCount: 2,
+        });
+    };
+
+    // DI-30 (owner, 2026-12-03: yes, in that case only). The rules are `emptyInstallerCopy.test.ts`.
+    it('a copy where nothing landed deletes the empty datapack it created, so it can be copied again', async () => {
+        answering({ 'add-data-item': 400 });
+        holdsNothing();
+
+        const result = await copyTailspin();
+
+        expect(deletes()).toEqual([`${INSTALLER}/delete-datapack?datapack_name=tailspin&version=v1`]);
+        expect(result).toMatchObject({
+            success: false,
+            error: 'No data type could be copied.',
+            data: { stored: [], failed: [{ dataType: 'categories' }, { dataType: 'customer_groups' }] },
+        });
+    });
+
+    it.each<[string, Record<string, number>, () => void]>([
+        ['a gateway gave up waiting', { 'add-data-item': 504 }, holdsNothing],
+        ['the store says it holds data', { 'add-data-item': 400 }, () => {
+            holdsNothing();
+            installer.getDatapackDetail.mockResolvedValue(DETAIL);
+        }],
+        ['the store cannot be asked', { 'add-data-item': 400 }, () => installer.getDatapackDetail.mockRejectedValue(new Error('down'))],
+    ])('deletes nothing when %s, and says the datapack may be left', async (_why, statuses, arrange) => {
+        answering(statuses);
+        arrange();
+
+        const result = await copyTailspin();
+
+        expect(deletes()).toStrictEqual([]);
+        expect(result).toMatchObject({
+            success: false,
+            error: 'No data type could be copied. The datapack may still be in the Data Installer, and then copying it again is refused.',
+        });
+    });
+
+    it.each<[string, () => void]>([
+        ['was there before', () => answering({ 'create-datapack': 409 })],
+        ['took one data type', () => fetchMock
+            .mockResolvedValueOnce({ ok: true, status: 201, text: async () => '{}' })
+            .mockResolvedValueOnce({ ok: true, status: 201, text: async () => '{}' })
+            .mockResolvedValueOnce({ ok: false, status: 400, text: async () => '{}' })],
+        ['was being written when the connection dropped', () => fetchMock
+            .mockResolvedValueOnce({ ok: true, status: 201, text: async () => '{}' })
+            .mockRejectedValueOnce(new TypeError('network down'))],
+    ])('never deletes, or asks about, a datapack that %s', async (_which, arrange) => {
+        arrange();
+        holdsNothing();
+
+        await copyTailspin();
+
+        expect(deletes()).toStrictEqual([]);
+        expect(installer.getDatapackDetail).not.toHaveBeenCalled();
+    });
+
+    it('a copy cut off by a dropped connection says the datapack may be left', async () => {
+        fetchMock
+            .mockResolvedValueOnce({ ok: true, status: 201, text: async () => '{}' })
+            .mockRejectedValueOnce(new TypeError('network down'));
+
+        expect(await copyTailspin()).toMatchObject({
+            success: false,
+            error: 'The copy did not finish. The datapack may be in the Data Installer, and then copying it again is refused.',
+        });
+    });
+
+    it('a copy that failed before anything was sent says only that', async () => {
+        library.getDatapackDetail.mockRejectedValueOnce(new TypeError('network down'));
+
+        expect(await copyTailspin()).toMatchObject({ success: false, error: 'The datapack could not be copied.' });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("passes either store's refusal through untouched", async () => {

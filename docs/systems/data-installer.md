@@ -544,6 +544,15 @@ three things differed:
 
 A data type the service has no schema for, store configuration, is refused before any write too.
 
+**A copy where nothing landed takes its empty datapack away again** (DI-30; owner, 2026-12-03: yes, in
+that case only). It is the one thing Demo Builder deletes from the Data Installer, in
+`removeEmptyInstallerCopy` (`emptyInstallerCopy.ts`), and only when this copy created the datapack, the
+store itself refused every data type, and the store, asked again, says it holds nothing. A gateway's
+timeout, an answer that does not say, or a read that fails leaves the datapack there, and the SC reads
+that it may still be in the Data Installer. The service cannot delete on a condition, so data someone
+else adds between that read and the delete would go with it. Loading a file into the Data Installer does
+not do this.
+
 **Not offered on screen yet** (owner, 2026-11-06): the Data Installer does not let our accounts write
 to it, so Copy to the Data Installer would fail every time. The button is off
 (`COPY_TO_INSTALLER_SHOWN` in `PackActions.tsx`, one line to turn on once access exists). The agent

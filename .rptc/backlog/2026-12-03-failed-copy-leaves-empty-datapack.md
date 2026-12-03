@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # A copy to the Data Installer where nothing landed leaves an empty datapack behind
@@ -20,6 +20,13 @@ The button stays too, but a second press is refused, because a datapack with tha
 Add from File removes the empty one (`removeIfEmpty` in `handlers/datapackZipHandlers.ts`), but only in My
 Datapacks: Demo Builder never deletes from the Data Installer, which other teams share.
 
-**Question for the owner:** may Demo Builder delete a datapack from the Data Installer when this same copy
-created it and nothing landed in it? **Recommendation:** yes, in that one case only. The other way is to let
-a second press send into the empty datapack.
+**Owner, 2026-12-03:** asked "May Demo Builder delete a datapack from the Data Installer when this same copy
+created it and nothing landed in it?", the answer was "Yes, in that case only". It never deletes a datapack
+that was there before or that holds any data.
+
+Loading a file into the Data Installer (Add from File, also switched off there) can leave an empty datapack
+the same way. The answer names the copy, so that door is as it was.
+
+## Shipped so far
+
+- 2026-12-03  Built. A copy where nothing landed deletes the empty datapack it created, so it can be copied again (emptyInstallerCopy.ts). Only when this copy created it, the Data Installer itself refused every data type, and the Data Installer, asked again, says it holds nothing. Otherwise it stays, and the SC reads that it may still be there. Tests only: no live call was made.

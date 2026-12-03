@@ -112,13 +112,24 @@ export interface PackWriteOutcome {
     /** `created` a new pack, or `updated` one that was there. */
     pack: 'created' | 'updated';
     stored: string[];
-    /** Each type the store refused: `reason` in the store's words; `shown` when Demo Builder can say why plainly. */
-    failed: Array<{ dataType: string; reason: string; shown?: PlainText }>;
+    /**
+     * Each type the store refused: `reason` in the store's words; `shown` when Demo Builder can say why
+     * plainly; `unsure` when the answer does not prove the type did not land.
+     */
+    failed: Array<{ dataType: string; reason: string; shown?: PlainText; unsure?: true }>;
 }
 
 /** A store's answer to a list too large for one request (HTTP 413), in plain words. */
 const TOO_LARGE_FOR_ONE_REQUEST = plain("It's too large to send in one request.");
 const PAYLOAD_TOO_LARGE = 413;
+
+/**
+ * An answer from in front of the store, not from it: a request timeout, or a gateway that gave up
+ * waiting. The write behind it can still finish.
+ */
+const REQUEST_TIMEOUT = 408;
+const BAD_GATEWAY = 502;
+const mayStillLand = (status: number): boolean => status === REQUEST_TIMEOUT || status >= BAD_GATEWAY;
 
 /**
  * Write a pack into a store.
@@ -172,7 +183,8 @@ export async function writePackToStore(
         } catch (error) {
             if (!(error instanceof DataInstallerApiError)) throw error;
             const shown = error.status === PAYLOAD_TOO_LARGE ? { shown: TOO_LARGE_FOR_ONE_REQUEST } : {};
-            outcome.failed.push({ dataType: item.dataType, reason: error.message, ...shown });
+            const unsure = mayStillLand(error.status) ? { unsure: true as const } : {};
+            outcome.failed.push({ dataType: item.dataType, reason: error.message, ...shown, ...unsure });
         }
     }
     return outcome;

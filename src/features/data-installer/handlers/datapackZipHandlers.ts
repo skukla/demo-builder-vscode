@@ -122,8 +122,8 @@ function asNewDatapack(pack: DatapackFile, displayName: string): DatapackFile {
 /**
  * A datapack this load created in My Datapacks and could put nothing in is deleted before the load
  * answers (review of step-07 F1/F2): left, it was an empty datapack with no Delete offered, holding
- * the name Keep Both took. Never in the Data Installer, which this feature never deletes from; never
- * a pack the load only updated. No layer was loaded for it (`loadFileLayer` runs only after a type
+ * the name Keep Both took. Never in the Data Installer, where only a copy's own empty datapack is
+ * deleted (`emptyInstallerCopy.ts`); never a pack the load only updated. No layer was loaded for it (`loadFileLayer` runs only after a type
  * landed), so there is nothing else to take.
  */
 async function removeIfEmpty(
