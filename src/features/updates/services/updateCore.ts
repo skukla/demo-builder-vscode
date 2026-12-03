@@ -7,20 +7,28 @@
  */
 
 import type * as vscode from 'vscode';
-import { COMPONENT_IDS } from '@/core/constants';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
-import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { RunnerResult } from '@/features/app-builder/services/appBuilderComponentRunner';
-import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
-import type { RemovedByHandEntry } from '@/features/eds/services/addedEntriesRecord';
 import {
     installBlockCollections,
     type BlockLibraryEntry,
     type InstallBlockCollectionResult,
     type UnreadLibrary,
 } from '@/features/eds/services/blockCollectionHelpers';
-import { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
+import {
+    isStillAsRead,
+    type BlockReplacementPlan,
+} from '@/features/eds/services/blockLibraryReplace';
+import { libraryFileEntry } from '@/features/eds/services/libraryFileEntry';
 import type { GitHubApiError } from '@/features/eds/services/types';
+import {
+    NOTHING_UPDATED,
+    planLibraryUpdate,
+    storefrontFileOps,
+    storefrontRepoOf,
+    type LibraryUpdateOutcome,
+} from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
@@ -122,27 +130,27 @@ export function findInstalledLibrary(
  * headless `updateApplyService` (which resolves 'ask' to the safe 'disabled'
  * default). Keeps the snapshot/marker logic in one place.
  *
- * Returns the block folders the update left out because the SC had removed
- * them by hand (EDS-36) — empty when it left none out or did not install.
+ * Returns what it replaced, and what it left: folders the SC had removed by
+ * hand (EDS-36) and blocks they changed (EDS-91).
  */
 export async function applyBlockLibraryUpdateResolved(
     item: BlockLibraryUpdateTarget,
     effectiveBehavior: 'enabled' | 'disabled',
     ctx: UpdateContext,
-): Promise<RemovedByHandEntry[]> {
+): Promise<LibraryUpdateOutcome> {
     const lib = findInstalledLibrary(item, ctx);
-    if (!lib) return [];
+    if (!lib) return NOTHING_UPDATED;
 
     if (effectiveBehavior === 'disabled') {
         await applyDisabledMarker(lib, item.latestCommit, item.project, ctx);
         ctx.logger.info(
             `[Updates] Sync disabled — recorded marker for "${item.library.name}" at ${item.latestCommit.substring(0, 7)}`,
         );
-        return [];
+        return NOTHING_UPDATED;
     }
 
     // effectiveBehavior === 'enabled'
-    const result = await installBlockLibraryFiles(item, ctx);
+    const { plan, result } = await bringBlocksToLatest(item, lib, ctx);
     // Saved by the commit-sha save just below. Set first: the block folders are
     // in the repository now, whether or not that save succeeds. The entries an
     // older install recorded (`addedEntries`) stay as they are: an update adds
@@ -152,6 +160,9 @@ export async function applyBlockLibraryUpdateResolved(
     // folder later stays deleted too.
     lib.blockIds = [...new Set([...lib.blockIds, ...(version?.blockIds ?? [])])];
     if (item.version) lib.version = item.version;
+    // Every block is at the new commit or known to be the SC's. One that could not be
+    // compared is neither, so the next check compares again.
+    if (plan.left.every((block) => block.reason !== 'unverified')) lib.blocksCommit = item.latestCommit;
     await updateCommitShaWithRollback(lib, item.latestCommit, () =>
         ctx.stateManager.saveProject(item.project),
     );
@@ -162,7 +173,49 @@ export async function applyBlockLibraryUpdateResolved(
     ctx.logger.info(
         `[Updates] Updated block library "${item.library.name}" in ${item.project.name}`,
     );
-    return result.removedByHand ?? [];
+    return { removedByHand: result.removedByHand ?? [], replaced: plan.replaced, left: plan.left };
+}
+
+/**
+ * Bring the library's blocks in the storefront to the new commit: the untouched blocks it already
+ * has get their new version (`blockLibraryReplace.ts`), in a commit of their own that can be
+ * reverted, then the ones it never had are added by the installer.
+ *
+ * In that order: a failed install leaves the record as it was, and the next try finds the replaced
+ * blocks already at the new version.
+ */
+async function bringBlocksToLatest(
+    item: BlockLibraryUpdateTarget,
+    lib: InstalledBlockLibrary,
+    ctx: UpdateContext,
+): Promise<{ plan: BlockReplacementPlan; result: InstallBlockCollectionResult }> {
+    const repo = requireStorefrontRepo(item.project);
+    const ops = storefrontFileOps(ctx);
+    const plan = await planLibraryUpdate(item.project, lib, item.latestCommit, ctx);
+    if (!plan) throw new PlainError(libraryGone(lib.source));
+    const count = plan.replaced.length;
+    if (count > 0) {
+        const copied = await Promise.all(plan.copies.map((file) => libraryFileEntry(ops, lib.source, repo, file)));
+        await ops.commitTreeToBranch(
+            repo.destOwner, repo.destRepo, 'main', [...plan.entries, ...copied],
+            `chore: update ${lib.name} (${count} block${count === 1 ? '' : 's'})`,
+            // Asked of the very commit this one is built on, so no edit can land in between.
+            async (commit) => {
+                if (await isStillAsRead(repo, plan, ops, commit)) return;
+                throw new PlainError(plain('The storefront changed during the update, so nothing was changed. Try again.'));
+            },
+        );
+    }
+    try {
+        return { plan, result: await installBlockLibraryFiles(item, ctx) };
+    } catch (error) {
+        if (count === 0) throw error;
+        const blocks = count === 1 ? plain('1 block') : plainLine`${count} blocks`;
+        throw new PlainError(
+            plainLine`Replaced ${blocks} with the new version, but could not add the library's new blocks. Try again to add them.`,
+            (error as Error).message,
+        );
+    }
 }
 
 async function applyDisabledMarker(
@@ -192,6 +245,13 @@ async function applyDisabledMarker(
     }
 }
 
+/** The storefront repository an update writes to. */
+function requireStorefrontRepo(project: Project): { destOwner: string; destRepo: string } {
+    const repo = storefrontRepoOf(project);
+    if (!repo) throw new PlainError(plain('Cannot re-install block library: storefront has no GitHub repo'));
+    return repo;
+}
+
 /**
  * Why a library could not be read. GitHub answers 404 for a repository that is gone, for a private
  * one the account can't see and for a missing branch, so the sentence covers all three (EDS-85). It follows the
@@ -199,11 +259,11 @@ async function applyDisabledMarker(
  */
 function unreadLibraryError({ source, cause }: UnreadLibrary): unknown {
     if ((cause as GitHubApiError).status !== 404) return cause;
-    const repository = plainName(`${source.owner}/${source.repo}`);
-    return new PlainError(
-        plainLine`Its GitHub repository, ${repository}, can't be found, or has no ${plainName(source.branch)} branch. Remove the library from this project in Configure, or get access to the repository.`,
-        (cause as Error).message,
-    );
+    return new PlainError(libraryGone(source), (cause as Error).message);
+}
+
+function libraryGone({ owner, repo, branch }: UnreadLibrary['source']): PlainText {
+    return plainLine`Its GitHub repository, ${plainName(`${owner}/${repo}`)}, can't be found, or has no ${plainName(branch)} branch. Remove the library from this project in Configure, or get access to the repository.`;
 }
 
 /**
@@ -222,17 +282,8 @@ export async function installBlockLibraryFiles(
     item: { project: Project; library: BlockLibraryEntry },
     ctx: UpdateContext,
 ): Promise<InstallBlockCollectionResult> {
-    const storefront = item.project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT];
-    const githubRepo = storefront?.metadata?.githubRepo;
-    if (!storefront || typeof githubRepo !== 'string' || !githubRepo.includes('/')) {
-        throw new PlainError(plain('Cannot re-install block library: storefront has no GitHub repo'));
-    }
-    const [destOwner, destRepo] = githubRepo.split('/');
-
-    // The SHARED instance: its validation cache is per-instance, so a fresh one
-    // would re-validate against GitHub.
-    const { tokenService } = getGitHubServices(ctx.secrets);
-    const fileOps = new GitHubFileOperations(tokenService, ctx.logger);
+    const { destOwner, destRepo } = requireStorefrontRepo(item.project);
+    const fileOps = storefrontFileOps(ctx);
 
     // The block folders this library copied before, so one the SC has since
     // deleted is left out rather than put back (EDS-36). None for a first install.

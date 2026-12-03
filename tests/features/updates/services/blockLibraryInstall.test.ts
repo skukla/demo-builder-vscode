@@ -259,6 +259,7 @@ describe('applyBlockLibraryInstall', () => {
                 version: '0.1.0',
                 blockIds: ['commerce-nav'],
                 installedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+                blocksCommit: 'release-commit',
             },
         ]);
         expect(ctx.stateManager.saveProject).toHaveBeenCalledWith(project);

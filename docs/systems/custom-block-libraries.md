@@ -25,8 +25,9 @@ project's code, not a runtime dependency. That is deliberate: an EDS storefront
 serves its blocks from GitHub, so a block that is not committed does not exist as far
 as the edge is concerned.
 
-The consequence is that updating a library later does not update projects already
-created from it. They have their own copy, and that copy is now theirs to change.
+The consequence is that a newer version of a library reaches an existing project only
+when somebody applies its update there (next section). Until then the project keeps its
+own copy, which is the SC's to change.
 
 Installing copies block folders and nothing else. The DA.live block list is built
 from the storefront's block folders and pages
@@ -61,6 +62,35 @@ update leave a library out when its repository can't be read, and install the re
 recorded as installed (a reset forgets the record it had), so Check for Updates offers it. Where an install or update of it fails
 because the repository or its branch can't be found, the line names the repository and the two ways
 out: remove the library in Configure, or get access.
+
+## What an update does
+
+Until EDS-91 (beta.154) an update only added blocks the storefront did not have, so a fixed
+block never reached an existing project. It now also replaces the blocks the SC has not touched.
+
+- **A block is replaced only with proof it is the library's own.** Its files must be exactly the
+  library's files at some commit: the newest, the recorded one, or one of the last 30 that changed
+  that block, compared by git blob sha. A file Demo Builder's own code fixes changed after the copy
+  counts as the library's, and the new version gets the same fixes in the same commit. Files the new
+  version dropped are deleted.
+- **A block the SC changed stays, and so does one that can't be judged.** One edited, added or
+  deleted file makes the whole block theirs. The Updates window and `apply_updates`
+  (`categories.addon.leftOut`) name each one and why ("quote (changed since it was added)").
+- **Only the blocks in the record.** A block folder of the SC's own that shares a name with one in
+  the library is not touched.
+- **One commit on `main` for the replaced blocks** ("chore: update Bodea Blocks (2 blocks)"), and
+  after it one for any new blocks ("chore: add ..."). The replaced blocks are checked again in the
+  very commit theirs is built on, and the update stops if one changed in the meantime. To undo a
+  replacement, revert its commit on GitHub; Demo Builder has no button for it yet
+  (`.rptc/backlog/2026-10-21-undo-a-storefront-update.md`).
+- **Images and fonts are copied as they are.** Until EDS-91 a copy was written as text, which broke
+  them. A block whose only difference is such a broken copy is offered the update, which mends it.
+- **A project wrongly recorded as up to date is offered the update.** Older updates moved
+  `commitSha` on and replaced nothing. `installedBlockLibraries[].blocksCommit` is the commit the
+  block files were last brought to; while it differs from `commitSha`, the check compares the blocks,
+  and offers the library only when it would replace one.
+
+The plan is `blockLibraryReplace.ts` (reads only); `updateCore.ts` commits it.
 
 ## Removing a library from a storefront
 
@@ -102,9 +132,9 @@ still as the library added it:
 - **Native libraries are never removed.** Their card is locked, and a record for one
   is never treated as unselected.
 
-A library updated through Check for Updates after it was installed has a newer
-`commitSha` than the block files it copied, because an update only adds. If the
-library changed those blocks upstream, they no longer match and are left in place.
+A library last updated before beta.154 can have a newer `commitSha` than its block files.
+Blocks the library has changed since no longer match, so removal leaves them in place.
+Applying the library's update first brings them to the recorded commit.
 
 ## A block in DA.live's authoring picker
 

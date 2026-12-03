@@ -224,6 +224,8 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
      * @param branch - Branch to commit onto
      * @param treeEntries - Files to write (paths not listed keep the branch's content)
      * @param message - Commit message
+     * @param beforeBuildingOn - Called with each head before the tree is built on it. A caller whose
+     *   entries must not win over somebody's newer edit looks there and throws to stop the commit
      * @returns The SHA of the commit the branch now points at; the head as it was when the entries
      *   change nothing, since then no commit is made
      */
@@ -233,11 +235,13 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
         branch: string,
         treeEntries: GitHubTreeInput[],
         message: string,
+        beforeBuildingOn?: (commitSha: string) => Promise<void>,
     ): Promise<string> {
         let lastError: Error | undefined;
 
         for (let attempt = 1; attempt <= COMMIT_REBASE_ATTEMPTS; attempt++) {
             const { treeSha, commitSha } = await this.getBranchInfo(owner, repo, branch);
+            await beforeBuildingOn?.(commitSha);
             const newTreeSha = await this.createTree(owner, repo, treeEntries, treeSha);
             // Nothing would change: no commit. An empty one landed in a repository adopted as it
             // was, where the files were already right (owner, 2026-11-20).

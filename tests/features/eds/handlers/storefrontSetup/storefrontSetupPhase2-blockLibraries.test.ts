@@ -380,6 +380,7 @@ describe('executePhaseHelixConfig — what it records', () => {
                 commitSha: 'abc123',
                 blockIds: ['hero', 'cards'],
                 installedAt: '2026-09-05T04:00:00.000Z',
+                blocksCommit: 'abc123',
             },
         ]);
         jest.useRealTimers();

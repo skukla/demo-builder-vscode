@@ -96,12 +96,15 @@ import {
  * 41, `messageFields` to 127 and `handedOn` to 332. Its second part, the screens' own sentences: `uiWords` to 9.
  * Its third part, the last screens: `uiWords` to 7, `messageFields` to 123 and `handedOn` to 329.
  * The ban, with four hooks nothing used deleted: `uiWords` to 5.
+ * A ninth rise (2026-12-03, EDS-91): `handedOn` 329 -> 330, the same shape: a library GitHub does not
+ * have is now met in two places in an update (`updateCore.ts`), so its one `PlainText` sentence
+ * (`libraryGone`) is handed on whole to the error each throws.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 123,
-    handedOn: 329,
+    handedOn: 330,
     callsNotFollowed: 38,
 };
 

@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # A block library update never replaces a block the storefront already has
@@ -27,3 +27,7 @@ recorded commit, and leave and name a block the SC changed. `blockLibraryRemoval
 that comparison (git blob sha at the recorded commit); use the same one. One trap: projects updated
 before this fix have a recorded commit newer than their files, so every changed block would look
 edited by the SC. Compare those with the library's earlier releases too, or they stay stuck.
+
+## Shipped so far
+
+- 2026-12-03  Applying a library's update replaces, in one commit, every block whose files are exactly the library's at the newest, the recorded or one of the last 30 commits of that block, Demo Builder's own fixes allowed for. A block the SC changed, or one that can't be judged, stays and is named in the window and to an agent. A project an earlier update wrongly recorded as current is offered the update. Read-only check on the owner's projects: the one with Bodea Blocks would get exactly five blocks, every other project nothing. Undo is reverting the one commit on GitHub. Live test 16 in the beta.154 plan.

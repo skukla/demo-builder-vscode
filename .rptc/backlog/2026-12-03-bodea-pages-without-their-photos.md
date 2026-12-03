@@ -30,3 +30,4 @@ live pages: save each one first, and ask the owner.
 ## Shipped so far
 
 - 2026-12-03  Repaired on the live site (owner: "Yes, repair them now"). The home page's six photos, the blog post's cover and the two enrichment banners come from the site Bodea was ported from, now stored in DA.live beside their pages. The seven example pages have photos from the Bodea catalog. The two heroes' and the catalog list's dead buttons go to /customer/account, /support and /racks. Each page was saved first, published, read back and looked at live. New Bodea projects copy the repaired pages; a project that exists today keeps its own copies until its content is copied again.
+- 2026-12-03  The joke video on the Embed example is now Google's data center tour, checked playing, and the flamingo on the blog post and the video example is a photo from the Bodea catalog (owner: "Replace the joke video", "Replace the flamingo"). Saved first, published, read back and looked at live.

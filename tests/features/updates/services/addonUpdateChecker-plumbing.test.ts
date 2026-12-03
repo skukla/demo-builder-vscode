@@ -13,14 +13,18 @@ jest.mock('@/features/updates/services/githubApiClient', () => ({
     compareCommits: jest.fn(),
 }));
 
+jest.mock('@/features/updates/services/blockLibraryPlan', () => ({ hasBlocksLeftBehind: jest.fn() }));
+
 import { makeCheckerSecrets, makeLibrary, makeProject } from './addonUpdateChecker.testUtils';
 import { AddonUpdateChecker } from '@/features/updates/services/addonUpdateChecker';
+import { hasBlocksLeftBehind } from '@/features/updates/services/blockLibraryPlan';
 import { compareCommits, getLatestBranchCommit } from '@/features/updates/services/githubApiClient';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import { createMockLogger } from '../../../helpers/loggerFake';
 
 const mockGetLatestBranchCommit = getLatestBranchCommit as jest.Mock;
 const mockCompareCommits = compareCommits as jest.Mock;
+const mockHasBlocksLeftBehind = hasBlocksLeftBehind as jest.Mock;
 
 const OLD = 'a'.repeat(40);
 const NEW = 'b'.repeat(40);
@@ -119,6 +123,37 @@ describe('checkBlockLibraries', () => {
 
         expect(results).toStrictEqual([]);
         expect(mockCompareCommits).not.toHaveBeenCalled();
+    });
+
+    // EDS-91: updates used to move the record on and replace nothing.
+    it('a library at the branch head is listed when its blocks are older than its record', async () => {
+        mockGetLatestBranchCommit.mockResolvedValue(OLD);
+        mockHasBlocksLeftBehind.mockResolvedValue(true);
+        const blocks = library('blocks');
+        const project = makeProject({ installedBlockLibraries: [blocks] });
+
+        const results = await checker.checkBlockLibraries(project);
+
+        expect(results).toEqual([{ library: blocks, latestCommit: OLD, commitsBehind: 0 }]);
+        expect(mockHasBlocksLeftBehind).toHaveBeenCalledWith(project, blocks, OLD, { secrets, logger });
+    });
+
+    it.each([[true, 1], [false, 0]])(
+        'when newer commits change no block file, older blocks in the storefront (%s) decide',
+        async (older, listed) => {
+            mockCompareCommits.mockResolvedValue({ ahead_by: 1, files: [{ filename: 'README.md' }] });
+            mockHasBlocksLeftBehind.mockResolvedValue(older);
+
+            const results = await checker.checkBlockLibraries(makeProject({ installedBlockLibraries: [library('blocks')] }));
+
+            expect(results).toHaveLength(listed);
+        },
+    );
+
+    it('a library with newer blocks is listed without reading the storefront', async () => {
+        await checker.checkBlockLibraries(makeProject({ installedBlockLibraries: [library('blocks')] }));
+
+        expect(mockHasBlocksLeftBehind).not.toHaveBeenCalled();
     });
 
     it('a library behind whose comparison fails is still listed, zero commits behind', async () => {

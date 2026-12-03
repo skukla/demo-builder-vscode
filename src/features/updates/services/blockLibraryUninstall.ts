@@ -41,6 +41,7 @@ import {
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import {
     belongsTo,
+    describeLeftBlock,
     removeBlockLibraryFiles,
     type BlockLibraryRemovalFileOps,
     type BlockLibraryRemovalResult,
@@ -273,13 +274,6 @@ export async function applyBlockLibraryUninstall(
     };
     deps.logger.info(`[Updates] ${describeUninstallOutcome(outcome, project.name)}`);
     return outcome;
-}
-
-function describeLeftBlock(block: LeftBlock): PlainText {
-    const id = plainName(block.id);
-    if (block.reason === 'shared') return plainLine`${id} (also in ${plainName(String(block.sharedWith))})`;
-    if (block.reason === 'changed') return plainLine`${id} (changed since it was added)`;
-    return plainLine`${id} (could not be compared with the library)`;
 }
 
 /**

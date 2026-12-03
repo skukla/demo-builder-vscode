@@ -21,6 +21,24 @@ until they merge. Labels for section 1 read from the source on 2026-11-29: the d
 
 Mark each test's **Result** line: `passed 2026-MM-DD`, or `failed 2026-MM-DD: what happened`.
 
+## Steps at the cut, beside `cut-release`
+
+**Release the pop-up links fix (EDS-93; owner 2026-12-03: "Yes, with beta.154").** The patch
+`modal-links-open` waits on the branch `fix/pop-up-links` of `skukla/eds-demo-patches`. Don't merge it
+before the cut: a push to that repository's `main` that changes a patch list publishes a release by
+itself, and that release reaches SCs at once.
+
+1. Publish beta.154 as `cut-release` says.
+2. The same day, merge `fix/pop-up-links` into `main` of `eds-demo-patches` and push.
+3. Wait for its **LKG drift gate** run: green, and a new release published.
+4. Wait for the **Patch canary** run that follows: `modal-links-open` says "works".
+5. Walk test 15.1.
+
+Why after the release and not before: only because the owner tied the two together. Nothing breaks
+the other way round. Creation, reset and a storefront update put in every released patch that fits,
+whether `demo-packages.json` names it or not (`storefrontRepairs.ts`, in beta.153 too). So after step 3
+an SC still on beta.153 gets the fix as well.
+
 ## Found during the walk
 
 | # | Seen in | What | Fix |
@@ -535,5 +553,56 @@ them pinned. Before the update, note the prompts in each project.
 4. Delete one that came from a project and reload the window. Expect it still gone.
 5. Open a storefront project. Expect "Draft Block Examples" in the list, and not with a headless project.
 6. Run **Export Project Settings** on a project and open the file. Expect no prompts in it.
+
+**Result:**
+
+## 15. Pop-up links on B2B storefronts (EDS-93)
+
+Walked after the cut, once the patch's release is out (see "Steps at the cut"). Starts on the owner's
+go. Writes to GitHub and DA.live. Ends with both throwaway projects deleted.
+
+#### 15.1 A new storefront, and one from before
+
+1. Before step 2 of "Steps at the cut", create a throwaway **Starter (B2B + B2C)** storefront: the old
+   one.
+2. After step 4, create a second one: the new one.
+3. On each, add a page `/modals/size-guide` with a heading and a sentence in DA.live, and a link to
+   `/modals/size-guide` on the home page. Publish both pages.
+4. On the new one, click the link. Expect the page in a pop-up. Close it with the X and click again.
+   Expect it to open again.
+5. On the old one, click the link. Expect nothing: it does not have the fix yet.
+6. Open **Updates**. Expect a storefront update for the old one, though Adobe's template has not moved.
+   Apply it, wait for the site, and click the link. Expect the pop-up.
+7. On either, change the link to a page that does not exist under `/modals/`. Expect the click to open
+   that address as a normal page.
+
+**Result:**
+
+## 16. A block library's update replaces its blocks (EDS-91)
+
+Use a throwaway **Bodea** storefront project. It writes to that project's GitHub repository, so it starts
+on the owner's go. Ends with the project deleted.
+
+#### 16.1 Untouched blocks are replaced, edited ones stay
+
+1. Create the project. Then make it look like one an earlier Demo Builder had "updated": in its GitHub
+   repository put `blocks/triptych`, `blocks/hero-5` and `blocks/hero-6` back to the files at commit
+   `1a20868` of `skukla/bodea-source`, and change one color in `blocks/hero-6/hero-6.css`. Close the
+   project and delete the `blocksCommit` line of Bodea Blocks from its `.demo-builder.json`.
+2. Run **Check for Updates**. Expect Bodea Blocks offered, though its version has not moved.
+3. Apply it. With the setting on **Ask First**, expect the question to say a block you edited stays as it
+   is. Choose **Replace Blocks**.
+4. Expect the report to say 2 blocks were replaced with the new version, and that 1 was left as it is:
+   "hero-6 (changed since it was added)".
+5. On GitHub, expect one new commit on `main`, "chore: update Bodea Blocks (2 blocks)", with files only
+   under `blocks/triptych` and `blocks/hero-5`. Look at both blocks on the site.
+6. Run **Check for Updates** again. Expect Bodea Blocks not offered.
+7. Revert that commit on GitHub. Expect the two blocks back as they were: that is the undo.
+
+#### 16.2 The same through the agent
+
+1. Delete the `blocksCommit` line again. Set **Block Libraries: Sync Behavior** to **Automatic**.
+2. Ask the agent: "Apply the updates for this project." Expect it to ask before it applies, then to say
+   2 blocks were replaced and name hero-6 as left because it was changed.
 
 **Result:**
