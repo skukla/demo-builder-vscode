@@ -241,6 +241,17 @@
 }
 }
 
+/* Two cards across with the chat open, one in a very narrow window (owner, 2026-12-03, PL-123). Three
+   always left 147px for a prompt's name at 700px, and cut it with no way to read the rest. Projects and
+   Datapacks go from three to two at the same width. */
+@layer theme {
+@media (max-width: 847px) { /* bp: prompt cards 3→2, then 1 */
+    .grid-layout:has(> .prompt-card-wrapper, > .ai-prompt-card) {
+        grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+    }
+}
+}
+
 @layer theme {
 .prompt-card-kebab {
     position: absolute;

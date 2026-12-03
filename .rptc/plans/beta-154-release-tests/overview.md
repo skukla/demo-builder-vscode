@@ -450,6 +450,15 @@ Pictures to compare with: `dashboard-built-*.png` in `.rptc/plans/chat-open-layo
 
 **Result:**
 
+#### 13.4 The Prompt Library with the chat open
+
+1. Open the **Prompt Library** with the editor wide. Expect three cards across, as in beta.153.
+2. Narrow the editor to about 700 pixels. Expect two cards across, and names that were cut before
+   whole now.
+3. Search for a prompt. Expect the same two columns.
+
+**Result:**
+
 ## 14. The colleague reports fixed for beta.154
 
 Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on that day.
