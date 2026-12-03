@@ -256,7 +256,7 @@ async function finalizeTeardown(
         const reasons = result.items
             .filter((item) => item.outcome === 'failed')
             .map((item) => `${item.kind} ${item.id}: ${item.error}`);
-        context.logger.warn(`[Project] Adobe project ${target.projectId} was not deleted: ${reasons.join('; ')}`);
+        context.logger.warn(`[Project] Could not delete Adobe project ${target.projectId}: ${reasons.join('; ')}`);
         void showPlainWarning(buildFailureMessage(result, target.title));
     }
 }

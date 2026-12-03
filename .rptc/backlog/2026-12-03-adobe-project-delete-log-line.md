@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # The log still says an Adobe project "was not deleted" when nobody knows
@@ -16,3 +16,7 @@ still finish at Adobe. The log line for the same failure still claims it (`final
 `src/features/authentication/handlers/deleteAdobeProjectHandler.ts`).
 
 What to do: write "Could not delete Adobe project <id>: <reasons>" there.
+
+## Shipped so far
+
+- 2026-12-03  Built. The log line says "Could not delete Adobe project", as the warning does.

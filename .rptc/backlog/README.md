@@ -679,7 +679,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-128` | fix | [A failed Adobe project delete says too much, and names a workspace by its id](2026-12-02-failed-adobe-project-delete-words.md) | — | low | built |
 | `PL-129` | fix | [Two wizard failures show the SC nothing](2026-12-03-wizard-failures-nobody-sees.md) | — | med | built |
 | `PL-130` | fix | [A failed prerequisite install leaves Install and Recheck switched off](2026-12-03-failed-install-locks-recheck.md) | — | med | built |
-| `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | backlog |
+| `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | built |
 | `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | backlog |
 
 <!-- END GENERATED registry -->

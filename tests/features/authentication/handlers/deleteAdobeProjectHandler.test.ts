@@ -553,6 +553,8 @@ describe('handleDeleteAdobeProject', () => {
                 'Could not delete Adobe project "My Project". Failed: event provider "My Provider" (No answer came in time). ' +
                     'Already-removed items stay removed; run Delete again to retry.'
             );
+            // Nor does the log (PL-131).
+            expect(String((mockContext.logger.warn as jest.Mock).mock.calls)).not.toContain('was not deleted');
         });
 
         it('names a workspace by its name, and by its id only when it has none', async () => {
