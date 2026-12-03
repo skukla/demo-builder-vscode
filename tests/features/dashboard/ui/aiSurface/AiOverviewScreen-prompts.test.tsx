@@ -9,7 +9,7 @@
 import { screen, fireEvent, act, within } from '@testing-library/react';
 import {
     makeFullInventory,
-    makeProjectWithUserPrompts,
+    USER_PROMPTS,
     renderScreen,
 } from './AiOverviewScreen.testUtils';
 
@@ -21,9 +21,7 @@ describe('AiOverviewScreen — user prompts', () => {
     describe('user prompt launch', () => {
         it('clicking a user prompt card dispatches openInClaude with the prompt payload', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: {
-                    aiPrompts: [{ id: 'u1', title: 'My launchable', prompt: 'Body to launch' }],
-                },
+                prompts: [{ id: 'u1', title: 'My launchable', prompt: 'Body to launch' }],
             });
             const body = screen.getByTestId('page-layout-body');
             const cards = within(body).getAllByTestId('ai-prompt-card');
@@ -37,47 +35,21 @@ describe('AiOverviewScreen — user prompts', () => {
     });
 
     describe('user prompts CRUD', () => {
-        it('renders user prompts from project.aiPrompts', async () => {
-            await renderScreen({
-                projectOverrides: {
-                    aiPrompts: [
-                        { id: 'u1', title: 'My first user prompt', prompt: 'Do thing one' },
-                    ],
-                },
-            });
+        it('shows the prompts list-ai-prompts answers', async () => {
+            await renderScreen({ prompts: USER_PROMPTS });
             expect(screen.getByText('My first user prompt')).toBeInTheDocument();
-            expect(screen.queryAllByTestId('ai-prompt-card')).toHaveLength(1);
+            expect(screen.queryAllByTestId('ai-prompt-card')).toHaveLength(2);
         });
 
-        it('loads pinned prompts on mount via list-ai-prompts (not just project.aiPrompts)', async () => {
-            // Pinned prompts live in globalState (demoBuilder.ai.globalPrompts)
-            // and reach the UI only via list-ai-prompts (which returns the
-            // merged list). Seeding userPrompts from project.aiPrompts at mount
-            // would lose them — the user sees only their per-project prompts on
-            // first open, and the pinned ones only appear after the next save
-            // (because the save response carries the merged list).
-            await renderScreen({
-                // project.aiPrompts intentionally empty — the pinned prompts
-                // arrive from list-ai-prompts, not the project prop.
-                projectOverrides: { aiPrompts: [] },
-                requestOverrides: {
-                    'list-ai-prompts': {
-                        success: true,
-                        aiPrompts: [
-                            {
-                                id: 'g1',
-                                title: 'Pinned global prompt',
-                                prompt: 'global body',
-                                pinned: true,
-                            },
-                        ],
-                    },
-                },
-            });
-            expect(screen.getByText('Pinned global prompt')).toBeInTheDocument();
+        // AI-85: with no project open the library said "No project found" and did not open.
+        it('shows them, and a new one can be added, with no project open', async () => {
+            await renderScreen({ noProject: true, prompts: USER_PROMPTS });
+            expect(screen.getByTestId('page-header-subtitle')).toHaveTextContent('No project open');
+            expect(screen.queryAllByTestId('ai-prompt-card')).toHaveLength(2);
+            expect(screen.getByTestId('ai-new-prompt-tile')).toBeInTheDocument();
         });
 
-        it('renders only the "+ New" tile when aiPrompts is undefined', async () => {
+        it('renders only the "+ New" tile when there are none', async () => {
             await renderScreen();
             expect(screen.queryAllByTestId('ai-prompt-card')).toHaveLength(0);
             expect(screen.getByTestId('ai-new-prompt-tile')).toBeInTheDocument();
@@ -97,7 +69,7 @@ describe('AiOverviewScreen — user prompts', () => {
 
         it('clicking Edit on a user prompt opens PromptEditDialog with values prefilled', async () => {
             await renderScreen({
-                projectOverrides: makeProjectWithUserPrompts(),
+                prompts: USER_PROMPTS,
             });
             const kebabs = screen.getAllByLabelText(/more actions/i);
             await act(async () => {
@@ -154,7 +126,7 @@ describe('AiOverviewScreen — user prompts', () => {
 
         it('saving an edit dispatches save-ai-prompt with the existing id preserved', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: makeProjectWithUserPrompts(),
+                prompts: USER_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockImplementation((type: string) => {
                 if (type === 'save-ai-prompt') {
@@ -204,7 +176,7 @@ describe('AiOverviewScreen — user prompts', () => {
 
         it('clicking Duplicate dispatches save-ai-prompt with a new id and "(copy)" title suffix', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: makeProjectWithUserPrompts(),
+                prompts: USER_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockImplementation((type: string) => {
                 if (type === 'save-ai-prompt') {
@@ -243,7 +215,7 @@ describe('AiOverviewScreen — user prompts', () => {
 
         it('clicking Delete dispatches delete-ai-prompt with the promptId', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: makeProjectWithUserPrompts(),
+                prompts: USER_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockImplementation((type: string) => {
                 if (type === 'delete-ai-prompt') {
@@ -308,7 +280,7 @@ describe('AiOverviewScreen — user prompts', () => {
 
         it('after deleting a prompt, local view reflects the new state', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: makeProjectWithUserPrompts(),
+                prompts: USER_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockImplementation((type: string) => {
                 if (type === 'delete-ai-prompt') {
@@ -347,9 +319,7 @@ describe('AiOverviewScreen — user prompts', () => {
     describe('copyAiPrompt wiring through PromptCard', () => {
         it('clicking the "Copy Prompt" kebab item dispatches copyAiPrompt with the prompt body', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: {
-                    aiPrompts: [{ id: 'u1', title: 'Copy me', prompt: 'This is the body' }],
-                },
+                prompts: [{ id: 'u1', title: 'Copy me', prompt: 'This is the body' }],
             });
             (webviewClient.postMessage as jest.Mock).mockClear();
 

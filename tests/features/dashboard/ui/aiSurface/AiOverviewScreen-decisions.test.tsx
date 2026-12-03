@@ -70,7 +70,7 @@ describe('AiOverviewScreen — decisions', () => {
         });
 
         it('closes the edit dialog when the SC dismisses it', async () => {
-            await renderScreen({ projectOverrides: { aiPrompts: TWO_PROMPTS } });
+            await renderScreen({ prompts: TWO_PROMPTS });
             await act(async () => {
                 fireEvent.click(screen.getByTestId('ai-new-prompt-tile'));
             });
@@ -108,7 +108,7 @@ describe('AiOverviewScreen — decisions', () => {
 
     describe('which card an action targets', () => {
         it('edits the card whose kebab was used, not the first one', async () => {
-            await renderScreen({ projectOverrides: { aiPrompts: TWO_PROMPTS } });
+            await renderScreen({ prompts: TWO_PROMPTS });
             await chooseFromKebab(1, 'Edit');
 
             expect((screen.getByLabelText(/title/i) as HTMLInputElement).value).toBe(
@@ -118,7 +118,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         it('duplicates the card whose kebab was used, not the first one', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -134,7 +134,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         it('adopts the list the duplicate came back with', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -151,7 +151,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         it('deletes the card whose kebab was used, not the first one', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -170,7 +170,7 @@ describe('AiOverviewScreen — decisions', () => {
     describe('pinning', () => {
         it('saves the whole prompt with pinned true, changing nothing else', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -187,7 +187,7 @@ describe('AiOverviewScreen — decisions', () => {
         it('saves pinned false when unpinning', async () => {
             const pinned: AiPrompt[] = [{ ...TWO_PROMPTS[0], pinned: true }, TWO_PROMPTS[1]];
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: pinned },
+                prompts: pinned,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -203,7 +203,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         it('pins the card whose kebab was used, not the first one', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -219,7 +219,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         it('shows the pin indicator once the saved list comes back pinned', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -241,7 +241,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         async function listGrows() {
             const rendered = await renderScreen({
-                projectOverrides: { aiPrompts: [TWO_PROMPTS[0]] },
+                prompts: [TWO_PROMPTS[0]],
             });
             (rendered.webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -310,7 +310,7 @@ describe('AiOverviewScreen — decisions', () => {
 
         async function duplicateFirst(): Promise<AiPrompt> {
             const { webviewClient } = await renderScreen({
-                projectOverrides: { aiPrompts: TWO_PROMPTS },
+                prompts: TWO_PROMPTS,
             });
             (webviewClient.request as jest.Mock).mockResolvedValue({
                 success: true,
@@ -350,8 +350,8 @@ describe('AiOverviewScreen — decisions', () => {
         const listFor = (prompts: AiPrompt[]) => ({ success: true, aiPrompts: prompts });
 
         it('refetches the merged list when a different project is shown', async () => {
-            const first = makeAiOverviewProject({ path: '/projects/one', aiPrompts: [] });
-            const second = makeAiOverviewProject({ path: '/projects/two', aiPrompts: [] });
+            const first = makeAiOverviewProject({ path: '/projects/one' });
+            const second = makeAiOverviewProject({ path: '/projects/two' });
             let answer = listFor([{ id: 'a', title: 'From one', prompt: 'body' }]);
             const { webviewClient, showProject } = await renderWithProject(first, () =>
                 Promise.resolve(answer)
@@ -370,8 +370,8 @@ describe('AiOverviewScreen — decisions', () => {
         });
 
         it('ignores the answer meant for the project it has already left', async () => {
-            const first = makeAiOverviewProject({ path: '/projects/one', aiPrompts: [] });
-            const second = makeAiOverviewProject({ path: '/projects/two', aiPrompts: [] });
+            const first = makeAiOverviewProject({ path: '/projects/one' });
+            const second = makeAiOverviewProject({ path: '/projects/two' });
             const stale = deferred<unknown>();
             let pending: Promise<unknown> = stale.promise;
             const { showProject } = await renderWithProject(first, () => pending);

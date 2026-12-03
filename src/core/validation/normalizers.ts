@@ -186,8 +186,10 @@ export function getProjectNameError(
         return 'Name must be less than 30 characters';
     }
 
-    // Uniqueness check (allow the current name in edit/rename mode)
-    if (trimmedName !== allowedName && existingNames.includes(trimmedName)) {
+    // Uniqueness check (allow the current name in edit/rename mode), in any letter case: on macOS and
+    // Windows both names are one folder, and creation's own check refuses it too (AI-86).
+    const taken = existingNames.some((existing) => existing.toLowerCase() === trimmedName);
+    if (trimmedName !== allowedName?.toLowerCase() && taken) {
         return 'A project with this name already exists';
     }
 

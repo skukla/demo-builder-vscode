@@ -208,7 +208,8 @@ export interface WizardInitialData {
  */
 export interface AiOverviewInitialData {
     theme: ThemeMode;
-    project: Project;
+    /** Absent with no project open: the prompts are the SC's, not a project's (AI-85). */
+    project?: Project;
 }
 
 /**

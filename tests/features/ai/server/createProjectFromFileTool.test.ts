@@ -338,6 +338,17 @@ describe('create_project_from_file — an Edge Delivery file', () => {
         expect(storefrontSetup).not.toHaveBeenCalled();
     });
 
+    // AI-85: files hold no prompts now. One exported before that does, and still imports.
+    it('imports an older file that holds prompts, and says they were left out', async () => {
+        const older = { ...V2_EDS, aiPrompts: [{ id: 'p', title: 'Theirs', prompt: 'p' }] };
+        const filePath = write('older.project.demo-builder.json', older);
+
+        const res = await toolServer().call({ projectName: 'new-storefront', filePath, confirm: true, ...RECEIVER });
+
+        expect(res).toMatchObject({ created: true });
+        expect(res.fromFile.notApplied.map((n: { field: string }) => n.field)).toEqual(['title', 'aiPrompts']);
+    });
+
     it('names the backend credential the new project still needs, and what it left out', async () => {
         const res = await create();
 

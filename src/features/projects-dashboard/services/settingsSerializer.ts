@@ -137,7 +137,6 @@ function projectFileOf(project: Project, extensionVersion: string): ProjectFile 
         // map (§E); the attributed API picks are the manifest field as it is.
         appBuilderComponentSources: deriveAppBuilderComponentSources(project),
         componentApiPicks: project.componentApiPicks,
-        aiPrompts: project.aiPrompts,
     };
 }
 

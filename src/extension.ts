@@ -93,7 +93,7 @@ import {
     screenAfterClose,
     shouldAutoReopenProjectsList,
 } from '@/features/dashboard/commands/showDashboard';
-import { seedDefaultAiPrompts } from '@/features/dashboard/services/defaultPromptsSeeder';
+import { fillPromptLibrary } from '@/features/dashboard/services/defaultPromptsSeeder';
 import { sendAuthoringExperienceUpdate } from '@/features/dashboard/services/projectPanelPushes';
 import { cleanupDaLiveSitesCommand } from '@/features/eds/commands/cleanupDaLiveSites';
 import { manageGitHubReposCommand } from '@/features/eds/commands/manageGitHubRepos';
@@ -275,7 +275,7 @@ export async function activate(context: vscode.ExtensionContext) {
         //
         // Still fire-and-forget as a pair: activation never waits on either.
         void (async () => {
-            await refreshAiBundlesOnActivation(context.extensionPath, logger);
+            await refreshAiBundlesOnActivation(context.extensionPath, logger, { loader: { loadProject: (p, terminals) => stateManager.loadProjectFromPath(p, terminals) } });
             await sweepPublishKeyRenewals(context);
             // The ordering buys nothing structural: each sweep re-loads from disk
             // independently, and the ones before it write manifests as well. The
@@ -298,12 +298,12 @@ export async function activate(context: vscode.ExtensionContext) {
             logger.warn(`[Activation] Project upkeep sweep failed: ${(error as Error).message}`);
         });
 
-        // Seed built-in AI prompts into the global store once (starter recipes that
-        // surface in every project's prompt library). Idempotent and non-fatal.
+        // The prompt library: the built-in prompts, once, and any still in project files from
+        // before beta.154 (AI-85). Idempotent and non-fatal.
         try {
-            await seedDefaultAiPrompts(context.globalState);
+            await fillPromptLibrary(context.globalState, stateManager);
         } catch (err) {
-            logger.error('Failed to seed default AI prompts', err);
+            logger.error('Failed to fill the prompt library', err);
         }
 
         // Initialize context variables for view switching
@@ -532,7 +532,7 @@ export async function activate(context: vscode.ExtensionContext) {
             registerThirdPartyToolingSettingListener(
                 ServiceLocator.getCommandExecutor(),
                 context.extensionPath,
-                logger,
+                logger, (projectPath) => stateManager.loadProjectFromPath(projectPath, () => []),
             ),
         );
 

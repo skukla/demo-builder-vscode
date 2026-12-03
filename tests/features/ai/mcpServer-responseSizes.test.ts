@@ -34,11 +34,6 @@ function bigManifest() {
         },
         // Each of these is a collapse point in summarizeManifest. If one stops
         // collapsing, the ceiling catches it here rather than in production.
-        aiPrompts: Array.from({ length: 40 }, (_, i) => ({
-            id: `p${i}`,
-            title: `Prompt ${i}`,
-            prompt: 'z'.repeat(2000),
-        })),
         aiFileHashes: Object.fromEntries(
             Array.from({ length: 120 }, (_, i) => [`generated/file-${i}.md`, 'a'.repeat(64)]),
         ),
@@ -69,7 +64,7 @@ describe('file-based tool responses stay within their ceilings', () => {
         expectWithinCeiling('list_projects', await toolHandlers.listProjects(PROJECTS_DIR));
     });
 
-    it('get_project — a manifest with 40 prompts, 120 file hashes and 12 libraries', async () => {
+    it('get_project — a manifest with 120 file hashes and 12 libraries', async () => {
         (fsProm.readFile as jest.Mock).mockResolvedValue(JSON.stringify(bigManifest()));
 
         const out = await toolHandlers.getProject(PROJECTS_DIR, PROJECT_NAME);
@@ -78,9 +73,7 @@ describe('file-based tool responses stay within their ceilings', () => {
         // The ceiling holds because each array is collapsed, not because the
         // fixture is small — assert the collapses directly so a passing ceiling
         // cannot mask one silently regressing.
-        expect(out).toContain('40 prompt(s)');
         expect(out).toContain('120 file hash(es)');
-        expect(out).not.toContain('z'.repeat(100));
         expect(out).not.toContain('a'.repeat(64));
     });
 

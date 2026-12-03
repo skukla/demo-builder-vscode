@@ -104,20 +104,6 @@ describe('ShowAiCommand', () => {
         });
     });
 
-    describe('execute', () => {
-        it('warns and returns when no current project exists', async () => {
-            mockStateManager.getCurrentProject = jest.fn().mockResolvedValue(null);
-            const showWarningMessage = jest.fn().mockResolvedValue(undefined);
-            (vscode.window.showWarningMessage as jest.Mock) = showWarningMessage;
-
-            await command.execute();
-
-            expect(showWarningMessage).toHaveBeenCalled();
-            // createWebviewPanel must not be called when no project exists
-            expect(vscode.window.createWebviewPanel).not.toHaveBeenCalled();
-        });
-    });
-
     describe('initializeMessageHandlers', () => {
         it('registers a streaming handler for every aiHandlers message type', () => {
             const onStreaming = jest.fn();

@@ -521,3 +521,19 @@ Headless, with a stack that deploys nothing, so no cloud calls. Ends by deleting
 4. Ask the agent to delete Walk Demo 154. Expect VS Code to ask first, then the project gone.
 
 **Result:**
+
+#### 14.5 One prompt list for every project (AI-85)
+
+Look only, no cloud calls. Best on a machine that had beta.153 with prompts saved in two projects, one of
+them pinned. Before the update, note the prompts in each project.
+
+1. Install the release and reload. Close any open project, then run **Demo Builder: Manage AI Prompts**.
+   Expect the **Prompt Library** to open with "No project open", holding the prompts of both projects,
+   each once, the pinned ones first.
+2. Add a prompt. Open a project, then the library again. Expect the new prompt there.
+3. Edit a pinned prompt and save. Expect it still pinned. Unpin it. Expect it still in the list, further down.
+4. Delete one that came from a project and reload the window. Expect it still gone.
+5. Open a storefront project. Expect "Draft Block Examples" in the list, and not with a headless project.
+6. Run **Export Project Settings** on a project and open the file. Expect no prompts in it.
+
+**Result:**

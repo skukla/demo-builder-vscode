@@ -49,7 +49,7 @@ server IS — transport, lifecycle, scoping, security — is in
 | `rename_project` |  | Rename the current project — the folder on disk, saved state, and the |
 | `reset_erp_records` | **confirm** | Reset every ERP the ERP integration serves, back to zero: close off every order the ERPs |
 | `restart_demo` |  | Stop and restart the current project's demo server. Use after a config change that |
-| `save_ai_prompt` |  | Create or update a saved AI prompt |
+| `save_ai_prompt` |  | Create or update a saved AI prompt. Prompts are for every project, and need none open. |
 | `save_app_to_github` | **confirm** | Save a blank-starter App Builder app (a Custom integration still on the blank starter) |
 | `set_commerce_config` | **confirm** | Change one or more of this project's Commerce settings (Stores > Configuration) through |
 | `set_console_apis` | **confirm** | Set the OPTIONAL Adobe API subscriptions on this project's Developer Console |
@@ -321,7 +321,7 @@ server IS — transport, lifecycle, scoping, security — is in
 | `get_project_urls` | read | The current project's useful URLs as data (no browser opened): local storefront |
 | `get_setup_checklist` | read | Read an integration's demo setup checklist: what the SC prepares by hand in Commerce |
 | `get_store_structure` | read | The Commerce websites, store groups and store views the project's backend actually |
-| `list_ai_prompts` | read | List saved AI prompts for the current project (global + project-local, merged). |
+| `list_ai_prompts` | read | List the saved AI prompts. They are for every project, and need none open; the pinned come first. |
 | `list_console_apis` | read | List the Adobe APIs (sdk codes + names) the org can subscribe to on this project's |
 | `list_datapack_data_types` | read | The data types the Data Installer can process for one operation mode, in dependency |
 | `list_installed_datapacks` | read | Datapacks recorded as installed, and the Commerce instance each went into: Demo Builder's |

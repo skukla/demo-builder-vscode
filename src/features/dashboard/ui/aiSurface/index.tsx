@@ -47,9 +47,9 @@ root.render(
     <WebviewApp>
         {(data) => {
             // ONE boundary cast against the shape ShowAiCommand.getInitialData()
-            // owns. Partial because `data` is null until the init message lands.
-            const init = (data ?? {}) as Partial<AiOverviewInitialData>;
-            return init.project ? <AiOverviewScreen project={init.project} /> : null;
+            // owns. Null until the init message lands.
+            const init = data as AiOverviewInitialData | null;
+            return init ? <AiOverviewScreen project={init.project} /> : null;
         }}
     </WebviewApp>,
 );

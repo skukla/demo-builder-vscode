@@ -257,7 +257,6 @@ export const PROJECT_SEED_OWNERSHIP = {
     componentApiPicks: travels(
         'Console API codes the integrations need, subscribed in the receiver’s workspace.',
     ),
-    aiPrompts: travels('Saved prompt text; no resource.'),
     edsConfig: {
         daLiveOrg: sendersOwn(
             'The project’s own DA.live org: Edit reopens it; an import creates its own.',

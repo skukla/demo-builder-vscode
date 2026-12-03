@@ -174,7 +174,8 @@ function notAppliedFrom(file: ProjectFile, seed: CreationSeed): Array<{ field: s
             Boolean(file.datapack) && !seed.datapack,
             'The file names a datapack with no version, so none was recorded.',
         ],
-        ['aiPrompts', (file.aiPrompts?.length ?? 0) > 0, 'Saved AI prompts are not created with a project.'],
+        // Files hold none since beta.154 (AI-85); an older one may.
+        ['aiPrompts', 'aiPrompts' in file, 'Prompts are not shared through files, so the ones in this older file were left out.'],
     ];
     return skipped.filter(([, present]) => present).map(([field, , why]) => ({ field, why }));
 }

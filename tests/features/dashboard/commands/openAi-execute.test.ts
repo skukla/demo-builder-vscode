@@ -2,7 +2,7 @@
  * ShowAiCommand — the parts that DO something.
  *
  * The sibling suite pins the command's metadata (id, title, bundle, handler
- * registration). Everything with a decision in it — the no-project refusal, the
+ * registration). Everything with a decision in it — opening with no project, the
  * comm-manager gate, the catch, the theme mapping, the handler context handed to
  * every dispatch, and the footer Close — was measured unconstrained on
  * 2026-09-06: 22 of the file's mutants sat in code no test entered at all.
@@ -136,6 +136,16 @@ describe('ShowAiCommand — execute and wiring', () => {
             expect(showWarningMessage).not.toHaveBeenCalled();
         });
 
+        // AI-85: it said "No project found" and did not open.
+        it('opens with no project open too', async () => {
+            mockStateManager.getCurrentProject = jest.fn().mockResolvedValue(undefined);
+
+            await command.execute();
+
+            expect(createOrRevealPanel).toHaveBeenCalledTimes(1);
+            expect(showWarningMessage).not.toHaveBeenCalled();
+        });
+
         it('initializes communication when the panel has none yet', async () => {
             await command.execute();
 
@@ -170,10 +180,10 @@ describe('ShowAiCommand — execute and wiring', () => {
     });
 
     describe('getInitialData', () => {
-        it('refuses when no project is open', async () => {
-            mockStateManager.getCurrentProject = jest.fn().mockResolvedValue(null);
+        it('has no project when none is open', async () => {
+            mockStateManager.getCurrentProject = jest.fn().mockResolvedValue(undefined);
 
-            await expect(internals.getInitialData()).rejects.toThrow('No project found');
+            expect(await internals.getInitialData()).toEqual({ theme: expect.any(String), project: undefined });
         });
 
         it('maps a dark colour theme to the dark webview theme', async () => {

@@ -66,7 +66,7 @@ export class StateManager implements StateManagerInterface {
         };
 
         // Initialize delegated services
-        this.projectFileLoader = new ProjectFileLoader(this.logger);
+        this.projectFileLoader = new ProjectFileLoader(this.logger, context.globalState);
         this.projectConfigWriter = new ProjectConfigWriter(this.logger);
         this.recentProjectsManager = new RecentProjectsManager(this.logger);
         this.projectDirectoryScanner = new ProjectDirectoryScanner(this.logger);

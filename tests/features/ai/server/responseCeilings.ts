@@ -131,7 +131,7 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
     get_project: {
         bytes: 12_000,
         why:
-            'summary with aiPrompts/aiFileHashes/blockLibraries collapsed; 5,179 live (was 9,532 ' +
+            'summary with aiFileHashes/blockLibraries collapsed; 5,179 live (was 9,532 ' +
             'before the aiFileHashes collapse). Secret VALUES are stripped before shaping ' +
             '(stripSecretValues), so this number can only go down',
     },

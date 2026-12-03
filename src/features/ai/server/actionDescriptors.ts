@@ -1057,7 +1057,8 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
         tool: 'save_ai_prompt',
         needsAuth: false,
         readOnly: false,
-        description: 'Create or update a saved AI prompt',
+        description:
+            'Create or update a saved AI prompt. Prompts are for every project, and need none open.',
         map: aiHandlers,
         type: 'save-ai-prompt',
         inputSchema: {
@@ -1069,7 +1070,7 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
                     pinned: z
                         .boolean()
                         .optional()
-                        .describe('true = global (every project); false = project-local'),
+                        .describe('Shown first. Leave it out to keep it as it is'),
                 })
                 .describe('The prompt to save'),
         },

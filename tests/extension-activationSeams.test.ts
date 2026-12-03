@@ -32,7 +32,7 @@ import {
     mockRegisterSettingsTools,
     mockRegisterViewTools,
     mockRegisterDescriptorTools,
-    mockSeedDefaultAiPrompts,
+    mockFillPromptLibrary,
     mockRegisterLifecycleTools,
     mockWatcherManagerCtor,
     mockEnvWatcherInitialize,
@@ -371,17 +371,20 @@ describe('the seams activate() hands away', () => {
         });
     });
 
-    describe('seeding the built-in AI prompts', () => {
-        it('seeds them into the GLOBAL store, once', async () => {
+    describe('filling the prompt library', () => {
+        it('fills it in extension storage, from the projects there are', async () => {
             const context = createActivationContext();
 
             await activate(context);
 
-            expect(mockSeedDefaultAiPrompts).toHaveBeenCalledWith(context.globalState);
+            expect(mockFillPromptLibrary).toHaveBeenCalledWith(
+                context.globalState,
+                expect.objectContaining({ getAllProjects: expect.any(Function) })
+            );
         });
 
-        it('does not abort activation when seeding fails', async () => {
-            mockSeedDefaultAiPrompts.mockRejectedValueOnce(new Error('globalState is full'));
+        it('does not abort activation when that fails', async () => {
+            mockFillPromptLibrary.mockRejectedValueOnce(new Error('globalState is full'));
 
             await activate(createActivationContext());
 

@@ -133,7 +133,7 @@ The **AI Overview** screen (the dashboard's "View Skills" link, or `Demo Builder
 
 - **Status strip** — the same health signal as the dashboard's "AI Ready" badge, with detail on what's missing when it isn't ready
 - **Installed skills** — every file in `.claude/skills/`, classified as Demo Builder, Adobe bundle, or custom, with a drill-down per skill
-- **Prompt cards** — saved prompts (per-project, or pinned to appear in every project) that launch straight into the chat
+- **Prompt cards** — your saved prompts, the same in every project, the pinned ones first, that launch straight into the chat
 - **Edited files** — generated files you've customized are kept, not overwritten, and listed as "Edited — kept your version"
 
 **Regenerate AI Files** rewrites the generated bundle (AGENTS.md, skills, MCP configs) through a hash-and-skip refresh: files you've edited are skipped and reported, never clobbered.

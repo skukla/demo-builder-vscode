@@ -25,7 +25,7 @@
  * @module types/projectFile
  */
 
-import type { AiPrompt, Project } from '@/types/base';
+import type { Project } from '@/types/base';
 import type { CustomBlockLibrary } from '@/types/blockLibraries';
 import type { DatapackReference } from '@/types/datapack';
 import type {
@@ -262,6 +262,4 @@ export interface ProjectFile {
     adobe?: SettingsAdobeContext;
     appBuilderComponentSources?: Record<string, CustomIntegrationSource>;
     componentApiPicks?: Record<string, string[]>;
-
-    aiPrompts?: AiPrompt[];
 }

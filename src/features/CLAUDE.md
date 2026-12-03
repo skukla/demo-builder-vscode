@@ -91,9 +91,9 @@ Rename changes the display name only. The id, folder and `ow.package` are immuta
 ### dashboard
 
 Handler maps for the dashboard, the Configure screen, and the standalone AI surface.
-AI prompts are scope-routed by `pinned`: pinned prompts persist in globalState and
-appear in every project, unpinned ones live in the current project's manifest, and a
-pin toggle is a cross-scope move.
+AI prompts are one list in extension storage (`core/state/aiPromptStore.ts`), for every
+project and with none open; pinned only means shown first. Project files and exported files
+hold none. A file from before beta.154 may: the project loader moves them when it reads it.
 
 **The status placement rule** — stated in full at the top of `ActionGrid.tsx`:
 environment health goes in the masthead band; artifact state goes to the ActionGrid

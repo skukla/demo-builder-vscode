@@ -245,7 +245,8 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/AiPrompt"
-          }
+          },
+          "description": "Only in a file written before beta.154: moved to `aiPromptStore` when it is read."
         },
         "aiContextVersion": {
           "type": "number"
@@ -1985,7 +1986,7 @@
         },
         "pinned": {
           "type": "boolean",
-          "description": "When true: the prompt lives in globalState and appears in every project; render-time sort floats it above unpinned prompts. When falsy: project-scoped, visible only in the current project."
+          "description": "Shown first."
         }
       },
       "required": [
@@ -1993,7 +1994,7 @@
         "title",
         "prompt"
       ],
-      "description": "AiPrompt - A user-saved AI prompt\n\nStorage is scope-routed by the `pinned` field. Pinned prompts persist in VS Code globalState under `demoBuilder.ai.globalPrompts` and appear in every project. Unpinned prompts persist in the current project's `.demo-builder.json` manifest under `Project.aiPrompts` and stay project-specific. Toggling pin moves the prompt across stores.\n\nLegacy data: prompts pinned before the global-pin feature shipped remain in their project's manifest until the user manually unpins then re-pins them — no automatic migration.\n\nArray order within either store is preserved; render-time pinned-first sort happens in the UI layer."
+      "description": "AiPrompt - A user-saved AI prompt\n\nAll of them are in one list, for every project (`core/state/aiPromptStore.ts`). No project file or exported file holds any."
     },
     "CommerceConfigChangeRecord": {
       "type": "object",

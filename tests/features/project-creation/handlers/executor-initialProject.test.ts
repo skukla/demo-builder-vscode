@@ -417,7 +417,6 @@ describe('buildInitialProject — what an Edit keeps of the project it rebuilds'
         appBuilderComponents: { 'erp-integration': ERP },
         aiFileHashes: { 'AGENTS.md': 'abc123' },
         aiContextVersion: 7,
-        aiPrompts: [{ id: 'p1', title: 'Check orders', prompt: 'List open orders' }],
         pinned: true,
         publishKeyRegisteredAt: '2026-10-01T00:00:00Z',
         frontendEnvState: { envVars: {}, capturedAt: '2026-10-01T00:00:00Z' },
@@ -442,7 +441,6 @@ describe('buildInitialProject — what an Edit keeps of the project it rebuilds'
 
         expect(project).toMatchObject({
             aiContextVersion: 7,
-            aiPrompts: edited.aiPrompts,
             pinned: true,
             publishKeyRegisteredAt: '2026-10-01T00:00:00Z',
         });

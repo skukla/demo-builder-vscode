@@ -79,7 +79,6 @@ export function everyFieldProject(): Project {
                 storeCode: 'bodea_store',
             },
         },
-        aiPrompts: [{ id: 'p1', title: 'Explain', prompt: 'Explain this demo' }],
         adobe: {
             organization: 'ORG@AdobeOrg',
             organizationName: 'Example Org',

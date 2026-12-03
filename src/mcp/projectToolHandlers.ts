@@ -29,11 +29,10 @@ import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
 /**
  * Produce a token-lean view of a project manifest for `getProject`.
  *
- * The full manifest can carry large arrays (saved AI prompts, per-library block
- * ID lists) and per-component metadata blobs that an agent rarely needs up front.
+ * The full manifest can carry large arrays (per-library block ID lists) and per-component
+ * metadata blobs that an agent rarely needs up front.
  * The summary keeps every top-level scalar/object but collapses the known
  * unbounded fields:
- *   - `aiPrompts`            → a count placeholder
  *   - `installedBlockLibraries` → name + source + blockCount (drops the blockIds list)
  *   - `componentInstances`   → id → { path } (drops the metadata blob)
  *
@@ -41,10 +40,6 @@ import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
  */
 export function summarizeManifest(manifest: Record<string, unknown>): Record<string, unknown> {
     const summary: Record<string, unknown> = { ...manifest };
-
-    if (Array.isArray(manifest.aiPrompts)) {
-        summary.aiPrompts = `[${manifest.aiPrompts.length} prompt(s) — pass full:true to expand]`;
-    }
 
     // The AI-bundle drift map: one SHA per generated file. Measured live
     // 2026-08-16 it was 4,479 bytes of a 9,895-byte "summary" — 45% — on a real

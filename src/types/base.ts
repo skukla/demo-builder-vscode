@@ -17,28 +17,14 @@ import type { PlainText } from '@/core/utils/plainText';
 /**
  * AiPrompt - A user-saved AI prompt
  *
- * Storage is scope-routed by the `pinned` field. Pinned prompts persist in
- * VS Code globalState under `demoBuilder.ai.globalPrompts` and appear in
- * every project. Unpinned prompts persist in the current project's
- * `.demo-builder.json` manifest under `Project.aiPrompts` and stay
- * project-specific. Toggling pin moves the prompt across stores.
- *
- * Legacy data: prompts pinned before the global-pin feature shipped remain
- * in their project's manifest until the user manually unpins then re-pins
- * them — no automatic migration.
- *
- * Array order within either store is preserved; render-time pinned-first
- * sort happens in the UI layer.
+ * All of them are in one list, for every project (`core/state/aiPromptStore.ts`). No project file
+ * or exported file holds any.
  */
 export interface AiPrompt {
     id: string;
     title: string;
     prompt: string;
-    /**
-     * When true: the prompt lives in globalState and appears in every
-     * project; render-time sort floats it above unpinned prompts.
-     * When falsy: project-scoped, visible only in the current project.
-     */
+    /** Shown first. */
     pinned?: boolean;
 }
 
@@ -245,8 +231,6 @@ export interface Project {
      * owner is unrecoverable. See `app-builder/services/componentApiPicks.ts`.
      */
     componentApiPicks?: Record<string, string[]>;
-    /** User-saved AI prompts */
-    aiPrompts?: AiPrompt[];
     /**
      * Version of the AI context bundle last generated into this project (stamped
      * from the `AI_CONTEXT_VERSION` constant on generate). Since v8 a stale (or
