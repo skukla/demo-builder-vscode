@@ -19,7 +19,7 @@
  * the agent's `remove_custom_block_library`, both through `configureBlockLibraryWork.ts`.
  */
 
-import { sameRepo } from './blockLibraryInstall';
+import { sameRepo } from './blockLibraryPlan';
 import { COMPONENT_IDS } from '@/core/constants';
 import { knownCause } from '@/core/utils/failureSentence';
 import {

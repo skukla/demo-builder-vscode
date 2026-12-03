@@ -63,10 +63,15 @@ describe('ensureAuthenticated', () => {
 });
 
 describe('listCommitsTouching', () => {
-    it('asks for the commits of one path, looking back from a commit, and answers their shas in order', async () => {
-        mockRequest.mockResolvedValueOnce({ data: [{ sha: 'c3' }, { sha: 'c1' }] });
+    it('asks for the commits of one path, looking back from a commit, and answers them in order', async () => {
+        mockRequest.mockResolvedValueOnce({
+            data: [{ sha: 'c3', commit: { message: 'fix\n\nwhy' } }, { sha: 'c1', commit: { message: 'feat' } }],
+        });
 
-        await expect(ops().listCommitsTouching('acme', 'blocks', 'blocks/hero', 'c4', 30)).resolves.toEqual(['c3', 'c1']);
+        await expect(ops().listCommitsTouching('acme', 'blocks', 'blocks/hero', 'c4', 30)).resolves.toEqual([
+            { sha: 'c3', headline: 'fix' },
+            { sha: 'c1', headline: 'feat' },
+        ]);
         expect(mockRequest).toHaveBeenLastCalledWith('GET /repos/{owner}/{repo}/commits', {
             owner: 'acme', repo: 'blocks', path: 'blocks/hero', sha: 'c4', per_page: 30,
         });

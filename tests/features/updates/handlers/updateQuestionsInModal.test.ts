@@ -160,7 +160,7 @@ describe('questionsInModal', () => {
             {
                 title: 'Replace the Blocks?',
                 message:
-                    '"Replace Blocks" puts in the new versions. A block you edited stays as it is. "Keep My Blocks" leaves them all as they are.',
+                    '"Replace Blocks" puts in the new versions. A block or brand file you edited stays as it is. "Keep My Blocks" leaves them all as they are.',
             },
             'Replace Blocks',
             'Keep My Blocks',

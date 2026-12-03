@@ -18,11 +18,13 @@ import {
 } from '@/features/eds/services/blockCollectionHelpers';
 import {
     isStillAsRead,
+    libraryUpdateTitle,
     type BlockReplacementPlan,
 } from '@/features/eds/services/blockLibraryReplace';
 import { libraryFileEntry } from '@/features/eds/services/libraryFileEntry';
 import type { GitHubApiError } from '@/features/eds/services/types';
 import {
+    countUpdated,
     NOTHING_UPDATED,
     planLibraryUpdate,
     storefrontFileOps,
@@ -129,7 +131,7 @@ export function findInstalledLibrary(
  * `updateApplyService` resolves that for both surfaces.
  *
  * Returns what it replaced, and what it left: folders the SC had removed by
- * hand (EDS-36) and blocks they changed (EDS-91).
+ * hand (EDS-36), and blocks and brand files they changed (EDS-91, EDS-113).
  */
 export async function applyBlockLibraryUpdateResolved(
     item: BlockLibraryUpdateTarget,
@@ -171,13 +173,14 @@ export async function applyBlockLibraryUpdateResolved(
     ctx.logger.info(
         `[Updates] Updated block library "${item.library.name}" in ${item.project.name}`,
     );
-    return { removedByHand: result.removedByHand ?? [], replaced: plan.replaced, left: plan.left };
+    const { replaced, left, files, leftFiles } = plan;
+    return { removedByHand: result.removedByHand ?? [], replaced, left, files, leftFiles };
 }
 
 /**
  * Bring the library's blocks in the storefront to the new commit: the untouched blocks it already
- * has get their new version (`blockLibraryReplace.ts`), in a commit of their own that can be
- * reverted, then the ones it never had are added by the installer.
+ * has, and the brand's own files, get their new version (`blockLibraryReplace.ts`), in a commit of
+ * their own that can be reverted, then the blocks it never had are added by the installer.
  *
  * In that order: a failed install leaves the record as it was, and the next try finds the replaced
  * blocks already at the new version.
@@ -191,12 +194,13 @@ async function bringBlocksToLatest(
     const ops = storefrontFileOps(ctx);
     const plan = await planLibraryUpdate(item.project, lib, item.latestCommit, ctx);
     if (!plan) throw new PlainError(libraryGone(lib.source));
-    const count = plan.replaced.length;
-    if (count > 0) {
+    const hasWrites = plan.replaced.length + plan.files.length > 0;
+    const updated = countUpdated(plan);
+    if (hasWrites) {
         const copied = await Promise.all(plan.copies.map((file) => libraryFileEntry(ops, lib.source, repo, file)));
         await ops.commitTreeToBranch(
             repo.destOwner, repo.destRepo, 'main', [...plan.entries, ...copied],
-            `chore: update ${lib.name} (${count} block${count === 1 ? '' : 's'})`,
+            `${libraryUpdateTitle(lib.name)}${updated})`,
             // Asked of the very commit this one is built on, so no edit can land in between.
             async (commit) => {
                 if (await isStillAsRead(repo, plan, ops, commit)) return;
@@ -207,10 +211,9 @@ async function bringBlocksToLatest(
     try {
         return { plan, result: await installBlockLibraryFiles(item, ctx) };
     } catch (error) {
-        if (count === 0) throw error;
-        const blocks = count === 1 ? plain('1 block') : plainLine`${count} blocks`;
+        if (!hasWrites) throw error;
         throw new PlainError(
-            plainLine`Replaced ${blocks} with the new version, but could not add the library's new blocks. Try again to add them.`,
+            plainLine`Brought ${updated} up to date, but could not add the library's new blocks. Try again to add them.`,
             (error as Error).message,
         );
     }

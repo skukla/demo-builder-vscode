@@ -24,7 +24,7 @@ import {
 } from '@/features/components/services/blockLibraryLoader';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import { parseCustomBlockLibrarySettings } from '@/features/project-creation/services/customBlockLibraryUtils';
-import { sameRepo } from '@/features/updates/services/blockLibraryInstall';
+import { sameRepo } from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { CustomBlockLibrary } from '@/types/blockLibraries';
 import { isEdsProject } from '@/types/typeGuards';

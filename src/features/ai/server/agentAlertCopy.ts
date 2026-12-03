@@ -298,7 +298,7 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
     apply_updates: {
         action: plain("Apply this project's updates"),
         consequence:
-            plain("Rewrites the storefront's code, replaces library blocks you haven't changed, and redeploys components and integrations to their newer versions; with onClash reset, files that clash with your own edits are replaced."),
+            plain("Rewrites the storefront's code, replaces library blocks and brand files you haven't changed, and redeploys components and integrations to their newer versions; with onClash reset, files that clash with your own edits are replaced."),
         target: [],
         // Not repeatable on one approval: it rewrites code, and the conflict reset
         // discards the user's own edits (EDS-51).

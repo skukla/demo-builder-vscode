@@ -83,7 +83,7 @@ const ALLOWED_TARGETS = [
  * allowlist. Absolute paths, drive letters, traversal segments, and
  * backslashes are refused outright — none is worth normalizing.
  */
-function isAllowedTarget(target: string): boolean {
+export function isAllowedTarget(target: string): boolean {
     if (!target || target.startsWith('/') || /^[a-zA-Z]:/.test(target)) return false;
     if (target.includes('..') || target.includes('\\')) return false;
     return ALLOWED_TARGETS.some(
@@ -130,6 +130,48 @@ function isAllowedHeadSnippet(snippet: string): boolean {
         .map((line) => line.trim())
         .filter((line) => line.length > 0)
         .every((line) => ALLOWED_SNIPPET_LINES.some((rule) => rule.test(line)));
+}
+
+/** The commit creation and a reset put the brand's links into head.html with. */
+export const HEAD_SNIPPET_MESSAGE = 'chore(demo-builder): vendor brand-assets snippet into head.html';
+
+/**
+ * head.html with the brand's links between their markers: in place of the block that is there, or at
+ * the end when there is none. head.html is an EDS fragment with no `</head>` to anchor on.
+ *
+ * @throws when a start marker has no complete block: appending would duplicate the marker, and there
+ *   is nothing to replace
+ */
+function withHeadSnippet(content: string, snippet: string): string {
+    const block = `\n${BRAND_ASSETS_MARKER_START}\n${snippet}\n${BRAND_ASSETS_MARKER_END}\n`;
+    if (!content.includes(BRAND_ASSETS_MARKER_START)) return content + block;
+    const replaced = replaceMarkedBlock(content, BRAND_ASSETS_MARKER_START, BRAND_ASSETS_MARKER_END, block);
+    if (replaced === null) throw new Error('malformed brand-assets marker block');
+    return replaced;
+}
+
+/** The brand's links head.html does not have, for an update (EDS-113), each with the file it loads. */
+export function missingHeadLinks(content: string, snippet: string): Array<{ line: string; file: string }> {
+    if (!isAllowedHeadSnippet(snippet)) return [];
+    return snippet
+        .split('\n')
+        .map((each) => each.trim())
+        .filter((line) => line.length > 0 && !content.includes(line))
+        .map((line) => ({ line, file: /"\/([^"]+)"/.exec(line)?.[1] ?? '' }));
+}
+
+/**
+ * head.html with these links added, for an update: at the end of the brand's lines when they are
+ * there, beside whatever the SC put among them, else as creation writes them.
+ *
+ * @returns undefined when the brand's lines have no end to add before
+ */
+export function withHeadLinks(content: string, lines: readonly string[]): string | undefined {
+    const start = content.indexOf(BRAND_ASSETS_MARKER_START);
+    if (start < 0) return withHeadSnippet(content, lines.join('\n'));
+    const end = content.indexOf(BRAND_ASSETS_MARKER_END, start);
+    if (end < 0) return undefined;
+    return `${content.slice(0, end)}${lines.join('\n')}\n${content.slice(end)}`;
 }
 
 /** An idempotent skip is a healthy outcome, not a failure. */
@@ -256,9 +298,8 @@ async function publishOneFile(
  *
  * When a prior block is present, re-vendor it in place (replace between the
  * markers) so snippet changes reach existing storefronts on their next reset;
- * the commit is skipped when the rebuilt block is byte-identical. When no
- * block is present, append — head.html is an EDS fragment, not a full
- * document, so there is no `</head>` to anchor on.
+ * the commit is skipped when the rebuilt block is byte-identical. A malformed
+ * block fails this target (thrown out of `desired`, caught below).
  */
 async function vendorHeadSnippet(
     snippet: string,
@@ -269,31 +310,17 @@ async function vendorHeadSnippet(
         context.logger.warn(`[BrandAssets] head.html snippet not vendored: ${reason}`);
         return { path: 'head.html', installed: false, reason };
     }
-    const block = `\n${BRAND_ASSETS_MARKER_START}\n${snippet}\n${BRAND_ASSETS_MARKER_END}\n`;
     const desired: DesiredContent = (existing) => {
         const content = existing?.content ?? '';
-        if (content.includes(BRAND_ASSETS_MARKER_START)) {
-            const replaced = replaceMarkedBlock(
-                content, BRAND_ASSETS_MARKER_START, BRAND_ASSETS_MARKER_END, block,
-            );
-            // Start marker without a complete block: appending would duplicate
-            // the marker and replacing has nothing to anchor on. Fail this
-            // target (thrown out of `desired`, caught below) rather than
-            // pretend the snippet is current.
-            if (replaced === null) {
-                throw new Error('malformed brand-assets marker block');
-            }
-            if (replaced === content) return null;
-            return replaced;
-        }
-        return content + block;
+        const next = withHeadSnippet(content, snippet);
+        return next === content ? null : next;
     };
     try {
         return await syncFile(
             context,
             {
                 path: 'head.html',
-                message: 'chore(demo-builder): vendor brand-assets snippet into head.html',
+                message: HEAD_SNIPPET_MESSAGE,
                 requireExistingReason: 'head.html missing',
             },
             desired,

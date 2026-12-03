@@ -34,9 +34,9 @@ import {
 } from '@/features/components/services/blockLibraryLoader';
 import type { BlockLibraryEntry } from '@/features/eds/services/blockCollectionHelpers';
 import { toInstalledBlockLibrary } from '@/features/eds/services/installedBlockLibraryRecord';
+import { sameRepo } from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { LibraryVersionInfo } from '@/types/blockLibraries';
-import type { AddonSource } from '@/types/demoPackages';
 
 /** One library to install into one project's storefront. */
 export interface BlockLibraryInstallTarget {
@@ -49,13 +49,6 @@ interface BlockLibraryInstallOutcome {
     name: string;
     /** Block folders added to the storefront; empty when every one already existed. */
     blockIds: string[];
-}
-
-export function sameRepo(a: AddonSource, b: { owner?: string; repo?: string }): boolean {
-    return (
-        a.owner.toLowerCase() === b.owner?.toLowerCase() &&
-        a.repo.toLowerCase() === b.repo?.toLowerCase()
-    );
 }
 
 /** Catalog ids → entries, with the same package filter creation and reset apply. */

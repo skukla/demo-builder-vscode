@@ -57,9 +57,11 @@ export interface BlockLibraryRemovalRequest {
 /**
  * Why a block stayed: `changed` — its files differ from the library's;
  * `shared` — another selected library provides it; `unverified` — the library
- * could not be read at the recorded commit, so nothing could be proven.
+ * could not be read at the recorded commit, so nothing could be proven;
+ * `removed` — one of a brand's own files the SC deleted, which an update does
+ * not put back (EDS-113).
  */
-export type LeftBlockReason = 'changed' | 'shared' | 'unverified';
+export type LeftBlockReason = 'changed' | 'shared' | 'unverified' | 'removed';
 
 export interface LeftBlock {
     id: string;
@@ -73,6 +75,7 @@ export function describeLeftBlock(block: LeftBlock): PlainText {
     const id = plainName(block.id);
     if (block.reason === 'shared') return plainLine`${id} (also in ${plainName(String(block.sharedWith))})`;
     if (block.reason === 'changed') return plainLine`${id} (changed since it was added)`;
+    if (block.reason === 'removed') return plainLine`${id} (removed since it was added)`;
     return plainLine`${id} (could not be compared with the library)`;
 }
 

@@ -76,7 +76,7 @@ beforeEach(() => {
                 .filter(([, files]) =>
                     Object.keys(files).some((file) => file.startsWith(`${path}/`))
                 )
-                .map(([commit]) => commit)
+                .map(([commit]) => ({ sha: commit, headline: 'feat' }))
                 .slice(0, limit)
     );
 });
@@ -166,7 +166,7 @@ describe('planBlockReplacements', () => {
 
     it('does not call a block changed when it has more versions than were looked through', async () => {
         storefront = { ...TEMPLATE, 'blocks/hero/hero.js': 'very old' };
-        ops.listCommitsTouching.mockResolvedValue(Array.from({ length: 30 }, () => 'c2'));
+        ops.listCommitsTouching.mockResolvedValue(Array.from({ length: 30 }, () => ({ sha: 'c2', headline: 'feat' })));
 
         expect((await plan('c2')).left).toEqual([{ id: 'hero', reason: 'unverified' }]);
     });

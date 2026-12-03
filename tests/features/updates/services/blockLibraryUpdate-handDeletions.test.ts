@@ -24,6 +24,11 @@ const fileOps = {
     treeCommits: { createBlob: jest.fn() },
 };
 
+// The newest release is read from GitHub; every library here is at its branch.
+jest.mock('@/core/releases/componentRelease', () => ({
+    ...jest.requireActual('@/core/releases/componentRelease'),
+    refOfSource: jest.fn(async ({ branch }: { branch: string }) => ({ ref: branch })),
+}));
 // The patch ledgers are read from GitHub; none matters to these blocks.
 jest.mock('@/features/eds/services/patches/shippedPatchLedger', () => ({
     readShippedPatches: jest.fn(async () => ({ live: [], retired: [], complete: true })),
@@ -154,6 +159,8 @@ describe('applyBlockLibraryUpdateResolved — hand deletions (EDS-36)', () => {
             removedByHand: [{ library: 'Acme Blocks', file: 'block folder blocks/promo', id: 'promo' }],
             replaced: [],
             left: [],
+            files: [],
+            leftFiles: [],
         });
     });
 
@@ -201,7 +208,7 @@ describe('applyBlockLibraryUpdateResolved — hand deletions (EDS-36)', () => {
             { project: edsProject(lib), library: lib, latestCommit: 'new' }, 'disabled', makeCtx(),
         );
 
-        expect(outcome).toStrictEqual({ removedByHand: [], replaced: [], left: [] });
+        expect(outcome).toStrictEqual({ removedByHand: [], replaced: [], left: [], files: [], leftFiles: [] });
         expect(fileOps.commitTreeToBranch).not.toHaveBeenCalled();
     });
 });
@@ -230,7 +237,7 @@ describe('applyBlockLibraryUpdateResolved: the blocks the storefront has (EDS-91
 
         const outcome = await update(lib);
 
-        expect(outcome).toEqual({ removedByHand: [], replaced: ['promo'], left: [] });
+        expect(outcome).toEqual({ removedByHand: [], replaced: ['promo'], left: [], files: [], leftFiles: [] });
         expect(fileOps.commitTreeToBranch.mock.calls).toEqual([
             ['me', 'demo-storefront', 'main', [REPLACED], 'chore: update Acme Blocks (1 block)', expect.any(Function)],
         ]);
@@ -275,7 +282,7 @@ describe('applyBlockLibraryUpdateResolved: the blocks the storefront has (EDS-91
         const lib = record();
 
         await expect(update(lib)).rejects.toMatchObject({
-            plain: "Replaced 1 block with the new version, but could not add the library's new blocks. Try again to add them.",
+            plain: "Brought 1 block up to date, but could not add the library's new blocks. Try again to add them.",
             message: 'GitHub is down',
         });
         expect(lib).toMatchObject({ commitSha: 'old', blockIds: ['promo'] });
@@ -327,6 +334,60 @@ describe('applyBlockLibraryUpdateResolved: the blocks the storefront has (EDS-91
         fileOps.listRepoFiles.mockImplementation(async (owner: string) => (owner === 'me' ? [{ path: PROMO, sha: 'x' }] : []));
 
         await expect(update(record())).rejects.toThrow(/^Its GitHub repository, acme\/blocks, can't be found/);
+    });
+});
+
+describe('applyBlockLibraryUpdateResolved: the brand\'s own files (EDS-113)', () => {
+    const THEME = 'styles/bodea-theme.css';
+    const HEAD = '<link rel="stylesheet" href="/styles/bodea-theme.css">\n<script type="module" src="/scripts/bodea-customer-group.js"></script>';
+
+    /** A Bodea storefront, whose brand files and block library are in skukla/bodea-source. */
+    const bodea = (lib: InstalledBlockLibrary): Project => ({
+        ...edsProject(lib), selectedPackage: 'bodea', selectedStack: 'eds-accs',
+    });
+    const library = (): InstalledBlockLibrary => ({
+        ...record(), name: 'Bodea Blocks', source: { owner: 'skukla', repo: 'bodea-source', branch: 'main' }, blockIds: [],
+    });
+
+    beforeEach(() => {
+        // Every brand file is current but the theme.
+        const others = ['scripts/bodea-customer-group.js', 'scripts/submit-json.js', 'data/guided-selling/bodea-rack-finder.json'];
+        fileOps.listRepoFiles.mockImplementation(async (owner: string, _repo: string, ref: string) => [
+            ...others.map((path) => ({ path, sha: path })),
+            { path: THEME, sha: owner === 'me' || ref === 'old' ? 'theme-old' : 'theme-new' },
+            ...(owner === 'me' ? [{ path: 'head.html', sha: 'head' }] : [{ path: 'blocks/promo/promo.js', sha: 'promo' }]),
+        ]);
+        fileOps.getBlobContent.mockImplementation(async (_owner: string, _repo: string, sha: string) => (sha === 'head' ? HEAD : `text of ${sha}`));
+    });
+
+    it('come with the library\'s update, in its commit, and are returned by name', async () => {
+        const lib = library();
+        const outcome = await applyBlockLibraryUpdateResolved(
+            { project: bodea(lib), library: lib, latestCommit: 'new' }, 'enabled', makeCtx(),
+        );
+
+        expect(outcome).toMatchObject({ replaced: [], files: [THEME], leftFiles: [] });
+        expect(fileOps.commitTreeToBranch.mock.calls[0].slice(3, 5)).toEqual([
+            [{ path: THEME, mode: '100644', type: 'blob', content: 'text of theme-new' }],
+            'chore: update Bodea Blocks (1 file)',
+        ]);
+    });
+
+    it('are not touched in an imported project, whose code is the sender\'s', async () => {
+        const lib = library();
+        const project: Project = { ...bodea(lib), importedFrom: { bundleName: 'demo.zip', commit: 'abc' } };
+
+        const outcome = await applyBlockLibraryUpdateResolved({ project, library: lib, latestCommit: 'new' }, 'enabled', makeCtx());
+
+        expect(outcome.files).toStrictEqual([]);
+    });
+
+    it('are not touched by another library\'s update', async () => {
+        const lib = { ...library(), source: SOURCE };
+
+        const outcome = await applyBlockLibraryUpdateResolved({ project: bodea(lib), library: lib, latestCommit: 'new' }, 'enabled', makeCtx());
+
+        expect(outcome.files).toStrictEqual([]);
     });
 });
 

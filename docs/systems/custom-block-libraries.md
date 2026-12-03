@@ -82,11 +82,20 @@ block never reached an existing project. It now also replaces the blocks the SC 
   the blocks stay. Automatic asks nothing. Off changes no block, and both surfaces say the library was left.
 - **Only the blocks in the record.** A block folder of the SC's own that shares a name with one in
   the library is not touched.
-- **One commit on `main` for the replaced blocks** ("chore: update Bodea Blocks (2 blocks)"), and
+- **One commit on `main` for the replaced blocks and files** ("chore: update Bodea Blocks (2 blocks and 1 file)"), and
   after it one for any new blocks ("chore: add ..."). The replaced blocks are checked again in the
   very commit theirs is built on, and the update stops if one changed in the meantime. To undo a
   replacement, revert its commit on GitHub; Demo Builder has no button for it yet
   (`.rptc/backlog/2026-10-21-undo-a-storefront-update.md`).
+- **A brand's own files come with its library** (EDS-113). Bodea's theme, scripts and data
+  (`brandAssets` in `demo-packages.json`) are in the same repository as Bodea Blocks, so that library's
+  update brings them, each judged like a block of one file. One the storefront never had is added;
+  one the SC took out stays out, told apart by the storefront's own git history. A link in
+  `head.html` goes in with the file the update adds, and all of them when they never came (creation and a
+  reset go on when that one write fails); a link the SC took out stays out. Each
+  file brought or left is named. An imported project's code is the sender's, so its update, like its
+  reset, brings none. `tests/templates/brand-assets-library.test.ts` holds every brand to having its
+  files in the repository of its own library.
 - **Images and fonts are copied as they are.** Until EDS-91 a copy was written as text, which broke
   them. A block whose only difference is such a broken copy is offered the update, which mends it.
 - **A project wrongly recorded as up to date is offered the update.** Older updates moved

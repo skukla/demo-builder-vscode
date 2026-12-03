@@ -234,7 +234,7 @@ async function applyAddons(
             const behavior = await behaviorFor(item);
             const outcome = await applyBlockLibraryUpdateResolved(item, behavior, ctx);
             const { applied, leftOut } = describeLibraryUpdate(item, outcome);
-            if (applied) (result.applied ??= []).push(applied);
+            if (applied) (result.applied ??= []).push(...applied);
             if (leftOut) (result.leftOut ??= []).push(...leftOut);
             // Kept, by the setting or by a person's answer: not applied.
             if (behavior === 'disabled') {

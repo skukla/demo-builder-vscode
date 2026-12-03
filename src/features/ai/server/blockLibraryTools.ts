@@ -26,7 +26,7 @@ import { isCatalogBlockLibrary } from '@/features/components/services/blockLibra
 import { runPendingBlockLibraryWork } from '@/features/dashboard/commands/configureBlockLibraryExecutor';
 import { applyBlockLibrarySelection } from '@/features/dashboard/services/configureBlockLibraries';
 import { findPendingBlockLibraryWork } from '@/features/dashboard/services/configureBlockLibraryWork';
-import { sameRepo } from '@/features/updates/services/blockLibraryInstall';
+import { sameRepo } from '@/features/updates/services/blockLibraryPlan';
 import type { CustomBlockLibrary } from '@/types/blockLibraries';
 import type { HandlerContext } from '@/types/handlers';
 

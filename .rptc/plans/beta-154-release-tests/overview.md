@@ -603,10 +603,25 @@ on the owner's go. Ends with the project deleted.
 
 1. Delete the `blocksCommit` line again. Set **Block Libraries: Sync Behavior** to **Off**.
 2. Ask the agent: "Apply the updates for this project." Expect VS Code to ask you first, saying library
-   blocks you haven't changed are replaced. Confirm. Expect no commit on GitHub, and the agent to say
+   blocks and brand files you haven't changed are replaced. Confirm. Expect no commit on GitHub, and the agent to say
    Bodea Blocks was left alone because the setting is Off.
 3. Set it to **Ask First** and ask again. Confirm. Expect no second question, 2 blocks replaced, and hero-6
    named as left because it was changed.
+
+#### 16.3 A brand's theme and other files (EDS-113)
+
+1. In the project's GitHub repository put `styles/bodea-theme.css` back to its file at `v1.0.0-beta.2` of
+   `skukla/bodea-source`, change one line of `scripts/bodea-customer-group.js`, and delete
+   `scripts/submit-json.js`.
+2. Run **Check for Updates**. Expect Bodea Blocks offered, though no block is older.
+3. Apply it and choose **Replace Blocks**. Expect "1 file brought up to date: styles/bodea-theme.css", and
+   "Left 2 files as they are" naming the customer group script (changed) and submit-json (removed).
+4. Expect one commit on `main`, "chore: update Bodea Blocks (1 file)". Look at the home page on a laptop
+   screen: no sideways scroll, and every icon in the header.
+5. Run **Check for Updates** again. Expect Bodea Blocks not offered.
+6. On the owner's `bodea` project, after the owner's go: expect 8 blocks and 2 files,
+   `styles/bodea-theme.css` and `scripts/submit-json.js` (it never had that one), and nothing left alone.
+   This is what the read-only check on 3 December said.
 
 **Result:**
 

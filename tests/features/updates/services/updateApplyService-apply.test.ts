@@ -538,6 +538,8 @@ describe('add-ons', () => {
             removedByHand: [{ library: 'Lib A', file: 'component-models.json', id: 'promo' }],
             replaced: [],
             left: [],
+            files: [],
+            leftFiles: [],
         });
 
         const res = await applyUpdatesHeadless(
@@ -555,11 +557,13 @@ describe('add-ons', () => {
         });
     });
 
-    it('says how many blocks got their new version, and names each it left as it is (EDS-91)', async () => {
+    it('says how many blocks got their new version, and names each file it brought, and each block and file it left (EDS-91, EDS-113)', async () => {
         mockApplyBlockLibraryUpdateResolved.mockResolvedValue({
             removedByHand: [],
             replaced: ['hero', 'tabs'],
             left: [{ id: 'quote', reason: 'changed' }, { id: 'promo', reason: 'unverified' }],
+            files: ['styles/a.css', 'head.html'],
+            leftFiles: [{ id: 'scripts/a.js', reason: 'removed' }],
         });
 
         const res = await applyUpdatesHeadless({ ...emptySelections(), blockLibrary: [lib()] }, makeCtx());
@@ -568,9 +572,13 @@ describe('add-ons', () => {
             successCount: 1,
             failCount: 0,
             errors: [],
-            applied: ['Lib A in demo: 2 blocks replaced with the new version.'],
+            applied: [
+                'Lib A in demo: 2 blocks replaced with the new version.',
+                'Lib A in demo: 2 files brought up to date: styles/a.css, head.html.',
+            ],
             leftOut: [
                 'Lib A in demo: Left 2 blocks as they are: quote (changed since it was added), promo (could not be compared with the library).',
+                'Lib A in demo: Left 1 file as it is: scripts/a.js (removed since it was added).',
             ],
         });
     });

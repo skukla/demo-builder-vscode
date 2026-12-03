@@ -338,12 +338,12 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
         path: string,
         from: string,
         limit: number,
-    ): Promise<string[]> {
+    ): Promise<Array<{ sha: string; headline: string }>> {
         const octokit = await this.ensureAuthenticated();
         const response = await octokit.request('GET /repos/{owner}/{repo}/commits', {
             owner, repo, path, sha: from, per_page: limit,
         });
-        return response.data.map((commit: { sha: string }) => commit.sha);
+        return response.data.map(({ sha, commit }) => ({ sha, headline: commit.message.split('\n')[0] }));
     }
 
     // =========================================================================

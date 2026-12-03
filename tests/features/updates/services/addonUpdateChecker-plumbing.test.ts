@@ -13,11 +13,14 @@ jest.mock('@/features/updates/services/githubApiClient', () => ({
     compareCommits: jest.fn(),
 }));
 
-jest.mock('@/features/updates/services/blockLibraryPlan', () => ({ hasBlocksLeftBehind: jest.fn() }));
+jest.mock('@/features/updates/services/blockLibraryPlan', () => ({
+    hasBlocksLeftBehind: jest.fn(),
+    brandFilesOf: jest.fn(),
+}));
 
 import { makeCheckerSecrets, makeLibrary, makeProject } from './addonUpdateChecker.testUtils';
 import { AddonUpdateChecker } from '@/features/updates/services/addonUpdateChecker';
-import { hasBlocksLeftBehind } from '@/features/updates/services/blockLibraryPlan';
+import { brandFilesOf, hasBlocksLeftBehind } from '@/features/updates/services/blockLibraryPlan';
 import { compareCommits, getLatestBranchCommit } from '@/features/updates/services/githubApiClient';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -149,6 +152,20 @@ describe('checkBlockLibraries', () => {
             expect(results).toHaveLength(listed);
         },
     );
+
+    it('newer commits that change only one of the brand\'s own files are an update (EDS-113)', async () => {
+        const theme = 'styles/acme.css';
+        mockCompareCommits.mockResolvedValue({ ahead_by: 1, files: [{ filename: theme }] });
+        jest.mocked(brandFilesOf).mockReturnValueOnce({
+            source: { owner: 'acme', repo: 'blocks', branch: 'main' },
+            files: [{ from: theme, to: theme }],
+        });
+
+        const results = await checker.checkBlockLibraries(makeProject({ installedBlockLibraries: [library('blocks')] }));
+
+        expect(results).toHaveLength(1);
+        expect(mockHasBlocksLeftBehind).not.toHaveBeenCalled();
+    });
 
     it('a library with newer blocks is listed without reading the storefront', async () => {
         await checker.checkBlockLibraries(makeProject({ installedBlockLibraries: [library('blocks')] }));

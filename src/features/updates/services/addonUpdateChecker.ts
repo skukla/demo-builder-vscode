@@ -17,7 +17,7 @@ import {
     type GitHubCompareResponse,
 } from './githubApiClient';
 import { refOfSource } from '@/core/releases/componentRelease';
-import { hasBlocksLeftBehind } from '@/features/updates/services/blockLibraryPlan';
+import { brandFilesOf, hasBlocksLeftBehind } from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
@@ -38,8 +38,14 @@ export interface BlockLibraryUpdateResult {
 // What an install copies
 // ---------------------------------------------------------------------------
 
-/** An install copies only the library's `blocks/` folders (`installBlockCollections`, EDS-71). */
-const libraryInstalls = (path: string): boolean => path.startsWith('blocks/');
+/**
+ * An install copies only the library's `blocks/` folders (`installBlockCollections`, EDS-71), and an
+ * update also the brand's own files when they are in the same repository (EDS-113).
+ */
+function installsFrom(project: Project, library: InstalledBlockLibrary): (path: string) => boolean {
+    const brand = brandFilesOf(project, library)?.files.map((file) => file.from) ?? [];
+    return (path) => path.startsWith('blocks/') || brand.includes(path);
+}
 
 /** GitHub lists at most this many changed files; a list this long may have left one out. */
 const COMPARE_FILE_CAP = 300;
@@ -121,7 +127,7 @@ export class AddonUpdateChecker {
                 const comparison = await compareCommits(
                     this.secrets, lib.source.owner, lib.source.repo, lib.commitSha, latestCommit,
                 );
-                if (changesNothingInstalled(comparison, libraryInstalls)) {
+                if (changesNothingInstalled(comparison, installsFrom(project, lib))) {
                     this.logger.debug(`[Updates] Library "${lib.name}": newer commits change no block files`);
                     if (!(await this.hasOlderBlocks(project, lib, latestCommit))) continue;
                 }
@@ -137,11 +143,11 @@ export class AddonUpdateChecker {
         return results;
     }
 
-    /** Whether a library with no newer blocks still has older ones in the storefront (`hasBlocksLeftBehind`). */
+    /** Whether a library with nothing newer still has older blocks or brand files in the storefront (`hasBlocksLeftBehind`). */
     private async hasOlderBlocks(project: Project, lib: InstalledBlockLibrary, latestCommit: string): Promise<boolean> {
         const older = await hasBlocksLeftBehind(project, lib, latestCommit, { secrets: this.secrets, logger: this.logger });
         this.logger.debug(
-            `[Updates] Library "${lib.name}": ${older ? 'has blocks older than its record' : 'up to date'} (${lib.commitSha.slice(0, 7)})`,
+            `[Updates] Library "${lib.name}": ${older ? 'has something older than its record' : 'up to date'} (${lib.commitSha.slice(0, 7)})`,
         );
         return older;
     }

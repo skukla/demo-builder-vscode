@@ -28,6 +28,7 @@ jest.mock('@/features/eds/services/patches/shippedPatchLedger', () => ({
 
 import { readShippedPatches } from '@/features/eds/services/patches/shippedPatchLedger';
 import { hasBlocksLeftBehind, planLibraryUpdate } from '@/features/updates/services/blockLibraryPlan';
+import { resolveStorefrontConfig } from '@/features/eds/services/reset/edsResetParams';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -75,7 +76,7 @@ function storefrontHero(from: string): void {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    fileOps.listCommitsTouching.mockResolvedValue(['new', 'old']);
+    fileOps.listCommitsTouching.mockResolvedValue(['new', 'old'].map((sha) => ({ sha, headline: 'feat' })));
     fileOps.getBlobContent.mockResolvedValue('hero');
 });
 
@@ -124,4 +125,20 @@ describe('hasBlocksLeftBehind', () => {
         expect(await ask(lib, projectWith(githubRepo))).toBe(false);
         expect(fileOps.listRepoFiles).not.toHaveBeenCalled();
     });
+
+    // EDS-113. Bodea's theme is in the repository of its block library.
+    it.each([['old', true], ['new', false]])(
+        'still compares the brand\'s files of a library whose blocks are all there: theme %s is %s',
+        async (theme, expected) => {
+            const source = { owner: 'skukla', repo: 'bodea-source', branch: 'main' };
+            const project = { ...projectWith('me/demo'), selectedPackage: 'bodea', selectedStack: 'eds-accs' };
+            const files = resolveStorefrontConfig(project).brandAssets?.files.map(({ to }) => to) ?? [];
+            expect(files).toContain('styles/bodea-theme.css');
+            fileOps.listRepoFiles.mockImplementation(async (owner: string, _repo: string, ref: string) =>
+                files.map((path) => ({ path, sha: `${path}-${owner === 'me' ? theme : ref}` })),
+            );
+
+            expect(await ask(library({ source, blocksCommit: 'new' }), project)).toBe(expected);
+        },
+    );
 });

@@ -99,13 +99,15 @@ import {
  * A ninth rise (2026-12-03, EDS-91): `handedOn` 329 -> 330, the same shape: a library GitHub does not
  * have is now met in two places in an update (`updateCore.ts`), so its one `PlainText` sentence
  * (`libraryGone`) is handed on whole to the error each throws. `messageFields` lowered the same day
- * to 121 (AI-84): the one-time tip's message is typed `PlainText`.
+ * to 121 (AI-84): the one-time tip's message is typed `PlainText`. A tenth (2026-12-03, EDS-113):
+ * `handedOn` 330 -> 331, not a sentence: the verdict on a brand's links in head.html
+ * (`blockLibraryReplace.ts`) goes to the same list as a block's, which `describeLeftBlock` words.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 330,
+    handedOn: 331,
     callsNotFollowed: 38,
 };
 
