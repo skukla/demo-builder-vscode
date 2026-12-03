@@ -256,7 +256,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (92)
+### eds  (93)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -350,7 +350,8 @@ each item's own file; what has already landed against an item is in its
 | `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | backlog |
 | `EDS-86` | fix | [A repair that stops on an unexpected error doesn't say which admins were lost](2026-12-02-repair-that-throws-drops-lost-admins.md) | — | low | backlog |
 | `EDS-87` | fix | [An AEM outage tells the SC to change their GitHub account](2026-12-03-aem-outage-blamed-on-github-sign-in.md) | — | low | built |
-| `EDS-88` | fix | [An AEM answer with no code status reads as "no response"](2026-12-03-aem-answer-without-a-status.md) | — | low | backlog |
+| `EDS-88` | fix | [An AEM answer with no code status reads as "no response"](2026-12-03-aem-answer-without-a-status.md) | — | low | built |
+| `EDS-89` | fix | [Diagnostics says AEM can't be reached when it answered with something that is not JSON](2026-12-03-github-diagnostics-not-json.md) | — | low | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (139)
@@ -828,7 +829,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*428 item(s) sit outside the A–G chain.*
+*429 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

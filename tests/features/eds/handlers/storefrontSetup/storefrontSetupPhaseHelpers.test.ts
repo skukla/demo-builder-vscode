@@ -469,6 +469,7 @@ describe('checkGitHubAppForExistingRepo', () => {
             ['down', { httpStatus: 503 }],
             ['busy', { httpStatus: 429 }],
             ['declining inside its answer', { codeStatus: 503 }],
+            ['answering with no status for the code', { httpStatus: 200 }],
         ])('says to wait, not to sign in again, when AEM is %s', async (_how, status) => {
             const services = makeServices({ isInstalled: false, transient: true, ...status });
 
