@@ -224,6 +224,8 @@ export async function resetRepoToTemplate(
     buildComplete: boolean;
     /** The commit the reset made; everything committed after it is checked on the site (`codeServed.ts`). */
     resetCommitSha: string;
+    /** The settings the config.json in that commit was generated from. */
+    publishedConfigs: Record<string, unknown>;
 }> {
     const {
         repoOwner,
@@ -275,7 +277,7 @@ export async function resetRepoToTemplate(
     }
 
     // Built once the template's revision is known: the label files read the template there.
-    const { fileOverrides, stubPaths } = await buildResetFileOverrides(
+    const { fileOverrides, stubPaths, publishedConfigs } = await buildResetFileOverrides(
         params,
         githubFileOps,
         { owner: templateOwner, repo: templateRepo, ref: templateRef },
@@ -381,5 +383,6 @@ export async function resetRepoToTemplate(
         templateCommitSha,
         buildComplete,
         resetCommitSha: resetResult.commitSha,
+        publishedConfigs,
     };
 }

@@ -211,7 +211,25 @@ describe('resetRepoToTemplate — the bulk template reset', () => {
             canonicalCodePatchResults: [PATCH_RESULT],
             // Whether the build step's fixes landed is storefrontUpToDate.test's to say.
             buildComplete: expect.any(Boolean),
+            publishedConfigs: {},
         });
+    });
+
+    it('answers with the settings config.json was generated from, whatever the project is given after', async () => {
+        const backend = { SCOPE: 'published' };
+        const project = createMockProject({ name: 'p', path: '/p', componentConfigs: { backend } });
+        mocks.generateProjectConfigJson.mockImplementation(() => {
+            const answer = { success: true, content: JSON.stringify(project.componentConfigs) };
+            // A Configure save lands while the reset runs, in place and then by a new object.
+            backend.SCOPE = 'saved later';
+            project.componentConfigs = {};
+            return answer;
+        });
+
+        const { result, overrides } = await runReset(buildParams({ project }));
+
+        expect(JSON.parse(overrides?.get('config.json') ?? '')).toEqual({ backend: { SCOPE: 'published' } });
+        expect(result.publishedConfigs).toEqual({ backend: { SCOPE: 'published' } });
     });
 
     it('applies nothing for an empty patch list, even with a source configured', async () => {

@@ -23,7 +23,8 @@ import type { Logger } from '@/types/logger';
  *
  * @param template - the template, at the commit the reset writes: its own label files are read there
  * @returns the overrides, in the order the commit applies them, and the areas given a label
- *   file because the content source serves no sheet for them
+ *   file because the content source serves no sheet for them; and the settings config.json was
+ *   generated from, which is what the reset records as published (`updateStorefrontState`)
  */
 export async function buildResetFileOverrides(
     params: Pick<
@@ -33,12 +34,14 @@ export async function buildResetFileOverrides(
     githubFileOps: Pick<GitHubFileOperations, 'getFileContent'>,
     template: { owner: string; repo: string; ref: string },
     logger: Logger,
-): Promise<{ fileOverrides: Map<string, string>; stubPaths: string[] }> {
+): Promise<{ fileOverrides: Map<string, string>; stubPaths: string[]; publishedConfigs: Record<string, unknown> }> {
     const { repoOwner, repoName, daLiveOrg, daLiveSite, project } = params;
     const fileOverrides = new Map<string, string>();
     fileOverrides.set('fstab.yaml', generateFstabContent({ daLiveOrg, daLiveSite }));
 
-    // Generate config.json with Commerce configuration
+    // Generate config.json with Commerce configuration. The settings are copied with it: a Configure
+    // save during the minutes the reset runs must not be recorded as published (EDS-76).
+    const publishedConfigs: Record<string, unknown> = structuredClone(project.componentConfigs ?? {});
     const configResult = generateProjectConfigJson(project, logger);
     if (configResult.success && configResult.content) {
         fileOverrides.set('config.json', configResult.content);
@@ -70,5 +73,5 @@ export async function buildResetFileOverrides(
     if (project.demoPackage) {
         await carrySharedDemoFile(githubFileOps, { owner: repoOwner, repo: repoName }, fileOverrides, logger);
     }
-    return { fileOverrides, stubPaths };
+    return { fileOverrides, stubPaths, publishedConfigs };
 }

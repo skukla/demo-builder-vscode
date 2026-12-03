@@ -9,7 +9,7 @@
  */
 
 import { verifyCdnResources } from '../configSyncService';
-import { updateStorefrontState } from '../storefront/storefrontStalenessDetector';
+import { statusAfterPublish, updateStorefrontState } from '../storefront/storefrontStalenessDetector';
 import { redeployApiMesh, type MeshRedeployDeps } from './edsResetMeshHelper';
 import type { EdsResetParams, EdsResetResult } from './edsResetParams';
 import { COMPONENT_IDS } from '@/core/constants';
@@ -76,8 +76,13 @@ export async function finalizeReset(
     deps: MeshRedeployDeps,
     /** False when step 7 could not write the site config — see below. */
     configWritten: boolean,
+    /** The settings config.json was generated from, never the project's as they are now (EDS-76). */
+    publishedConfigs: Record<string, unknown>,
 ): Promise<EdsResetResult> {
     const { repoOwner, repoName, project, verifyCdn = false, redeployMesh = false } = params;
+    // Before the mesh: one that can't be redeployed ends the reset, and config.json is published by now.
+    updateStorefrontState(project, publishedConfigs);
+    project.edsStorefrontStatusSummary = statusAfterPublish(project);
 
     if (verifyCdn) {
         report(RESET_STEP.checkingSettings, 'Checking the settings');
@@ -113,13 +118,6 @@ export async function finalizeReset(
         }
     }
 
-    // NOTE: passes the project's CURRENT configs, not a snapshot from when
-    // config.json was generated earlier in this run. Same latent pattern the
-    // republish path hit on 2026-08-10 (see updateStorefrontState) — narrower
-    // window here, but fixing it means threading the snapshot through the
-    // pipeline. Tracked as backlog EDS-76.
-    updateStorefrontState(project, project.componentConfigs || {});
-    project.edsStorefrontStatusSummary = 'published';
     await context.stateManager.saveProject(project);
     context.logger.info('[EdsReset] EDS project reset successfully');
     // Rides out on a SUCCESSFUL result, like MESH_REDEPLOY_FAILED: the reset did

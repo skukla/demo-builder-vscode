@@ -237,6 +237,8 @@ export async function syncEdsConfigToRemote(
     isEdsStack: boolean,
     edsComponentPath: string,
     progressTracker: ProgressTracker,
+    /** The settings config.json was generated from, never the project's as they are now (EDS-76). */
+    publishedConfigs: Record<string, unknown>,
 ): Promise<void> {
     const edsSetupCompleteForSync = !!typedConfig.edsConfig?.preflightComplete;
 
@@ -311,12 +313,7 @@ export async function syncEdsConfigToRemote(
     const { updateStorefrontState } = await import(
         '@/features/eds/services/storefront/storefrontStalenessDetector'
     );
-    // NOTE: passes the project's CURRENT configs, not a snapshot from when
-    // config.json was generated earlier in this run. Same latent pattern the
-    // republish path hit on 2026-08-10 (see updateStorefrontState) — narrower
-    // window here, but fixing it means threading the snapshot through the
-    // pipeline. Tracked as backlog EDS-76.
-    updateStorefrontState(project, project.componentConfigs || {});
+    updateStorefrontState(project, publishedConfigs);
     project.edsStorefrontStatusSummary = 'published';
     await context.stateManager.saveProject(project);
 }

@@ -13,7 +13,7 @@ import type * as vscode from 'vscode';
 import { generateProjectConfigJson } from '../configGenerator';
 import { syncConfigToRemote } from '../configSyncService';
 import type { PhaseProgressCallback } from '../types';
-import { updateStorefrontState } from './storefrontStalenessDetector';
+import { statusAfterPublish, updateStorefrontState } from './storefrontStalenessDetector';
 import { catalogPagesPendingAfter } from './storeScopeChange';
 import { COMPONENT_IDS } from '@/core/constants';
 import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
@@ -212,7 +212,7 @@ function recordPublished(
                 'its product and category pages are replaced on the next republish',
         );
     }
-    project.edsStorefrontStatusSummary = pending ? 'stale' : 'published';
+    project.edsStorefrontStatusSummary = pending ? 'stale' : statusAfterPublish(project);
 }
 
 /**

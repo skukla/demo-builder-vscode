@@ -498,6 +498,29 @@ describe('executeProjectCreation — where a new project lives', () => {
     });
 });
 
+// EDS-76: an agent's creation names no defaults. The project was saved with them, config.json was
+// written without them, and the saved ones were recorded as published.
+describe('executeProjectCreation — the settings its files are written from', () => {
+    it('are the ones the project is saved with, secrets included, and the ones recorded as published', async () => {
+        const { context } = makeContext();
+        (context.componentRegistry!.loadRegistry as jest.Mock).mockResolvedValueOnce({
+            envVars: { AEM_ASSETS_ENABLED: { default: 'true' } },
+            components: {
+                frontends: [{ id: 'eds-storefront', configuration: { optionalEnvVars: ['AEM_ASSETS_ENABLED'] } }],
+            },
+        });
+        const asked = { backend: { ADMIN_PASSWORD: 'fake-test-pw-not-a-secret' } };
+
+        await executeProjectCreation(context, config({ componentConfigs: asked }));
+
+        const filled = { ...asked, 'eds-storefront': { AEM_ASSETS_ENABLED: 'true' } };
+        const { setupContext } = (generateEnvironmentFiles as jest.Mock).mock.calls[0][0];
+        expect(setupContext.getComponentConfigs()).toEqual(filled);
+        expect(setupContext.project.componentConfigs).toEqual({ 'eds-storefront': filled['eds-storefront'] });
+        expect((syncEdsConfigToRemote as jest.Mock).mock.calls[0][6]).toBe(setupContext.getComponentConfigs());
+    });
+});
+
 describe('executeProjectCreation — what an agent and the wizard are told', () => {
     it('names each early step to both, the agent hearing "<stage> — <step>"', async () => {
         const { context, sendMessage } = makeContext();

@@ -243,6 +243,7 @@ export async function executeEdsReset(
             contentCopied,
             deps,
             configWritten,
+            repoResetResult.publishedConfigs,
         );
         const sentences = { catalogMenu, productPages };
         const withSentences = withPageSentences(result, sentences);
