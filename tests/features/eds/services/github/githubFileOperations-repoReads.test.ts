@@ -62,6 +62,17 @@ describe('ensureAuthenticated', () => {
     });
 });
 
+describe('listCommitsTouching', () => {
+    it('asks for the commits of one path, looking back from a commit, and answers their shas in order', async () => {
+        mockRequest.mockResolvedValueOnce({ data: [{ sha: 'c3' }, { sha: 'c1' }] });
+
+        await expect(ops().listCommitsTouching('acme', 'blocks', 'blocks/hero', 'c4', 30)).resolves.toEqual(['c3', 'c1']);
+        expect(mockRequest).toHaveBeenLastCalledWith('GET /repos/{owner}/{repo}/commits', {
+            owner: 'acme', repo: 'blocks', path: 'blocks/hero', sha: 'c4', per_page: 30,
+        });
+    });
+});
+
 describe('getLatestCommitMessage', () => {
     it("answers the branch's latest commit message, and null for a branch or repository that is not there", async () => {
         mockRequest.mockResolvedValueOnce({ data: { commit: { sha: 'head', commit: { message: 'Add storefront from a zip file' } } } });

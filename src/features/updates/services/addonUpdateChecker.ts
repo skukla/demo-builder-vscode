@@ -17,6 +17,7 @@ import {
     type GitHubCompareResponse,
 } from './githubApiClient';
 import { refOfSource } from '@/core/releases/componentRelease';
+import { hasBlocksLeftBehind } from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
@@ -107,8 +108,9 @@ export class AddonUpdateChecker {
                     continue;
                 }
 
+                const found = { library: lib, latestCommit, ...(version ? { version } : {}) };
                 if (latestCommit === lib.commitSha) {
-                    this.logger.debug(`[Updates] Library "${lib.name}": up to date (${lib.commitSha.slice(0, 7)})`);
+                    if (await this.hasOlderBlocks(project, lib, latestCommit)) results.push({ ...found, commitsBehind: 0 });
                     continue;
                 }
 
@@ -121,15 +123,10 @@ export class AddonUpdateChecker {
                 );
                 if (changesNothingInstalled(comparison, libraryInstalls)) {
                     this.logger.debug(`[Updates] Library "${lib.name}": newer commits change no block files`);
-                    continue;
+                    if (!(await this.hasOlderBlocks(project, lib, latestCommit))) continue;
                 }
 
-                results.push({
-                    library: lib,
-                    latestCommit,
-                    commitsBehind: comparison?.ahead_by ?? 0,
-                    ...(version ? { version } : {}),
-                });
+                results.push({ ...found, commitsBehind: comparison?.ahead_by ?? 0 });
             } catch (error) {
                 this.logger.warn(
                     `[Updates] Failed to check library "${lib.name}": ${(error as Error).message}`,
@@ -140,4 +137,12 @@ export class AddonUpdateChecker {
         return results;
     }
 
+    /** Whether a library with no newer blocks still has older ones in the storefront (`hasBlocksLeftBehind`). */
+    private async hasOlderBlocks(project: Project, lib: InstalledBlockLibrary, latestCommit: string): Promise<boolean> {
+        const older = await hasBlocksLeftBehind(project, lib, latestCommit, { secrets: this.secrets, logger: this.logger });
+        this.logger.debug(
+            `[Updates] Library "${lib.name}": ${older ? 'has blocks older than its record' : 'up to date'} (${lib.commitSha.slice(0, 7)})`,
+        );
+        return older;
+    }
 }

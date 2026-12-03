@@ -11,9 +11,9 @@
  * per-item loop and the result shaping.
  *
  * Headless block-library policy: when `demoBuilder.blockLibraries.syncBehavior`
- * is `ask` (which would prompt in the UI), this resolves to the SAFE `disabled`
- * action — it records the upstream marker without overwriting local edits, and
- * reports the library as deferred. Set the behavior to `enabled` to apply.
+ * is `ask` (which would prompt in the UI), this resolves to `disabled`: it records
+ * the upstream marker, changes no block, and reports the library as deferred. Set
+ * the behavior to `enabled` to apply.
  *
  * A caller with a person to ask (the Updates modal, PL-80) passes `questions`: the
  * `ask` setting and a template merge conflict are then asked rather than defaulted.
@@ -24,12 +24,12 @@ import * as vscode from 'vscode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
 import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
-import { describeUpdateLeftOut } from '@/features/eds/services/addedEntriesRecord';
 import { applyAdobeMcpUpdate } from '@/features/updates/services/adobeMcpUpdateCore';
 import {
     applyBlockLibraryInstall,
     describeInstallOutcome,
 } from '@/features/updates/services/blockLibraryInstall';
+import { describeLibraryUpdate } from '@/features/updates/services/blockLibraryPlan';
 import { ComponentUpdater } from '@/features/updates/services/componentUpdater';
 import { ForkSyncService } from '@/features/updates/services/forkSyncService';
 import { applyIntegrationUpdates } from '@/features/updates/services/integrationUpdates';
@@ -208,8 +208,8 @@ async function applyAddons(
 ): Promise<CategoryResult> {
     const result = emptyResult();
 
-    // 'ask' asks a person when there is one; headless, it is the safe 'disabled'
-    // (record the marker; do not overwrite local edits).
+    // 'ask' asks a person when there is one; headless, it is 'disabled'
+    // (record the marker; change no block).
     const setting = vscode.workspace
         .getConfiguration('demoBuilder.blockLibraries')
         .get<'ask' | 'enabled' | 'disabled'>('syncBehavior', 'ask');
@@ -228,9 +228,10 @@ async function applyAddons(
         onProgress?.(S.updatingAddOns.label, item.library.name);
         try {
             const behavior = await behaviorFor(item);
-            const leftOut = await applyBlockLibraryUpdateResolved(item, behavior, ctx);
-            const note = describeUpdateLeftOut(item, leftOut);
-            if (note) (result.leftOut ??= []).push(note);
+            const outcome = await applyBlockLibraryUpdateResolved(item, behavior, ctx);
+            const { applied, leftOut } = describeLibraryUpdate(item, outcome);
+            if (applied) (result.applied ??= []).push(applied);
+            if (leftOut) (result.leftOut ??= []).push(...leftOut);
             // Kept under 'ask', by a person's answer or by the headless default: not applied.
             if (setting === 'ask' && behavior === 'disabled') {
                 (result.deferred ??= []).push(plainName(item.library.name));

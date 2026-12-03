@@ -119,6 +119,7 @@ describe('applyUpdatesHeadless — block library installs', () => {
                 commitSha: 'src-1',
                 blockIds: ['commerce-nav'],
                 installedAt: expect.any(String),
+                blocksCommit: 'src-1',
             },
         ]);
         expect(ctx.stateManager.saveProject).toHaveBeenCalledWith(project);

@@ -57,6 +57,8 @@ describe('toInstalledBlockLibrary', () => {
     };
 
     it('writes the record creation and install share, with no added-entries field', () => {
-        expect(toInstalledBlockLibrary(version, 'now')).toStrictEqual({ ...version, installedAt: 'now' });
+        expect(toInstalledBlockLibrary(version, 'now')).toStrictEqual({
+            ...version, installedAt: 'now', blocksCommit: 'c',
+        });
     });
 });

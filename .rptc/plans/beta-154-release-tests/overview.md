@@ -577,3 +577,32 @@ go. Writes to GitHub and DA.live. Ends with both throwaway projects deleted.
    that address as a normal page.
 
 **Result:**
+
+## 16. A block library's update replaces its blocks (EDS-91)
+
+Use a throwaway **Bodea** storefront project. It writes to that project's GitHub repository, so it starts
+on the owner's go. Ends with the project deleted.
+
+#### 16.1 Untouched blocks are replaced, edited ones stay
+
+1. Create the project. Then make it look like one an earlier Demo Builder had "updated": in its GitHub
+   repository put `blocks/triptych`, `blocks/hero-5` and `blocks/hero-6` back to the files at commit
+   `1a20868` of `skukla/bodea-source`, and change one color in `blocks/hero-6/hero-6.css`. Close the
+   project and delete the `blocksCommit` line of Bodea Blocks from its `.demo-builder.json`.
+2. Run **Check for Updates**. Expect Bodea Blocks offered, though its version has not moved.
+3. Apply it. With the setting on **Ask First**, expect the question to say a block you edited stays as it
+   is. Choose **Replace Blocks**.
+4. Expect the report to say 2 blocks were replaced with the new version, and that 1 was left as it is:
+   "hero-6 (changed since it was added)".
+5. On GitHub, expect one new commit on `main`, "chore: update Bodea Blocks (2 blocks)", with files only
+   under `blocks/triptych` and `blocks/hero-5`. Look at both blocks on the site.
+6. Run **Check for Updates** again. Expect Bodea Blocks not offered.
+7. Revert that commit on GitHub. Expect the two blocks back as they were: that is the undo.
+
+#### 16.2 The same through the agent
+
+1. Delete the `blocksCommit` line again. Set **Block Libraries: Sync Behavior** to **Automatic**.
+2. Ask the agent: "Apply the updates for this project." Expect it to ask before it applies, then to say
+   2 blocks were replaced and name hero-6 as left because it was changed.
+
+**Result:**

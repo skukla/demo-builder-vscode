@@ -530,9 +530,11 @@ describe('add-ons', () => {
 
     it('says which entries an update left out because the SC removed them (EDS-36)', async () => {
         const ctx = makeCtx();
-        mockApplyBlockLibraryUpdateResolved.mockResolvedValue([
-            { library: 'Lib A', file: 'component-models.json', id: 'promo' },
-        ]);
+        mockApplyBlockLibraryUpdateResolved.mockResolvedValue({
+            removedByHand: [{ library: 'Lib A', file: 'component-models.json', id: 'promo' }],
+            replaced: [],
+            left: [],
+        });
 
         const res = await applyUpdatesHeadless(
             { ...emptySelections(), blockLibrary: [lib()] },
@@ -545,6 +547,26 @@ describe('add-ons', () => {
             errors: [],
             leftOut: [
                 'Lib A in demo: Left out 1 block entry removed by hand: promo (component-models.json).',
+            ],
+        });
+    });
+
+    it('says how many blocks got their new version, and names each it left as it is (EDS-91)', async () => {
+        mockApplyBlockLibraryUpdateResolved.mockResolvedValue({
+            removedByHand: [],
+            replaced: ['hero', 'tabs'],
+            left: [{ id: 'quote', reason: 'changed' }, { id: 'promo', reason: 'unverified' }],
+        });
+
+        const res = await applyUpdatesHeadless({ ...emptySelections(), blockLibrary: [lib()] }, makeCtx());
+
+        expect(res.addon).toEqual({
+            successCount: 1,
+            failCount: 0,
+            errors: [],
+            applied: ['Lib A in demo: 2 blocks replaced with the new version.'],
+            leftOut: [
+                'Lib A in demo: Left 2 blocks as they are: quote (changed since it was added), promo (could not be compared with the library).',
             ],
         });
     });

@@ -102,7 +102,7 @@ describe('applyBlockLibraryUpdateResolved when the project no longer lists the l
                 'disabled',
                 ctx,
             ),
-        ).resolves.toStrictEqual([]);
+        ).resolves.toStrictEqual({ removedByHand: [], replaced: [], left: [] });
 
         expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
         expect(ctx.stateManager.saveProject).not.toHaveBeenCalled();

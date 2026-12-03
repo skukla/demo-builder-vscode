@@ -87,6 +87,14 @@ export interface InstalledBlockLibrary extends LibraryVersionInfo {
     /** ISO date string when blocks were installed */
     installedAt: string;
     /**
+     * The library commit the copied block folders were last brought to: the one
+     * they were installed at, then the one of each update that replaced or
+     * checked every block. When it is absent or not `commitSha`, blocks can be
+     * older than the record: until EDS-91 an update moved `commitSha` on and
+     * replaced nothing. The update check then compares them itself.
+     */
+    blocksCommit?: string;
+    /**
      * The entries an install before EDS-71 added to the storefront's Universal
      * Editor files from this library. Absent when it added none, on records
      * written before 2026-10-09, and on every install since EDS-71.

@@ -30,6 +30,7 @@ import {
     type RemovedByHandEntry,
 } from './addedEntriesRecord';
 import type { GitHubFileOperations } from './github/githubFileOperations';
+import { libraryFileEntry } from './libraryFileEntry';
 import type { GitHubTreeInput } from './types';
 import { refOfSource } from '@/core/releases/componentRelease';
 import { plain } from '@/core/utils/plainText';
@@ -272,15 +273,7 @@ export async function installBlockCollections(
 
         for (const libData of libraryBlockFiles) {
             for (const file of libData.files) {
-                const content = await githubFileOps.getBlobContent(
-                    libData.source.owner, libData.source.repo, file.sha,
-                );
-                treeEntries.push({
-                    path: file.path,
-                    mode: '100644',
-                    type: 'blob',
-                    content,
-                });
+                treeEntries.push(await libraryFileEntry(githubFileOps, libData.source, { destOwner, destRepo }, file));
             }
         }
 

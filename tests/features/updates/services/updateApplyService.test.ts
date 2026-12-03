@@ -136,7 +136,7 @@ describe('applyUpdatesHeadless', () => {
         });
         updateComponentMock.mockResolvedValue(undefined);
         executeMock.mockResolvedValue({ code: 0, stdout: '', stderr: '' });
-        applyBlockResolvedMock.mockResolvedValue([]);
+        applyBlockResolvedMock.mockResolvedValue({ removedByHand: [], replaced: [], left: [] });
         shouldSkipMock.mockReturnValue(false);
     });
 

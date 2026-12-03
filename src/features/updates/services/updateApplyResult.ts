@@ -72,13 +72,13 @@ export interface CategoryResult {
      * to open that project).
      */
     deferred?: PlainText[];
-    /** One plain line per integration pair updated: what the update did (AB-73). */
+    /** One plain line per integration pair updated (AB-73) or block library that replaced blocks (EDS-91). */
     applied?: PlainText[];
     /** One plain line per block library installed: what was added to the storefront. */
     installed?: PlainText[];
     /**
-     * One plain line per block library update that left block folders out
-     * because the SC had removed them by hand (EDS-36).
+     * One plain line per block library update that left blocks as they are: folders the
+     * SC had removed by hand (EDS-36), and blocks they changed (EDS-91).
      */
     leftOut?: PlainText[];
     /**

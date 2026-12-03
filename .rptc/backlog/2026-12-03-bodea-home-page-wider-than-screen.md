@@ -1,0 +1,22 @@
+---
+id: EDS-110
+kind: fix
+area: eds
+needs: []
+value: med
+status: backlog
+---
+
+# Bodea's home page is wider than the screen
+
+Filed 2026-12-03. The owner chose "Fix the home page width (Recommended)". The page scrolls sideways.
+The owner's own Bodea storefront does it too, and so does the site Bodea was ported from.
+
+**Cause.** In `skukla/bodea-source`, `blocks/features-grid/features-grid.css` (`.fg-inner`) and
+`blocks/how-it-works-stats/how-it-works-stats.css` (`.hiws-inner`) set `width: 100%` and add padding to
+it, without `box-sizing: border-box`. So each is 80px wider than the page, 40px on a phone. Beside it,
+the features grid's heading is a `<header>` and takes the site header's fixed height, so its cards cover
+it.
+
+**Where.** Branch `fix/home-page-width` of `skukla/bodea-source`, not pushed to `main` and not released:
+the owner sees the pictures first.

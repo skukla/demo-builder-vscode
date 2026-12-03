@@ -64,7 +64,7 @@ export const questionsInModal: UpdateQuestions = {
         const answer = await askDuringOperation(
             {
                 title: plain('Replace the Blocks?'),
-                message: plainLine`"${REPLACE_BLOCKS}" puts in the new versions, and any edits you made to these blocks are lost. "${KEEP_BLOCKS}" leaves them as they are.`,
+                message: plainLine`"${REPLACE_BLOCKS}" puts in the new versions. A block you edited stays as it is. "${KEEP_BLOCKS}" leaves them all as they are.`,
             },
             REPLACE_BLOCKS,
             KEEP_BLOCKS,
