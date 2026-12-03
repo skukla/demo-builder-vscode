@@ -41,6 +41,7 @@ import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
 import { endStatus } from '@/core/ui/utils/runEnding';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { SaveQuestion } from '@/features/data-installer/saveAsName';
 import type { ProjectsBatchAction } from '@/types/projectsBatch';
@@ -48,8 +49,8 @@ import type { OperationPrompt } from '@/types/webviewPayloads';
 
 const NO_ACTIONS: ActionButton[] = [];
 
-/** A failed read's title, a literal type, so the label scan reads it where the window draws it. */
-const UNREAD_TITLE = "Couldn't Read Projects";
+/** A failed read's outcome. */
+const UNREAD_TITLE = plain("Couldn't Read Projects");
 
 /** The question the run is paused on, while it is. A task's heading is the window's title. */
 function askingOf(controls: ProjectsBatchControls): OperationPrompt | undefined {
@@ -108,7 +109,7 @@ function titleOf(controls: ProjectsBatchControls): string {
 }
 
 /** What an ended run did, under its mark: the end's sentence with the projects taken out. */
-function outcomeOf(controls: ProjectsBatchControls, view: Extract<BatchView, { phase: 'running' }>): string {
+function outcomeOf(controls: ProjectsBatchControls, view: Extract<BatchView, { phase: 'running' }>): PlainText {
     const { progress } = controls;
     const subject = subjectOf(view);
     const fell = progress?.state === 'failed' || Boolean(progress?.warning);

@@ -4737,7 +4737,7 @@
             "anchors": [
                 "}, [updateEdsConfig, resetCreation]);"
             ],
-            "line": 196,
+            "line": 197,
             "mutants": 1,
             "category": "other",
             "reason": "Emptying handleCreateNew's dependency array pins it to the first updateEdsConfig, and so to the edsConfig present at mount. Its patch cannot show that: handleCreateNew explicitly sets repoMode, repoName, selectedRepo, existingRepo, resetToTemplate, createdRepo and daLiveSite - every field a repository selection or a name keystroke can change between mount and the press. Whatever stale config it spreads is overwritten field for field by the patch itself, so no input distinguishes the stale closure from a fresh one. The sibling handler (handleUseExisting, the same anchor on a later line) does NOT overwrite repoName, which is why its mutant is killed by a test rather than recorded here.",
@@ -9446,7 +9446,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 96,
+            "line": 97,
             "mutants": 1,
             "category": "other",
             "reason": "A useCallback dependency array of constants is compared element-wise with Object.is on every render, so a literal ['Stryker was here'] invalidates the memo exactly as often as [] does \u2014 never. The callback identity, and therefore everything downstream of it, is byte-for-byte the same either way. Verified by planting all eight at once: the five suites pass unchanged, and no assertion could distinguish them because there is nothing to distinguish. Re-homed 2026-10-08 (EDS-8): the callbacks moved unchanged from IntegrationsScreen.tsx into useIntegrationsScreenActions.ts, and the cold focused run there reported the same survivors.",
@@ -9474,7 +9474,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 77,
+            "line": 78,
             "mutants": 1,
             "category": "other",
             "reason": "The dependency array of the once-per-visit update-check effect holds no variables, so React compares a literal ['Stryker was here'] element-wise with Object.is against the same literal on every render and never re-runs or re-creates it, exactly as with []. Nothing observable differs: the useIntegrationsScreenActions suite asserts the update check is posted once across a re-render and that the handlers keep their identity, and both still pass under the mutant (cold focused run, 2026-10-08). Survived on IntegrationsScreen.tsx before the EDS-8 split too, unledgered there.",
@@ -9487,7 +9487,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 81,
+            "line": 82,
             "mutants": 1,
             "category": "other",
             "reason": "The dependency array of handleBack holds no variables, so React compares a literal ['Stryker was here'] element-wise with Object.is against the same literal on every render and never re-runs or re-creates it, exactly as with []. Nothing observable differs: the useIntegrationsScreenActions suite asserts the update check is posted once across a re-render and that the handlers keep their identity, and both still pass under the mutant (cold focused run, 2026-10-08). Survived on IntegrationsScreen.tsx before the EDS-8 split too, unledgered there.",
@@ -9500,7 +9500,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 100,
+            "line": 101,
             "mutants": 1,
             "category": "other",
             "reason": "The dependency array of handleRefresh holds no variables, so React compares a literal ['Stryker was here'] element-wise with Object.is against the same literal on every render and never re-runs or re-creates it, exactly as with []. Nothing observable differs: the useIntegrationsScreenActions suite asserts the update check is posted once across a re-render and that the handlers keep their identity, and both still pass under the mutant (cold focused run, 2026-10-08). Survived on IntegrationsScreen.tsx before the EDS-8 split too, unledgered there.",

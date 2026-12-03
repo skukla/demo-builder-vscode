@@ -4,7 +4,7 @@ kind: feature
 area: data-installer
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # The result window's outcome line is the data installer's last unmarked sentence

@@ -67,8 +67,8 @@ import { plain } from '@/core/utils/plainText';
 const OPERATION = {
     id: 'republish:bodea',
     title: 'Republishing Bodea',
-    failureTitle: "Couldn't Republish Bodea",
-    successTitle: 'Bodea Republished',
+    failureTitle: plain("Couldn't Republish Bodea"),
+    successTitle: plain('Bodea Republished'),
     thing: 'Bodea',
     run: 1,
     resume: false,
@@ -235,8 +235,8 @@ it('still offers Run in Background when nothing is being asked', async () => {
     expect(mockPostMessage).toHaveBeenCalledWith('backgroundOperation', {
         id: OPERATION.id,
         title: OPERATION.title,
-        doneTitle: 'Bodea Republished',
-        failedTitle: "Couldn't Republish Bodea",
+        doneTitle: plain('Bodea Republished'),
+        failedTitle: plain("Couldn't Republish Bodea"),
     });
 });
 
@@ -261,8 +261,8 @@ describe('an operation with a subject', () => {
         expect(mockPostMessage).toHaveBeenCalledWith('backgroundOperation', {
             id: OPERATION.id,
             title: 'Changing Destination: Acme Test App 2, Production',
-            doneTitle: 'Bodea Republished',
-            failedTitle: "Couldn't Republish Bodea",
+            doneTitle: plain('Bodea Republished'),
+            failedTitle: plain("Couldn't Republish Bodea"),
         });
     });
 });

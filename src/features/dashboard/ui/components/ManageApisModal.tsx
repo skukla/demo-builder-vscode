@@ -36,6 +36,7 @@ import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { expectationFor } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { CloudGrouping } from '@/types/adobeApis';
 import { ErrorCode } from '@/types/errorCodes';
@@ -89,9 +90,9 @@ export interface ManageApisModalProps {
 /** Every string the dialog shows that it does not take from the extension, in one place. */
 export const MANAGE_APIS_COPY = {
     title: (name: string) => `Manage APIs for ${name}`,
-    loadFailedTitle: "Couldn't Load Adobe APIs",
+    loadFailedTitle: plain("Couldn't Load Adobe APIs"),
     retry: 'Retry',
-    signInTitle: 'Sign In to Adobe',
+    signInTitle: plain('Sign In to Adobe'),
     signIn: 'Sign In with Adobe',
     // Says the browser is coming before it does: an unannounced jump reads as a glitch.
     signInBody: "Your Adobe session has ended. Sign in to manage this app's API access. Adobe sign-in will open in your browser.",

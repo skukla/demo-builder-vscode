@@ -90,7 +90,7 @@ import {
  * step's refusal are typed `PlainText` now and handed on whole, their raw words beside them.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 55,
+    uiWords: 50,
     modalWarnings: 0,
     messageFields: 146,
     handedOn: 333,

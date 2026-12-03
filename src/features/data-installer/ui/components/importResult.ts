@@ -39,7 +39,7 @@ export interface ResultContent {
      * The result as one sentence, "Bodea Installed", as a notification says it; the window shows it
      * split at `thing` (`resultOutcome`).
      */
-    title: string;
+    title: PlainText;
     /** What it is about, the window's title: the datapack's name. */
     thing?: string;
     /** What is left to read, in plain words (walk F221). */
@@ -85,7 +85,7 @@ export function resultStatus(result: ResultContent): ModalStatus | undefined {
  * result for Restore, Update and an install of what the store already matches (owner walk Q8).
  */
 export function upToDateResult(name: string): ResultContent {
-    return { variant: 'success', title: `${name} Is Up to Date`, thing: name, finished: true };
+    return { variant: 'success', title: plainLine`${plainName(name)} Is Up to Date`, thing: name, finished: true };
 }
 
 /**
@@ -101,21 +101,21 @@ export function isUpToDate(preview: ChangePreview): boolean {
 /** Which operation, in the words each place needs. */
 interface OperationWords {
     /** "Installed" / "Uninstalled" */
-    done: string;
+    done: PlainText;
     /** "Install" / "Uninstall", for a title */
-    verbTitle: string;
+    verbTitle: PlainText;
     /** "install" / "uninstall", for a sentence */
     noun: string;
     /** "Install" / "Uninstall", for a title */
-    nounTitle: string;
+    nounTitle: PlainText;
     /** "The install continues in the background." */
     continues: PlainText;
 }
 
 function wordsFor(operation: 'start' | 'reset' | undefined): OperationWords {
     return operation === 'reset'
-        ? { done: 'Uninstalled', verbTitle: 'Uninstall', noun: 'uninstall', nounTitle: 'Uninstall', continues: plain('The uninstall continues in the background.') }
-        : { done: 'Installed', verbTitle: 'Install', noun: 'install', nounTitle: 'Install', continues: plain('The install continues in the background.') };
+        ? { done: plain('Uninstalled'), verbTitle: plain('Uninstall'), noun: 'uninstall', nounTitle: plain('Uninstall'), continues: plain('The uninstall continues in the background.') }
+        : { done: plain('Installed'), verbTitle: plain('Install'), noun: 'install', nounTitle: plain('Install'), continues: plain('The install continues in the background.') };
 }
 
 /**
@@ -161,11 +161,11 @@ function resolveUnnamed(lastAction: LastAction | null, sources: Parameters<typeo
                 return notSavedRun(request.failure.message, name, sources.replacing);
             }
             if (request.failure?.code === ErrorCode.CHANGES_NOT_SAVED) {
-                return { variant: 'error', title: "Couldn't Save Changes", message: plain('Nothing was uninstalled.'), details: [request.failure.message], backToConfirm: true };
+                return { variant: 'error', title: plain("Couldn't Save Changes"), message: plain('Nothing was uninstalled.'), details: [request.failure.message], backToConfirm: true };
             }
             if (request.failure) {
                 // Named, as every datapack result is (owner, 2026-11-10): "Couldn't Uninstall My Luma".
-                return { variant: 'error', title: `Couldn't ${words.verbTitle} ${name}`, message: request.failure.message };
+                return { variant: 'error', title: plainLine`Couldn't ${words.verbTitle} ${plainName(name)}`, message: request.failure.message };
             }
             // The terminal record for THIS session's job. A running record is
             // the watching view's business, not a result.
@@ -292,11 +292,11 @@ function uninstallResult(record: ImportJobRecord, name: string): ResultContent {
  * pass says what it means for this datapack, and its footer offers the install itself (Flow 2.14).
  */
 function dryRunResult(dryRun: DataInstallerRequest<ValidationResult>, name: string): ResultContent | null {
-    if (dryRun.failure) return { variant: 'error', title: 'Dry Run Failed', message: dryRun.failure.message };
+    if (dryRun.failure) return { variant: 'error', title: plain('Dry Run Failed'), message: dryRun.failure.message };
     if (!dryRun.value) return null;
     return dryRun.value.valid
-        ? { variant: 'success', title: 'Dry Run Passed', message: plainLine`${plainName(name)} can be installed here. Nothing was written.` }
-        : { variant: 'warning', title: 'Dry Run Found a Problem', message: refusalWords(dryRun.value, INSTALL_REJECTED), action: 'fix' };
+        ? { variant: 'success', title: plain('Dry Run Passed'), message: plainLine`${plainName(name)} can be installed here. Nothing was written.` }
+        : { variant: 'warning', title: plain('Dry Run Found a Problem'), message: refusalWords(dryRun.value, INSTALL_REJECTED), action: 'fix' };
 }
 
 /**
@@ -319,7 +319,7 @@ function successResult(record: ImportJobRecord, name: string, words: OperationWo
     if (record.keptRoot) {
         return {
             variant: 'warning',
-            title: `One Step Left to Uninstall ${name}`,
+            title: plainLine`One Step Left to Uninstall ${plainName(name)}`,
             // Plain words (walk F153): which store, that it is the store's root, what stayed, and
             // that the rest went.
             message: plainLine`${plainName(record.keptRoot.store)} still uses the category ${plainName(record.keptRoot.category)} as its root category, so Demo Builder couldn't delete that category. Everything else is uninstalled.`,
@@ -327,7 +327,7 @@ function successResult(record: ImportJobRecord, name: string, words: OperationWo
         };
     }
     // The datapack, then what happened to it, as "My Luma Installed" (review, 2026-11-10).
-    return { variant: 'success', title: `${name} ${words.done}`, ...leftToKnow(record) };
+    return { variant: 'success', title: plainLine`${plainName(name)} ${words.done}`, ...leftToKnow(record) };
 }
 
 /** What is left to say of a job that has no rows to end on. */
@@ -335,14 +335,14 @@ function unfinishedResult(record: ImportJobRecord, words: OperationWords): Resul
     const later = plain('Still running. The result will be on the Activity tab.');
     switch (record.outcome) {
         case 'never-registered':
-            return { variant: 'error', title: `${words.nounTitle} Did Not Start`, message: plainFailure(record.reason) };
+            return { variant: 'error', title: plainLine`${words.nounTitle} Did Not Start`, message: plainFailure(record.reason) };
         case 'stopped':
-            return { variant: 'info', title: 'Running in Background', message: words.continues };
+            return { variant: 'info', title: plain('Running in Background'), message: words.continues };
         case 'still-running':
-            return { variant: 'info', title: 'Still Running', message: later };
+            return { variant: 'info', title: plain('Still Running'), message: later };
         case 'unwatchable':
-            return { variant: 'warning', title: `${words.nounTitle} Status Unknown`, message: later };
+            return { variant: 'warning', title: plainLine`${words.nounTitle} Status Unknown`, message: later };
         default:
-            return { variant: 'info', title: String(record.outcome) };
+            return { variant: 'info', title: plain('Status Unknown') };
     }
 }

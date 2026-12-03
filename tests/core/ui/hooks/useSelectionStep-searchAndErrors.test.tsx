@@ -5,6 +5,7 @@
  */
 
 // Import mock exports from testUtils
+import { plain } from '@/core/utils/plainText';
 import {
     useSelectionStep,
 } from './useSelectionStep.testUtils';
@@ -202,7 +203,7 @@ describe('useSelectionStep - Search, Filter, and Error Handling', () => {
         it('should handle validation errors before load', () => {
             const validateBeforeLoad = jest.fn(() => ({
                 valid: false,
-                error: 'No organization selected',
+                error: plain('No organization selected'),
             }));
 
             const { result } = renderHook(() =>

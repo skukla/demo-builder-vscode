@@ -9,6 +9,7 @@
  * @module features/projects-dashboard/ui/batchWords
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { ProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { ProjectsBatchAction } from '@/types/projectsBatch';
 
@@ -72,11 +73,11 @@ export const PROJECTS_KIND = 'Projects';
  *
  * @param fell - the run failed, or some project did not go through
  */
-export function endTitle({ action, one }: BatchSubject, fell: boolean): string {
+export function endTitle({ action, one }: BatchSubject, fell: boolean): PlainText {
     if (action === 'delete') {
-        if (fell) return one ? `Couldn't Delete ${one}` : "Couldn't Delete Projects";
-        return one ? `${one} Deleted` : 'Projects Deleted';
+        if (fell) return one ? plainLine`Couldn't Delete ${plainName(one)}` : plain("Couldn't Delete Projects");
+        return one ? plainLine`${plainName(one)} Deleted` : plain('Projects Deleted');
     }
-    if (fell) return one ? `Couldn't Reset ${one}` : "Couldn't Reset Projects";
-    return one ? `${one} Reset` : 'Projects Reset';
+    if (fell) return one ? plainLine`Couldn't Reset ${plainName(one)}` : plain("Couldn't Reset Projects");
+    return one ? plainLine`${plainName(one)} Reset` : plain('Projects Reset');
 }

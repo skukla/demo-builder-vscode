@@ -17,6 +17,7 @@ import { OperationProgressModal, type ProgressModalNextStep } from '@/core/ui/co
 import { useOperationRunner } from '@/core/ui/hooks/useOperationRunner';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import type { ClearInstanceRequest, DemoDataRequest } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
 import type { ClearAgainOffer, OperationOffer } from '@/types/webviewPayloads';
@@ -78,8 +79,8 @@ export function useClearDemoData(onClosed: () => void, clearAgain?: ClearAgain):
                 thing: 'Demo Data',
                 subject: websites.join(', '),
                 // Named by the button's thing, Demo Data: a list of websites would put a comma in the title.
-                failureTitle: "Couldn't Clear Demo Data",
-                successTitle: 'Demo Data Cleared',
+                failureTitle: plain("Couldn't Clear Demo Data"),
+                successTitle: plain('Demo Data Cleared'),
             }, (response) => resolve(needsAnswer(response))));
         },
         [startWhenItBegins],
@@ -96,8 +97,8 @@ export function useClearDemoData(onClosed: () => void, clearAgain?: ClearAgain):
                 title: 'Clearing Commerce Instance',
                 thing: 'Commerce Instance',
                 subject: websites.join(', '),
-                failureTitle: "Couldn't Clear Commerce Instance",
-                successTitle: 'Commerce Instance Cleared',
+                failureTitle: plain("Couldn't Clear Commerce Instance"),
+                successTitle: plain('Commerce Instance Cleared'),
             }, (response) => resolve(needsAnswer(response))));
         },
         [startWhenItBegins],

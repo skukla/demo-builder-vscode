@@ -24,6 +24,7 @@ import {
     useProjectsBatch,
     type ProjectsBatchControls,
 } from '@/features/projects-dashboard/ui/hooks/useProjectsBatch';
+import { plain } from '@/core/utils/plainText';
 
 const mockAddDemoModal = jest.fn();
 const mockShareModal = jest.fn();
@@ -100,8 +101,8 @@ const SYNC_OPERATION: ScreenOperation = {
     name: 'My Demo',
     message: 'syncStorefront',
     title: 'Syncing the Storefront',
-    failureTitle: "Couldn't Sync the Storefront",
-    successTitle: 'Storefront Synced',
+    failureTitle: plain("Couldn't Sync the Storefront"),
+    successTitle: plain('Storefront Synced'),
     thing: 'Storefront',
     run: 1,
     resume: false,

@@ -223,7 +223,7 @@ function loadResult(args: {
 }): ResultContent | null {
     const { openError, file, outcome, loadError } = args;
     if (openError || !file) {
-        return { variant: 'error', title: "Couldn't Open the File", thing: 'File', message: openError ?? plain('No file was opened.') };
+        return { variant: 'error', title: plain("Couldn't Open the File"), thing: 'File', message: openError ?? plain('No file was opened.') };
     }
     const name = loadedName(file, outcome);
     if (!outcome && !loadError) return null;
@@ -236,16 +236,16 @@ function loadResult(args: {
         ...(layer?.reason ? [plainLine`Store Configuration: ${layerWords(layer)}`] : []),
     ];
     if (loadError) {
-        return { variant: 'error', title: `Couldn't Add ${name}`, thing: name, message: loadError, details };
+        return { variant: 'error', title: plainLine`Couldn't Add ${plainName(name)}`, thing: name, message: loadError, details };
     }
     const stored = outcome?.stored.length ?? 0;
     const failed = outcome?.failed.length ?? 0;
     const landed = layer?.outcome === 'created' || layer?.outcome === 'updated';
     const where = loadedWhere(outcome?.target === 'installer', landed);
-    if (details.length === 0) return { variant: 'success', title: `${name} Loaded`, thing: name, message: where };
+    if (details.length === 0) return { variant: 'success', title: plainLine`${plainName(name)} Loaded`, thing: name, message: where };
     // Partly: the count says how much, the details say what was refused and why.
     const message = failed > 0 ? plainLine`Loaded ${stored} of ${stored + failed} data types. ${where}` : where;
-    return { variant: 'warning', title: `${name} ${failed > 0 ? 'Partly Loaded' : 'Loaded'}`, thing: name, message, details };
+    return { variant: 'warning', title: failed > 0 ? plainLine`${plainName(name)} Partly Loaded` : plainLine`${plainName(name)} Loaded`, thing: name, message, details };
 }
 
 /** Why the file's store configuration did not land: Demo Builder's words, else the library's refusal. */

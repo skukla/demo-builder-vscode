@@ -915,6 +915,12 @@ sentence, and the registration carries `said` to it. The prerequisite rows no lo
 words, though `PrerequisiteStatusPayload.message` is still a `string`. What sign-in keeps unmarked is
 codes, guards against a mistake in our own code, and answers whose sentence is in `said`.
 
+**5b, first part: the shared windows (2026-12-02, DI-28).** 5b reached past the review limit of 60
+source files, so it is two commits. This one types every run's and result's title where a screen writes
+it (`ScreenOperation`, `jobWords`, `endTitle`, `ResultContent`), so the outcome cut from it and the
+notification a closed window ends in are ours. `resultOutcome` cuts with `plainSlice`. The Title Case
+check reads through `plain`, `plainName` and `plainLine`, so a typed title is still checked.
+
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
   becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the

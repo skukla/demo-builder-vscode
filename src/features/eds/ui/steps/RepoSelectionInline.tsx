@@ -28,6 +28,7 @@ import { computeRepoValid, isJustCreatedSelection } from './repoSelectionInline.
 import { ResetToTemplateOption } from './ResetToTemplateOption';
 import { SelectionStepContent } from '@/core/ui/components/selection/SelectionStepContent';
 import { useSelectionStep } from '@/core/ui/hooks/useSelectionStep';
+import { plain } from '@/core/utils/plainText';
 import { normalizeRepositoryName } from '@/core/validation/normalizers';
 import type { GitHubRepoItem } from '@/types/webview';
 import type { BaseStepProps } from '@/types/wizard';
@@ -139,7 +140,7 @@ export function RepoSelectionInline({
             if (!state.edsConfig?.githubAuth?.isAuthenticated) {
                 return {
                     valid: false,
-                    error: 'GitHub authentication required. Please go back and authenticate.',
+                    error: plain('GitHub authentication required. Please go back and authenticate.'),
                 };
             }
             return { valid: true };

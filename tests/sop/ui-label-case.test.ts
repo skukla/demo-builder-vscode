@@ -221,6 +221,16 @@ describe('the scan catches what it says it catches', () => {
             '<SectionLabel>: Start from',
         ],
         [
+            'a title marked plain',
+            '<Modal title={plain("Clear demo data")} />',
+            'Modal.title: Clear demo data',
+        ],
+        [
+            'a title built with plainLine',
+            '<Modal title={plainLine`Clear data of ${plainName(name)}`} />',
+            'Modal.title: Clear data of ${}',
+        ],
+        [
             'a plain label by class',
             '<span className="datapack-import-label">Data types</span>',
             '<datapack-import-label>: Data types',

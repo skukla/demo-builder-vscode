@@ -276,7 +276,7 @@ describe('a hosted operation sent to the background', () => {
     it('asks in a notification, since no window is left to ask in', async () => {
         const send = jest.fn();
         startModalRun('op-bg', send);
-        openBackgroundNotice('Installing Frescopa', { doneTitle: 'Frescopa Installed', failedTitle: "Couldn't Install Frescopa" }, { id: 'op-bg', state: 'running' }, () => true);
+        openBackgroundNotice('Installing Frescopa', { doneTitle: plain('Frescopa Installed'), failedTitle: plain("Couldn't Install Frescopa") }, { id: 'op-bg', state: 'running' }, () => true);
         await settle();
         showInfo.mockResolvedValueOnce('Skip for Now');
 

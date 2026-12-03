@@ -1199,9 +1199,9 @@ export interface BackgroundOperationRequest {
     /** The window's running title: the notification's while the operation goes. */
     title: string;
     /** The window's success title: "Bodea Installed". */
-    doneTitle: string;
+    doneTitle: PlainText;
     /** The window's failure title: "Couldn't Install Bodea". */
-    failedTitle: string;
+    failedTitle: PlainText;
     /** The title the window ends on with a warning, when it is neither of those ("Some Updates Didn't Apply"). */
-    warnedTitle?: string;
+    warnedTitle?: PlainText;
 }

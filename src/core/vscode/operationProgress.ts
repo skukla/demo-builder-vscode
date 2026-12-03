@@ -209,9 +209,8 @@ export const handleGetOperationProgress: MessageHandler<{ id?: string }> = async
 const MAX_TITLE = 200;
 
 /** A title the window gave: present, and the length of a title, never prose. */
-function titleOf(value: unknown): string | undefined {
-    const title = typeof value === 'string' ? value.trim() : '';
-    return title && title.length <= MAX_TITLE ? title : undefined;
+function titleOf<T extends string>(value: T | undefined): T | undefined {
+    return typeof value === 'string' && value.trim() && value.length <= MAX_TITLE ? value : undefined;
 }
 
 /**

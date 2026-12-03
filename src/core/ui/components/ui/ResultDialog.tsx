@@ -22,7 +22,7 @@ import { ResultBody } from '@/core/ui/components/feedback/ResultBody';
 import type { StepStatus } from '@/core/ui/components/feedback/StepStatusIcon';
 import { WorkRow } from '@/core/ui/components/feedback/WorkRow';
 import { Modal, type ActionButton, type ModalStatus } from '@/core/ui/components/ui/Modal';
-import { notYetPlain } from '@/core/utils/plainText';
+import type { PlainText } from '@/core/utils/plainText';
 
 /** The one extra thing a result can offer beside Close. */
 export interface ResultAction {
@@ -61,7 +61,7 @@ export interface ResultDialogProps {
     /** The thing it is about: "My Luma"; the kind when there is no one thing. */
     title: string;
     /** What happened, under the mark: "Installed", "Couldn't Install". */
-    outcome: string;
+    outcome: PlainText;
     status: ModalStatus;
     /** What the SC still has to read, one line per child. None: the title says it all. */
     children?: React.ReactNode;
@@ -100,7 +100,7 @@ export function ResultDialog({
                     onClose={onClose}
                     actionButtons={resultActionButtons(action)}
                 >
-                    <ResultBody status={status} outcome={notYetPlain(outcome)} lines={lines}>
+                    <ResultBody status={status} outcome={outcome} lines={lines}>
                         {rows.map((row) => (
                             <div key={row.label} className="dialog-row-action">
                                 <WorkRow status={row.status} label={row.label} note={row.note} why={row.status === 'error'} />
@@ -118,7 +118,7 @@ export interface ResultWindowProps {
     /** The thing it is about: "My Luma"; the kind when there is no one thing. */
     title: string;
     /** What happened, under the mark: "Installed", "Found a Problem". */
-    outcome: string;
+    outcome: PlainText;
     /** The mark's colour; none for an end that is neither good nor bad. */
     status?: ModalStatus;
     /** What is left to read, a line each: one is centred, several read left-aligned. */
@@ -168,7 +168,7 @@ export function ResultWindow({
             startButtons={startButtons}
             actionButtons={actionButtons}
         >
-            <ResultBody status={status} outcome={notYetPlain(outcome)} {...(lines ? { lines } : {})} {...(tookMs === undefined ? {} : { tookMs })}>
+            <ResultBody status={status} outcome={outcome} {...(lines ? { lines } : {})} {...(tookMs === undefined ? {} : { tookMs })}>
                 {children}
             </ResultBody>
         </Modal>

@@ -96,7 +96,7 @@ describe('started from a button on a screen (R1)', () => {
     it('carries a success title of the run’s own when it has one', async () => {
         await withOperationProgress({ id: ID, title: 'Saving My Luma', inModal: true }, async () => ({
             success: true,
-            title: 'No Changes to Save',
+            title: plain('No Changes to Save'),
             note: plain("Nothing changed since this demo's last save, so nothing was saved."),
         }));
 

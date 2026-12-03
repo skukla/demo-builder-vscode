@@ -13,6 +13,7 @@
  */
 
 import type { ImportJobRecord, JobPurpose } from './types';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 /**
  * The verb of a datapack's moves in Commerce: a Switch installs over another datapack; a Restore
@@ -55,15 +56,15 @@ export const STORE_CONFIGURATION = 'Store Configuration';
 export const UNINSTALL_DATAPACK = 'Uninstall Datapack';
 
 /** "Install My Luma" on the form; "Installing My Luma" while it runs. */
-export function installTitle(name: string, running = false): string {
-    return `${running ? 'Installing' : INSTALL} ${name}`;
+export function installTitle(name: string, running = false): PlainText {
+    return plainLine`${running ? plain('Installing') : plain(INSTALL)} ${plainName(name)}`;
 }
 
 /** A job's titles: while it runs, once it is done, and when it failed. */
 export interface JobWords {
-    running: string;
-    done: string;
-    failed: string;
+    running: PlainText;
+    done: PlainText;
+    failed: PlainText;
 }
 
 /**
@@ -76,39 +77,39 @@ export function jobWords(purpose: JobPurpose, name: string): JobWords {
     switch (purpose) {
         case 'switch':
             return {
-                running: `Switching to ${name}`,
-                done: `Switched to ${name}`,
-                failed: `Couldn't Switch to ${name}`,
+                running: plainLine`Switching to ${plainName(name)}`,
+                done: plainLine`Switched to ${plainName(name)}`,
+                failed: plainLine`Couldn't Switch to ${plainName(name)}`,
             };
         case 'uninstall':
             return {
-                running: `Uninstalling ${name}`,
-                done: `${name} Uninstalled`,
-                failed: `Couldn't ${UNINSTALL} ${name}`,
+                running: plainLine`Uninstalling ${plainName(name)}`,
+                done: plainLine`${plainName(name)} Uninstalled`,
+                failed: plainLine`Couldn't ${plain(UNINSTALL)} ${plainName(name)}`,
             };
         case 'restore':
             return {
-                running: `Restoring ${name}`,
-                done: `${name} Restored`,
-                failed: `Couldn't Restore ${name}`,
+                running: plainLine`Restoring ${plainName(name)}`,
+                done: plainLine`${plainName(name)} Restored`,
+                failed: plainLine`Couldn't Restore ${plainName(name)}`,
             };
         case 'update':
             return {
-                running: `Installing ${name}`,
-                done: `${name} Installed`,
-                failed: `Couldn't ${INSTALL} ${name}`,
+                running: plainLine`Installing ${plainName(name)}`,
+                done: plainLine`${plainName(name)} Installed`,
+                failed: plainLine`Couldn't ${plain(INSTALL)} ${plainName(name)}`,
             };
         case 'undo':
             return {
-                running: `Restoring ${name}`,
-                done: 'Last Save Undone',
-                failed: "Couldn't Undo Last Save",
+                running: plainLine`Restoring ${plainName(name)}`,
+                done: plain('Last Save Undone'),
+                failed: plain("Couldn't Undo Last Save"),
             };
         default:
             return {
                 running: installTitle(name, true),
-                done: `${name} Installed`,
-                failed: `Couldn't ${INSTALL} ${name}`,
+                done: plainLine`${plainName(name)} Installed`,
+                failed: plainLine`Couldn't ${plain(INSTALL)} ${plainName(name)}`,
             };
     }
 }

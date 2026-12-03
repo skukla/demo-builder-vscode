@@ -43,8 +43,8 @@ import { plain } from '@/core/utils/plainText';
 const ID = 'erp-integration';
 const TITLE = 'Redeploying ERP integration';
 /** The result's own words, which the notification ends in (prototype-conventions rule 21). */
-const DONE = 'ERP Integration Redeployed';
-const FAILED = "Couldn't Redeploy ERP Integration";
+const DONE = plain('ERP Integration Redeployed');
+const FAILED = plain("Couldn't Redeploy ERP Integration");
 const REQUEST: BackgroundOperationRequest = { id: ID, title: TITLE, doneTitle: DONE, failedTitle: FAILED };
 
 async function runningInBackground(): Promise<void> {
@@ -142,7 +142,7 @@ describe('Run in background', () => {
     it("names a success by its own title when the run gave one (a save with nothing to save)", async () => {
         await runningInBackground();
 
-        await pushOperationProgress({ id: ID, state: 'succeeded', title: 'No Changes to Save' });
+        await pushOperationProgress({ id: ID, state: 'succeeded', title: plain('No Changes to Save') });
 
         expect(mockWithProgress).toHaveBeenLastCalledWith(
             expect.objectContaining({ title: 'No Changes to Save' }),
@@ -165,7 +165,7 @@ describe('Run in background', () => {
         await pushOperationProgress({ id: ID, state: 'running', stage: 'Resetting' });
         await handleBackgroundOperation(createMockHandlerContext(), {
             ...REQUEST,
-            warnedTitle: "Couldn't Reset Projects",
+            warnedTitle: plain("Couldn't Reset Projects"),
         });
 
         await pushOperationProgress({ id: ID, state: 'succeeded', warning: plain('1 project not reset.') });

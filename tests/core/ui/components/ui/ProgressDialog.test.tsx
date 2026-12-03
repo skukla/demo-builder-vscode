@@ -7,6 +7,7 @@
  * The real Modal over the shared Spectrum mock.
  */
 
+import { plain } from '@/core/utils/plainText';
 import '@testing-library/jest-dom';
 
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
@@ -59,7 +60,7 @@ describe('ProgressDialog', () => {
 
     it('keeps the size it waited at for its result', () => {
         const { rerender } = renderProgress({ waiting: { label: 'Installing My Luma' } });
-        rerender({ title: 'My Luma', outcome: 'Installed', status: 'success', children: 'Open the store to see it.' });
+        rerender({ title: 'My Luma', outcome: plain('Installed'), status: 'success', children: 'Open the store to see it.' });
 
         expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 'S');
     });
@@ -75,7 +76,7 @@ describe('ProgressDialog', () => {
 
     it('keeps the size of its rows for its result', () => {
         const { rerender } = renderProgress({ rows: ROWS });
-        rerender({ rows: ROWS, title: 'My Luma', outcome: "Couldn't Install", status: 'error' });
+        rerender({ rows: ROWS, title: 'My Luma', outcome: plain("Couldn't Install"), status: 'error' });
 
         expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 'M');
     });
@@ -92,7 +93,7 @@ describe('ProgressDialog', () => {
         renderProgress({
             rows: ROWS,
             title: 'My Luma',
-            outcome: "Couldn't Install",
+            outcome: plain("Couldn't Install"),
             status: 'error',
             children: ['Verify failed.', 'Open the log to see why.'],
             action: { label: 'Retry', onPress },
@@ -127,7 +128,7 @@ describe('ProgressDialog', () => {
 
     // Walk F195 (owner, 2026-11-17): a clean end with nothing to read waits for Close too.
     it('waits for Close after it ended clean with nothing to read', () => {
-        const { onClose } = renderProgress({ rows: ROWS, title: 'My Luma', outcome: 'Installed', status: 'success' });
+        const { onClose } = renderProgress({ rows: ROWS, title: 'My Luma', outcome: plain('Installed'), status: 'success' });
 
         act(() => {
             jest.advanceTimersByTime(TIMEOUTS.UI.RESULT_GLANCE * 3);

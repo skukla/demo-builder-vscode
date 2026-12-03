@@ -145,8 +145,12 @@ const ROOT = join(__dirname, '..', '..');
  *   part of an Adobe project that was not deleted, says our cause (`said`) beside Adobe's words; the
  *   sign-in step's line is typed where it is sent; the site configuration's repair answers our
  *   sentence, with the Configuration Service's words in `agentDetail`.
+ * - 43 -> 33 on 2026-12-02, slice 5 step 5b, its first part, the shared windows (DI-28): core/ui
+ *   5 -> 0, core/vscode 2 -> 0, data-installer 1 -> 0, projects-dashboard 8 -> 6. Every run's and
+ *   result's title is typed where a screen writes it, so the outcome cut from it (`resultOutcome`,
+ *   by `plainSlice`) and the notification a closed window ends in are too.
  */
-const CEILING = 43;
+const CEILING = 33;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

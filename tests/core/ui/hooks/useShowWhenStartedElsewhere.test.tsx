@@ -12,14 +12,15 @@ import { webviewClientHandlers } from '../../../helpers/webviewClientMock';
 import { act, renderHook } from '@testing-library/react';
 import type { ScreenOperation, StartableOperation } from '@/core/ui/hooks/useOperationRunner';
 import { useShowWhenStartedElsewhere } from '@/core/ui/hooks/useShowWhenStartedElsewhere';
+import { plain } from '@/core/utils/plainText';
 
 const OPERATION: StartableOperation = {
     id: 'configure-republish-storefront',
     name: 'storefront',
     message: 'republish-storefront',
     title: 'Republishing storefront',
-    failureTitle: "Couldn't Republish the Storefront",
-    successTitle: 'Storefront Republished',
+    failureTitle: plain("Couldn't Republish the Storefront"),
+    successTitle: plain('Storefront Republished'),
     thing: 'Storefront',
 };
 

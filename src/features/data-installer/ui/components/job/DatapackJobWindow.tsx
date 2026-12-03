@@ -86,7 +86,7 @@ export interface DatapackJobWindowProps {
 
 const NO_INSTANCE: ResultContent = {
     variant: 'warning',
-    title: 'No Commerce Instance',
+    title: plain('No Commerce Instance'),
     message: plain('Connect Commerce on the project dashboard first.'),
 };
 const NO_RECORDS: Record<string, string[]> = {};

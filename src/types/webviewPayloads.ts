@@ -494,7 +494,7 @@ export interface OperationProgressPayload {
     /** What a run that succeeded leaves the SC to know; shown as a plain success, not a warning. */
     note?: PlainText;
     /** A success's own title, in place of the operation's `successTitle` ("No Changes to Save"). */
-    title?: string;
+    title?: PlainText;
     /**
      * What a run that succeeded left to know, one line each, listed under its result (an
      * EDS reset's page notes). A run that carries them waits to be read.

@@ -43,6 +43,7 @@ import type { SelectionDialogHost } from '@/core/ui/components/selection/selecti
 import { SelectionStepContent } from '@/core/ui/components/selection/SelectionStepContent';
 import { useSelectionStep } from '@/core/ui/hooks/useSelectionStep';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain } from '@/core/utils/plainText';
 import type { WizardSessionState, AdobeProject, WizardState } from '@/types/webview';
 
 /** Constant per call site, so it lives at module level — an inline array is a new
@@ -285,10 +286,7 @@ export function AdobeProjectPicker({
         },
         validateBeforeLoad: () => {
             if (!state.adobeOrg?.id) {
-                return {
-                    valid: false,
-                    error: 'No organization available. Please authenticate again.',
-                };
+                return { valid: false, error: plain('No organization available. Please authenticate again.') };
             }
             return { valid: true };
         },

@@ -89,6 +89,11 @@ export function plainClause(line: PlainText): PlainText {
     return translated(line.replace(/\.$/u, ''));
 }
 
+/** Part of a plain sentence, cut by position: what is left of our words is still our words. */
+export function plainSlice(line: PlainText, start: number, end?: number): PlainText {
+    return translated(line.slice(start, end));
+}
+
 /** When nothing says what went wrong (owner decision 2, 2026-11-19). */
 export const COULDNT_TELL = plain("Demo Builder couldn't tell what went wrong.");
 

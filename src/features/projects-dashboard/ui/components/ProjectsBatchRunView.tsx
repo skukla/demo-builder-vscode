@@ -25,7 +25,6 @@ import { RunFoot, type RunFootProps } from '@/core/ui/components/feedback/RunFoo
 import { StageRows } from '@/core/ui/components/feedback/StageWait';
 import { WorkRow } from '@/core/ui/components/feedback/WorkRow';
 import { spanValue, useRunClock } from '@/core/ui/hooks/useRunClock';
-import { notYetPlain } from '@/core/utils/plainText';
 import { PREPARING } from '@/core/utils/runStage';
 import type { UpdateRowState } from '@/types/pendingUpdates';
 import type { OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
@@ -214,21 +213,20 @@ export function ProjectsBatchRunView({ rows, order, statuses, timings, progress,
         </div>
     );
     if (!ended || !ending) return list;
-    const end = { ...ending, outcome: notYetPlain(ending.outcome) };
     const took = progress?.tookMs === undefined ? {} : { tookMs: progress.tookMs };
     // One project's end has no row: under the large mark it repeated the outcome, the name and the
     // time, and what it had to say sits under the outcome instead (owner, 2026-11-20, over walk
     // F222's row for a project with something to read).
     if (rows.length === 1) {
-        return <ResultBody {...end} lines={[failure, ...oneProjectLines(statuses[rows[0].path])]} {...took} />;
+        return <ResultBody {...ending} lines={[failure, ...oneProjectLines(statuses[rows[0].path])]} {...took} />;
     }
     // Several that all finished with nothing to say: a list of green ticks adds nothing, and the
     // result is a small window (owner, 2026-11-20).
     if (progress?.state === 'succeeded' && everyRowSaysNothing(rows, statuses)) {
-        return <ResultBody {...end} lines={[failure]} {...took} />;
+        return <ResultBody {...ending} lines={[failure]} {...took} />;
     }
     return (
-        <ResultBody {...end} lines={[failure]} {...took}>
+        <ResultBody {...ending} lines={[failure]} {...took}>
             {list}
         </ResultBody>
     );

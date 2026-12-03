@@ -7,6 +7,7 @@
  * to report there as well as to the screen.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { startModalRun } from '@/core/vscode/operationProgress';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
@@ -42,8 +43,8 @@ describe('the handover channel', () => {
         const response = await importHandlers.backgroundOperation(context(), {
             id: 'datapack',
             title: 'Importing CitiSignal',
-            doneTitle: 'CitiSignal Installed',
-            failedTitle: "Couldn't Install CitiSignal",
+            doneTitle: plain('CitiSignal Installed'),
+            failedTitle: plain("Couldn't Install CitiSignal"),
         });
 
         expect(response).toEqual({ success: true });

@@ -15,7 +15,7 @@ import { plainLabelled } from '../../plainFailure';
 import { dataTypeLabel } from '../dataTypeLabel';
 import type { ResultContent } from './importResult';
 import { SaveDatapackFileButton } from './SaveDatapackFileButton';
-import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 /** What one data type's export did, as the handler reports it. */
@@ -54,17 +54,17 @@ function describeType(row: ExportTypeOutcome): PlainText {
  */
 export function exportResult(outcome: ExportOutcome | null, error?: PlainText): ResultContent {
     if (error) {
-        return { variant: 'error', title: 'Export Failed', message: error };
+        return { variant: 'error', title: plain('Export Failed'), message: error };
     }
     const perType = outcome?.perType ?? [];
     const details = perType.map(describeType);
     if (!outcome?.success) {
-        return { variant: 'error', title: 'Export Incomplete', details };
+        return { variant: 'error', title: plain('Export Incomplete'), details };
     }
     const captured = perType.filter((row) => row.success);
     return {
         variant: captured.length === perType.length ? 'success' : 'warning',
-        title: `Exported ${captured.length} of ${perType.length} Data Types`,
+        title: plainLine`Exported ${captured.length} of ${perType.length} Data Types`,
         details,
     };
 }

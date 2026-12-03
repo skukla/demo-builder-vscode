@@ -20,6 +20,7 @@ import { useRefreshPress } from '@/core/ui/hooks/useRefreshPress';
 import { useViewModePreference } from '@/core/ui/hooks/useViewModePreference';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { COPY_SETTINGS_OPERATION_ID, IMPORT_FILE_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import type { Project } from '@/types/base';
 import type {
@@ -247,8 +248,8 @@ function ProjectsDashboardApp() {
             message: 'copyFromExisting',
             title: 'Copy Settings from a Project',
             thing: 'Settings',
-            failureTitle: "Couldn't Copy the Settings",
-            successTitle: 'Settings Copied',
+            failureTitle: plain("Couldn't Copy the Settings"),
+            successTitle: plain('Settings Copied'),
         });
     }, [startOperation]);
 
@@ -261,8 +262,8 @@ function ProjectsDashboardApp() {
             message: 'importFromFile',
             title: 'Import from File',
             thing: 'Demo',
-            failureTitle: "Couldn't Import the File",
-            successTitle: 'Demo Imported',
+            failureTitle: plain("Couldn't Import the File"),
+            successTitle: plain('Demo Imported'),
         });
     }, [startOperation]);
 

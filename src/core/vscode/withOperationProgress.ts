@@ -51,7 +51,7 @@ export interface OperationOutcome {
     /** What a run that succeeded leaves the SC to know, nothing to act on; said as a plain success. */
     note?: PlainText;
     /** A success's own title, when it is not the operation's usual one ("No Changes to Save", walk F89). */
-    title?: string;
+    title?: PlainText;
     /** What a run that succeeded leaves to know, one line each; the modal's success view lists them. */
     details?: PlainText[];
     /** The parts of a run that succeeded that changed something; the success view shows a row each. */
