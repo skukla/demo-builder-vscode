@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # Three more agent refusals still flash "done"
@@ -19,3 +19,7 @@ Filed 2026-12-03, from the review of AI-89. Read from the code, not seen live. E
 
 What to do: add `success: false` to the first and `deleted: false` to the other two, with a plain sentence
 for the SC as `asText`'s second argument.
+
+## Shipped so far
+
+- 2026-12-03  Built. Applying updates to a running demo, a delete with no name, and a delete confirmed under another name now read as failed in the window, with a sentence for the SC. So does applying updates with no project open. The delete that has not confirmed yet answers as before. Not seen live. The rest of the same kind is AI-91.

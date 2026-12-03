@@ -206,6 +206,22 @@ describe('delete_project', () => {
         expect(await s.outcome({ name: 'alpha' })).not.toMatchObject({ kind: 'failed' });
     });
 
+    // AI-90: the same, for a call the agent got wrong.
+    it('a delete with no name, or confirmed under another name, reads as failed and says why', async () => {
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+        expect(await s.outcome({ confirm: true })).toMatchObject({
+            kind: 'failed',
+            said: 'The agent did not say which project to delete.',
+        });
+        expect(await s.outcome({ name: 'alpha', confirm: true, confirmName: 'beta' })).toMatchObject({
+            kind: 'failed',
+            said: 'The agent did not confirm the name of the project, "alpha".',
+        });
+        // Not confirmed yet: still a question, whatever name came with it.
+        expect(await s.call({ name: 'alpha', confirmName: 'beta' })).not.toHaveProperty('deleted');
+    });
+
     it('returns deleted:false with the error when deletion throws', async () => {
         deleteProjectFilesMock.mockRejectedValueOnce(new Error('EBUSY'));
         const s = fakeServer();

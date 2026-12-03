@@ -29,7 +29,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { knownCause } from '@/core/utils/failureSentence';
-import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AskSaveAsName } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { type SharedOnline, sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
@@ -91,13 +91,21 @@ export function registerDeleteProjectTool(
         async (args: any) => {
             const name = String(args?.name ?? '').trim();
             if (!name) {
-                return asText({ error: 'name is required' });
+                return asText(
+                    { deleted: false, error: 'name is required' },
+                    plain('The agent did not say which project to delete.'),
+                );
             }
             if (args?.confirm !== true || args?.confirmName !== name) {
-                return asText({
-                    error: `delete_project permanently deletes the local project "${name}". To proceed, call again with confirm:true and confirmName:"${name}".`,
-                    irreversible: true,
-                });
+                return asText(
+                    {
+                        // Confirmed under another name is a refusal; not confirmed yet is a question (AI-90).
+                        ...(args?.confirm === true ? { deleted: false } : {}),
+                        error: `delete_project permanently deletes the local project "${name}". To proceed, call again with confirm:true and confirmName:"${name}".`,
+                        irreversible: true,
+                    },
+                    plainLine`The agent did not confirm the name of the project, "${plainName(name)}".`,
+                );
             }
 
             const ctx = ctxFactory();

@@ -24,6 +24,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import {
     integrationUpdateProbe,
     updateIntegrationPairFor,
@@ -135,7 +136,7 @@ export function registerApplyUpdatesTool(
             const ctx = ctxFactory();
             const project = await ctx.stateManager.getCurrentProject();
             if (!project) {
-                return asText({ error: 'No current project is open' });
+                return asText({ success: false, error: 'No current project is open' }, plain('No project is open.'));
             }
 
             const selections = await computeProjectUpdateSelections(project, ctx, integrationUpdateProbe(ctx));
@@ -155,11 +156,15 @@ export function registerApplyUpdatesTool(
             }
 
             if (project.status === 'running') {
-                return asText({
-                    error: 'Stop the running demo before applying updates (the headless updater will not stop it for you).',
-                    available,
-                    summary,
-                });
+                return asText(
+                    {
+                        success: false,
+                        error: 'Stop the running demo before applying updates (the headless updater will not stop it for you).',
+                        available,
+                        summary,
+                    },
+                    plainLine`"${plainName(project.name)}" is running.`,
+                );
             }
 
             const phases: string[] = [];

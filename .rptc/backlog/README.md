@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (65)
+### ai  (66)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -252,7 +252,8 @@ each item's own file; what has already landed against an item is in its
 | `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | backlog |
 | `AI-88` | fix | [A failed create, delete or reset by an agent flashes "done" in the window](2026-12-03-agent-failed-answers-read-done.md) | — | med | built |
 | `AI-89` | fix | [A confirmed agent call refused before it starts still flashes "done"](2026-12-03-agent-refusals-without-an-outcome.md) | — | low | built |
-| `AI-90` | fix | [Three more agent refusals still flash "done"](2026-12-03-agent-updates-and-delete-refusals.md) | — | low | backlog |
+| `AI-90` | fix | [Three more agent refusals still flash "done"](2026-12-03-agent-updates-and-delete-refusals.md) | — | low | built |
+| `AI-91` | fix | [Many more agent answers still flash "done" when nothing was done](2026-12-03-agent-answers-with-an-error-and-no-outcome.md) | — | low | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -681,7 +682,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-129` | fix | [Two wizard failures show the SC nothing](2026-12-03-wizard-failures-nobody-sees.md) | — | med | built |
 | `PL-130` | fix | [A failed prerequisite install leaves Install and Recheck switched off](2026-12-03-failed-install-locks-recheck.md) | — | med | built |
 | `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | built |
-| `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | backlog |
+| `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | built |
 
 <!-- END GENERATED registry -->
 
@@ -830,7 +831,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*430 item(s) sit outside the A–G chain.*
+*431 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

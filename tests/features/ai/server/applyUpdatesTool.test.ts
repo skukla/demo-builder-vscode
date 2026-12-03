@@ -19,6 +19,7 @@ jest.mock('@/features/dashboard/handlers/integrationUpdateHandlers', () => ({
     updateIntegrationPairFor: jest.fn(),
 }));
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import { registerApplyUpdatesTool } from '@/features/ai/server/applyUpdatesTool';
 import { updateIntegrationPairFor } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
@@ -76,6 +77,10 @@ function fakeServer() {
         },
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await tools.get('apply_updates')!(args)).content[0].text);
+        },
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(args?: unknown): Promise<AgentOutcome> {
+            return outcomeOf(await tools.get('apply_updates')!(args));
         },
     };
 }
@@ -307,8 +312,19 @@ describe('apply_updates', () => {
         const s = fakeServer();
         registerApplyUpdatesTool(s, ctxFactory);
         const res = await s.call({ confirm: true });
-        expect(res).toMatchObject({ error: expect.stringMatching(/Stop the running demo/), available: 1 });
+        expect(res).toMatchObject({ success: false, error: expect.stringMatching(/Stop the running demo/), available: 1 });
         expect(applyMock).not.toHaveBeenCalled();
+    });
+
+    // AI-90: "Applying updates, done" used to show after each of these.
+    it('an update refused before it starts reads as failed in the window, and says why', async () => {
+        const s = fakeServer();
+        registerApplyUpdatesTool(s, ctxFactory);
+        getCurrentProject.mockResolvedValueOnce({ name: 'p', path: '/p', status: 'running' });
+        expect(await s.outcome({ confirm: true })).toMatchObject({ kind: 'failed', said: '"p" is running.' });
+
+        getCurrentProject.mockResolvedValueOnce(undefined);
+        expect(await s.outcome({ confirm: true })).toMatchObject({ kind: 'failed', said: 'No project is open.' });
     });
 
     it('applies on confirm and returns per-category counts + phases', async () => {
