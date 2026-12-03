@@ -42,9 +42,6 @@ const renderWithProvider = (component: React.ReactElement) => {
 };
 
 describe('ConfigureScreen - Validation', () => {
-    // No scrollIntoView stub any more: nothing scrolls to a field now that switching
-    // sections replaces the body, and StepRail optional-chains the one call it makes.
-
     describe('Field Validation', () => {
         it('should validate required fields on load', () => {
             renderWithProvider(

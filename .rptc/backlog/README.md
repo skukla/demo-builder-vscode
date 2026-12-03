@@ -257,7 +257,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (99)
+### eds  (100)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -343,8 +343,8 @@ each item's own file; what has already landed against an item is in its
 | `EDS-75` | fix | [A created storefront's sitemap is the template's, unchanged](2026-11-18-created-site-keeps-template-sitemap.md) | — | med | backlog |
 | `EDS-76` | fix | [Reset and creation record the storefront's state from what they published](2026-11-22-storefront-state-from-the-published-snapshot.md) | — | low | built |
 | `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | built |
-| `EDS-80` | fix | [Bodea's Circle Carousel hides its images](2026-11-24-bodea-circle-carousel-hides-images.md) | — | low | active |
-| `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | active |
+| `EDS-80` | fix | [Bodea's Circle Carousel hides its images](2026-11-24-bodea-circle-carousel-hides-images.md) | — | low | built |
+| `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | built |
 | `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | backlog |
 | `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | backlog |
 | `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | backlog |
@@ -356,7 +356,8 @@ each item's own file; what has already landed against an item is in its
 | `EDS-90` | fix | [Diagnostics says a Code Sync check should succeed when AEM says it won't](2026-12-03-diagnostics-healthy-whatever-aem-says.md) | — | low | backlog |
 | `EDS-91` | fix | [A block library update never replaces a block the storefront already has](2026-12-03-library-update-never-replaces-a-changed-block.md) | — | high | backlog |
 | `EDS-92` | fix | [Small older faults in Bodea's blocks](2026-12-03-bodea-block-leftovers.md) | — | low | backlog |
-| `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | backlog |
+| `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | active |
+| `EDS-94` | fix | [Bodea's home page and examples have no photos, and two heroes have dead buttons](2026-12-03-bodea-pages-without-their-photos.md) | — | med | built |
 | `EDS-95` | fix | [A reset names lost site admins only in a progress line that moves on](2026-12-03-reset-says-lost-admins-only-in-passing.md) | — | low | backlog |
 | `EDS-96` | fix | [A site configuration written on a retry forgets the admins the first try lost](2026-12-03-site-config-retry-forgets-lost-admins.md) | — | low | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
@@ -506,7 +507,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
-### data-installer  (32)
+### data-installer  (33)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -538,6 +539,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-30` | fix | [A copy to the Data Installer where nothing landed leaves an empty datapack behind](2026-12-03-failed-copy-leaves-empty-datapack.md) | — | low | built |
 | `DI-31` | fix | [Add from File can leave an empty datapack in the Data Installer](2026-12-03-failed-load-leaves-empty-datapack.md) | — | low | built |
 | `DI-32` | fix | [Datapacks hold yes/no attributes whose only option is the word "string"](2026-12-03-yes-no-attribute-named-string.md) | — | high | active |
+| `DI-33` | fix | [A failed install's reason is squeezed to about one word per line](2026-12-03-failed-install-reason-one-word-per-line.md) | — | med | built |
 | `DI-34` | fix | [A project's datapack install says the service holds no data when the Data Installer was never asked](2026-12-03-installer-off-reads-as-empty-datapack.md) | — | low | backlog |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
@@ -682,7 +684,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-110` | fix | [Remove the router's pre-filter entries for the rules that moved to the plugin](2026-11-20-retire-router-rules-moved-to-plugin.md) | — | low | built |
 | `PL-111` | chore | [Live checks and decisions the owner owes, from the 2026-11-21 reconciliation](2026-11-21-owner-checks-from-reconciliation.md) | — | med | backlog |
 | `PL-122` | feature | [Demo Builder has a process map the pipeline checks](2026-11-21-demo-builder-process-map.md) | — | med | backlog |
-| `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | backlog |
+| `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | active |
 | `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | built |
 | `PL-125` | feature | [No Hand-Maintained Counts](2026-12-01-no-hand-maintained-counts.md) | — | med | built |
 | `PL-126` | feature | [Teach the Hand-Count Scanner the Words It Misses](2026-12-01-hand-count-scanner-test-nouns.md) | PL-125 | med | built |
@@ -840,7 +842,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*440 item(s) sit outside the A–G chain.*
+*442 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

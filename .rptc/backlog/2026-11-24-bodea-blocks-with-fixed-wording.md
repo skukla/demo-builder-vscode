@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: active
+status: built
 ---
 
 # Four Bodea blocks carry wording authors cannot change
@@ -28,3 +28,4 @@ default when a cell is empty.
 ## Shipped so far
 
 - 2026-12-03  Built, not pushed (bodea-source branch fix/block-text-and-carousel-images). Hero 5's trust line and Triptych's captions already came from the table; new cells cover the rest, with today's wording when empty, and 'none' hides a Triptych caption. Left once the owner says yes: push and release bodea-source, update Bodea's five example pages (authors see those before Demo Builder's own examples), then this repo's examples and code-shape fixture.
+- 2026-12-03  Out: pushed to bodea-source (e9bef19) and released in v1.0.0-beta.2. The five example pages on Bodea's site show the new cells, each with a description, and were read back and looked at live. Demo Builder's own examples follow in their own commit. A storefront that exists today gets the new cells once EDS-91 is in, or with a reset.
