@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A failed install's reason is squeezed to about one word per line
@@ -35,3 +35,9 @@ Picture: `.rptc/plans/chat-open-layouts/chat-open-layouts.html`, under "A bug th
 Let `.work-row-text` fill a nested row (`flex: 1`, with `min-width: 0`). Check the other windows that
 draw nested rows with `StepRows`, and compare with the visual baseline. Not yet seen in a real
 VS Code window.
+
+## Built 2026-12-03
+
+As proposed. The reason is now as wide as its column, and the whole list fits the window: 593 pixels
+high where it was 672 with a scrollbar (test browser, 900 to 1280 wide). No other pictured window
+moved. The live check is test 13.2 in `.rptc/plans/beta-154-release-tests/overview.md`.
