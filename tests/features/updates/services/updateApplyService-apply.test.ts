@@ -508,10 +508,13 @@ describe('add-ons', () => {
     });
 
     it.each([
-        ['enabled', 'enabled', { successCount: 1, failCount: 0, errors: [] }],
-        ['disabled', 'disabled', { successCount: 1, failCount: 0, errors: [] }],
-        ['ask', 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A'] }],
-    ] as const)('syncBehavior %s applies as %s', async (setting, resolved, expected) => {
+        ['enabled', false, 'enabled', { successCount: 1, failCount: 0, errors: [] }],
+        // Off changes nothing, so it is not counted as applied, whoever confirmed the call.
+        ['disabled', true, 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A'] }],
+        // The SC's confirmation of an agent's call is the answer (EDS-112).
+        ['ask', true, 'enabled', { successCount: 1, failCount: 0, errors: [] }],
+        ['ask', false, 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A'] }],
+    ] as const)('with nobody to ask, %s and a confirmed call %s applies as %s', async (setting, librariesConfirmed, resolved, expected) => {
         setSyncBehavior(setting);
         const ctx = makeCtx();
         const onProgress = jest.fn();
@@ -520,7 +523,8 @@ describe('add-ons', () => {
         const res = await applyUpdatesHeadless(
             { ...emptySelections(), blockLibrary: [item] },
             ctx,
-            onProgress
+            onProgress,
+            { librariesConfirmed }
         );
 
         expect(mockApplyBlockLibraryUpdateResolved).toHaveBeenCalledWith(item, resolved, ctx);

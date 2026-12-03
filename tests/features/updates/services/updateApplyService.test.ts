@@ -2,8 +2,8 @@
  * updateApplyService.applyUpdatesHeadless — the modal-free apply orchestration.
  *
  * Underlying services + the shared addon core are mocked; this asserts the
- * per-category result shaping, failure collection, the headless block-library
- * 'ask' → 'disabled' deferral policy, the template-sync → add-on dedup thread,
+ * per-category result shaping, failure collection, what each block library
+ * setting does with nobody to ask, the template-sync → add-on dedup thread,
  * and the aggregate totals.
  */
 
@@ -199,8 +199,8 @@ describe('applyUpdatesHeadless', () => {
         expect(res.addon.deferred).toBeUndefined();
     });
 
-    it('defers a block library to disabled (safe) when syncBehavior is ask', async () => {
-        setSyncBehavior('ask');
+    it('changes no block and lists the library as not applied when syncBehavior is disabled', async () => {
+        setSyncBehavior('disabled');
         const sel = emptySelections();
         sel.blockLibrary = [{ project, library: installedLibrary('Lib A'), latestCommit: 'bbb' }];
         const res = await applyUpdatesHeadless(sel, ctx);

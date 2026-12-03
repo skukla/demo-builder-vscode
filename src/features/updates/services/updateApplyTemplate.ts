@@ -47,7 +47,8 @@ export type { TemplateConflictPolicy } from '@/features/updates/services/updateC
 /**
  * What a person is asked during an apply (PL-80): the Updates modal passes these, and
  * asks them in its progress window. An agent passes none, and the defaults decide: a
- * template conflict follows `templateConflicts`, a library under `ask` is kept.
+ * template conflict follows `templateConflicts`, a library under `ask` is kept
+ * unless a person confirmed the call (`librariesConfirmed`).
  */
 export interface UpdateQuestions {
     /** A template or Adobe boilerplate update clashes with edits: Fix with AI, Leave, or Reset? */

@@ -360,8 +360,8 @@ each item's own file; what has already landed against an item is in its
 | `EDS-94` | fix | [Bodea's home page and examples have no photos, and two heroes have dead buttons](2026-12-03-bodea-pages-without-their-photos.md) | — | med | built |
 | `EDS-95` | fix | [A reset names lost site admins only in a progress line that moves on](2026-12-03-reset-says-lost-admins-only-in-passing.md) | — | low | built |
 | `EDS-96` | fix | [A site configuration written on a retry forgets the admins the first try lost](2026-12-03-site-config-retry-forgets-lost-admins.md) | — | low | built |
-| `EDS-110` | fix | [Bodea's home page is wider than the screen](2026-12-03-bodea-home-page-wider-than-screen.md) | — | med | backlog |
-| `EDS-112` | question | [Should an agent's confirmed update replace library blocks when the setting is Ask First?](2026-12-03-agent-library-update-waits-on-ask-first.md) | — | med | backlog |
+| `EDS-110` | fix | [Bodea's home page is wider than the screen](2026-12-03-bodea-home-page-wider-than-screen.md) | — | med | built |
+| `EDS-112` | fix | [Should an agent's confirmed update replace library blocks when the setting is Ask First?](2026-12-03-agent-library-update-waits-on-ask-first.md) | — | med | built |
 | `EDS-113` | question | [Should Apply Updates bring a brand's own files to an existing storefront?](2026-12-03-brand-files-never-updated.md) | — | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 

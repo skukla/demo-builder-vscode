@@ -67,8 +67,8 @@ export interface CategoryResult {
      */
     agentDetail?: string[];
     /**
-     * Not applied, by policy: block libraries under the headless 'ask' → 'disabled'
-     * rule, and integration pairs in a project of another Adobe org (the line says
+     * Not applied, by policy: block libraries kept by their setting or by a person's
+     * no, and integration pairs in a project of another Adobe org (the line says
      * to open that project).
      */
     deferred?: PlainText[];

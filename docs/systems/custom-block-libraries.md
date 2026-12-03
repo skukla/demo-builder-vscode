@@ -76,6 +76,10 @@ block never reached an existing project. It now also replaces the blocks the SC 
 - **A block the SC changed stays, and so does one that can't be judged.** One edited, added or
   deleted file makes the whole block theirs. The Updates window and `apply_updates`
   (`categories.addon.leftOut`) name each one and why ("quote (changed since it was added)").
+- **The setting** (`demoBuilder.blockLibraries.syncBehavior`). Ask First asks in the Updates window; an
+  agent's `apply_updates` needs no second question, because the SC has confirmed that call in VS Code
+  (EDS-112). With those confirmations off (`demoBuilder.ai.requireAgentConsent`) nobody was asked, so
+  the blocks stay. Automatic asks nothing. Off changes no block, and both surfaces say the library was left.
 - **Only the blocks in the record.** A block folder of the SC's own that shares a name with one in
   the library is not touched.
 - **One commit on `main` for the replaced blocks** ("chore: update Bodea Blocks (2 blocks)"), and

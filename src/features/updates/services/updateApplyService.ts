@@ -10,10 +10,11 @@
  * library logic — in `applyBlockLibraryUpdateResolved`. This module is the thin
  * per-item loop and the result shaping.
  *
- * Headless block-library policy: when `demoBuilder.blockLibraries.syncBehavior`
- * is `ask` (which would prompt in the UI), this resolves to `disabled`: it records
- * the upstream marker, changes no block, and reports the library as deferred. Set
- * the behavior to `enabled` to apply.
+ * Block libraries follow `demoBuilder.blockLibraries.syncBehavior`. `disabled` (Off)
+ * records the upstream marker, changes no block and reports the library as deferred.
+ * `ask` asks a caller with a person to ask. Without one, the SC's confirmation of the
+ * agent's call is enough (`librariesConfirmed`; owner, EDS-112): an update never writes
+ * over a block the SC changed (EDS-91). Nobody asked and nobody confirmed is `disabled`.
  *
  * A caller with a person to ask (the Updates modal, PL-80) passes `questions`: the
  * `ask` setting and a template merge conflict are then asked rather than defaulted.
@@ -69,6 +70,8 @@ export type { TemplateConflictPolicy, UpdateQuestions } from '@/features/updates
 export interface ApplyUpdatesOptions {
     templateConflicts?: TemplateConflictPolicy;
     questions?: UpdateQuestions;
+    /** Whether a person confirmed this apply, which answers for a library under the `ask` setting (EDS-112). */
+    librariesConfirmed?: boolean;
     onItem?: ItemObserver;
     /** Project paths, first to last: the order the Updates modal lists them in. */
     projectOrder?: readonly string[];
@@ -86,7 +89,7 @@ function storefrontWrites(s: UpdateSelections): Array<{ project: Project }> {
     return [...s.template, ...s.boilerplate, ...s.blockLibrary, ...s.blockLibraryInstall];
 }
 
-/** A library kept under the `ask` setting: the core records only its name. */
+/** A library kept by the setting or the answer: the core records only its name. */
 const KEPT_BLOCKS: DescribeItem = (result) => outcomeOf(result, () => plain('Not updated — your blocks were kept.'));
 
 // ==========================================================
@@ -204,18 +207,19 @@ async function applyAddons(
     succeededTemplatePaths: Set<string>,
     ctx: UpdateContext,
     onProgress?: OnProgress,
-    questions?: UpdateQuestions,
+    { questions, librariesConfirmed }: ApplyUpdatesOptions = {},
 ): Promise<CategoryResult> {
     const result = emptyResult();
 
-    // 'ask' asks a person when there is one; headless, it is 'disabled'
-    // (record the marker; change no block).
     const setting = vscode.workspace
         .getConfiguration('demoBuilder.blockLibraries')
         .get<'ask' | 'enabled' | 'disabled'>('syncBehavior', 'ask');
     const behaviorFor = async (item: UpdateSelections['blockLibrary'][number]): Promise<'enabled' | 'disabled'> => {
         if (setting !== 'ask') return setting === 'enabled' ? 'enabled' : 'disabled';
-        return (await questions?.replaceLibraryBlocks(item.library.name, item.project)) ? 'enabled' : 'disabled';
+        const yes = questions
+            ? await questions.replaceLibraryBlocks(item.library.name, item.project)
+            : librariesConfirmed;
+        return yes ? 'enabled' : 'disabled';
     };
 
     for (const item of blockLibraries) {
@@ -232,8 +236,8 @@ async function applyAddons(
             const { applied, leftOut } = describeLibraryUpdate(item, outcome);
             if (applied) (result.applied ??= []).push(applied);
             if (leftOut) (result.leftOut ??= []).push(...leftOut);
-            // Kept under 'ask', by a person's answer or by the headless default: not applied.
-            if (setting === 'ask' && behavior === 'disabled') {
+            // Kept, by the setting or by a person's answer: not applied.
+            if (behavior === 'disabled') {
                 (result.deferred ??= []).push(plainName(item.library.name));
             } else {
                 result.successCount++;
@@ -326,7 +330,7 @@ async function applyProject(s: UpdateSelections, run: ApplyRun, into: Record<Cat
     add('component', await eachItem('component', s.component, (some) => applyComponents(some, ctx, onProgress), onItem));
     add('adobeMcp', await eachItem('adobeMcp', s.adobeMcp, (some) => applyAdobeMcp(some, ctx, onProgress), onItem));
     add('addon', await eachItem('blockLibrary', s.blockLibrary, (some) =>
-        applyAddons(some, succeededPaths, ctx, onProgress, questions), onItem, KEPT_BLOCKS));
+        applyAddons(some, succeededPaths, ctx, onProgress, run.options), onItem, KEPT_BLOCKS));
     add('blockLibraryInstall', await eachItem('blockLibraryInstall', s.blockLibraryInstall, (some) =>
         applyBlockLibraryInstalls(some, ctx, onProgress), onItem));
     add('integration', await eachItem('integration', s.integration, (some) =>

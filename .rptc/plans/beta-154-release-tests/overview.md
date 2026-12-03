@@ -599,11 +599,14 @@ on the owner's go. Ends with the project deleted.
 6. Run **Check for Updates** again. Expect Bodea Blocks not offered.
 7. Revert that commit on GitHub. Expect the two blocks back as they were: that is the undo.
 
-#### 16.2 The same through the agent
+#### 16.2 The same through the agent (EDS-112)
 
-1. Delete the `blocksCommit` line again. Set **Block Libraries: Sync Behavior** to **Automatic**.
-2. Ask the agent: "Apply the updates for this project." Expect it to ask before it applies, then to say
-   2 blocks were replaced and name hero-6 as left because it was changed.
+1. Delete the `blocksCommit` line again. Set **Block Libraries: Sync Behavior** to **Off**.
+2. Ask the agent: "Apply the updates for this project." Expect VS Code to ask you first, saying library
+   blocks you haven't changed are replaced. Confirm. Expect no commit on GitHub, and the agent to say
+   Bodea Blocks was left alone because the setting is Off.
+3. Set it to **Ask First** and ask again. Confirm. Expect no second question, 2 blocks replaced, and hero-6
+   named as left because it was changed.
 
 **Result:**
 

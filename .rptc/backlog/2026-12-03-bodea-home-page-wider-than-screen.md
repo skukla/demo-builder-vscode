@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # Bodea's home page is wider than the screen
@@ -24,3 +24,4 @@ the owner sees the pictures first.
 ## Shipped so far
 
 - 2026-12-03  Fixed on the branch fix/home-page-width of bodea-source, one local commit, not pushed and not released: the owner sees the pictures first. Measured on the owner's Bodea storefront with the files swapped in: the page is as wide as the window at fourteen widths from 320 to 1700, where it was 1471 at 1280, 1551 at 1440 and 430 at 390. The header's icons ran off too, so the theme file tightens the header. Features Grid's heading is no longer covered by its cards. Triptych's and the blog post's example pages fit as well.
+- 2026-12-03  Released as Bodea 1.0.0-beta.3 (owner: "Yes, release it"), read back at its tag. An existing Bodea storefront gets the blocks from Apply Updates; the theme with the header follows in EDS-113.

@@ -125,10 +125,8 @@ export function findInstalledLibrary(
 
 /**
  * Apply a block library update with the sync behavior ALREADY resolved to a
- * concrete action ('enabled' | 'disabled') — no 'ask', no modal. Shared by the
- * UI `applyBlockLibraryUpdate` (which resolves 'ask' via a prompt) and the
- * headless `updateApplyService` (which resolves 'ask' to the safe 'disabled'
- * default). Keeps the snapshot/marker logic in one place.
+ * concrete action ('enabled' | 'disabled') — no 'ask', no modal:
+ * `updateApplyService` resolves that for both surfaces.
  *
  * Returns what it replaced, and what it left: folders the SC had removed by
  * hand (EDS-36) and blocks they changed (EDS-91).

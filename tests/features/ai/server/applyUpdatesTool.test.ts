@@ -13,6 +13,8 @@ jest.mock('@/features/updates/services/updateSelections', () => ({
     countSelections: jest.fn(),
 }));
 
+jest.mock('@/core/vscode/agentConsentSetting', () => ({ agentConsentRequired: jest.fn(() => true) }));
+
 // Only the pair update is replaced: the probe the check uses stays real.
 jest.mock('@/features/dashboard/handlers/integrationUpdateHandlers', () => ({
     ...jest.requireActual('@/features/dashboard/handlers/integrationUpdateHandlers'),
@@ -23,6 +25,7 @@ import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome'
 import { registerApplyUpdatesTool } from '@/features/ai/server/applyUpdatesTool';
 import { updateIntegrationPairFor } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import {
@@ -380,8 +383,19 @@ describe('apply_updates', () => {
             expect.anything(),
             expect.objectContaining({ extensionPath: '/ext' }),
             expect.any(Function),
-            { templateConflicts: 'stop' },
+            { templateConflicts: 'stop', librariesConfirmed: true },
         );
+    });
+
+    // EDS-112: the SC's confirmation in VS Code answers for a library under Ask First.
+    it('counts as confirmed only when VS Code asks before an agent changes anything', async () => {
+        jest.mocked(agentConsentRequired).mockReturnValueOnce(false);
+        const s = fakeServer();
+        registerApplyUpdatesTool(s, ctxFactory);
+
+        await s.call({ confirm: true });
+
+        expect(applyMock.mock.calls[0][3]).toMatchObject({ librariesConfirmed: false });
     });
 
     // Owner, 2026-10-22: the window says what is still waiting after a run; so does the
@@ -420,9 +434,9 @@ describe('apply_updates', () => {
         await s.call({ confirm: true, onClash: 'reset' });
 
         expect(applyMock.mock.calls.map((c) => c[3])).toEqual([
-            { templateConflicts: 'stop' },
-            { templateConflicts: 'keep' },
-            { templateConflicts: 'reset' },
+            { templateConflicts: 'stop', librariesConfirmed: true },
+            { templateConflicts: 'keep', librariesConfirmed: true },
+            { templateConflicts: 'reset', librariesConfirmed: true },
         ]);
         expect(s.definition().inputSchema.onClash.isOptional()).toBe(true);
         expect(s.definition().inputSchema.resetTemplateOnConflict).toBeUndefined();
