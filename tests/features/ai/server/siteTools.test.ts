@@ -135,6 +135,15 @@ describe('set_site_admin', () => {
         expect(mockAddSiteAdmin).not.toHaveBeenCalled();
     });
 
+    // AI-91: refused with a status and no error, it read as done in the window.
+    it('reads as failed in the window when the change was refused', async () => {
+        mockAddSiteAdmin.mockResolvedValue({ status: 'not_authorized', canManage: false, verified: false });
+
+        const outcome = await harness().outcome('set_site_admin', { email: 'a@example.test', admin: true, confirm: true });
+
+        expect(outcome.kind).toBe('failed');
+    });
+
     it('passes the mutation result through, verified flag and all', async () => {
         mockAddSiteAdmin.mockResolvedValue({
             status: 'ok',

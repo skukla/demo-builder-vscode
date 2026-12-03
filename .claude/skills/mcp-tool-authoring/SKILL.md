@@ -133,6 +133,12 @@ Note the surface is NOT all-JSON. Refusals answer prose, including the shared
 `"<tool> requires confirm:true to proceed."`, so never write guidance telling an agent
 every response parses.
 
+**A call that did nothing must not read as done in the window.** Answer `{ error }`, or `success: false`
+with the reason in a field of its own; `asText` marks both. An answer that did its work and also reports a
+problem says what it did (`reset: true`, see `DID_FIELDS` in `mcpToolResult.ts`). A tool that acts without
+its own `confirm` goes into `ACTS_WITHOUT_CONFIRM` (`mcpToolServer.ts`). `writeToolRefusals.test.ts` calls
+every write tool where nothing can be done and fails when one reads as done (AI-91).
+
 ## Headless-safety (the qualifying bar)
 
 A descriptor-exposed handler runs with NO panel: no `sendMessage` dependence for its

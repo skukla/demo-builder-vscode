@@ -362,9 +362,12 @@ model so it can self-correct and retry with different arguments.
 
 `asText` sets it from the answer's own top-level `success`, because handlers already
 answer `{ success, … }` (Pattern B) — so the fact is present and this only restates it
-in the protocol's vocabulary. A tool that answers what it did instead (`{ deleted: false,
-error }`, and the same with `created`, `migrated`, `published`, `renamed`, `reset` and `written`) has
-failed too, when there is an `error` beside it and it does not say `stopped: true`. `asRawText` takes a string and therefore has to be TOLD:
+in the protocol's vocabulary. An answer with an `error` has failed too, unless it says it did
+something (`{ reset: true, error }`, and the same with `created`, `deleted`, `migrated`, `published`,
+`renamed` and `written`) or that someone stopped it (`stopped: true`). What the window then shows is
+`agentOutcome.ts`'s reading: done, failed, waiting on the user, or nothing, as for a call that is not
+confirmed yet. `writeToolRefusals.test.ts` asks every write tool where nothing can be done, and fails
+when one reads as done (AI-91). `asRawText` takes a string and therefore has to be TOLD:
 `asRawText(text, { isError: true })`. The descriptor registrar does both — the handler's
 failure branch and the confirm refusal, which is an input-validation error an agent
 corrects by calling again with `confirm: true`.

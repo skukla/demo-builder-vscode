@@ -24,14 +24,19 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     integrationUpdateProbe,
     updateIntegrationPairFor,
 } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { describePendingInstall } from '@/features/updates/services/blockLibraryInstall';
 import { describeIntegrationUpdate } from '@/features/updates/services/integrationUpdates';
-import { describeStopped, stoppedUpdates } from '@/features/updates/services/updateApplyResult';
+import {
+    describeStopped,
+    stoppedUpdates,
+    type ApplyUpdatesResult,
+    type StoppedUpdate,
+} from '@/features/updates/services/updateApplyResult';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import {
     computeProjectUpdateSelections,
@@ -84,6 +89,20 @@ async function stillAvailable(ctx: HandlerContext): Promise<number | undefined> 
         ctx.logger.warn(`[apply_updates] Could not check what is still available: ${toError(error).message}`);
         return undefined;
     }
+}
+
+/**
+ * Why an apply that applied nothing did not, for the SC; undefined when it did something. A clash kept
+ * in the local copy is what the call asked for, so it is something.
+ */
+function whyNothingApplied(result: ApplyUpdatesResult, stopped: StoppedUpdate[]): PlainText | undefined {
+    if (result.totalApplied > 0 || stopped.some((one) => one.keptIn)) return undefined;
+    const categories = [
+        result.forkSync, result.template, result.boilerplate, result.finish, result.component,
+        result.adobeMcp, result.addon, result.blockLibraryInstall, result.integration,
+    ];
+    const why = [...categories.flatMap((one) => one.errors), ...categories.flatMap((one) => one.deferred ?? [])];
+    return why[0] ?? plain('No update was applied.');
 }
 
 /**
@@ -204,8 +223,11 @@ export function registerApplyUpdatesTool(
             // A clash at the TOP, before the counts: until 2026-10-30 it sat only under
             // categories.<template|boilerplate>.clashes, and an agent read the run as done.
             const stopped = stoppedUpdates(result);
+            const nothing = whyNothingApplied(result, stopped);
             return asText({
                 ...(stopped.length > 0 ? { stopped, message: describeStopped(stopped) } : {}),
+                // Read as a failure by the window, which said "done" without it (AI-91).
+                ...(nothing ? { success: false } : {}),
                 applied: result.totalApplied,
                 failed: result.totalFailed,
                 ...(remaining === undefined ? {} : { remaining }),
@@ -221,7 +243,7 @@ export function registerApplyUpdatesTool(
                     integration: result.integration,
                 },
                 phases,
-            });
+            }, nothing);
         },
     );
 }

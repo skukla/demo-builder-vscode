@@ -134,6 +134,13 @@ async function explainRefusal(
     }
 }
 
+/** A project with no storefront repository has no site to ask about. */
+const NO_SITE: SiteAccessListing = {
+    status: 'no_site',
+    canManage: false,
+    error: plain('no EDS storefront repo on project'),
+};
+
 /** Resolve the storefront's `owner/repo` plus a DA.live token provider. */
 function resolveSite(
     project: Project,
@@ -166,7 +173,7 @@ export async function listSiteAccess(
 ): Promise<SiteAccessListing> {
     const resolved = resolveSite(project, context);
     if (!resolved) {
-        return { status: 'no_site', canManage: false, error: plain('no EDS storefront repo on project') };
+        return NO_SITE;
     }
     const { owner, repo, tokenProvider } = resolved;
     const site = `${owner}/${repo}`;
@@ -269,7 +276,7 @@ async function changeSiteAdmin(
 ): Promise<SiteAccessMutation> {
     const { context, logger } = deps;
     const resolved = resolveSite(project, context);
-    if (!resolved) return { status: 'no_site', canManage: false, verified: false };
+    if (!resolved) return { ...NO_SITE, verified: false };
 
     const { owner, repo, tokenProvider } = resolved;
     const site = `${owner}/${repo}`;

@@ -46,10 +46,44 @@ describe('outcomeOf', () => {
         expect(outcomeOf({ ...json, isError: true })).toEqual({ kind: 'askedAgent' });
     });
 
+    // AI-91: only "requires confirm:true" was read, and some tools word it another way.
+    describe('a call that is not confirmed yet', () => {
+        const REFUSAL = asText({ error: 'delete_project deletes "a". To proceed, call again with confirm:true and confirmName:"a".' });
+
+        it('is a question to the agent, however the tool words it', () => {
+            expect(outcomeOf(REFUSAL, { confirmed: false, waits: true })).toEqual({ kind: 'askedAgent' });
+        });
+
+        it('is one too when the tool answers what it would do', () => {
+            const preview = asText({ available: 2, message: '2 update(s) available.' });
+
+            expect(outcomeOf(preview, { confirmed: false, waits: true })).toEqual({ kind: 'askedAgent' });
+            expect(outcomeOf(preview, { confirmed: true, waits: true })).toEqual({ kind: 'done' });
+        });
+
+        it('is done for a tool that acts without it, unless it asks to be called again', () => {
+            expect(outcomeOf(asText({ success: true, id: 'demo' }), { waits: false })).toEqual({ kind: 'done' });
+            const asks = asText({ success: true, data: { next: 'Show the user, then call again with confirm: true.' } });
+            expect(outcomeOf(asks, { waits: false })).toEqual({ kind: 'askedAgent' });
+        });
+
+        it('CONTROL: a real failure is still one, and so is a confirm under the wrong name', () => {
+            expect(outcomeOf(asText({ error: 'No project is open' }), { confirmed: false, waits: true }).kind).toBe('failed');
+            expect(outcomeOf(REFUSAL, { confirmed: true, waits: true }).kind).toBe('failed');
+        });
+    });
+
     it('reads a removal waiting on what to do about changes as a question to the agent', () => {
         const result = asText({ error: 'You changed 1 thing. Nothing was removed.', code: 'CHANGES_NEED_ANSWER' });
 
         expect(outcomeOf({ ...result, isError: true })).toEqual({ kind: 'askedAgent' });
+    });
+
+    // Confirmed, it starts nothing without `to` and asks which point (restoreDatapack.ts).
+    it('reads a question a handler answered as data as a question to the agent', () => {
+        const result = asRawText(JSON.stringify({ asks: true, displayName: 'Bodea' }));
+
+        expect(outcomeOf(result, { confirmed: true, waits: true })).toEqual({ kind: 'askedAgent' });
     });
 
     it('CONTROL: a failure that merely mentions confirming is still a failure', () => {

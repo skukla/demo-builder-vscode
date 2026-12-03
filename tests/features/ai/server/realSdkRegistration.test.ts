@@ -23,38 +23,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { registerAdobeResourceTools } from '@/features/ai/server/adobeResourceTools';
 import { registerEventProviderTools } from '@/features/ai/server/eventProviderTools';
-import { registerAdobeTools } from '@/features/ai/server/adobeTools';
-import { registerApplyUpdatesTool } from '@/features/ai/server/applyUpdatesTool';
-import { registerFinishStorefrontUpdateTool } from '@/features/ai/server/finishStorefrontUpdateTool';
-import { registerAuthTools } from '@/features/ai/server/authTools';
-import { registerCancelProjectCreationTool } from '@/features/ai/server/cancelProjectCreationTool';
-import { registerContinueProjectCreationTool } from '@/features/ai/server/continueProjectCreationTool';
 import { registerCloudResourceTools } from '@/features/ai/server/cloudResourceTools';
 import { registerComponentRequirementsTool } from '@/features/ai/server/componentRequirementsTool';
 import { registerConfigureProjectTool } from '@/features/ai/server/configureProjectTool';
-import { registerContentAuthoringTools } from '@/features/ai/server/contentAuthoringTools';
-import { registerCopyProjectTool } from '@/features/ai/server/copyProjectTool';
-import { registerCreateProjectFromFileTool } from '@/features/ai/server/createProjectFromFileTool';
-import { registerCreateProjectTool } from '@/features/ai/server/createProjectTool';
-import { registerAgentTraceTool } from '@/features/ai/server/agentTraceTool';
-import { registerCurrentProjectTool } from '@/features/ai/server/currentProjectTool';
-import { registerDeleteProjectTool } from '@/features/ai/server/deleteProjectTool';
-import { registerDiagnosticsTools } from '@/features/ai/server/diagnosticsTools';
 import { registerDiscoveryTools } from '@/features/ai/server/discoveryTools';
-import { registerAddedDemoTools } from '@/features/ai/server/addedDemoTools';
-import { registerDemoPackageTools } from '@/features/ai/server/demoPackageTools';
-import { registerResetProjectTool } from '@/features/ai/server/resetProjectTool';
-import { registerLifecycleTools } from '@/features/ai/server/lifecycleTools';
-import { registerReportIssueTool } from '@/features/ai/server/reportIssueTool';
 import { registerCommerceEndpointsTool } from '@/features/ai/server/commerceEndpointsTool';
-import { registerCommerceQueryTool } from '@/features/ai/server/commerceQueryTool';
-import { registerCommerceRestTool } from '@/features/ai/server/commerceRestTool';
-import { registerCommerceRestWriteTool } from '@/features/ai/server/commerceRestWriteTool';
 import { registerProjectStatusTool } from '@/features/ai/server/projectStatusTool';
-import { registerSettingsTools } from '@/features/ai/server/settingsTools';
-import { registerSiteTools } from '@/features/ai/server/siteTools';
-import { registerStorefrontTools } from '@/features/ai/server/storefrontTools';
-import { registerViewTools } from '@/features/ai/server/viewTools';
 import { READ_DESCRIPTORS } from '@/features/ai/server/readDescriptors';
 import { STATUS_DESCRIPTORS } from '@/features/ai/server/statusDescriptors';
 import { ACTION_DESCRIPTORS } from '@/features/ai/server/actionDescriptors';
@@ -63,8 +37,8 @@ import { ACTION_DESCRIPTORS } from '@/features/ai/server/actionDescriptors';
 import { DATA_INSTALLER_DESCRIPTORS } from '@/features/ai/server/dataInstallerDescriptors';
 import { registerDescriptorTools } from '@/features/ai/server/toolDescriptors';
 import { registerValidateSelectionTool } from '@/features/ai/server/validateSelectionTool';
+import { registerWholeSurface } from './wholeSurface.testUtils';
 import type { McpToolSchema, McpToolServer } from '@/features/ai/server/mcpToolServer';
-import { ToolTraceRecorder } from '@/features/ai/server/toolTraceRecorder';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 
@@ -129,46 +103,7 @@ describe('registration against the real MCP SDK', () => {
     it('accepts the whole surface on ONE server, as extension.ts registers it', () => {
         const s = server();
         expect(() => {
-            registerDescriptorTools(
-                s,
-                [...READ_DESCRIPTORS, ...STATUS_DESCRIPTORS, ...ACTION_DESCRIPTORS, ...DATA_INSTALLER_DESCRIPTORS],
-                ctxFactory
-            );
-            registerDiscoveryTools(s);
-            registerDiagnosticsTools(s, '/tmp/nonexistent-log-dir');
-            registerAuthTools(s, ctxFactory);
-            registerAdobeTools(s, ctxFactory);
-            registerCreateProjectTool(s, ctxFactory);
-            registerCancelProjectCreationTool(s, ctxFactory);
-            registerContinueProjectCreationTool(s);
-            registerCreateProjectFromFileTool(s, ctxFactory);
-            registerCopyProjectTool(s, ctxFactory);
-            registerCurrentProjectTool(s, ctxFactory);
-            registerAgentTraceTool(s, new ToolTraceRecorder(), '/nonexistent-trace-dir');
-            registerProjectStatusTool(s, stateManager);
-            registerCommerceEndpointsTool(s, stateManager);
-            registerCommerceQueryTool(s, stateManager);
-            registerCommerceRestTool(s, ctxFactory);
-            registerCommerceRestWriteTool(s, ctxFactory);
-            registerValidateSelectionTool(s, ctxFactory);
-            registerComponentRequirementsTool(s);
-            registerAdobeResourceTools(s, ctxFactory);
-            registerEventProviderTools(s, ctxFactory);
-            registerConfigureProjectTool(s, ctxFactory);
-            registerCloudResourceTools(s, ctxFactory);
-            registerStorefrontTools(s, ctxFactory);
-            registerSiteTools(s, ctxFactory);
-            registerSettingsTools(s, () => undefined);
-            registerContentAuthoringTools(s, ctxFactory);
-            registerResetProjectTool(s, ctxFactory);
-            registerAddedDemoTools(s, ctxFactory);
-            registerDemoPackageTools(s, ctxFactory);
-            registerDeleteProjectTool(s, ctxFactory);
-            registerApplyUpdatesTool(s, ctxFactory);
-            registerFinishStorefrontUpdateTool(s, ctxFactory);
-            registerViewTools(s, async () => undefined);
-            registerLifecycleTools(s, ctxFactory, async () => undefined);
-            registerReportIssueTool(s, { openUrl: async () => undefined, loadProjects: async () => [], version: '0.0.0' });
+            registerWholeSurface(s, ctxFactory, stateManager);
         }).not.toThrow();
     });
 
@@ -184,7 +119,7 @@ describe('registration against the real MCP SDK', () => {
         const { readFileSync } = await import('fs');
         const extensionSource = readFileSync('src/extension.ts', 'utf8');
         const thisSuite = readFileSync(
-            'tests/features/ai/server/realSdkRegistration.test.ts',
+            'tests/features/ai/server/wholeSurface.testUtils.ts',
             'utf8'
         );
 

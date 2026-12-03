@@ -23,6 +23,7 @@ import {
     mockAddContentReader,
     mockRemoveContentReader,
 } from './siteTools.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 beforeEach(() => {
     resetSiteToolsMocks();
@@ -92,6 +93,16 @@ describe('set_content_reader', () => {
             logger,
         );
         expect(mockAddContentReader).not.toHaveBeenCalled();
+    });
+
+    // AI-91, as set_site_admin.
+    it('reads as failed in the window when the change was refused, and says why', async () => {
+        const cause = plain('DA.live refused it.');
+        mockAddContentReader.mockResolvedValue({ status: 'failed', org: 'o', site: 's', verified: false, cause });
+
+        const outcome = await harness().outcome('set_content_reader', { email: 'a@example.test', read: true, confirm: true });
+
+        expect(outcome).toMatchObject({ kind: 'failed', said: cause });
     });
 
     it('passes the mutation result through, verified flag and all', async () => {

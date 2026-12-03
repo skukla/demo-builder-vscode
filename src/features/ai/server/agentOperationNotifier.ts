@@ -277,8 +277,9 @@ export function createAgentOperationNotifier(
     toolName: string,
     run: (report: (message: string) => void) => Promise<unknown>,
     args?: Record<string, unknown>,
+    waits?: boolean,
 ) => Promise<unknown> {
-    return async (toolName, run, args) => {
+    return async (toolName, run, args, waits) => {
         const title = label(toolName, args, await currentProjectName());
         return vscode.window.withProgress(
             {
@@ -301,7 +302,8 @@ export function createAgentOperationNotifier(
                     const result = await withHandBackSinks([showHandBack], () =>
                         run((message) => progress.report({ message: phaseLine(message) })),
                     );
-                    landOutcome(title, toolName, outcomeOf(result), logger);
+                    const call = { confirmed: args?.confirm === true, waits };
+                    landOutcome(title, toolName, outcomeOf(result, call), logger);
                     return result;
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);

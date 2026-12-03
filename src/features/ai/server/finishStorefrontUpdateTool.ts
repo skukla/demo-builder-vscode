@@ -25,6 +25,7 @@
  */
 
 import { z } from 'zod';
+import { NOT_FIXED_YET } from './agentOutcome';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -111,6 +112,9 @@ export function registerFinishStorefrontUpdateTool(server: McpToolServer, ctxFac
             if (outcome.kind === 'moved-on') {
                 return asText({ project: name, ...outcome, scNotified: tellFixEnded(project, preview.track, 'moved-on') });
             }
+            // The window said "done" for both of these (AI-91). Not fixed yet is the agent's to go on with.
+            if (outcome.kind === 'not-fixed') return asText({ project: name, ...outcome, success: false, code: NOT_FIXED_YET });
+            if (outcome.kind === 'failed') return asText({ project: name, ...outcome, success: false }, outcome.reason);
             return asText({ project: name, ...outcome });
         },
     );

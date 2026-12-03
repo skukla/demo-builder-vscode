@@ -1,0 +1,16 @@
+# Resolution of review ai-91-nothing-done-never-reads-as-done
+
+Date: 2026-12-03
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: .claude/skills/mcp-tool-authoring/SKILL.md, .rptc/backlog/2026-12-03-agent-answers-with-an-error-and-no-outcome.md, .rptc/plans/beta-154-release-tests/overview.md, docs/systems/mcp-server.md, src/features/ai/server/addedDemoTools.ts, src/features/ai/server/agentOperationNotifier.ts, src/features/ai/server/agentOutcome.ts, src/features/ai/server/applyUpdatesTool.ts, src/features/ai/server/cancelProjectCreationTool.ts, src/features/ai/server/demoPackageTools.ts, src/features/ai/server/finishStorefrontUpdateTool.ts, src/features/ai/server/inExtensionMcpServer.ts, src/features/ai/server/lifecycleTools.ts, src/features/ai/server/mcpToolResult.ts, src/features/ai/server/mcpToolServer.ts, src/features/ai/server/siteTools.ts, src/features/dashboard/handlers/dashboardHandlers.ts, src/features/eds/services/configService/siteAccessManagerHeadless.ts, tests/extension-activation-navigation.test.ts, tests/features/ai/server/agentOutcome.test.ts, tests/features/ai/server/applyUpdatesTool.test.ts, tests/features/ai/server/cancelProjectCreationTool.test.ts, tests/features/ai/server/deleteProjectTool.testUtils.ts, tests/features/ai/server/finishStorefrontUpdateTool.test.ts, tests/features/ai/server/mcpToolResult-failureFlag.test.ts, tests/features/ai/server/realSdkRegistration.test.ts, tests/features/ai/server/siteTools-contentAccess.test.ts, tests/features/ai/server/siteTools.test.ts, tests/features/ai/server/wholeSurface.testUtils.ts, tests/features/ai/server/writeToolRefusals.test.ts, tests/features/dashboard/handlers/dashboardHandlers-lifecycle.test.ts
+
+5 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| F1 | high | Request: start_demo, stop_demo and restart_demo still answer success after a failed start or stop, because the status they read back comes from whether a terminal exists, not from what the command saved. | PROPOSE FIX | The answer reads the demo's terminal and its port, in demoLifecycleHandlers.ts. |
+| F2 | medium | Request: configure_project's question about an installed datapack now shows the SC a failure warning, though nothing failed and the agent is being asked to answer. | PROPOSE FIX | The answer carries a code the window reads as a question to the agent. |
+| F3 | low | Request: a confirmed restore_datapack call without `to`, on the SC's own datapack, starts nothing and still reads as done in the window. | DECLINE | It was there before, and is fixed in this change all the same: an answer with asks:true reads as a question. |
+| F4 | medium | Correctness: the new start, stop and restart tests pass on statuses the real project loader never returns, so they cannot catch a failed start or stop that reads as done. | PROPOSE FIX | The cases are the two statuses the loader gives, with the port free or not. |
+| F5 | low | Fit: a refused set_site_admin now reads as failed with no reason for the SC, unlike the matching set_content_reader, though a plain sentence is available. | PROPOSE FIX | knownCause(result.error): the error is a plain string, not PlainText, so it can't be handed on as it is. |

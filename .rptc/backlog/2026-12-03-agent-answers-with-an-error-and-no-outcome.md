@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # Many more agent answers still flash "done" when nothing was done
@@ -27,3 +27,7 @@ asks for an `error` beside a field that says `false`, because some good answers 
 List those first. Then read an `error` at the top of a write tool's answer as failed unless the answer says
 something was done, give the unconfirmed ones the `askedAgent` reading, and pin it with a test over every
 write tool's refusals.
+
+## Shipped so far
+
+- 2026-12-03  Turned round in one place. An answer with an error reads as failed unless it says it did something (isFailedAnswer), and a call that is not confirmed yet shows nothing, however the tool words it. A test asks all 114 write tools, with no project open and nobody signed in, and fails when one reads as done; a new tool is asked on the day it is registered. It found more than this item named: starting, stopping and restarting a demo always said done, and now answer from whether the demo's terminal is open and its port is in use. Also fixed: an apply_updates that applied nothing, a storefront update that could not be finished, a creation that was not there to stop, and a refused change to site admins or readers. A question about a datapack (a Commerce change that would leave it behind, a restore with no point named) shows nothing. Read and tested, not seen live: release test 14.7.

@@ -55,6 +55,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { AGENT_PAGE_SIZE } from './projectors';
 import { phaseReporter, stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
+import { knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain } from '@/core/utils/plainText';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
@@ -184,7 +185,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             const result = args.admin
                 ? await addSiteAdmin(project, email, ctx.context, ctx.logger)
                 : await removeSiteAdmin(project, email, ctx.context, ctx.logger);
-            return asText(result);
+            return asText({ ...result, ...(result.status !== 'ok' && { success: false }) }, knownCause(result.error));
         },
     );
 
@@ -261,7 +262,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             const result = args.read
                 ? await addContentReader(target, email, ctx.context, ctx.logger)
                 : await removeContentReader(target, email, ctx.context, ctx.logger);
-            return asText(result);
+            return asText({ ...result, ...(result.status !== 'ok' && { success: false }) }, result.cause);
         },
     );
 

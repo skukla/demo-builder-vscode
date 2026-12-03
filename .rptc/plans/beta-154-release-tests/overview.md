@@ -621,3 +621,16 @@ a profile that was never asked).
 4. Run **Demo Builder: Turn Off AI Tools in Every Window** and start a new chat. The tools are gone.
 5. Reload the window. It does not ask again. **Demo Builder: Diagnostics** says the tools in every
    window's chats are on for none, and names the command that turns them on.
+
+### 14.7 An agent's call that did nothing does not say "done" (AI-91)
+
+In Demo Builder's own window, with the AI chat open. Watch the window's notifications and status bar,
+not the chat.
+
+1. With no project open, ask the AI to start the demo. The window says starting it failed because no
+   project is open. It does not say "done", and no question about creating a project opens.
+2. Ask it to delete one of your projects, and say no when it asks you to confirm. The window says
+   nothing: no "failed" and no "done".
+3. On a headless project, ask it to start the demo, then to stop it. Each ends with "done" once the
+   demo is up, or down.
+4. With updates waiting, ask it what updates there are. The window says nothing about applying them.

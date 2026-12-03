@@ -84,7 +84,8 @@ export function fakeServer() {
         },
         /** The same call, as the window reports it (`agentOutcome`). */
         async outcome(args?: unknown): Promise<AgentOutcome> {
-            return outcomeOf(await tools.get('delete_project')!(args));
+            const confirmed = (args as { confirm?: boolean } | undefined)?.confirm === true;
+            return outcomeOf(await tools.get('delete_project')!(args), { confirmed, waits: true });
         },
     };
 }

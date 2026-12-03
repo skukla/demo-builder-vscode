@@ -18,6 +18,7 @@ jest.mock('@/features/updates/handlers/fixEndedNotice', () => ({
     tellFixEnded: jest.fn(() => 'what the SC was shown'),
 }));
 
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerFinishStorefrontUpdateTool } from '@/features/ai/server/finishStorefrontUpdateTool';
 import { callRequestsConsent } from '@/features/ai/server/inExtensionMcpServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -44,6 +45,8 @@ function fakeServer() {
             handler = h;
         },
          
+        answer: (args?: unknown) => handler(args),
+
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await handler(args)).content[0].text);
         },
@@ -157,6 +160,19 @@ describe('finish_storefront_update', () => {
 
         expect(tellMock).not.toHaveBeenCalled();
         expect(out).not.toHaveProperty('scNotified');
+    });
+
+    // AI-91: the window said done for both.
+    it.each([
+        ['not fixed yet', { kind: 'not-fixed', reason: 'a.js still has conflict markers' }, { kind: 'askedAgent' }],
+        ['failed', { kind: 'failed', reason: 'GitHub refused the push' }, { kind: 'failed', said: 'GitHub refused the push' }],
+        ['nothing to finish', { kind: 'nothing' }, { kind: 'done' }],
+    ])('reads right in the window when it is %s', async (_label, finished, outcome) => {
+        finishMock.mockResolvedValue(finished);
+
+        const answer = await server().answer({ project: 'tailspin', confirm: true });
+
+        expect(outcomeOf(answer, { confirmed: true, waits: true })).toMatchObject(outcome);
     });
 
     it('drops the fix on leave, never finishes, and tells the SC', async () => {

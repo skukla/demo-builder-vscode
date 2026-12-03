@@ -80,7 +80,8 @@ function fakeServer() {
         },
         /** The same call, as the window reports it (`agentOutcome`). */
         async outcome(args?: unknown): Promise<AgentOutcome> {
-            return outcomeOf(await tools.get('apply_updates')!(args));
+            const confirmed = (args as { confirm?: boolean } | undefined)?.confirm === true;
+            return outcomeOf(await tools.get('apply_updates')!(args), { confirmed, waits: true });
         },
     };
 }
@@ -325,6 +326,46 @@ describe('apply_updates', () => {
 
         getCurrentProject.mockResolvedValueOnce(undefined);
         expect(await s.outcome({ confirm: true })).toMatchObject({ kind: 'failed', said: 'No project is open.' });
+    });
+
+    // AI-91: an apply that applied nothing answered `applied: 0`, and the window said done.
+    describe('what the window says of an apply', () => {
+        const FAILED = { successCount: 0, failCount: 1, errors: [plain('The mesh could not be updated.')] };
+        const DEFERRED = { ...emptyResult(), deferred: [plain('Open Tailspin to update its ERP.')] };
+        const KEPT = {
+            ...FAILED,
+            clashes: [{ project: 'P', projectName: 'p', track: 'template' as const, files: ['a.js'], keptIn: '/p/a' }],
+        };
+        const outcomeWith = async (result: Partial<ApplyUpdatesResult>): Promise<AgentOutcome> => {
+            applyMock.mockResolvedValueOnce(applyResult(result));
+            const s = fakeServer();
+            registerApplyUpdatesTool(s, ctxFactory);
+            return s.outcome({ confirm: true });
+        };
+
+        it.each([
+            ['every update failed', { component: FAILED, totalFailed: 1 }, 'The mesh could not be updated.'],
+            ['the only one was left out', { integration: DEFERRED }, 'Open Tailspin to update its ERP.'],
+            ['nothing was chosen', {}, 'No update was applied.'],
+        ])('failed, and why, when %s', async (_, result, said) => {
+            expect(await outcomeWith(result)).toMatchObject({ kind: 'failed', said });
+        });
+
+        it.each([
+            ['some were applied and one failed', { component: FAILED, totalApplied: 2, totalFailed: 1 }],
+            ['a clash was kept to fix, as asked', { template: KEPT, totalFailed: 1 }],
+        ])('done when %s', async (_, result) => {
+            expect(await outcomeWith(result)).toEqual({ kind: 'done' });
+        });
+
+        it('nothing when the call only asked what there is', async () => {
+            const s = fakeServer();
+            registerApplyUpdatesTool(s, ctxFactory);
+
+            expect(await s.outcome({})).toEqual({ kind: 'askedAgent' });
+            countMock.mockReturnValue(0);
+            expect(await s.outcome({})).toEqual({ kind: 'askedAgent' });
+        });
     });
 
     it('applies on confirm and returns per-category counts + phases', async () => {

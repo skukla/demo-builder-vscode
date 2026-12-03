@@ -64,7 +64,8 @@ export function registerCancelProjectCreationTool(
                 { projectName },
             );
             const { message } = (res.data ?? {}) as { message?: string };
-            return asText({ stopped: res.success, message });
+            // Read as a failure by the window, which said "done" without it (AI-91).
+            return asText({ stopped: res.success, message, ...(!res.success && { success: false }) }, res.error);
         },
     );
 }

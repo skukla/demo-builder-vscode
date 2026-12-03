@@ -88,7 +88,8 @@ describe('cancel_project_creation', () => {
     it('says so when no creation of that name is running', async () => {
         const res = await serve().call({ projectName: 'nothing-running', confirm: true });
 
-        expect(res.stopped).toBe(false);
+        // `success: false` is what the window reads as failed; it said done (AI-91).
+        expect(res).toMatchObject({ stopped: false, success: false });
         expect(res.message).toContain('nothing-running');
     });
 

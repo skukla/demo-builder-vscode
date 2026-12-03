@@ -47,6 +47,7 @@
  */
 
 import { z } from 'zod';
+import { DATAPACK_NEEDS_ANSWER } from './agentOutcome';
 import { needsUser } from './handoff';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
@@ -405,7 +406,7 @@ export function registerConfigureProjectTool(
             // Another Commerce instance would leave the datapack where nothing could uninstall it
             // (step-07 D6): nothing is applied until the agent answers, as Configure asks the SC.
             const left = input.installedDatapack === 'keep' ? undefined : datapackLeftByChange(project, change.changes, await recordedInstanceOf(project));
-            if (left) return asText({ error: datapackLeftLine(await heldDisplayName(ctx, left)) });
+            if (left) return asText({ error: datapackLeftLine(await heldDisplayName(ctx, left)), code: DATAPACK_NEEDS_ANSWER });
             const applied = { ...recordChoices(project, input), ...change.applied };
 
             // Only a call that changes settings is staged: one that records a

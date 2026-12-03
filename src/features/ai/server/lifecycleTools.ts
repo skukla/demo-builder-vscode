@@ -136,7 +136,7 @@ export function registerLifecycleTools(
                 {},
             );
             if (!res.success) {
-                return asText({ error: res.error ?? 'Could not resolve the project URLs.' });
+                return asText({ error: res.error ?? 'Could not resolve the project URLs.' }, res.error);
             }
 
             const urls = (res.data as { urls?: Record<string, string> } | undefined)?.urls ?? {};

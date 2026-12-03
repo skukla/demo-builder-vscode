@@ -67,17 +67,30 @@ export function saidBehind(result: unknown): PlainText | undefined {
     return typeof result === 'object' && result !== null ? saidBeside.get(result) : undefined;
 }
 
-/** What a tool says it did. One of these `false` beside an `error` is a failure: `{ deleted: false, error }`. */
-const DID_FIELDS = ['created', 'deleted', 'migrated', 'published', 'renamed', 'reset', 'written'] as const;
+/**
+ * How a tool says it did something. One of these `true` beside an `error` is an answer that did its
+ * work and also reports a problem: `{ reset: true, error }`.
+ */
+const DID_FIELDS = [
+    'success',
+    'created',
+    'deleted',
+    'migrated',
+    'published',
+    'renamed',
+    'reset',
+    'written',
+] as const;
 
 /**
  * Did this answer represent a FAILED call?
  *
- * ONLY the top level counts, and that is the whole subtlety: its `success`, or one of
- * {@link DID_FIELDS} beside an `error` (AI-88: "Resetting the project, done" showed after a reset
- * that failed). The `error` is needed, because a paused creation and a page that is simply not
- * published say `false` too, and neither failed. `stopped: true` is someone's stop, not a failure.
- * Cancellation
+ * An `error` is a failure unless the answer says it did something ({@link DID_FIELDS}) or was stopped
+ * by someone (`stopped: true`). Until AI-91 it was one only beside a field that said `false`, so the
+ * window said "done" for every tool that answered with an `error` alone. A paused creation and a page
+ * that is simply not published carry no `error`, and neither failed.
+ *
+ * ONLY the top level counts, and that is the whole subtlety. Cancellation
  * is deliberately modelled as `{ success: true, data: { success: false, error:
  * 'cancelled' } }` — the handler ran and answered correctly, and the thing it reports
  * is that the user backed out. A check that recursed would mark every cancelled
@@ -88,8 +101,8 @@ function isFailedAnswer(value: unknown): boolean {
     if (typeof value !== 'object' || value === null) return false;
     const answer = value as Record<string, unknown>;
     if (answer.success === false) return true;
-    if (answer.stopped === true) return false;
-    return typeof answer.error === 'string' && DID_FIELDS.some((field) => answer[field] === false);
+    if (typeof answer.error !== 'string' || answer.stopped === true) return false;
+    return !DID_FIELDS.some((field) => answer[field] === true);
 }
 
 /**

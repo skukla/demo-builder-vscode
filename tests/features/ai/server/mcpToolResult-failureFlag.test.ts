@@ -57,6 +57,14 @@ describe('the builders declare failure', () => {
         },
     );
 
+    // AI-91: an `error` is a failure unless the answer says it did something, so a tool nobody thought
+    // of can't read as done.
+    it('asText marks an error that comes with nothing done', () => {
+        expect(asText({ error: 'nope' }).isError).toBe(true);
+        expect(asText({ error: 'nope', project: 'a', verified: false }).isError).toBe(true);
+        expect(asText({ success: true, error: 'a step it went on without' }).isError).toBeUndefined();
+    });
+
     it('asText leaves a paused creation, a stopped one and an unpublished page unmarked', () => {
         expect(asText({ created: false, paused: true, reason: 'why', answers: ['Retry'] }).isError).toBeUndefined();
         expect(asText({ created: false, stopped: true, message: 'Storefront setup stopped.' }).isError).toBeUndefined();

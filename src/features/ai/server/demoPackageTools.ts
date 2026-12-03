@@ -64,7 +64,7 @@ export function registerDemoPackageTools(server: McpToolServer, ctxFactory: () =
             const github = await requireGitHub(ctx);
             if (github) return asText(github);
             const answer = await handleGetDemoPackagePreview(ctx, undefined);
-            if (!answer.success || !answer.data) return asText({ error: answer.error });
+            if (!answer.success || !answer.data) return asText({ error: answer.error }, answer.error);
             return asText(answer.data as DemoPackagePreview);
         },
     );
@@ -92,7 +92,7 @@ export function registerDemoPackageTools(server: McpToolServer, ctxFactory: () =
             if (github) return asText(github);
 
             const preview = await handleGetDemoPackagePreview(ctx, undefined);
-            if (!preview.success || !preview.data) return asText({ error: preview.error });
+            if (!preview.success || !preview.data) return asText({ error: preview.error }, preview.error);
             const { draft, link, checks, saved, onList } = preview.data as DemoPackagePreview;
             const name = args.name?.trim() || draft.name;
             const description = args.description?.trim() || draft.description;
@@ -111,7 +111,7 @@ export function registerDemoPackageTools(server: McpToolServer, ctxFactory: () =
                 });
             }
             const result = await handleSaveDemoPackage(ctx, { name, description, addToWelcome });
-            if (!result.success || !result.data) return asText({ error: result.error });
+            if (!result.success || !result.data) return asText({ error: result.error }, result.error);
             const data = result.data as SaveDemoPackageResult;
             return asText({ ...data, hint: data.onList ? HINT : HINT_NO_CARD });
         },
@@ -143,7 +143,7 @@ export function registerDemoPackageTools(server: McpToolServer, ctxFactory: () =
                 });
             }
             const result = await handleRemoveDemoPackage(ctx, undefined);
-            if (!result.success || !result.data) return asText({ error: result.error });
+            if (!result.success || !result.data) return asText({ error: result.error }, result.error);
             return asText(result.data as RemoveDemoPackageResult);
         },
     );
@@ -167,7 +167,7 @@ export function registerDemoPackageTools(server: McpToolServer, ctxFactory: () =
             const github = await requireGitHub(ctx);
             if (github) return asText(github);
             const result = await handleExportDemoBundle(ctx, { path: args.path, setup: args.setup, storefront: args.storefront });
-            if (!result.success || !result.data) return asText({ error: result.error });
+            if (!result.success || !result.data) return asText({ error: result.error }, result.error);
             return asText(result.data as ExportDemoBundleResult);
         },
     );

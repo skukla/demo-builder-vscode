@@ -4,10 +4,10 @@
  * Message handlers for the Project Dashboard webview.
  * These handlers orchestrate dashboard operations by delegating to appropriate services.
  *
- * This file keeps the demo-lifecycle delegations and composes the feature's
- * handler map; the rest of the handlers live in sibling modules (extracted for
- * the 500-line handler cap) and are re-exported here so import sites are
- * unchanged:
+ * This file composes the feature's handler map; the handlers live in sibling
+ * modules (extracted for the 500-line handler cap) and are re-exported here so
+ * import sites are unchanged:
+ *   - demoLifecycleHandlers.ts     start, stop and restart the demo
  *   - statusHandlers.ts            requestStatus (status payload + on-open
  *                                  checks, incl. the AI-context freshness
  *                                  wiring) + switchOrg
@@ -22,6 +22,7 @@
 
 import * as vscode from 'vscode';
 import { handleGetDatapackLine } from './datapackLineHandler';
+import { demoLifecycleHandlers } from './demoLifecycleHandlers';
 import {
     handleGetDemoPackagePreview,
     handleGetShareDatapackCheck,
@@ -36,7 +37,6 @@ import {
 } from './edsContentHandlers';
 import { handleExportDemoBundle, handleRevealFile } from './exportDemoBundleHandler';
 import { failedInWords } from './failedInWords';
-import { sendDemoStatusUpdate } from './meshStatusHelpers';
 import {
     handleOpenBrowser,
     handleOpenLiveSite,
@@ -61,7 +61,6 @@ import { handleRequestStatus, handleSwitchOrg } from './statusHandlers';
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { handleSetViewModeOverride } from '@/core/handlers/viewModeHandler';
 import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
-import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     handleBackgroundOperation,
     handleGetOperationProgress,
@@ -70,7 +69,6 @@ import {
     progressSurfaceOf,
 } from '@/core/vscode/operationProgress';
 import { handleAnswerOperationPrompt } from '@/core/vscode/operationPrompt';
-import { surfaceShowsItself } from '@/core/vscode/surfaceShowsItself';
 import { handleAuthenticate } from '@/features/authentication/handlers/authenticationHandlers';
 import {
     handleAddAppBuilderComponent,
@@ -151,13 +149,11 @@ import {
 import {
     MessageHandler,
     defineHandlers,
-    type HandlerContext,
-    type HandlerResponse,
 } from '@/types/handlers';
-import { isEdsProject } from '@/types/typeGuards';
 
 // Handlers moved to the sibling modules above; re-export so the import sites
 // (tests, MCP descriptors, commands) are unchanged.
+export { handleRestartDemo, handleStartDemo, handleStopDemo } from './demoLifecycleHandlers';
 export { handleRequestStatus, handleSwitchOrg } from './statusHandlers';
 export {
     handleOpenBrowser,
@@ -184,93 +180,6 @@ export {
     handleRefreshBlockLibrary,
     handleRepublishContent,
 } from './edsContentHandlers';
-
-/**
- * There is no local server to start, stop or restart for an EDS storefront —
- * it is served from the Edge Delivery CDN, and the local checkout is source that
- * gets published, not something that runs.
- *
- * The DASHBOARD has always said this by hiding the control: the Start/Stop tile
- * renders behind `{!isEds && …}` in `ActionGrid.tsx`. The MCP surface said the
- * opposite by exposing `start_demo` / `stop_demo` / `restart_demo` to every
- * project, so an agent could reach an action the human interface deliberately
- * withholds — and, being a no-op dressed as a success, report that it worked.
- *
- * Guarded HERE rather than in the tool descriptors so the rule holds for every
- * caller by construction. Returns DATA with a reason and the actions that DO
- * apply, not an error: an error teaches an agent to retry, a reason teaches it
- * what to do instead.
- */
-async function refuseLifecycleOnEds(
-    context: HandlerContext,
-    verb: PlainText,
-): Promise<HandlerResponse | undefined> {
-    const project = await context.stateManager.getCurrentProject();
-    if (!project || !isEdsProject(project)) return undefined;
-    return {
-        success: false,
-        error: plainLine`EDS storefronts have no local server to ${verb}: they are served from the Edge Delivery CDN.`,
-        // Tool names are an agent's words, never the screen's (PL-124 slice 5).
-        agentDetail:
-            'Use get_project_urls for the live and preview URLs, open_url to view the site, or sync_storefront / republish to push changes.',
-    };
-}
-
-/**
- * Handle 'startDemo' message - Start demo server
- */
-export const handleStartDemo: MessageHandler = async (context) => {
-    const refusal = await refuseLifecycleOnEds(context, plain('start'));
-    if (refusal) return refusal;
-    // The tile already shows the transition: the command's own notification
-    // would be a second, slower copy of it (PL-59 R5).
-    await surfaceShowsItself(async () => {
-        await executeCommandForWorkingProject(context, 'demoBuilder.startDemo');
-    });
-    // Update demo status only (don't re-check mesh)
-    setTimeout(() => sendDemoStatusUpdate(context), TIMEOUTS.DEMO_STATUS_UPDATE_DELAY);
-    return { success: true };
-};
-
-/**
- * Handle 'stopDemo' message - Stop demo server
- */
-export const handleStopDemo: MessageHandler = async (context) => {
-    const refusal = await refuseLifecycleOnEds(context, plain('stop'));
-    if (refusal) return refusal;
-    // The tile already shows the transition: the command's own notification
-    // would be a second, slower copy of it (PL-59 R5).
-    await surfaceShowsItself(async () => {
-        await executeCommandForWorkingProject(context, 'demoBuilder.stopDemo');
-    });
-    // Update demo status only (don't re-check mesh)
-    setTimeout(() => sendDemoStatusUpdate(context), TIMEOUTS.DEMO_STATUS_UPDATE_DELAY);
-    return { success: true };
-};
-
-/**
- * Handle 'restartDemo' message - stop, settle, start.
- *
- * Exists because the dashboard could report "Restart needed" (a config change
- * while running) and offer nothing to act on it — the user had to press Stop and
- * then Start themselves.
- *
- * Delegates to `demoBuilder.restartDemo` rather than issuing the two commands
- * here: that command owns the settle delay between them, and re-implementing the
- * sequence would drop it and race the stop.
- */
-export const handleRestartDemo: MessageHandler = async (context) => {
-    const refusal = await refuseLifecycleOnEds(context, plain('restart'));
-    if (refusal) return refusal;
-    // The tile already shows the transition: the command's own notification
-    // would be a second, slower copy of it (PL-59 R5).
-    await surfaceShowsItself(async () => {
-        await executeCommandForWorkingProject(context, 'demoBuilder.restartDemo');
-    });
-    // Update demo status only (don't re-check mesh) — same as start/stop.
-    setTimeout(() => sendDemoStatusUpdate(context), TIMEOUTS.DEMO_STATUS_UPDATE_DELAY);
-    return { success: true };
-};
 
 /**
  * Handle 'deployMesh' — deploy the API Mesh. From a button that hosts the progress
@@ -345,9 +254,7 @@ export const dashboardHandlers = defineHandlers({
     requestStatus: handleRequestStatus,
 
     // Demo lifecycle handlers
-    startDemo: handleStartDemo,
-    stopDemo: handleStopDemo,
-    restartDemo: handleRestartDemo,
+    ...demoLifecycleHandlers,
 
     // Navigation handlers
     openBrowser: handleOpenBrowser,

@@ -133,3 +133,22 @@ export function declaredReadOnly(schema: unknown): boolean {
         ?.annotations;
     return annotations?.readOnlyHint === true;
 }
+
+/**
+ * The tools with a `confirm` of their own that also do something without it: an integration other
+ * than the ERP, and a demo added from a link.
+ */
+const ACTS_WITHOUT_CONFIRM = new Set(['add_integration', 'add_shared_demo']);
+
+/**
+ * Does this tool do nothing until it is called with `confirm: true`? Every tool that declares a
+ * `confirm` of its own does (it refuses, or says what it would do), but for the two above.
+ *
+ * @param name - the tool
+ * @param schema - the schema the tool registered with
+ */
+export function waitsForConfirm(name: string, schema: unknown): boolean {
+    const input = (schema as { inputSchema?: object } | undefined)?.inputSchema;
+    const fields = input && 'shape' in input ? input.shape : input;
+    return Boolean(fields && typeof fields === 'object' && 'confirm' in fields) && !ACTS_WITHOUT_CONFIRM.has(name);
+}
