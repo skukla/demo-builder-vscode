@@ -73,6 +73,11 @@ const REQUEST_TIMEOUTS: Record<string, number> = {
     'get-datapack-removal-changes': TIMEOUTS.VERY_LONG, // 300s - reads every object the pack made
     'reset-datapack': TIMEOUTS.EXTENDED, // 600s - that read, then the library write, then the start
 
+    // The prerequisites check runs a command per tool and Node version, and answers only at the end;
+    // each row arrives on its own meanwhile.
+    'check-prerequisites': TIMEOUTS.EXTENDED, // 10min - the whole check
+    'continue-prerequisites': TIMEOUTS.EXTENDED, // 10min - the rest of the check after an install
+
     // Project/workspace selection (validate reachability + ack; no global aio mutation)
     'select-project': TIMEOUTS.NORMAL, // 30s - validate project reachable, then ack
     'select-workspace': TIMEOUTS.NORMAL, // 30s - validate workspace, then ack

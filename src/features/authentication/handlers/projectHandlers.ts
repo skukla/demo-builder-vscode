@@ -215,7 +215,7 @@ export async function handleSelectProject(
         const currentOrg = await context.authManager?.getEntityServices()
             .then((units) => units.resolver.getCurrentOrganization());
         if (!currentOrg?.id) {
-            throw new PlainError(plain('No organization selected - cannot select project without org context'));
+            throw new PlainError(plain('No Adobe organization is selected. Sign in to Adobe again.'));
         }
 
         // Route through the canonical helper so we never accept a project under a

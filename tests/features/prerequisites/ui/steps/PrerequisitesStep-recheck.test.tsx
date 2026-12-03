@@ -6,7 +6,7 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { PrerequisitesStep } from '@/features/prerequisites/ui/steps/PrerequisitesStep';
 import '@testing-library/jest-dom';
 import {
-    mockPostMessage,
+    mockRequest,
     mockOnMessage,
     baseState,
     setupScrollMock,
@@ -70,7 +70,7 @@ describe('PrerequisitesStep - Recheck Functionality', () => {
 
         // Should trigger at least 2 checks (initial + recheck)
         // Initial check uses isRecheck: false, recheck uses isRecheck: true
-        expect(mockPostMessage).toHaveBeenCalledWith(
+        expect(mockRequest).toHaveBeenCalledWith(
             'check-prerequisites',
             expect.objectContaining({ isRecheck: expect.any(Boolean) })
         );

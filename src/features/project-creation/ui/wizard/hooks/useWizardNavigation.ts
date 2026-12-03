@@ -1,4 +1,4 @@
-import { useCallback, useRef, useEffect } from 'react';
+import { useCallback, useRef, useEffect, useState } from 'react';
 import {
     getNavigationDirection,
     filterCompletedStepsForBackwardNav,
@@ -8,7 +8,8 @@ import {
 import { markStepCompleted } from '@/core/ui/utils/stepCompletion';
 import { vscode } from '@/core/ui/utils/vscode-api';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
-import type { PlainText } from '@/core/utils/plainText';
+import { knownCause } from '@/core/utils/failureSentence';
+import { COULDNT_TELL, plain, plainClause, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { WizardState, WizardStep } from '@/types/webview';
@@ -46,6 +47,23 @@ interface UseWizardNavigationReturn {
     handleMeshDeploymentCancel: () => void;
     /** Get the current step index */
     getCurrentStepIndex: () => number;
+    /** Why Continue was refused, and what to do; undefined when it was not. */
+    continueRefusal: PlainText | undefined;
+}
+
+const TRY_AGAIN = plain('Select Continue to try again.');
+
+/** What the SC reads when Continue is refused: the reason when it is known, then the way to retry. */
+function refusalWords(error: unknown): PlainText {
+    const cause = knownCause(error);
+    return cause ? plainLine`${plainClause(cause)}. ${TRY_AGAIN}` : TRY_AGAIN;
+}
+
+/** Ask the extension to accept one Adobe choice. Throws its sentence when it refuses. */
+async function commitAdobeChoice(type: string, payload: Record<string, unknown>): Promise<void> {
+    const result = await vscode.request<{ success: boolean; error?: PlainText }>(type, payload);
+    if (result.success) return;
+    throw new PlainError(result.error ?? COULDNT_TELL, `${type} was refused: ${result.error ?? 'no reason given'}`);
 }
 
 /**
@@ -66,23 +84,15 @@ async function handleStepBackendCalls(
     // exists (mesh-off / non-mesh stacks leave them unset — nothing to validate).
     if (currentStep === 'build-your-project') {
         if (wizardState.adobeProject?.id) {
-            const result = (await vscode.request('select-project', {
-                projectId: wizardState.adobeProject.id,
-            })) as { success: boolean; error?: PlainText };
-            if (!result.success) {
-                throw new Error(result.error || 'Failed to select project');
-            }
+            await commitAdobeChoice('select-project', { projectId: wizardState.adobeProject.id });
         }
         if (wizardState.adobeWorkspace?.id) {
             // Thread the project the workspace was chosen UNDER: the handler's drift
             // guard checks this selection, not the Adobe CLI's persisted one.
-            const result = (await vscode.request('select-workspace', {
+            await commitAdobeChoice('select-workspace', {
                 workspaceId: wizardState.adobeWorkspace.id,
                 projectId: wizardState.adobeProject?.id,
-            })) as { success: boolean; error?: PlainText };
-            if (!result.success) {
-                throw new Error(result.error || 'Failed to select workspace');
-            }
+            });
         }
     }
 
@@ -115,6 +125,13 @@ export function useWizardNavigation({
     importedSettings,
     packages,
 }: UseWizardNavigationProps): UseWizardNavigationReturn {
+    const [continueRefusal, setContinueRefusal] = useState<PlainText | undefined>();
+
+    // A refusal is about this step and these Adobe choices: it goes when one of them changes.
+    useEffect(() => {
+        setContinueRefusal(undefined);
+    }, [state.currentStep, state.adobeOrg?.id, state.adobeProject?.id, state.adobeWorkspace?.id]);
+
     // Refs for tracking navigation transition timeout (prevents race conditions)
     const transitionTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -197,6 +214,7 @@ export function useWizardNavigation({
 
             try {
                 setIsConfirmingSelection(true);
+                setContinueRefusal(undefined);
                 await handleStepBackendCalls(
                     state.currentStep,
                     nextStep.id,
@@ -222,6 +240,7 @@ export function useWizardNavigation({
                     'Failed to proceed to next step',
                     error instanceof Error ? error : undefined,
                 );
+                setContinueRefusal(refusalWords(error));
                 setIsConfirmingSelection(false);
             }
         }
@@ -257,5 +276,6 @@ export function useWizardNavigation({
         handleCancel,
         handleMeshDeploymentCancel,
         getCurrentStepIndex,
+        continueRefusal,
     };
 }

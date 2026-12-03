@@ -105,7 +105,7 @@ describe('the Adobe CLI fallback: our sentence, the CLI words as the raw message
 
 describe('the Console selection refusals reach the wizard word for word', () => {
     it('select-workspace with no project selected', async () => {
-        const said = 'No project selected - cannot select workspace without project context';
+        const said = 'No Adobe project is selected. Choose one, then its workspace.';
         const context = createMockHandlerContext({ sendMessage: jest.fn().mockResolvedValue(undefined) });
 
         const thrown = await thrownBy(() => handleSelectWorkspace(context, { workspaceId: '4566206088344794932' }));
@@ -115,7 +115,7 @@ describe('the Console selection refusals reach the wizard word for word', () => 
     });
 
     it('select-project with no organization selected', async () => {
-        const said = 'No organization selected - cannot select project without org context';
+        const said = 'No Adobe organization is selected. Sign in to Adobe again.';
         const authManager = createMockAuthenticationService();
         entityServicesOf(authManager).resolver.getCurrentOrganization.mockResolvedValue(undefined);
         const context = createMockHandlerContext({ authManager, sendMessage: jest.fn().mockResolvedValue(undefined) });

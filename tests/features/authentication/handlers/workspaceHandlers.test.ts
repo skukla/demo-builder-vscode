@@ -321,7 +321,7 @@ describe('workspaceHandlers', () => {
             const workspaceId = 'ws-123';
 
             await expect(handleSelectWorkspace(mockContext, { workspaceId })).rejects.toThrow(
-                'No project selected'
+                'No Adobe project is selected'
             );
             expect(mockContext.sendMessage).not.toHaveBeenCalledWith(
                 'workspaceSelected',

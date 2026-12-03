@@ -1667,7 +1667,7 @@
             "anchors": [
                 "if (scrollContainerRef.current) {"
             ],
-            "line": 29,
+            "line": 30,
             "mutants": 1,
             "category": "branch",
             "reason": "The ref is attached to a div this component always renders, so by the time any handler can call scrollToTop the current value is set. Forcing the guard true cannot reach a null dereference for any input a test can supply, because the only way to null it is to unmount \u2014 after which nothing calls this.",
@@ -1680,7 +1680,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 32,
+            "line": 33,
             "mutants": 1,
             "category": "other",
             "reason": "This is a useCallback dependency list. Replacing an empty array with an array holding one constant string leaves the callback equally stable across renders \u2014 the value never changes, so the memo never invalidates either way, and no render, message or payload differs.",
@@ -1693,7 +1693,7 @@
             "anchors": [
                 "() => (state.selectedAppBuilderComponents ?? []).filter(isMeshComponentId),"
             ],
-            "line": 38,
+            "line": 39,
             "mutants": 1,
             "category": "other",
             "reason": "This default applies only when selectedAppBuilderComponents is null or undefined, and whatever it holds is immediately passed through filter(isMeshComponentId). A string no component is ever named after is filtered out, so the result is the same empty array the empty default produces.",
@@ -1706,7 +1706,7 @@
             "anchors": [
                 "const versions = check.nodeVersionStatus"
             ],
-            "line": 148,
+            "line": 156,
             "mutants": 1,
             "category": "other",
             "reason": "The .filter((v) => v.installed) on the next line runs only inside the block gated on shouldShowPluginDetails, which returns false unless nodeVersionStatus.every(v => v.installed) \u2014 so every entry reaching the filter is already installed and dropping the filter changes nothing. The ARROW inside it is not equivalent and is killed by a test asserting the version list on the row.",
@@ -9003,7 +9003,7 @@
             "anchors": [
                 "this.messageQueue = [];"
             ],
-            "line": 343,
+            "line": 348,
             "mutants": 1,
             "category": "other",
             "reason": "Nothing reads the queue after dispose. The only reader is flushMessageQueue, which runs once from the handshake completion handler, and that handler was registered with once() and deleted itself when it ran \u2014 a disposed manager cannot handshake again. Seeding the array rather than emptying it therefore leaves a value no code path can observe. Re-anchored 2026-10-18 (318 -> 322): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (327 -> 326): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (326 -> 328): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (328 -> 332): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (333 -> 337): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (344 -> 341): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",
@@ -9016,7 +9016,7 @@
             "anchors": [
                 "this.messageQueue = [];"
             ],
-            "line": 525,
+            "line": 530,
             "mutants": 1,
             "category": "other",
             "reason": "This assignment is what makes the flush non-repeating, but nothing flushes twice: flushMessageQueue is called only from the handshake completion handler, which once() deletes as it fires. So the array left behind here is read by nothing, and seeding it rather than emptying it cannot change a message sent or a piece of state observed. Re-anchored 2026-10-18 (497 -> 501): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (506 -> 505): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (505 -> 507): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (507 -> 511): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (512 -> 516): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (523 -> 520): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",
@@ -9029,7 +9029,7 @@
             "anchors": [
                 "}).catch((hintError) => {"
             ],
-            "line": 399,
+            "line": 404,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch body leaves the catch itself in place, so the timeout hint's failure is still swallowed and the handler still runs next \u2014 which is the documented contract, the hint is explicitly fire-and-forget so it cannot block. The only thing inside the body is a logger.warn, so the sole difference is whether a warning prints, and pinning that would mean asserting a logger call's arguments. Re-anchored 2026-10-18 (374 -> 378): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (383 -> 382): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (382 -> 384): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (384 -> 388): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (389 -> 393): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (400 -> 397): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",

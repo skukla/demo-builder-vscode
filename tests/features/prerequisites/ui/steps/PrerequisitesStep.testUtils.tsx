@@ -1,4 +1,4 @@
-import { mockPostMessage, mockOnMessage } from '../../../../helpers/webviewClientMock';
+import { mockPostMessage, mockOnMessage, mockRequest } from '../../../../helpers/webviewClientMock';
 import { render, screen, waitFor, act } from '@testing-library/react';
 
 import { settle } from '../../../../helpers/reactSettle';
@@ -16,7 +16,7 @@ import { WizardState } from '@/types/webview';
  * that double's, re-exported for the specs.
  */
 
-export { mockPostMessage, mockOnMessage };
+export { mockPostMessage, mockOnMessage, mockRequest };
 
 // Base state for tests (new project - no components selected yet)
 export const baseState: Partial<WizardState> = {
@@ -136,4 +136,7 @@ export const setupScrollMock = () => {
 export const resetAllMocks = () => {
     jest.clearAllMocks();
     mockOnMessage.mockReturnValue(jest.fn());
+    // A check answers when it is over; its rows arrive as messages.
+    mockRequest.mockReset();
+    mockRequest.mockResolvedValue({ success: true });
 };

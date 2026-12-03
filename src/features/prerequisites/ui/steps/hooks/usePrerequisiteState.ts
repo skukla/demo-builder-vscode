@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { FRONTEND_TIMEOUTS } from '@/core/ui/utils/frontendTimeouts';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
-import { plain } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
+import type { SimpleResult } from '@/types/results';
 import { PrerequisiteCheck } from '@/types/webview';
 import type {
     PrerequisiteInstallCompletePayload,
@@ -59,8 +61,34 @@ export const INITIAL_LOADING_STATE: PrerequisiteCheck[] = [
     },
 ];
 
+const CHECK_FAILED = plain('Failed to check prerequisites');
+
+/**
+ * Ask for a check and read its answer. The rows arrive as their own messages, so the answer only
+ * matters when the check stopped: then the sentence for the SC, else undefined.
+ */
+async function runCheck(
+    type: 'check-prerequisites' | 'continue-prerequisites',
+    payload: CheckPrerequisitesRequestPayload | ContinuePrerequisitesRequestPayload,
+): Promise<PlainText | undefined> {
+    try {
+        const answer = await webviewClient.request<SimpleResult>(type, payload);
+        return answer.success ? undefined : (answer.error ?? CHECK_FAILED);
+    } catch (error) {
+        return failureSentence(CHECK_FAILED, error);
+    }
+}
+
+/** A row the stopped check never reached: no longer waiting, and not passed. */
+function toNotChecked(check: PrerequisiteCheck): PrerequisiteCheck {
+    if (check.status !== 'checking' && check.status !== 'pending') return check;
+    return { ...check, status: 'error', canInstall: false, message: plain('Not checked'), unifiedProgress: undefined };
+}
+
 interface UsePrerequisiteStateReturn {
     checks: PrerequisiteCheck[];
+    /** Why the last check stopped before its end; undefined when it did not. */
+    checkFailure: PlainText | undefined;
     setChecks: React.Dispatch<React.SetStateAction<PrerequisiteCheck[]>>;
     isChecking: boolean;
     setIsChecking: React.Dispatch<React.SetStateAction<boolean>>;
@@ -95,10 +123,20 @@ export function usePrerequisiteState(
     selectedOptionalDependencies?: string[],
 ): UsePrerequisiteStateReturn {
     const [checks, setChecks] = useState<PrerequisiteCheck[]>(INITIAL_LOADING_STATE);
+    const [checkFailure, setCheckFailure] = useState<PlainText | undefined>();
     const [isChecking, setIsChecking] = useState(false);
     const [installingIndex, setInstallingIndex] = useState<number | null>(null);
     const [versionComponentMapping, setVersionComponentMapping] = useState<{ [key: string]: string }>({});
     const checkInProgressRef = useRef<boolean>(false);
+
+    // A check that stopped: say why, and end the wait of every row it did not reach. The new rows
+    // also release `checkInProgressRef` (usePrerequisiteNavigation), so Recheck works again.
+    const endStoppedCheck = useCallback((failure: PlainText | undefined) => {
+        if (!failure) return;
+        setCheckFailure(failure);
+        setChecks(prev => prev.map(toNotChecked));
+        setIsChecking(false);
+    }, []);
 
     // Check prerequisites function
     const checkPrerequisites = useCallback((isRecheck?: boolean) => {
@@ -108,18 +146,19 @@ export function usePrerequisiteState(
 
         checkInProgressRef.current = true;
         setIsChecking(true);
+        setCheckFailure(undefined);
 
         // Send selectedStack + the user's optional dependency picks so the backend
         // rebuilds the component selection from what the user ACTUALLY configured,
         // not from `stack.optionalDependencies` (which would include mesh whether
         // the user opted in or not).
-        webviewClient.postMessage('check-prerequisites', {
+        void runCheck('check-prerequisites', {
             isRecheck: isRecheck ?? false,
             selectedStack,
             selectedOptionalDependencies: selectedOptionalDependencies ?? [],
-        } satisfies CheckPrerequisitesRequestPayload);
+        }).then(endStoppedCheck);
         scrollToTop();
-    }, [scrollToTop, selectedStack, selectedOptionalDependencies]);
+    }, [endStoppedCheck, scrollToTop, selectedStack, selectedOptionalDependencies]);
 
     // Install prerequisite function
     const installPrerequisite = useCallback((index: number) => {
@@ -162,10 +201,12 @@ export function usePrerequisiteState(
         const unsubscribeInstallComplete = webviewClient.onMessage('prerequisite-install-complete', (data) => {
             const typedData = data as PrerequisiteInstallCompletePayload;
             const { index, continueChecking } = typedData;
+            // The install is over, whatever its row says: Recheck and Install work again.
+            setInstallingIndex(null);
 
             if (continueChecking) {
                 setTimeout(() => {
-                    webviewClient.postMessage('continue-prerequisites', { fromIndex: index + 1 } satisfies ContinuePrerequisitesRequestPayload);
+                    void runCheck('continue-prerequisites', { fromIndex: index + 1 }).then(endStoppedCheck);
                 }, FRONTEND_TIMEOUTS.CONTINUE_CHECK_DELAY);
             }
         });
@@ -210,6 +251,7 @@ export function usePrerequisiteState(
         });
 
         const unsubscribeComplete = webviewClient.onMessage('prerequisites-complete', () => {
+            setCheckFailure(undefined);
             setIsChecking(false);
         });
 
@@ -218,10 +260,11 @@ export function usePrerequisiteState(
             unsubscribeComplete();
             unsubscribeInstallComplete();
         };
-    }, []);
+    }, [endStoppedCheck]);
 
     return {
         checks,
+        checkFailure,
         setChecks,
         isChecking,
         setIsChecking,

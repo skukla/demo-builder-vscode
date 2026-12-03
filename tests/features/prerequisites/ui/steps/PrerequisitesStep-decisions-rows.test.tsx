@@ -15,6 +15,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import {
     mockPostMessage,
+    mockRequest,
     renderLoadedStep,
     setupMessageCallbacks,
     resetAllMocks,
@@ -31,9 +32,9 @@ function rows(): HTMLElement[] {
     return Array.from(document.querySelectorAll<HTMLElement>('.prerequisite-item'));
 }
 
-/** Every `postMessage(type, …)` payload for one type, in call order. */
+/** Every payload sent for one type, in call order: an install is posted, a check is requested. */
 function posted(type: string): unknown[] {
-    return mockPostMessage.mock.calls.filter(([t]) => t === type).map(([, p]) => p);
+    return [...mockPostMessage.mock.calls, ...mockRequest.mock.calls].filter(([t]) => t === type).map(([, p]) => p);
 }
 
 beforeAll(() => setupScrollMock());

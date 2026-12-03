@@ -121,7 +121,7 @@ export async function handleSelectWorkspace(
         // reaches a command line (unlike the workspace id validated above).
         if (!projectId) {
             throw new PlainError(
-                plain('No project selected - cannot select workspace without project context'),
+                plain('No Adobe project is selected. Choose one, then its workspace.'),
             );
         }
 

@@ -66,7 +66,7 @@ export async function handleContinuePrerequisites(
 ): Promise<SimpleResult> {
     try {
         if (!context.sharedState.currentPrerequisites || !context.sharedState.currentPrerequisiteStates) {
-            return { success: false, error: plain('No prerequisites state found'), code: ErrorCode.PREREQ_CHECK_FAILED };
+            return { success: false, error: plain('Demo Builder no longer has the list of prerequisites'), code: ErrorCode.PREREQ_CHECK_FAILED };
         }
 
         const start = typeof payload?.fromIndex === 'number' ? payload.fromIndex : 0;
@@ -148,6 +148,6 @@ export async function handleContinuePrerequisites(
         return { success: true };
     } catch (error) {
         context.logger.error('Failed to continue prerequisites:', error as Error);
-        return { success: false, error: plain('Failed to continue prerequisites check'), code: ErrorCode.UNKNOWN };
+        return { success: false, error: plain('Failed to check the rest of the prerequisites'), code: ErrorCode.UNKNOWN };
     }
 }

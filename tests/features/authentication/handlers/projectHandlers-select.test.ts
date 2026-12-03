@@ -81,7 +81,7 @@ describe('projectHandlers - Selection', () => {
             entityServicesOf(mockContext.authManager).resolver.getCurrentOrganization.mockResolvedValue(undefined);
 
             await expect(handleSelectProject(mockContext, { projectId })).rejects.toThrow(
-                'No organization selected'
+                'No Adobe organization is selected'
             );
         });
 
@@ -89,7 +89,7 @@ describe('projectHandlers - Selection', () => {
             const ctx = { ...mockContext, authManager: undefined };
 
             await expect(handleSelectProject(ctx, { projectId: 'proj-123' })).rejects.toThrow(
-                'No organization selected'
+                'No Adobe organization is selected'
             );
         });
 

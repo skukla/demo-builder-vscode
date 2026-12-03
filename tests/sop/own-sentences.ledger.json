@@ -557,8 +557,6 @@
         "src/features/project-creation/services/erpOwnershipSync.ts | new Error(`${entry.erp}'s ownership was not saved: ${reason}`)": "ownLiteral",
         "src/features/project-creation/services/meshSetupService.ts | new Error(`Mesh deployment failed after ${MAX_MESH_ATTEMPTS} attempts`)": "ownLiteral",
         "src/features/project-creation/services/sanitization.ts | new Error(`interpolateTemplate: missing value for key \"${key}\"`)": "ownLiteral",
-        "src/features/project-creation/ui/wizard/hooks/useWizardNavigation.ts | new Error(result.error || 'Failed to select project')": "passedOn",
-        "src/features/project-creation/ui/wizard/hooks/useWizardNavigation.ts | new Error(result.error || 'Failed to select workspace')": "passedOn",
         "src/features/projects-dashboard/handlers/projectsListTransfer.ts | error: 'cancelled'": "ownLiteral",
         "src/features/projects-dashboard/services/settingsSerializer.ts | new Error(`${project.name} can't be opened for editing: ${read.error}`)": "ownTemplateRaw",
         "src/features/projects-dashboard/services/settingsTransferService.ts | error: 'cancelled'": "ownLiteral",

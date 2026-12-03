@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # Two wizard failures show the SC nothing
@@ -24,3 +24,7 @@ messages are gone now; the screens still need to say something.
 
 What to do: show the sentence where the SC is looking, with a way to try again. For the second, send the
 check as a request and read its answer.
+
+## Shipped so far
+
+- 2026-12-03  Built. A refused Continue shows the reason above the Continue button, and Continue tries again. The prerequisites check is sent as a request (10-minute limit); when it stops, its sentence shows above the rows, the rows it never reached read "Not checked", and Recheck works. The check that follows an install had the same bug and the same fix. Not seen live.
