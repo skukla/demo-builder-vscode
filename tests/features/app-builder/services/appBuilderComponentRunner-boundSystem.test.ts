@@ -29,7 +29,7 @@ import { removeAppBuilderComponent } from '@/features/app-builder/services/appBu
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { createDeps, createProject } from './appBuilderComponentRunner.testUtils';
 import { createSuccessResult } from '../../../helpers/commandResultFake';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 
 const SYSTEM: AppBuilderComponentCatalogEntry = {
     id: 'demo-erp',
@@ -270,7 +270,7 @@ describe('adding the integration adds its system first', () => {
         const project = createProject();
         const deployApp = jest.fn(async (componentPath: string) =>
             componentPath.includes('demo-erp')
-                ? { success: false, error: notYetPlain('database not provisioned') }
+                ? { success: false, error: plain('database not provisioned') }
                 : { success: true, data: { url: 'x', deployedUrls: INT_URLS } },
         );
         const deps = createDeps({ deployApp, catalog: [SYSTEM, INTEGRATION] });

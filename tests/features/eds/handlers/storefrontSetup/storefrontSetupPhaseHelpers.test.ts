@@ -312,7 +312,7 @@ describe('checkGitHubAppForExistingRepo', () => {
             expect(sentMessageTypes(context)).not.toContain('storefront-setup-github-app-required');
         });
 
-        it('fails with a message naming the real problem and the HTTP status', async () => {
+        it('fails with a message naming the real problem, without its status code', async () => {
             const context = makeContext();
             const services = makeServices({ isInstalled: false, transient: true, httpStatus: 401 });
 
@@ -320,7 +320,7 @@ describe('checkGitHubAppForExistingRepo', () => {
 
             expect(result?.success).toBe(false);
             expect(result?.error).toContain('verify');
-            expect(result?.error).toContain('401');
+            expect(result?.error).not.toContain('401');
         });
 
         // ─── Message quality (user-facing) ──────────────────────────────────

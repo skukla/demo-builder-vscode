@@ -16,7 +16,7 @@
 import * as vscode from 'vscode';
 import { DeployMeshCommand } from './deployMesh.testUtils';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { deployMeshWithFeedback } from '@/features/mesh/services/deployMeshWithFeedback';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
@@ -282,7 +282,7 @@ describe('DeployMeshCommand — result mapping', () => {
             await answering({
                 success: false,
                 blockedBy: 'permission',
-                error: notYetPlain('org 285361 has no App Builder entitlement'),
+                error: plain('org 285361 has no App Builder entitlement'),
             });
 
             expect(showErrorMessage).toHaveBeenCalledWith(

@@ -1,5 +1,5 @@
 /**
- * scripts/ledger.py (reflect proposal 5, 2026-11-16): the tool that edits the three line-keyed
+ * scripts/ledger.py (reflect proposal 5, 2026-11-16): the tool that edits the two line-keyed
  * ledgers. Driven for real against a throwaway copy (LEDGER_ROOT), so a change that broke a
  * subcommand, or rewrote a file in another format, fails here.
  */
@@ -35,7 +35,6 @@ function write(root: string, rel: string, text: string): void {
 }
 
 const read = (root: string, rel: string): string => fs.readFileSync(path.join(root, rel), 'utf-8');
-const ERRORS = 'tests/sop/user-facing-errors.ledger.json';
 const PROGRESS = 'tests/sop/progress-surface.ledger.json';
 const MUTATION = 'scripts/mutation-equivalents.ledger.json';
 
@@ -44,12 +43,6 @@ let root: string;
 beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-'));
     write(root, 'src/a.ts', 'const x = 1;\nif (x) {\n    run();\n}\n');
-    // The errors ledger keeps non-ASCII text raw; the other two escape it. Each round-trips.
-    write(
-        root,
-        ERRORS,
-        `${JSON.stringify({ _what: 'w', rawMessageToUser: { 'src/a.ts:2': 'Predates the rule — kept' } }, null, 4)}\n`
-    );
     write(
         root,
         PROGRESS,
@@ -71,7 +64,7 @@ describe('scripts/ledger.py', () => {
             out: expect.stringContaining('2 row(s)'),
         });
         expect(ledger(root, 'check', 'mutation').code).toBe(0);
-        expect(ledger(root, 'check', 'errors').code).toBe(0);
+        expect(ledger(root, 'check', 'progress').code).toBe(0);
     });
 
     it('moves a row to its new line, keeping its place and the file format', () => {
@@ -88,35 +81,24 @@ describe('scripts/ledger.py', () => {
         expect(read(root, PROGRESS)).toBe(before.replace('"src/a.ts:1"', '"src/a.ts:2"'));
     });
 
-    it('keeps the errors ledger in its own format: non-ASCII text stays raw', () => {
-        ledger(
-            root,
-            'add',
-            'errors',
-            JSON.stringify({ section: 'rawMessageToUser', key: 'src/a.ts:3', reason: 'r' })
-        );
-
-        expect(read(root, ERRORS)).toContain('Predates the rule — kept');
-    });
-
     it('refuses a duplicate, and writes nothing on a dry run', () => {
-        const before = read(root, ERRORS);
+        const before = read(root, PROGRESS);
 
         expect(
             ledger(
                 root,
                 'add',
-                'errors',
-                JSON.stringify({ section: 'rawMessageToUser', key: 'src/a.ts:2', reason: 'r' })
+                'progress',
+                JSON.stringify({ section: 'blockingDialogs', key: 'src/a.ts:1', reason: 'r' })
             )
         ).toEqual({
             code: 2,
             out: expect.stringContaining('already there'),
         });
         expect(
-            ledger(root, 'remove', 'errors', 'rawMessageToUser:src/a.ts:2', '--dry-run').code
+            ledger(root, 'remove', 'progress', 'blockingDialogs:src/a.ts:1', '--dry-run').code
         ).toBe(0);
-        expect(read(root, ERRORS)).toBe(before);
+        expect(read(root, PROGRESS)).toBe(before);
     });
 
     it('CONTROL: check names a stale row', () => {

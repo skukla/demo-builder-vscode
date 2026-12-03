@@ -14,6 +14,7 @@ import {
 
 import type { LinkedCard } from '@/core/ui/components/integrations/integrationCardModel.types';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
+import { plain } from '@/core/utils/plainText';
 
 const CATALOG: AppBuilderComponentCatalogEntry[] = [
     {
@@ -81,7 +82,7 @@ describe('deriveSystemCard', () => {
     });
 
     it('shows its OWN failure, and no reset', () => {
-        const card = deriveSystemCard(erp({ status: 'error', error: 'database not provisioned' }), undefined, usedBy(), CATALOG);
+        const card = deriveSystemCard(erp({ status: 'error', error: plain('database not provisioned') }), undefined, usedBy(), CATALOG);
         expect(card.status).toBe('error');
         expect(card.statusLabel).toBe('Deploy failed');
         expect(card.message).toBe('database not provisioned');
@@ -231,7 +232,7 @@ describe('buildIntegrationCards with a system', () => {
     });
 
     it('a stranded system that failed offers no retry either', () => {
-        const [card] = buildIntegrationCards([erp({ status: 'error', error: '401' })], {}, CATALOG);
+        const [card] = buildIntegrationCards([erp({ status: 'error', error: plain('401') })], {}, CATALOG);
         expect(card.menuActions).toEqual(['open', 'remove']);
     });
 

@@ -80,9 +80,9 @@ the script: run_tool with ["plain_words", <subcommand>, ...args].
 
   scan [--drift | --list plain|own|breaks | --area A | --json]   the report
   ledger-sync [--dry-run]       write the own-sentences ledger in step with the code
-  gaps [FILE...] [--debt] [--area A] [--json]   our sentences not yet plain and notYetPlain
-                                uses, file by file (FILE: only those; --debt: only the uses)
-  split N [--debt] [--area A] [--out DIR]   that list in N groups that share no file,
+  gaps [FILE...] [--area A] [--json]   our sentences not yet plain, file by file
+                                (FILE: only those)
+  split N [--area A] [--out DIR]   that list in N groups that share no file,
                                 each family (feature, first name word) kept whole
   mark FILE:LINE... [--dry-run]    mark our sentences there plain
   unmark FILE:LINE... [--dry-run]  take the plain mark off there
@@ -95,7 +95,7 @@ MSG
         cat <<'MSG'
 scripts/ledger.py is the declared pipeline tool `ledger`. Call the tool, not the script:
 the listed `ledger` tool, or run_tool with ["ledger", <command>, ...args]. It lists,
-checks, adds, removes and moves rows of the mutation, errors and progress ledgers, and
+checks, adds, removes and moves rows of the mutation and progress ledgers, and
 takes --dry-run.
 
 If the job you need is not one it does, the tool is missing a subcommand. Say so to the

@@ -18,16 +18,12 @@ import {
     type OwnSite,
 } from '../../scripts/lib/ownSentences';
 import { markSource, unmarkSource } from '../../scripts/lib/plainWordsMarks';
-import { debtSites, debtUses } from '../../scripts/lib/plainSentences';
 import {
-    debtByFile,
     familyOf,
     gapsByFile,
     ledgerText,
     splitWork,
     syncLedger,
-    weightOf,
-    withDebt,
     type WorkEntry,
 } from '../../scripts/lib/plainWordsWork';
 
@@ -273,106 +269,6 @@ describe('split', () => {
             'src/core/utils:plain',
             'mesh:api',
             'mesh:steps',
-        ]);
-    });
-});
-
-describe('withDebt', () => {
-    const one = sitesOf(SOURCE)[0];
-
-    it("PLANTED: adds each file's notYetPlain uses to its weight, and lists a file with only those", () => {
-        const listed: WorkEntry[] = [{ file: 'a.ts', sentences: [one] }];
-
-        const uses = debtByFile([
-            { file: 'a.ts', text: 'notYetPlain(x);\nnotYetPlain(y);' },
-            { file: 'b.ts', text: 'notYetPlain(x); notYetPlain(y);\n\nlines.map(notYetPlain);' },
-        ]);
-
-        const list = withDebt(listed, uses);
-
-        const linesOf = (e: WorkEntry) => e.debt?.map((use) => use.line);
-        expect(list.map((e) => [e.file, linesOf(e), weightOf(e)])).toStrictEqual([
-            ['a.ts', [1, 2], 3],
-            ['b.ts', [1, 1, 3], 3],
-        ]);
-        expect(listed[0]).not.toHaveProperty('debt');
-    });
-
-    it('CONTROL: no uses leaves the list as it was', () => {
-        const listed: WorkEntry[] = [{ file: 'a.ts', sentences: [one] }];
-        expect(withDebt(listed, [])).toStrictEqual(listed);
-    });
-});
-
-describe('the notYetPlain debt (gaps --debt, split --debt)', () => {
-    const DEBT = [
-        "import { notYetPlain, plain } from '@/core/utils/plainText';",
-        'const a = notYetPlain(x);',
-        'const b = lines.map(notYetPlain);',
-        '',
-    ].join('\n');
-
-    it('PLANTED: one call and one hand-on count as 2, each with its line, the import not at all', () => {
-        expect(debtSites(DEBT)).toStrictEqual([
-            { line: 2, kind: 'call' },
-            { line: 3, kind: 'handedOn' },
-        ]);
-        expect(debtUses(DEBT)).toBe(2);
-    });
-
-    it('lists two uses on one line in the order they are written', () => {
-        expect(debtSites('f(notYetPlain).g(notYetPlain(x));').map((d) => d.kind)).toStrictEqual([
-            'handedOn',
-            'call',
-        ]);
-    });
-
-    it('lists each file with its uses and the line each sits on', () => {
-        const list = debtByFile([{ file: FILE, text: DEBT }]);
-
-        expect(list.map((e) => [e.file, e.debt?.map((d) => [d.line, d.code])])).toStrictEqual([
-            [
-                FILE,
-                [
-                    [2, 'const a = notYetPlain(x);'],
-                    [3, 'const b = lines.map(notYetPlain);'],
-                ],
-            ],
-        ]);
-    });
-
-    it('CONTROL: a file with no use, or only the import, is left out', () => {
-        const importOnly = "import { notYetPlain } from '@/core/utils/plainText';\n";
-        expect(
-            debtByFile([
-                { file: FILE, text: importOnly },
-                { file: 'b.ts', text: 'x;\n' },
-            ])
-        ).toStrictEqual([]);
-    });
-
-    it('narrows to one area', () => {
-        const areaOf = (file: string) => (file === FILE ? 'x' : 'dashboard');
-        const sources = [
-            { file: FILE, text: DEBT },
-            { file: 'src/features/dashboard/a.ts', text: DEBT },
-        ];
-        expect(debtByFile(sources, areaOf, 'dashboard').map((e) => e.file)).toStrictEqual([
-            'src/features/dashboard/a.ts',
-        ]);
-    });
-
-    it('split balances by uses, not by files', () => {
-        // One file with 4 uses against three files with 1 each: by files it would be 2 + 2,
-        // by uses the heavy file stands alone.
-        const heavy = { file: 'heavy.ts', text: Array(4).fill('notYetPlain(a);').join('\n') };
-        const light = ['a.ts', 'b.ts', 'c.ts'].map((file) => ({ file, text: 'notYetPlain(a);' }));
-
-        const groups = splitWork(debtByFile([heavy, ...light]), 2);
-
-        expect(groups.map((g) => [g.weight, g.files.map((e) => e.file)])).toStrictEqual([
-            [4, ['heavy.ts']],
-            [3, ['a.ts', 'b.ts', 'c.ts']],
         ]);
     });
 });

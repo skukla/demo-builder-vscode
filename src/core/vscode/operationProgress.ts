@@ -168,7 +168,7 @@ export function narrateOutcomeToModal<P extends { progress?: 'modal' }>(
             }
             return result;
         } catch (error) {
-            // The thrown text is for the logs, not the SC (the user-facing-errors rule).
+            // The thrown text is for the logs, not the SC (PL-124).
             context.logger.error(`[Operation] ${id} stopped`, toError(error));
             await pushOperationProgress({
                 id,

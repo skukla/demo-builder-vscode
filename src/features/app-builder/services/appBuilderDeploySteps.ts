@@ -231,7 +231,7 @@ export async function republishIfProvided(
  */
 export function errorOutcome(
     entry: AppBuilderComponentCatalogEntry,
-    reason: string,
+    reason: PlainText,
     name: string,
 ): DeployOutcome {
     return { status: 'error', ...identityOf(entry), name, error: reason };

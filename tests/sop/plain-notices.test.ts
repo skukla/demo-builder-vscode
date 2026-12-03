@@ -6,7 +6,7 @@
  *
  * Read from the syntax tree, not the text: a call, or the method handed on as a value, counts; a
  * comment naming it does not. A new direct use fails here: call the door with `plain`, `plainLine`
- * or `notYetPlain` words.
+ * or `plainFailure` words.
  */
 
 import { readFileSync } from 'fs';

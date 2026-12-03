@@ -506,16 +506,18 @@ meant.
 > 2026-11-19, PL-102). The raw text still goes to the Debug Logs, where it is useful. The door is
 > `src/core/utils/plainText.ts`: a field typed `PlainText` refuses raw text at compile time.
 >
-> **The rule is about WHOSE words reach the person, and that is not visible at the call
-> site.** `componentUpdater` passes its caught message straight through and is right to:
-> everything reaching it was thrown by this extension with a deliberate sentence, such as
-> "Build failed (exit 1): tsc: 3 errors". Substituting a generic there on 2026-09-11 made
-> the product worse and six tests said so within a minute. So the check detects the SHAPE
-> and a person decides which kind each site is when they retire it — a row leaving the
-> ledger is a claim that someone looked.
+> **The type decides it, not the reader.** Every field a screen draws a failure from is typed
+> `PlainText`, and only `plainText.ts` makes one. A sentence of ours is marked where it is written
+> (`plain`, `plainLine`); a thrown failure carries its sentence beside the raw words (`PlainError`); a
+> raw one is said by a translator (`plainFailure`, `failureSentence` and the per-provider ones), which
+> answers a meaning it knows or a sentence of ours, never the text it was handed.
 >
-> The sites that predate the rule are ledgered; the list may only shrink, because a rule
-> arriving as a wall of build failures is a rule people switch off.
+> **`plainName` is for a name, an id or a path the SC knows, and nothing else.** It marks any string,
+> so it is the one maker the compiler cannot hold. Never hand it an error message, a command's output,
+> or a sentence built somewhere else: type that sentence where it is written.
+>
+> **A request that gets no answer says what did not finish** ("Renaming didn't finish: No answer came in
+> time."), never that nothing happened: the work may have been done. A refusal says its own sentence.
 >
 > **A result that crosses into several screens carries only the plain words, never the raw
 > line beside them.** A datapack removal's outcome (`DatapackRemoval`) feeds Reset's row,
@@ -528,21 +530,21 @@ meant.
 > (`kept`) is typed plain too: Commerce's words are translated (`plainFailure`), the refusals
 > Demo Builder throws before a job starts carry their sentence as a `PlainError`, and a job the
 > engine stopped in its own words carries them as `shown` (job status) and `said` (the removal's
-> result), which every door shows before translating the raw reason (PL-124 slice 2a). Other text
-> still passes through as it is until PL-102's remaining stages.
+> result), which every door shows before translating the raw reason (PL-124 slice 2a).
 > [ADR-023](../architecture/adr/023-error-handling.md) · Enforced by
-> `tests/sop/user-facing-errors.test.ts` against a shrink-only ledger, and by
+> the compiler (`npx tsc --noEmit`, where every failure field a screen draws is `PlainText`), and by
+> `tests/sop/plain-text-ban.test.ts` for the ways round the type: error text in `plainName`, a thrown
+> error's own words on a screen, a failure field typed `string`, a server's or a library's words in a
+> sentence of ours (a status code, a route, a field or tool name, a stack), and a translator that lets a
+> raw failure through. It also lists a removal outcome's raw text fields by type, so
+> `npm run typecheck:tests` fails when one is added. And by
 > `tests/sop/no-debug-logs-sentence.test.ts`, which fails on any on-screen sentence naming Debug
-> Logs (the Open Debug Logs button and the channel's name excepted), and by
-> `tests/sop/plain-text-debt.test.ts`: `notYetPlain`, which still lets untyped text reach a person,
-> has a ceiling that only falls (PL-102 slices 3 to 6 take it to zero), and a removal outcome's
-> raw text fields are listed there by type, so `npm run typecheck:tests` fails when one is added.
+> Logs (the Open Debug Logs button and the channel's name excepted).
 > Every place Demo Builder writes its own failure sentence is listed by
 > `tests/sop/own-sentences.test.ts` against `own-sentences.ledger.json` (PL-124), in both
 > directions; the `plain_words` toolbox tool reports the plain sentences, the own sentences not
 > yet plain, and the wording rules a plain sentence breaks, and writes the ledger in step
-> (`ledger-sync`), lists and splits the work (`gaps`, `split N`: unmarked sentences and
-> `notYetPlain` uses, or with `--debt` only the uses) and marks sentences (`mark`, `unmark`).
+> (`ledger-sync`), lists and splits the unmarked sentences (`gaps`, `split N`) and marks sentences (`mark`, `unmark`).
 > Raw text and words meant only for an agent ("Call again with changes:\"drop\"") travel in a
 > response's `agentDetail` (`HandlerResponse`, `SimpleResult`, `OperationOutcome`; PL-124 slice 3),
 > which agents receive and no screen draws: `tests/sop/agent-detail-off-screen.test.ts` fails on any

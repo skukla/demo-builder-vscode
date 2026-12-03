@@ -56,15 +56,23 @@ const LIBRARY_RULES = [
 ];
 
 /**
+ * Words that look like a library's and are the SC's own: an attribute they see in Commerce Admin, what
+ * the Commerce address is called, a page they are sent to, and the parts of a path said with slashes.
+ */
+const KNOWN_TO_THE_SC =
+    /\berp_owner\b|\bGraphQL endpoint\b|\b(https?:\/\/|github\.com\/)[\w.\/-]+|\bsection\/group\/field\b|\borg\/project\/workspace\b/giu;
+
+/**
  * The rules a plain sentence breaks. `titleCase` is a heuristic and only reported: a sentence
  * (it ends in . ? or !) with two capitalised words beside each other, mid-sentence, that are not
  * names and not inside quotes. Labels (no end mark) may be Title Case by the owner's rule.
  */
 function ruleBreaks(text) {
     const found = [];
+    const words = text.replace(KNOWN_TO_THE_SC, ' ');
     if (text.includes('·')) found.push({ rule: 'middle dot', enforced: true });
     for (const [rule, pattern] of LIBRARY_RULES) {
-        if (pattern.test(text)) found.push({ rule: `library words: ${rule}`, enforced: true });
+        if (pattern.test(words)) found.push({ rule: `library words: ${rule}`, enforced: true });
     }
     if (looksTitleCased(text)) found.push({ rule: 'Title Case in a sentence', enforced: false });
     return found;
@@ -209,45 +217,9 @@ function ownRuleBreaks(sites) {
         .filter((s) => s.breaks.length > 0);
 }
 
-/**
- * The file that defines `notYetPlain`: its definition and doc comment are not uses, so every count
- * of the debt leaves it out (`plain-text-debt.test.ts`, the report and the worklist alike).
- */
-const DEBT_DEFINED_IN = 'src/core/utils/plainText.ts';
-
-/** The two shapes a use of `notYetPlain` takes: a call, or the function handed on. */
-const DEBT_SHAPES = [
-    { kind: 'call', pattern: /\bnotYetPlain\(/gu },
-    { kind: 'handedOn', pattern: /\(notYetPlain\)/gu },
-];
-
-/**
- * Where each use of `notYetPlain` sits in a source (`.map(notYetPlain)` counts as one use, the
- * import does not): `{ line, kind }`, in source order. `plain_words gaps --debt` lists these.
- */
-function debtSites(source) {
-    const lineAt = (index) => source.slice(0, index).split('\n').length;
-    return DEBT_SHAPES.flatMap(({ kind, pattern }) =>
-        [...source.matchAll(pattern)].map((m) => ({ at: m.index, kind }))
-    )
-        .sort((a, b) => a.at - b.at)
-        .map(({ at, kind }) => ({ line: lineAt(at), kind }));
-}
-
-/**
- * How many uses of `notYetPlain` a source holds: `debtSites`, counted, so the listing and the
- * count cannot disagree. `tests/sop/plain-text-debt.test.ts` counts its ceiling with this.
- */
-function debtUses(source) {
-    return debtSites(source).length;
-}
-
 module.exports = {
     ruleBreaks,
     plainSentencesIn,
     duplicates,
     ownRuleBreaks,
-    debtUses,
-    debtSites,
-    DEBT_DEFINED_IN,
 };

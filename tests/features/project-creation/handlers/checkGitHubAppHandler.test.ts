@@ -179,7 +179,8 @@ describe('checkGitHubApp handler', () => {
 
         const result = await checkGitHubApp(context, REQUEST, SERVICES);
 
-        expect(String(result.reason)).toMatch(/401/);
+        // The status code is in the log, never in what the SC reads (PL-124).
+        expect(String(result.reason)).not.toMatch(/401/);
         expect(String(result.reason)).toMatch(/sign-in|credential/i);
     });
 

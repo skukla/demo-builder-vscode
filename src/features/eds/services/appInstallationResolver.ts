@@ -345,7 +345,7 @@ export function buildUndeterminedAppCheckError(
     // AEM DID answer — with an inner 400, which reads the same whether or not the
     // App covers the repository (EDS-23). Not a connection problem.
     if (codeStatus === 400) {
-        return plainLine`AEM's status check cannot tell whether AEM Code Sync is on ${repo} (code status 400). Storefront setup confirms it when it publishes the code.`;
+        return plainLine`AEM's status check cannot tell whether AEM Code Sync is on ${repo}. Storefront setup confirms it when it publishes the code.`;
     }
 
     if (noCredential) {
@@ -356,6 +356,6 @@ export function buildUndeterminedAppCheckError(
         return plainLine`Couldn't verify AEM Code Sync for ${repo} — no response from AEM. Check your connection and re-run setup.`;
     }
 
-    return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in (HTTP ${httpStatus}). Select "Change" beside your GitHub account on the Storefront step, then re-run setup. Reinstalling the app won't help.`;
+    return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in. Select "Change" beside your GitHub account on the Storefront step, then re-run setup. Reinstalling the app won't help.`;
 }
 

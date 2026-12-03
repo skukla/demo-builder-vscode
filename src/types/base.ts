@@ -12,6 +12,7 @@ import type { DatapackInstallFailure, ProjectDatapack } from './datapack';
 import type { ErpAssignmentRecord, ErpOwnerSetsRecord } from './erpAssign';
 import type { AddedDemo, ProjectImportedFrom } from './projectFile';
 import type { CommerceConfigChangeRecord, StorePreparationRecord } from './storePreparation';
+import type { PlainText } from '@/core/utils/plainText';
 
 /**
  * AiPrompt - A user-saved AI prompt
@@ -425,7 +426,7 @@ export interface AppBuilderComponentState {
      * first-line-only via `sanitizeErrorForLogging` before it lands here: this is
      * persisted to the project manifest on disk, so raw CLI output must not be.
      */
-    error?: string;
+    error?: PlainText;
     /** Resolved provided values another appBuilderComponent consumes (e.g. { MESH_ENDPOINT }). */
     providesEnvVars?: Record<string, string>;
     /**

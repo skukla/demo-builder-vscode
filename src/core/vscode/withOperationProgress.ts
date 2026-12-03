@@ -37,8 +37,7 @@ import type { OperationChange, OperationOffer, OperationPosition, OperationProgr
 export interface OperationOutcome {
     success: boolean;
     /**
-     * Why it did not finish, in plain words (PL-124 slice 4): a producer not yet plain at its source
-     * marks its text with `notYetPlain`, counted.
+     * Why it did not finish, in plain words (PL-124).
      */
     error?: PlainText;
     /**
@@ -99,8 +98,7 @@ export async function withOperationProgress<T extends OperationOutcome>(
 
 /**
  * The modal's last word: the reason on failure, a success's warning, note and changes when it has
- * them. The window's fields are plain words, and so are an outcome's since PL-124 slice 4: a producer
- * not yet plain at its source marks its own text with `notYetPlain`.
+ * them. The window's fields are plain words, and so are an outcome's (PL-124).
  */
 function endOf(id: string, result: OperationOutcome): OperationProgressPayload {
     const rows = result.rows?.length ? { rows: result.rows } : {};

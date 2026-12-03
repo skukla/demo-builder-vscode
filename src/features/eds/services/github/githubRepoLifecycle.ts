@@ -285,7 +285,8 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
             if (orgRefusal) throw new PlainError(orgRefusal);
             if (apiError.status === 403) {
                 throw new PlainError(
-                    plain('Cannot delete repository: missing delete_repo scope. Please re-authenticate with the delete_repo permission.'),
+                    plain("Your GitHub sign-in isn't allowed to delete repositories. Sign in to GitHub again and allow it."),
+                    'Cannot delete repository: missing delete_repo scope',
                 );
             }
 

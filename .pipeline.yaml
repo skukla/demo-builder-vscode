@@ -38,7 +38,7 @@ neighbours:
   ai-gate: { key: "export function (\w+)", from: "src/features/project-creation/services/aiBundle/aiToolingGate.ts", in: "src/**", min: 4 }
 tools:
   compile: { run: npm run compile, about: "Build the extension and its webview bundles (the esbuild production build)" }
-  ledger: { run: python3 scripts/ledger.py, about: "List, check, add, remove or move rows of the mutation, errors and progress ledgers, keeping each file's format; --dry-run previews", copy: false }
+  ledger: { run: python3 scripts/ledger.py, about: "List, check, add, remove or move rows of the mutation and progress ledgers, keeping each file's format; --dry-run previews", copy: false }
   quick_check: { run: node scripts/quickCheck.mjs, about: "Checks while you work. check [FILE] [--fix]: typecheck, eslint changed files. test PATH [-t NAME]: jest, failures only. mutate FILE --old X --new Y PATH: do the tests catch it", copy: false }
   # Generated from tests/sop/toolingRegistry.ts by tests/sop/toolboxTools.ts; toolbox-tools.test.ts holds them equal.
   # Reach them with run_tool (no arguments lists them) or job_start. copy: false = writes tracked files.

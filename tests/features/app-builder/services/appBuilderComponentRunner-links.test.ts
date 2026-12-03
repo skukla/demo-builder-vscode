@@ -22,7 +22,7 @@ jest.mock('@/features/app-builder/services/appConfigPackages', () => ({
 import { createDeps, createProject } from './appBuilderComponentRunner.testUtils';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { removeAppBuilderComponent } from '@/features/app-builder/services/appBuilderRemoveRun';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 
 const SYSTEM: AppBuilderComponentCatalogEntry = {
     id: 'demo-erp',
@@ -53,7 +53,7 @@ function deploy(integrationSucceeds = true) {
         }
         return integrationSucceeds
             ? { success: true, data: { url: 'https://x/erp/status', deployedUrls: {} } }
-            : { success: false, error: notYetPlain('aio app deploy failed') };
+            : { success: false, error: plain('aio app deploy failed') };
     });
 }
 

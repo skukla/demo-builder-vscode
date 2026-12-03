@@ -9,18 +9,15 @@
  * module, and limits `translated` to the translator modules, so the compiler refuses raw text at
  * every such field. The raw text is not lost: it goes to the log and, where a door has one, to a
  * separate `agentDetail` field for an agent. A datapack removal's outcome has none: it carries
- * only plain words (`tests/sop/plain-text-debt.test.ts`), and its raw reason is in the Debug Logs
+ * only plain words (`tests/sop/plain-text-ban.test.ts`), and its raw reason is in the Debug Logs
  * alone.
  *
  * Moved to core from the data installer (release walk F221, where it began) when the rule became
  * the whole extension's. The data installer's Commerce translations sit on top of it.
  *
- * {@link notYetPlain} is the named debt: text that is not yet typed at its source (raw text, words
- * only an agent reads, a `string` from another module), translated where the cause is known and
- * otherwise passed through as today. Wrap only the raw piece of a sentence of ours
- * (`plainLine\`ours ${notYetPlain(raw)}\``): a known raw phrase replaces the whole text it is
- * given. Its calls are counted by `tests/sop/plain-text-debt.test.ts` against a ceiling that only
- * falls.
+ * Nothing here passes unknown text through (PL-124 step 6, 2026-12-03). `tests/sop/plain-text-ban.test.ts`
+ * keeps it so: no error text in {@link plainName}, no thrown error's own words on a screen, and no
+ * failure field of a screen typed as a plain string.
  *
  * Pure, with no Node or VS Code import: the webview bundles draw from it too.
  *
@@ -50,7 +47,7 @@ export function plain<T extends string>(text: Literal<T>): PlainText {
     return translated(text);
 }
 
-/** A name the SC sees and knows: a project, a website, a datapack. Never error text. */
+/** A name the SC sees and knows: a project, a website, a datapack. Never error text (`tests/sop/plain-text-ban.test.ts`). */
 export function plainName(name: string): PlainText {
     return translated(name);
 }
@@ -109,9 +106,9 @@ export const NO_ANSWER =
 export const NO_ANSWER_IN_TIME = plain('No answer came in time.');
 
 /**
- * Only a library's or a network's own words, never a phrase a sentence of ours might contain: these
- * translate text `notYetPlain` would otherwise pass through, so a match must be raw for certain. "did
- * not answer" is not here: "Commerce did not answer. Fill ERPs from Commerce again to retry." is a
+ * Only a library's or a network's own words, never a phrase a sentence of ours might contain:
+ * {@link knownPlain} also reads text that may be a sentence of ours, so a match must be raw for certain.
+ * "did not answer" is not here: "Commerce did not answer. Fill ERPs from Commerce again to retry." is a
  * sentence of ours, and swapping it lost the retry (found 2026-11-19).
  */
 const RAW_NO_ANSWER = /ETIMEDOUT|ECONNRESET|ECONNREFUSED|fetch failed|socket hang up/u;
@@ -173,11 +170,3 @@ export function plainFailure(raw: unknown): PlainText {
     return NO_ANSWER.test(textOf(raw)) ? NO_ANSWER_IN_TIME : COULDNT_TELL;
 }
 
-/**
- * PL-102 DEBT. Text not yet typed at its source, translated where its meaning is known and
- * otherwise passed through unchanged, as it was before the rule. Each call is counted against a
- * ceiling that only falls (`tests/sop/plain-text-debt.test.ts`); slices 3 to 6 bring it to zero.
- */
-export function notYetPlain(text: string): PlainText {
-    return knownPlain(text) ?? translated(text);
-}

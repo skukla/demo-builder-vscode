@@ -1009,14 +1009,14 @@ const PROOFS = [
     {
         id: 'user-facing-error-translated',
         convention: "A failure a person reads is translated, never the library's own words",
-        enforcer: 'tests/sop/user-facing-errors.test.ts',
-        expects: /every site handing over a raw message is a reasoned ledger entry/,
+        enforcer: 'tests/sop/plain-text-ban.test.ts',
+        expects: /no screen does/,
         plant: {
-            path: 'src/core/utils/zzProofRawMessage.ts',
+            path: 'src/core/ui/utils/zzProofRawMessage.ts',
             content: [
-                '/** Planted by convention-proofs.mjs - a library\'s own words handed to a person. */',
-                'export function zzProofRawMessage(error: unknown): { success: false; error: string } {',
-                '    return { success: false, error: (error as Error).message };',
+                "/** Planted by convention-proofs.mjs - a screen takes a thrown error's own words. */",
+                'export function zzProofRawMessage(error: unknown): string {',
+                '    return (error as Error).message;',
                 '}',
                 '',
             ].join('\n'),

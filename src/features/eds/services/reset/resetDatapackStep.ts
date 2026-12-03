@@ -45,7 +45,7 @@ export interface DatapackRemoval {
     /**
      * What it kept and why for the SC, a line each, in plain words. The engine's raw note (Commerce's
      * own words, record bookkeeping) is not carried here: it goes to the Debug Logs where the removal
-     * is read, so no door can put it on screen (DI-24; `tests/sop/plain-text-debt.test.ts`).
+     * is read, so no door can put it on screen (DI-24; `tests/sop/plain-text-ban.test.ts`).
      */
     scLines?: PlainText[];
     noTarget?: true;

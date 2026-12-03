@@ -40,15 +40,18 @@ Adobe Console.", or "Demo Builder couldn't tell what went wrong." when nothing s
 No sentence sends a person to Debug Logs (owner, 2026-11-19, PL-102); the raw text still goes
 there.
 
-67 sites predated this on 2026-09-11 and were ledgered shrink-only. A rule arriving as 67 build failures
-is a rule people switch off.
+The sites that predated this on 2026-09-11 went into a shrink-only ledger, because a rule that arrives as a
+wall of build failures is a rule people switch off. Its last rows were read,
+and it was deleted on 2026-12-03 (PL-124).
 
 **The rule is about WHOSE words reach the person, and that is not decidable at the call
 site** — it depends on what threw. `componentUpdater` passes its caught message straight
 through and is right to: everything reaching it was thrown by this extension with a
 deliberate sentence like "Build failed (exit 1): tsc: 3 errors". A generic was
 substituted there during implementation and six tests caught it within a minute. So the
-enforcer detects the SHAPE, and a person judges each site when they retire its row.
+sentence is marked as ours where it is WRITTEN, and the type carries that to the screen: a field a
+screen draws takes only `PlainText`, and a thrown failure carries its sentence beside its raw words
+(`PlainError`). Until 2026-12-03 a scan looked for the shape, and a person judged each site.
 
 ### 2. Message text decides RETRIES, and nothing else
 
@@ -121,7 +124,8 @@ so a caller that wants to branch on one must import it from the feature that def
 it. That is the same trade ADR-022 already accepts for every other symbol.
 
 **The enforcers cannot judge the interesting half.** Whether a message is ours or a
-library's needs a person. The checks hold the line and the ledgers record who looked.
+library's is not visible where it is passed on. Since 2026-12-03 (PL-124) the type decides it: a field a
+screen draws takes only `PlainText`, and the words behind it travel in `agentDetail` and the log.
 
 **A control broke when the ratchet reached zero.** The central-classes check asserted
 `count > 0` to prove it was still reading the file — a control that depends on a
@@ -132,7 +136,7 @@ should be anchored on something that stays true when the corpus is clean.
 
 | Part | Enforcer |
 |---|---|
-| Translate at the boundary | `tests/sop/user-facing-errors.test.ts` + its shrink-only ledger |
+| Translate at the boundary | the `PlainText` type, and `tests/sop/plain-text-ban.test.ts` for the ways round it |
 | Errors live with their domain | the `coreErrorClasses` ratchet in `tests/sop/architecture-rules.test.ts`, pinned at 0 |
 | Failed tool calls report failure | `tests/features/ai/server/mcpToolResult-failureFlag.test.ts` (the builders) and `tests/features/ai/server/toolDescriptors-failureFlag.test.ts` (descriptor rows) |
 

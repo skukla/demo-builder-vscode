@@ -1,6 +1,7 @@
 # Plain words, finished: the safe order (PL-102 slices 3 to 6, with DI-26 and DI-27)
 
-Status: **for the owner to review. Nothing is built.** Written 2026-11-30 on `develop` (`ce27bf2a2`).
+Status: **built (2026-12-03).** Every step is on `develop`; what the last one did is under "Step 6, the
+ban" below. Written 2026-11-30.
 
 Supersedes the "After beta.153" list in `.rptc/plans/plain-failure-wording/overview.md` (slices 3 to
 6). That list named the work; it did not say what must come first. Today's branch showed why the order
@@ -964,6 +965,25 @@ required fix that no longer fits is said without its id. What an update could no
   ban neither needs it nor fixes it.
 - **Filed on the way, not part of the ban:** PL-128 (a failed Adobe project delete says too much) and AI-88
   (an agent's failed create, delete or reset reads as done).
+
+**Step 6, the ban (2026-12-03), in four commits for the review limit.** The zero count did not mean the
+screens were safe: it counted only what went through `notYetPlain`. A screen could still show a failed
+request's `.message`, and many error fields were typed `string`.
+- **First, what a screen is sent** (`a691454bc`). A failed request rejects with a `PlainError`, the raw words
+  go to the log, and the error, reason, warning and message fields in the shared types are `PlainText`, the
+  prerequisite rows' message among them. Site Access and the AI tools list showed a server's own words.
+- **Second, the screens** (`997b21c53`). Every error a screen keeps is typed, and each failed request has its
+  own sentence. One that got no answer says it "didn't finish", since the work may have been done.
+- **Third, the last screens and the leftovers** (`cf445fcd5`). The four `error` messages had no listener and
+  are gone. A crashed wizard step says so in our words, and its stack goes to the Debug Logs.
+- **Fourth, the ban.** `notYetPlain` is deleted. `tests/sop/plain-text-ban.test.ts` (with
+  `plainTextBan.scan.ts`) holds the ways round the type, each with a control, and replaced
+  `user-facing-errors.test.ts`. Each of that test's remaining rows was read: they answer a log, the
+  diagnostics report or an agent. The wording rules now hold every plain sentence in `src/`, not only the
+  data installer's, and each translator is driven with real raw failures. The tool lost `--debt`, the
+  `ledger` tool its `errors` ledger, and four hooks nothing used were deleted.
+- **What the type cannot see** is a stored old value: a manifest written before step 4 can hold a deploy's
+  raw first line in `error`, shown on the card until the next deploy replaces it.
 
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`

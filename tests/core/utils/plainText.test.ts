@@ -1,12 +1,11 @@
 /**
  * plainText — the one door failure text takes to a person (PL-102). Unknown text never passes
- * through `plainFailure`; `notYetPlain` is the named debt that does, translating what it knows.
+ * through `plainFailure`; `knownPlain` says a known cause and nothing else.
  */
 
 import {
     COULDNT_TELL,
     knownPlain,
-    notYetPlain,
     plain,
     PlainError,
     plainClause,
@@ -39,17 +38,17 @@ describe('plainFailure', () => {
     });
 });
 
-describe('notYetPlain (the debt)', () => {
+describe('knownPlain', () => {
     // Found 2026-11-19: a broad "did not answer" rule swapped this whole sentence and lost the retry.
     it('never swaps a sentence of ours that mentions an answer', () => {
         const ours = 'ERP prices answered 500: Commerce did not answer. Fill ERPs from Commerce again to retry.';
-        expect(notYetPlain(ours)).toBe(ours);
+        expect(knownPlain(ours)).toBeUndefined();
         expect(plainFailure('Commerce did not respond')).toBe('No answer came in time.');
     });
 
-    it('translates what it knows and passes the rest through as it was', () => {
-        expect(notYetPlain(BLOB)).toBe(MERGE_LINE);
-        expect(notYetPlain('This list of updates is out of date.')).toBe('This list of updates is out of date.');
+    it('says what it knows and nothing for the rest', () => {
+        expect(knownPlain(BLOB)).toBe(MERGE_LINE);
+        expect(knownPlain('This list of updates is out of date.')).toBeUndefined();
     });
 });
 
@@ -65,14 +64,10 @@ describe('building plain sentences', () => {
     });
 
     it('sets a sentence inside another without a doubled full stop', () => {
-        const why = notYetPlain('socket hang up');
+        const why = plainFailure('socket hang up');
         expect(plainLine`It could not be checked (${plainClause(why)}).`).toBe(
             'It could not be checked (No answer came in time).'
         );
         expect(plainClause(plainName('no stop here'))).toBe('no stop here');
-    });
-
-    it('knows nothing it was not taught', () => {
-        expect(knownPlain('some new failure')).toBeUndefined();
     });
 });

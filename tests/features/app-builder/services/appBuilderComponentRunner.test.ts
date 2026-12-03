@@ -52,7 +52,7 @@ import {
     createProject,
 } from './appBuilderComponentRunner.testUtils';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -650,7 +650,7 @@ describe('deploying marker and nodeVersion (live-test fixes)', () => {
             [INTEGRATION_ENTRY.id]: {
                 kind: 'integration',
                 status: 'error',
-                error: 'stale failure from last time',
+                error: plain('stale failure from last time'),
                 source: { owner: 'o', repo: 'r' },
             },
         };
@@ -702,7 +702,7 @@ describe('deploying marker and nodeVersion (live-test fixes)', () => {
         const deps = createDeps();
         deps.deployApp.mockResolvedValue({
             success: false,
-            error: notYetPlain('webpack said no'),
+            error: plain('webpack said no'),
         });
 
         const result = await deployAppBuilderComponent(

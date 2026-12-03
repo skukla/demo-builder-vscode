@@ -22,7 +22,7 @@ import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import type { Project } from '@/types/base';
 import { createMockAuthenticationService } from '../../../helpers/authenticationServiceFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
-import { notYetPlain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 
 /** Any message at all: the wording is free to change, an empty badge is not. */
 const SOMETHING_SAID = expect.stringMatching(/\S/);
@@ -70,7 +70,7 @@ describe('deployMeshHeadless — status and progress', () => {
         });
 
         it('says error, with a reason, when the deploy itself fails', async () => {
-            mockDeploy.mockResolvedValue({ success: false, error: notYetPlain('boom') });
+            mockDeploy.mockResolvedValue({ success: false, error: plain('boom') });
             const onStatus = jest.fn();
 
             await deployMeshHeadless(deps({ onStatus }));

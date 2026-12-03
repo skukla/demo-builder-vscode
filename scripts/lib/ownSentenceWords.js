@@ -38,7 +38,6 @@ const PLAIN_MAKERS = new Set([
     'plainName',
     'plainJoin',
     'plainFailure',
-    'notYetPlain',
     'translated',
 ]);
 /** Names an error or a server's answer goes by, whose `.message` is someone else's words. */

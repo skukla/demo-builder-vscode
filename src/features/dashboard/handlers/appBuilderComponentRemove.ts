@@ -282,7 +282,7 @@ function runtimeWarning(displayName: string, cleanup: RuntimeCleanupSummary | un
                 : plain('what could not be checked');
         return plainLine`${name} was removed. ${what} go with the ${plainName(cleanup.goneWithWorkspace)} workspace, which Adobe finishes deleting in about 10 minutes.`;
     }
-    return plainLine`${name} was removed, but its Runtime cleanup did not finish — ${runtimeDetail(stillRunning, cleanup.note)}. Ask the agent to run list_runtime_packages before reusing this project.`;
+    return plainLine`${name} was removed, but its Runtime cleanup did not finish — ${runtimeDetail(stillRunning, cleanup.note)}. Ask your AI what is left in Runtime before you use this project again.`;
 }
 
 /** What is still in Runtime by name, or why it could not be listed (the Commerce Admin registration included). */

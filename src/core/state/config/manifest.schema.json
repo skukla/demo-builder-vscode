@@ -825,7 +825,7 @@
           "type": "string"
         },
         "error": {
-          "type": "string",
+          "$ref": "#/definitions/PlainText",
           "description": "Why the last deploy failed — set with `status: 'error'`, cleared by the next non-error outcome (see `recordDeployOutcome`).\n\nWithout it a failed component persisted the fact of failure and none of the reason, so the card read \"Deploy failed\" / MESH ERROR and the only way to learn more was to run the deploy again and watch the logs. Redacted and first-line-only via `sanitizeErrorForLogging` before it lands here: this is persisted to the project manifest on disk, so raw CLI output must not be."
         },
         "providesEnvVars": {
@@ -1353,6 +1353,10 @@
       ],
       "description": "What a shared catalog holds, as Commerce lists it: company ids, SKUs, category ids."
     },
+    "PlainText": {
+      "type": "string",
+      "description": "Words fit for a person's screen. Made only by the functions in `src/core/utils/plainText.ts`."
+    },
     "AddedDemo": {
       "type": "object",
       "properties": {
@@ -1775,10 +1779,6 @@
         "version"
       ],
       "description": "A creation-time install of the project's datapack that did not end in success (step-04 S7).\n\nKept on the PROJECT, never on `ProjectDatapack`, which travels in project files: a failure belongs to this store, not to a copy. Rules in `features/data-installer/services/installFailure.ts`."
-    },
-    "PlainText": {
-      "type": "string",
-      "description": "Words fit for a person's screen. Made only by the functions in `src/core/utils/plainText.ts`."
     },
     "FinishSetupRecord": {
       "type": "object",

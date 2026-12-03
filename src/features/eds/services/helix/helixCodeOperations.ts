@@ -242,7 +242,7 @@ export async function deleteCode(
     if (!response.ok) {
         const reason = getXError(response);
         throw new PlainError(
-            plainLine`Failed to delete code ${plainName(cleanPath)}`,
+            plainLine`Couldn't delete ${plainName(cleanPath)} from the site's code`,
             `Failed to delete code ${cleanPath}: ${response.status} ${response.statusText}` +
                 (reason ? ` — ${reason}` : ''),
         );

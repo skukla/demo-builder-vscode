@@ -56,7 +56,6 @@
         "src/core/state/manifestFormatSweep.ts | new Error('manifest is not an object')": "ownLiteral",
         "src/core/state/projectConfigWriter.ts | new Error(`Invalid project path: \"${project.path}\"`)": "ownLiteral",
         "src/core/state/projectFileLoader.ts | new Error('Failed to parse project manifest')": "ownLiteral",
-        "src/core/ui/hooks/useAsyncOperation.ts | new Error(String(e))": "rethrowRaw",
         "src/core/ui/hooks/useVSCodeRequest.ts | new Error(String(err))": "rethrowRaw",
         "src/core/utils/browserUtils.ts | new Error('Invalid data URL format')": "ownLiteral",
         "src/core/utils/progressUnifier/stepExit.ts | new Error(`Command failed with code ${code}: ${context.command}`)": "ownLiteral",

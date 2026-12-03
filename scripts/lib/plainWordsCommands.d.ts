@@ -20,6 +20,3 @@ export function scan(root: string): {
     ledger: OwnSentencesLedger;
     tree: TreeReading;
 };
-
-/** The sources `gaps --debt` reads: every scanned file but the one defining `notYetPlain`. */
-export function debtSources(root: string): Array<{ file: string; text: string }>;

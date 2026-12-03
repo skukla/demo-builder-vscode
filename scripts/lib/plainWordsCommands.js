@@ -12,7 +12,6 @@ const path = require('path');
 const own = require('./ownSentences');
 const work = require('./plainWordsWork');
 const marks = require('./plainWordsMarks');
-const plainLib = require('./plainSentences');
 
 const LEDGER_PATH = 'tests/sop/own-sentences.ledger.json';
 
@@ -75,30 +74,11 @@ function printForAPerson({ goneInvariants, unreasoned, notAnInvariant }) {
     for (const key of notAnInvariant) console.log(`  not a plain Error with our words only: "${key}"`);
 }
 
-/**
- * The sources `--debt` lists the `notYetPlain` uses from: every scanned file but the one that
- * defines it. Exported so plain-text-debt.test.ts holds THIS list to its ceiling.
- */
-function debtSources(root) {
-    return own
-        .sourceFiles(root)
-        .filter((file) => file !== plainLib.DEBT_DEFINED_IN)
-        .map((file) => ({ file, text: fs.readFileSync(path.join(root, file), 'utf8') }));
-}
-
-/**
- * The work list: unmarked sentences and `notYetPlain` uses, or with `debt` only the uses. The full
- * list takes its sources from the scan's own parse, so no file is read twice.
- */
-function worklist(root, area, debt = false) {
-    if (debt) return work.debtByFile(debtSources(root), own.areaOf, area);
+/** The work list: our sentences not yet plain, file by file. */
+function worklist(root, area) {
     const { ledger, tree } = scan(root);
     const sites = tree.sites.map((s) => ({ ...s, kind: own.ledgerKind(ledger, s) }));
-    const listed = work.gapsByFile(sites, tree.gapsByFile, own.areaOf, area);
-    const sources = tree.parsed
-        .filter(({ file }) => file !== plainLib.DEBT_DEFINED_IN)
-        .map(({ file, sourceFile }) => ({ file, text: sourceFile.text }));
-    return work.withDebt(listed, work.debtByFile(sources, own.areaOf, area));
+    return work.gapsByFile(sites, tree.gapsByFile, own.areaOf, area);
 }
 
 const GAP_WORDS = {
@@ -116,25 +96,12 @@ function gapNote(gaps) {
     return parts.length ? `; counted but not listed: ${parts.join(', ')}` : '';
 }
 
-const DEBT_WORDS = { call: 'call', handedOn: 'handed on' };
-
-/** What a file's heading counts. A file listed only for its uses leaves the sentences out. */
-function countsText({ sentences, debt = [], gaps }) {
-    const parts = [];
-    if (sentences.length || !debt.length) parts.push(`${sentences.length} not yet plain`);
-    if (debt.length) parts.push(`${debt.length} notYetPlain use(s)`);
-    return `${parts.join(', ')}${gapNote(gaps)}`;
-}
-
 function entryText(entry) {
-    const head = `${entry.file}  (${countsText(entry)})`;
+    const head = `${entry.file}  (${entry.sentences.length} not yet plain${gapNote(entry.gaps)})`;
     const rows = entry.sentences.map(
         (s) => `  ${s.line}  ${s.kind}  ${s.sink}  ${s.text.replace(/\s+/g, ' ').slice(0, 160)}`
     );
-    const uses = (entry.debt ?? []).map(
-        (d) => `  ${d.line}  ${DEBT_WORDS[d.kind]}  ${d.code.slice(0, 160)}`
-    );
-    return [head, ...rows, ...uses].join('\n');
+    return [head, ...rows].join('\n');
 }
 
 /**
@@ -142,51 +109,34 @@ function entryText(entry) {
  * are read without saving the whole list and searching it.
  */
 function gaps(root, argv) {
-    const opts = options(argv, ['--area'], ['--json', '--debt']);
+    const opts = options(argv, ['--area'], ['--json']);
     const only = new Set(opts.rest.map((given) => repoFile(root, given)));
     // A file the scan never reads would answer "0 not yet plain", which reads as clean.
-    const readable = (file) => !(opts.debt && file === plainLib.DEBT_DEFINED_IN);
-    const scanned = new Set(only.size ? own.sourceFiles(root).filter(readable) : []);
+    const scanned = new Set(only.size ? own.sourceFiles(root) : []);
     const unread = [...only].find((file) => !scanned.has(file));
     if (unread) throw new UsageError(`${unread} is not a file this scan reads.`);
     const elsewhere = opts.area && [...only].find((file) => own.areaOf(file) !== opts.area);
     if (elsewhere) throw new UsageError(`${elsewhere} is not in the area ${opts.area}.`);
-    const list = worklist(root, opts.area, opts.debt).filter(
+    const list = worklist(root, opts.area).filter(
         (entry) => only.size === 0 || only.has(entry.file)
     );
     if (opts.json) return console.log(JSON.stringify(list, null, 2));
-    if (opts.debt) {
-        printByArea(list);
-        const uses = list.reduce((n, e) => n + e.debt.length, 0);
-        return console.log(`${list.length} file(s), ${uses} notYetPlain use(s).`);
-    }
     for (const entry of list) console.log(`${entryText(entry)}\n`);
     const sentences = list.reduce((n, e) => n + e.sentences.length, 0);
-    const debt = list.reduce((n, e) => n + (e.debt?.length ?? 0), 0);
     const files = `${list.length} file(s)`;
-    console.log(`${files}, ${sentences} sentence(s) not yet plain, ${debt} notYetPlain use(s).`);
-}
-
-/** The debt list under one heading per area (the list arrives sorted by area). */
-function printByArea(list) {
-    for (const [area, entries] of Object.entries(Object.groupBy(list, (e) => e.area))) {
-        const uses = entries.reduce((n, e) => n + e.debt.length, 0);
-        console.log(`## ${area} (${entries.length} file(s), ${uses} use(s))\n`);
-        for (const entry of entries) console.log(`${entryText(entry)}\n`);
-    }
+    console.log(`${files}, ${sentences} sentence(s) not yet plain.`);
 }
 
 function split(root, argv) {
-    const opts = options(argv, ['--area', '--out'], ['--json', '--debt']);
+    const opts = options(argv, ['--area', '--out'], ['--json']);
     const groups = Number(opts.rest[0]);
     if (opts.rest.length !== 1 || !Number.isInteger(groups) || groups < 1) {
         throw new UsageError('split needs one whole number of groups, 1 or more: split 3.');
     }
-    const bins = work.splitWork(worklist(root, opts.area, opts.debt), groups);
+    const bins = work.splitWork(worklist(root, opts.area), groups);
     if (opts.out) writeGroups(opts.out, bins);
     if (opts.json) return console.log(JSON.stringify(bins, null, 2));
-    const waiting = opts.debt ? 'no notYetPlain use' : 'no sentence and no notYetPlain use';
-    if (!bins.length) return console.log(`Nothing to split: ${waiting} is waiting.`);
+    if (!bins.length) return console.log('Nothing to split: no sentence is waiting.');
     bins.forEach((bin, i) => {
         console.log(
             `Group ${i + 1}: ${bin.files.length} file(s), weight ${bin.weight}, ` +
@@ -281,4 +231,4 @@ function unmark(root, argv) {
 
 const COMMANDS = { 'ledger-sync': ledgerSync, gaps, split, mark, unmark };
 
-module.exports = { COMMANDS, UsageError, LEDGER_PATH, scan, debtSources };
+module.exports = { COMMANDS, UsageError, LEDGER_PATH, scan };

@@ -10,7 +10,7 @@
  * - rule breaks in plain sentences: a middle dot, a library's or Commerce's own words (status
  *   codes, routes, Node codes, stack words, zod messages), Title Case in a sentence (reported
  *   only), and the same sentence written in two places;
- * - the debt: `notYetPlain` uses, and the ledger's rows by kind.
+ * - the ledger's rows by kind.
  *
  * Agents call it as the `plain_words` pipeline tool (run_tool), never by hand: a hook refuses a
  * hand-typed run (`.claude/hooks/rules/22-toolbox-scripts.rule`, reflect proposal R-277).
@@ -74,11 +74,8 @@ function read() {
     const sentences = tree.parsed.flatMap(({ file, sourceFile }) =>
         plainLib.plainSentencesIn(file, sourceFile)
     );
-    const debt = tree.parsed
-        .filter(({ file }) => file !== plainLib.DEBT_DEFINED_IN)
-        .reduce((sum, { sourceFile }) => sum + plainLib.debtUses(sourceFile.text), 0);
     const drift = own.compareWithLedger(ledger, tree.sites);
-    return { files: files.length, sites, sentences, debt, drift, gaps: tree.gaps };
+    return { files: files.length, sites, sentences, drift, gaps: tree.gaps };
 }
 
 const n = (count) => count.toLocaleString('en-US');
@@ -112,7 +109,6 @@ function summarise(r) {
         breaks: breaks.filter((b) => b.enforced),
         titleCaseToCheck: breaks.filter((b) => !b.enforced),
         writtenTwice: plainLib.duplicates(r.sentences),
-        notYetPlainUses: r.debt,
         ledgerDrift: {
             addUnderOwn: r.drift.unlisted.map((s) => ({ key: s.key, kind: s.kind })),
             wrongKind: r.drift.wrongKind,
@@ -169,16 +165,15 @@ function printSummary(s) {
             `(${g.callsNotFollowed}).`
     );
     console.log(
-        "  This list is slice 2's worklist. Slice 5 is made safe by slice 4 (every failure field " +
-            'typed PlainText) and its own enforcer, not by this list.'
+        "  What is left is words the log, an agent or our own code reads. Every failure field a screen " +
+            'draws is typed PlainText, and tests/sop/plain-text-ban.test.ts holds that.'
     );
     console.log(
-        `Own sentences already breaking a rule: ${s.ownBreaks.length} (slice 2's worklist: --list breaks).`
+        `Own sentences already breaking a rule: ${s.ownBreaks.length} (--list breaks).`
     );
     console.log(
         `Rule breaks in plain sentences: ${s.breaks.length}. Title Case to check: ${s.titleCaseToCheck.length}. Written twice: ${s.writtenTwice.length}.`
     );
-    console.log(`notYetPlain uses: ${s.notYetPlainUses}.`);
     console.log(driftLine(s.ledgerDrift));
     console.log(
         '\nAll ledger rows by area, every kind. Our own sentences are the literal (our words only) ' +
@@ -246,10 +241,9 @@ The report (scan, also what no subcommand means):
 
 The jobs:
   ledger-sync [--dry-run] [--json]       write the ledger's own map in step with the scan
-  gaps [FILE...] [--area A] [--json]     our sentences not yet plain and notYetPlain uses,
-                                         file by file; FILE narrows it to those files
-  gaps --debt [FILE...] [--area A]       only the notYetPlain uses (raw text reaching a screen)
-  split N [--debt] [--area A] [--out DIR] [--json]
+  gaps [FILE...] [--area A] [--json]     our sentences not yet plain, file by file;
+                                         FILE narrows it to those files
+  split N [--area A] [--out DIR] [--json]
                                          that list in N groups sharing no file, each family
                                          (feature, first name word) kept whole
   mark FILE:LINE... [--dry-run]          mark our sentences there plain

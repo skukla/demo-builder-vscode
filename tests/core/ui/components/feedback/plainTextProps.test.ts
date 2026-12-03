@@ -8,7 +8,7 @@
 import type { InlineNoticeProps } from '@/core/ui/components/feedback/InlineNotice';
 import type { ResultBodyProps } from '@/core/ui/components/feedback/ResultBody';
 import type { StatusDisplayProps } from '@/core/ui/components/feedback/StatusDisplay';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain, plainFailure } from '@/core/utils/plainText';
 
 const RAW = 'ECONNRESET at socket.read';
 
@@ -18,7 +18,7 @@ describe('the shared feedback components take plain words only', () => {
         const status: StatusDisplayProps = {
             variant: 'error',
             message: plain("Couldn't connect."),
-            details: [notYetPlain(RAW)],
+            details: [plainFailure(RAW)],
         };
         const notice: InlineNoticeProps = { title: plain('Wrong Adobe Organization') };
         expect([result.outcome, status.message, status.details?.[0], notice.title]).toEqual([

@@ -477,8 +477,6 @@ export interface EDSConfig {
     dataSource?: 'citisignal-electronics' | 'citisignal-fashion' | 'custom';
     /** Whether ACCS credentials have been validated */
     accsValidated?: boolean;
-    /** ACCS validation error message */
-    accsValidationError?: string;
     /** GitHub authentication state */
     /**
      * The GitHub account or organization the repository is created under, when
@@ -508,8 +506,6 @@ export interface EDSConfig {
     daLiveOrg?: string;
     /** Whether DA.live org access has been verified */
     daLiveOrgVerified?: boolean;
-    /** DA.live org verification error */
-    daLiveOrgError?: string;
     /** DA.live site name (for new sites or manual entry) */
     daLiveSite?: string;
     /** Selected existing DA.live site (from searchable list) */

@@ -11,6 +11,7 @@
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
 import type { Project } from '@/types/base';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
+import { plain } from '@/core/utils/plainText';
 
 jest.setTimeout(5000);
 
@@ -192,7 +193,7 @@ describe('deployAppBuilderComponent — the in-flight marker', () => {
     it('is saved before the slow preparation steps begin', async () => {
         const project = deployedMeshProject();
         project.appBuilderComponents![ID].status = 'error';
-        project.appBuilderComponents![ID].error = 'an older run';
+        project.appBuilderComponents![ID].error = plain('an older run');
         const seen: Array<{ status?: string; error?: string }> = [];
         const deps = createDeps({
             catalog: [{ ...MESH_ENTRY, nodeVersion: '24' }],
@@ -236,7 +237,7 @@ describe('deployAppBuilderComponent — a collaborator that throws', () => {
     // on a two-day-old error. The failure it DID hit is recorded now.
     it('records the failure on the component, replacing an older one', async () => {
         const project = deployedMeshProject();
-        project.appBuilderComponents![ID].error = 'an older run';
+        project.appBuilderComponents![ID].error = plain('an older run');
         const deps = createDeps({
             deployMesh: jest.fn().mockRejectedValue(new Error('Service requires selection of a product')),
         });

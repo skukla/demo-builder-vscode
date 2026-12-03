@@ -32,13 +32,6 @@ const PLAIN_ONLY = [
     '}',
     '',
 ].join('\n');
-/** No sentence of ours left unmarked: only two `notYetPlain` uses, at lines 2 and 3. */
-const DEBT_ONLY = [
-    "import { notYetPlain } from '@/core/utils/plainText';",
-    'export const f = (e: Error) => notYetPlain(e.message);',
-    'export const g = (xs: string[]) => xs.map(notYetPlain);',
-    '',
-].join('\n');
 
 let root: string;
 let printed: string[];
@@ -121,43 +114,10 @@ describe('gaps', () => {
         expect(printed).toEqual(
             expect.arrayContaining([
                 expect.stringContaining(`${FILE}  (2 not yet plain)`),
-                '1 file(s), 2 sentence(s) not yet plain, 0 notYetPlain use(s).',
+                '1 file(s), 2 sentence(s) not yet plain.',
             ])
         );
         expect(output()).toContain("  2  ownLiteral  thrown  new Error('No site.')");
-    });
-
-    it('PLANTED: lists a file whose only work is notYetPlain uses, with their count', () => {
-        write(FILE, DEBT_ONLY);
-        write(LEDGER_PATH, ledgerWith({}));
-
-        COMMANDS.gaps(root, []);
-
-        expect(printed).toEqual(
-            expect.arrayContaining([
-                expect.stringContaining(`${FILE}  (2 notYetPlain use(s))`),
-                '1 file(s), 0 sentence(s) not yet plain, 2 notYetPlain use(s).',
-            ])
-        );
-        expect(output()).toContain('  2  call  ');
-        expect(output()).toContain('  3  handed on  ');
-    });
-
-    it('CONTROL: leaves out the file that defines notYetPlain, as the debt test does', () => {
-        const defining = [
-            '/** `notYetPlain(text)` is the debt. */',
-            'export function notYetPlain(text: string): string {',
-            '    return text;',
-            '}',
-            '',
-        ].join('\n');
-        write('src/core/utils/plainText.ts', defining);
-        write(LEDGER_PATH, ledgerWith({}));
-
-        COMMANDS.gaps(root, []);
-
-        expect(output()).not.toContain('plainText.ts');
-        expect(printed).toContain('0 file(s), 0 sentence(s) not yet plain, 0 notYetPlain use(s).');
     });
 
     it('CONTROL: a tree with only plain sentences lists no file', () => {
@@ -167,7 +127,7 @@ describe('gaps', () => {
         COMMANDS.gaps(root, []);
 
         expect(printed).toStrictEqual([
-            '0 file(s), 0 sentence(s) not yet plain, 0 notYetPlain use(s).',
+            '0 file(s), 0 sentence(s) not yet plain.',
         ]);
     });
 
@@ -183,7 +143,7 @@ describe('gaps', () => {
         expect([output().includes(other), output().includes(FILE), printed.at(-1)]).toStrictEqual([
             true,
             false,
-            '1 file(s), 1 sentence(s) not yet plain, 0 notYetPlain use(s).',
+            '1 file(s), 1 sentence(s) not yet plain.',
         ]);
     });
 
@@ -194,60 +154,8 @@ describe('gaps', () => {
         expect(() => COMMANDS.gaps(root, ['src/missing.ts'])).toThrow(UsageError);
         expect(() => COMMANDS.gaps(root, ['src/features'])).toThrow(/is a folder/);
         expect(() => COMMANDS.gaps(root, ['README.md'])).toThrow(/not a file this scan reads/);
-        // --debt leaves out the file that defines notYetPlain; the plain list reads it.
-        const defining = 'src/core/utils/plainText.ts';
-        write(defining, 'export const x = 1;\n');
-        expect(() => COMMANDS.gaps(root, ['--debt', defining])).toThrow(
-            /not a file this scan reads/
-        );
-        expect(() => COMMANDS.gaps(root, [defining])).not.toThrow();
         expect(() => COMMANDS.gaps(root, [FILE, '--area', 'y'])).toThrow(/not in the area y/);
         expect(() => COMMANDS.gaps(root, [FILE, '--area', 'x'])).not.toThrow();
-    });
-});
-
-describe('gaps --debt and split --debt', () => {
-    const DEBT = 'const a = notYetPlain(x);\nconst b = lines.map(notYetPlain);\n';
-    // Where notYetPlain is defined is never a use of it, as in plain-text-debt.test.ts.
-    const DEFINITION = 'export function notYetPlain(text: string) { return notYetPlain(text); }\n';
-
-    it('PLANTED: lists each use with its line, and leaves out where notYetPlain is defined', () => {
-        write(FILE, DEBT);
-        write('src/core/utils/plainText.ts', DEFINITION);
-
-        COMMANDS.gaps(root, ['--debt']);
-
-        expect(printed).toStrictEqual([
-            '## x (1 file(s), 2 use(s))\n',
-            `${FILE}  (2 notYetPlain use(s))\n  1  call  const a = notYetPlain(x);\n  2  handed on  const b = lines.map(notYetPlain);\n`,
-            '1 file(s), 2 notYetPlain use(s).',
-        ]);
-    });
-
-    it('CONTROL: a tree with no use lists no file, and split says nothing is waiting', () => {
-        write(FILE, PLAIN_ONLY);
-
-        COMMANDS.gaps(root, ['--debt']);
-        COMMANDS.split(root, ['2', '--debt']);
-
-        expect(printed).toStrictEqual([
-            '0 file(s), 0 notYetPlain use(s).',
-            'Nothing to split: no notYetPlain use is waiting.',
-        ]);
-    });
-
-    it('split --debt weighs each group by its uses', () => {
-        write(FILE, DEBT);
-        write('src/features/y/other.ts', 'notYetPlain(a);\n');
-
-        COMMANDS.split(root, ['2', '--debt']);
-
-        expect(printed.slice(0, 4)).toStrictEqual([
-            'Group 1: 1 file(s), weight 2, families x:thing',
-            `  ${FILE}`,
-            'Group 2: 1 file(s), weight 1, families y:other',
-            '  src/features/y/other.ts',
-        ]);
     });
 });
 
@@ -273,20 +181,6 @@ describe('split', () => {
         expect(written.filter((t) => t.includes('src/features/y/other.ts'))).toHaveLength(1);
     });
 
-    it('PLANTED: splits a file whose only work is notYetPlain uses, with their lines', () => {
-        write(FILE, DEBT_ONLY);
-        write(LEDGER_PATH, ledgerWith({}));
-
-        COMMANDS.split(root, ['2', '--out', out()]);
-
-        expect(fs.readdirSync(out())).toStrictEqual(['group-1.md']);
-        const group = fs.readFileSync(path.join(out(), 'group-1.md'), 'utf8');
-        expect(group).toContain(`${FILE}  (2 notYetPlain use(s))`);
-        expect(group).toContain('  2  call  ');
-        expect(group).toContain('  3  handed on  ');
-        expect(output()).toContain('Group 1: 1 file(s), weight 2, families x:thing');
-    });
-
     it('CONTROL: nothing to split writes no group and says so', () => {
         write(FILE, PLAIN_ONLY);
         write(LEDGER_PATH, ledgerWith({}));
@@ -296,7 +190,7 @@ describe('split', () => {
 
         expect([fs.readdirSync(out()), output()]).toStrictEqual([
             [],
-            'Nothing to split: no sentence and no notYetPlain use is waiting.',
+            'Nothing to split: no sentence is waiting.',
         ]);
     });
 
