@@ -82,6 +82,40 @@ it('names what did not land, and why in plain words, when part of the pack did n
     expect(screen.queryByText(/HTTP 500|products: too large/)).toBeNull();
 });
 
+// DI-29: the handler answers `success: false` when nothing was stored, with each reason still in `data`.
+it('names every data type and why when none was copied, and keeps the button', async () => {
+    answer({
+        success: false,
+        error: 'No data type could be copied.',
+        data: {
+            stored: [],
+            failed: [
+                { dataType: 'products', reason: 'products: too big', shown: "It's too large to send in one request." },
+                { dataType: 'customers', reason: 'customers: the library refused it (HTTP 500)' },
+            ],
+        },
+    });
+
+    await copyIt();
+
+    expect(
+        screen.getByText(
+            "It was not copied: No data type could be copied. Products: It's too large to send in one request. " +
+                "Customers: The Data Installer didn't take it."
+        )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 500|too big/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy to the Data Installer' })).toBeInTheDocument();
+});
+
+it('a refusal whose data names no data type says only the refusal', async () => {
+    answer({ success: false, error: 'Type the name to copy it.', data: { sharedCatalog: true } });
+
+    await copyIt();
+
+    expect(screen.getByText('It was not copied: Type the name to copy it.')).toBeInTheDocument();
+});
+
 it('shows a refusal in the handler words and keeps the button', async () => {
     answer({ success: false, error: 'tailspin@v1 already exists in that store.' });
 

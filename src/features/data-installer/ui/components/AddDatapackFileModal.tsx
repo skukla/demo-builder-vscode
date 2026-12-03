@@ -34,7 +34,7 @@ import { INSTALLER_WRITES_SHOWN } from '../../installerWrites';
 import { storeRefusal } from '../../plainFailure';
 import { copyName, longestNameProblem, nameProblem } from '../../saveAsName';
 import { dataTypeLabel } from '../dataTypeLabel';
-import { useDataInstallerRequest } from '../hooks/useDataInstallerRequest';
+import { useDataInstallerRequest, type DataInstallerRequest } from '../hooks/useDataInstallerRequest';
 import { AddFileForm, type OpenedFile } from './AddFileForm';
 import { datapackResultWords } from './datapackResultWords';
 import { type ResultContent, resultStatus } from './importResult';
@@ -181,7 +181,7 @@ export function AddDatapackFileModal({
                 title={datapackResultWords(result).title}
                 outcome={datapackResultWords(result).outcome}
                 status={resultStatus(result) ?? 'warning'}
-                rows={resultRows(outcome, undo, loadedName(file, outcome))}
+                rows={resultRows(loading, undo, loadedName(file, outcome))}
                 onClose={onClose}
             >
                 {result.message}
@@ -259,7 +259,13 @@ function layerWords(layer: LoadedLayer): PlainText {
  * datapack by its name; when the load created only a settings layer (the data went to the Data
  * Installer, or replaced a datapack), it is that layer.
  */
-function resultRows(outcome: LoadOutcome | null, created: readonly DatapackId[], name: string): ResultRow[] {
+function resultRows(
+    loading: Pick<DataInstallerRequest<LoadOutcome>, 'value' | 'refused'>,
+    created: readonly DatapackId[],
+    name: string,
+): ResultRow[] {
+    // A load that stored nothing is refused, and still says why for each data type (DI-29).
+    const outcome: Partial<LoadOutcome> | null = loading.value ?? loading.refused;
     const store = outcome?.target ?? 'library';
     const rows: ResultRow[] = (outcome?.failed ?? []).map((f) => ({
         label: dataTypeLabel(f.dataType),

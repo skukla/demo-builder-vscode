@@ -180,6 +180,35 @@ it('titles a load the service refused, with its reason in the body', async () =>
     expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
 });
 
+// DI-29: nothing was stored, so the handler refuses; each data type's reason is still in its `data`.
+it('names every data type and why when none could be added', async () => {
+    withService({
+        'load-datapack-zip': {
+            success: false,
+            error: 'No data type could be stored.',
+            data: {
+                datapackName: 'tailspin-b2b',
+                version: 'v1',
+                target: 'library',
+                pack: 'created',
+                stored: [],
+                failed: [{ dataType: 'products', reason: 'products: HTTP 500' }],
+            },
+        },
+    });
+    await openModal();
+
+    await press(screen.getByRole('button', { name: 'Add' }));
+    await settle();
+
+    expectResult('Tailspin B2B', "Couldn't Add", 'error');
+    expect(screen.getByText('No data type could be stored.')).toBeInTheDocument();
+    expect(screen.getByText('Products')).toBeInTheDocument();
+    expect(screen.getByText("My Datapacks didn't take it.")).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 500/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+});
+
 it('explains a file that cannot be opened, in the handler words', async () => {
     withService({
         'open-datapack-zip': {

@@ -55,7 +55,10 @@ export function CopyToInstallerButton({ id }: CopyToInstallerButtonProps): React
                 Copy to the Data Installer
             </Button>
             {copy.failure ? (
-                <p className="dialog-problem text-negative">It was not copied: {copy.failure.message}</p>
+                <p className="dialog-problem text-negative">
+                    {/* When no data type landed, each one's reason, as after a partial copy (DI-29). */}
+                    It was not copied: {[copy.failure.message, ...(copy.refused?.failed ?? []).map(notCopied)].join(' ')}
+                </p>
             ) : null}
         </div>
     );

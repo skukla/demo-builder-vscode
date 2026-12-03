@@ -61,6 +61,11 @@ export interface DataInstallerRequest<T> {
     value: T | null;
     /** The reason the last attempt did not succeed, or null. */
     failure: DataInstallerFailure | null;
+    /**
+     * The `data` a refusal came back with, or null: a copy that stored nothing still says why for
+     * each data type (DI-29). Partial, because most refusals carry none of it.
+     */
+    refused: Partial<T> | null;
 }
 
 /** Fallback wording for a refusal that arrived with no message of its own. */
@@ -102,5 +107,11 @@ export function useDataInstallerRequest<T>(
         [data],
     );
 
-    return { load, loading, value, failure, settled: data !== null || error !== null };
+    const refused = useMemo(
+        // `data` outlives a later attempt that threw, so an error means it is not this attempt's.
+        (): Partial<T> | null => (!error && data?.success === false ? ((data.data ?? null) as Partial<T> | null) : null),
+        [error, data],
+    );
+
+    return { load, loading, value, failure, refused, settled: data !== null || error !== null };
 }

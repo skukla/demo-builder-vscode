@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A copy to the Data Installer where every data type fails names no reason
@@ -35,3 +35,7 @@ would decide the words in two places.
 
 - Every type fails: each type's line shows, through `storeRefusal`, and the button stays.
 - Some types fail: unchanged.
+
+## Shipped so far
+
+- 2026-12-03  Built. The request hook keeps what a refusal carried (refused), and Copy to the Data Installer names every data type and why when none was copied. Add from File had the same gap (none could be stored) and now lists them too. Not seen live.
