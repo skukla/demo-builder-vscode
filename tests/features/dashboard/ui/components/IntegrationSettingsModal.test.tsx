@@ -146,6 +146,18 @@ describe('IntegrationSettingsModal', () => {
         expect(field('ERP Name').value).toBe('Nordwind');
     });
 
+    it('a save that gets no answer says it did not finish, never the raw words', async () => {
+        getClient().request.mockRejectedValue(new Error('socket closed'));
+        renderModal();
+
+        fireEvent.change(field('ERP Name'), { target: { value: 'Nordwind' } });
+        fireEvent.click(saveButton());
+        await flush();
+
+        expect(screen.getByText("Saving the settings didn't finish.")).toBeInTheDocument();
+        expect(screen.queryByText(/socket closed/)).not.toBeInTheDocument();
+    });
+
     it('says nothing above the fields: the button already says saving redeploys', () => {
         renderModal();
 

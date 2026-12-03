@@ -3638,7 +3638,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 299,
+            "line": 297,
             "mutants": 1,
             "category": "other",
             "reason": "Every callback in this hook closes over refs and over other callbacks whose own dependency lists are empty, so no dependency in the chain ever changes identity. Emptying the list therefore memoises exactly the same function, and the Stryker replacement is a constant literal that is also equal on every render, so useCallback still returns a stable reference either way. Nothing a test can observe \u2014 identity, call count, or payload \u2014 differs.",
@@ -4724,7 +4724,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 83,
+            "line": 85,
             "mutants": 1,
             "category": "other",
             "reason": "The mutant replaces resetCreation's empty dependency array with a one-element array built fresh on every render, so useCallback hands back a NEW function each render instead of a stable one. The hook returns it to RepoSelectionInline, whose two mode switches (handleCreateNew and handleUseExisting) list it as a dependency and are re-created in turn - but all of them are used only as onPress handlers, never as a dependency of an effect and never compared. Identity churn on callbacks nothing memoises against changes no behaviour a test or a user can observe.",
@@ -5853,7 +5853,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 123,
+            "line": 124,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render \u2014 so the memo (or the mount effect) is preserved exactly as it is with []. No render, no callback identity and no message ordering differs, which is why no assertion can separate them. The mutant that DOES matter on this hook \u2014 replacing a real dependency list with [] \u2014 is killed by 'writes the LATEST edsConfig, not the one present at mount'.",
@@ -5866,7 +5866,7 @@
             "anchors": [
                 "}, []); // Empty deps - runs once on mount"
             ],
-            "line": 184,
+            "line": 185,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render \u2014 so the memo (or the mount effect) is preserved exactly as it is with []. No render, no callback identity and no message ordering differs, which is why no assertion can separate them. The mutant that DOES matter on this hook \u2014 replacing a real dependency list with [] \u2014 is killed by 'writes the LATEST edsConfig, not the one present at mount'.",
@@ -6835,7 +6835,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 244,
+            "line": 246,
             "mutants": 1,
             "category": "other",
             "reason": "The mount effect's empty dependency list. Stryker replaces it with a one-element array of its own constant string, which React compares equal to itself on every render \u2014 so the effect still runs exactly once, subscribes once and cleans up once.",
@@ -6872,7 +6872,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 272,
+            "line": 274,
             "mutants": 1,
             "category": "other",
             "reason": "runVerify's empty useCallback dependency list, with the same Stryker filler-array substitution: a constant string array is equal to itself across renders, so the callback keeps its identity and every memo built on it is unchanged.",
@@ -7022,7 +7022,7 @@
             "anchors": [
                 "if (cancelled) return;"
             ],
-            "line": 184,
+            "line": 185,
             "mutants": 1,
             "category": "branch",
             "reason": "The first of the two post-unmount guards, after a resolved response. React 18 no longer warns when state is set on an unmounted component, so a late setState has no observable effect at all: no render happens, no console output the gate could catch, and result.current is unreachable after unmount. The suite drives both post-unmount paths (a resolved response and a rejected one) to prove they do not throw, which is the most a test can see here. The row at line 192 described both guards and accounted for one mutant; this one makes the count match the reason (PL-69 sitting 7 re-triage, the gap had been hidden by a stale baseline row).",
@@ -7035,7 +7035,7 @@
             "anchors": [
                 "if (cancelled) return;"
             ],
-            "line": 192,
+            "line": 193,
             "mutants": 1,
             "category": "branch",
             "reason": "React 18 no longer warns when state is set on an unmounted component, so a late setState has no observable effect at all: no render happens, no console output the gate could catch, and result.current is unreachable after unmount. The suite drives both post-unmount paths (a resolved response and a rejected one) to prove they do not throw, which is the most a test can see here.",
@@ -7072,7 +7072,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 201,
+            "line": 202,
             "mutants": 1,
             "category": "other",
             "reason": "Giving the load effect a non-empty dependency array makes it re-run on every render, and both re-entry paths are already idempotent: after the load, 'registryCache !== undefined' returns immediately, and before it, 'registryInFlight ??=' hands every caller the same in-flight promise. The suite pins that the request is made exactly once across two mounts.",
@@ -7157,7 +7157,7 @@
             "anchors": [
                 "if (!result.valid && result.error) {"
             ],
-            "line": 295,
+            "line": 296,
             "mutants": 1,
             "category": "branch",
             "reason": "The URL block's copy of the guard. Swapping && for || cannot be observed because the Validator never produces the disagreeing pair. Its result is either { valid: true } with no error or { valid: false } with one, so '!valid && error' and '!valid || error' agree on every value it returns. Verified by planting the || form on BOTH validation blocks at once: 97 tests still pass, including the ones that assert a bad URL, a pattern mismatch, and their absence on valid input. The row at line 308 names both blocks (it was verified by planting the || form on both at once) and accounted for one mutant; this one makes the count match the reason (PL-69 sitting 7 re-triage, the gap had been hidden by a stale baseline row).",
@@ -7170,7 +7170,7 @@
             "anchors": [
                 "if (!result.valid && result.error) {"
             ],
-            "line": 308,
+            "line": 309,
             "mutants": 1,
             "category": "branch",
             "reason": "Swapping && for || cannot be observed because the Validator never produces the disagreeing pair. Its result is either { valid: true } with no error or { valid: false } with one, so '!valid && error' and '!valid || error' agree on every value it returns. Verified by planting the || form on BOTH validation blocks at once: 97 tests still pass, including the ones that assert a bad URL, a pattern mismatch, and their absence on valid input.",
@@ -10039,7 +10039,7 @@
             "anchors": [
                 "return null;"
             ],
-            "line": 171,
+            "line": 172,
             "mutants": 1,
             "category": "branch",
             "reason": "Removing this return leaves the default arm empty, so the component falls out of the switch and returns undefined instead of null. React 18 renders both as nothing \u2014 undefined stopped being an error in React 18 \u2014 so the DOM, the container and every query are identical, and no Spectrum primitive is called either way. Planted by replacing the return with a break; both suites stay green, including the one that asserts the container is empty and that neither TextField nor Picker was called for an unhandled type.",
@@ -11876,7 +11876,7 @@
             "anchors": [
                 "if (!result.valid && result.error) return result.error;"
             ],
-            "line": 63,
+            "line": 64,
             "mutants": 1,
             "category": "branch",
             "reason": "Swapping && for || cannot change the outcome, because a Validator returns exactly one of two shapes: valid() is { valid: true } with no error, and invalid(message) is { valid: false, error }. When the value is valid both operands are falsy and neither form fires; when it is invalid both are truthy and both return the same message. Killing it would need a validator that reports invalid with no message, which url() and pattern() cannot produce - every failure of theirs is built through invalid(message).",
@@ -11889,7 +11889,7 @@
             "anchors": [
                 "if (!result.valid && result.error) return result.error;"
             ],
-            "line": 72,
+            "line": 73,
             "mutants": 2,
             "category": "branch",
             "reason": "Two mutants on the LAST check in the function, where the statement after it is return undefined. Replacing the condition with true returns result.error unconditionally, which on a valid value IS undefined - the same value by a shorter route, with nothing after it to skip. (The identical mutation on line 49 is killed, because the pattern check still follows that one.) Swapping && for || is equivalent for the reason recorded against line 49: a Validator never reports invalid without a message, nor valid with one.",
@@ -12381,7 +12381,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 36,
+            "line": 38,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker fills the useCallback dependency array with a constant string. React compares dependency arrays element-by-element with Object.is, and a constant is equal to itself on every render, so the memoised commit function keeps the same identity exactly as it does with []. Planted the mutation and re-ran the suite (2026-09-06): all six tests pass, and no assertion could separate the two \u2014 an identity-stability test across rerenders passes under both.",
@@ -14013,7 +14013,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 175,
+            "line": 173,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces newToken's empty dependency list with a one-element list holding a constant string. React compares dependencies element by element with Object.is, and the same string literal is equal on every render, so useCallback returns the same memoised function either way. newToken reads only the activeToken ref, so there is no stale value a changed list could expose. Identity, call count and the token handed back are identical; the widened run (consumer suites included) also left it surviving.",
@@ -14026,7 +14026,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 181,
+            "line": 179,
             "mutants": 1,
             "category": "other",
             "reason": "Same replacement on fail's dependency list: an empty list becomes a list of one constant string, which Object.is finds equal on every render, so the memoised function never changes. fail calls only three state setters, which React guarantees are stable, so it closes over nothing that could go stale. No test can observe a difference in identity or behaviour; the widened run left it surviving.",
@@ -14570,7 +14570,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 100,
+            "line": 101,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render, so the callback keeps one identity for the life of the hook exactly as it does with []. The callback closes over nothing but module-level values and a ref, so there is no stale value a wider list could refresh. Same case as the rows for lines 123 and 184 of this file; the mutant that DOES matter on this hook, replacing a real dependency list with [], is killed by 'writes the LATEST edsConfig, not the one present at mount'.",
@@ -14583,7 +14583,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 109,
+            "line": 110,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render, so the callback keeps one identity for the life of the hook exactly as it does with []. The callback closes over nothing but module-level values and a ref, so there is no stale value a wider list could refresh. Same case as the rows for lines 123 and 184 of this file; the mutant that DOES matter on this hook, replacing a real dependency list with [], is killed by 'writes the LATEST edsConfig, not the one present at mount'.",

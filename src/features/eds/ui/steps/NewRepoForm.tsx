@@ -14,6 +14,7 @@ import React from 'react';
 import type { RepoCreationState } from './repoSelectionInline.helpers';
 import { LoadingOverlay } from '@/core/ui/components/feedback/LoadingOverlay';
 import { getValidationState } from '@/core/ui/utils/validationState';
+import type { PlainText } from '@/core/utils/plainText';
 import { isValidRepositoryName } from '@/core/validation/normalizers';
 
 /**
@@ -56,7 +57,7 @@ export function NewRepoForm({
     /** What the SC typed; defaults to `repoName`. */
     repoNameInput?: string;
     githubUser?: { login: string };
-    repoNameError?: string;
+    repoNameError?: PlainText;
     repoCreationState: RepoCreationState;
     templateAvailable: boolean;
     onRepoNameChange: (value: string) => void;

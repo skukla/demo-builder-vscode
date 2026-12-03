@@ -19,6 +19,7 @@ import {
     isUrlValue,
     normalizeIfUrl,
 } from '@/core/validation/Validator';
+import { plain } from '@/core/utils/plainText';
 
 describe('Validator', () => {
     describe('required', () => {
@@ -50,7 +51,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const validator = required('Custom required error');
+            const validator = required(plain('Custom required error'));
             const result = validator('');
             expect(result.error).toBe('Custom required error');
         });
@@ -71,7 +72,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const validator = minLength(3, 'Custom min length error');
+            const validator = minLength(3, plain('Custom min length error'));
             const result = validator('ab');
             expect(result.error).toBe('Custom min length error');
         });
@@ -92,7 +93,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const validator = maxLength(5, 'Custom max length error');
+            const validator = maxLength(5, plain('Custom max length error'));
             const result = validator('abcdef');
             expect(result.error).toBe('Custom max length error');
         });
@@ -100,12 +101,12 @@ describe('Validator', () => {
 
     describe('pattern', () => {
         it('should pass when value matches pattern', () => {
-            const validator = pattern(/^[a-z]+$/, 'lowercase letters only');
+            const validator = pattern(/^[a-z]+$/, plain('lowercase letters only'));
             expect(validator('abc').valid).toBe(true);
         });
 
         it('should fail when value does not match pattern', () => {
-            const validator = pattern(/^[a-z]+$/, 'lowercase letters only');
+            const validator = pattern(/^[a-z]+$/, plain('lowercase letters only'));
             const result = validator('ABC');
             expect(result.valid).toBe(false);
             expect(result.error).toBe('lowercase letters only');
@@ -165,7 +166,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const customValidator = url('Custom URL error');
+            const customValidator = url(plain('Custom URL error'));
             const result = customValidator('invalid');
             expect(result.error).toBe('Custom URL error');
         });
@@ -186,7 +187,7 @@ describe('Validator', () => {
         });
 
         it('should use the custom message for an unparseable URL too', () => {
-            const customValidator = url('Custom URL error');
+            const customValidator = url(plain('Custom URL error'));
             expect(customValidator('http://').error).toBe('Custom URL error');
         });
     });
@@ -230,7 +231,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const customValidator = alphanumeric('Custom alphanumeric error');
+            const customValidator = alphanumeric(plain('Custom alphanumeric error'));
             const result = customValidator('invalid@');
             expect(result.error).toBe('Custom alphanumeric error');
         });
@@ -270,7 +271,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const customValidator = lowercase('Custom lowercase error');
+            const customValidator = lowercase(plain('Custom lowercase error'));
             const result = customValidator('Upper');
             expect(result.error).toBe('Custom lowercase error');
         });
@@ -363,7 +364,7 @@ describe('Validator', () => {
         });
 
         it('should use custom error message', () => {
-            const customValidator = email('Custom email error');
+            const customValidator = email(plain('Custom email error'));
             const result = customValidator('invalid');
             expect(result.error).toBe('Custom email error');
         });

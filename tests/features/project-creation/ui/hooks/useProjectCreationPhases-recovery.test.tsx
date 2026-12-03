@@ -304,7 +304,7 @@ describe('useProjectCreationPhases — recovery', () => {
             expect(route.count('get-workspaces')).toBe(0);
         });
 
-        it('a get-workspaces rejection fails at "workspace" with the thrown message', async () => {
+        it('a get-workspaces rejection fails at "workspace" without the thrown message', async () => {
             const route = routeDeferred();
             const hook = renderPhases();
 
@@ -315,7 +315,7 @@ describe('useProjectCreationPhases — recovery', () => {
 
             expect(hook.result.current.phase).toBe('failed');
             expect(hook.result.current.failedPhase).toBe('workspace');
-            expect(hook.result.current.error).toBe('gateway timeout');
+            expect(hook.result.current.error).toBe('The workspaces could not be read.');
         });
     });
 

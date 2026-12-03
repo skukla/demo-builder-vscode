@@ -74,6 +74,7 @@ import {
     DaLiveServiceCard,
     type DaLiveServiceCardProps,
 } from '@/features/eds/ui/components/DaLiveServiceCard';
+import { plain } from '@/core/utils/plainText';
 
 const onSubmit = jest.fn();
 const noop = () => undefined;
@@ -253,7 +254,7 @@ describe('DaLiveServiceCard — the form’s own error and links', () => {
     beforeEach(() => jest.clearAllMocks());
 
     it('renders the error in the error style, not as bare text', () => {
-        const { container } = renderCard({ githubUser: 'avery', error: 'Invalid token' });
+        const { container } = renderCard({ githubUser: 'avery', error: plain('Invalid token') });
 
         expect(container.querySelector('.status-text-error')).toHaveTextContent('Invalid token');
     });

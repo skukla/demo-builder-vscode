@@ -13,6 +13,8 @@ import { useCallback, useState } from 'react';
 import { edsConfigStringDefaults, type WizardEdsConfig } from '../helpers/edsConfigDefaults';
 import type { RepoCreationState } from '../steps/repoSelectionInline.helpers';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import {
     isValidRepositoryName,
     getRepositoryNameError,
@@ -32,11 +34,11 @@ export interface UseRepoCreationOptions extends Pick<BaseStepProps, 'state' | 'u
 }
 
 /** Why Create makes nothing for an imported project: setup makes its repository from the bundle (EDS-72). */
-const FROM_THE_IMPORT = 'An imported project gets its repository from the imported demo when the storefront is set up.';
+const FROM_THE_IMPORT = plain('An imported project gets its repository from the imported demo when the storefront is set up.');
 
 /** What the picker renders and wires. */
 export interface UseRepoCreationResult {
-    repoNameError: string | undefined;
+    repoNameError: PlainText | undefined;
     /** The field's text: what was typed while it still derives the stored name. */
     repoNameInput: string;
     repoCreationState: RepoCreationState;
@@ -64,7 +66,7 @@ export function useRepoCreation({
 }: UseRepoCreationOptions): UseRepoCreationResult {
     const edsConfig = state.edsConfig;
 
-    const [repoNameError, setRepoNameError] = useState<string | undefined>();
+    const [repoNameError, setRepoNameError] = useState<PlainText | undefined>();
     // What the SC typed, kept as typed: the field shows it and the line beneath
     // shows the GitHub name derived from it, as the project-name field does.
     // Normalizing under the cursor turned "Acme Blue Door" into
@@ -116,7 +118,7 @@ export function useRepoCreation({
             setRepoCreationState({
                 isCreating: false,
                 isCreated: false,
-                error: 'Template configuration not available. Please check your stack settings.',
+                error: plain('Template configuration not available. Please check your stack settings.'),
             });
             return;
         }
@@ -132,7 +134,7 @@ export function useRepoCreation({
             const result = await webviewClient.request<{
                 success: boolean;
                 data?: { owner: string; name: string; url: string; fullName: string };
-                error?: string;
+                error?: PlainText;
             }>('create-github-repo', {
                 repoName,
                 templateOwner,
@@ -143,7 +145,8 @@ export function useRepoCreation({
             });
 
             if (!result.success || !result.data) {
-                throw new Error(result.error || 'Failed to create repository');
+                setRepoCreationState({ isCreating: false, isCreated: false, error: result.error ?? plain('The repository was not created.') });
+                return;
             }
 
             // The new repository becomes the SELECTED repository, in the list, first.
@@ -194,7 +197,7 @@ export function useRepoCreation({
             setRepoCreationState({
                 isCreating: false,
                 isCreated: false,
-                error: (err as Error).message,
+                error: failureSentence(plain("Creating the repository didn't finish"), err),
             });
         }
     }, [repoName, edsConfig, state.githubReposCache, state.demo, state.importedFrom, updateState]);

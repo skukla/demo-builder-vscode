@@ -21,6 +21,7 @@ import '@testing-library/jest-dom';
 // module level — the GitHubIcon mark among it — was attributed to that one test
 // and no later assertion could reach it.
 import { GitHubServiceCard } from '@/features/eds/ui/components/GitHubServiceCard';
+import { plain } from '@/core/utils/plainText';
 
 // Test wrapper with Spectrum provider
 const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -186,7 +187,7 @@ describe('GitHubServiceCard', () => {
                         isChecking={false}
                         isAuthenticating={false}
                         isAuthenticated={false}
-                        error="Authentication failed"
+                        error={plain('Authentication failed')}
                         onConnect={mockOnConnect}
                     />
                 </TestWrapper>

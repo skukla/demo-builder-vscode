@@ -39,6 +39,7 @@ import type {
     RepoReadinessState,
 } from '@/features/eds/ui/steps/repoSelectionInline.helpers';
 import type { GitHubRepoItem } from '@/types/webview';
+import { plain } from '@/core/utils/plainText';
 
 // `id` is the fullName: GitHubRepoItem declares it a string, not GitHub's numeric id.
 const SELECTED: GitHubRepoItem = {
@@ -103,7 +104,7 @@ describe('computeRepoValid — readiness gate', () => {
     it('does not block when readiness is undetermined', () => {
         // A GitHub blip must not stop setup. It withholds the destructive
         // default, not the user's ability to continue.
-        expect(valid({ kind: 'undetermined', reason: 'network' }, false)).toBe(true);
+        expect(valid({ kind: 'undetermined', reason: plain('network') }, false)).toBe(true);
     });
 
     it('does not block before readiness is known', () => {

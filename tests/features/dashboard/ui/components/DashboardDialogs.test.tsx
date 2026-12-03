@@ -153,7 +153,7 @@ function ai(overrides: Partial<AiCapabilityState> = {}): AiCapabilityState {
         aiInventoryLoading: false,
         aiBusy: true,
         aiRegenProgress: null,
-        aiRegenError: 'Tooling install failed',
+        aiRegenError: plain('Tooling install failed'),
         regenerateAiFiles: jest.fn(() => Promise.resolve()),
         ...overrides,
     };

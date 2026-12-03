@@ -25,6 +25,7 @@ import {
     type ServiceGroup,
     type UniqueField,
 } from './StoreConfigFieldRow.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 const makeField = (key: string): UniqueField => sharedField(key, true);
 
@@ -73,7 +74,7 @@ describe('StoreConfigFieldRow — a secret that is already stored', () => {
     it('says the value is saved, stops requiring it, and drops the error', () => {
         renderRow({
             secretFlags: STORED,
-            validationErrors: { [DEPENDENT]: 'This field is required' },
+            validationErrors: { [DEPENDENT]: plain('This field is required') },
         });
 
         const rendered = screen.getByTestId(`config-field-${DEPENDENT}`);
@@ -88,7 +89,7 @@ describe('StoreConfigFieldRow — a secret that is already stored', () => {
         renderRow({
             secretFlags: STORED,
             getFieldValue: jest.fn(() => 'typed-value'),
-            validationErrors: { [DEPENDENT]: 'This field is required' },
+            validationErrors: { [DEPENDENT]: plain('This field is required') },
         });
 
         const rendered = screen.getByTestId(`config-field-${DEPENDENT}`);
@@ -166,7 +167,7 @@ describe('StoreConfigFieldRow — which fields render at all', () => {
     // Except when discovery failed: then the cascade is not there to draw them,
     // and a typed fallback is the only way to finish the form.
     it('falls back to a typed input for a store code field when discovery failed', () => {
-        renderRow({ field: makeField(ACCS_STORE_CODE), fetchError: 'Discovery failed' });
+        renderRow({ field: makeField(ACCS_STORE_CODE), fetchError: plain('Discovery failed') });
 
         expect(screen.getByTestId(`config-field-${ACCS_STORE_CODE}`)).toBeInTheDocument();
     });

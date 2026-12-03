@@ -12,6 +12,7 @@
 import { useCallback, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 type StepState = 'done' | 'dismissed' | 'open';
@@ -20,14 +21,14 @@ const log = webviewLogger('SetupGuide');
 
 interface Answer {
     success?: boolean;
-    error?: string;
+    error?: PlainText;
     data?: { items?: SetupChecklistItem[] };
 }
 
 /** A step a check run could not check, and why in an SC's words. */
 export interface CheckFailure {
     stepId: string;
-    reason: string;
+    reason: PlainText;
 }
 
 /**
@@ -37,7 +38,7 @@ export interface CheckFailure {
  * saved the check after the guide stopped waiting (2026-10-01), and pressing again reads that.
  * The detail goes to the webview logger; the extension's own log records what the check did.
  */
-export const NO_ANSWER = 'No answer in time. Press Check all steps to try again.';
+export const NO_ANSWER = plain('No answer in time. Press Check all steps to try again.');
 
 /** Where a check run is: the step being checked, and how far along. */
 export interface CheckProgress {
@@ -75,7 +76,7 @@ export interface SetupChecklistActions {
     /** A request is in flight; the buttons wait. */
     busy: boolean;
     /** Why the last request failed, if it did. */
-    error?: string;
+    error?: PlainText;
     /** The step that request was about. */
     errorStepId?: string;
 }
@@ -118,7 +119,7 @@ export function integrationSetupTarget(componentId: string): SetupRequestTarget 
  */
 export function useSetupChecklist(target: SetupRequestTarget): SetupChecklistActions {
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string>();
+    const [error, setError] = useState<PlainText>();
     const [errorStepId, setErrorStepId] = useState<string>();
 
     const run = useCallback(async (type: string, payload: Record<string, unknown>) => {
@@ -127,11 +128,11 @@ export function useSetupChecklist(target: SetupRequestTarget): SetupChecklistAct
         try {
             // Typed on the envelope: a refusal RETURNS { success: false } rather than throwing.
             const answer = await webviewClient.request<Answer>(type, payload);
-            if (answer?.success === false) setError(answer.error ?? 'The request failed.');
+            if (answer?.success === false) setError(answer.error ?? plain('The request failed.'));
         } catch (thrown) {
             // The client's own throw is a transport detail; the SC gets a sentence.
             log.warn(`${type} did not answer`, thrown);
-            setError('No answer in time. Try again.');
+            setError(plain('No answer in time. Try again.'));
         } finally {
             setBusy(false);
         }
@@ -193,7 +194,7 @@ export function useSetupChecklist(target: SetupRequestTarget): SetupChecklistAct
 async function checkOne(
     target: SetupRequestTarget,
     stepId: string,
-): Promise<{ items?: SetupChecklistItem[] } | { reason: string }> {
+): Promise<{ items?: SetupChecklistItem[] } | { reason: PlainText }> {
     try {
         const answer = await webviewClient.request<Answer>(target.messages.check, { ...target.payload, stepId });
         if (answer?.success === false) return { reason: answer.error ?? NO_ANSWER };

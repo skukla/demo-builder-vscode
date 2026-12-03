@@ -52,7 +52,7 @@ export function ErpDowntimeDialog({ target, onClose }: {
 }
 
 /** The title: the question it is open on, or what did not go through. */
-function titleOf(name: string, state: ErpDemoState | null, error: string | null): PlainText {
+function titleOf(name: string, state: ErpDemoState | null, error: PlainText | null): PlainText {
     const erp = plainName(name);
     if (!error) return plainLine`${erp}: Simulate Downtime`;
     if (!state) return plainLine`Couldn't Read ${erp}`;

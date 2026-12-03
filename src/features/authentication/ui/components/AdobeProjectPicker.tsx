@@ -43,7 +43,8 @@ import type { SelectionDialogHost } from '@/core/ui/components/selection/selecti
 import { SelectionStepContent } from '@/core/ui/components/selection/SelectionStepContent';
 import { useSelectionStep } from '@/core/ui/hooks/useSelectionStep';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
-import { plain } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { WizardSessionState, AdobeProject, WizardState } from '@/types/webview';
 
 /** Constant per call site, so it lives at module level — an inline array is a new
@@ -54,14 +55,14 @@ const PROJECT_SEARCH_FIELDS: ReadonlyArray<keyof AdobeProject> = ['title', 'name
 interface DeleteProjectResult {
     success: boolean;
     cancelled?: boolean;
-    error?: string;
+    error?: PlainText;
 }
 
 /** Fallback error when the handler returns a failure without a message. */
-const DELETE_FALLBACK_ERROR = 'Could not delete the project.';
+const DELETE_FALLBACK_ERROR = plain('Could not delete the project.');
 
 /** Fallback when the rename handler answers a failure with no message. */
-const RENAME_FALLBACK_ERROR = 'Could not rename the project.';
+const RENAME_FALLBACK_ERROR = plain('Could not rename the project.');
 
 // Stable reference for the "no delete in flight" case (infinite-loop gotcha).
 const NO_DISABLED_IDS: string[] = [];
@@ -101,7 +102,7 @@ export function AdobeProjectPicker({
 }: AdobeProjectPickerProps): React.ReactElement {
     // The in-flight row, an inline failure, and whether ANY delete has happened (auto-select off).
     const [deletingId, setDeletingId] = useState<string | undefined>();
-    const [deleteError, setDeleteError] = useState<string | undefined>();
+    const [deleteError, setDeleteError] = useState<PlainText | undefined>();
     const [hasDeleted, setHasDeleted] = useState(false);
 
     // The extension pushes `project-delete-started` only AFTER the user confirms
@@ -150,7 +151,7 @@ export function AdobeProjectPicker({
                     setDeleteError(res?.error ?? DELETE_FALLBACK_ERROR);
                 }
             } catch (e) {
-                setDeleteError((e as Error).message);
+                setDeleteError(failureSentence(plain("Deleting the project didn't finish"), e));
             } finally {
                 setDeletingId(undefined);
             }
@@ -167,9 +168,9 @@ export function AdobeProjectPicker({
     // Resolve null on success (the refreshed list brings the new title) or the
     // reason to show inline — `InlineRenameField`'s contract.
     const handleRename = useCallback(
-        async (project: AdobeProject, title: string): Promise<string | null> => {
+        async (project: AdobeProject, title: string): Promise<PlainText | null> => {
             try {
-                const res = await webviewClient.request<{ success: boolean; error?: string }>(
+                const res = await webviewClient.request<{ success: boolean; error?: PlainText }>(
                     'rename-adobe-project',
                     { orgId: state.adobeOrg?.id, projectId: project.id, title },
                 );
@@ -189,7 +190,7 @@ export function AdobeProjectPicker({
                 }
                 return null;
             } catch (e) {
-                return (e as Error).message || RENAME_FALLBACK_ERROR;
+                return failureSentence(plain("Renaming didn't finish"), e);
             }
         },
         [state.adobeOrg?.id, state.adobeProject?.id, updateState],

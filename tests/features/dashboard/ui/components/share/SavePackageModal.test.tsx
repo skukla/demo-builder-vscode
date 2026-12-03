@@ -96,6 +96,16 @@ describe('SavePackageModal', () => {
         expect(result).not.toHaveTextContent('not ours');
     });
 
+    it('a removal that gets no answer says it did not finish, never the raw words', async () => {
+        await renderSavePackage(ON_LIST);
+        mockRequest.mockRejectedValueOnce(new Error('socket closed'));
+
+        await click(REMOVE);
+
+        expect(screen.getByTestId('result-body')).toHaveTextContent("Removing the details didn't finish.");
+        expect(screen.getByTestId('result-body')).not.toHaveTextContent('socket closed');
+    });
+
     it("shows a failed save as Couldn't Save the Package with the reason, and Try Again saves again", async () => {
         await renderSavePackage();
         mockRequest.mockResolvedValueOnce({ success: false, error: 'GitHub refused the write.' });

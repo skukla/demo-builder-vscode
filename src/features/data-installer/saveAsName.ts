@@ -44,9 +44,9 @@ export function nameProblem(name: string, taken: readonly string[]): PlainText |
 }
 
 /** The longest reason {@link nameProblem} could give against these names: the room kept under a name field. */
-export function longestNameProblem(taken: readonly string[]): string {
-    const reasons = [nameProblem('', []) ?? '', ...taken.map((name) => nameProblem(name, [name]) ?? '')];
-    return reasons.reduce((longest, each) => (each.length > longest.length ? each : longest), '');
+export function longestNameProblem(taken: readonly string[]): PlainText {
+    const reasons = [nameProblem('', []) ?? plain(''), ...taken.map((name) => nameProblem(name, [name]) ?? plain(''))];
+    return reasons.reduce((longest, each) => (each.length > longest.length ? each : longest), plain(''));
 }
 
 /** A project whose datapack's changes the save question asks about: a batch's row, or Clear Commerce Instance's. */
@@ -102,8 +102,8 @@ function takenFor(row: PackRow, rows: readonly PackRow[], names: SaveNames, ownN
 }
 
 /** Why each row's name cannot be used, by project path; a row whose name can is absent. */
-export function nameProblems(rows: readonly PackRow[], names: SaveNames, ownNames: readonly string[]): Record<string, string> {
-    const problems: Record<string, string> = {};
+export function nameProblems(rows: readonly PackRow[], names: SaveNames, ownNames: readonly string[]): Record<string, PlainText> {
+    const problems: Record<string, PlainText> = {};
     for (const row of rows) {
         const problem = nameProblem(names[row.path] ?? '', takenFor(row, rows, names, ownNames));
         if (problem) problems[row.path] = problem;

@@ -12,11 +12,12 @@ import { UniqueField } from '../hooks/useComponentConfig';
 import { renderTextWithCopyable } from '@/core/ui/components/forms/descriptionRenderer';
 import { FieldHelpButton } from '@/core/ui/components/forms/FieldHelpButton';
 import { useSelectableDefault } from '@/core/ui/hooks/useSelectableDefault';
+import type { PlainText } from '@/core/utils/plainText';
 
 interface ConfigFieldRendererProps {
     field: UniqueField;
     value: string | boolean | undefined;
-    error: string | undefined;
+    error: PlainText | undefined;
     isTouched: boolean;
     onUpdate: (field: UniqueField, value: string | boolean) => void;
     /** Normalize URL field on blur (removes trailing slashes) */

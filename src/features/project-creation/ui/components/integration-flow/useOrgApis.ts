@@ -13,12 +13,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ApiAccessOption } from '@/core/ui/components/selection/ApiAccessPicker';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 
 /** The `list-org-console-apis` handler response (rows are already picker-shaped). */
 interface ListOrgApisResponse {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** AUTH_REQUIRED distinguishes "signed out" from a retryable failure. */
     code?: ErrorCode;
     data?: { apis: ApiAccessOption[] };
@@ -27,7 +29,7 @@ interface ListOrgApisResponse {
 interface OrgApisRead {
     apis: ApiAccessOption[];
     loading: boolean;
-    error?: string;
+    error?: PlainText;
     /** The failure is "not signed in": a sign-in, never a Retry. */
     needsSignIn: boolean;
 }
@@ -42,7 +44,7 @@ const NO_APIS: ApiAccessOption[] = [];
 // one frame of an empty list before the read starts.
 const LOADING: OrgApisRead = { apis: NO_APIS, loading: true, needsSignIn: false };
 
-function readFailed(error: string, needsSignIn = false): OrgApisRead {
+function readFailed(error: PlainText, needsSignIn = false): OrgApisRead {
     return { apis: NO_APIS, loading: false, error, needsSignIn };
 }
 
@@ -67,11 +69,11 @@ export function useOrgApis(active: boolean, componentIds: string[]): OrgApis {
                 setRead(
                     res.success && res.data
                         ? { apis: res.data.apis, loading: false, needsSignIn: false }
-                        : readFailed(res.error ?? 'Could not list Adobe APIs.', res.code === ErrorCode.AUTH_REQUIRED),
+                        : readFailed(res.error ?? plain('Could not list Adobe APIs.'), res.code === ErrorCode.AUTH_REQUIRED),
                 );
             })
             .catch((err: unknown) => {
-                if (!cancelled) setRead(readFailed(err instanceof Error ? err.message : String(err)));
+                if (!cancelled) setRead(readFailed(failureSentence(plain('The Adobe APIs could not be listed'), err)));
             });
         return () => {
             cancelled = true;

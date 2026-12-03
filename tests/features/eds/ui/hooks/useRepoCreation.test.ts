@@ -358,7 +358,7 @@ describe('useRepoCreation — when creation fails', () => {
 
     it.each([
         ['the reason the extension gave', { success: false, error: 'Name already taken' }, 'Name already taken'],
-        ['a generic reason when it gave none', { success: false }, 'Failed to create repository'],
+        ['a generic reason when it gave none', { success: false }, 'The repository was not created.'],
         ['a success carrying no repository as a failure', { success: true, error: 'nothing came back' }, 'nothing came back'],
     ])('keeps %s', async (_label, answer, message) => {
         mockRequest.mockResolvedValue(answer);
@@ -374,7 +374,7 @@ describe('useRepoCreation — when creation fails', () => {
         });
     });
 
-    it('keeps the message of a thrown transport error', async () => {
+    it("never shows a thrown transport error's own words", async () => {
         mockRequest.mockRejectedValue(new Error('webview disconnected'));
         const { result } = setup();
 
@@ -383,7 +383,7 @@ describe('useRepoCreation — when creation fails', () => {
         expect(result.current.repoCreationState).toStrictEqual({
             isCreating: false,
             isCreated: false,
-            error: 'webview disconnected',
+            error: "Creating the repository didn't finish.",
         });
     });
 });

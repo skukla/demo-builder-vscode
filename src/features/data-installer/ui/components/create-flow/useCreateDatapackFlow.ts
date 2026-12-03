@@ -31,6 +31,7 @@ import {
 } from './datapackFlowStages';
 import { type ExportAnswers, useExportAnswers } from './useExportAnswers';
 import { type StoreChoice, type StorePicksState, useStorePicks } from './useStorePicks';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface CreateDatapackFlowArgs {
     /** The SC's own datapacks' names, which a new one may not take. Must be stable. */
@@ -61,9 +62,9 @@ export interface CreateDatapackFlow {
     name: string;
     setName: (name: string) => void;
     /** Why Create refused the name; none until it does, and none once the name changes. */
-    nameError?: string;
+    nameError?: PlainText;
     /** The longest refusal the name could get: the room kept under the field. */
-    nameRoom: string;
+    nameRoom: PlainText;
     /** The dialog is reading what this screen will show: only the wait and the way out. */
     waiting: boolean;
 }
@@ -77,7 +78,7 @@ function isWaiting(stage: DatapackFlowStage, answers: ExportAnswers, store: Stor
 /** The name, its refusal, and the room kept for one. */
 function useNewName(ownNames: readonly string[]) {
     const [name, setTyped] = useState('');
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<PlainText | undefined>(undefined);
     const room = useMemo(() => longestNameProblem(ownNames), [ownNames]);
     const setName = (next: string): void => {
         setTyped(next);

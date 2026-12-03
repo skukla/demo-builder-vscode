@@ -8,6 +8,7 @@
  * inspected as an element, not rendered, so no Spectrum preamble is needed.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { renderHook } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { StoreConfigFieldRow } from '@/features/components/ui/components/StoreConfigFieldRow';
@@ -58,7 +59,7 @@ const plainGroup: ServiceGroup = { id: 'adobe-commerce', label: 'Commerce', fiel
 
 const SECRET_FLAGS = { backend: { ADMIN_PASSWORD: true } };
 const CONFIGS = { headless: { ADOBE_COMMERCE_URL: 'https://example.com' } };
-const ERRORS = { ADOBE_COMMERCE_URL: 'Please enter a valid URL' };
+const ERRORS = { ADOBE_COMMERCE_URL: plain('Please enter a valid URL') };
 const TOUCHED = new Set<string>(['ADOBE_COMMERCE_URL']);
 const getFieldValue = jest.fn(() => 'https://example.com');
 const updateField = jest.fn();

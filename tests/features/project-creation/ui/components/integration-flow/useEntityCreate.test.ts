@@ -72,13 +72,13 @@ describe('a workspace create', () => {
         expect(onCreated).not.toHaveBeenCalled();
     });
 
-    it("shows a rejected request's message", async () => {
+    it("never shows a rejected request's own words", async () => {
         mockRequest.mockRejectedValue(new Error('socket closed'));
         const { hook } = setup();
 
         await createNamed(hook, 'workspace', 'Production');
 
-        expect(hook.result.current.error).toBe('socket closed');
+        expect(hook.result.current.error).toBe("Creating the workspace didn't finish.");
         expect(hook.result.current.busy).toBe(false);
     });
 });

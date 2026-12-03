@@ -81,6 +81,15 @@ describe('EditDemoPackageModal', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
+    it('a save that gets no answer says it did not finish, never the raw words', async () => {
+        mockRequest.mockRejectedValueOnce(new Error('socket closed'));
+        renderModal();
+
+        await pressSave();
+
+        expect(screen.getByRole('alert')).toHaveTextContent(/^Saving the changes didn't finish.$/);
+    });
+
     it('does not repeat the title when a failure gives no reason', async () => {
         mockRequest.mockResolvedValueOnce({ success: false });
         renderModal();

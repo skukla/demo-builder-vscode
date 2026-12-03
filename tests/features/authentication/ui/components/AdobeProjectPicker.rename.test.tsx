@@ -6,6 +6,7 @@ import { mockRequest } from '../../../../helpers/webviewClientMock';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 import { AdobeProjectPicker } from '@/features/authentication/ui/components/AdobeProjectPicker';
 import { WizardState } from '@/types/webview';
 import '@testing-library/jest-dom';
@@ -182,23 +183,23 @@ describe('AdobeProjectPicker — a rename that does not succeed', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Could not rename the project.');
     });
 
-    it("shows a rejected request's own message", async () => {
-        mockRequest.mockRejectedValue(new Error('Request timed out'));
+    it("says the rename did not finish when the request gets no answer", async () => {
+        mockRequest.mockRejectedValue(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout'));
         renderPicker({ ...baseState, adobeProject: { ...mockProjects[0] } });
 
         await renameTo('Test Project 1', 'Acme Bodea');
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Request timed out');
+        expect(screen.getByRole('alert')).toHaveTextContent("Renaming didn't finish: No answer came in time.");
         expect(mockUpdateState).not.toHaveBeenCalled();
     });
 
-    it('shows the fallback when the request rejects with no message', async () => {
-        mockRequest.mockRejectedValue(new Error(''));
+    it("never shows the rejection's own words", async () => {
+        mockRequest.mockRejectedValue(new Error('socket closed'));
         renderPicker();
 
         await renameTo('Test Project 1', 'Acme Bodea');
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Could not rename the project.');
+        expect(screen.getByRole('alert')).toHaveTextContent("Renaming didn't finish.");
     });
 });
 

@@ -26,6 +26,7 @@
 
 import { computeCommerceSectionValidity } from '@/features/project-creation/ui/components/commerceSectionValidity';
 import type { ServiceGroup } from '@/features/components/ui/hooks/useComponentConfig';
+import { plain } from '@/core/utils/plainText';
 
 const PAAS_URL = 'ADOBE_COMMERCE_URL';
 const PAAS_USER = 'ADOBE_COMMERCE_ADMIN_USERNAME';
@@ -55,7 +56,7 @@ describe('computeCommerceSectionValidity', () => {
         // The deadlock, stated directly. Connection's own fields are fine; the
         // only error is in a section Connection does not own.
         const validity = computeCommerceSectionValidity(GROUPS, {
-            [CATALOG_KEY]: 'Catalog API Key is required',
+            [CATALOG_KEY]: plain('Catalog API Key is required'),
         });
 
         expect(validity.connection).toBe(true);
@@ -65,7 +66,7 @@ describe('computeCommerceSectionValidity', () => {
         // Without this, unblocking Connection would let a user walk past required
         // catalog fields and generate a .env with blanks.
         const validity = computeCommerceSectionValidity(GROUPS, {
-            [CATALOG_KEY]: 'Catalog API Key is required',
+            [CATALOG_KEY]: plain('Catalog API Key is required'),
         });
 
         expect(validity.catalog).toBe(false);
@@ -73,7 +74,7 @@ describe('computeCommerceSectionValidity', () => {
 
     it('reports Connection invalid when a CONNECTION field is bad', () => {
         const validity = computeCommerceSectionValidity(GROUPS, {
-            [PAAS_URL]: 'Must be a valid URL',
+            [PAAS_URL]: plain('Must be a valid URL'),
         });
 
         expect(validity.connection).toBe(false);
@@ -82,7 +83,7 @@ describe('computeCommerceSectionValidity', () => {
 
     it('puts store-code errors under Business Structure, not Connection', () => {
         const validity = computeCommerceSectionValidity(GROUPS, {
-            [PAAS_WEBSITE]: 'Website Code is required',
+            [PAAS_WEBSITE]: plain('Website Code is required'),
         });
 
         expect(validity.connection).toBe(true);

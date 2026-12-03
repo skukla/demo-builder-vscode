@@ -21,6 +21,8 @@ import React, { useEffect, useState } from 'react';
 import { SecretFieldRow } from './integrations/SecretFieldRow';
 import { FormDialog } from '@/core/ui/components/ui/FormDialog';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ComponentSettings, ComponentSettingField } from '@/types/appBuilderComponents';
 import type { SaveIntegrationSettingsResult } from '@/types/webviewRequests';
 
@@ -35,7 +37,7 @@ export interface IntegrationSettingsModalProps {
 /** Why the last save did not finish, and whether the values were stored before it stopped. */
 interface SaveFailure {
     saved: boolean;
-    reason: string;
+    reason: PlainText;
 }
 
 /** The title: the settings, or what did not go through. */
@@ -67,10 +69,6 @@ function changeOf(
 
 function blankRequired(field: ComponentSettingField, values: Record<string, string>): boolean {
     return field.type === 'text' && field.required && !values[field.name]?.trim();
-}
-
-function toMessage(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
 }
 
 /** One field per setting, then the read-only rows another app provides. */
@@ -159,9 +157,9 @@ export function IntegrationSettingsModal({
                 onClose();
                 return;
             }
-            setFailure({ saved: result?.saved === true, reason: result?.error ?? 'Could not save the settings.' });
+            setFailure({ saved: result?.saved === true, reason: result?.error ?? plain('Could not save the settings.') });
         } catch (err) {
-            setFailure({ saved: false, reason: toMessage(err) });
+            setFailure({ saved: false, reason: failureSentence(plain("Saving the settings didn't finish"), err) });
         } finally {
             setIsSaving(false);
         }

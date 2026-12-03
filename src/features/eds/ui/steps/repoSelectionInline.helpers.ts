@@ -18,7 +18,7 @@ import type { GitHubRepoItem } from '@/types/webview';
 export interface RepoCreationState {
     isCreating: boolean;
     isCreated: boolean;
-    error?: string;
+    error?: PlainText;
 }
 
 /**
@@ -30,7 +30,7 @@ export type RepoReadinessState =
     | { kind: 'empty' }
     | { kind: 'storefront' }
     | { kind: 'not-a-storefront'; missing: string[] }
-    | { kind: 'undetermined'; reason?: string };
+    | { kind: 'undetermined'; reason?: PlainText };
 
 /**
  * Compute whether the REPOSITORY choice is valid (repo picked/created), WITHOUT

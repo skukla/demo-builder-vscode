@@ -27,6 +27,7 @@ import React from 'react';
 import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
 import { Spinner } from '@/core/ui/components/ui/Spinner';
 import { cn } from '@/core/ui/utils/classNames';
+import type { PlainText } from '@/core/utils/plainText';
 /** Props for the card frame. */
 export interface ServiceCardShellProps {
     /** Icon content for the `service-icon` well. */
@@ -76,7 +77,7 @@ export interface ServiceCardStatusProps {
     connectedLabel: string;
     /** Renders the "Change" link when provided. */
     onChange?: () => void;
-    error?: string;
+    error?: PlainText;
     /** The error state's retry and the idle state's action. */
     onAction: () => void;
     actionLabel: string;

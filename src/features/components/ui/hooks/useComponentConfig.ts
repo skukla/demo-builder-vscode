@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { vscode } from '@/core/ui/utils/vscode-api';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { url, pattern, normalizeUrl } from '@/core/validation/Validator';
 import {
     applyFieldDefaults,
@@ -24,7 +25,7 @@ import type { ComponentDataDTO, ComponentsDataPayload, GetComponentsDataResult }
 const log = webviewLogger('useComponentConfig');
 
 // Create validators with consistent error messages
-const urlValidator = url('Please enter a valid URL');
+const urlValidator = url(plain('Please enter a valid URL'));
 
 // The wire shape lives in @/types/webviewRequests — ONE declaration shared
 // with the get-components-data handler. This hook used to carry three local
@@ -56,7 +57,7 @@ interface UseComponentConfigReturn {
     isLoading: boolean;
     loadError: string | null;
     serviceGroups: ServiceGroup[];
-    validationErrors: Record<string, string>;
+    validationErrors: Record<string, PlainText>;
     touchedFields: Set<string>;
     updateField: (field: UniqueField, value: string | boolean) => void;
     getFieldValue: (field: UniqueField) => string | boolean | undefined;
@@ -124,7 +125,7 @@ export function useComponentConfig({
     // (`resolveWriteTargets`). Every other field still writes to each component
     // that declares it.
     const backendId = selectedStack ? getStackById(selectedStack)?.backend : undefined;
-    const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+    const [validationErrors, setValidationErrors] = useState<Record<string, PlainText>>({});
     const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
     const [isLoading, setIsLoading] = useState(registryCache === undefined);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -264,7 +265,7 @@ export function useComponentConfig({
         onConfigsChangeRef.current(componentConfigs);
 
         let allValid = true;
-        const errors: Record<string, string> = {};
+        const errors: Record<string, PlainText> = {};
 
         serviceGroups.forEach((group) => {
             group.fields.forEach((field) => {
@@ -282,7 +283,7 @@ export function useComponentConfig({
 
                 if (field.required && !hasValue) {
                     allValid = false;
-                    errors[field.key] = `${field.label} is required`;
+                    errors[field.key] = plainLine`${plainName(field.label)} is required`;
                 }
 
                 // Format checks only apply to a real string — a boolean or a number has
@@ -302,7 +303,7 @@ export function useComponentConfig({
                 if (field.validation?.pattern) {
                     const patternValidator = pattern(
                         new RegExp(field.validation.pattern),
-                        field.validation.message || 'Invalid format',
+                        field.validation.message || plain('Invalid format'),
                     );
                     const result = patternValidator(value);
                     if (!result.valid && result.error) {

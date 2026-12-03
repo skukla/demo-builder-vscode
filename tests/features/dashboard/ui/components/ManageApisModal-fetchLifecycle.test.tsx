@@ -229,7 +229,7 @@ describe('when the apply write goes wrong', () => {
         fireEvent.click(applyButton());
         await flush();
 
-        expect(screen.getByText(/the write blew up/)).toBeInTheDocument();
+        expect(screen.getByText("Updating API access didn't finish.")).toBeInTheDocument();
         expect(onClose).not.toHaveBeenCalled();
     });
 

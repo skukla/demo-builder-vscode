@@ -4,6 +4,7 @@
  * Type definitions for the Configure Screen component.
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { InstalledDatapackQuestion } from '@/features/dashboard/services/connectionChange';
 import type { EnvVarDefinition } from '@/types/components';
 import type { ConfigureComponentsData } from '@/types/webviewPayloads';
@@ -32,7 +33,7 @@ export interface ComponentInstance {
 
 export interface SaveConfigurationResponse {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** A save that would leave a datapack in the current Commerce instance asks first (step-07 D6). */
     data?: InstalledDatapackQuestion;
 }
@@ -42,7 +43,7 @@ export interface SaveConfigurationResponse {
  */
 export interface FormFieldRenderContext {
     getFieldValue: (field: UniqueField) => string | boolean | undefined;
-    validationErrors: Record<string, string>;
+    validationErrors: Record<string, PlainText>;
     touchedFields: Set<string>;
     updateField: (field: UniqueField, value: string | boolean) => void;
     selectableDefaultProps: Record<string, unknown>;

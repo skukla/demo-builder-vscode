@@ -35,6 +35,8 @@ import {
     severityToColor,
 } from '@/core/ui/utils/statusVocabulary';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { OrgMismatchInfo } from '@/features/authentication/services/detectProjectOrgMismatch';
 import type { OrgContextCheckData } from '@/features/dashboard/services/onOpenChecks/orgContextCheck';
 import type { CheckOutcome, CheckStatus } from '@/features/dashboard/services/onOpenChecks/types';
@@ -85,7 +87,7 @@ function deriveOrgCheckState(
 }
 
 /** Fallback when a failed regenerate carries no usable error message. */
-const AI_REGEN_FALLBACK_ERROR = 'Regenerating AI files failed.';
+const AI_REGEN_FALLBACK_ERROR = plain('Regenerating AI files failed.');
 
 /**
  * Hook to manage dashboard status state and computed displays
@@ -116,7 +118,7 @@ export function useDashboardStatus(
     const [aiRegenProgress, setAiRegenProgress] = useState<AiRegenerateProgress | null>(null);
     // Error from the last regenerate (handler {success:false}.error or a
     // rejected request). Cleared by the next successful regenerate.
-    const [aiRegenError, setAiRegenError] = useState<string | null>(null);
+    const [aiRegenError, setAiRegenError] = useState<PlainText | null>(null);
     // Gate the "Checking Adobe organization…" indicator to a minimum visible
     // duration so a fast check is still perceived before the banner shows.
     const [orgCheckMinElapsed, setOrgCheckMinElapsed] = useState(false);
@@ -281,7 +283,7 @@ export function useDashboardStatus(
         setAiBusy(true);
         setAiRegenerating(true);
         try {
-            const result = await webviewClient.request<{ success?: boolean; error?: string }>(
+            const result = await webviewClient.request<{ success?: boolean; error?: PlainText }>(
                 'regenerate-ai-files',
                 {},
             );
@@ -304,7 +306,7 @@ export function useDashboardStatus(
         } catch (error) {
             // A rejected request used to escape into a void'ed promise (no
             // catch) — the same silent return to idle. Capture it instead.
-            setAiRegenError(error instanceof Error ? error.message : AI_REGEN_FALLBACK_ERROR);
+            setAiRegenError(failureSentence(plain("Regenerating AI files didn't finish"), error));
         } finally {
             setAiBusy(false);
             setAiRegenerating(false);

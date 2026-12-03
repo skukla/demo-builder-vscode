@@ -359,7 +359,7 @@ describe('the AI regenerate cycle', () => {
 
         await regenerate(result);
 
-        expect(result.current.aiRegenError).toBe('the extension host went away');
+        expect(result.current.aiRegenError).toBe("Regenerating AI files didn't finish.");
     });
 
     it('reports the generic message when the rejection is not an Error', async () => {
@@ -368,7 +368,7 @@ describe('the AI regenerate cycle', () => {
 
         await regenerate(result);
 
-        expect(result.current.aiRegenError).toBe('Regenerating AI files failed.');
+        expect(result.current.aiRegenError).toBe("Regenerating AI files didn't finish.");
     });
 
     it('clears a previous error on the next successful regenerate', async () => {

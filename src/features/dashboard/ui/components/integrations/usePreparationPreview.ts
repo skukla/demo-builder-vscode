@@ -9,11 +9,12 @@
 
 import { useEffect, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { PreparationStepReport } from '@/types/storePreparation';
 
 interface PreviewAnswer {
     success?: boolean;
-    error?: string;
+    error?: PlainText;
     data?: { steps?: PreparationStepReport[] };
 }
 
@@ -21,7 +22,7 @@ export interface PreparationPreview {
     /** The steps as the store stands now; null until the read answers. */
     steps: PreparationStepReport[] | null;
     /** Why the read failed, in the SC's words. */
-    error?: string;
+    error?: PlainText;
 }
 
 /**
@@ -31,7 +32,7 @@ export interface PreparationPreview {
  */
 export function usePreparationPreview(id: string, stepIds: readonly string[]): PreparationPreview {
     const [steps, setSteps] = useState<PreparationStepReport[] | null>(null);
-    const [error, setError] = useState<string>();
+    const [error, setError] = useState<PlainText>();
     // The ids as one string, so a caller's new array with the same steps reads nothing again.
     const key = stepIds.join('\n');
     useEffect(() => {
@@ -41,10 +42,10 @@ export function usePreparationPreview(id: string, stepIds: readonly string[]): P
             .request<PreviewAnswer>('prepareCommerceStore', { id, stepIds: key.split('\n') })
             .then((answer) => {
                 if (!live) return;
-                if (answer?.success === false) setError(answer.error ?? 'The preview failed.');
+                if (answer?.success === false) setError(answer.error ?? plain('The preview failed.'));
                 else setSteps(answer?.data?.steps ?? []);
             })
-            .catch(() => live && setError("Demo Builder didn't get an answer in time. Try again."));
+            .catch(() => live && setError(plain("Demo Builder didn't get an answer in time. Try again.")));
         return () => {
             live = false;
         };

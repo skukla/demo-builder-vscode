@@ -19,8 +19,9 @@ import { useOperationRunner } from '@/core/ui/hooks/useOperationRunner';
 import { useRefreshPress } from '@/core/ui/hooks/useRefreshPress';
 import { useViewModePreference } from '@/core/ui/hooks/useViewModePreference';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { COPY_SETTINGS_OPERATION_ID, IMPORT_FILE_OPERATION_ID } from '@/core/utils/operationIds';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import type { Project } from '@/types/base';
 import type {
@@ -373,11 +374,11 @@ function ProjectsDashboardApp() {
     // Inline rename commit (the card's InlineRenameField): post the rename,
     // refresh the list on success, or hand the error back for inline display.
     const handleRenameSubmit = useCallback(
-        async (project: Project, newName: string): Promise<string | null> => {
+        async (project: Project, newName: string): Promise<PlainText | null> => {
             try {
                 const response = await webviewClient.request<{
                     success: boolean;
-                    error?: string;
+                    error?: PlainText;
                     data?: { success: boolean; newName: string };
                 }>('renameProject', {
                     projectPath: project.path,
@@ -387,10 +388,10 @@ function ProjectsDashboardApp() {
                     fetchProjects(true);
                     return null;
                 }
-                return response?.error ?? 'Rename failed';
+                return response?.error ?? plain('Rename failed');
             } catch (error) {
                 console.error('Failed to rename project:', error);
-                return error instanceof Error ? error.message : 'Rename failed';
+                return failureSentence(plain("Renaming didn't finish"), error);
             }
         },
         [fetchProjects],

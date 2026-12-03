@@ -9,6 +9,7 @@ import { useEffect, useCallback, useRef, useState } from 'react';
 import { edsConfigStringDefaults } from '../helpers/edsConfigDefaults';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import type { PlainText } from '@/core/utils/plainText';
 import type { WizardState, EDSConfig } from '@/types/webview';
 import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload, GitHubUser } from '@/types/webviewPayloads';
 
@@ -45,7 +46,7 @@ interface UseGitHubAuthReturn {
     /** GitHub orgs the user is a member of */
     orgs: string[];
     /** Error message if auth failed */
-    error?: string;
+    error?: PlainText;
     /** Start OAuth flow */
     startOAuth: () => void;
     /** Check current auth status */

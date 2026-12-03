@@ -250,7 +250,7 @@ describe('RepoSelectionInline — creating a repository', () => {
             fireEvent.click(createButton());
             await settle();
 
-            expect(await screen.findByText('Failed to create repository')).toBeInTheDocument();
+            expect(await screen.findByText('The repository was not created.')).toBeInTheDocument();
         });
 
         it('treats a success carrying no repository data as a failure', async () => {
@@ -275,14 +275,14 @@ describe('RepoSelectionInline — creating a repository', () => {
             expect(nameField()).not.toBeDisabled();
         });
 
-        it('surfaces a thrown transport error and leaves the Create button in place', async () => {
+        it('says creating did not finish on a thrown transport error and leaves the Create button in place', async () => {
             mockRequest.mockRejectedValue(new Error('webview disconnected'));
             await renderInline(stateWith({ repoName: 'my-store' }));
 
             fireEvent.click(createButton());
             await settle();
 
-            expect(await screen.findByText('webview disconnected')).toBeInTheDocument();
+            expect(await screen.findByText("Creating the repository didn't finish.")).toBeInTheDocument();
             expect(createButton()).toBeInTheDocument();
         });
     });

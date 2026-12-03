@@ -93,10 +93,10 @@ import {
  * before its handler (`refused`) is answered whole. Lowered 2026-12-03 (its third part, the updates):
  * `handedOn` to 333, `messageFields` to 144 and `callsNotFollowed` to 38.
  * Lowered again 2026-12-03 (step 6's first part: the error fields a screen draws are typed): `uiWords` to
- * 41, `messageFields` to 127 and `handedOn` to 332.
+ * 41, `messageFields` to 127 and `handedOn` to 332. Its second part, the screens' own sentences: `uiWords` to 9.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 41,
+    uiWords: 9,
     modalWarnings: 0,
     messageFields: 127,
     handedOn: 332,

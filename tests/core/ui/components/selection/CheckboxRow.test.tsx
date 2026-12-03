@@ -6,10 +6,11 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { CheckboxRow } from '@/core/ui/components/selection/CheckboxRow';
+import { plain } from '@/core/utils/plainText';
 
 describe('CheckboxRow', () => {
     it('shows the name, the detail and why a locked row cannot change', () => {
-        render(<CheckboxRow label="Tailspin Store" detail="tailspin_store" reason="Tailspin's own store" isSelected={false} isDisabled onChange={jest.fn()} />);
+        render(<CheckboxRow label="Tailspin Store" detail="tailspin_store" reason={plain("Tailspin's own store")} isSelected={false} isDisabled onChange={jest.fn()} />);
 
         const box = screen.getByRole('checkbox', { name: /Tailspin Store/ });
         expect(box).toBeDisabled();

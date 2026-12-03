@@ -23,6 +23,7 @@ import {
     makeField,
     type ServiceGroup,
 } from './StoreConfigFieldRow.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -103,7 +104,7 @@ describe('StoreConfigFieldRow — website-code branch (spinner replaces the row)
     it('falls back to error text + a fallback field input when fetch fails', () => {
         render(
             <StoreConfigFieldRow
-                {...buildProps({ fetchError: 'Discovery failed', hasStoreData: false })}
+                {...buildProps({ fetchError: plain('Discovery failed'), hasStoreData: false })}
             />
         );
 

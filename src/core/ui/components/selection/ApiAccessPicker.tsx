@@ -34,7 +34,7 @@ import {
     pickableApis,
 } from './apiAccessFilters';
 import { CheckboxRow } from './CheckboxRow';
-import { andList } from '@/core/utils/andList';
+import { plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { CloudGrouping } from '@/types/adobeApis';
 
 /** One org Adobe service, as the wizard/dashboard API handlers report it. */
@@ -117,11 +117,11 @@ function isMeaningfulCode(code: string, name: string): boolean {
  * naming nobody, which is why an empty `requiredBy` yields silence rather than a
  * placeholder.
  */
-function lockedReason(api: ApiAccessOption): string | undefined {
+function lockedReason(api: ApiAccessOption): PlainText | undefined {
     if (api.ownership !== 'other-required') return undefined;
     const owners = api.requiredBy ?? [];
     if (owners.length === 0) return undefined;
-    return `Required by ${andList(owners)}`;
+    return plainLine`Required by ${plainAnd(owners.map(plainName))}`;
 }
 
 /** One checkbox row: display name primary, code secondary; locked = checked + disabled. */

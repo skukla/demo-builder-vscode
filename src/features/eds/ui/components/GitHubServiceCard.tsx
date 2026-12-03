@@ -18,6 +18,7 @@
 
 import React from 'react';
 import { ServiceCardShell, ServiceCardStatus } from './ServiceCardShell';
+import type { PlainText } from '@/core/utils/plainText';
 import type { GitHubUser } from '@/types/webviewPayloads';
 
 // GitHubUser lives in @/types/webviewPayloads — ONE declaration with the wire
@@ -36,7 +37,7 @@ export interface GitHubServiceCardProps {
     /** Authenticated user info */
     user?: GitHubUser;
     /** Error message to display */
-    error?: string;
+    error?: PlainText;
     /** Called when connect/try again button clicked */
     onConnect: () => void;
     /** Called when change account clicked */

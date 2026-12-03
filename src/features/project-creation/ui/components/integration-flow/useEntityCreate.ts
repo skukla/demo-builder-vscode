@@ -18,6 +18,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useProjectCreationPhases } from '../../hooks/useProjectCreationPhases';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { AdobeAuthSessionState, WizardState, Workspace } from '@/types/webview';
 
 /** What the create window makes. */
@@ -28,7 +30,7 @@ interface WorkspaceCreateResult {
     success: boolean;
     data?: Workspace;
     workspaces?: Workspace[];
-    error?: string;
+    error?: PlainText;
 }
 
 export interface UseEntityCreateArgs {
@@ -46,9 +48,9 @@ export interface EntityCreate {
     /** The create is running. */
     busy: boolean;
     /** Why the create was refused, shown under the field. */
-    error?: string;
+    error?: PlainText;
     /** The project was made but its workspace could not be read: the window's outcome, with Retry. */
-    setupFailure?: { error?: string; retry: () => void };
+    setupFailure?: { error?: PlainText; retry: () => void };
     open: (entity: CreatableEntity) => void;
     /** Back to the list (ignored while the create runs). */
     close: () => void;
@@ -62,13 +64,13 @@ async function createWorkspace(
     name: string,
     projectId: string | undefined,
     updateState: (updates: Partial<WizardState>) => void,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     try {
         const res = await webviewClient.request<WorkspaceCreateResult>('create-adobe-workspace', {
             name,
             projectId,
         });
-        if (!res?.success || !res.data) return res?.error ?? 'Could not create the workspace.';
+        if (!res?.success || !res.data) return res?.error ?? plain('Could not create the workspace.');
         const { id, name: wsName, title } = res.data;
         // Always written, even as undefined: a kept stale list stops the picker reloading.
         updateState({
@@ -77,7 +79,7 @@ async function createWorkspace(
         });
         return undefined;
     } catch (e) {
-        return (e as Error).message;
+        return failureSentence(plain("Creating the workspace didn't finish"), e);
     }
 }
 
@@ -86,9 +88,9 @@ function useWorkspaceCreate(
     state: AdobeAuthSessionState,
     updateState: (updates: Partial<WizardState>) => void,
     onDone: () => void,
-): { busy: boolean; error?: string; clear: () => void; create: (name: string) => void } {
+): { busy: boolean; error?: PlainText; clear: () => void; create: (name: string) => void } {
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | undefined>();
+    const [error, setError] = useState<PlainText | undefined>();
     const clear = useCallback((): void => setError(undefined), []);
     const create = (name: string): void => {
         setBusy(true);

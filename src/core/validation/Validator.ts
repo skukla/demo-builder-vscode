@@ -5,7 +5,7 @@
  * Provides a functional approach to building complex validators.
  */
 
-import { plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /** The URL validator's own refusal, for a value that is not an http(s) URL. */
 const INVALID_URL = plain('Invalid URL format. Must start with http:// or https://');
@@ -15,7 +15,7 @@ const INVALID_URL = plain('Invalid URL format. Must start with http:// or https:
  */
 export interface ValidationResult {
     valid: boolean;
-    error?: string;
+    error?: PlainText;
 }
 
 /**
@@ -31,13 +31,13 @@ const valid = (): ValidationResult => ({ valid: true });
 /**
  * Create an invalid result with error message
  */
-const invalid = (error: string): ValidationResult => ({ valid: false, error });
+const invalid = (error: PlainText): ValidationResult => ({ valid: false, error });
 
 /**
  * Validates that a value is not empty
  * @param message - Custom error message (optional)
  */
-export const required = (message?: string): Validator => {
+export const required = (message?: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (value === null || value === undefined || value.trim() === '') {
             return invalid(message || plain('This field is required'));
@@ -51,7 +51,7 @@ export const required = (message?: string): Validator => {
  * @param min - Minimum length required
  * @param message - Custom error message (optional)
  */
-export const minLength = (min: number, message?: string): Validator => {
+export const minLength = (min: number, message?: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.length < min) {
             return invalid(message || plainLine`Must be at least ${min} characters`);
@@ -65,7 +65,7 @@ export const minLength = (min: number, message?: string): Validator => {
  * @param max - Maximum length allowed
  * @param message - Custom error message (optional)
  */
-export const maxLength = (max: number, message?: string): Validator => {
+export const maxLength = (max: number, message?: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (value && value.length > max) {
             return invalid(message || plainLine`Must be at most ${max} characters`);
@@ -77,7 +77,7 @@ export const maxLength = (max: number, message?: string): Validator => {
 /**
  * Creates a validator for regex pattern matching
  */
-export const pattern = (regex: RegExp, errorMessage: string): Validator => {
+export const pattern = (regex: RegExp, errorMessage: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (!regex.test(value)) {
             return invalid(errorMessage);
@@ -115,7 +115,7 @@ export const compose = (...validators: Validator[]): Validator => {
  * urlValidator('not-a-url'); // { valid: false, error: 'Invalid URL format...' }
  * ```
  */
-export const url = (message?: string): Validator => {
+export const url = (message?: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.trim() === '') return valid();
 
@@ -151,7 +151,7 @@ export const url = (message?: string): Validator => {
  * withSpaces('project name 123'); // { valid: true }
  * ```
  */
-export const alphanumeric = (message?: string, allowSpaces: boolean = false): Validator => {
+export const alphanumeric = (message?: PlainText, allowSpaces: boolean = false): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.trim() === '') return valid();
         const regex = allowSpaces ? /^[a-zA-Z0-9-_ ]+$/ : /^[a-zA-Z0-9-_]+$/;
@@ -175,7 +175,7 @@ export const alphanumeric = (message?: string, allowSpaces: boolean = false): Va
  * lowercaseValidator('ProjectName'); // { valid: false, error: 'Must be lowercase' }
  * ```
  */
-export const lowercase = (message?: string): Validator => {
+export const lowercase = (message?: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.trim() === '') return valid();
         if (value !== value.toLowerCase()) {
@@ -226,7 +226,7 @@ export const optional = (validator: Validator): Validator => {
  * emailValidator('not-an-email'); // { valid: false, error: 'Invalid email format' }
  * ```
  */
-export const email = (message?: string): Validator => {
+export const email = (message?: PlainText): Validator => {
     return (value: string): ValidationResult => {
         if (!value || value.trim() === '') return valid();
         // Simple email regex - matches most common email formats

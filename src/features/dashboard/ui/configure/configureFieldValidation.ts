@@ -18,9 +18,10 @@
  */
 
 import type { ServiceGroup, UniqueField } from './configureTypes';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { url, pattern } from '@/core/validation/Validator';
 
-const urlValidator = url('Please enter a valid URL');
+const urlValidator = url(plain('Please enter a valid URL'));
 
 /** The resolved value of a field, as the form displays it. */
 export type FieldValueLookup = (field: UniqueField) => string | number | boolean | undefined;
@@ -44,7 +45,7 @@ function validateField(
     field: UniqueField,
     getValue: FieldValueLookup,
     isStoredSecret: StoredSecretCheck,
-): string | undefined {
+): PlainText | undefined {
     const value = getValue(field);
     const hasValue = value !== undefined && value !== '';
     const hasDefault = field.default !== undefined && field.default !== '';
@@ -52,7 +53,7 @@ function validateField(
     // A required stored secret counted as missing used to disable Save while its
     // field showed no error at all (PL-76).
     if (field.required && !hasValue && !hasDefault && !isStoredSecret(field)) {
-        return `${field.label} is required`;
+        return plainLine`${plainName(field.label)} is required`;
     }
 
     // Format checks only apply to a real, typed-in value — never to a default.
@@ -66,7 +67,7 @@ function validateField(
     if (field.validation?.pattern) {
         const patternValidator = pattern(
             new RegExp(field.validation.pattern),
-            field.validation.message || 'Invalid format',
+            field.validation.message || plain('Invalid format'),
         );
         const result = patternValidator(value);
         if (!result.valid && result.error) return result.error;
@@ -87,8 +88,8 @@ export function validateServiceGroups(
     serviceGroups: ServiceGroup[],
     getValue: FieldValueLookup,
     isStoredSecret: StoredSecretCheck,
-): Record<string, string> {
-    const errors: Record<string, string> = {};
+): Record<string, PlainText> {
+    const errors: Record<string, PlainText> = {};
 
     for (const group of serviceGroups) {
         for (const field of group.fields) {

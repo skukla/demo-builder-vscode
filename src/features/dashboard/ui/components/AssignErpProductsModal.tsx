@@ -110,7 +110,7 @@ interface NoList {
     body?: string;
 }
 
-function noListOf(state: { options: ErpAssignOptions | null; error: string | null }, name: string): NoList | null {
+function noListOf(state: { options: ErpAssignOptions | null; error: PlainText | null }, name: string): NoList | null {
     if (state.error) return { title: ASSIGN_COPY.readFailed, status: 'error', body: state.error };
     if (state.options && state.options.ownerValue === undefined) {
         return { title: ASSIGN_COPY.nothingToAssign(name), status: 'warning', body: state.options.refusal };

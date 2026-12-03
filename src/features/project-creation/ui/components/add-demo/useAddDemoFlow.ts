@@ -22,6 +22,8 @@ import {
     type AddDemoWay,
 } from './addDemoFlow';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainFailure, type PlainText } from '@/core/utils/plainText';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { AddedDemo, ProjectFile, RememberedDemo, StorefrontKind } from '@/types/projectFile';
 import type { StorefrontZipProgressPayload } from '@/types/webviewPayloads';
@@ -40,7 +42,7 @@ import type {
 /** A handler's answer: branch on `success` before reading anything else (webview-command-handler). */
 interface Answer<R> {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     result?: R;
     /** The probe's refusal when no GitHub session can be found. */
     needsAuth?: string;
@@ -52,7 +54,7 @@ export type ProbeState =
     | { status: 'idle' }
     | { status: 'loading' }
     | { status: 'done'; result: SharedDemoProbeResult }
-    | { status: 'failed'; error: string; needsAuth?: boolean };
+    | { status: 'failed'; error: PlainText; needsAuth?: boolean };
 
 export interface UseAddDemoFlowArgs {
     /** The shipped catalog, for naming the card a recognised template maps to. */
@@ -85,7 +87,7 @@ export interface UseAddDemoFlowReturn {
     draft: AddDemoDraft;
     probe: ProbeState;
     adding: boolean;
-    addError?: string;
+    addError?: PlainText;
     canContinue: boolean;
     canGoBack: boolean;
     continueLabel: string;
@@ -100,7 +102,7 @@ export interface UseAddDemoFlowReturn {
     importing: boolean;
     /** The step the import is on, as the host last reported it. */
     importStep?: StorefrontZipProgressPayload;
-    zipError?: string;
+    zipError?: PlainText;
     /** The repository the zip's name is already taken by, when that is why it failed. */
     zipConflict?: { owner: string; repo: string };
     /** Add the demo from that existing repository instead. */
@@ -115,8 +117,8 @@ export interface UseAddDemoFlowReturn {
 
 // What is left to do when the host gave no reason. The dialog's title says what failed, so
 // these do not say it again.
-const PROBE_FAILED = 'Check the link and try again.';
-const TRY_AGAIN = 'Try again.';
+const PROBE_FAILED = plain('Check the link and try again.');
+const TRY_AGAIN = plain('Try again.');
 
 /**
  * The dialog's state machine.
@@ -134,9 +136,9 @@ export function useAddDemoFlow(args: UseAddDemoFlowArgs): UseAddDemoFlowReturn {
     }));
     const [probe, setProbe] = useState<ProbeState>({ status: 'idle' });
     const [adding, setAdding] = useState(false);
-    const [addError, setAddError] = useState<string | undefined>(undefined);
+    const [addError, setAddError] = useState<PlainText | undefined>(undefined);
     const [importing, setImporting] = useState(false);
-    const [zipError, setZipError] = useState<string | undefined>(undefined);
+    const [zipError, setZipError] = useState<PlainText | undefined>(undefined);
     const [importStep, setImportStep] = useState<StorefrontZipProgressPayload | undefined>(undefined);
 
     // Listen for the host's step reports only while an import runs; a new import starts blank.
@@ -187,7 +189,7 @@ export function useAddDemoFlow(args: UseAddDemoFlowArgs): UseAddDemoFlowReturn {
                 setDraft((d) => ({ ...d, name: defaultDemoName(read), description: read.description?.description ?? '' }));
             }
         } catch (error) {
-            setProbe({ status: 'failed', error: (error as Error).message || PROBE_FAILED });
+            setProbe({ status: 'failed', error: plainFailure(error) });
         }
     }, []);
 
@@ -221,7 +223,7 @@ export function useAddDemoFlow(args: UseAddDemoFlowArgs): UseAddDemoFlowReturn {
             setDraft((d) => ({ ...d, source }));
             await probeSource(source);
         } catch (error) {
-            setZipError((error as Error).message || TRY_AGAIN);
+            setZipError(failureSentence(plain("Adding the zip file didn't finish"), error));
         } finally {
             setImporting(false);
         }
@@ -258,7 +260,7 @@ export function useAddDemoFlow(args: UseAddDemoFlowArgs): UseAddDemoFlowReturn {
             onClose();
             return answer.result.demo;
         } catch (error) {
-            setAddError((error as Error).message || TRY_AGAIN);
+            setAddError(failureSentence(mode === 'change' ? plain("Changing the source didn't finish") : plain("Adding the demo didn't finish"), error));
             setAdding(false);
             return undefined;
         }

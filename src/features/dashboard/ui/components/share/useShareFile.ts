@@ -8,16 +8,18 @@
 
 import { useCallback, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ExportDemoBundleRequest, ExportDemoBundleResult } from '@/types/webviewRequests';
 
 /** A handler's answer: branch on `success` before reading anything else (webview-command-handler). */
 interface Answer<D> {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     data?: D;
 }
 
-const FILE_FAILED = "Couldn't save the file.";
+const FILE_FAILED = plain("Couldn't save the file.");
 
 export interface UseShareFile {
     setup: boolean;
@@ -28,7 +30,7 @@ export interface UseShareFile {
     nothing: boolean;
     busy: boolean;
     saved?: ExportDemoBundleResult;
-    error?: string;
+    error?: PlainText;
     save: () => void;
     /** Shows the saved file in the operating system's file browser (walk F236). */
     reveal: () => void;
@@ -45,7 +47,7 @@ export function useShareFile(isEds: boolean): UseShareFile {
     const [storefront, setStorefront] = useState(isEds);
     const [busy, setBusy] = useState(false);
     const [saved, setSaved] = useState<ExportDemoBundleResult | undefined>();
-    const [error, setError] = useState<string | undefined>();
+    const [error, setError] = useState<PlainText | undefined>();
     const save = useCallback((): void => {
         setBusy(true);
         setError(undefined);
@@ -58,7 +60,7 @@ export function useShareFile(isEds: boolean): UseShareFile {
                 }
                 if (!answer.data.cancelled) setSaved(answer.data);
             })
-            .catch((failure: Error) => setError(failure.message))
+            .catch((failure: unknown) => setError(failureSentence(plain("Saving the file didn't finish"), failure)))
             .finally(() => setBusy(false));
     }, [setup, storefront]);
     const savedPath = saved?.path;

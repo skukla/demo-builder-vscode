@@ -20,6 +20,7 @@ import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import { NewRepoForm } from '@/features/eds/ui/steps/NewRepoForm';
 import type { RepoCreationState } from '@/features/eds/ui/steps/repoSelectionInline.helpers';
+import { plain } from '@/core/utils/plainText';
 
 // A stand-in that exposes the two things this behaviour lives in: the validation
 // state Spectrum turns into a checkmark, and the description text.
@@ -142,7 +143,7 @@ describe('errors still win', () => {
     });
 
     it('shows invalid when creation itself failed', () => {
-        renderForm({ isCreated: false, isCreating: false, error: 'GitHub rejected the request' });
+        renderForm({ isCreated: false, isCreating: false, error: plain('GitHub rejected the request') });
 
         expect(screen.getByLabelText('Repository Name')).toHaveAttribute(
             'data-validation',
@@ -248,7 +249,7 @@ describe('what the field shows', () => {
     });
 
     it('shows the creation error under the field', () => {
-        renderForm({ isCreated: false, isCreating: false, error: 'GitHub rejected the request' });
+        renderForm({ isCreated: false, isCreating: false, error: plain('GitHub rejected the request') });
 
         expect(screen.getByTestId('error')).toHaveTextContent('GitHub rejected the request');
     });
