@@ -196,7 +196,7 @@ async function checkAdobeBoilerplate(
             secrets: check.secrets,
             logger: handlerCtx.logger,
             github: createBoilerplateGitHub(check.secrets),
-            save: (project) => handlerCtx.stateManager.saveProject(project),
+            stateManager: handlerCtx.stateManager,
         });
     } catch (error) {
         warnFailed(check.logger, 'Adobe boilerplate', error);
