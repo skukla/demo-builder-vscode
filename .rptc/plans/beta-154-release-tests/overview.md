@@ -368,3 +368,21 @@ Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on th
 4. Switch the setting back.
 
 **Result:**
+
+#### 12.2 A custom block library whose repository is gone (EDS-85)
+
+Use a throwaway storefront project. Applying writes to its GitHub repository, so this starts on the
+owner's go.
+
+1. In Settings, add a GitHub address that doesn't exist to `demoBuilder.blockLibraries.custom`, for
+   example `https://github.com/skukla/no-such-blocks`. Tick it in the project's **Configure**, save, and
+   answer **Later**.
+2. Run **Check for Updates** on the project and apply everything. Expect that library's row to fail with
+   "Its GitHub repository, skukla/no-such-blocks, can't be found, or has no main branch. Remove the
+   library from this project in Configure, or get access to the repository.", and every other row to go
+   ahead.
+3. Take the address out of the setting and open **Configure**. Expect the library still listed and ticked.
+4. Ask the agent: "Take the no-such-blocks library off this project." Expect VS Code to ask first, then
+   the library gone from Configure, and Check for Updates no longer offering it.
+
+**Result:**

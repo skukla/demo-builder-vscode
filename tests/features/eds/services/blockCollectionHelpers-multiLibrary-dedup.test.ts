@@ -286,6 +286,37 @@ describe('installBlockCollections', () => {
             expect(result.blockIds).toStrictEqual([]);
         });
 
+        // EDS-85: one dead repository used to leave every library out, at creation and at reset.
+        it('leaves out only the library whose repository cannot be read, and names it', async () => {
+            const gone = Object.assign(new Error('Not Found'), { status: 404 });
+            primeCommitPath(mockGithubFileOps);
+            // As the real one answers a repository that is gone: no files, then the branch read throws.
+            mockGithubFileOps.listRepoFiles.mockImplementation(async (owner: string) =>
+                owner === SOURCE_A.owner ? createBlockFileEntries(['hero-cta']) : [],
+            );
+            mockGithubFileOps.getBranchInfo.mockImplementation(async (owner: string) => {
+                if (owner === SOURCE_B.owner) throw gone;
+                return { treeSha: 'tree-sha', commitSha: 'commit-sha' };
+            });
+
+            const result = await installBlockCollections(
+                mockGithubFileOps,
+                'dest-owner',
+                'dest-repo',
+                [
+                    { source: SOURCE_B, name: 'Custom Blocks' },
+                    { source: SOURCE_A, name: 'Isle5' },
+                ],
+                mockLogger,
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.blockIds).toEqual(['hero-cta']);
+            expect(result.libraryVersions?.map((v) => v.name)).toEqual(['Isle5']);
+            expect(result.unreadLibraries).toEqual([{ name: 'Custom Blocks', source: SOURCE_B, cause: gone }]);
+            expect(mockGithubFileOps.createCommit.mock.calls[0][2]).toBe('chore: add blocks from 1 library (1 blocks)');
+        });
+
         it('should work correctly with a single library (backward compatible behavior)', async () => {
             mockGithubFileOps.listRepoFiles
                 .mockResolvedValueOnce([]) // destination (empty)

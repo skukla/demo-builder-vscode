@@ -51,6 +51,7 @@ keying on `confirm` alone put a modal on `open_url` (opens a browser tab) while
 Deleting things
 - `delete_project` · `delete_github_repo` · `delete_adobe_project` · `delete_page`
 - `cleanup_dalive_site` · `remove_block_from_library` · `remove_integration`
+- `remove_custom_block_library` (the blocks it added leave the storefront and DA.live)
 
 Replacing or wiping
 - `reset_project` · `uninstall_datapack` · `migrate_storefront_name` · `reset_erp_records`

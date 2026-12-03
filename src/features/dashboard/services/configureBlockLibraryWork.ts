@@ -122,14 +122,16 @@ function failure(verb: PlainText, error: unknown): BlockLibraryWorkLine {
  * @param project - the project (its `installedBlockLibraries` is updated and saved)
  * @param deps - the installer's context and the remover's collaborators
  * @param onProgress - told each stage as it starts, with the library it is on
+ * @param pending - only this much of it; all that is pending when left out
  * @returns one line per library, whether any block was added or removed, and which were added
  */
 export async function applyPendingBlockLibraryWork(
     project: Project,
     deps: BlockLibraryWorkDeps,
     onProgress?: (stage: string, step: string) => void,
+    pending: PendingBlockLibraryWork = findPendingBlockLibraryWork(project),
 ): Promise<BlockLibraryWorkResult> {
-    const { install, remove } = findPendingBlockLibraryWork(project);
+    const { install, remove } = pending;
     const lines: BlockLibraryWorkLine[] = [];
     const addedBlockIds: string[] = [];
     let storefrontChanged = false;

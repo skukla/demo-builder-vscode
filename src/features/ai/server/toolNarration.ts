@@ -240,6 +240,7 @@ export const TOOL_NARRATION: Record<string, string> = {
     delete_page: 'Deleting the page',
     promote_block_to_library: "Setting a block's example",
     remove_block_from_library: 'Removing a storefront block',
+    remove_custom_block_library: 'Removing a custom block library',
     refresh_block_library: 'Rebuilding the block library',
     migrate_storefront_name: 'Renaming the storefront',
     reset_project: 'Resetting the project',

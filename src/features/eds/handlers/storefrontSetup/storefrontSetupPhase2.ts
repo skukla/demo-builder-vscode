@@ -347,8 +347,11 @@ async function installBlockCollectionsWithTracking(
             // project it creates or edits. In the wizard that project does not exist
             // yet, and `getCurrentProject()` — where these went until 2026-10-09 —
             // is whatever was open before, which got the new project's list.
+            // One that could not be read got no blocks: unrecorded, so the update check offers it.
+            const unread = result.unreadLibraries ?? [];
+            const read = allLibraries.filter((lib) => !unread.some((u) => sameSource(u.source, lib.source)));
             const versions = await withEveryLibraryRecorded(
-                allLibraries, result.libraryVersions ?? [], githubFileOps, logger,
+                read, result.libraryVersions ?? [], githubFileOps, logger,
             );
             if (versions.length > 0) {
                 repoInfo.installedBlockLibraries = versions.map((lv) => toInstalledBlockLibrary(lv));

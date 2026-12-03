@@ -356,6 +356,7 @@
                 "tool:forget_added_demo",
                 "tool:migrate_storefront_name",
                 "tool:publish_page",
+                "tool:remove_custom_block_library",
                 "tool:remove_demo_package",
                 "tool:rename_adobe_project",
                 "tool:repair_site_configuration",

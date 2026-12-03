@@ -11,7 +11,8 @@
  * `configure.ts` rather than in it because that file is far past its size limit.
  *
  * Nothing here runs until the SC presses the apply notification's action:
- * `ConfigureProjectWebviewCommand.republishStorefront` is the only caller.
+ * `ConfigureProjectWebviewCommand.republishStorefront` calls it, and so does the
+ * agent's `remove_custom_block_library`, for the one library it was asked to remove.
  */
 
 import type * as vscode from 'vscode';
@@ -26,6 +27,7 @@ import {
     findPendingBlockLibraryWork,
     type BlockLibraryWorkDeps,
     type BlockLibraryWorkLine,
+    type PendingBlockLibraryWork,
 } from '@/features/dashboard/services/configureBlockLibraryWork';
 import {
     ensureDaLiveAuth,
@@ -114,14 +116,15 @@ async function refreshDaLiveBlockList(
  * @param project - the project being configured
  * @param parts - the command's context, state manager and logger
  * @param report - each stage as it starts, with the step under it
+ * @param pending - only this much of it; all that is pending when left out
  * @returns one line per library, and one more when the DA.live block list was not refreshed
  */
 export async function runPendingBlockLibraryWork(
     project: Project,
     parts: BlockLibraryWorkParts,
     report: ReportStage,
+    pending: PendingBlockLibraryWork = findPendingBlockLibraryWork(project),
 ): Promise<BlockLibraryWorkLine[]> {
-    const pending = findPendingBlockLibraryWork(project);
     if (pending.install.length + pending.remove.length === 0) return [];
 
     const { context, stateManager, logger } = parts;
@@ -144,7 +147,7 @@ export async function runPendingBlockLibraryWork(
         },
     };
 
-    const { lines, storefrontChanged, addedBlockIds } = await applyPendingBlockLibraryWork(project, deps, report);
+    const { lines, storefrontChanged, addedBlockIds } = await applyPendingBlockLibraryWork(project, deps, report, pending);
     // Before the result is told, so "Added 2 blocks" is true of the DA.live picker too.
     const refreshFailure = storefrontChanged
         ? await refreshDaLiveBlockList(project, parts, report, addedBlockIds)

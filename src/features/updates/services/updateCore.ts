@@ -9,7 +9,7 @@
 import type * as vscode from 'vscode';
 import { COMPONENT_IDS } from '@/core/constants';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { RunnerResult } from '@/features/app-builder/services/appBuilderComponentRunner';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import type { RemovedByHandEntry } from '@/features/eds/services/addedEntriesRecord';
@@ -17,8 +17,10 @@ import {
     installBlockCollections,
     type BlockLibraryEntry,
     type InstallBlockCollectionResult,
+    type UnreadLibrary,
 } from '@/features/eds/services/blockCollectionHelpers';
 import { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
+import type { GitHubApiError } from '@/features/eds/services/types';
 import type { Project } from '@/types/base';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
@@ -191,6 +193,20 @@ async function applyDisabledMarker(
 }
 
 /**
+ * Why a library could not be read. GitHub answers 404 for a repository that is gone, for a private
+ * one the account can't see and for a missing branch, so the sentence covers all three (EDS-85). It follows the
+ * library's name wherever it is shown; any other failure keeps its own words.
+ */
+function unreadLibraryError({ source, cause }: UnreadLibrary): unknown {
+    if ((cause as GitHubApiError).status !== 404) return cause;
+    const repository = plainName(`${source.owner}/${source.repo}`);
+    return new PlainError(
+        plainLine`Its GitHub repository, ${repository}, can't be found, or has no ${plainName(source.branch)} branch. Remove the library from this project in Configure, or get access to the repository.`,
+        (cause as Error).message,
+    );
+}
+
+/**
  * Copy one library's blocks into the project's storefront repository — the ONE
  * place the update pipeline calls the block installer. An update re-runs it for
  * a library already recorded; an install (EDS-28, `blockLibraryInstall.ts`)
@@ -234,6 +250,8 @@ export async function installBlockLibraryFiles(
         }],
         ctx.logger,
     );
+    const [unread] = result.unreadLibraries ?? [];
+    if (unread) throw unreadLibraryError(unread);
     if (!result.success) {
         throw new Error(result.error ?? 'Block library re-install failed');
     }

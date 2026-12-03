@@ -24,6 +24,7 @@
 import { z } from 'zod';
 import { runWithAdobeTarget } from './adobeTargetStore';
 import { isOrgMismatchError, orgMismatchResult } from './adobeTools';
+import { registerBlockLibraryTools } from './blockLibraryTools';
 import { requireDaLive, requireEdsProject, requireGitHub } from './edsToolGuards';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
@@ -159,6 +160,7 @@ export function registerStorefrontTools(
     );
 
     registerStorefrontReportTool(server, ctxFactory);
+    registerBlockLibraryTools(server, ctxFactory);
 }
 
 /**

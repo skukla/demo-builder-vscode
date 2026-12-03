@@ -481,6 +481,13 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         target: ['projectName', 'blockId'],
         sessionGrant: false,
     },
+    remove_custom_block_library: {
+        action: plain('Remove a custom block library'),
+        consequence:
+            plain('Takes the library off this project, and the blocks it added out of the storefront and the DA.live block list. Blocks you changed stay, and all of them stay when the library can no longer be read.'),
+        target: ['library'],
+        sessionGrant: false,
+    },
     set_site_admin: {
         action: plain('Change who can administer this site'),
         consequence:

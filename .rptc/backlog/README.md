@@ -348,7 +348,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | backlog |
 | `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | backlog |
 | `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | backlog |
-| `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | backlog |
+| `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | built |
 | `EDS-86` | fix | [A repair that stops on an unexpected error doesn't say which admins were lost](2026-12-02-repair-that-throws-drops-lost-admins.md) | — | low | built |
 | `EDS-87` | fix | [An AEM outage tells the SC to change their GitHub account](2026-12-03-aem-outage-blamed-on-github-sign-in.md) | — | low | built |
 | `EDS-88` | fix | [An AEM answer with no code status reads as "no response"](2026-12-03-aem-answer-without-a-status.md) | — | low | built |

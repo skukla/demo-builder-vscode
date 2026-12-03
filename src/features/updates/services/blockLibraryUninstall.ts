@@ -15,8 +15,8 @@
  * kept only for blocks that could not be checked because the library could not
  * be read at its commit. That failure may pass, so the next save tries again.
  *
- * Check for Updates does not offer removals and no agent tool does: this is
- * reached only from Configure's save (`configureBlockLibraryWork.ts`).
+ * Check for Updates does not offer removals: this is reached from Configure's save and from
+ * the agent's `remove_custom_block_library`, both through `configureBlockLibraryWork.ts`.
  */
 
 import { sameRepo } from './blockLibraryInstall';

@@ -13,6 +13,8 @@ every storefront's (`alwaysIncluded`) and the package's own (`nativeForPackages`
 Its Custom Libraries group shows even when there are none, with the link to add
 one in Settings. Both screens follow the setting while open: a custom library
 added or removed in Settings appears or disappears without reopening the screen.
+Configure also lists one the project has that the setting no longer names, so it can
+be unticked (EDS-85).
 
 The shape is in `src/types/blockLibraries.ts` and the schema beside the registry.
 
@@ -54,12 +56,19 @@ setup saved them onto whichever project was open, so a project created before th
 can lack its record: its next update check offers each selected library once, and
 applying it records it (EDS-37).
 
+**One that can't be read holds up only its own blocks** (EDS-85). Creation, a reset and an
+update leave a library out when its repository can't be read, and install the rest. It is not
+recorded as installed (a reset forgets the record it had), so Check for Updates offers it. Where an install or update of it fails
+because the repository or its branch can't be found, the line names the repository and the two ways
+out: remove the library in Configure, or get access.
+
 ## Removing a library from a storefront
 
 Unticking a library on Configure's Block Libraries tab and saving records the choice.
 The notification that follows names the library, and its action removes what that
-library added (EDS-39). A library ticked there is installed by the same action. Edit,
-Check for Updates and the agent tools do not remove anything.
+library added (EDS-39). A library ticked there is installed by the same action. An agent
+removes a custom library with `remove_custom_block_library`, which runs the same two steps
+for that one library. Edit and Check for Updates do not remove anything.
 
 Removal takes out only what the library's record says it added, and only what is
 still as the library added it:

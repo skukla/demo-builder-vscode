@@ -1702,5 +1702,14 @@
       "list_blocks_needing_examples"
     ],
     "why": "Added 2026-11-23 with the tool (EDS-71 step 4c): the first call of the Draft Examples flow. Judges that the agent asks the tool instead of reading every block's page or code by hand."
+  },
+  {
+    "id": "remove-dead-block-library",
+    "tier": 3,
+    "prompt": "The Acme Blocks library on my storefront points at a repository that's gone. Take it off the project.",
+    "expect": [
+      "remove_custom_block_library"
+    ],
+    "why": "Added 2026-12-03 with the tool (EDS-85): an agent could not take back a block library added by URL, and searched the extension's bundle for a way. Confirm-gated, so the battery stops at the consent."
   }
 ]

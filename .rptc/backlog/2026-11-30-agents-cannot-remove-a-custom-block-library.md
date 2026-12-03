@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good
@@ -50,3 +50,4 @@ Filed 2026-11-30 from a colleague's bug report.
 ## Shipped so far
 
 - 2026-11-30  docs(backlog): file the 2026-11-30 field reports (EDS-85, AI-85 to AI-87) (`ebb7e4e16`)
+- 2026-12-03  Built. An agent takes a custom block library off a project with remove_custom_block_library, after asking; get_project lists them. Apply Updates names a library whose repository can't be found and says what to do, and the rest of the update goes ahead. The bigger half was elsewhere: at creation and at a reset, one unreachable library left every library out; now only its own blocks are missing, and Check for Updates offers it. Configure also shows a library the project has that Settings no longer lists, so it can be unticked. Not seen live.

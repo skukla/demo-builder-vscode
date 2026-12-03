@@ -83,6 +83,32 @@ describe('resetRepoToTemplate — block library reinstall', () => {
         ]);
     });
 
+    // EDS-85: still recorded, Check for Updates would never offer it, and its missing folders
+    // would read as removed by hand.
+    it('forgets the record of a library that could not be read, and keeps the others', async () => {
+        catalog({ 'lib-a': SOURCE_A, 'lib-b': SOURCE_B }, { 'lib-a': 'Library A', 'lib-b': 'Library B' });
+        mocks.installBlockCollections.mockResolvedValue({
+            success: true,
+            blocksCount: 1,
+            blockIds: ['hero'],
+            unreadLibraries: [{ name: 'Library B', source: SOURCE_B, cause: new Error('Not Found') }],
+        });
+        const record = { commitSha: 'c', blockIds: ['x'], installedAt: '2026-10-01T00:00:00.000Z' };
+        const project = projectWith({
+            selectedBlockLibraries: ['lib-a', 'lib-b'],
+            installedBlockLibraries: [
+                { ...record, name: 'Library A', source: SOURCE_A },
+                { ...record, name: 'Library B', source: SOURCE_B },
+                // Another repository with the same name: its blocks were put back.
+                { ...record, name: 'Library B', source: { owner: 'other', repo: 'b', branch: 'main' } },
+            ],
+        });
+
+        await runReset(buildParams({ project }));
+
+        expect(project.installedBlockLibraries?.map((lib) => lib.source.owner)).toEqual([SOURCE_A.owner, 'other']);
+    });
+
     it('leaves out a selected library with no source; one library reads singular', async () => {
         catalog({ 'lib-a': SOURCE_A, ghost: undefined }, { 'lib-a': 'Library A' });
         const params = buildParams({
