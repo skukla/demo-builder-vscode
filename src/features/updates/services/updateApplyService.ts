@@ -23,7 +23,7 @@
 
 import * as vscode from 'vscode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { applyAdobeMcpUpdate } from '@/features/updates/services/adobeMcpUpdateCore';
 import {
@@ -89,8 +89,16 @@ function storefrontWrites(s: UpdateSelections): Array<{ project: Project }> {
     return [...s.template, ...s.boilerplate, ...s.blockLibrary, ...s.blockLibraryInstall];
 }
 
-/** A library kept by the setting or the answer: the core records only its name. */
+/** A library kept by the setting or the answer, said under its own row, which names it. */
 const KEPT_BLOCKS: DescribeItem = (result) => outcomeOf(result, () => plain('Not updated — your blocks were kept.'));
+
+/** Why a library was kept: what an agent's call says when nothing else was applied either (AI-91). */
+function whyKept(library: string, isOff: boolean, wasAsked: boolean): PlainText {
+    const name = plainName(library);
+    if (isOff) return plainLine`${name} was not updated, because library updates are set to Off.`;
+    if (wasAsked) return plainLine`${name} was not updated. Its blocks were kept.`;
+    return plainLine`${name} was not updated, because library updates are set to Ask First and nobody was asked.`;
+}
 
 // ==========================================================
 // Per-category apply cores (modal-free)
@@ -238,7 +246,7 @@ async function applyAddons(
             if (leftOut) (result.leftOut ??= []).push(...leftOut);
             // Kept, by the setting or by a person's answer: not applied.
             if (behavior === 'disabled') {
-                (result.deferred ??= []).push(plainName(item.library.name));
+                (result.deferred ??= []).push(whyKept(item.library.name, setting === 'disabled', questions !== undefined));
             } else {
                 result.successCount++;
             }

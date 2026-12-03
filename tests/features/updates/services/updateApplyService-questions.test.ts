@@ -307,7 +307,7 @@ describe("a block library under the 'ask' sync setting", () => {
         });
 
         expect(mockApplyBlockLibraryUpdateResolved).toHaveBeenCalledWith(selected, 'disabled', expect.anything());
-        expect(res.addon).toEqual({ successCount: 0, failCount: 0, errors: [], deferred: ['Lib A'] });
+        expect(res.addon).toEqual({ successCount: 0, failCount: 0, errors: [], deferred: ['Lib A was not updated. Its blocks were kept.'] });
     });
 
     it.each(['enabled', 'disabled'] as const)('does not ask when the setting is %s', async (setting) => {

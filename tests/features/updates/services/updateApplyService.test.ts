@@ -206,7 +206,7 @@ describe('applyUpdatesHeadless', () => {
         const res = await applyUpdatesHeadless(sel, ctx);
         expect(applyBlockResolvedMock).toHaveBeenCalledWith(expect.anything(), 'disabled', ctx);
         expect(res.addon.successCount).toBe(0);
-        expect(res.addon.deferred).toEqual(['Lib A']);
+        expect(res.addon.deferred).toEqual(['Lib A was not updated, because library updates are set to Off.']);
     });
 
     it('skips a block library covered by a successful template sync (dedup)', async () => {

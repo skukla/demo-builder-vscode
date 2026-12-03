@@ -510,10 +510,10 @@ describe('add-ons', () => {
     it.each([
         ['enabled', false, 'enabled', { successCount: 1, failCount: 0, errors: [] }],
         // Off changes nothing, so it is not counted as applied, whoever confirmed the call.
-        ['disabled', true, 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A'] }],
+        ['disabled', true, 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A was not updated, because library updates are set to Off.'] }],
         // The SC's confirmation of an agent's call is the answer (EDS-112).
         ['ask', true, 'enabled', { successCount: 1, failCount: 0, errors: [] }],
-        ['ask', false, 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A'] }],
+        ['ask', false, 'disabled', { successCount: 0, failCount: 0, errors: [], deferred: ['Lib A was not updated, because library updates are set to Ask First and nobody was asked.'] }],
     ] as const)('with nobody to ask, %s and a confirmed call %s applies as %s', async (setting, librariesConfirmed, resolved, expected) => {
         setSyncBehavior(setting);
         const ctx = makeCtx();

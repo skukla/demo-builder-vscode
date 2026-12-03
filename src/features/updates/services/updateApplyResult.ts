@@ -141,7 +141,7 @@ export type ItemOutcome =
  * One item's outcome, from the result of applying it alone.
  *
  * @param result - what applying that one item answered
- * @param deferredLine - how a deferral reads, when the core records only a name
+ * @param deferredLine - how a deferral reads under a row that already names the item
  * @returns failed when it failed, skipped when deferred, else done
  */
 export function outcomeOf(result: CategoryResult, deferredLine?: (deferred: PlainText) => PlainText): ItemOutcome {
