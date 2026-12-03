@@ -429,6 +429,27 @@ Starts on the owner's go. Writes to Commerce. Can be walked with any install tha
 
 **Result:**
 
+#### 13.3 The dashboard keeps one row of tiles
+
+Pictures to compare with: `dashboard-built-*.png` in `.rptc/plans/chat-open-layouts/`.
+
+1. Open a storefront project's dashboard with the chat closed and the editor wide. Expect the Open row
+   as it was in beta.153: icon beside the words, five tiles in one row.
+2. Open the chat, and drag the editor slowly down to about 700 pixels. Expect the five tiles always in
+   one row, in the same order. Expect each title whole, on one line. Expect no tile taller than an
+   icon, a title and one more line.
+3. Keep going until the second lines go away (under about 900 pixels). Hover **Manage Commerce**.
+   Expect "The Commerce Admin" above it. Hover **Datapacks**. Expect the datapack's whole name.
+4. Drag narrower than about 680 pixels. Expect the tiles to wrap, as they did in beta.153.
+5. Open a local demo's dashboard, stopped, chat open, then chat closed at about 1280 pixels. Expect an
+   empty place at the right end of the row, for Restart.
+6. Start it. Expect Restart to appear, and the other tiles to keep their size and shape. Stop it, and
+   expect the same the other way.
+7. Make something due (change a setting so Integrations or Restart wears its dot). Expect the dot
+   beside the icon, and its words on hover.
+
+**Result:**
+
 ## 14. The colleague reports fixed for beta.154
 
 Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on that day.

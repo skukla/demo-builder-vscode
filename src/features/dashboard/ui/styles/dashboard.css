@@ -151,7 +151,8 @@
     display: flex;
     flex-direction: column;
     gap: 32px;
-    width: fit-content;
+    /* All the width there is: the Open row shares it out when the window is narrow. */
+    width: 100%;
 }
 
 .dashboard-zones-secondary {
@@ -189,9 +190,8 @@
 }
 
 /* Each zone lays its tiles out in a horizontal row, wrapping only if the
-   row runs out of width. Flex (not auto-fit grid) because the parent is
-   fit-content — an auto-fit grid with no width target collapses to a single
-   column (tiles stack vertically). */
+   row runs out of width. The Open row is a grid between 680px and where its cards
+   fit side by side (below). */
 .dashboard-zone-grid {
     display: flex;
     flex-flow: row wrap;
@@ -201,13 +201,14 @@
 /* Open-row cards: wider than the square tiles, icon beside a title and a one-line
    "where this goes". */
 .dashboard-card-row > .dashboard-action-button {
-    width: var(--dashboard-card-width);
-    height: 72px;
+    width: var(--open-width, var(--dashboard-card-width));
+    height: var(--open-height, 72px);
     aspect-ratio: auto;
-    padding: 12px;
-    flex-direction: row;
+    padding: var(--open-padding, 12px);
+    flex-direction: var(--open-direction, row);
+    align-items: var(--open-align, center);
     justify-content: flex-start;
-    gap: 10px;
+    gap: var(--open-gap, 10px);
     text-align: left;
     position: relative;
 }
@@ -216,6 +217,8 @@
     width: 22px;
     height: 22px;
     flex: none;
+    /* Takes back the 7px Spectrum pads an icon's left with, when the icon sits above the title. */
+    margin-left: var(--open-icon-shift, 0);
 }
 
 .dashboard-tile-text {
@@ -259,6 +262,93 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* ONE ROW, ALWAYS, when the window is too narrow for 196px cards side by side, as it is with the
+   chat open (owner, 2026-12-03, PL-123: "One row always, but I don't want a ton of text wrapping on
+   the tiles because then it makes the tiles super tall"). The icon goes above the title, the title
+   stays whole on one line, and below 900px the line under it moves to the hover text.
+
+   Every column is at least as wide as its own title and the rest of the row is shared, so no title
+   is cut. A local demo's row (`--six`) always has its sixth column, for Restart, so starting one
+   changes no tile's shape. Under 680px six titles no longer fit, and the cards wrap as before.
+
+   The look is in the `--open-*` values, which the cards' rules read. Two ranges set the same values,
+   because five cards need 1116px to sit side by side as before, and six need 1328px (the page's 8px
+   scrollbar counted: a media query's width includes it). */
+@media (min-width: 680px) and (max-width: 1115px) { /* bp: one Open row, five cards */
+    .dashboard-card-row:not(.dashboard-card-row--six) {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(max-content, 1fr));
+        gap: 8px;
+        --open-icon-shift: -7px;
+        --open-width: auto;
+        --open-height: auto;
+        --open-padding: 10px 7px;
+        --open-direction: column;
+        --open-align: flex-start;
+        --open-gap: 6px;
+        --open-dot: absolute;
+        --open-text-align: stretch;
+        --open-line-contain: inline-size;
+    }
+}
+
+@media (min-width: 680px) and (max-width: 1327px) { /* bp: one Open row, six cards */
+    .dashboard-card-row--six {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(max-content, 1fr));
+        gap: 8px;
+        /* Ends where the page's other bands do. */
+        max-width: calc(var(--dashboard-band-width) - 64px);
+        --open-icon-shift: -7px;
+        --open-width: auto;
+        --open-height: auto;
+        --open-padding: 10px 7px;
+        --open-direction: column;
+        --open-align: flex-start;
+        --open-gap: 6px;
+        --open-dot: absolute;
+        --open-text-align: stretch;
+        --open-line-contain: inline-size;
+    }
+}
+
+/* The line under a title adds nothing to its column's width, so a long datapack name is cut short,
+   as it always was, with the whole name on hover. */
+.dashboard-card-row .dashboard-tile-text {
+    align-self: var(--open-text-align, auto);
+}
+
+.dashboard-card-row .dashboard-tile-description {
+    contain: var(--open-line-contain, none);
+}
+
+/* Below 900px not every line fits under its title, so none shows: the hover text says it. */
+.dashboard-tile-tooltip-line {
+    display: none;
+}
+
+.dashboard-tile-tooltip-line--always {
+    display: block;
+}
+
+.dashboard-tile-tooltip--line-only {
+    display: none;
+}
+
+@media (min-width: 680px) and (max-width: 899px) { /* bp: Open cards without their second line */
+    .dashboard-card-row .dashboard-tile-description {
+        display: none;
+    }
+
+    .dashboard-tile-tooltip-line {
+        display: block;
+    }
+
+    .dashboard-tile-tooltip--line-only {
+        display: inline-flex;
+    }
 }
 
 /* A tile's tooltip lets the pointer through. It stays half a second after the pointer
@@ -347,7 +437,11 @@
 }
 
 .dashboard-tile-title .dashboard-tile-status {
-    position: static;
+    position: var(--open-dot, static);
+    /* Beside the icon when the card is stacked: beside the title it would widen the card. */
+    top: 17px;
+    left: 37px;
+    right: auto;
     flex: none;
 }
 

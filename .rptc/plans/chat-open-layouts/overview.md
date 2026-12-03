@@ -8,6 +8,9 @@ project summary is "Not needed".
   pixels, the three dashboard designs, and the proposal for beta.154. It needs no network.
 - `dashboard-option-a-one-row.png`, `dashboard-option-b-two-full-rows.png`,
   `dashboard-option-c-tiles-down-the-side.png`: each design at four widths, five and six tiles.
+- `dashboard-built-five-tiles.png`, `dashboard-built-six-tiles.png`,
+  `dashboard-built-hover-and-stopped.png`: the dashboard as built. The owner said "Yes, build it in" to
+  these (2026-12-03).
 
 ## What the pictures show
 
@@ -42,11 +45,20 @@ Not seen in a VS Code window or on Windows. No picture of: the Update, Reset, De
 Add a Demo Package, Save as Package, editing a prompt, the later part of creating a project, and the
 sign-in and empty screens. The harness can show them, but each needs its own made-up data.
 
-## If option A is built
+## The dashboard as built
 
-The design's rules, as measured: tiles in a grid that fills the row, at most 196 wide; icon above the
-words below 1108 (five tiles) or 1320 (six); 12 pixels between tiles, 8 for six tiles below 820; the
-second line of a tile cut after two lines. Six tiles fit down to about 680; below that, three and three.
-Use the width of the dashboard's own area, not the window's.
-Between 1108 and 1319, starting a local demo adds the sixth tile and so changes every tile's shape. To
-avoid that, give every local demo the six-tile look, running or not.
+Option A, changed to the owner's words ("I don't want a ton of text wrapping on the tiles").
+
+- One row from 680 pixels up. The icon is above the title below 1116 (storefront projects) and below
+  1328 (local demos). From there on the tiles are as in beta.153.
+- A title never wraps and is never cut: each column is at least as wide as its own title, and the rest
+  of the row is shared.
+- Below 900 no tile shows its second line, and the hover text says it. Tiles are 66 pixels high there
+  and 82 from 900.
+- A datapack's name that is too long is cut on the tile, as before, and whole on hover.
+- A local demo's row keeps the place for Restart, running or not, so starting it changes no tile.
+- Below 680 the six titles no longer fit on one row (Manage Commerce alone takes 138 pixels), so the
+  tiles wrap as they did before.
+
+The rules are in `src/features/dashboard/ui/styles/dashboard.css`, kept by
+`tests/features/dashboard/ui/components/openRowLayout.test.ts`.

@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { DashboardTile } from './DashboardTile';
+import { cn } from '@/core/ui/utils/classNames';
 
 /**
  * One labelled group. The heading is what makes the groups read as separate
@@ -12,16 +13,21 @@ import { DashboardTile } from './DashboardTile';
  * `compact` renders the tiles as a short list of icon-beside-label rows: the
  * secondary tier under the Open cards, so eighteen actions stop reading as
  * eighteen equals.
+ *
+ * `sixCards` is the Open row of a local demo, which has Restart while it runs: its row keeps room for
+ * six cards, running or not, so starting the demo changes no card's shape (PL-123).
  */
 export function DashboardZone({
     id,
     title,
     compact = false,
+    sixCards = false,
     children,
 }: {
     id: string;
     title: string;
     compact?: boolean;
+    sixCards?: boolean;
     children: React.ReactNode;
 }): React.ReactElement {
     return (
@@ -34,7 +40,9 @@ export function DashboardZone({
             {compact ? (
                 <div className="dashboard-zone-grid dashboard-compact-list">{children}</div>
             ) : (
-                <div className="dashboard-zone-grid dashboard-card-row">{children}</div>
+                <div className={cn('dashboard-zone-grid dashboard-card-row', sixCards && 'dashboard-card-row--six')}>
+                    {children}
+                </div>
             )}
         </section>
     );
