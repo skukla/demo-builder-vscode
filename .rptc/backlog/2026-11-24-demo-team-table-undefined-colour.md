@@ -18,3 +18,7 @@ defines it, so the background is empty.
 
 Fix in the library: use a defined colour or a `var()` fallback. The template's own use is Adobe's
 and out of scope.
+
+## Shipped so far
+
+- 2026-12-03  Still there at 31ca953, and on the demo team's own site too, which does not define the colour either. Only the striped style is affected. Fix tried in a local copy (--color-neutral-200); in the same message as EDS-82.

@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: active
 ---
 
 # Bodea's Circle Carousel hides its images
@@ -18,3 +18,7 @@ else in the repo overrides it (code search for `circle-carousel-circle`: only th
 files). So authors see labels only, whatever images they add.
 
 Fix in `bodea-source`: drop the `display: none`, or say in the README that the block is labels only.
+
+## Shipped so far
+
+- 2026-12-03  Built, not pushed (bodea-source branch fix/block-text-and-carousel-images). The photos were hidden on purpose: the repository the block was ported from hid them in a restyle on 2026-03-04, five months before the port. The circle styles from before that are back; a carousel with no photos looks as before. Waits for the owner's yes.

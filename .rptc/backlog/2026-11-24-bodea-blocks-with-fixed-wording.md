@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: active
 ---
 
 # Four Bodea blocks carry wording authors cannot change
@@ -24,3 +24,7 @@ The library is offered only to Bodea storefronts (`block-libraries.json`, `onlyF
 wording may be meant for that demo. It still stops an SC from reusing the block for a customer.
 Fix in `bodea-source`: read the text from the block's table, keeping today's wording as the
 default when a cell is empty.
+
+## Shipped so far
+
+- 2026-12-03  Built, not pushed (bodea-source branch fix/block-text-and-carousel-images). Hero 5's trust line and Triptych's captions already came from the table; new cells cover the rest, with today's wording when empty, and 'none' hides a Triptych caption. Left once the owner says yes: push and release bodea-source, update Bodea's five example pages (authors see those before Demo Builder's own examples), then this repo's examples and code-shape fixture.
