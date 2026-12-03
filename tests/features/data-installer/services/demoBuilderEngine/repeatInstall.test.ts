@@ -315,6 +315,69 @@ describe('things the SC renamed or deleted in the Admin', () => {
             { method: 'POST', path: 'products/attributes/cs_color/options', body: { option: { label: 'Blue', value: '#286785', sort_order: 0, is_default: false } } },
         ]);
     });
+
+    // DI-32 review: skipping it must not record the attribute as brought up to the pack.
+    async function notKeepingNylon(start: string[]) {
+        const row = (...labels: string[]) => ({ attribute: { attribute_code: 'bodea_fabric', frontend_input: 'select', options: labels.map((label) => ({ label })) } });
+        const stored = { attribute_code: 'bodea_fabric', frontend_input: 'select', is_user_defined: true };
+        let options = start.map((label, i) => ({ label, value: String(50 + i) }));
+        let next = 60;
+        let keepsNylon = false;
+        const ctx = await fakeContext(
+            { 'products/attributes/bodea_fabric': () => ({ ...stored, options }), 'products/attributes/bodea_fabric/options': () => options },
+            (call) => {
+                if (call.method === 'DELETE') {
+                    options = options.filter((o) => !call.path.endsWith(`/${o.value}`));
+                    return true;
+                }
+                const { label } = (call.body as { option: { label: string } }).option;
+                if (label !== 'Nylon' || keepsNylon) options = [...options, { label, value: String((next += 1)) }];
+                return true;
+            },
+        );
+        await ctx.recorder.record({
+            kind: 'product_attributes',
+            id: 'bodea_fabric',
+            key: 'bodea_fabric',
+            fingerprint: fingerprintRow(attributePackForm({ ...stored, options })),
+            wrote: packedFingerprint('product_attributes', row(...start)),
+        });
+        /** Install the pack with these options: each option sent, or the route of one taken out. */
+        const install = async (...labels: string[]) => {
+            ctx.sent.length = 0;
+            ctx.session.skipped = undefined;
+            const outcome = await installPack(ctx, { product_attributes: [row(...labels)] });
+            return { sent: ctx.sent.map((c) => (c.method === 'DELETE' ? c.path : (c.body as { option: { label: string } }).option.label)), kept: outcome.kept };
+        };
+        return { ctx, install, keepNylon: () => void (keepsNylon = true) };
+    }
+
+    it('sends an option Commerce did not keep again on the next install, and only that one', async () => {
+        const { install, keepNylon } = await notKeepingNylon(['Canvas']);
+
+        await expect(install('Canvas', 'Wool', 'Nylon')).resolves.toEqual({ sent: ['Wool', 'Nylon'], kept: [] });
+        keepNylon();
+        await expect(install('Canvas', 'Wool', 'Nylon')).resolves.toEqual({ sent: ['Nylon'], kept: [] });
+        await expect(install('Canvas', 'Wool', 'Nylon')).resolves.toEqual({ sent: [], kept: [] });
+    });
+
+    // The install's own removal changed the attribute after it was hashed, and read as the SC's edit.
+    it('sends it again when the same install took another option out, calling nothing an edit', async () => {
+        const { ctx, install, keepNylon } = await notKeepingNylon(['Canvas', 'Wool']);
+        const wool = { attribute_code: 'bodea_fabric', label: 'Wool' };
+        await ctx.recorder.record({
+            kind: 'attribute_options',
+            id: 'bodea_fabric/51',
+            key: 'bodea_fabric/Wool',
+            fingerprint: fingerprintRow(wool),
+            wrote: packedFingerprint('attribute_options', wool),
+        });
+
+        const first = await install('Canvas', 'Nylon');
+        expect(first.sent).toEqual(['Nylon', 'products/attributes/bodea_fabric/options/51']);
+        keepNylon();
+        await expect(install('Canvas', 'Nylon')).resolves.toEqual({ sent: ['Nylon'], kept: [] });
+    });
 });
 
 // 2026-11-06, live: a Luma reinstall took 40 attributes out of their sets, saying the pack no

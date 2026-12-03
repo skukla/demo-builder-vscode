@@ -32,6 +32,7 @@ const ROW_STATUSES = new Set([400, 404, 409, 422]);
 const NAMED: Record<string, string> = {
     attribute_sets: 'attribute set',
     product_attributes: 'attribute',
+    attribute_options: 'attribute option',
     categories: 'category',
     customer_groups: 'customer group',
     products: 'product',

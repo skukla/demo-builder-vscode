@@ -16,14 +16,15 @@
  */
 
 import { z } from 'zod';
+import { takesOptions, withoutSampleFlags } from './attributeInputs';
 import { sameText } from './b2bReads';
 import { ATTRIBUTE_CODE, deleteIfPresent, eachFewAtOnce, firstOfEach, type KindContext, ownedId, readOrNull, segment } from './kindContext';
 import { certainlyNotMade, createOne } from './pendingCreates';
 import type { PendingObject } from './pendingRecord';
-import { tryRow } from './refusedRows';
+import { commerceSaid, skipRow, tryRow } from './refusedRows';
 import { counted } from './rowCount';
 import { SWATCH_INPUTS } from './swatchCarry';
-import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { CommerceSend } from '@/types/commerceWire';
 
 export const ATTRIBUTE_KIND = 'product_attributes';
@@ -89,15 +90,15 @@ export async function installAttributes(ctx: KindContext, rows: readonly Attribu
 }
 
 async function installAttribute(ctx: KindContext, row: AttributeRow): Promise<void> {
-    const code = row.attribute.attribute_code;
+    const { attribute_code: code, frontend_input: input, options = [] } = row.attribute;
     // One this engine made and the SC deleted since stays deleted (step 05).
     if (ownedId(ctx.session, ATTRIBUTE_KIND, code) === null) return;
-    const existing = await readOrNull<object>(ctx.get, `products/attributes/${segment(code)}`);
+    const existing = await readOrNull<{ frontend_input?: string }>(ctx.get, `products/attributes/${segment(code)}`);
     if (existing && !ctx.recorder.has(ATTRIBUTE_KIND, code)) {
         // No swatch data on an attribute the store already had: it is every demo's on the instance
         // (owner, F140). Its new options go in plain; a pack that wants swatches brings its own
-        // attribute, which this engine makes.
-        await addMissingOptions(ctx, code, row.attribute.options ?? []);
+        // attribute, which this engine makes. A yes/no one takes none, whichever of the two says it is one.
+        if (takesOptions(input) && takesOptions(existing.frontend_input)) await addMissingOptions(ctx, code, options);
         return;
     }
     // Step 14 item 3: an attribute Commerce refuses is skipped, and the rows that need it with it.
@@ -109,11 +110,13 @@ const isSwatch = (input: string | undefined): boolean => SWATCH_INPUTS.has(input
 
 async function createAttribute(ctx: KindContext, row: AttributeRow): Promise<void> {
     // An id from the store the pack was exported from means nothing here (the service strips it too).
-    const { attribute_id: _sourceId, ...whole } = row.attribute;
+    const { attribute_id: _sourceId, options, ...fields } = row.attribute;
+    const whole = withoutSampleFlags(fields);
     const swatch = isSwatch(whole.frontend_input);
-    // A swatch's default names an option not made yet (the service drops it too).
-    const { options: _later, default_value: _default, ...withoutOptions } = whole;
-    const attribute = swatch ? withoutOptions : whole;
+    // A swatch's options come after it, and its default names one not made yet (the service drops it too).
+    const { default_value: _default, ...withoutDefault } = whole;
+    const withOptions = options && takesOptions(whole.frontend_input) ? { ...whole, options } : whole;
+    const attribute = swatch ? withoutDefault : withOptions;
     const labels = attribute.frontend_labels?.map((l) => ({ ...l, store_id: ctx.session.storeId }));
     const code = attribute.attribute_code;
     await createOne(ctx, { kind: ATTRIBUTE_KIND, key: code, id: code }, async () => {
@@ -125,7 +128,7 @@ async function createAttribute(ctx: KindContext, row: AttributeRow): Promise<voi
     ctx.log(`created attribute ${attribute.attribute_code}`);
     if (!swatch) return;
     // Its options go with it on removal, so they are not recorded one by one.
-    for (const option of whole.options ?? []) await sendOption(ctx, whole.attribute_code, swatchOption(option));
+    for (const option of options ?? []) await sendOption(ctx, whole.attribute_code, swatchOption(option));
 }
 
 /** The service's body for one swatch option (`_addSwatchOptions`, L475-525). */
@@ -143,6 +146,9 @@ function sendOption(ctx: KindContext, code: string, option: Record<string, unkno
     return ctx.send('POST', `products/attributes/${segment(code)}/options`, { option });
 }
 
+/** Why an option Commerce accepted and does not list is skipped. */
+const NOT_KEPT = plain('Commerce did not keep it');
+
 async function readOptions(ctx: KindContext, code: string): Promise<StoreOption[]> {
     return (await ctx.get(`products/attributes/${segment(code)}/options`)) as StoreOption[] | null ?? [];
 }
@@ -150,13 +156,17 @@ async function readOptions(ctx: KindContext, code: string): Promise<StoreOption[
 /**
  * Add the pack's options an existing attribute lacks, matched by label. The new option's id is
  * read back by label rather than taken from the POST's answer, whose shape no live answer in
- * this repo records.
+ * this repo records. An option Commerce does not list back is skipped, and the rows that name it with
+ * it (`optionId` in `productLookups.ts`). Its pending entry goes: Commerce answered the write and then
+ * said it has no such option, and an entry left behind would take one the SC adds by hand for the
+ * pack's, which an uninstall would then delete.
  *
  * @param input - the row's `frontend_input`, given only for an attribute this engine made: a swatch
  *   option keeps its `value`, which is the swatch; any other option's `value` is the source store's
  *   option id and is dropped
+ * @returns whether Commerce now has all of them; false when one was skipped
  */
-export async function addMissingOptions(ctx: KindContext, code: string, options: readonly PackOption[], input?: string): Promise<void> {
+export async function addMissingOptions(ctx: KindContext, code: string, options: readonly PackOption[], input?: string): Promise<boolean> {
     const have = await readOptions(ctx, code);
     const missing = firstOfEach(
         options.filter((o) => !have.some((h) => sameText(h.label, o.label))),
@@ -180,14 +190,21 @@ export async function addMissingOptions(ctx: KindContext, code: string, options:
         });
         if (posted) sent.push(option);
     }
-    if (sent.length === 0) return;
+    if (sent.length === 0) return missing.length === 0;
+    let added = 0;
     const now = await readOptions(ctx, code);
     for (const option of sent) {
-        const added = now.find((h) => sameText(h.label, option.label));
-        if (!added?.value) throw new PlainError(plainLine`Commerce did not keep the option "${plainName(option.label)}" on ${plainName(code)}.`);
-        await ctx.recorder.confirm([pendingOf(option)], [{ kind: ATTRIBUTE_OPTION_KIND, id: `${code}/${added.value}`, key: pendingOf(option).key }]);
+        const listed = now.find((h) => sameText(h.label, option.label));
+        if (!listed?.value) {
+            await ctx.recorder.forgetPending([pendingOf(option)]);
+            skipRow(ctx, { ...pendingOf(option), reason: NOT_KEPT, cause: commerceSaid(NOT_KEPT) });
+            continue;
+        }
+        await ctx.recorder.confirm([pendingOf(option)], [{ kind: ATTRIBUTE_OPTION_KIND, id: `${code}/${listed.value}`, key: pendingOf(option).key }]);
+        added += 1;
         ctx.log(`added option "${option.label}" to ${code}`);
     }
+    return added === missing.length;
 }
 
 /** Take back one attribute this engine created. */

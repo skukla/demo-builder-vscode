@@ -29,6 +29,13 @@ function categoryParts(key: string): { name: string; parent?: string } {
     return parts.length > 1 ? { name, parent: parts[parts.length - 2] } : { name };
 }
 
+/** A row's name for a person: an option's key is `<attribute code>/<label>`, "Nylon (bodea_fabric)". */
+function keyName(kind: string, key: string): PlainText {
+    const slash = key.indexOf('/');
+    if (kind !== 'attribute_options' || slash < 0) return plainName(key);
+    return plainLine`${plainName(key.slice(slash + 1))} (${plainName(key.slice(0, slash))})`;
+}
+
 /** The parent of a category is named in its reason, so the row's name leaves it out. */
 const namesParent = (row: SkippedRowRecord): boolean =>
     row.kind === 'categories' && row.cause?.by === 'needs' && row.cause.kind === 'categories';
@@ -36,7 +43,7 @@ const namesParent = (row: SkippedRowRecord): boolean =>
 /** One row as the Admin names it: "Product p2", "Wall (under Racks)". */
 function rowName(row: SkippedRowRecord): PlainText {
     if (row.kind !== 'categories')
-        return plainClause(sentence(plainLine`${nounOf(row.kind, 1)} ${plainName(row.key)}`));
+        return plainClause(sentence(plainLine`${nounOf(row.kind, 1)} ${keyName(row.kind, row.key)}`));
     const { name, parent } = categoryParts(row.key);
     return parent && !namesParent(row)
         ? plainLine`${plainName(name)} (under ${plainName(parent)})`
@@ -49,7 +56,7 @@ function neededWhy(
     kind: string,
     one: boolean,
 ): PlainText {
-    const name = plainName(cause.name);
+    const name = keyName(cause.kind, cause.name);
     if (cause.by === 'needs' && kind === 'categories' && cause.kind === 'categories') {
         return one
             ? plainLine`its parent category, ${name}, wasn't added`

@@ -190,6 +190,26 @@ describe('plainSkipped: what was not added, grouped by reason', () => {
         ]);
     });
 
+    it('names an attribute option by its label first, and the rows that needed it by the same name', () => {
+        const needsNylon = (key: string): SkippedRowRecord => ({
+            kind: 'products',
+            key,
+            reason: 'x',
+            cause: { by: 'needs', kind: 'attribute_options', name: 'bodea_fabric/Nylon' },
+        });
+        const option: SkippedRowRecord = {
+            kind: 'attribute_options',
+            key: 'bodea_fabric/Nylon',
+            reason: 'Commerce did not keep it',
+            cause: { by: 'commerce', message: 'Commerce did not keep it' },
+        };
+
+        expect(plainSkipped([option, needsNylon('tarp'), needsNylon('tent')])).toStrictEqual([
+            "2 products weren't added: they need the attribute option Nylon (bodea_fabric), which wasn't added.",
+            "Attribute option Nylon (bodea_fabric) wasn't added: Commerce didn't accept it.",
+        ]);
+    });
+
     it('gives an unknown Commerce message a plain fallback, and reads a record that predates causes', () => {
         expect(
             plainSkipped([

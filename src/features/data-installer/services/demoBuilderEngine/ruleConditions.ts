@@ -23,8 +23,10 @@
  * @module features/data-installer/services/demoBuilderEngine/ruleConditions
  */
 
+import { OPTION_INPUTS } from './attributeInputs';
 import { nameOrId } from './packForm';
 import { type ProductLookups, isNumeric } from './productLookups';
+import { optionOf } from './productsKind';
 import type { CommerceRuleCondition } from '@/types/commerceSalesRule';
 
 /** The condition type a product attribute is tested by. */
@@ -32,9 +34,6 @@ const PRODUCT_CONDITION = 'Magento\\SalesRule\\Model\\Rule\\Condition\\Product';
 
 /** A condition that names a customer segment by the store's own id. */
 const SEGMENT_CONDITION = /CustomerSegment/u;
-
-/** Inputs whose stored values are option ids. */
-const OPTION_INPUTS = new Set(['select', 'multiselect']);
 
 type Direction = 'install' | 'capture';
 
@@ -65,7 +64,7 @@ async function optionValue(lk: ProductLookups, code: string, value: unknown, way
     }
     if (!OPTION_INPUTS.has(input ?? '') || (way === 'capture' && !userDefined)) return value;
     const each = splitList(value);
-    if (way === 'install') return (await Promise.all(each.map((label) => (isNumeric(label) ? label : lk.optionId(code, label))))).join(',');
+    if (way === 'install') return (await Promise.all(each.map((label) => optionOf(lk, code, label)))).join(',');
     return (await Promise.all(each.map((id) => nameOrId(lk, `${code} option`, id, () => lk.optionLabel(code, id))))).join(',');
 }
 

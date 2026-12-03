@@ -27,7 +27,8 @@
 
 import { dataTypeLabel } from '../../ui/dataTypeLabel';
 import { leaveAdopted } from './adoptedObjects';
-import { addMissingOptions, parseAttributeRows } from './attributesKind';
+import { rowTakesOptions } from './attributeInputs';
+import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, addMissingOptions, parseAttributeRows } from './attributesKind';
 import { updateCartRule } from './cartRulesKind';
 import { updateCompany } from './companiesKind';
 import { updateCoupon } from './couponsKind';
@@ -91,9 +92,14 @@ export interface KeptThing {
 type Items = Record<string, unknown>;
 type Row = Record<string, unknown>;
 
-/** What the pack wants of a recorded object, as the rule takes it (see the module comment). */
-function wantedOf(kind: string, object: CreatedObject, row: unknown, current: string | undefined): string | undefined {
+/**
+ * What the pack wants of a recorded object, as the rule takes it (see the module comment). Options are
+ * the one change an install brings to an attribute, so one that takes none is wanted as it is: a record
+ * made before DI-32 hashed a yes/no attribute's "string" option, which no pack row matches now.
+ */
+function wantedOf(kind: string, object: CreatedObject, row: unknown, copy: unknown, current: string | undefined): string | undefined {
     if (row === undefined) return undefined;
+    if (kind === ATTRIBUTE_KIND && current !== undefined && !(rowTakesOptions(row) && rowTakesOptions(copy))) return current;
     const packed = packedFingerprint(kind, row);
     return packed === object.wrote && current !== undefined ? current : packed;
 }
@@ -136,7 +142,7 @@ async function planKind(ctx: KindContext, kind: string, recorded: CreatedObject[
         const refreshed = refreshedOf(kind, object, current, row);
         const fresh = refreshed ? { refreshed } : {};
         if (object.key === undefined || object.fingerprint === undefined) return { object, outcome: 'leave-not-ours', row, ...fresh };
-        const outcome = decideOwnedChange({ recorded: object.fingerprint, current, wanted: wantedOf(kind, object, row, current) });
+        const outcome = decideOwnedChange({ recorded: object.fingerprint, current, wanted: wantedOf(kind, object, row, copy, current) });
         return { object, outcome, row, ...fresh };
     });
     const known = new Set(objects.map((o) => o.key).filter((k): k is string => k !== undefined));
@@ -181,7 +187,8 @@ export function ownedFrom(plans: readonly KindPlan[]): Map<string, string | null
     return owned;
 }
 
-type Updater = (ctx: KindContext, object: CreatedObject, row: unknown) => Promise<void>;
+/** Brings one object up to its row; answers false when Commerce took only part of it. */
+type Updater = (ctx: KindContext, object: CreatedObject, row: unknown) => Promise<void | boolean>;
 
 /** A product brought up to its row with `PUT products/{sku}`; a gift card too (step 11). */
 const updateProduct: Updater = async (ctx, object, row) => {
@@ -206,7 +213,7 @@ const UPDATERS: Record<string, Updater> = {
     },
     product_attributes: async (ctx, object, row) => {
         const [attribute] = parseAttributeRows([row]);
-        await addMissingOptions(ctx, object.id, attribute.attribute.options ?? [], attribute.attribute.frontend_input);
+        return addMissingOptions(ctx, object.id, attribute.attribute.options ?? [], attribute.attribute.frontend_input);
     },
     // Step 08: a group whole; a customer and a company over the store's own copy.
     customer_groups: (ctx, object, row) => updateCustomerGroup(ctx, object.id, row),
@@ -235,11 +242,21 @@ export async function applyUpdates(ctx: KindContext, plans: readonly KindPlan[],
     }
 }
 
+/**
+ * An object Commerce took only part of the row for: the record keeps the row it was made from, so the
+ * next install sends the rest, and the store's copy as it is now, so that part is not read as an edit.
+ */
+async function keepTrying(ctx: KindContext, kind: string, object: CreatedObject): Promise<void> {
+    const copy = (await readCopies(ctx, productLookups(ctx), kind, [object])).get(object.id);
+    if (copy !== undefined) await ctx.recorder.update({ kind: object.kind, id: object.id, fingerprint: fingerprintRow(copy) });
+}
+
 /** Bring one object up to its row, and record that it was. */
 async function updateOne(ctx: KindContext, kind: string, update: Updater, object: CreatedObject, row: unknown): Promise<void> {
     // Step 14 item 3: an update Commerce refuses is skipped, named, and tried again next install.
-    const done = await tryRow(ctx, { kind: object.kind, key: object.key ?? object.id }, async () => (await update(ctx, object, row), true));
-    if (!done) return;
+    const done = await tryRow(ctx, { kind: object.kind, key: object.key ?? object.id }, async () => (await update(ctx, object, row)) !== false);
+    if (done === undefined) return;
+    if (!done) return keepTrying(ctx, kind, object);
     await ctx.recorder.update({ kind: object.kind, id: object.id, fingerprint: undefined, wrote: packedFingerprint(kind, row) });
     ctx.log(`brought ${object.kind} ${object.key ?? object.id} up to the pack`);
 }
@@ -325,6 +342,12 @@ export async function applyRemovals(ctx: KindContext, plans: readonly KindPlan[]
     };
     // As a removal takes things back, with as few calls as Commerce allows (`removalRuns.ts`).
     const refused = await takeBackAll(ctx, ctx.recorder, take, said);
+    // An option just taken out changed its attribute: one still waiting for another is read again.
+    const changed = new Set(tookOut.filter((o) => o.kind === ATTRIBUTE_OPTION_KIND).map((o) => o.id.split('/')[0]));
+    for (const { object, outcome } of plans.filter((p) => p.kind === ATTRIBUTE_KIND).flatMap((p) => p.objects)) {
+        const waiting = outcome === 'update' && ctx.session.skipped?.some((row) => row.kind === ATTRIBUTE_OPTION_KIND && row.key.startsWith(`${object.id}/`));
+        if (waiting && changed.has(object.id)) await keepTrying(ctx, ATTRIBUTE_KIND, object);
+    }
     return { containers: kept, tookOut, refused };
 }
 

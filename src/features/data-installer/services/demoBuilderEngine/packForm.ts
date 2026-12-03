@@ -20,6 +20,7 @@
  * @module features/data-installer/services/demoBuilderEngine/packForm
  */
 
+import { OPTION_INPUTS } from './attributeInputs';
 import { B2B_KEYS } from './b2bKeys';
 import { AMOUNTS_CODE, amountsForPack, withoutAmounts } from './giftCardAmounts';
 import type { ProductLookups, StoreAttribute, StoreCategory } from './productLookups';
@@ -27,9 +28,6 @@ import type { CommerceBundleOption, CommerceCustomOption, CommerceProduct } from
 
 /** What a root category is called, whatever its name: the top of a pack's tree. */
 export const ROOT_KEY = '(root)';
-
-/** Inputs whose stored values are option ids. */
-const OPTION_INPUTS = new Set(['select', 'multiselect']);
 
 /** A category's custom attributes the store works out for itself (export spec §3). */
 const DERIVED_CATEGORY_FIELDS = new Set(['path', 'children_count', 'url_path']);
