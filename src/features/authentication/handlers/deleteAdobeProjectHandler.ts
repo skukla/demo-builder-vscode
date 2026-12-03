@@ -25,6 +25,7 @@ import { AUTH_NOT_AVAILABLE, INVALID_PROJECT_ID } from '@/features/authenticatio
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import {
     teardownConsoleProject,
+    teardownItemName,
     type ConsoleProjectTeardownResult,
     type TeardownDeps,
     type TeardownItem,
@@ -211,9 +212,8 @@ function describeRemoved(result: ConsoleProjectTeardownResult): string {
     return `${registrations} event registration(s) and ${providers} event provider(s) removed`;
 }
 
-const FAILURE_ADVICE = plain(
-    'The project was NOT deleted. Already-removed items stay removed; run Delete again to retry.',
-);
+// Never "the project was not deleted": a delete that got no answer may still finish at Adobe (PL-128).
+const FAILURE_ADVICE = plain('Already-removed items stay removed; run Delete again to retry.');
 
 /** What each kind of item is called. */
 const ITEM_NOUN: Record<TeardownItem['kind'], PlainText> = {
@@ -234,7 +234,7 @@ function buildFailureMessage(result: ConsoleProjectTeardownResult, title: string
         result.items
             .filter((item) => item.outcome === 'failed')
             .map((item) =>
-                plainLine`${ITEM_NOUN[item.kind]} "${plainName(item.label ?? item.id)}"${inBrackets(item.said)}`),
+                plainLine`${ITEM_NOUN[item.kind]} "${plainName(teardownItemName(item))}"${inBrackets(item.said)}`),
     );
     return plainLine`Could not delete Adobe project "${plainName(title)}". Failed: ${failed}. ${FAILURE_ADVICE}`;
 }

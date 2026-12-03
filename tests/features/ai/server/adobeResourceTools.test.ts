@@ -17,6 +17,7 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
 
 const mockTeardown = jest.fn();
 jest.mock('@/features/authentication/services/consoleProjectTeardown', () => ({
+    ...jest.requireActual('@/features/authentication/services/consoleProjectTeardown'),
     teardownConsoleProject: (...a: unknown[]) => mockTeardown(...a),
 }));
 jest.mock('@/features/authentication/handlers/deleteAdobeProjectHandler', () => ({
@@ -363,6 +364,7 @@ describe('delete_adobe_project', () => {
             projectDeleted: false,
             items: [
                 { kind: 'workspace', id: 'w1', outcome: 'skipped' },
+                { kind: 'workspace', id: 'w2', workspaceName: 'Stage', outcome: 'failed', error: 'no access' },
                 { kind: 'project', id: 'p1', label: 'Doomed', outcome: 'failed', error: 'in use' },
             ],
         });
@@ -373,7 +375,12 @@ describe('delete_adobe_project', () => {
         });
 
         expect(out.deleted).toBe(false);
-        expect(out.failedSteps).toEqual([{ kind: 'project', label: 'Doomed', error: 'in use' }]);
+        // Nothing here says the project is still there: a delete with no answer may finish (PL-128).
+        expect(out.error).toBe('Could not delete the Adobe project.');
+        expect(out.failedSteps).toEqual([
+            { kind: 'workspace', label: 'Stage', error: 'no access' },
+            { kind: 'project', label: 'Doomed', error: 'in use' },
+        ]);
     });
 
     it('requires both identifiers', async () => {

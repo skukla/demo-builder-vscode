@@ -39,7 +39,7 @@ import { knownPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { createTeardownDeps } from '@/features/authentication/handlers/deleteAdobeProjectHandler';
 import { handleRenameAdobeProject } from '@/features/authentication/handlers/renameAdobeProjectHandler';
-import { teardownConsoleProject } from '@/features/authentication/services/consoleProjectTeardown';
+import { teardownConsoleProject, teardownItemName } from '@/features/authentication/services/consoleProjectTeardown';
 import { isConsoleOpFailure, type ConsoleOpFailure } from '@/features/authentication/services/types';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -311,13 +311,13 @@ export function registerAdobeResourceTools(
             // ('deleted' | 'skipped' | 'failed') — 'skipped' is a normal outcome
             // for a step with nothing to do, so only 'failed' is a problem.
             const failedItems = result.items.filter((i) => i.outcome === 'failed');
-            const failed = failedItems.map((i) => ({ kind: i.kind, label: i.label ?? i.id, error: i.error }));
+            const failed = failedItems.map((i) => ({ kind: i.kind, label: teardownItemName(i), error: i.error }));
 
             return asText(
                 {
                     deleted: result.projectDeleted,
                     project: projectName,
-                    ...(result.projectDeleted ? {} : { error: plain('The Adobe project was not deleted.') }),
+                    ...(result.projectDeleted ? {} : { error: plain('Could not delete the Adobe project.') }),
                     ...(failed.length ? { failedSteps: failed } : {}),
                 },
                 failedItems.find((i) => i.said)?.said,

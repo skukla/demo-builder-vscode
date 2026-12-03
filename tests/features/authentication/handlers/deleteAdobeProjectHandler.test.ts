@@ -8,7 +8,7 @@
  * - project-delete-started signal (sent after confirm, before teardown;
  *   never on cancel / ownership reject / org mismatch / invalid payload)
  * - happy path (teardown deps/target, progress, toast, refresh, conditional clear)
- * - partial failure (warning names failed items, NOT deleted, no clear)
+ * - partial failure (warning names failed items, no refresh)
  * - best-effort refresh/clear (failures never flip the result)
  * - createTeardownDeps adapter (BASELINE_API serviceInfo, token guard, mapping)
  */
@@ -42,6 +42,7 @@ jest.mock('@/types/typeGuards', () => ({
 jest.mock('@/core/utils/timeoutConfig', () => ({ TIMEOUTS: { NORMAL: 30000 } }));
 jest.mock('@/core/utils/promiseUtils', () => ({ withTimeout: jest.fn((promise) => promise) }));
 jest.mock('@/features/authentication/services/consoleProjectTeardown', () => ({
+    ...jest.requireActual('@/features/authentication/services/consoleProjectTeardown'),
     teardownConsoleProject: jest.fn(),
 }));
 
@@ -518,7 +519,7 @@ describe('handleDeleteAdobeProject', () => {
         });
     });
 
-    describe('partial failure (project NOT deleted)', () => {
+    describe('partial failure', () => {
         beforeEach(() => {
             mockTeardown.mockResolvedValue(FAILED_RESULT);
         });
@@ -530,7 +531,7 @@ describe('handleDeleteAdobeProject', () => {
             expect(result.data).toBe(FAILED_RESULT);
         });
 
-        it('shows a warning naming the failed items and stating the project was NOT deleted', async () => {
+        it('shows a warning naming the failed items and how to try again', async () => {
             await handleDeleteAdobeProject(mockContext, PAYLOAD);
 
             // First call is the confirm modal; the outcome warning follows it.
@@ -539,9 +540,38 @@ describe('handleDeleteAdobeProject', () => {
             expect(warning).not.toContain('ETIMEDOUT'); // Adobe's own words go to the log
             expect(String((mockContext.logger.warn as jest.Mock).mock.calls)).toContain('provider prov-1: connect ETIMEDOUT');
             expect(warning).not.toContain('reg-1'); // deleted fine — not a failure
-            expect(warning).toContain('NOT deleted');
             expect(warning).toContain('run Delete again');
             expect(mockShowInfo).not.toHaveBeenCalled();
+        });
+
+        // PL-128: a delete that got no answer may still finish at Adobe, so the warning must not say it did not.
+        it('does not claim the project is still there', async () => {
+            await handleDeleteAdobeProject(mockContext, PAYLOAD);
+
+            const warning = mockShowWarning.mock.calls[1][0] as string;
+            expect(warning).toBe(
+                'Could not delete Adobe project "My Project". Failed: event provider "My Provider" (No answer came in time). ' +
+                    'Already-removed items stay removed; run Delete again to retry.'
+            );
+        });
+
+        it('names a workspace by its name, and by its id only when it has none', async () => {
+            mockTeardown.mockResolvedValue({
+                success: false,
+                projectDeleted: false,
+                items: [
+                    { kind: 'workspace', id: '4566206088344794932', workspaceName: 'Stage', outcome: 'failed' },
+                    { kind: 'workspace', id: 'ws-2', outcome: 'failed' },
+                    // The workspace a registration is in is not the registration's name.
+                    { kind: 'registration', id: 'reg-1', workspaceName: 'Stage', outcome: 'failed' },
+                ],
+            } satisfies ConsoleProjectTeardownResult);
+
+            await handleDeleteAdobeProject(mockContext, PAYLOAD);
+
+            expect(mockShowWarning.mock.calls[1][0]).toContain(
+                'Failed: workspace "Stage", workspace "ws-2", event registration "reg-1". '
+            );
         });
 
         it('does not refresh the project list', async () => {

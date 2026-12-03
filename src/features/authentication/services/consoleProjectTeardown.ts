@@ -130,6 +130,11 @@ export interface TeardownItem {
     said?: PlainText;
 }
 
+/** What an item is called: a workspace by its own name, the rest by their label; an id only when there is none. */
+export function teardownItemName(item: TeardownItem): string {
+    return (item.kind === 'workspace' ? item.workspaceName : item.label) ?? item.id;
+}
+
 /** Overall teardown result. */
 export interface ConsoleProjectTeardownResult {
     success: boolean;
