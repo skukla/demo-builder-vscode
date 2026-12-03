@@ -150,7 +150,7 @@ describe('create_project — from a link', () => {
 
         const res = await toolServer().call({ ...rest, link: 'https://github.com/robin/notes' });
 
-        expect(res).toEqual({ error: 'This repository is not a storefront we can build on.' });
+        expect(res).toEqual({ created: false, error: 'This repository is not a storefront we can build on.' });
         expect(mockAdd).not.toHaveBeenCalled();
         expect(executeProjectCreation).not.toHaveBeenCalled();
     });

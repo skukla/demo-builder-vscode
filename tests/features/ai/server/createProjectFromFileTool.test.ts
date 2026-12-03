@@ -139,6 +139,11 @@ describe('create_project_from_file — the file is checked before anything is cr
         expect(res.error).toMatch(message);
         expect(buildProjectConfig).not.toHaveBeenCalled();
         expect(executeProjectCreation).not.toHaveBeenCalled();
+        // AI-89: the window used to say "done" after each of these.
+        expect(await toolServer().outcome({ projectName: 'new-demo', confirm: true, ...args() })).toMatchObject({
+            kind: 'failed',
+            said: "The project's file can't be used.",
+        });
     });
 
     it('refuses a file over the size cap without parsing it', async () => {

@@ -73,6 +73,19 @@ describe('create_project — argument guards', () => {
         expect(res).toMatchObject({ created: true, name: 'my-proj' });
     });
 
+    // AI-89: "Creating the project, done" used to show when nothing was created.
+    it.each([
+        ['a missing argument', { ...HEADLESS, stack: undefined }, "The agent's request needs a change first."],
+        ['a missing storefront argument', { ...EDS, repoName: undefined }, "The agent's request needs a change first."],
+        ['an unknown package', { ...HEADLESS, package: 'not-a-package' }, "Its demo package can't be used."],
+    ])('a creation refused for %s reads as failed in the window', async (_why, args, said) => {
+        expect(await toolServer().outcome(args)).toMatchObject({ kind: 'failed', said });
+    });
+
+    it('a creation that only asks for the confirmation does not', async () => {
+        expect(await toolServer().outcome({ ...HEADLESS, confirm: false })).not.toMatchObject({ kind: 'failed' });
+    });
+
     it('requires confirm:true', async () => {
         const res = await toolServer().call({ ...HEADLESS, confirm: false });
 

@@ -84,6 +84,20 @@ describe('copy_project — checked before anything is created', () => {
         expect(executeProjectCreation).not.toHaveBeenCalled();
     });
 
+    // AI-89: "Copying the project, done" used to show when nothing was copied.
+    it('a copy refused before it starts reads as failed in the window, and says why', async () => {
+        const call = { sourceProject: 'bodea-demo', projectName: 'x', confirm: true };
+        expect(await toolServer().outcome({ ...call, sourceProject: 'nope' })).toMatchObject({
+            kind: 'failed',
+            said: 'There is no project named "nope".',
+        });
+        loadProjectFromPath.mockResolvedValueOnce(null);
+        expect(await toolServer().outcome(call)).toMatchObject({
+            kind: 'failed',
+            said: 'The project "bodea-demo" could not be opened.',
+        });
+    });
+
     it('names the projects there are when the source is not one of them', async () => {
         const res = await toolServer().call({ sourceProject: 'nope', projectName: 'x', confirm: true });
 

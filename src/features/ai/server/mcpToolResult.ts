@@ -24,7 +24,7 @@
  * @module features/ai/server/mcpToolResult
  */
 
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /** An MCP tool response: one text content block, and whether the call FAILED. */
 export interface McpTextResult {
@@ -108,6 +108,21 @@ export function asText(value: unknown, said?: PlainText): McpTextResult {
         content: [{ type: 'text' as const, text: JSON.stringify(value) }],
     };
     return isFailedAnswer(value) ? withSaid({ ...result, isError: true }, said) : result;
+}
+
+/** Why a project was not created when the agent's call was the problem, for the SC; the agent reads what to change. */
+const CALL_NEEDS_CHANGE = plain("The agent's request needs a change first.");
+
+/**
+ * A project creation refused before it started: with an `error` it reads as failed in the window,
+ * never as done (AI-89). A sign-in hand-back passes through as one.
+ *
+ * @param answer - what the agent reads
+ * @param said - why, for the SC
+ * @returns the MCP envelope carrying it
+ */
+export function notCreated(answer: object, said: PlainText = CALL_NEEDS_CHANGE): McpTextResult {
+    return asText({ created: false, ...answer }, said);
 }
 
 /**

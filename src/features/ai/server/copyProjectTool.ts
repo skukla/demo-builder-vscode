@@ -15,8 +15,9 @@
 
 import { z } from 'zod';
 import { NEW_PROJECT_FIELDS, createFromProjectFile } from './createProjectFromFileTool';
-import { asText } from './mcpToolResult';
+import { notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { copySeedFromProject } from '@/features/projects-dashboard/services/settingsSerializer';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectFile } from '@/types/projectFile';
@@ -66,23 +67,24 @@ export function registerCopyProjectTool(server: McpToolServer, ctxFactory: () =>
             const sourceProject = String(args?.sourceProject ?? '').trim();
             const projectName = String(args?.projectName ?? '').trim();
             if (!sourceProject || !projectName) {
-                return asText({ error: 'sourceProject and projectName are both required.' });
+                return notCreated({ error: 'sourceProject and projectName are both required.' });
             }
             const ctx = ctxFactory();
             const summaries = await ctx.stateManager.getAllProjects();
             const match = summaries.find((p) => p.name === sourceProject);
             if (!match) {
-                return asText({
-                    error: `No project named "${sourceProject}"`,
-                    projects: summaries.map((p) => p.name),
-                });
+                return notCreated(
+                    { error: `No project named "${sourceProject}"`, projects: summaries.map((p) => p.name) },
+                    plainLine`There is no project named "${plainName(sourceProject)}".`,
+                );
             }
             const project = await ctx.stateManager.loadProjectFromPath(match.path);
-            if (!project) return asText({ error: `Failed to load project "${sourceProject}"` });
+            const unopened = plainLine`The project "${plainName(sourceProject)}" could not be opened.`;
+            if (!project) return notCreated({ error: `Failed to load project "${sourceProject}"` }, unopened);
 
             const read = copySeedFromProject(project);
-            if (!read.ok) return asText({ error: read.error });
-            if (reusesSourceStorefront(read.file, args)) return asText({ error: OWN_STOREFRONT });
+            if (!read.ok) return notCreated({ error: read.error }, unopened);
+            if (reusesSourceStorefront(read.file, args)) return notCreated({ error: OWN_STOREFRONT });
             return createFromProjectFile(() => ctx, args, read, {
                 toolName: 'copy_project',
                 reportKey: 'fromProject',

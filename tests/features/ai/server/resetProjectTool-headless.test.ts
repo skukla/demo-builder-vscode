@@ -173,10 +173,19 @@ describe('reset_project on a headless project', () => {
             const res = await call({ confirm: true });
 
             expect(res.error).toContain('stop_demo');
-            expect(res).toMatchObject({ project: 'headless-demo' });
+            expect(res).toMatchObject({ reset: false, project: 'headless-demo' });
             expect(executeProjectResetMock).not.toHaveBeenCalled();
         },
     );
+
+    // AI-89: "Resetting the project, done" used to show after each of these.
+    it('a reset refused before it starts reads as failed in the window, and says why', async () => {
+        getCurrentProject.mockResolvedValue(headlessProject({ status: 'running' }));
+        expect(await resetProjectOutcome({ confirm: true })).toMatchObject({ kind: 'failed', said: '"headless-demo" is running.' });
+
+        getCurrentProject.mockResolvedValue(undefined);
+        expect(await resetProjectOutcome({ confirm: true })).toMatchObject({ kind: 'failed', said: 'No project is open.' });
+    });
 
     it('hands off to Adobe sign-in when the project has a mesh and Adobe is not signed in', async () => {
         getCurrentProject.mockResolvedValue(

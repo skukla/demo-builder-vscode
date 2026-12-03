@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # A confirmed agent call refused before it starts still flashes "done"
@@ -21,3 +21,7 @@ AI-88 made an answer such as `{ reset: false, error }` read as failed in the win
 What to do: add the field that says what was not done (`reset: false`, `deleted: false`, `created: false`)
 to these answers, with a plain sentence as `said`. The answers that only ask for `confirm: true` stay as
 they are.
+
+## Shipped so far
+
+- 2026-12-03  Built. Resetting a running demo or with no project open, deleting a project that is not there or will not open, and creating, copying or importing a project that is refused before it starts now read as failed in the window, with a sentence for the SC. So does any call refused because the Adobe sign-in is for another organization. The answers that only ask for confirm:true are as before. Not seen live.

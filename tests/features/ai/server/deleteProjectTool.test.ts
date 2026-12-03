@@ -185,8 +185,25 @@ describe('delete_project', () => {
         const s = fakeServer();
         registerDeleteProjectTool(s, ctxFactory);
         const res = await s.call({ name: 'alpha', confirm: true, confirmName: 'alpha' });
-        expect(res).toEqual({ error: 'Failed to load project "alpha"' });
+        expect(res).toEqual({ deleted: false, error: 'Failed to load project "alpha"' });
         expect(deleteProjectFilesMock).not.toHaveBeenCalled();
+    });
+
+    // AI-89: "Deleting alpha, done" used to show when nothing was deleted.
+    it('a delete refused before it starts reads as failed in the window, and says why', async () => {
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+        loadProjectFromPath.mockResolvedValueOnce(null);
+        expect(await s.outcome({ name: 'alpha', confirm: true, confirmName: 'alpha' })).toMatchObject({
+            kind: 'failed',
+            said: 'The project "alpha" could not be opened.',
+        });
+        expect(await s.outcome({ name: 'gone', confirm: true, confirmName: 'gone' })).toMatchObject({
+            kind: 'failed',
+            said: 'There is no project named "gone".',
+        });
+        // The call that only asks for the confirmation is not a failure.
+        expect(await s.outcome({ name: 'alpha' })).not.toMatchObject({ kind: 'failed' });
     });
 
     it('returns deleted:false with the error when deletion throws', async () => {

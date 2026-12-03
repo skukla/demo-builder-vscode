@@ -38,6 +38,7 @@ import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { knownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { datapackStepLine, FailedAfterDatapack, type AnsweredDatapack } from '@/features/eds/services/reset/resetDatapackStep';
 import { executeProjectReset, type ProjectResetOutcome } from '@/features/lifecycle/services/projectResetService';
@@ -98,10 +99,14 @@ async function runHeadlessReset(ctx: HandlerContext, project: Project, args: Dat
     // The button stops a running demo itself. An agent is told to, so the stop is
     // a call it made and can see, not a side effect of a different request.
     if (project.status === 'running' || project.status === 'starting') {
-        return asText({
-            error: `"${project.name}" is running. Stop it with stop_demo, then call reset_project again.`,
-            project: project.name,
-        });
+        return asText(
+            {
+                reset: false,
+                error: `"${project.name}" is running. Stop it with stop_demo, then call reset_project again.`,
+                project: project.name,
+            },
+            plainLine`"${plainName(project.name)}" is running.`,
+        );
     }
     if (getMeshComponentInstance(project)?.path && !(await adobeAuthed())) {
         return asText({
@@ -216,7 +221,7 @@ export function registerResetProjectTool(
             // chance to notice.
             const ctx = ctxFactory();
             const project = await ctx.stateManager.getCurrentProject();
-            if (!project) return asText({ error: 'No current project is open' });
+            if (!project) return asText({ reset: false, error: 'No current project is open' }, plain('No project is open.'));
             const kind = isEdsProject(project) ? 'storefront' : 'headless';
 
             if (args?.confirm !== true) return confirmRefusal(project, kind, answeredOf(args) !== undefined);

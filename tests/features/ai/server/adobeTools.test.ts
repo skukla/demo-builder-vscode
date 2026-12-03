@@ -15,7 +15,8 @@ import {
 } from '@/features/ai/server/adobeTargetStore';
 import { getActiveOrgContext } from '@/core/shell/orgContextEnv';
 import { ErrorCode } from '@/types/errorCodes';
-import { AdobeOrgMismatchError } from '@/features/authentication/services/authenticationErrors';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
+import { AdobeOrgMismatchError, DIFFERENT_ORG } from '@/features/authentication/services/authenticationErrors';
 import { expectWithinCeiling } from './responseCeilings';
 import { ctxFactoryWith, fakeServer, makeAuth, withToken } from './adobeTools.testUtils';
 
@@ -368,6 +369,11 @@ describe('orgMismatchResult', () => {
         });
         expect(typeof parsed.action_required).toBe('string');
         expect(parsed.action_required.length).toBeGreaterThan(0);
+    });
+
+    // AI-89: a write refused for the wrong organization used to read as done.
+    it('reads as failed in the window, and says why', () => {
+        expect(outcomeOf(orgMismatchResult())).toMatchObject({ kind: 'failed', said: DIFFERENT_ORG });
     });
 
     it('includes target_org when a target is supplied', () => {

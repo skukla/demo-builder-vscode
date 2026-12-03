@@ -32,7 +32,7 @@ import { getAdobeTarget, runWithAdobeTarget } from './adobeTargetStore';
 import { isOrgMismatchError, orgMismatchResult } from './adobeTools';
 import { untilAgentHearsBack } from './continueProjectCreationTool';
 import { resolvePackage } from './createProjectPackage';
-import { asText } from './mcpToolResult';
+import { asText, notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import {
     lastCompleteData,
@@ -163,7 +163,7 @@ const NO_SESSION_ORG = {
  * Only the MCP session's (`select_org`): the machine's last selection is whatever another window
  * chose, and recording it is the fiction a mesh-free creation is kept from.
  */
-async function requireAdobeOrg(ctx: HandlerContext): Promise<{ org: WizardState['adobeOrg'] } | { error: unknown }> {
+async function requireAdobeOrg(ctx: HandlerContext): Promise<{ org: WizardState['adobeOrg'] } | { error: object }> {
     const mgr = ctx.authManager;
     if (!mgr || !(await mgr.isAuthenticated())) return { error: NEEDS_ADOBE_ORG };
     const stored = getAdobeTarget();
@@ -180,7 +180,7 @@ async function requireAdobeWorkspace(ctx: HandlerContext): Promise<
           project: WizardState['adobeProject'];
           workspace: WizardState['adobeWorkspace'];
       }
-    | { error: unknown }
+    | { error: object }
 > {
     const mgr = ctx.authManager;
     if (!mgr || !(await mgr.isAuthenticated())) return { error: NEEDS_ADOBE };
@@ -324,7 +324,7 @@ interface CreateArgs {
     report?: Record<string, unknown>;
 }
 
-type AdobeContext = Exclude<Awaited<ReturnType<typeof requireAdobeWorkspace>>, { error: unknown }>;
+type AdobeContext = Exclude<Awaited<ReturnType<typeof requireAdobeWorkspace>>, { error: object }>;
 
 /**
  * The Adobe context a creation records. One that deploys (a mesh the package + stack requires, or
@@ -337,7 +337,7 @@ async function adobeIfDeploying(
     ctx: HandlerContext,
     args: CreateArgs,
     pkg: DemoPackage,
-): Promise<{ adobe?: Partial<AdobeContext> } | { error: unknown }> {
+): Promise<{ adobe?: Partial<AdobeContext> } | { error: object }> {
     const deploys =
         isMeshRequired(pkg, args.stackId) ||
         (args.seed?.selectedAppBuilderComponents?.length ?? 0) > 0;
@@ -442,7 +442,7 @@ async function createHeadless(
     packages: DemoPackage[],
 ) {
     const resolved = await adobeIfDeploying(ctx, args, pkg);
-    if ('error' in resolved) return asText(resolved.error);
+    if ('error' in resolved) return notCreated(resolved.error);
     const { adobe } = resolved;
 
     const config = await creationConfig(args, adobe, packages);
@@ -561,10 +561,10 @@ async function createEds(
     packages: DemoPackage[],
 ) {
     if (!args.repoName || !args.daLiveOrg || !args.daLiveSite) {
-        return asText({ error: 'EDS projects require repoName, daLiveOrg, and daLiveSite.' });
+        return notCreated({ error: 'EDS projects require repoName, daLiveOrg, and daLiveSite.' });
     }
     if (args.stackId.endsWith('-accs') && !args.accsEndpoint) {
-        return asText({
+        return notCreated({
             error: 'EDS + ACCS projects require accsEndpoint (the Adobe Commerce Cloud GraphQL endpoint).',
         });
     }
@@ -576,13 +576,13 @@ async function createEds(
     // declare they need none, which sends the reader hunting a mesh that is not
     // there. GitHub + DA.live are required for EDS regardless, below.
     const resolved = await adobeIfDeploying(ctx, args, pkg);
-    if ('error' in resolved) return asText(resolved.error);
+    if ('error' in resolved) return notCreated(resolved.error);
     const { adobe } = resolved;
     const auth = await edsAuthHandoff(ctx);
     if ('handoff' in auth) return asText(auth.handoff);
     const githubOwner = args.githubOwner ?? auth.login;
     if (!githubOwner) {
-        return asText({
+        return notCreated({
             error: 'GitHub did not name the signed-in account; pass githubOwner (your login or an organization you belong to).',
         });
     }
@@ -836,10 +836,13 @@ async function projectExistsAt(ctx: HandlerContext, folder: string): Promise<boo
 async function resolveAndCreate(ctx: HandlerContext, request: CreationRequest, stopSignal: AbortSignal) {
     const { pkgId, stackId, link, ...rest } = request;
     if (rest.importedFrom && !stackId.startsWith('eds-')) {
-        return asText({ error: "A demo bundle's storefront is Edge Delivery, but its setup names a headless stack." });
+        return notCreated(
+            { error: "A demo bundle's storefront is Edge Delivery, but its setup names a headless stack." },
+            plain("The demo bundle's setup can't be used."),
+        );
     }
     const resolved = await resolvePackage(ctx, { pkgId, stackId, link });
-    if ('error' in resolved) return asText(resolved.error);
+    if ('error' in resolved) return notCreated(resolved.error, plain("Its demo package can't be used."));
     const { pkg, storefront, packages, demo } = resolved;
     // A project row never carries the card's zip record.
     // An added demo whose package names its Commerce instance needs no endpoint
@@ -972,14 +975,14 @@ export function registerCreateProjectTool(
             const pkgId = String(args?.package ?? '');
             const stackId = String(args?.stack ?? '');
             if (!projectName || (!pkgId && !link) || !stackId) {
-                return asText({
+                return notCreated({
                     error: 'projectName, package (or link), and stack are all required.',
                 });
             }
             const scope = parseStoreScope(stackId, args?.storeScope);
-            if ('error' in scope) return asText(scope);
+            if ('error' in scope) return notCreated(scope);
             const datapack = datapackChoice(args?.datapack, args?.adoptExisting, args?.resetExisting);
-            if ('error' in datapack) return asText(datapack);
+            if ('error' in datapack) return notCreated(datapack);
             if (args?.confirm !== true) {
                 return asText({
                     error: 'create_project requires confirm:true — it installs dependencies and, for EDS, creates a real GitHub repo + DA.live content. Ask the user to confirm.',

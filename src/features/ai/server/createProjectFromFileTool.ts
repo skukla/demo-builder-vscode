@@ -37,11 +37,12 @@ import * as path from 'path';
 import { z } from 'zod';
 import { declaredEnvVarKeys } from './componentRequirementsTool';
 import { parseStoreScope, runProjectCreation, type CreationSeed } from './createProjectTool';
-import { asText } from './mcpToolResult';
+import { asText, notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { storeScopeSchema } from './storeScope';
 import { ACCS_GRAPHQL_ENDPOINT, SECRET_ENV_KEYS } from '@/core/config/envVarKeys';
 import { readProjectFile, type ReadProjectFileResult } from '@/core/state/projectFileReader';
+import { plain } from '@/core/utils/plainText';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import { packReadsFor } from '@/features/data-installer/handlers/recordedPackHandlers';
 import { checkRecordedPack } from '@/features/data-installer/services/recordedPack';
@@ -58,6 +59,9 @@ import type { ImportedFrom, ProjectFile } from '@/types/projectFile';
 
 /** A project file is a few kilobytes; anything near this is not one. */
 const MAX_PROJECT_FILE_BYTES = 1024 * 1024;
+
+/** A file nothing can be built from, for the SC; the agent reads which file and why. */
+const FILE_UNUSABLE = plain("The project's file can't be used.");
 
 type ReadOk = Extract<ReadProjectFileResult, { ok: true }>;
 
@@ -292,13 +296,13 @@ export async function createFromProjectFile(
 ) {
     const { file } = read;
     if (!file.selectedStack) {
-        return asText({ error: 'This project file names no stack, so there is nothing to build.' });
+        return notCreated({ error: 'This project file names no stack, so there is nothing to build.' }, FILE_UNUSABLE);
     }
     if (!file.selectedPackage) {
-        return asText({ error: 'This project file names no demo package, so there is nothing to build.' });
+        return notCreated({ error: 'This project file names no demo package, so there is nothing to build.' }, FILE_UNUSABLE);
     }
     const scope = parseStoreScope(file.selectedStack, args?.storeScope);
-    if ('error' in scope) return asText(scope);
+    if ('error' in scope) return notCreated(scope);
     const seed = seedFrom(file);
     const ctx = ctxFactory();
     const note = await datapackNote(ctx, seed.datapack);
@@ -382,11 +386,11 @@ export function registerCreateProjectFromFileTool(
             const projectName = String(args?.projectName ?? '').trim();
             const filePath = String(args?.filePath ?? '').trim();
             if (!projectName || !filePath) {
-                return asText({ error: 'projectName and filePath are both required.' });
+                return notCreated({ error: 'projectName and filePath are both required.' });
             }
             const bundle = filePath.toLowerCase().endsWith('.zip');
             const opened = bundle ? await readBundleOrRefuse(filePath, ctxFactory) : await readFileAt(filePath);
-            if ('error' in opened) return asText({ error: opened.error });
+            if ('error' in opened) return notCreated({ error: opened.error }, FILE_UNUSABLE);
             const { read, importedFrom } = 'read' in opened ? opened : { read: opened, importedFrom: undefined };
             return createFromProjectFile(
                 ctxFactory,

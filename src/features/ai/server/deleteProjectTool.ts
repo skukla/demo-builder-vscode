@@ -29,7 +29,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { knownCause } from '@/core/utils/failureSentence';
-import type { PlainText } from '@/core/utils/plainText';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AskSaveAsName } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { type SharedOnline, sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
@@ -104,12 +104,18 @@ export function registerDeleteProjectTool(
             const summaries = await ctx.stateManager.getAllProjects();
             const match = summaries.find((p) => p.name === name);
             if (!match) {
-                return asText({ error: `No project named "${name}"`, projects: summaries.map((p) => p.name) });
+                return asText(
+                    { deleted: false, error: `No project named "${name}"`, projects: summaries.map((p) => p.name) },
+                    plainLine`There is no project named "${plainName(name)}".`,
+                );
             }
 
             const project = await ctx.stateManager.loadProjectFromPath(match.path);
             if (!project) {
-                return asText({ error: `Failed to load project "${name}"` });
+                return asText(
+                    { deleted: false, error: `Failed to load project "${name}"` },
+                    plainLine`The project "${plainName(name)}" could not be opened.`,
+                );
             }
 
             // Left out is not "no": the setting decides (AI-71). A word is not a tick either.
