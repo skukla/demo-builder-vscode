@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: high
-status: active
+status: built
 plan: plain-failure-wording
 ---
 
