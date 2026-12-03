@@ -75,7 +75,7 @@ export async function checkGitHubAppForExistingRepo(
     if (outcome.kind === 'undetermined') {
         return {
             success: false,
-            error: buildUndeterminedAppCheckError(repoInfo, outcome.httpStatus, outcome.noCredential),
+            error: buildUndeterminedAppCheckError(repoInfo, outcome.httpStatus, outcome.noCredential, outcome.codeStatus),
             ...repoInfo,
         };
     }

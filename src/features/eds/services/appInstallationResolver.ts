@@ -327,8 +327,9 @@ function statusProbe(
  * Build the user-facing error for an undetermined App check.
  *
  * Read mid-setup by someone who wants to get unstuck, so: what failed, what to
- * do, nothing else. The two cases need different advice — a rejected sign-in is
- * fixed by re-authorizing, an unreachable service is not.
+ * do, nothing else. The cases need different advice: a rejected sign-in (401, 403) is
+ * fixed by re-authorizing, an AEM that is down or busy by waiting (EDS-87), and an
+ * unreachable one by the connection.
  *
  * The closing "Reinstalling the app won't help" earns its place: the failure
  * this replaces sent a user through eleven reinstalls, and it is the last thing
@@ -352,8 +353,14 @@ export function buildUndeterminedAppCheckError(
         return plainLine`Couldn't verify AEM Code Sync for ${repo} — you're not signed in to GitHub. Sign in on the Storefront step, then re-run setup.`;
     }
 
-    if (httpStatus === undefined) {
+    // AEM can refuse or fail outright, or inside an answer of its own: the advice is the same.
+    const status = httpStatus ?? codeStatus;
+    if (status === undefined) {
         return plainLine`Couldn't verify AEM Code Sync for ${repo} — no response from AEM. Check your connection and re-run setup.`;
+    }
+
+    if (status !== 401 && status !== 403) {
+        return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM couldn't answer. Wait a minute, then re-run setup. Reinstalling the app won't help.`;
     }
 
     return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in. Select "Change" beside your GitHub account on the Storefront step, then re-run setup. Reinstalling the app won't help.`;

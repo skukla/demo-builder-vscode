@@ -463,6 +463,31 @@ describe('checkGitHubAppForExistingRepo', () => {
             expect(result?.error).not.toBe('GitHub App installation required');
             expect(sentMessageTypes(context)).not.toContain('storefront-setup-github-app-required');
         });
+
+        // EDS-87: AEM being down or busy sent the SC to change a GitHub account that was fine.
+        it.each([
+            ['down', { httpStatus: 503 }],
+            ['busy', { httpStatus: 429 }],
+            ['declining inside its answer', { codeStatus: 503 }],
+        ])('says to wait, not to sign in again, when AEM is %s', async (_how, status) => {
+            const services = makeServices({ isInstalled: false, transient: true, ...status });
+
+            const result = await checkGitHubAppForExistingRepo(makeContext(), services, REPO_INFO);
+
+            expect(result?.error).toContain("AEM couldn't answer. Wait a minute, then re-run setup.");
+            expect(result?.error).not.toMatch(/sign-in|"Change"|connection/i);
+        });
+
+        it.each([
+            ['outright', { httpStatus: 403 }],
+            ['inside its answer', { codeStatus: 403 }],
+        ])('CONTROL: a 403 %s still says the GitHub sign-in was rejected', async (_how, status) => {
+            const services = makeServices({ isInstalled: false, transient: true, ...status });
+
+            const result = await checkGitHubAppForExistingRepo(makeContext(), services, REPO_INFO);
+
+            expect(result?.error).toContain('AEM rejected your GitHub sign-in.');
+        });
     });
 });
 
