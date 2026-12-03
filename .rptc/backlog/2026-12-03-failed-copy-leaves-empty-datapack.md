@@ -25,7 +25,11 @@ created it and nothing landed in it?", the answer was "Yes, in that case only". 
 that was there before or that holds any data.
 
 Loading a file into the Data Installer (Add from File, also switched off there) can leave an empty datapack
-the same way. The answer names the copy, so that door is as it was.
+the same way. The answer names the copy, so that door is as it was (DI-31).
+
+**Known gap:** the Data Installer has no "delete only if empty". If a colleague adds data to the new, empty
+datapack between the last question and the delete, their data goes with it. The owner was told of it before
+saying yes to putting this on develop (2026-12-03).
 
 ## Shipped so far
 
