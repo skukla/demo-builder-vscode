@@ -27,6 +27,7 @@ import { expectationLine } from '@/core/utils/stageLine';
 import { GitHubAppInstallDialog } from '@/features/eds/ui/components/GitHubAppInstallDialog';
 import { isActivePhase, setupLines } from '@/features/eds/ui/helpers/storefrontSetupState';
 import { useStorefrontSetup } from '@/features/eds/ui/hooks/useStorefrontSetup';
+import { ErrorCode } from '@/types/errorCodes';
 import type { WizardState } from '@/types/webview';
 
 /** The width the two end screens have always had (StatusDisplay's own default is 600px). */
@@ -90,7 +91,7 @@ export function StorefrontSetupStep({
     onBack,
     setCanProceed,
 }: StorefrontSetupStepProps): React.ReactElement {
-    const { setupState, handleRetry, handleInstallDetected } = useStorefrontSetup(
+    const { setupState, handleRetry, handleSwitchAccount, handleInstallDetected } = useStorefrontSetup(
         state,
         updateState,
         setCanProceed,
@@ -148,9 +149,12 @@ export function StorefrontSetupStep({
                                 // Every way into 'error' sets it (applyError, applyIncompleteConfig).
                                 message={setupState.error}
                                 // Cancel takes StatusDisplay's default, 'secondary'.
+                                // A company-managed account fails the same way on every Retry (AI-87).
                                 actions={[
                                     { label: 'Cancel', onPress: onBack },
-                                    { label: 'Retry', variant: 'accent', onPress: handleRetry },
+                                    setupState.errorCode === ErrorCode.GITHUB_ACCOUNT_MANAGED
+                                        ? { label: 'Switch GitHub Account', variant: 'accent', onPress: handleSwitchAccount }
+                                        : { label: 'Retry', variant: 'accent', onPress: handleRetry },
                                 ]}
                                 height={END_SCREEN_HEIGHT}
                                 maxWidth={END_SCREEN_MAX_WIDTH}

@@ -51,6 +51,7 @@ export function NewRepoForm({
     onRepoNameBlur,
     onUseExisting,
     onCreateRepository,
+    onSwitchAccount,
 }: {
     /** The GitHub name, derived from what was typed. */
     repoName: string;
@@ -64,6 +65,8 @@ export function NewRepoForm({
     onRepoNameBlur: () => void;
     onUseExisting: () => void;
     onCreateRepository: () => void;
+    /** In Create's place once GitHub has refused the account (AI-87): Create would be refused again. */
+    onSwitchAccount: () => void;
 }): React.ReactElement {
     return (
         <View backgroundColor="gray-50" borderRadius="medium" padding="size-300">
@@ -104,7 +107,12 @@ export function NewRepoForm({
                 <Button variant="secondary" onPress={onUseExisting}>
                     Browse
                 </Button>
-                {!repoCreationState.isCreated && (
+                {repoCreationState.accountManaged && (
+                    <Button variant="accent" onPress={onSwitchAccount}>
+                        Switch GitHub Account
+                    </Button>
+                )}
+                {!repoCreationState.isCreated && !repoCreationState.accountManaged && (
                     <Button
                         variant="accent"
                         onPress={onCreateRepository}

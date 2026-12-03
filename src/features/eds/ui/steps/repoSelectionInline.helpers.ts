@@ -19,6 +19,8 @@ export interface RepoCreationState {
     isCreating: boolean;
     isCreated: boolean;
     error?: PlainText;
+    /** A company manages the GitHub account, so it can't create one: the form offers the switch (AI-87). */
+    accountManaged?: boolean;
 }
 
 /**

@@ -68,6 +68,7 @@ const baseProps = {
     onRepoNameBlur: jest.fn(),
     onUseExisting: jest.fn(),
     onCreateRepository: jest.fn(),
+    onSwitchAccount: jest.fn(),
 };
 
 const renderForm = (repoCreationState: RepoCreationState, extra = {}) =>
@@ -252,6 +253,20 @@ describe('what the field shows', () => {
         renderForm({ isCreated: false, isCreating: false, error: plain('GitHub rejected the request') });
 
         expect(screen.getByTestId('error')).toHaveTextContent('GitHub rejected the request');
+    });
+
+    it('offers the account switch in Create\'s place when a company manages the account (AI-87)', async () => {
+        const onSwitchAccount = jest.fn();
+        renderForm(
+            { isCreated: false, isCreating: false, error: plain('A company account.'), accountManaged: true },
+            { onSwitchAccount },
+        );
+
+        expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument();
+        await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).click(
+            screen.getByRole('button', { name: 'Switch GitHub Account' }),
+        );
+        expect(onSwitchAccount).toHaveBeenCalledTimes(1);
     });
 
     it('shows no error when there is none', () => {

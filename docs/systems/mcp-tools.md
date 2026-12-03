@@ -114,7 +114,7 @@ server IS — transport, lifecycle, scoping, security — is in
 
 | Tool | | What it does |
 |---|---|---|
-| `get_auth_status` |  | Report Adobe / GitHub / DA.live authentication status, with the GitHub user + orgs a repo can be created in, and the pinned DA.live namespace. dalive.authenticated is "unknown" when Adobe could not be |
+| `get_auth_status` |  | Report Adobe / GitHub / DA.live authentication status, with the GitHub user + orgs a repo can be created in, and the pinned DA.live namespace. github.enterpriseManaged true: a company manages the acco |
 | `sign_in` | **confirm** | Open an interactive sign-in to refresh an expired session (opens a browser). |
 
 ## `src/features/ai/server/blockLibraryTools.ts`

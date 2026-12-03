@@ -75,6 +75,8 @@ export interface ServiceCardStatusProps {
     compact: boolean;
     /** The connected detail line (account login / verified org). */
     connectedLabel: string;
+    /** What the connected account can't do, under it; its mark is then a warning. */
+    connectedWarning?: PlainText;
     /** Renders the "Change" link when provided. */
     onChange?: () => void;
     error?: PlainText;
@@ -91,6 +93,7 @@ export function ServiceCardStatus({
     isConnected,
     compact,
     connectedLabel,
+    connectedWarning,
     onChange,
     error,
     onAction,
@@ -116,10 +119,10 @@ export function ServiceCardStatus({
                 </Flex>
             );
         }
-        return (
+        const account = (
             <Flex alignItems="center" justifyContent="space-between">
                 <Flex alignItems="center" gap="size-100">
-                    <StatusIcon status="success" />
+                    <StatusIcon status={connectedWarning ? 'warning' : 'success'} />
                     <Text UNSAFE_className="status-text">{connectedLabel}</Text>
                 </Flex>
                 {onChange && (
@@ -127,6 +130,13 @@ export function ServiceCardStatus({
                         Change
                     </button>
                 )}
+            </Flex>
+        );
+        if (!connectedWarning) return account;
+        return (
+            <Flex direction="column" gap="size-100">
+                {account}
+                <Text UNSAFE_className="status-text">{connectedWarning}</Text>
             </Flex>
         );
     }

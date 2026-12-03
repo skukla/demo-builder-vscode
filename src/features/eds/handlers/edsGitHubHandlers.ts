@@ -14,6 +14,7 @@
 
 import * as vscode from 'vscode';
 import { knownGitHubPlain } from '../services/errorFormatters';
+import { accountForLog, companyManagedCode } from '../services/github/companyManagedAccount';
 import { GitHubTokenService } from '../services/github/githubTokenService';
 import { GITHUB_SCOPES } from '../services/types';
 import { getGitHubServices } from './edsHelpers';
@@ -32,12 +33,22 @@ import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload } from '@/types/w
  * could not be done. The raw words are for an agent; each is logged where it is caught.
  */
 function gitHubFailed(notDone: PlainText, error: unknown): HandlerResponse & { error: PlainText } {
-    return { success: false, error: knownCause(error, knownGitHubPlain) ?? notDone, ...agentDetailOf(error) };
+    return {
+        success: false,
+        error: knownCause(error, knownGitHubPlain) ?? notDone,
+        ...agentDetailOf(error),
+        ...companyManagedCode(error),
+    };
 }
 
 // ==========================================================
 // Payload Types
 // ==========================================================
+
+/** `data` of a finished sign-in or switch: who is signed in now. */
+export interface GitHubSignedIn {
+    login: string;
+}
 
 // ==========================================================
 // Handlers
@@ -67,7 +78,7 @@ export async function handleCheckGitHubAuth(
             const validation = await tokenService.validateToken();
 
             if (validation.valid && validation.user) {
-                context.logger.debug('[EDS] GitHub auth valid for user:', validation.user.login);
+                context.logger.debug(`[EDS] GitHub auth valid for user: ${accountForLog(validation.user.login)}`);
                 const orgs = await tokenService.getUserOrgs();
                 await context.sendMessage('github-auth-status', {
                     isAuthenticated: true,
@@ -86,7 +97,7 @@ export async function handleCheckGitHubAuth(
         const existingSession = await adoptExistingGitHubSession(tokenService);
 
         if (existingSession) {
-            context.logger.debug('[EDS] Found existing VS Code GitHub session:', existingSession.account.label);
+            context.logger.debug(`[EDS] Found existing VS Code GitHub session: ${accountForLog(existingSession.account.label)}`);
 
             // Get full user info by validating the new token
             const validation = await tokenService.validateToken();
@@ -149,7 +160,7 @@ export async function signInToGitHub(
         logger.debug('[EDS] GitHub auth cancelled by user');
         return { error: plain('Authentication cancelled'), cancelled: true };
     }
-    logger.debug('[EDS] GitHub session obtained for:', session.account.label);
+    logger.debug(`[EDS] GitHub session obtained for: ${accountForLog(session.account.label)}`);
 
     if (!options.force) {
         // The common failure here isn't a real auth problem — it's VS Code
@@ -170,7 +181,7 @@ export async function signInToGitHub(
                 logger.debug('[EDS] GitHub re-authorization cancelled by user');
                 return { error: plain('Re-authorization cancelled'), cancelled: true };
             }
-            logger.info('[EDS] GitHub re-authorization succeeded for:', session.account.label);
+            logger.info(`[EDS] GitHub re-authorization succeeded for: ${accountForLog(session.account.label)}`);
         }
     }
 
@@ -188,7 +199,7 @@ export async function signInToGitHub(
  * memberships the namespace picker needs.
  *
  * @param context - Handler context with logging and messaging
- * @returns Success with user info or error
+ * @returns Success with the login in `data`, or error
  */
 export async function handleGitHubOAuth(context: HandlerContext): Promise<HandlerResponse> {
     try {
@@ -219,7 +230,7 @@ export async function handleGitHubOAuth(context: HandlerContext): Promise<Handle
             orgs,
         } satisfies GitHubAuthStatusPayload);
 
-        return { success: true };
+        return { success: true, data: { login: user.login } satisfies GitHubSignedIn };
     } catch (error) {
         const failed = gitHubFailed(plain("Couldn't sign in to GitHub."), error);
         context.logger.error('[EDS] GitHub OAuth error:', error as Error);
@@ -288,10 +299,12 @@ async function acquireGitHubSession(
 /**
  * Change GitHub account
  *
- * Clears stored token and forces fresh OAuth flow with full scope authorization.
+ * Clears stored token and forces fresh OAuth flow with full scope authorization. The one switch:
+ * the GitHub card's Change, the wizard's Switch GitHub Account, and the agent's `sign_in` with
+ * `switchAccount` (AI-87).
  *
  * @param context - Handler context with logging and messaging
- * @returns Success with new auth status
+ * @returns Success, with the new login in `data`; no `data` when the SC cancelled
  */
 export async function handleGitHubChangeAccount(
     context: HandlerContext,
@@ -306,7 +319,10 @@ export async function handleGitHubChangeAccount(
 
         const session = await acquireGitHubSession(tokenService, {
             forceNew: true,
-            reauthDetail: 'Re-authorize to grant all required permissions',
+            // Shown by VS Code before the browser opens, which is the moment that decides it:
+            // the browser answers with whichever account github.com is signed in to.
+            reauthDetail:
+                'First, in your browser, sign in to github.com with the account you want to use. Demo Builder gets whichever account the browser is signed in to.',
         });
         if (!session) {
             context.logger.debug('[EDS] GitHub account change cancelled');
@@ -327,14 +343,16 @@ export async function handleGitHubChangeAccount(
             avatarUrl: null,
         };
 
-        context.logger.debug('[EDS] GitHub account changed to:', user.login);
+        context.logger.debug(`[EDS] GitHub account changed to: ${accountForLog(user.login)}`);
         showSuccessInStatusBar(`Signed in to GitHub as ${user.login}`);
         await context.sendMessage('github-auth-complete', {
             isAuthenticated: true,
             user,
+            // The new account's, for the DA.live namespace picker, as a sign-in sends them.
+            orgs: await tokenService.getUserOrgs(),
         } satisfies GitHubAuthStatusPayload);
 
-        return { success: true };
+        return { success: true, data: { login: user.login } satisfies GitHubSignedIn };
     } catch (error) {
         context.logger.error('[EDS] Error changing GitHub account:', error as Error);
         const failed = gitHubFailed(plain("Couldn't change the GitHub account."), error);

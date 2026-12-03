@@ -49,6 +49,19 @@ sign_in provider="<adobe|github|dalive>" confirm=true
 `sign_in` opens a browser/auth window — never call it without the user's go-ahead. Then
 re-run the same `create_project` call.
 
+`needsAuth: 'github'` with `enterpriseManaged: true` is a different case: the user
+IS signed in, with a GitHub account their company manages (its name ends in `_<company>`), and
+GitHub doesn't let that kind create the storefront's repository. Nothing was created. Signing in
+again brings the same account back, so:
+
+1. Ask the user to sign in to github.com, in their browser, with their personal account.
+2. Call `sign_in provider="github" switchAccount=true confirm=true`. The answer names the `login`
+   it got; `changed: false` means the browser still had the same account.
+3. Re-run the `create_project` call. Where it named the old account (`githubOwner`, `daLiveOrg`),
+   name the new one.
+
+`get_auth_status` shows this ahead of time: `github.enterpriseManaged: true`.
+
 ## 4. Narrate progress (`phases`)
 
 An EDS run returns a `phases` timeline; each entry is `{ phase, status, message?, progress? }`

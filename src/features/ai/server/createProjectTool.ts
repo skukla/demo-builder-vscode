@@ -63,6 +63,7 @@ import { projectRowOf } from '@/features/components/services/storefrontResolver'
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
+import { companyManagedHandoff, isCompanyManagedLogin } from '@/features/eds/services/github/companyManagedAccount';
 import { mapBackendToEnvironmentType } from '@/features/eds/services/storefrontConfigParams';
 import { probeStoreViewProducts } from '@/features/eds/services/storeViewProducts';
 import { cleanupFailedCreation } from '@/features/project-creation/handlers/creationFailureCleanup';
@@ -82,7 +83,7 @@ import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { AddedDemo, BundleImportResult, ImportedFrom } from '@/types/projectFile';
 import type { WizardState } from '@/types/webview';
-import type { StorefrontSetupCompletePayload } from '@/types/webviewPayloads';
+import type { GitHubUser, StorefrontSetupCompletePayload } from '@/types/webviewPayloads';
 import type { ProjectCreationConfig, StorefrontSetupStartPayload } from '@/types/webviewRequests';
 
 /** Project a possibly-undefined org down to the lean `{ id, name }` surfaced on a mismatch. */
@@ -236,25 +237,28 @@ async function requireAdobeWorkspace(ctx: HandlerContext): Promise<
 
 /**
  * Pre-flight GitHub + DA.live auth. Answers a needsAuth handoff, or the
- * signed-in GitHub login: the account the repository is created under when
+ * signed-in GitHub user: the account the repository is created under when
  * the caller names no organization. The wizard fills the same field from its
  * auth status; without it storefront setup refuses with "GitHub owner not
  * configured" — which is what every agent creation of an EDS project did
  * until 2026-09-12, found live.
+ *
+ * `createsFromTemplate`: the run makes a repository, which a company-managed account can't (AI-87).
  */
 async function edsAuthHandoff(
     ctx: HandlerContext,
-): Promise<{ handoff: Record<string, unknown> } | { login: string | undefined }> {
+    createsFromTemplate: boolean,
+): Promise<{ handoff: Record<string, unknown> } | { user: GitHubUser | undefined }> {
     // Declared without an initializer on purpose: both arms below assign, so a
     // starting value would be a store nothing can read.
     let githubOk: boolean;
-    let login: string | undefined;
+    let user: GitHubUser | undefined;
     try {
         const validation = await getGitHubServices(
             ctx.context.secrets,
         ).tokenService.validateToken();
         githubOk = validation.valid;
-        login = validation.user?.login;
+        user = validation.user;
     } catch {
         githubOk = false;
     }
@@ -266,6 +270,9 @@ async function edsAuthHandoff(
                     'GitHub sign-in required to create the storefront repo. Check get_auth_status, then sign_in(provider:"github", confirm:true).',
             },
         };
+    }
+    if (createsFromTemplate && isCompanyManagedLogin(user?.login)) {
+        return { handoff: { ...companyManagedHandoff(user?.login), created: false } };
     }
     let daLiveOk: boolean;
     try {
@@ -282,7 +289,7 @@ async function edsAuthHandoff(
             },
         };
     }
-    return { login };
+    return { user };
 }
 
 /**
@@ -578,9 +585,12 @@ async function createEds(
     const resolved = await adobeIfDeploying(ctx, args, pkg);
     if ('error' in resolved) return notCreated(resolved.error);
     const { adobe } = resolved;
-    const auth = await edsAuthHandoff(ctx);
+    // A new repository from a shipped, public template. An existing one, a colleague's demo (which
+    // the company may hold itself) and an imported bundle are GitHub's to allow or refuse.
+    const createsFromTemplate = !args.adoptExisting && !args.resetExisting && !args.demo && !args.importedFrom;
+    const auth = await edsAuthHandoff(ctx, createsFromTemplate);
     if ('handoff' in auth) return asText(auth.handoff);
-    const githubOwner = args.githubOwner ?? auth.login;
+    const githubOwner = args.githubOwner ?? auth.user?.login;
     if (!githubOwner) {
         return notCreated({
             error: 'GitHub did not name the signed-in account; pass githubOwner (your login or an organization you belong to).',
@@ -597,6 +607,9 @@ async function createEds(
         // again, because a selected site with no reset keeps its content.
         ...repoChoice(args, githubOwner),
         githubOwner,
+        // As the wizard sends it: the log names the account, and setup tells a personal namespace from
+        // an organization by it, and gives it access when DA.live names no one.
+        githubAuth: { isAuthenticated: true, user: auth.user },
         daLiveOrg: args.daLiveOrg,
         daLiveSite: args.daLiveSite,
         templateOwner: storefront.templateOwner,
@@ -638,16 +651,22 @@ async function createEds(
     if (setupRes.code === ErrorCode.CANCELLED) return stoppedDuringSetup(setupRes, events);
     if (!setupRes.success) {
         const error = setupRes.error ?? plain('Storefront setup did not complete.');
+        const accountRefused = setupRes.code === ErrorCode.GITHUB_ACCOUNT_MANAGED;
         return asText(
             {
                 created: false,
+                ...(accountRefused ? companyManagedHandoff(auth.user?.login) : {}),
                 stage: 'storefront-setup',
                 error,
                 ...(setupRes.agentDetail ? { agentDetail: setupRes.agentDetail } : {}),
                 phases: toPhaseTimeline(events),
                 rerunSafe: true,
                 hint:
-                    'Fix the cause (e.g. re-auth via sign_in) and call create_project again. If this run already ' +
+                    // Not an expired sign-in: signing in again would bring the same account back.
+                    (accountRefused
+                        ? 'Switch the GitHub account as `next` says, then call create_project again. '
+                        : 'Fix the cause (e.g. re-auth via sign_in) and call create_project again. ') +
+                    'If this run already ' +
                     'created the repository, add adoptExisting:true so the retry uses it rather than failing on its name.',
             },
             error,

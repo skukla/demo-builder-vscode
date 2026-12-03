@@ -990,6 +990,8 @@ export interface StorefrontSetupErrorPayload {
     message: string;
     /** What failed, in our words: the failed screen's message. */
     error: PlainText;
+    /** Set when the failure has a way on of its own: `GITHUB_ACCOUNT_MANAGED` offers the account switch (AI-87). */
+    code?: ErrorCode;
 }
 
 /**

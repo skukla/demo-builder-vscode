@@ -21,6 +21,7 @@ import {
     startPayloads,
 } from './StorefrontSetupStep.driver.testUtils';
 import { plain } from '@/core/utils/plainText';
+import { ErrorCode } from '@/types/errorCodes';
 
 beforeEach(() => {
     resetDriver();
@@ -58,6 +59,13 @@ describe('StorefrontSetupStep — failed screen', () => {
 
         expect(screen.getByText('HTTP 502')).toHaveClass('text-center');
         expect(screen.queryByText('Publish failed')).not.toBeInTheDocument();
+    });
+
+    it('offers the account switch in Retry\'s place when a company manages the account (AI-87)', () => {
+        renderStep();
+        pushError({ message: 'Failed', error: plain('A company account.'), code: ErrorCode.GITHUB_ACCOUNT_MANAGED });
+
+        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Switch GitHub Account']);
     });
 
     it('offers Cancel then Retry, and Cancel goes back without restarting', () => {

@@ -4661,7 +4661,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 85,
+            "line": 89,
             "mutants": 1,
             "category": "other",
             "reason": "The mutant replaces resetCreation's empty dependency array with a one-element array built fresh on every render, so useCallback hands back a NEW function each render instead of a stable one. The hook returns it to RepoSelectionInline, whose two mode switches (handleCreateNew and handleUseExisting) list it as a dependency and are re-created in turn - but all of them are used only as onPress handlers, never as a dependency of an effect and never compared. Identity churn on callbacks nothing memoises against changes no behaviour a test or a user can observe.",
@@ -4674,7 +4674,7 @@
             "anchors": [
                 "}, [updateEdsConfig, resetCreation]);"
             ],
-            "line": 197,
+            "line": 198,
             "mutants": 1,
             "category": "other",
             "reason": "Emptying handleCreateNew's dependency array pins it to the first updateEdsConfig, and so to the edsConfig present at mount. Its patch cannot show that: handleCreateNew explicitly sets repoMode, repoName, selectedRepo, existingRepo, resetToTemplate, createdRepo and daLiveSite - every field a repository selection or a name keystroke can change between mount and the press. Whatever stale config it spreads is overwritten field for field by the patch itself, so no input distinguishes the stale closure from a fresh one. The sibling handler (handleUseExisting, the same anchor on a later line) does NOT overwrite repoName, which is why its mutant is killed by a test rather than recorded here.",
@@ -5047,7 +5047,7 @@
             "anchors": [
                 "patterns: [],"
             ],
-            "line": 118,
+            "line": 126,
             "mutants": 1,
             "category": "other",
             "reason": "GitHub table. UNKNOWN's pattern list is empty AND the matching loop skips the UNKNOWN key outright, so this array is read by nothing. Substituting an element cannot change any answer while the skip stands \u2014 and the skip's own mutant is unkillable while this array stays empty, so each keeps the other unobservable. Killing either needs a src change: deleting the skip would make the fallback's technicalDetails (which omits Status:) reachable for any future UNKNOWN pattern, trading a real invariant for a mutation score.",
@@ -5072,7 +5072,7 @@
             "anchors": [
                 "patterns: [],"
             ],
-            "line": 184,
+            "line": 192,
             "mutants": 1,
             "category": "other",
             "reason": "Helix table. UNKNOWN's pattern list is empty AND the matching loop skips the UNKNOWN key outright, so this array is read by nothing. Substituting an element cannot change any answer while the skip stands \u2014 and the skip's own mutant is unkillable while this array stays empty, so each keeps the other unobservable. Killing either needs a src change: deleting the skip would make the fallback's technicalDetails (which omits Status:) reachable for any future UNKNOWN pattern, trading a real invariant for a mutation score.",
@@ -5790,7 +5790,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 124,
+            "line": 130,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render \u2014 so the memo (or the mount effect) is preserved exactly as it is with []. No render, no callback identity and no message ordering differs, which is why no assertion can separate them. The mutant that DOES matter on this hook \u2014 replacing a real dependency list with [] \u2014 is killed by 'writes the LATEST edsConfig, not the one present at mount'.",
@@ -5803,7 +5803,7 @@
             "anchors": [
                 "}, []); // Empty deps - runs once on mount"
             ],
-            "line": 185,
+            "line": 196,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render \u2014 so the memo (or the mount effect) is preserved exactly as it is with []. No render, no callback identity and no message ordering differs, which is why no assertion can separate them. The mutant that DOES matter on this hook \u2014 replacing a real dependency list with [] \u2014 is killed by 'writes the LATEST edsConfig, not the one present at mount'.",
@@ -8150,7 +8150,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 258,
+            "line": 262,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing validateToken leaves githubOk unassigned instead of false. Both readings are falsy at the 'if (!githubOk)' below, so the tool returns the same needsAuth:'github' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (225 -> 226): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (226 -> 252): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -8163,7 +8163,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 273,
+            "line": 280,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing isAuthenticated leaves daLiveOk unassigned instead of false. Both readings are falsy at the 'if (!daLiveOk)' below, so the tool returns the same needsAuth:'dalive' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (240 -> 241): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (241 -> 267): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -8592,7 +8592,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 46,
+            "line": 47,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch makes githubAuthed return undefined instead of false, and its single call site is 'if (!(await githubAuthed(ctx)))' - which takes the same branch for both, returning the needsAuth handoff. The function's return type is boolean, so no caller can distinguish them either; the test that a throwing token validation is treated as unauthenticated already covers the path and passes under both.",
@@ -8617,7 +8617,7 @@
             "anchors": [
                 "if (args?.confirm !== true || args?.confirmName !== fullName) {"
             ],
-            "line": 262,
+            "line": 266,
             "mutants": 2,
             "category": "optionalChain",
             "reason": "delete_github_repo reads args?.owner and args?.repo above this line and returns early unless both are non-empty, so by the time the confirmation gate runs, args is known to be an object carrying them. Dropping either optional chain here cannot throw on any input that reaches the line. The chains on the owner and repo reads ARE killed, by the no-arguments test - which is where a missing argument object actually arrives.",
@@ -8630,7 +8630,7 @@
             "anchors": [
                 "if (args?.confirm !== true || args?.confirmName !== fullName) {"
             ],
-            "line": 361,
+            "line": 365,
             "mutants": 2,
             "category": "optionalChain",
             "reason": "cleanup_dalive_site's copy of the same situation: args?.org and args?.site are read above and the tool returns early unless both are non-empty strings, so args is an object by the time this gate runs and the optional chains cannot fire. Both halves of the gate - confirm:true and the confirmName echo - are killed by their own tests, including one that supplies a correct echo without confirm. Re-anchored 2026-10-28 (342 -> 344): unchanged code, moved when delete_github_repo keeps a storefront with no working DA.live sign-in (EDS-67).",
@@ -8643,7 +8643,7 @@
             "anchors": [
                 "const offset = Math.max(0, Math.trunc(args?.offset ?? 0));"
             ],
-            "line": 316,
+            "line": 320,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line is inside list_dalive_sites, past its \"org is required\" guard, which reads args?.org and returns early when it is empty - so args is an object with a non-empty org string by the time pagination is computed. Dropping the optional chain here cannot throw on any input that reaches the line. The identical line in list_github_repos has no guard in front of it and its chain IS killed, by the test that calls that tool with no argument object at all. Re-anchored 2026-10-28 (297 -> 299): unchanged code, moved when delete_github_repo keeps a storefront with no working DA.live sign-in (EDS-67).",
@@ -8656,7 +8656,7 @@
             "anchors": [
                 "const limit = Math.min(100, Math.max(1, Math.trunc(args?.limit ?? 30)));"
             ],
-            "line": 317,
+            "line": 321,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This line is inside list_dalive_sites, past its \"org is required\" guard, which reads args?.org and returns early when it is empty - so args is an object with a non-empty org string by the time pagination is computed. Dropping the optional chain here cannot throw on any input that reaches the line. The identical line in list_github_repos has no guard in front of it and its chain IS killed, by the test that calls that tool with no argument object at all. Re-anchored 2026-10-28 (298 -> 300): unchanged code, moved when delete_github_repo keeps a storefront with no working DA.live sign-in (EDS-67).",
@@ -14379,7 +14379,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 101,
+            "line": 107,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render, so the callback keeps one identity for the life of the hook exactly as it does with []. The callback closes over nothing but module-level values and a ref, so there is no stale value a wider list could refresh. Same case as the rows for lines 123 and 184 of this file; the mutant that DOES matter on this hook, replacing a real dependency list with [], is killed by 'writes the LATEST edsConfig, not the one present at mount'.",
@@ -14392,7 +14392,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 110,
+            "line": 116,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker replaces the empty dependency array with a one-element array holding a constant string. React compares dependency arrays element-wise with Object.is and never compares the array's identity, and that element is the same primitive on every render, so the callback keeps one identity for the life of the hook exactly as it does with []. The callback closes over nothing but module-level values and a ref, so there is no stale value a wider list could refresh. Same case as the rows for lines 123 and 184 of this file; the mutant that DOES matter on this hook, replacing a real dependency list with [], is killed by 'writes the LATEST edsConfig, not the one present at mount'.",

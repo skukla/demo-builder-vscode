@@ -97,6 +97,27 @@ describe('GitHubServiceCard', () => {
             expect(screen.getByText('testuser')).toBeInTheDocument();
         });
 
+        it.each([
+            ['jdoe_acme', 1],
+            ['testuser', 0],
+        ])('says what a company-managed account cannot do, and nothing for another: %s (AI-87)', (login, times) => {
+            render(
+                <TestWrapper>
+                    <GitHubServiceCard
+                        isChecking={false}
+                        isAuthenticating={false}
+                        isAuthenticated={true}
+                        user={{ login, email: null, name: null, avatarUrl: null }}
+                        onConnect={mockOnConnect}
+                        onChangeAccount={mockOnChangeAccount}
+                    />
+                </TestWrapper>
+            );
+
+            expect(screen.queryAllByText(/Your company manages this account/)).toHaveLength(times);
+            expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+        });
+
         it('should show change account button when authenticated', () => {
             // When: Component renders
             render(

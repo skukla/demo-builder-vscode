@@ -386,3 +386,23 @@ owner's go.
    the library gone from Configure, and Check for Updates no longer offering it.
 
 **Result:**
+
+#### 12.3 A GitHub account your company manages (AI-87)
+
+Needs a company-managed GitHub account (its name ends in `_` and the company) and a personal one. Nothing
+is created before step 4.
+
+1. Sign in to github.com with the company-managed account, then connect Demo Builder to it from the
+   wizard's GitHub card. Expect the card to say the company manages the account, so it can't create the
+   storefront's repository.
+2. Ask the agent: "Which GitHub account is Demo Builder using?" Expect the account's name, and that it is
+   company-managed.
+3. Ask the agent to create a storefront project. Expect it to stop before anything is created, name the
+   account, and ask you to sign in to github.com with the personal one.
+4. Do that, then let the agent go on. Expect VS Code to ask which account first, then the project created
+   under the personal account.
+5. Connect the company-managed account again. In the wizard, go past the card and choose **Create** for a
+   new repository. Expect the refusal under the name, and **Switch GitHub Account** in Create's place.
+   Press it. Expect the repository created under the account you switch to, with no second press.
+
+**Result:**

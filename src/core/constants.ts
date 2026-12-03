@@ -408,7 +408,10 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v70 (2026-11-29, DI-19): the datapacks skill names check.alreadyThere (products the store had before
 // the install, never a difference, left by an uninstall) and stops saying verify_datapack_install
 // checks every product. Existing projects would read the old claim.
-export const AI_CONTEXT_VERSION = 70;
+// v71 (2026-12-03, AI-87): create-eds-project and the home AGENTS.md say how to switch the GitHub
+// account, and what the `enterpriseManaged` hand-back means. Existing bundles would send the
+// agent to a plain sign-in, which brings the company's account back.
+export const AI_CONTEXT_VERSION = 71;
 
 /**
  * Component IDs for standardized component instance access

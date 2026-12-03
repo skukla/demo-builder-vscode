@@ -21,6 +21,7 @@ import { DaLiveContentOperations } from '../../services/daLive/daLiveContentOper
 import { createDaLiveServiceTokenProvider } from '../../services/daLive/daLiveTokenProviders';
 import { executeEdsPipeline } from '../../services/edsPipeline';
 import { knownGitHubPlain } from '../../services/errorFormatters';
+import { accountForLog } from '../../services/github/companyManagedAccount';
 import { GitHubAppService } from '../../services/github/githubAppService';
 import { GitHubFileOperations } from '../../services/github/githubFileOperations';
 import { GitHubRepoLifecycle } from '../../services/github/githubRepoLifecycle';
@@ -383,7 +384,7 @@ export async function executeStorefrontSetupPhases(
     const authenticatedLogin = edsConfig.githubAuth?.user?.login;
     logger.info(
         `[Storefront Setup] Using GitHub owner: ${githubOwner}` +
-            `${authenticatedLogin ? ` (authenticated as ${authenticatedLogin})` : ' (authenticated user unknown)'}`,
+            `${authenticatedLogin ? ` (authenticated as ${accountForLog(authenticatedLogin)})` : ' (authenticated user unknown)'}`,
     );
 
     if (!hasCodeSource(edsConfig, bundle)) {

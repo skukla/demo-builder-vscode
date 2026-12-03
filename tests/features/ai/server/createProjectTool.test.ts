@@ -9,6 +9,8 @@
  */
 
 import { AdobeOrgMismatchError } from '@/features/authentication/services/authenticationErrors';
+import { plain } from '@/core/utils/plainText';
+import { ErrorCode } from '@/types/errorCodes';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { StorefrontSetupCompletePayload } from '@/types/webviewPayloads';
 
@@ -28,6 +30,12 @@ import {
     storefrontSetup,
     toolServer,
 } from './createProjectTool.testUtils';
+
+function signedInAs(login: string): void {
+    (getGitHubServices as jest.Mock).mockReturnValueOnce({
+        tokenService: { validateToken: jest.fn(async () => ({ valid: true, user: { login } })) },
+    });
+}
 
 describe('create_project', () => {
     beforeEach(() => {
@@ -241,6 +249,50 @@ describe('create_project', () => {
             expect(storefrontSetup).not.toHaveBeenCalled();
         });
 
+        // AI-87: a company-managed account can't generate from the public template.
+        it('stops on a company-managed account before anything is made, and names it', async () => {
+            signedInAs('jdoe_acme');
+
+            const res = await toolServer().call(EDS);
+
+            expect(res).toMatchObject({
+                created: false,
+                needsAuth: 'github',
+                enterpriseManaged: true,
+                login: 'jdoe_acme',
+            });
+            expect(storefrontSetup).not.toHaveBeenCalled();
+        });
+
+        it('lets that account use a repository that is already there', async () => {
+            signedInAs('jdoe_acme');
+
+            await toolServer().call({ ...EDS, githubOwner: 'acme', adoptExisting: true });
+
+            expect(storefrontSetup).toHaveBeenCalled();
+        });
+
+        it("says the same when the account's name did not show it and GitHub refused", async () => {
+            storefrontSetup.mockResolvedValue({
+                success: false,
+                error: plain("The GitHub repository couldn't be set up."),
+                code: ErrorCode.GITHUB_ACCOUNT_MANAGED,
+            });
+
+            const res = await toolServer().call(EDS);
+
+            expect(res).toMatchObject({ created: false, needsAuth: 'github', enterpriseManaged: true });
+            // One instruction, not two: signing in again brings the same account back.
+            expect(res.hint).not.toContain('re-auth');
+            expect(res.hint).toContain('Switch the GitHub account');
+        });
+
+        it('tells storefront setup which account it is, for its log', async () => {
+            await toolServer().call(EDS);
+
+            expect(storefrontSetup.mock.calls[0][1].edsConfig.githubAuth.user.login).toBe('steve');
+        });
+
         it('hands off to DA.live auth when not signed in', async () => {
             (getDaLiveAuthService as jest.Mock).mockReturnValueOnce({
                 isAuthenticated: jest.fn(async () => false),
@@ -433,6 +485,7 @@ describe('create_project', () => {
                         repoName: 'my-repo',
                         repoMode: 'new',
                         githubOwner: 'steve',
+                        githubAuth: { isAuthenticated: true, user: { login: 'steve' } },
                         daLiveOrg: 'org',
                         daLiveSite: 'site',
                         accsEndpoint: undefined,

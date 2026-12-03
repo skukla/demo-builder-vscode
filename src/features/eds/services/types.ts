@@ -480,6 +480,7 @@ export interface EdsError {
  */
 export type GitHubErrorCode =
     | 'OAUTH_CANCELLED'
+    | 'ACCOUNT_MANAGED'
     | 'REPO_EXISTS'
     | 'AUTH_EXPIRED'
     | 'RATE_LIMITED'

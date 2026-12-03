@@ -18,7 +18,8 @@
 
 import React from 'react';
 import { ServiceCardShell, ServiceCardStatus } from './ServiceCardShell';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
+import { isCompanyManagedLogin } from '@/features/eds/services/github/companyManagedAccount';
 import type { GitHubUser } from '@/types/webviewPayloads';
 
 // GitHubUser lives in @/types/webviewPayloads — ONE declaration with the wire
@@ -45,6 +46,11 @@ export interface GitHubServiceCardProps {
     /** Show compact view (minimal details when another card is active) */
     compact?: boolean;
 }
+
+/** Said before anything is created: the account's name is enough to know (AI-87). */
+const COMPANY_ACCOUNT = plain(
+    "Your company manages this account, so it can't create the storefront's repository. Change to your personal account.",
+);
 
 /** GitHub SVG icon */
 const GitHubIcon = () => (
@@ -86,6 +92,7 @@ export function GitHubServiceCard({
                 isConnected={connected}
                 compact={compact}
                 connectedLabel={user?.login ?? ''}
+                connectedWarning={isCompanyManagedLogin(user?.login) ? COMPANY_ACCOUNT : undefined}
                 onChange={onChangeAccount}
                 error={error}
                 onAction={onConnect}

@@ -424,6 +424,22 @@ describe('useGitHubAuth Hook', () => {
             expect(result.current.orgs).toStrictEqual([]);
         });
 
+        // AI-87: after a switch, the picker still offered the old account's repositories.
+        it.each([
+            ['another account', 'personal', true],
+            ['the same account', 'octocat', false],
+        ])('drops the listed repositories when %s signs in: %s', async (_, login, dropped) => {
+            const { useGitHubAuth } = await import('@/features/eds/ui/hooks/useGitHubAuth');
+            const user = { login: 'octocat', email: null, name: null, avatarUrl: null };
+            const state = createDefaultState({ githubAuth: { isAuthenticated: true, user } });
+            renderHook(() => useGitHubAuth({ state, updateState: mockUpdateState }));
+
+            act(() => webviewClientHandlers.get('github-auth-complete')!({ isAuthenticated: true, user: { ...user, login } }));
+
+            const drops = mockUpdateState.mock.calls.filter(([update]) => 'githubReposCache' in update);
+            expect(drops).toHaveLength(dropped ? 1 : 0);
+        });
+
         it('an OAuth error ends the initial check too', async () => {
             // Otherwise the step sits on its spinner forever after a refusal.
             const result = await renderAndPush('github-oauth-error', { error: 'User cancelled' });

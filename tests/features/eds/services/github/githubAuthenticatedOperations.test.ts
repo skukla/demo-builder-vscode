@@ -3,7 +3,7 @@
  *
  * The base the three operations classes share. Whether a second call reuses the
  * client is invisible from the requests alone, so the constructor count is the
- * assertion; `invalidateOctokit` is what a token change relies on.
+ * assertion.
  */
 
 import {
@@ -81,14 +81,15 @@ describe('ensureAuthenticated', () => {
     });
 });
 
-describe('invalidateOctokit', () => {
-    it('builds a fresh client after the cached one is dropped', async () => {
-        const probe = new Probe(tokenService);
+describe('after a switch to another account', () => {
+    it('acts as the new one: the first account’s client is not reused (AI-87)', async () => {
+        const getToken = jest.fn().mockResolvedValueOnce({ token: 'old' }).mockResolvedValue({ token: 'new' });
+        const probe = new Probe({ getToken } as unknown as GitHubTokenService);
 
         await probe.request();
-        probe.invalidateOctokit();
+        await probe.request();
         await probe.request();
 
-        expect(mockOctokitConstructed).toHaveBeenCalledTimes(2);
+        expect(mockOctokitConstructed.mock.calls.map(([options]) => options)).toEqual([{ auth: 'old' }, { auth: 'new' }]);
     });
 });

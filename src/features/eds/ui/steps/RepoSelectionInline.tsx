@@ -169,6 +169,7 @@ export function RepoSelectionInline({
         handleRepoNameChange,
         handleRepoNameBlur,
         handleCreateRepository,
+        handleSwitchAccount,
     } = useRepoCreation({ state, updateState, updateEdsConfig, repoName, hasCreatedRepo });
 
     // New starts from the project's own name, as typed ("My Commerce Demo" gives
@@ -277,6 +278,7 @@ export function RepoSelectionInline({
                     onRepoNameBlur={handleRepoNameBlur}
                     onUseExisting={handleUseExisting}
                     onCreateRepository={handleCreateRepository}
+                    onSwitchAccount={handleSwitchAccount}
                 />
             )}
 

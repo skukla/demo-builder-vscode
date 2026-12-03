@@ -6,6 +6,7 @@
  * Covers:
  * - handleCheckGitHubAuth
  * - handleGitHubOAuth
+ * - handleGitHubChangeAccount
  */
 
 import type { HandlerContext } from '@/types/handlers';
@@ -182,6 +183,36 @@ describe('EDS Handlers', () => {
                     isAuthenticated: false,
                 })
             );
+        });
+    });
+
+    describe('handleGitHubChangeAccount', () => {
+        // AI-87: the browser answers with whichever account github.com is signed in to, so the
+        // words VS Code shows before it opens are the SC's one chance to get it right.
+        it('forces a fresh sign-in, saying first to sign in to github.com with the wanted account', async () => {
+            const vscode = await import('vscode');
+            const getSession = vscode.authentication.getSession as jest.Mock;
+            getSession.mockResolvedValue({ accessToken: 'new-token', account: { label: 'personal' } });
+            mockGitHubTokenService.getUserOrgs.mockResolvedValueOnce(['acme']);
+
+            const { handleGitHubChangeAccount } = await import('@/features/eds/handlers/edsGitHubHandlers');
+            const result = await handleGitHubChangeAccount(mockContext);
+
+            expect(getSession.mock.calls[0][2].forceNewSession.detail).toContain('sign in to github.com');
+            expect(result).toEqual({ success: true, data: { login: 'personal' } });
+            expect(mockContext.sendMessage).toHaveBeenCalledWith(
+                'github-auth-complete',
+                expect.objectContaining({ user: expect.objectContaining({ login: 'personal' }), orgs: ['acme'] }),
+            );
+        });
+
+        it('names nobody when the SC cancelled', async () => {
+            const vscode = await import('vscode');
+            (vscode.authentication.getSession as jest.Mock).mockResolvedValue(undefined);
+
+            const { handleGitHubChangeAccount } = await import('@/features/eds/handlers/edsGitHubHandlers');
+
+            expect(await handleGitHubChangeAccount(mockContext)).toEqual({ success: true });
         });
     });
 

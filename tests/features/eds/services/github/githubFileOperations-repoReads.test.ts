@@ -60,17 +60,6 @@ describe('ensureAuthenticated', () => {
 
         expect(mockOctokitConstructed).toHaveBeenCalledTimes(1);
     });
-
-    it('builds a fresh client after the token changes', async () => {
-        mockRequest.mockResolvedValue({ data: { commit: { sha: 'head-sha' } } });
-        const service = ops();
-
-        await service.getLatestCommitSha('me', 'shop');
-        service.invalidateOctokit();
-        await service.getLatestCommitSha('me', 'shop');
-
-        expect(mockOctokitConstructed).toHaveBeenCalledTimes(2);
-    });
 });
 
 describe('getLatestCommitMessage', () => {

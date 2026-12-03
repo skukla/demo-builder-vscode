@@ -249,7 +249,7 @@ each item's own file; what has already landed against an item is in its
 | `AI-84` | fix | [Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register](2026-11-24-copilot-chat-finds-demo-builder-in-any-window.md) | — | high | backlog |
 | `AI-85` | fix | [The prompt library opens without a project, and prompts are not tied to one](2026-11-30-prompt-library-needs-no-project.md) | — | high | backlog |
 | `AI-86` | fix | [Agents can name a project the way the wizard does, spaces included](2026-11-30-create-project-takes-a-display-name.md) | — | high | backlog |
-| `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | backlog |
+| `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | built |
 | `AI-88` | fix | [A failed create, delete or reset by an agent flashes "done" in the window](2026-12-03-agent-failed-answers-read-done.md) | — | med | built |
 | `AI-89` | fix | [A confirmed agent call refused before it starts still flashes "done"](2026-12-03-agent-refusals-without-an-outcome.md) | — | low | built |
 | `AI-90` | fix | [Three more agent refusals still flash "done"](2026-12-03-agent-updates-and-delete-refusals.md) | — | low | built |

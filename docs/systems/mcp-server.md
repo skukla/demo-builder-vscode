@@ -1524,6 +1524,15 @@ extension-side in `agentOperationNotifier.ts`:
   function a screen's Sign In button and the palette's Sign In command run in person
   mode; it never forces. `tests/templates/spine-chokepoints.test.ts` pins that only it,
   the in-flow guard (`ensureAdobeIOAuth`) and the org switch start an Adobe sign-in.
+- **`sign_in(provider:"github")` signs in, or switches the account.** It answers the
+  account it ended on (`login`, and whether it `changed`). `switchAccount: true` runs the
+  same change-account flow as the GitHub card's Change. github.com signs in whoever the
+  browser is signed in as, so the SC signs in there as the right account first.
+- **A company-managed GitHub account can't create a storefront.** GitHub refuses to let one
+  generate from a public template. `get_auth_status` shows `github.enterpriseManaged: true`,
+  and `create_project` answers `{ needsAuth: 'github', enterpriseManaged: true, login,
+  needsUser, next }` before it creates anything (`companyManagedAccount.ts`). Signing in again
+  without `switchAccount` brings the same account back.
 - **A forced Adobe sign-in signs out of DA.live** (measured 2026-10-28). When an agent's
   `sign_in(provider:"adobe")` falls back to the forced sign-in and that ends a working
   DA.live sign-in, the result carries `notices` and `next` instead of a dialog; any other

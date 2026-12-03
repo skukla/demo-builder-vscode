@@ -302,21 +302,5 @@ describe('GitHubRepoOperations — Octokit paths', () => {
                 'Not authenticated'
             );
         });
-
-        it('drops the cached client when it is invalidated', async () => {
-            // Given: a service with a cached client
-            mockRequest.mockResolvedValue({ data: apiRepo() });
-            const service = build();
-            await service.getRepository('owner', 'repo');
-
-            // When: the client is invalidated and used again
-            service.invalidateOctokit();
-            await service.getRepository('owner', 'repo');
-
-            // Then: a second client is built — without the drop, a client holding a
-            // stale token would keep answering
-            expect(mockOctokitConstructor).toHaveBeenCalledTimes(2);
-            expect(mockRequest).toHaveBeenCalledTimes(2);
-        });
     });
 });

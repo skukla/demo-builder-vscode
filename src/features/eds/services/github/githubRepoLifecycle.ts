@@ -17,6 +17,7 @@ import type {
     GitHubRepo,
     GitHubApiError,
 } from '../types';
+import { companyManagedCode, companyManagedSentence } from './companyManagedAccount';
 import { GitHubAuthenticatedOperations } from './githubAuthenticatedOperations';
 import { explainOrgRefusal } from './githubOrgRefusal';
 import { toGitHubRepo } from './githubRepoRecord';
@@ -89,6 +90,7 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
             const apiError = error as GitHubApiError & {
                 errors?: Array<{ message: string }>;
             };
+            await this.refuseCompanyManaged(error);
             const orgRefusal = explainOrgRefusal(error, targetOwner ?? templateOwner);
             if (orgRefusal) throw new PlainError(orgRefusal);
 
@@ -127,6 +129,7 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
             created = toGitHubRepo(response.data);
         } catch (error) {
             const apiError = error as GitHubApiError & { errors?: Array<{ message: string }> };
+            await this.refuseCompanyManaged(error);
             const orgRefusal = targetOwner ? explainOrgRefusal(error, targetOwner) : undefined;
             if (orgRefusal) throw new PlainError(orgRefusal);
             if (apiError.status === 422 && apiError.errors?.some((e) => e.message.includes('already exists'))) {
@@ -143,6 +146,13 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
         }
         await this.turnOffActions(created.fullName);
         return created;
+    }
+
+    /** When GitHub refused because a company manages the account: say so, and which account it is (AI-87). */
+    private async refuseCompanyManaged(error: unknown): Promise<void> {
+        if (!companyManagedCode(error).code) return;
+        const { user } = await this.tokenService.validateToken({ clearInvalid: false });
+        throw new PlainError(companyManagedSentence(user?.login), (error as Error).message);
     }
 
     /**

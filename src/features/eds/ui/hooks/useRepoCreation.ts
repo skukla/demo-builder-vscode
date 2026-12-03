@@ -12,6 +12,7 @@
 import { useCallback, useState } from 'react';
 import { edsConfigStringDefaults, type WizardEdsConfig } from '../helpers/edsConfigDefaults';
 import type { RepoCreationState } from '../steps/repoSelectionInline.helpers';
+import { useGitHubAccountSwitch } from './useGitHubAccountSwitch';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
 import { failureSentence } from '@/core/utils/failureSentence';
 import { plain, type PlainText } from '@/core/utils/plainText';
@@ -20,6 +21,7 @@ import {
     getRepositoryNameError,
     normalizeRepositoryName,
 } from '@/core/validation/normalizers';
+import { ErrorCode } from '@/types/errorCodes';
 import type { GitHubRepoItem } from '@/types/webview';
 import type { BaseStepProps } from '@/types/wizard';
 
@@ -49,6 +51,8 @@ export interface UseRepoCreationResult {
     handleRepoNameChange: (value: string) => void;
     handleRepoNameBlur: () => void;
     handleCreateRepository: () => Promise<void>;
+    /** Switch the GitHub account a company manages for another, then create the repository with it. */
+    handleSwitchAccount: () => void;
 }
 
 /**
@@ -135,6 +139,7 @@ export function useRepoCreation({
                 success: boolean;
                 data?: { owner: string; name: string; url: string; fullName: string };
                 error?: PlainText;
+                code?: ErrorCode;
             }>('create-github-repo', {
                 repoName,
                 templateOwner,
@@ -145,7 +150,12 @@ export function useRepoCreation({
             });
 
             if (!result.success || !result.data) {
-                setRepoCreationState({ isCreating: false, isCreated: false, error: result.error ?? plain('The repository was not created.') });
+                setRepoCreationState({
+                    isCreating: false,
+                    isCreated: false,
+                    error: result.error ?? plain('The repository was not created.'),
+                    ...(result.code === ErrorCode.GITHUB_ACCOUNT_MANAGED ? { accountManaged: true } : {}),
+                });
                 return;
             }
 
@@ -202,6 +212,20 @@ export function useRepoCreation({
         }
     }, [repoName, edsConfig, state.githubReposCache, state.demo, state.importedFrom, updateState]);
 
+    const switchAccount = useGitHubAccountSwitch({
+        login: edsConfig?.githubAuth?.user?.login,
+        // The switch dropped the old account's list, and the open picker asks only once. Asked for
+        // after the creation, so a list read before it can't replace one that has the new repository.
+        onResume: () => void handleCreateRepository().then(() => webviewClient.postMessage('get-github-repos')),
+        onFailed: (failure) =>
+            setRepoCreationState({ isCreating: false, isCreated: false, ...failure, accountManaged: true }),
+    });
+    const handleSwitchAccount = useCallback(() => {
+        // Busy until the sign-in answers; the creation it goes on to keeps it so.
+        setRepoCreationState({ isCreating: true, isCreated: false });
+        switchAccount();
+    }, [switchAccount]);
+
     return {
         repoNameError,
         repoNameInput,
@@ -211,5 +235,6 @@ export function useRepoCreation({
         handleRepoNameChange,
         handleRepoNameBlur,
         handleCreateRepository,
+        handleSwitchAccount,
     };
 }

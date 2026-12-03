@@ -13,6 +13,7 @@
  * @module features/eds/handlers/storefrontSetup/storefrontSetupHandlers
  */
 
+import { companyManagedCode } from '../../services/github/companyManagedAccount';
 import { ensureDaLiveAuth, explainAbsentOverlay, resolveByomOverlayConfig } from '../edsHelpers';
 import { rehydratePackageDerivedConfig } from './storefrontSetupConfigRehydration';
 import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './storefrontSetupPhases';
@@ -330,8 +331,9 @@ async function runStorefrontSetup(
         await context.sendMessage('storefront-setup-error', {
             message: 'Storefront setup failed',
             error: said,
+            ...companyManagedCode(error),
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: said, ...agentDetailOf(error) };
+        return { success: false, error: said, ...agentDetailOf(error), ...companyManagedCode(error) };
     }
 }
 

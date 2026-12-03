@@ -33,6 +33,7 @@ import { type TokenProvider } from '@/features/eds/services/daLive/daLiveApiClie
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
 import { DaLiveOrgOperations } from '@/features/eds/services/daLive/daLiveOrgOperations';
 import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive/daLiveTokenProviders';
+import { companyManagedCode, companyManagedHandoff } from '@/features/eds/services/github/companyManagedAccount';
 import { projectsSharingRepo } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { deleteStorefrontRepository } from '@/features/eds/services/storefront/storefrontCodeRemoval';
 import { tearDownStorefront } from '@/features/eds/services/storefront/storefrontTeardown';
@@ -195,7 +196,10 @@ export function registerCloudResourceTools(
                 );
             } catch (err) {
                 const error = err instanceof Error ? err.message : String(err);
-                return asText({ created: false, error }, knownCause(err));
+                const refused = companyManagedCode(err).code
+                    ? companyManagedHandoff((await github.tokenService.validateToken({ clearInvalid: false })).user?.login)
+                    : {};
+                return asText({ ...refused, created: false, error }, knownCause(err));
             }
 
             // The repo EXISTS before its template content does. Reporting success

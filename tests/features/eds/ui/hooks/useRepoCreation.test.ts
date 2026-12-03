@@ -10,7 +10,7 @@
  * same flow through the real form.
  */
 
-import { mockRequest } from '../../../../helpers/webviewClientMock';
+import { mockPostMessage, mockRequest, webviewClientHandlers } from '../../../../helpers/webviewClientMock';
 import { act, renderHook } from '@testing-library/react';
 import { makeAddedDemo } from '../../../../helpers/demoPackageFixtures';
 import {
@@ -18,6 +18,8 @@ import {
     type UseRepoCreationOptions,
 } from '@/features/eds/ui/hooks/useRepoCreation';
 import { getRepositoryNameError } from '@/core/validation/normalizers';
+import { plain } from '@/core/utils/plainText';
+import { ErrorCode } from '@/types/errorCodes';
 import type { EDSConfig, GitHubRepoItem, WizardState } from '@/types/webview';
 
 const NOW = new Date('2026-10-09T08:00:00.000Z');
@@ -447,6 +449,57 @@ describe('useRepoCreation — what the callbacks see after the inputs move', () 
         expect(updateState.mock.calls[0][0].githubReposCache.map((r: GitHubRepoItem) => r.id))
             .toStrictEqual(['testuser/my-store', 'testuser/older-store']);
         expect(updateState.mock.calls[0][0].edsConfig.templateRepo).toBe('newer-template');
+    });
+
+    // AI-87: GitHub refused a company-managed account; the SC switches and the creation goes on.
+    describe('a company-managed GitHub account', () => {
+        const REFUSED = { success: false, error: plain('A company account.'), code: ErrorCode.GITHUB_ACCOUNT_MANAGED };
+        const as = (login: string) => ({
+            state: stateWith(
+                edsConfigWith({
+                    githubAuth: { isAuthenticated: true, user: { login, email: null, name: null, avatarUrl: null } },
+                }),
+            ),
+        });
+
+        async function refusedThenSwitching() {
+            mockRequest.mockResolvedValueOnce(REFUSED);
+            const hook = setup(as('jdoe_acme'));
+            await act(() => hook.result.current.handleCreateRepository());
+            expect(hook.result.current.repoCreationState).toMatchObject({ error: 'A company account.', accountManaged: true });
+            act(() => hook.result.current.handleSwitchAccount());
+            expect(mockPostMessage.mock.calls.map(([type]) => type)).toContain('github-change-account');
+            expect(hook.result.current.repoCreationState.isCreating).toBe(true);
+            return hook;
+        }
+
+        it('creates the repository once the new account is in the wizard, and not before', async () => {
+            const { rerender, options, result } = await refusedThenSwitching();
+            mockRequest.mockClear();
+            mockRequest.mockResolvedValueOnce({ success: true, data: CREATED });
+            const user = { login: 'personal', email: null, name: null, avatarUrl: null };
+
+            act(() => webviewClientHandlers.get('github-auth-complete')!({ isAuthenticated: true, user }));
+            expect(mockRequest).not.toHaveBeenCalled();
+            await act(async () => rerender({ ...options, ...as('personal') }));
+
+            expect(mockRequest).toHaveBeenCalledTimes(1);
+            expect(mockRequest.mock.calls[0][1].repoName).toBe('my-store');
+            expect(result.current.repoCreationState).toMatchObject({ isCreated: true });
+            // The open picker asked for its list under the old account, and asks only once.
+            expect(mockPostMessage.mock.lastCall?.[0]).toBe('get-github-repos');
+        });
+
+        it.each([
+            ['github-auth-status', { isAuthenticated: false }, 'The GitHub sign-in was cancelled.'],
+            ['github-oauth-error', { error: plain("Couldn't change the GitHub account.") }, "Couldn't change the GitHub account."],
+        ])('says why on %s, and still offers the switch', async (message, payload, said) => {
+            const { result } = await refusedThenSwitching();
+
+            act(() => webviewClientHandlers.get(message)!(payload));
+
+            expect(result.current.repoCreationState).toEqual({ isCreating: false, isCreated: false, error: said, accountManaged: true });
+        });
     });
 
     it('patches through the current edsConfig updater', () => {

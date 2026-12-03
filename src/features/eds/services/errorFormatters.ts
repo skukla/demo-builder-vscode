@@ -10,6 +10,7 @@
  * different job and lives in `github/githubWriteRejection.ts`.
  */
 
+import { COMPANY_MANAGED_REFUSAL } from './github/companyManagedAccount';
 import type { EdsError, GitHubErrorCode, HelixErrorCode } from './types';
 import { inBrackets } from '@/core/utils/failureSentence';
 import { knownPlain, plainOf, translated, type PlainText } from '@/core/utils/plainText';
@@ -91,6 +92,13 @@ const GITHUB_ERROR_PATTERNS: Record<GitHubErrorCode, ErrorTableEntry> = {
         patterns: [/oauth.*cancel/i, /cancelled/i, /user cancelled/i],
         userMessage: 'GitHub sign-in was cancelled. Please try again to authenticate.',
         recoveryHint: 'Click the Sign In button to start the authentication process again.',
+    },
+    // Before AUTH_EXPIRED: GitHub's words start "Unauthorized", and signing in again changes nothing (AI-87).
+    ACCOUNT_MANAGED: {
+        patterns: [COMPANY_MANAGED_REFUSAL],
+        userMessage:
+            "You're signed in to GitHub with an account your company manages, and GitHub doesn't let it do this. Switch to your personal GitHub account.",
+        recoveryHint: 'On the GitHub card, click Change.',
     },
     REPO_EXISTS: {
         patterns: [/already exists/i, /name.*exists/i, /repository.*exists/i],

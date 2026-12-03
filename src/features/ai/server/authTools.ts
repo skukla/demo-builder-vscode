@@ -18,15 +18,17 @@ import { agentNotice } from './agentNotice';
 import { asRawText, asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { signInToAdobe } from '@/features/authentication/handlers/signInToAdobe';
+import type { GitHubSignedIn } from '@/features/eds/handlers/edsGitHubHandlers';
 import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
 import {
     getDaLiveAuthService,
     getGitHubServices,
     showDaLiveAuthQuickPick,
 } from '@/features/eds/handlers/edsHelpers';
+import { isCompanyManagedLogin } from '@/features/eds/services/github/companyManagedAccount';
 import { GITHUB_SCOPES } from '@/features/eds/services/types';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -40,6 +42,8 @@ interface ProviderStatus {
     expiresInMinutes?: number;
     /** GitHub only: the authenticated username. */
     login?: string;
+    /** GitHub only: whether a company manages the account, which then can't create a storefront repository. */
+    enterpriseManaged?: boolean;
     /** GitHub only: orgs this user belongs to — the namespaces a repo can be created in. */
     orgs?: string[];
     /** GitHub only: where the credential lives — 'stored-token' (extension storage) or
@@ -90,6 +94,7 @@ async function githubStatus(ctx: HandlerContext): Promise<ProviderStatus> {
         authenticated: true,
         via: 'stored-token',
         login: validation.user?.login,
+        enterpriseManaged: isCompanyManagedLogin(validation.user?.login),
         ...(orgs ? { orgs } : {}),
     };
 }
@@ -112,7 +117,12 @@ async function githubVsCodeSessionStatus(storedTokenRejected: boolean): Promise<
         session = undefined;
     }
     if (session) {
-        return { authenticated: true, via: 'vscode-session', login: session.account.label };
+        return {
+            authenticated: true,
+            via: 'vscode-session',
+            login: session.account.label,
+            enterpriseManaged: isCompanyManagedLogin(session.account.label),
+        };
     }
     if (storedTokenRejected) {
         return {
@@ -131,6 +141,53 @@ async function githubVsCodeSessionStatus(storedTokenRejected: boolean): Promise<
             'not necessarily mean the user must sign in.',
     };
 }
+
+/**
+ * Sign in to GitHub, or switch to another account, and say which account it is now. Both run the
+ * card's own handlers. A plain sign-in takes the session VS Code already holds, so one that
+ * changed nothing must not read as if it had (AI-87: an agent took that for a fresh sign-in and
+ * met the same refusal).
+ */
+async function signInToGitHubFor(
+    ctx: HandlerContext,
+    switchAccount: boolean,
+): Promise<{ success: boolean; changed: boolean; error?: PlainText; [key: string]: unknown }> {
+    const before = await safeStatus(() => githubStatus(ctx));
+    const previousLogin = before.login;
+    const { success, data, ...failure } = await dispatchHandler(
+        edsHandlers,
+        ctx,
+        switchAccount ? 'github-change-account' : 'github-oauth',
+        {},
+    );
+    const login = (data as GitHubSignedIn | undefined)?.login;
+    const who = { ...(login ? { login } : {}), ...(previousLogin ? { previousLogin } : {}) };
+    if (!success || !login) {
+        return {
+            success: false,
+            // A cancel answers with no failure of its own.
+            error: plain('The GitHub sign-in was cancelled.'),
+            ...failure,
+            ...who,
+            changed: false,
+        };
+    }
+    const changed = login !== previousLogin;
+    if (changed) return { success: true, ...who, changed };
+    if (switchAccount) return { success: true, ...who, changed, note: SAME_AFTER_SWITCH };
+    // With no working stored sign-in before, the same account is still a sign-in that did its job.
+    return { success: true, ...who, changed, ...(before.via === 'stored-token' ? { note: SAME_AFTER_SIGN_IN } : {}) };
+}
+
+/** A plain sign-in that brought the same account back. */
+const SAME_AFTER_SIGN_IN =
+    'Still the same account: VS Code already held its sign-in, so nothing changed. To use another one, call ' +
+    'sign_in(provider:"github", switchAccount:true, confirm:true).';
+
+/** A switch that brought the same account back. */
+const SAME_AFTER_SWITCH =
+    'Still the same account: the browser is signed in to github.com with it. Ask the user to sign in to ' +
+    'github.com with the other account, then call this again.';
 
 /** What an agent offers after a notice that DA.live was signed out. */
 const DA_LIVE_SIGN_IN_NEXT =
@@ -209,7 +266,7 @@ export function registerAuthTools(server: McpToolServer, ctxFactory: () => Handl
             annotations: { readOnlyHint: true, destructiveHint: false },
             title: 'Get Auth Status',
             description:
-                'Report Adobe / GitHub / DA.live authentication status, with the GitHub user + orgs a repo can be created in, and the pinned DA.live namespace. dalive.authenticated is "unknown" when Adobe could not be reached to check the stored sign-in. No side effects.',
+                'Report Adobe / GitHub / DA.live authentication status, with the GitHub user + orgs a repo can be created in, and the pinned DA.live namespace. github.enterpriseManaged true: a company manages the account, so it can\'t create a storefront repository (sign_in switchAccount changes it). dalive.authenticated is "unknown" when Adobe could not be reached to check the stored sign-in. No side effects.',
             inputSchema: {},
         },
         async () => {
@@ -232,12 +289,19 @@ export function registerAuthTools(server: McpToolServer, ctxFactory: () => Handl
                 'Open an interactive sign-in to refresh an expired session (opens a browser). ' +
                 'Requires confirm:true. For provider "adobe", notices in the result say what the ' +
                 'sign-in ended elsewhere (a forced Adobe sign-in also signs out of DA.live). ' +
+                'For provider "github" it answers login, previousLogin and changed; a plain sign-in usually ' +
+                'brings back the account VS Code already holds. To use a DIFFERENT GitHub account, pass ' +
+                'switchAccount:true, after asking the user to sign in to github.com with it in their browser. ' +
                 'For provider "dalive" it returns immediately after ' +
                 'opening the prompts — poll get_auth_status until dalive.authenticated is true.',
             inputSchema: {
                 provider: z
                     .enum(['adobe', 'github', 'dalive'])
                     .describe('Which service to sign in to'),
+                switchAccount: z
+                    .boolean()
+                    .optional()
+                    .describe('GitHub only: sign in as a different account, the one the browser is signed in to github.com with'),
                 confirm: z
                     .boolean()
                     .optional()
@@ -253,6 +317,9 @@ export function registerAuthTools(server: McpToolServer, ctxFactory: () => Handl
             }
             const ctx = ctxFactory();
             const provider = args.provider as 'adobe' | 'github' | 'dalive';
+            if (args.switchAccount === true && provider !== 'github') {
+                return asRawText('switchAccount is for provider "github" only. Nothing was signed in.', { isError: true });
+            }
 
             if (provider === 'adobe') {
                 // A re-auth may switch to a different account, so drop the prior
@@ -271,8 +338,8 @@ export function registerAuthTools(server: McpToolServer, ctxFactory: () => Handl
                 });
             }
             if (provider === 'github') {
-                const res = await dispatchHandler(edsHandlers, ctx, 'github-oauth', {});
-                return asText({ provider, success: res.success });
+                const answer = await signInToGitHubFor(ctx, args.switchAccount === true);
+                return asText({ provider, ...answer }, answer.error);
             }
             // dalive — DA.live has no headless token grant, so sign-in completes
             // through native VS Code prompts: namespace (skipped when one is
