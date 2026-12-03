@@ -92,12 +92,14 @@ import {
  * step's refusal (`refused.error`) is thrown whole as a `PlainError`, and an agent tool's refusal
  * before its handler (`refused`) is answered whole. Lowered 2026-12-03 (its third part, the updates):
  * `handedOn` to 333, `messageFields` to 144 and `callsNotFollowed` to 38.
+ * Lowered again 2026-12-03 (step 6's first part: the error fields a screen draws are typed): `uiWords` to
+ * 41, `messageFields` to 127 and `handedOn` to 332.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 50,
+    uiWords: 41,
     modalWarnings: 0,
-    messageFields: 144,
-    handedOn: 333,
+    messageFields: 127,
+    handedOn: 332,
     callsNotFollowed: 38,
 };
 
@@ -138,6 +140,8 @@ const INVARIANT_CEILING = 51;
  * or a typed sentence's raw half reads. The AI tools 153 -> 152 the same day: an agent's refused unmark.
  * Updates 74 -> 39 (2026-12-03, its third part): what it keeps names a file, a commit or a fix's id
  * for an agent and the log, beside the sentence the SC reads.
+ * The AI tools 152 -> 151, core/communication 3 -> 2, core/state 4 -> 3 and core/ui 2 -> 0 (2026-12-03,
+ * step 6's first part): a request to the extension now rejects with a sentence of ours.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
@@ -149,7 +153,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     prerequisites: 1,
     dashboard: 1,
     'projects-dashboard': 5,
-    ai: 152,
+    ai: 151,
     mcp: 27,
     'mcp-server': 2,
     authentication: 29,
@@ -158,13 +162,13 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     components: 9,
     extension: 0,
     types: 1,
-    'core/communication': 3,
+    'core/communication': 2,
     'core/config': 1,
     'core/handlers': 0,
     'core/logging': 1,
     'core/shell': 13,
-    'core/state': 4,
-    'core/ui': 2,
+    'core/state': 3,
+    'core/ui': 0,
     'core/utils': 4,
     'core/validation': 20,
     'core/vscode': 0,
@@ -336,10 +340,9 @@ describe('every own failure sentence is listed', () => {
     });
 
     it('CONTROL: reads failure lists', () => {
-        // Slice 2e marked the project reader's newer-version warning; the unknown-settings one names
-        // the file's own fields, so it is still a site.
-        const reader = 'src/core/state/projectFileReader.ts';
-        expect(readAt(reader, 'warnings.push(')).toStrictEqual(['ownLiteral failureList']);
+        // The component check's own failure list, not marked plain.
+        const resolver = 'src/features/components/services/DependencyResolver.ts';
+        expect(readAt(resolver, 'errors.push(')).toStrictEqual(['ownLiteral failureList']);
     });
 
     it('CONTROL: words passed to a failure helper are sites', () => {

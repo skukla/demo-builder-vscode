@@ -67,7 +67,7 @@ export interface SiteAccessInitialData {
 /** Something the Site access screen tells the SC, and what they can do about it. */
 export interface SiteAccessNotice {
     tone: 'success' | 'warning' | 'error';
-    message: string;
+    message: PlainText;
     /** Pages that fix it, opened in the browser. Only the allow-listed GitHub pages. */
     links?: SiteAccessLink[];
     /** The fix is done on GitHub and lands within minutes: offer to check for it. */
@@ -349,7 +349,7 @@ export type MeshStatus =
 export interface MeshStatusInfo {
     status: MeshStatus;
     endpoint?: string;
-    message?: string;
+    message?: PlainText;
 }
 
 /**
@@ -407,7 +407,7 @@ export interface FinishSetupStatus {
 /** `meshStatusUpdate` — mesh-only status push (deploy flows). */
 export interface MeshStatusUpdatePayload {
     status: MeshStatus;
-    message?: string;
+    message?: PlainText;
     endpoint?: string;
 }
 
@@ -427,7 +427,7 @@ export type AppBuilderComponentRowStatus =
 export interface AppBuilderComponentStatusUpdatePayload {
     id: string;
     status: AppBuilderComponentRowStatus;
-    message?: string;
+    message?: PlainText;
     /** Optional label refresh — the rename handler rides it on this channel. */
     name?: string;
 }
@@ -707,7 +707,7 @@ export interface PrerequisiteStatusPayload {
     /** Senders never push 'pending' — a row is born pending, not set to it. */
     status: 'checking' | 'success' | 'error' | 'warning';
     /** Absent on the bare 'checking' pushes; the row keeps its spinner text. */
-    message?: string;
+    message?: PlainText;
     description?: string;
     /** Sent by every push; the webview derives optionality from the loaded list and ignores this. */
     required: boolean;
@@ -811,7 +811,7 @@ export interface GitHubAuthStatusPayload {
     user?: GitHubUser;
     /** GitHub orgs the user is a member of — populates the wizard's namespace picker */
     orgs?: string[];
-    error?: string;
+    error?: PlainText;
 }
 
 /** `github-oauth-error` — OAuth flow failure/cancellation. */
@@ -843,7 +843,7 @@ export interface DaLiveTokenStoredPayload {
     success: boolean;
     /** From the token's claims, on success. */
     email?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /** `dalive-token-with-org-result` — combined token store + org verification. */

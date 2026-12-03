@@ -23,7 +23,7 @@
 
 import type * as vscode from 'vscode';
 import { maskEmail } from '@/core/utils/maskEmail';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import {
     describeAdminIdentityMismatch,
@@ -73,7 +73,7 @@ export interface SiteAccessListing {
      * email, so this most likely explains the refusal. `explanation` is the
      * sentence to show a person.
      */
-    identityMismatch?: AdminIdentityMismatch & { explanation: string };
+    identityMismatch?: AdminIdentityMismatch & { explanation: PlainText };
     error?: string;
 }
 

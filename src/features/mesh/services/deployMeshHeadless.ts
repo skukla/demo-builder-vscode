@@ -22,7 +22,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { agentDetailOf } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import { ensureMeshApiSubscribed } from '@/features/app-builder/services/ensureMeshApiSubscribed';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
@@ -74,7 +74,7 @@ export interface DeployMeshHeadlessDeps {
     /** Status telegraph (dashboard badge). No-op for headless callers. */
     onStatus?: (
         status: MeshDeployStatus,
-        message?: string,
+        message?: PlainText,
         endpoint?: string
     ) => void | Promise<void>;
     /** Deploy progress (notification). No-op for headless callers. */
@@ -93,7 +93,7 @@ export async function deployMeshHeadless(
     const { project, stateManager, logger, extensionPath, onStatus, onProgress } = deps;
     const { authManager } = deps;
 
-    await onStatus?.('deploying', 'Checking requirements');
+    await onStatus?.('deploying', plain('Checking requirements'));
     onProgress?.(OPERATION_STAGES.checkingRequirements.label);
 
     // PRE-FLIGHT: auth + correct org context (the shared gate). Passes silently
@@ -121,7 +121,7 @@ export async function deployMeshHeadless(
     if (projectRequiresAppBuilder(project, registry)) {
         const permission = await authManager.testDeveloperPermissions();
         if (!permission.hasPermissions) {
-            await onStatus?.('error', 'Developer access required');
+            await onStatus?.('error', plain('Developer access required'));
             return {
                 success: false,
                 blockedBy: 'permission',
@@ -137,7 +137,7 @@ export async function deployMeshHeadless(
         return { success: false, blockedBy: 'no-mesh' };
     }
 
-    await onStatus?.('deploying', 'Starting deployment');
+    await onStatus?.('deploying', plain('Starting deployment'));
     meshComponent.status = 'deploying';
     await stateManager.saveProject(project);
 
@@ -249,7 +249,7 @@ export async function deployMeshHeadless(
             return { success: true, meshId: deployedMeshId, endpoint: deployedEndpoint };
         });
     } catch (error) {
-        await onStatus?.('error', 'Deployment failed');
+        await onStatus?.('error', plain('Deployment failed'));
         // Same as the success path: recordDeployOutcome below mirrors 'error'
         // onto the instance, so setting it by hand here only risks the two
         // disagreeing.

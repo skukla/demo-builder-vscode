@@ -89,7 +89,7 @@ const ROWS: PendingUpdateRow[] = [
         label: 'ERP Integration and Tailspin ERP',
         detail: 'update available',
         ticked: false,
-        lockedReason: 'This project uses a different Adobe organization',
+        lockedReason: plain('This project uses a different Adobe organization'),
     },
 ];
 

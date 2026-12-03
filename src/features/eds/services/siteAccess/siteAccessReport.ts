@@ -14,6 +14,8 @@
  * @module features/eds/services/siteAccess/siteAccessReport
  */
 
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { describeNoAdminRoleRemedy } from '@/features/eds/services/configService/noAdminRoleRemedy';
 import type {
     SiteAccessListing,
@@ -25,22 +27,28 @@ import type {
 } from '@/features/eds/services/daLive/contentAccessManagerHeadless';
 import type { SiteAccessList, SiteAccessNotice } from '@/types/webviewPayloads';
 
-const SIGN_IN = 'No DA.live credential is stored. Sign in to DA.live, then try again.';
-const NOT_SEEN =
-    'The change was accepted but did not show up when re-read. ' +
-    'Wait a moment and check the list again before relying on it.';
+const SIGN_IN = plain('You are not signed in to DA.live. Sign in, then try again.');
+const NOT_SEEN = plain(
+    'The change was accepted but did not show up when re-read. Wait a moment and check the list again before relying on it.',
+);
+const NOT_AN_ADDRESS = plain('That is not an email address.');
+/** The one change the service's own rule refuses here: a site nobody administers cannot be given back. */
+const LAST_ADMIN = plain('That is the last configuration admin. Add another admin first, then remove this one.');
 
 const APP_SETTINGS = { id: 'github-app-settings', label: 'Open GitHub App Settings' } as const;
 const CODE_SYNC_APP = { id: 'code-sync-app', label: 'Open Code Sync App' } as const;
 const EMAIL_SETTINGS = { id: 'github-email-settings', label: 'Open GitHub Email Settings' } as const;
 
-function warning(message: string, extra: Partial<SiteAccessNotice> = {}): SiteAccessNotice {
+function warning(message: PlainText, extra: Partial<SiteAccessNotice> = {}): SiteAccessNotice {
     return { tone: 'warning', message, ...extra };
 }
 
-function failed(error: string | undefined): SiteAccessNotice {
-    return { tone: 'error', message: `The change did not go through: ${error ?? 'unknown error'}` };
+/** `<stem>: <cause>` when the service's reader gave a cause in our words, else `<stem>.` */
+function failed(stem: PlainText, cause: PlainText | undefined): SiteAccessNotice {
+    return { tone: 'error', message: cause ? plainLine`${stem}: ${cause}` : plainLine`${stem}.` };
 }
+
+const CHANGE_FAILED = plain('The change did not go through');
 
 /**
  * Who administers the site. Org admins are shown but not removable: they hold
@@ -65,19 +73,21 @@ export function adminListOf(listing: SiteAccessListing, owner: string): SiteAcce
     };
 }
 
+function siteOf(listing: SiteAccessListing): PlainText {
+    return listing.site ? plainName(listing.site) : plain('this site');
+}
+
 /** Why the admin list cannot be changed, with what is left to try; nothing when it can. */
 function adminRefusal(listing: SiteAccessListing, owner: string): SiteAccessNotice | undefined {
     if (listing.status === 'ok' && listing.canManage) return undefined;
     if (listing.status === 'no_site') {
         return warning(
-            'This project has no Edge Delivery storefront, so it has no site configuration to manage.',
+            plain('This project has no Edge Delivery storefront, so it has no site configuration to manage.'),
         );
     }
     if (listing.status === 'no_credential') return warning(SIGN_IN);
     if (listing.status !== 'not_authorized' && listing.status !== 'ok') {
-        return warning(
-            `Could not read the site configuration for ${listing.site}.`,
-        );
+        return warning(plainLine`Could not read the site configuration for ${siteOf(listing)}.`);
     }
     return noRoleRemedy(listing, owner);
 }
@@ -89,7 +99,8 @@ function adminRefusal(listing: SiteAccessListing, owner: string): SiteAccessNoti
  */
 function noRoleRemedy(listing: SiteAccessListing, owner: string): SiteAccessNotice {
     const admins = listing.orgAdmins ?? [];
-    const intro = `You hold no admin role on ${listing.site}.`;
+    const everyAdmin = plainList(admins.map(plainName));
+    const intro = plainLine`You hold no admin role on ${siteOf(listing)}.`;
     const mismatch = listing.identityMismatch;
     if (mismatch) {
         // The email change comes FIRST: the reinstall grants the role to whichever
@@ -97,21 +108,21 @@ function noRoleRemedy(listing: SiteAccessListing, owner: string): SiteAccessNoti
         // wrong one.
         if (admins.length > 0) {
             return warning(
-                `${intro} ${mismatch.explanation} An org admin can also add you without any of that: ${admins.join(', ')}.`,
+                plainLine`${intro} ${mismatch.explanation} An org admin can also add you without any of that: ${everyAdmin}.`,
             );
         }
-        return warning(`${intro} ${mismatch.explanation} ${describeNoAdminRoleRemedy(owner)}`, {
+        return warning(plainLine`${intro} ${mismatch.explanation} ${describeNoAdminRoleRemedy(owner)}`, {
             links: [EMAIL_SETTINGS, APP_SETTINGS],
             offerWait: true,
         });
     }
     if (admins.length > 0) {
-        return warning(`${intro} Ask one of these org admins to add you: ${admins.join(', ')}.`);
+        return warning(plainLine`${intro} Ask one of these org admins to add you: ${everyAdmin}.`);
     }
     // Uninstalling comes first and the app's own page cannot do it, so the
     // settings page leads.
     return warning(
-        `${intro} Nobody who can grant it is visible. ${describeNoAdminRoleRemedy(owner)}`,
+        plainLine`${intro} Nobody who can grant it is visible. ${describeNoAdminRoleRemedy(owner)}`,
         { links: [APP_SETTINGS, CODE_SYNC_APP], offerWait: true },
     );
 }
@@ -121,18 +132,12 @@ export function stillRefused(listing: SiteAccessListing, owner: string): SiteAcc
     const mismatch = listing.identityMismatch;
     if (mismatch) {
         return warning(
-            `Still refused. Make ${mismatch.adobeEmail} your primary email on GitHub, THEN ` +
-                'uninstall AEM Code Sync completely and install it again, re-granting every ' +
-                'repository. Doing it in the other order grants the role to ' +
-                `${mismatch.githubPrimaryEmail} instead.`,
+            plainLine`Still refused. Make ${plainName(mismatch.adobeEmail)} your primary email on GitHub, THEN uninstall AEM Code Sync completely and install it again, re-granting every repository. Doing it in the other order grants the role to ${plainName(mismatch.githubPrimaryEmail)} instead.`,
             { links: [EMAIL_SETTINGS, APP_SETTINGS], offerWait: true },
         );
     }
     return warning(
-        'Still refused. Check that AEM Code Sync was UNINSTALLED and installed again — ' +
-            'removing and re-adding a repository reports the same success and does not ' +
-            'grant the role — and that your GitHub primary email is the address you sign ' +
-            `in to Adobe with. If it was, ask whoever else administers ${owner}, or Adobe.`,
+        plainLine`Still refused. Check that AEM Code Sync was UNINSTALLED and installed again — removing and re-adding a repository reports the same success and does not grant the role — and that your GitHub primary email is the address you sign in to Adobe with. If it was, ask whoever else administers ${plainName(owner)}, or Adobe.`,
         { links: [APP_SETTINGS, CODE_SYNC_APP], offerWait: true },
     );
 }
@@ -140,7 +145,7 @@ export function stillRefused(listing: SiteAccessListing, owner: string): SiteAcc
 /** Access landed: the configuration write that was refused can be repaired now. */
 export const ACCESS_CONFIRMED: SiteAccessNotice = {
     tone: 'success',
-    message: 'Access confirmed. The site configuration still needs the write that was refused.',
+    message: plain('Access confirmed. The site configuration still needs the write that was refused.'),
     offerRepair: true,
 };
 
@@ -157,36 +162,41 @@ export function readerListOf(listing: ContentAccessListing): SiteAccessList {
                 ? { email: reader.email, role: 'Reads content', removable: true }
                 : { email: reader.email, role: 'Edits content', removable: false },
         ),
-        notice: listing.status === 'ok' ? undefined : readerRefusal(listing),
+        notice: listing.status === 'ok' ? undefined : (readerRefusal(listing) ?? readersUnread(listing)),
     };
 }
 
-function readerRefusal(listing: ContentAccessListing): SiteAccessNotice {
+/** The list itself could not be read: nothing was being changed. */
+function readersUnread(listing: ContentAccessListing): SiteAccessNotice {
+    return failed(plainLine`Could not read who can read ${plainName(listing.site)}'s content`, listing.cause);
+}
+
+/** Why the readers cannot be read or changed, when the answer is one we know. */
+function readerRefusal(listing: ContentAccessListing): SiteAccessNotice | undefined {
     if (listing.status === 'no_credential') return warning(SIGN_IN);
     if (listing.status === 'not_authorized') {
         return warning(
-            `DA.live refused: only the owner of the ${listing.org} organization can change who reads its content.`,
+            plainLine`DA.live refused: only the owner of the ${plainName(listing.org)} organization can change who reads its content.`,
         );
     }
-    if (listing.status === 'invalid') return warning(listing.error ?? 'That change is not allowed.');
-    return failed(listing.error);
+    return listing.status === 'invalid' ? warning(NOT_AN_ADDRESS) : undefined;
 }
 
 /** A content-reader change: landed, accepted but not seen, or refused. */
-export function readerChangeNotice(result: ContentAccessMutation, landed: string): SiteAccessNotice {
-    if (result.status !== 'ok') return readerRefusal(result);
+export function readerChangeNotice(result: ContentAccessMutation, landed: PlainText): SiteAccessNotice {
+    if (result.status !== 'ok') return readerRefusal(result) ?? failed(CHANGE_FAILED, result.cause);
     return result.verified ? { tone: 'success', message: landed } : warning(NOT_SEEN);
 }
 
 /** An admin change: landed, accepted but not seen, or refused. */
-export function adminChangeNotice(result: SiteAccessMutation, landed: string): SiteAccessNotice {
+export function adminChangeNotice(result: SiteAccessMutation, landed: PlainText): SiteAccessNotice {
     if (result.status === 'no_credential') return warning(SIGN_IN);
     if (result.status === 'not_authorized') {
         return warning(
-            'The Configuration Service refused the change — you hold no admin role on this site.',
+            plain('The Configuration Service refused the change — you hold no admin role on this site.'),
         );
     }
-    if (result.status === 'invalid') return warning(result.error ?? 'That change is not allowed.');
-    if (result.status !== 'ok') return failed(result.error);
+    if (result.status === 'invalid') return warning(LAST_ADMIN);
+    if (result.status !== 'ok') return failed(CHANGE_FAILED, knownCause(result.error));
     return result.verified ? { tone: 'success', message: landed } : warning(NOT_SEEN);
 }

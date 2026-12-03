@@ -189,6 +189,11 @@ async function call(
     }
 }
 
+/** The server's own words, already masked and cut, for the end of a log line. */
+function detailOf(error: string | undefined): string {
+    return error ? ` - ${error}` : '';
+}
+
 /** Map an HTTP status onto the typed outcome. 403 is never a retryable failure. */
 function classify(status: number, noCredential?: boolean): AccessCallStatus {
     if (status >= 200 && status < 300) return 'ok';
@@ -258,7 +263,7 @@ export async function readSiteAccess(
     const status = classify(result.status, result.noCredential);
 
     if (status !== 'ok') {
-        logger.debug(`[ConfigAccess] Site access read for ${org}/${site}: ${status}`);
+        logger.debug(`[ConfigAccess] Site access read for ${org}/${site}: ${status}${detailOf(result.error)}`);
         return { status, error: result.error, httpStatus: result.status };
     }
 
@@ -320,7 +325,7 @@ async function grantSiteAdmin(
     if (status === 'ok') {
         logger.info(`[ConfigAccess] Granted admin on ${org}/${site} to ${emails.length} user(s)`);
     } else {
-        logger.warn(`[ConfigAccess] Grant on ${org}/${site} failed: ${status} (${result.status})`);
+        logger.warn(`[ConfigAccess] Grant on ${org}/${site} failed: ${status} (${result.status})${detailOf(result.error)}`);
     }
     return { status, error: result.error };
 }

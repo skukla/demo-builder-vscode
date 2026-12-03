@@ -37,7 +37,7 @@ import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner'
 import { deployAppBuilderComponent } from './appBuilderRedeployRun';
 import { ownWorkspaceGroups, relocateGroup, type NotMoved, type WorkspaceGroup } from './componentRelocation';
 import type { ProjectAdobeRef } from '@/core/shell/orgContextEnv';
-import { plain } from '@/core/utils/plainText';
+import { plain, plainName, type PlainText } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
 import type { Project } from '@/types/base';
 
@@ -59,7 +59,7 @@ export type MigrationRowStatus = 'deploying' | 'deployed' | 'error';
 export type OnMigrationRowStatus = (
     id: string,
     status: MigrationRowStatus,
-    message?: string
+    message?: PlainText
 ) => void | Promise<void>;
 
 export interface MigrationResult {
@@ -270,8 +270,8 @@ async function restoreStorefront(
  * @param kind - the keyed entry's kind
  * @returns e.g. "Deploying Mesh"
  */
-function inFlightLabelFor(kind: string | undefined): string {
-    return cardInFlightLabel('Deploying', kind === 'mesh' ? 'Mesh' : 'Integration');
+function inFlightLabelFor(kind: string | undefined): PlainText {
+    return plainName(cardInFlightLabel('Deploying', kind === 'mesh' ? 'Mesh' : 'Integration'));
 }
 
 /**

@@ -41,6 +41,7 @@ jest.mock('@/core/base/baseWebviewCommand', () => ({
 jest.mock('@/core/validation/SensitiveDataRedactor', () => ({
     // Real redactor — logAiVerification sanitizes the MCP stderr tail through it.
     sanitizeErrorForLogging: jest.requireActual('@/core/validation/SensitiveDataRedactor').sanitizeErrorForLogging,
+    sanitizeLinesForLogging: jest.requireActual('@/core/validation/SensitiveDataRedactor').sanitizeLinesForLogging,
 }));
 
 jest.mock('@/core/validation/URLValidator', () => ({

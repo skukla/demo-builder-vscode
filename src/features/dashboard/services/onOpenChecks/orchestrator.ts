@@ -15,6 +15,7 @@
  */
 
 import type { CheckResult, OnOpenCheck, RunOnOpenChecksDeps } from './types';
+import { plainFailure } from '@/core/utils/plainText';
 import { CHECK_RESULT_MESSAGE } from '@/types/messages';
 
 /** Per-session guard: `${project.path}::${checkId}` already run this session. */
@@ -104,7 +105,7 @@ export async function runOnOpenChecks(
             // P2: a throw never escapes and never goes silent — surface it as an
             // error outcome on the same channel.
             logger.warn(`[OnOpenChecks] '${check.id}' failed: ${message}`);
-            post({ status: 'error', message });
+            post({ status: 'error', message: plainFailure(error) });
         }
     };
 

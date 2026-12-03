@@ -35,8 +35,9 @@
 import type * as vscode from 'vscode';
 import { DaLiveConfigService, type ContentReader } from './daLiveConfigService';
 import { createDaLiveServiceTokenProvider } from './daLiveTokenProviders';
+import { knownCause } from '@/core/utils/failureSentence';
 import { maskEmail } from '@/core/utils/maskEmail';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsHelpers';
 import type { Logger } from '@/types/logger';
 
@@ -58,7 +59,10 @@ export interface ContentAccessListing {
     site: string;
     /** Everyone with a row on this site's content, and whether they may write or only read. */
     readers?: ContentReader[];
+    /** For an agent: the raw words. */
     error?: string;
+    /** Why it failed, when it is a cause we have words for. */
+    cause?: PlainText;
 }
 
 export interface ContentAccessMutation extends ContentAccessListing {
@@ -71,11 +75,12 @@ export function looksLikeEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value.trim());
 }
 
-function statusOf(error: unknown): { status: ContentAccessStatus; error: string } {
-    const message = error instanceof Error ? error.message : String(error);
+type Refusal = Pick<ContentAccessListing, 'status' | 'error' | 'cause'>;
+
+function statusOf(message: string | undefined, cause: PlainText | undefined): Refusal {
     // DA.live answers a non-owner's org-config read or write with 401/403.
-    const refused = /\b(401|403)\b/u.test(message);
-    return { status: refused ? 'not_authorized' : 'failed', error: message };
+    const refused = /\b(401|403)\b/u.test(message ?? '');
+    return { status: refused ? 'not_authorized' : 'failed', error: message, cause };
 }
 
 async function serviceFor(
@@ -102,7 +107,9 @@ export async function listContentReaders(
     try {
         return { status: 'ok', ...target, readers: await resolved.service.listContentReaders(target.org, target.site) };
     } catch (error) {
-        return { ...statusOf(error), ...target };
+        const raw = error instanceof Error ? error.message : String(error);
+        logger.warn(`[ContentAccess] ${target.org}/${target.site}: could not read the readers: ${raw}`);
+        return { ...statusOf(raw, knownCause(error)), ...target };
     }
 }
 
@@ -140,7 +147,7 @@ export async function addContentReader(
     const { service, ownerEmail } = resolved;
     const result = await service.grantContentRead(target.org, target.site, email.trim(), ownerEmail ?? undefined);
     if (!result.success) {
-        return { ...statusOf(result.error), ...target, verified: false };
+        return { ...statusOf(result.error, result.cause), ...target, verified: false };
     }
     const { readers, verified } = await confirm(service, target, (list) =>
         list.some((reader) => sameEmail(reader.email, email)),
@@ -163,7 +170,7 @@ export async function removeContentReader(
     const { service } = resolved;
     const result = await service.revokeContentRead(target.org, target.site, email.trim());
     if (!result.success) {
-        return { ...statusOf(result.error), ...target, verified: false };
+        return { ...statusOf(result.error, result.cause), ...target, verified: false };
     }
     const { readers, verified } = await confirm(service, target, (list) =>
         list.every((reader) => reader.actions === 'write' || !sameEmail(reader.email, email)),

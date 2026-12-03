@@ -44,7 +44,7 @@ import { postComponentsSnapshot, refreshProjectStatus } from './appBuilderCompon
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { deployAppBuilderComponent } from '@/features/app-builder/services/appBuilderRedeployRun';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -138,7 +138,7 @@ async function deployById(
     await sendAppBuilderComponentStatusUpdate(
         id,
         status,
-        result.success ? undefined : result.error || 'Deployment failed',
+        result.success ? undefined : result.error || plain('Deployment failed'),
     );
     // Terminal either way — the persisted status changed; refresh the grid map.
     await postComponentsSnapshot(context);

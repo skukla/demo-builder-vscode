@@ -19,6 +19,7 @@ import type {
     ContentAccessListing,
     ContentAccessMutation,
 } from '@/features/eds/services/daLive/contentAccessManagerHeadless';
+import { plain } from '@/core/utils/plainText';
 
 const SITE = 'acme/storefront';
 
@@ -27,7 +28,7 @@ function listing(overrides: Partial<SiteAccessListing> = {}): SiteAccessListing 
 }
 
 const MISMATCH = {
-    explanation: 'Your GitHub primary email is not your Adobe email.',
+    explanation: plain('Your GitHub primary email is not your Adobe email.'),
     adobeEmail: 'me@adobe.example',
     githubPrimaryEmail: 'me@personal.example',
 };
@@ -69,7 +70,7 @@ describe('adminListOf', () => {
     it('sends a missing credential to sign-in, not to a permissions remedy', () => {
         const list = adminListOf(listing({ status: 'no_credential', canManage: false }), 'acme');
 
-        expect(list.notice?.message).toMatch(/Sign in to DA.live/);
+        expect(list.notice?.message).toMatch(/not signed in to DA.live/);
         expect(list.notice?.links).toBeUndefined();
     });
 
@@ -179,24 +180,49 @@ describe('change notices keep "accepted" and "landed" apart', () => {
     });
 
     it('a verified change is a success in the words given', () => {
-        expect(adminChangeNotice(adminResult({}), 'Added.')).toEqual({ tone: 'success', message: 'Added.' });
-        expect(readerChangeNotice(readerResult({}), 'Added.')).toEqual({ tone: 'success', message: 'Added.' });
+        expect(adminChangeNotice(adminResult({}), plain('Added.'))).toEqual({ tone: 'success', message: 'Added.' });
+        expect(readerChangeNotice(readerResult({}), plain('Added.'))).toEqual({ tone: 'success', message: 'Added.' });
     });
 
     it('an unverified change is a warning, never a success', () => {
-        expect(adminChangeNotice(adminResult({ verified: false }), 'Added.').tone).toBe('warning');
-        expect(readerChangeNotice(readerResult({ verified: false }), 'Added.').tone).toBe('warning');
+        expect(adminChangeNotice(adminResult({ verified: false }), plain('Added.')).tone).toBe('warning');
+        expect(readerChangeNotice(readerResult({ verified: false }), plain('Added.')).tone).toBe('warning');
     });
 
     it('a refused admin change says why', () => {
-        const notice = adminChangeNotice(adminResult({ status: 'not_authorized', verified: false }), 'Added.');
+        const notice = adminChangeNotice(adminResult({ status: 'not_authorized', verified: false }), plain('Added.'));
 
         expect(notice.message).toMatch(/you hold no admin role/);
     });
 
-    it('a failed change carries the error', () => {
-        const notice = adminChangeNotice(adminResult({ status: 'failed', error: 'boom', verified: false }), 'x');
+    it('a failed change says so in our words, never in the words of the server', () => {
+        const notice = adminChangeNotice(adminResult({ status: 'failed', error: 'boom', verified: false }), plain('Added.'));
 
-        expect(notice).toEqual({ tone: 'error', message: 'The change did not go through: boom' });
+        expect(notice).toEqual({ tone: 'error', message: 'The change did not go through.' });
+    });
+
+    it('a failed reader change says the cause when it is one we have words for', () => {
+        const cause = plain("Couldn't update the DA.live organization settings.");
+        const notice = readerChangeNotice(readerResult({ status: 'failed', error: 'HTTP 500', cause, verified: false }), plain('Added.'));
+
+        expect(notice.message).toBe("The change did not go through: Couldn't update the DA.live organization settings.");
+    });
+
+    it('an unread list is not called a failed change', () => {
+        const list = readerListOf({ status: 'failed', org: 'acme', site: 'storefront', error: 'HTTP 500' });
+
+        expect(list.notice).toEqual({ tone: 'error', message: "Could not read who can read storefront's content." });
+    });
+
+    it('removing the last admin says what to do first', () => {
+        const notice = adminChangeNotice(
+            adminResult({ status: 'invalid', error: 'cannot remove the last admin', verified: false }),
+            plain('Removed.'),
+        );
+
+        expect(notice).toEqual({
+            tone: 'warning',
+            message: 'That is the last configuration admin. Add another admin first, then remove this one.',
+        });
     });
 });

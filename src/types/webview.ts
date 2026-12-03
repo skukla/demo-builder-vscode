@@ -170,7 +170,7 @@ export interface WizardState {
         message?: string;
         subMessage?: string;
         hasMesh?: boolean;
-        error?: string;
+        error?: PlainText;
         code?: ErrorCode; // Typed error code for programmatic handling
     };
     apiMesh?: {
@@ -182,7 +182,7 @@ export interface WizardState {
         meshId?: string;
         meshStatus?: 'deployed' | 'not-deployed' | 'pending' | 'error';
         endpoint?: string;
-        error?: string;
+        error?: PlainText;
         code?: ErrorCode; // Typed error code for programmatic handling
     };
 
@@ -222,7 +222,8 @@ export interface AdobeAuthState {
     isAuthenticated?: boolean;
     isChecking: boolean;
     email?: string;
-    error?: string;
+    /** A code for what went wrong, never words (`AuthStatusPayload.error`). */
+    error?: 'network' | 'timeout' | 'failed';
     code?: ErrorCode; // Typed error code for programmatic handling
     requiresOrgSelection?: boolean;
     orgLacksAccess?: boolean; // Selected organization doesn't have App Builder access
@@ -324,7 +325,7 @@ export interface MeshPhaseState {
     elapsedSeconds: number;
     message?: string;
     endpoint?: string;
-    errorMessage?: string;
+    errorMessage?: PlainText;
 }
 
 export interface CreationProgress {
@@ -409,7 +410,7 @@ export interface PrerequisiteCheck {
     name: string;
     description: string;
     status: 'pending' | 'checking' | 'success' | 'error' | 'warning';
-    message?: string;
+    message?: PlainText;
     canInstall?: boolean;
     isOptional?: boolean;
     version?: string;
@@ -491,7 +492,7 @@ export interface EDSConfig {
         isChecking?: boolean;
         // ONE declaration with the wire pushes (fields are nullable, not optional).
         user?: GitHubUser;
-        error?: string;
+        error?: PlainText;
     };
     /** Repository mode: create new or use existing */
     repoMode?: 'new' | 'existing';
@@ -519,7 +520,7 @@ export interface EDSConfig {
         isAuthenticating?: boolean;
         isChecking?: boolean;
         org?: string;
-        error?: string;
+        error?: PlainText;
     };
 
     // Template source configuration (from package storefront)

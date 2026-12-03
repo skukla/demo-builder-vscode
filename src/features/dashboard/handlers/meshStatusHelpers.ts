@@ -13,6 +13,7 @@ import { buildStatusPayload } from '../services/dashboardStatusService';
 import { projectFinishSetup } from '../services/projectFinishSetup';
 import { hasMeshDeploymentRecord, getMeshEndpoint } from '@/core/state/appBuilderComponentState';
 import { detectFrontendChanges } from '@/core/state/frontendEnvDrift';
+import { plain } from '@/core/utils/plainText';
 import { Project } from '@/types/base';
 import { HandlerContext } from '@/types/handlers';
 import { getMeshComponentInstance } from '@/types/typeGuards';
@@ -83,9 +84,9 @@ export async function sendDemoStatusUpdate(context: HandlerContext): Promise<voi
 
     if (meshComponent) {
         if (meshComponent.status === 'deploying') {
-            meshStatus = { status: 'deploying', message: 'Deploying' };
+            meshStatus = { status: 'deploying', message: plain('Deploying') };
         } else if (meshComponent.status === 'error') {
-            meshStatus = { status: 'error', message: 'Deployment error' };
+            meshStatus = { status: 'error', message: plain('Deployment error') };
         } else if (hasMeshDeploymentRecord(project)) {
             // Read persisted status instead of re-detecting changes
             // Only 'stale' needs translation — dashboard UI uses 'config-changed'

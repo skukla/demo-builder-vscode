@@ -17,6 +17,7 @@ import {
     mockPostMessage,
 } from './edsAuthHooks.testUtils';
 import { renderHook, act, waitFor } from '@testing-library/react';
+import { plain } from '@/core/utils/plainText';
 
 describe('useGitHubAuth Hook', () => {
     let mockUpdateState: jest.Mock;
@@ -184,7 +185,7 @@ describe('useGitHubAuth Hook', () => {
                             isAuthenticated: true,
                             isAuthenticating: true,
                             user: { login: 'octocat', email: null, name: null, avatarUrl: null },
-                            error: 'stale error',
+                            error: plain('stale error'),
                         },
                     }),
                     updateState: mockUpdateState,
@@ -398,7 +399,7 @@ describe('useGitHubAuth Hook', () => {
                     user: { login: 'octocat', email: null, name: null, avatarUrl: null },
                     orgs: ['adobe'],
                 },
-                { githubAuth: { isAuthenticated: false, error: 'the failure that just got fixed' } }
+                { githubAuth: { isAuthenticated: false, error: plain('the failure that just got fixed') } }
             );
 
             expect(result.current.isChecking).toBe(false);

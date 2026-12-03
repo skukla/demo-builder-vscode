@@ -35,6 +35,7 @@ import {
     isExpired,
     type CacheEntry,
 } from '@/core/cache/cacheUtils';
+import { plain } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { CACHE_TTL, TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -44,8 +45,11 @@ import { parseJSON } from '@/types/typeGuards';
 /** Per-server inspection budget. Re-exported for tests; pulls from TIMEOUTS.MCP_INSPECT. */
 export const MCP_INSPECT_TIMEOUT_MS = TIMEOUTS.MCP_INSPECT;
 
+/** What the SC reads of a server that failed; its own words go in `agentDetail`. */
+const DID_NOT_ANSWER = plain('it did not answer');
+
 /**
- * Bytes of stderr to surface in `McpInventoryEntry.error` on failure.
+ * Bytes of stderr to surface in `McpInventoryEntry.agentDetail` on failure.
  * We keep the *tail* (not the head) — the diagnostic that explains the exit
  * is almost always at the bottom of the output, after any banner / progress
  * lines. 4 KB comfortably holds a typical node stack trace plus context.
@@ -170,7 +174,7 @@ async function inspectOneServer(
         // two can never disagree about which socket is current.
         const target = await resolveProxyTarget(inExtensionSocket, projectPath);
         if ('guidance' in target) {
-            return { id, status: 'error', tools: [], error: target.guidance };
+            return { id, status: 'error', tools: [], error: DID_NOT_ANSWER, agentDetail: target.guidance };
         }
         return inspectInExtensionServer(id, target.socketPath);
     }
@@ -222,9 +226,9 @@ async function inspectInExtensionServer(id: string, socketPath: string): Promise
         const tools: McpToolEntry[] = (result.tools ?? []).map(name => ({ name, description: '' }));
         return { id, status: 'ok', tools };
     }
-    const error = result.error ?? 'in-extension MCP probe failed';
-    const status: 'timeout' | 'error' = /timed out/i.test(error) ? 'timeout' : 'error';
-    return { id, status, error };
+    const agentDetail = result.error ?? 'in-extension MCP probe failed';
+    const status: 'timeout' | 'error' = /timed out/i.test(agentDetail) ? 'timeout' : 'error';
+    return { id, status, error: DID_NOT_ANSWER, agentDetail };
 }
 
 /**
@@ -266,7 +270,7 @@ function buildFailureEntry(
         ? `${baseMessage}\nstderr (tail):\n${stderrTail}`
         : baseMessage;
     const status: 'timeout' | 'error' = isTimeoutError(err) ? 'timeout' : 'error';
-    return { id, status, error: message };
+    return { id, status, error: DID_NOT_ANSWER, agentDetail: message };
 }
 
 /** One-line summary of the failure cause. No stderr — that's appended separately. */

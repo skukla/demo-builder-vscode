@@ -12,13 +12,14 @@
 
 import { useEffect, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ErpOwnershipOptions, ErpOwnershipOptionsResult } from '@/types/erpOwnership';
 
 export interface ErpOwnershipOptionsState {
     /** Null until read, and when the read failed. */
     options: ErpOwnershipOptions | null;
     /** Why the read did not go through, in the extension's words. */
-    error: string | null;
+    error: PlainText | null;
     loading: boolean;
 }
 
@@ -26,7 +27,7 @@ async function ask(id: string): Promise<ErpOwnershipOptionsResult> {
     try {
         return await webviewClient.request<ErpOwnershipOptionsResult>('getErpOwnershipOptions', { id });
     } catch {
-        return { success: false, error: 'No answer came back from Commerce. Counts are unavailable.' };
+        return { success: false, error: plain('No answer came back from Commerce. Counts are unavailable.') };
     }
 }
 
@@ -44,7 +45,7 @@ export function useErpOwnershipOptions(integrationId: string): ErpOwnershipOptio
         void ask(integrationId).then((result) => {
             if (!live) return;
             if (result.success) setState({ options: result.data ?? null, error: null, loading: false });
-            else setState({ options: null, error: result.error ?? 'Could not read Commerce.', loading: false });
+            else setState({ options: null, error: result.error ?? plain('Could not read Commerce.'), loading: false });
         });
         return () => {
             live = false;

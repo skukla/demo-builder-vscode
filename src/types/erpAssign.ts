@@ -11,6 +11,8 @@
  * @module types/erpAssign
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /** Which products an assignment covers. One way at a time, as the modal offers them. */
 export type ErpProductSelection =
     | { by: 'category'; categoryId: number }
@@ -128,9 +130,9 @@ export interface ErpOwnerSetsRecord {
 /** What `getErpAssignOptions` answers (Pattern B: a refusal is `success: false`). */
 export type ErpAssignOptionsResult =
     | { success: true; data: ErpAssignOptions }
-    | { success: false; error?: string; code?: string };
+    | { success: false; error?: PlainText; code?: string };
 
 /** What `assignErpProducts` answers without `confirm` (Pattern B). */
 export type ErpAssignPreviewResult =
     | { success: true; data: { preview: ErpAssignPreview; confirmed: false } }
-    | { success: false; error?: string; code?: string };
+    | { success: false; error?: PlainText; code?: string };

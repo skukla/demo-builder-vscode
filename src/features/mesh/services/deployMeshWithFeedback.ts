@@ -46,7 +46,7 @@ import { meshFailureForPerson } from './meshDeployWording';
 import { getProvidedEnvVars } from '@/core/state/appBuilderComponentState';
 import { knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { plain, plainName, type PlainText } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { sendMeshStatusUpdate } from '@/features/dashboard/services/projectPanelPushes';
@@ -57,7 +57,7 @@ import { toError } from '@/types/typeGuards';
  * The card's one in-flight line. Built through the shared helper so this surface
  * and the App Builder component path cannot word it differently.
  */
-const CARD_IN_FLIGHT_LABEL = cardInFlightLabel('Deploying', 'Mesh');
+const CARD_IN_FLIGHT_LABEL = plainName(cardInFlightLabel('Deploying', 'Mesh'));
 
 /** The operation id a screen uses when it has no mesh component id to name. */
 export const MESH_OPERATION_ID = 'mesh';
@@ -138,7 +138,7 @@ async function deployWithProgress(
             inModal,
             cardLabel: CARD_IN_FLIGHT_LABEL,
             pushCardStatus: (label) => {
-                void sendMeshStatusUpdate('deploying', label);
+                void sendMeshStatusUpdate('deploying', plainName(label));
             },
         },
         async (report) => {

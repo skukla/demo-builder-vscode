@@ -14,6 +14,7 @@
 
 import type * as vscode from 'vscode';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
+import type { PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentState } from '@/types/base';
 import type {
     AppBuilderComponentRowStatus,
@@ -70,7 +71,7 @@ export async function sendProjectDestinationUpdate(destination: DestinationTitle
  */
 export async function sendMeshStatusUpdate(
     status: 'deploying' | 'deployed' | 'config-changed' | 'error' | 'not-deployed',
-    message?: string,
+    message?: PlainText,
     endpoint?: string,
 ): Promise<void> {
     const panel = getLiveProjectPanel();
@@ -91,7 +92,7 @@ export async function sendMeshStatusUpdate(
 export async function sendAppBuilderComponentStatusUpdate(
     id: string,
     status: AppBuilderComponentRowStatus,
-    message?: string,
+    message?: PlainText,
     name?: string,
 ): Promise<void> {
     const panel = getLiveProjectPanel();

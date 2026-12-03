@@ -19,6 +19,7 @@
  */
 
 import type { CheckResult, OnOpenCheck, OnOpenCheckContext } from './types';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { CHECK_IDS } from '@/types/messages';
 
@@ -47,8 +48,8 @@ export interface MeshVerifyCheckData {
 }
 
 /** User-facing messages (hoisted for parity with the sibling checks). */
-const MESH_GONE_MESSAGE = 'API Mesh is no longer deployed';
-const MESH_VERIFY_TRANSIENT_MESSAGE = 'Cannot verify API Mesh right now';
+const MESH_GONE_MESSAGE = plain('API Mesh is no longer deployed');
+const MESH_VERIFY_TRANSIENT_MESSAGE = plain('Cannot verify API Mesh right now');
 
 /** Build the mesh-verify check. Pass the mesh verifier fns + state markDirty. */
 export function createMeshVerifyCheck<R extends MeshVerifyResultLike>(deps: MeshVerifyCheckDeps<R>): OnOpenCheck {

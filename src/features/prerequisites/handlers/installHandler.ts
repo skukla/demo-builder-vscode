@@ -18,7 +18,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { agentDetailOf, failureSentence, inBrackets, knownCause } from '@/core/utils/failureSentence';
-import { plain, PlainError, plainLine, plainName, plainOf } from '@/core/utils/plainText';
+import { PlainError, plain, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getNodeVersionMapping, perNodeVersionMajors, checkPerNodeVersionStatus, determinePrerequisiteStatus, hasNodeVersions, getNodeVersionKeys } from '@/features/prerequisites/handlers/shared';
@@ -201,7 +201,7 @@ async function executeInstallSteps(
                     index: prereqId,
                     name: prereq.name,
                     status: 'checking',
-                    message: ver ? `${step.message.replace(/{version}/g, ver)} for Node ${ver}` : step.message,
+                    message: ver ? plainLine`${plainName(step.message.replace(/{version}/g, ver))} for Node ${plainName(ver)}` : step.message,
                     required: !prereq.optional,
                     unifiedProgress: progress,
                 };
@@ -273,7 +273,7 @@ async function installPlugins(
                 index: prereqId,
                 name: prereq.name,
                 status: 'checking',
-                message: pluginCommands.message || `Installing ${plugin.name}${versionLabel}`,
+                message: pluginCommands.message || plainLine`Installing ${plainName(`${plugin.name}${versionLabel}`)}`,
                 required: !prereq.optional,
             };
             await context.sendMessage('prerequisite-status', pluginStatus);
@@ -348,7 +348,7 @@ async function handleVerificationError(
         required: !prereq.optional,
         installed: false,
         message: isTimeoutErr
-            ? `Installation completed but verification timed out after ${TIMEOUTS.POLL.INTERVAL / 1000} seconds. Click Recheck to verify.`
+            ? plainLine`Installation completed but verification timed out after ${TIMEOUTS.POLL.INTERVAL / 1000} seconds. Click Recheck to verify.`
             : plainLine`Installation completed but verification failed${inBrackets(knownCause(error))}. Click Recheck to verify.`,
         canInstall: false,
     };
@@ -369,21 +369,21 @@ function buildFinalStatusMessage(
     prereqName: string,
     installResult: { installed: boolean; version?: string },
     finalNodeVersionStatus?: { version: string; component: string; installed: boolean }[],
-): string {
+): PlainText {
+    const name = plainName(prereqName);
     if (finalNodeVersionStatus && finalNodeVersionStatus.length > 0) {
         if (finalNodeVersionStatus.every(s => s.installed)) {
             const versions = finalNodeVersionStatus.map(s => s.version).join(', ');
-            return `${prereqName} is installed: ${versions}`;
+            return plainLine`${name} is installed: ${plainName(versions)}`;
         }
         const missing = finalNodeVersionStatus.filter(s => !s.installed).map(s => s.version).join(', ');
-        return `${prereqName} is missing in ${missing}`;
+        return plainLine`${name} is missing in ${plainName(missing)}`;
     }
 
     if (installResult.installed) {
-        const ver = installResult.version ? `: ${installResult.version}` : '';
-        return `${prereqName} is installed${ver}`;
+        return installResult.version ? plainLine`${name} is installed: ${plainName(installResult.version)}` : plainLine`${name} is installed`;
     }
-    return `${prereqName} is not installed`;
+    return plainLine`${name} is not installed`;
 }
 
 /**
@@ -553,7 +553,7 @@ export async function handleInstallPrerequisite(
                 index: prereqId,
                 name: prereq.name,
                 status: 'warning',
-                message: `Manual installation required. Open: ${installPlan.url}`,
+                message: plainLine`Manual installation required. Open: ${plainName(installPlan.url)}`,
                 required: !prereq.optional,
             };
             await context.sendMessage('prerequisite-status', manualStatus);
@@ -649,7 +649,7 @@ export async function handleInstallPrerequisite(
         }
         // A sentence of ours stands alone; the row already names the prerequisite.
         const said = plainOf(error) ?? failureSentence(plain('The installation failed'), error);
-        await context.sendMessage('prerequisite-status', { index: prereqId, status: 'error', message: said });
+        await context.sendMessage('prerequisite-status', { index: prereqId, status: 'error', message: said } satisfies Partial<PrerequisiteStatusPayload>);
         return { success: false, error: said, ...agentDetailOf(error), code: ErrorCode.UNKNOWN };
     }
 }

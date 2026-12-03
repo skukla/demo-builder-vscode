@@ -14,6 +14,7 @@ import { AiCapabilitiesModal } from '@/features/dashboard/ui/components/AiCapabi
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import type { SkillInventoryEntry, McpInventoryEntry } from '@/types/ai';
 import '@testing-library/jest-dom';
+import { plain } from '@/core/utils/plainText';
 
 const SKILLS: SkillInventoryEntry[] = [
     {
@@ -237,7 +238,7 @@ describe('AiCapabilitiesModal', () => {
 
     it('flags MCP Servers that errored during inspection', () => {
         const broken: McpInventoryEntry[] = [
-            { id: 'broken-server', status: 'error', error: 'boom' },
+            { id: 'broken-server', status: 'error', error: plain('boom') },
         ];
         renderModal({ skills: SKILLS, mcps: broken });
         expect(screen.getByTestId('ai-mcp-broken-server')).toHaveTextContent(/error|failed/i);
@@ -321,7 +322,7 @@ describe('AiCapabilitiesModal', () => {
         renderModal({
             skills: SKILLS,
             mcps: MCPS,
-            errorMessage: "Couldn't install the AI tool packages.",
+            errorMessage: plain("Couldn't install the AI tool packages."),
         });
         expect(screen.getByText("Couldn't Regenerate AI Files")).toBeInTheDocument();
         expect(document.querySelector('.modal-status-icon')).not.toBeNull();
@@ -338,7 +339,7 @@ describe('AiCapabilitiesModal', () => {
     });
 
     it('does not say the last failure while busy: the regenerate running again is not that one', () => {
-        renderModal({ skills: SKILLS, mcps: MCPS, isBusy: true, errorMessage: 'boom' });
+        renderModal({ skills: SKILLS, mcps: MCPS, isBusy: true, errorMessage: plain('boom') });
         expect(screen.queryByTestId('ai-regen-error')).not.toBeInTheDocument();
         expect(screen.getByText('AI Capabilities')).toBeInTheDocument();
         expect(document.querySelector('.modal-status-icon')).toBeNull();

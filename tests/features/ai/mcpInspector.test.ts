@@ -154,7 +154,7 @@ describe('inspectAllServers', () => {
 
             expect(probeMock).not.toHaveBeenCalled();
             expect(result[0]).toMatchObject({ id: 'demo-builder', status: 'error' });
-            expect((result[0] as { error?: string }).error).toContain(
+            expect(result[0].agentDetail).toContain(
                 'No running Demo Builder window'
             );
             // An empty list, not a missing one: the inventory UI counts tools.
@@ -178,7 +178,7 @@ describe('inspectAllServers', () => {
             const result = await inspectAllServers(PROJECT_PATH);
 
             expect(result[0].status).toBe('error');
-            expect(result[0].error).toBe('in-extension MCP probe failed');
+            expect(result[0].agentDetail).toBe('in-extension MCP probe failed');
         });
 
         it('probes the socket directly and never spawns the proxy', async () => {
@@ -219,7 +219,7 @@ describe('inspectAllServers', () => {
             const result = await inspectAllServers(PROJECT_PATH);
 
             expect(result[0].status).toBe('error');
-            expect(result[0].error).toContain('ENOENT');
+            expect(result[0].agentDetail).toContain('ENOENT');
         });
 
         it('does not cache a failed probe — retries on the next call', async () => {
@@ -490,7 +490,7 @@ describe('inspectAllServers', () => {
             expect(result[0]).toMatchObject({ id: 'slow', status: 'timeout' });
             // The budget itself is the diagnostic — not the underlying
             // TimeoutError's own wording.
-            expect(result[0].error).toBe(`Exceeded ${MCP_INSPECT_TIMEOUT_MS}ms budget`);
+            expect(result[0].agentDetail).toBe(`Exceeded ${MCP_INSPECT_TIMEOUT_MS}ms budget`);
             expect(clientInstances[0].close).toHaveBeenCalled();
             jest.useRealTimers();
         });
@@ -523,7 +523,7 @@ describe('inspectAllServers', () => {
             const result = await inspectAllServers(PROJECT_PATH);
 
             expect(result[0]).toMatchObject({ id: 'odd', status: 'error' });
-            expect(result[0].error).toBe('spawn refused');
+            expect(result[0].agentDetail).toBe('spawn refused');
         });
 
         it('reports error when connect throws (server crashes on spawn)', async () => {
@@ -535,8 +535,8 @@ describe('inspectAllServers', () => {
 
             const result = await inspectAllServers(PROJECT_PATH);
 
-            expect(result[0]).toMatchObject({ id: 'bad', status: 'error' });
-            expect(result[0].error).toMatch(/spawn ENOENT/);
+            expect(result[0]).toMatchObject({ id: 'bad', status: 'error', error: 'it did not answer' });
+            expect(result[0].agentDetail).toMatch(/spawn ENOENT/);
         });
 
         it('reports error when listTools fails with method-not-found', async () => {
@@ -549,7 +549,7 @@ describe('inspectAllServers', () => {
             const result = await inspectAllServers(PROJECT_PATH);
 
             expect(result[0]).toMatchObject({ id: 'no-tools', status: 'error' });
-            expect(result[0].error).toMatch(/Method not found/);
+            expect(result[0].agentDetail).toMatch(/Method not found/);
         });
 
         it('always calls client.close() in finally, even on error', async () => {

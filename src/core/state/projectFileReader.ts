@@ -21,7 +21,7 @@ import { stripSecretValues } from '@/core/config/envVarKeys';
 import { UNATTRIBUTED_PICKS_KEY } from '@/core/state/componentApiPicks';
 import projectFileSchema from '@/core/state/config/project-file.schema.json';
 import sharedDemoSchema from '@/core/state/config/shared-demo.schema.json';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     PROJECT_FILE_VERSION,
     SHARED_DEMO_FILE_VERSION,
@@ -51,7 +51,7 @@ export type ReadSharedDemoResult =
           ok: true;
           description: SharedDemoDescription;
           /** Unknown fields and a newer version, in plain words: a warning, never a refusal (D10). */
-          warnings: string[];
+          warnings: PlainText[];
       }
     | { ok: false; error: PlainText };
 
@@ -76,12 +76,12 @@ export function readSharedDemoDescription(text: string): ReadSharedDemoResult {
     if (!isSharedDemoDescription(parsed)) {
         return { ok: false, error: NOT_A_DEMO_FILE };
     }
-    const warnings: string[] = [];
+    const warnings: PlainText[] = [];
     const known = new Set(Object.keys(sharedDemoSchema.definitions.SharedDemoDescription.properties));
     const unknown = Object.keys(parsed).filter((key) => !known.has(key));
     if (unknown.length > 0) {
         warnings.push(
-            `This demo's description has settings this version of Demo Builder doesn't know: ${unknown.join(', ')}. They were ignored.`,
+            plainLine`This demo's description has settings this version of Demo Builder doesn't know: ${plainName(unknown.join(', '))}. They were ignored.`,
         );
     }
     if (parsed.version > SHARED_DEMO_FILE_VERSION) {

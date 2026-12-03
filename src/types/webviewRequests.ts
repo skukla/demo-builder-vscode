@@ -309,7 +309,7 @@ export type SharedDemoValueSource = 'description-file' | 'config-json' | 'depend
  */
 export type SharedDemoProbeResult =
     | { outcome: 'shipped'; shippedPackageId: string; fullName: string }
-    | { outcome: 'unreadable'; reason: string }
+    | { outcome: 'unreadable'; reason: PlainText }
     | SharedDemoRead;
 
 /**
@@ -357,7 +357,7 @@ export interface SharedDemoRead {
     /** Which read values the description file replaced, in the result's field names. */
     overrides: string[];
     /** Things the SC should hear, in plain words. */
-    warnings: string[];
+    warnings: PlainText[];
 }
 
 /**
@@ -484,7 +484,7 @@ export interface SaveDemoPackageResult {
     /** What happened to the file: written, unchanged, or skipped because it is not ours. */
     file: 'written' | 'unchanged' | 'skipped';
     /** Why the file was skipped, when it was. */
-    fileReason?: string;
+    fileReason?: PlainText;
     /** Whether the card is on the SC's own Welcome step after this save. */
     onList: boolean;
     checks: DemoPackageCheck[];
@@ -747,7 +747,7 @@ export interface GetComponentsDataResponse {
  */
 export interface GetComponentsDataFailure {
     success: false;
-    error?: string;
+    error?: PlainText;
     code?: string;
     message?: string;
 }

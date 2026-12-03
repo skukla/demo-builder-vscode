@@ -22,7 +22,7 @@
 import type { AppBuilderComponentRunnerDeps, RunnerResult } from './appBuilderComponentRunner';
 import { updateAppBuilderComponent } from './appBuilderRedeployRun';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
-import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
@@ -35,7 +35,7 @@ export interface PairUpdateDeps {
      */
     runnerDepsFor: (position: OperationPosition | undefined) => Promise<AppBuilderComponentRunnerDeps>;
     /** Tell a member's card what it is doing (the grid, when the project is open). */
-    postRowStatus: (id: string, status: AppBuilderComponentRowStatus, message?: string) => Promise<void>;
+    postRowStatus: (id: string, status: AppBuilderComponentRowStatus, message?: PlainText) => Promise<void>;
 }
 
 /** What a member's name is to the SC: its recorded name, else its id. */
@@ -72,7 +72,7 @@ async function updateOne(
     position: OperationPosition | undefined,
     deps: PairUpdateDeps,
 ): Promise<RunnerResult> {
-    await deps.postRowStatus(id, 'deploying', 'Updating');
+    await deps.postRowStatus(id, 'deploying', plain('Updating'));
     const result = await updateAppBuilderComponent(project, id, await deps.runnerDepsFor(position));
     if (result.success) {
         await deps.postRowStatus(id, 'deployed');
@@ -86,7 +86,7 @@ async function updateOne(
 async function releaseWaiting(project: Project, ids: string[], failedName: string, deps: PairUpdateDeps): Promise<void> {
     for (const id of ids) {
         const status = getAppBuilderComponent(project, id)?.status ?? 'not-deployed';
-        await deps.postRowStatus(id, status, `Left as it is: ${failedName} did not update.`);
+        await deps.postRowStatus(id, status, plainLine`Left as it is: ${plainName(failedName)} did not update.`);
     }
 }
 
@@ -107,7 +107,7 @@ export async function updateIntegrationPair(
     // Every card the update covers says so at once: the first updates, the rest
     // wait their turn (owner, 2026-09-18).
     for (const waiting of order.slice(1)) {
-        await deps.postRowStatus(waiting, 'deploying', 'Waiting to update');
+        await deps.postRowStatus(waiting, 'deploying', plain('Waiting to update'));
     }
     let last: RunnerResult = { success: true };
     for (const [index, memberId] of order.entries()) {

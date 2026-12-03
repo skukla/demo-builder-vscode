@@ -84,7 +84,7 @@ export function useDataInstallerRequest<T>(
 
     const failure = useMemo((): DataInstallerFailure | null => {
         if (error) {
-            return { message: plainFailure(error.message), unanswered: true };
+            return { message: plainFailure(error), unanswered: true };
         }
         if (data && data.success === false) {
             return {

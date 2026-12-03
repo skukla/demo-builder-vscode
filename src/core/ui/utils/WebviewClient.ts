@@ -15,6 +15,7 @@
  */
 
 import { FRONTEND_TIMEOUTS } from './frontendTimeouts';
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 import type { Message } from '@/types/messages';
 import type { AuthenticateRequest, ProjectCreationConfig } from '@/types/webviewRequests';
 
@@ -97,7 +98,7 @@ class WebviewClient {
                     clearTimeout(pending.timeout);
                     pending.timeout = setTimeout(() => {
                         this.pendingRequests.delete(requestId);
-                        pending.reject(new Error(`Request timeout (${newTimeout}ms)`));
+                        pending.reject(new PlainError(NO_ANSWER_IN_TIME, `Request timeout (${newTimeout}ms)`));
                     }, newTimeout);
                 }
                 return;
@@ -111,7 +112,7 @@ class WebviewClient {
                     this.pendingRequests.delete(message.responseToId);
                     
                     if (message.error) {
-                        pending.reject(new Error(message.error));
+                        pending.reject(new PlainError(message.error));
                     } else {
                         pending.resolve(message.payload);
                     }
@@ -214,7 +215,7 @@ class WebviewClient {
             // Set up initial timeout (may be extended by backend timeout hint)
             const timeout = setTimeout(() => {
                 this.pendingRequests.delete(message.id);
-                reject(new Error(`Request timeout: ${type}`));
+                reject(new PlainError(NO_ANSWER_IN_TIME, `Request timeout: ${type}`));
             }, timeoutMs);
 
             // Track pending request

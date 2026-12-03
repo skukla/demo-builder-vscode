@@ -12,6 +12,8 @@
  * The combined inventory is exposed on `AiVerificationResult.inventory`.
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * The Demo Builder skills written into every generated project, in the order
  * the AI Capabilities modal lists them.
@@ -153,11 +155,14 @@ export interface McpInventoryEntry {
      * - `'ok'` — server responded; `tools` populated.
      * - `'timeout'` — spawn or list call exceeded the per-server budget.
      * - `'error'` — server crashed, sent invalid responses, or lacks the
-     *   `tools` capability. `error` contains a short diagnostic.
+     *   `tools` capability.
      */
     status: 'ok' | 'timeout' | 'error';
     tools?: McpToolEntry[];
-    error?: string;
+    /** Why it did not answer, in our words. */
+    error?: PlainText;
+    /** The server's own words behind it, for an agent and the log. */
+    agentDetail?: string;
 }
 
 /**

@@ -10,7 +10,7 @@
  * Target Coverage: 90%+
  */
 
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeErrorForLogging, sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { validateURL } from '@/core/validation/URLValidator';
 import { validateAccessToken } from '@/core/validation/validators/AccessTokenValidator';
 import { githubFineGrainedTokenShape, githubTokenShape } from '../../helpers/credentialShapes';
@@ -489,5 +489,14 @@ describe('securityValidation - Network Security', () => {
                 expect(sanitized).not.toContain('Injected line');
             });
         });
+    });
+
+    it('sanitizeLinesForLogging keeps every line and cleans each of them', () => {
+        const text = ['fatal: it stopped', 'see /Users/someone/secret/file.txt'].join('\n');
+
+        const lines = sanitizeLinesForLogging(text).split('\n');
+
+        expect(lines[0]).toBe('fatal: it stopped');
+        expect(lines[1]).not.toContain('someone');
     });
 });

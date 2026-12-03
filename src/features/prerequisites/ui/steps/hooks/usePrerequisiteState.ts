@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { FRONTEND_TIMEOUTS } from '@/core/ui/utils/frontendTimeouts';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain } from '@/core/utils/plainText';
 import { PrerequisiteCheck } from '@/types/webview';
 import type {
     PrerequisiteInstallCompletePayload,
@@ -42,7 +43,7 @@ function toPrerequisiteCheckState(p: PrerequisitesLoadedPayload['prerequisites']
         canInstall: false,
         isOptional: p.optional || false,
         plugins: p.plugins,
-        message: 'Waiting',
+        message: plain('Waiting'),
     };
 }
 
@@ -54,7 +55,7 @@ export const INITIAL_LOADING_STATE: PrerequisiteCheck[] = [
         status: 'checking',
         canInstall: false,
         isOptional: false,
-        message: 'Initializing',
+        message: plain('Initializing'),
     },
 ];
 
@@ -132,7 +133,7 @@ export function usePrerequisiteState(
         setChecks(prev => {
             const newChecks = [...prev];
             newChecks[index].status = 'checking';
-            newChecks[index].message = 'Installing (this could take up to 3 minutes)';
+            newChecks[index].message = plain('Installing (this could take up to 3 minutes)');
             return newChecks;
         });
     }, []);

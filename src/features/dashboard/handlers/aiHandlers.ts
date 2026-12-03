@@ -23,7 +23,7 @@ import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { AI_FILES_OPERATION_ID } from '@/core/utils/operationIds';
 import { plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import { verifyAiSetup, type AiVerificationResult } from '@/features/ai/aiSetupVerifier';
 import { agentCliStatus } from '@/features/ai/engine/activeEngine';
@@ -104,7 +104,7 @@ export async function handleVerifyAiSetup(context: HandlerContext): Promise<Hand
 /**
  * Surface the verification result on the established log channels. Observability
  * only — never throws, never alters the result. The per-MCP failure branch logs
- * the captured proxy stderr tail (`entry.error`), which is the decisive detail
+ * the captured proxy stderr tail (`entry.agentDetail`), which is the decisive detail
  * when an MCP server fails to spawn.
  */
 export function logAiVerification(context: HandlerContext, result: AiVerificationResult): void {
@@ -129,13 +129,8 @@ export function logAiVerification(context: HandlerContext, result: AiVerificatio
         } else {
             // Redact per line: `warn` bypasses the redactor, and a user-added
             // third-party server may echo a credential-bearing env to stderr on a
-            // crash. Sanitize line-by-line (not the whole tail) because
-            // sanitizeErrorForLogging keeps only the first line — mapping it over
-            // each line preserves the multi-line socket/connect diagnostic.
-            const safeError = (entry.error ?? '')
-                .split('\n')
-                .map((line) => sanitizeErrorForLogging(line))
-                .join('\n');
+            // crash. Every line, so the multi-line socket/connect diagnostic survives.
+            const safeError = sanitizeLinesForLogging(entry.agentDetail ?? '');
             context.logger.warn(`[AI Verify] mcp ${entry.id}: ${entry.status}\n${safeError}`);
         }
     }

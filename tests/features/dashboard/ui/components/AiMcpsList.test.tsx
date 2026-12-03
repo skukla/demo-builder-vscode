@@ -15,6 +15,7 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import React from 'react';
 import { AiMcpsList } from '@/features/dashboard/ui/components/AiMcpsList';
 import '@testing-library/jest-dom';
+import { plain } from '@/core/utils/plainText';
 
 function renderList(props: Partial<React.ComponentProps<typeof AiMcpsList>> = {}) {
     return render(
@@ -82,7 +83,7 @@ describe('AiMcpsList', () => {
         renderList({
             mcps: [
                 { id: 'slow', status: 'timeout' },
-                { id: 'broken', status: 'error', error: 'spawn failed' },
+                { id: 'broken', status: 'error', error: plain('spawn failed') },
             ],
         });
 
@@ -136,7 +137,7 @@ describe('AiMcpsList', () => {
     });
 
     it('flags MCPs that errored during inspection', () => {
-        renderList({ mcps: [{ id: 'broken', status: 'error', error: 'spawn failed' }] });
+        renderList({ mcps: [{ id: 'broken', status: 'error', error: plain('spawn failed') }] });
         expect(screen.getByTestId('ai-mcp-broken')).toHaveTextContent(/error|failed/i);
     });
 

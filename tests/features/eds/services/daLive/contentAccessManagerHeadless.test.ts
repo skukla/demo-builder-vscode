@@ -33,6 +33,7 @@ import {
     listContentReaders,
     removeContentReader,
 } from '@/features/eds/services/daLive/contentAccessManagerHeadless';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { createMockExtensionContext } from '../../../../helpers/extensionContextFake';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
@@ -77,6 +78,16 @@ describe('listContentReaders', () => {
     it('reads any other failure as failed', async () => {
         mockList.mockRejectedValue(new Error('Config API error: socket hang up'));
         expect((await listContentReaders(TARGET, context, logger)).status).toBe('failed');
+    });
+
+    it('carries our sentence beside the raw words', async () => {
+        mockList.mockRejectedValue(new PlainError(plain("Couldn't read the DA.live organization settings."), 'Failed to read org config: 500'));
+
+        expect(await listContentReaders(TARGET, context, logger)).toMatchObject({
+            status: 'failed',
+            error: 'Failed to read org config: 500',
+            cause: "Couldn't read the DA.live organization settings.",
+        });
     });
 });
 

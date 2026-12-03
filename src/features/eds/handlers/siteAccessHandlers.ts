@@ -17,7 +17,7 @@
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { openUrl } from '@/core/utils/browserUtils';
 import { maskEmail } from '@/core/utils/maskEmail';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsServiceCache';
 import { waitForConfigAccess } from '@/features/eds/services/configService/configAccessRecovery';
@@ -158,7 +158,7 @@ export const siteAccessHandlers = defineHandlers({
         change(context, payload, async (email, project) => {
             if (!project) return NO_STOREFRONT;
             const result = await addSiteAdmin(project, email, context.context, context.logger);
-            const notice = adminChangeNotice(result, `${email} can now administer this site.`);
+            const notice = adminChangeNotice(result, plainLine`${plainName(email)} can now administer this site.`);
             logChange(context, notice, `${maskEmail(email)} can now administer this site.`);
             return notice;
         }),
@@ -167,7 +167,7 @@ export const siteAccessHandlers = defineHandlers({
         change(context, payload, async (email, project) => {
             if (!project) return NO_STOREFRONT;
             const result = await removeSiteAdmin(project, email, context.context, context.logger);
-            const notice = adminChangeNotice(result, `${email} is no longer a configuration admin.`);
+            const notice = adminChangeNotice(result, plainLine`${plainName(email)} is no longer a configuration admin.`);
             logChange(context, notice, `${maskEmail(email)} is no longer a configuration admin.`);
             return notice;
         }),
@@ -177,8 +177,8 @@ export const siteAccessHandlers = defineHandlers({
             const target = readerTarget(project, payload);
             if (!target) return NO_TARGET;
             const result = await addContentReader(target, email, context.context, context.logger);
-            const landed = `can now read ${target.site}'s content on DA.live.`;
-            const notice = readerChangeNotice(result, `${email} ${landed}`);
+            const landed = plainLine`can now read ${plainName(target.site)}'s content on DA.live.`;
+            const notice = readerChangeNotice(result, plainLine`${plainName(email)} ${landed}`);
             logChange(context, notice, `${maskEmail(email)} ${landed}`);
             return notice;
         }),
@@ -188,8 +188,8 @@ export const siteAccessHandlers = defineHandlers({
             const target = readerTarget(project, payload);
             if (!target) return NO_TARGET;
             const result = await removeContentReader(target, email, context.context, context.logger);
-            const landed = `no longer reads ${target.site}'s content.`;
-            const notice = readerChangeNotice(result, `${email} ${landed}`);
+            const landed = plainLine`no longer reads ${plainName(target.site)}'s content.`;
+            const notice = readerChangeNotice(result, plainLine`${plainName(email)} ${landed}`);
             logChange(context, notice, `${maskEmail(email)} ${landed}`);
             return notice;
         }),

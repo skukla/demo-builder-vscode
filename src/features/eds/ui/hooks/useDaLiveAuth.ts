@@ -15,6 +15,7 @@ import { type MutableRefObject, useEffect, useCallback, useRef, useState } from 
 import { edsConfigStringDefaults } from '../helpers/edsConfigDefaults';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { WizardState, EDSConfig } from '@/types/webview';
 import type {
     DaLiveAuthStatusPayload,
@@ -47,7 +48,7 @@ interface UseDaLiveAuthReturn {
     /** Whether initial auth check is in progress */
     isChecking: boolean;
     /** Error message if auth failed */
-    error?: string;
+    error?: PlainText;
     /** Bookmarklet URL for token extraction */
     bookmarkletUrl?: string;
     /** Whether user has completed bookmarklet setup before */
@@ -162,7 +163,7 @@ function handleTokenStored(
         updateDaLiveAuthRef.current({
             isAuthenticated: false,
             isAuthenticating: false,
-            error: storedData.error || 'Failed to store token',
+            error: storedData.error || plain('Failed to store token'),
         });
     }
 }
@@ -186,7 +187,7 @@ function handleTokenWithOrgResult(
         updateDaLiveAuthRef.current({
             isAuthenticated: false,
             isAuthenticating: false,
-            error: resultData.error || 'Failed to verify organization',
+            error: resultData.error || plain('Failed to verify organization'),
         });
     }
 }

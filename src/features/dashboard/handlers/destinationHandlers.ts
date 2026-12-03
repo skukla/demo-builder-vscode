@@ -342,7 +342,7 @@ async function routeCardStatus(
     project: { appBuilderComponents?: Record<string, { kind?: string }> },
     id: string,
     status: 'deploying' | 'deployed' | 'error',
-    message?: string,
+    message?: PlainText,
 ): Promise<void> {
     if (project.appBuilderComponents?.[id]?.kind === 'mesh') {
         await sendMeshStatusUpdate(status, message);

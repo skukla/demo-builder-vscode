@@ -76,7 +76,7 @@ async function unreadableReason(
     repo: string,
     deps: SharedDemoProbeDeps,
     logger: Logger,
-): Promise<string> {
+): Promise<PlainText> {
     const status = (error as { status?: number }).status;
     const message = (error as Error).message ?? '';
     if (isCredentialFailure(error)) {
@@ -381,14 +381,14 @@ class RepoReader {
     }
 
     /** The description file: its value when it validates, a warning when it is present and does not. */
-    async description(): Promise<{ value?: SharedDemoDescription; warnings: string[] }> {
+    async description(): Promise<{ value?: SharedDemoDescription; warnings: PlainText[] }> {
         const text = await this.text(SHARED_DEMO_FILE_NAME);
         if (!text) return { warnings: [] };
         const result = readSharedDemoDescription(text);
         if (!result.ok) {
             return {
                 warnings: [
-                    "This demo's description file couldn't be read, so what the repository itself says was used.",
+                    plain("This demo's description file couldn't be read, so what the repository itself says was used."),
                 ],
             };
         }

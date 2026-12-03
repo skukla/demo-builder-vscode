@@ -39,11 +39,12 @@
  */
 
 import type { CheckResult, OnOpenCheck, OnOpenCheckContext } from './types';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { CHECK_IDS } from '@/types/messages';
 
 /** Badge text when the project outgrew its bundle (composition axis). */
-const MISSING_TOOLING_MESSAGE = "AI tooling missing for this project's components";
+const MISSING_TOOLING_MESSAGE = plain("AI tooling missing for this project's components");
 
 /** Injected collaborators — the two staleness axes. */
 export interface AiContextFreshnessCheckDeps {

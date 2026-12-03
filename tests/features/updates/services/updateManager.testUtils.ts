@@ -19,6 +19,7 @@ import { UpdateManager } from '@/features/updates/services/updateManager';
 // Mock security validation
 jest.mock('@/core/validation/SensitiveDataRedactor', () => ({
     sanitizeErrorForLogging: jest.fn((msg: string) => msg),
+    sanitizeLinesForLogging: jest.fn((text: string) => text),
 }));
 
 jest.mock('@/core/validation/URLValidator', () => ({

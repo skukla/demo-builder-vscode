@@ -172,7 +172,7 @@ describe('WebviewCommunicationManager - Edge Cases & Error Handling', () => {
             expect(mockWebview.postMessage).toHaveBeenCalledWith(
                 expect.objectContaining({
                     type: '__response__',
-                    error: 'Unknown error'
+                    error: "Demo Builder couldn't tell what went wrong."
                 })
             );
         });

@@ -29,6 +29,7 @@
  */
 
 import type { CheckResult, OnOpenCheck, OnOpenCheckContext } from './types';
+import { plain } from '@/core/utils/plainText';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import type {
     OrgContextResult,
@@ -49,9 +50,9 @@ export interface OrgContextCheckData {
     signedOut?: boolean;
 }
 
-const SIGNED_OUT_MESSAGE = 'Signed out of Adobe';
-const NOT_VERIFIED_MESSAGE = 'Adobe organization not verified';
-const ORG_MISMATCH_MESSAGE = 'This project is configured for a different Adobe organization';
+const SIGNED_OUT_MESSAGE = plain('Signed out of Adobe');
+const NOT_VERIFIED_MESSAGE = plain('Adobe organization not verified');
+const ORG_MISMATCH_MESSAGE = plain('This project is configured for a different Adobe organization');
 
 const signedOutOutcome = (): CheckResult<OrgContextCheckData> => ({
     status: 'unknown',

@@ -9,7 +9,7 @@
  * @module features/dashboard/handlers/appBuilderComponentOperation
  */
 
-import { plain, plainJoin, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainName, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
@@ -252,7 +252,7 @@ export async function withComponentProgress<T extends GuardableResult>(
             inModal,
             cardLabel: cardInFlightLabel(title, noun),
             pushCardStatus: (cardLabel) => {
-                void sendAppBuilderComponentStatusUpdate(id, 'deploying', cardLabel);
+                void sendAppBuilderComponentStatusUpdate(id, 'deploying', plainName(cardLabel));
             },
         },
         async (report) =>

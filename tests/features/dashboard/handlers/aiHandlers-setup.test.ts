@@ -268,7 +268,7 @@ describe('aiHandlers — setup & verification', () => {
                 makeResult({
                     inventory: {
                         skills: [],
-                        mcps: [{ id: 'demo-builder', status: 'timeout', error: STDERR_TAIL }],
+                        mcps: [{ id: 'demo-builder', status: 'timeout', agentDetail: STDERR_TAIL }],
                         sessionMcps: [],
                     },
                 })

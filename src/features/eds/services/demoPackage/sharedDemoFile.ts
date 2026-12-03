@@ -10,7 +10,7 @@
  */
 
 import type { GitHubFileOperations } from '../github/githubFileOperations';
-import { plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { SHARED_DEMO_FILE_NAME } from '@/types/projectFile';
 
@@ -23,7 +23,7 @@ export type SharedDemoFileWrite =
     | { outcome: 'written'; sha: string }
     | { outcome: 'unchanged'; sha: string }
     /** Present and not ours (never written by us, or changed since): left alone. */
-    | { outcome: 'skipped'; reason: string };
+    | { outcome: 'skipped'; reason: PlainText };
 
 export type SharedDemoFileRemoval = 'removed' | 'skipped' | 'absent';
 

@@ -13,6 +13,8 @@
  * @module types/erpDemoControls
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /** The ERP's themes: one choice that sets its colour, its logo and where its menu sits. */
 export const ERP_THEME_IDS = ['harbour', 'meridian', 'granite', 'foundry'] as const;
 
@@ -71,7 +73,7 @@ export interface StartErpDowntimePayload extends ErpDemoControlsPayload {
  */
 export interface ErpDemoControlsResult {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     code?: string;
     data?: {
         id: string;

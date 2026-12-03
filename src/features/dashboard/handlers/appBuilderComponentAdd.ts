@@ -381,7 +381,7 @@ async function reportAddOutcome(
     await sendAppBuilderComponentStatusUpdate(
         entry.id,
         result.success ? 'deployed' : 'error',
-        result.success ? undefined : result.error || 'Deployment failed',
+        result.success ? undefined : result.error || plain('Deployment failed'),
     );
     // Even a failed add may have persisted the entry (clone/deploy died mid-flight) —
     // the grid needs the fresh map either way.

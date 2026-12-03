@@ -79,6 +79,14 @@ export function sanitizeErrorForLogging(error: Error | string): string {
 }
 
 /**
+ * {@link sanitizeErrorForLogging} on every line: for a text whose cause stands below its first line
+ * (a server's stderr, git's refusal, a trace payload).
+ */
+export function sanitizeLinesForLogging(text: string): string {
+    return text.split('\n').map((line) => sanitizeErrorForLogging(line)).join('\n');
+}
+
+/**
  * Sanitize entire error stack to remove sensitive information
  *
  * @param error - Error object to sanitize

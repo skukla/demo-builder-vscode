@@ -1,8 +1,10 @@
 import { randomUUID } from 'crypto';
 import * as vscode from 'vscode';
 import { getLogger } from '@/core/logging/debugLogger';
+import { COULDNT_TELL, PlainError, plainFailure } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { Message, PendingRequest } from '@/types/messages';
 
 /**
@@ -368,7 +370,7 @@ export class WebviewCommunicationManager {
                 this.pendingRequests.delete(message.responseToId);
 
                 if (message.error) {
-                    pending.reject(new Error(message.error));
+                    pending.reject(new PlainError(message.error));
                 } else {
                     pending.resolve(message.payload);
                 }
@@ -420,6 +422,10 @@ export class WebviewCommunicationManager {
                     });
                 }
             } catch (error) {
+                // A screen shows what a request rejects with: our own words, never the thrown ones,
+                // which are logged here, every line of them (PL-124 step 6).
+                const raw = error instanceof Error ? error.message : String(error);
+                this.logger.error(`[WebviewComm] '${message.type}' failed: ${sanitizeLinesForLogging(raw)}`);
                 if (message.id && message.expectsResponse) {
                     this.sendRawMessage({
                         id: randomUUID(),
@@ -428,7 +434,7 @@ export class WebviewCommunicationManager {
                         timestamp: Date.now(),
                         isResponse: true,
                         responseToId: message.id,
-                        error: error instanceof Error ? error.message : 'Unknown error',
+                        error: plainFailure(error),
                     });
                 }
             }
@@ -439,9 +445,8 @@ export class WebviewCommunicationManager {
             // nothing in the logs naming the cause. It shipped four times in one day
             // on the integrations panel alone (2026-07-31).
             //
-            // Fail loudly instead. A named error in the UI and the log points at the
-            // real fault (an unregistered type on THIS panel) in seconds, where a
-            // hang points nowhere.
+            // Fail loudly instead. The request ends, and the log points at the real fault
+            // (an unregistered type on THIS panel) in seconds, where a hang points nowhere.
             this.logger.error(
                 `[WebviewComm] No handler registered for '${message.type}' on this panel. ` +
                     'The webview sent it but nothing answers it — register it in the ' +
@@ -455,7 +460,7 @@ export class WebviewCommunicationManager {
                     timestamp: Date.now(),
                     isResponse: true,
                     responseToId: message.id,
-                    error: `No handler registered for '${message.type}' on this panel.`,
+                    error: COULDNT_TELL,
                 });
             }
         }

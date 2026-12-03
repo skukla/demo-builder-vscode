@@ -1368,7 +1368,7 @@
             "anchors": [
                 "const req = config.componentRequirements?.[componentId];"
             ],
-            "line": 118,
+            "line": 119,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "This closure is defined and called only inside `if (selectedComponents && config.componentRequirements)`, so componentRequirements is known truthy every time it runs. Dropping the optional index cannot throw.",
@@ -1381,7 +1381,7 @@
             "anchors": [
                 "if (selectedComponents.frontend) {"
             ],
-            "line": 124,
+            "line": 125,
             "mutants": 1,
             "category": "branch",
             "reason": "Replacing the guard with true calls checkComponent with a falsy id, which indexes componentRequirements with '' or 'undefined' and finds nothing, so no prerequisite is added. Only a requirements table with a key literally named 'undefined' could tell the two apart.",
@@ -1394,7 +1394,7 @@
             "anchors": [
                 "if (installedNodeVersions.length === 0) {"
             ],
-            "line": 212,
+            "line": 213,
             "mutants": 1,
             "category": "block",
             "reason": "The block logs and then assigns `status.installed = false` \u2014 the value the status object was already constructed with a few lines earlier. Emptying the block leaves every later read (including the `prereq.plugins && status.installed` gate) seeing the same false.",
@@ -1407,7 +1407,7 @@
             "anchors": [
                 "if (anyInstalled) {"
             ],
-            "line": 247,
+            "line": 248,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing the guard true runs extractVersionFromPerNodeStatus with nothing installed, where `find(v => v.installed)` is undefined and the function returns undefined \u2014 so `status.version` is assigned undefined instead of being left absent. Jest equality, JSON and every production reader treat those the same.",
@@ -1420,7 +1420,7 @@
             "anchors": [
                 "if (selectedComponents.backend) {"
             ],
-            "line": 127,
+            "line": 128,
             "mutants": 1,
             "category": "branch",
             "reason": "Same shape as the frontend guard one line above: replacing it with true calls checkComponent with a falsy id, which indexes componentRequirements with '' or 'undefined', finds no entry, and adds no prerequisite. Nothing an input can vary distinguishes the two.",
@@ -1439,14 +1439,14 @@
             "decision": "Kept; killing it would mean asserting a logger call's arguments.",
             "recorded": "2026-09-04",
             "source": "PL-22 MUT-01, 2026-09-04",
-            "line": 187
+            "line": 188
         },
         {
             "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
             "anchors": [
                 "if (match) {"
             ],
-            "line": 282,
+            "line": 283,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this guard true when the regex did not match makes `match[1]` throw a TypeError, which checkPrerequisite's own catch hands to handleCheckError \u2014 which sets installed false and caches the result under the same key, exactly as the unmutated else branch leaves it. The returned status, the cache write and its arguments are all identical; only the debug line differs.",
@@ -1465,14 +1465,14 @@
             "decision": "Ledgered rather than pinned: asserting it would pin logger wording.",
             "recorded": "2026-09-04",
             "source": "PL-22 MUT-01, 2026-09-04",
-            "line": 285
+            "line": 286
         },
         {
             "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
             "anchors": [
                 "if (!prereq.plugins) return;"
             ],
-            "line": 306,
+            "line": 307,
             "mutants": 1,
             "category": "branch",
             "reason": "Both call sites of checkPrerequisitePlugins are already guarded by `prereq.plugins && status.installed`, so prereq.plugins is truthy whenever this runs and the early return is unreachable. Removing the guard changes no run.",
@@ -4883,7 +4883,7 @@
             "anchors": [
                 "}, []); // Empty deps - runs once on mount"
             ],
-            "line": 364,
+            "line": 365,
             "mutants": 1,
             "category": "other",
             "reason": "The mount effect's dependency array. Adding a constant string keeps it a one-element array whose element is identical on every render, so the effect still runs once and its cleanup still runs once \u2014 the subscribe-once and unsubscribe-on-unmount behaviour both tests assert is unchanged. Only a dependency that VARIES could make this effect re-run.",
@@ -4896,7 +4896,7 @@
             "anchors": [
                 "webviewClient.postMessage('check-dalive-auth');"
             ],
-            "line": 249,
+            "line": 250,
             "mutants": 1,
             "category": "other",
             "reason": "The mutant adds a constant string to this useCallback's empty dependency array (the line above closes it). React compares dependency arrays element by element, and a literal that is identical on every render can never differ, so the callback is memoised exactly as before. The body also closes over nothing that changes \u2014 it reads the client module directly \u2014 so even a re-created callback would behave identically.",
@@ -4909,7 +4909,7 @@
             "anchors": [
                 "webviewClient.postMessage('open-dalive-login');"
             ],
-            "line": 258,
+            "line": 259,
             "mutants": 1,
             "category": "other",
             "reason": "Same shape as the check-status callback: a constant string added to an empty dependency array, compared element-wise against an identical one on every render. The body reaches the current updateState through a ref that is refreshed each render, so the callback's identity is not observable either.",
@@ -4922,7 +4922,7 @@
             "anchors": [
                 "webviewClient.postMessage('store-dalive-token-with-org', { token, orgName });"
             ],
-            "line": 267,
+            "line": 268,
             "mutants": 1,
             "category": "other",
             "reason": "Same shape again, on the store-token callback. Its dependencies are genuinely empty because the current updateState is reached through a ref, so neither the real array nor the mutated one can produce a stale closure.",
@@ -7850,7 +7850,7 @@
             "anchors": [
                 "if (!this.vscodeApi) {"
             ],
-            "line": 158,
+            "line": 159,
             "mutants": 4,
             "category": "branch",
             "reason": "This guard re-runs initialize() when the API handle is missing, but initialize() opens with 'if (this.initialized) return' and the constructor has already set that flag. So calling it, skipping it, inverting the operand or emptying the block all reach line 161 with vscodeApi exactly as it was: either the handle the constructor acquired, or nothing, in which case the throw below fires identically. The only path that could distinguish them needs initialize() to be able to run twice, which the flag forbids.",
@@ -7875,7 +7875,7 @@
             "anchors": [
                 "if (!this.initialized) {"
             ],
-            "line": 252,
+            "line": 253,
             "mutants": 4,
             "category": "branch",
             "reason": "onMessage guards a call to initialize(), which is itself idempotent: its first statement returns when this.initialized is set, and the constructor sets it. Whether this guard passes, fails, inverts or loses its body, the outcome is the same - either initialize() is not called, or it is called and returns immediately. No second listener is registered and no second ready signal is posted, which the initialisation test pins from the other side.",
@@ -7900,7 +7900,7 @@
             "anchors": [
                 "if (handlers) {"
             ],
-            "line": 265,
+            "line": 266,
             "mutants": 1,
             "category": "branch",
             "reason": "This is inside the unsubscribe closure returned by onMessage, which only exists once a Set has been created for that type, and nothing ever deletes a type's Set from the listeners map - it is emptied, never removed. So the lookup here always finds the Set and forcing the guard true changes nothing.",
@@ -9041,7 +9041,7 @@
             "anchors": [
                 "this.messageQueue = [];"
             ],
-            "line": 341,
+            "line": 343,
             "mutants": 1,
             "category": "other",
             "reason": "Nothing reads the queue after dispose. The only reader is flushMessageQueue, which runs once from the handshake completion handler, and that handler was registered with once() and deleted itself when it ran \u2014 a disposed manager cannot handshake again. Seeding the array rather than emptying it therefore leaves a value no code path can observe. Re-anchored 2026-10-18 (318 -> 322): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (327 -> 326): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (326 -> 328): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (328 -> 332): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (333 -> 337): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (344 -> 341): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",
@@ -9054,7 +9054,7 @@
             "anchors": [
                 "this.messageQueue = [];"
             ],
-            "line": 520,
+            "line": 525,
             "mutants": 1,
             "category": "other",
             "reason": "This assignment is what makes the flush non-repeating, but nothing flushes twice: flushMessageQueue is called only from the handshake completion handler, which once() deletes as it fires. So the array left behind here is read by nothing, and seeding it rather than emptying it cannot change a message sent or a piece of state observed. Re-anchored 2026-10-18 (497 -> 501): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (506 -> 505): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (505 -> 507): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (507 -> 511): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (512 -> 516): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (523 -> 520): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",
@@ -9067,7 +9067,7 @@
             "anchors": [
                 "}).catch((hintError) => {"
             ],
-            "line": 397,
+            "line": 399,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch body leaves the catch itself in place, so the timeout hint's failure is still swallowed and the handler still runs next \u2014 which is the documented contract, the hint is explicitly fire-and-forget so it cannot block. The only thing inside the body is a logger.warn, so the sole difference is whether a warning prints, and pinning that would mean asserting a logger call's arguments. Re-anchored 2026-10-18 (374 -> 378): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (383 -> 382): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (382 -> 384): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (384 -> 388): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (389 -> 393): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (400 -> 397): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",
@@ -10161,7 +10161,7 @@
             "anchors": [
                 "if (serverEnv) {"
             ],
-            "line": 246,
+            "line": 250,
             "mutants": 1,
             "category": "branch",
             "reason": "The guard's only false case is serverEnv === undefined, and Object.assign(env, undefined) is a no-op \u2014 the mutated branch produces a byte-identical env.",
@@ -10174,7 +10174,7 @@
             "anchors": [
                 "if (combined.length <= maxBytes) return combined;"
             ],
-            "line": 301,
+            "line": 305,
             "mutants": 1,
             "category": "branch",
             "reason": "The two operators differ only at combined.length === maxBytes exactly, where the else branch is combined.slice(0).trim() \u2014 and combined was already trimmed one line above, so both return the same string.",
@@ -12631,7 +12631,7 @@
             "anchors": [
                 "errorObj.code === 'ENOENT' ||"
             ],
-            "line": 352,
+            "line": 353,
             "mutants": 7,
             "category": "branch",
             "reason": "isCommandNotFound is read exactly once, by the if/else immediately below, and BOTH arms of that if/else call this.logger.info \u2014 one naming the command that was not on PATH, one quoting the error message. Nothing else reads it: status.installed is set false before the branch and the cache write after it is identical either way. So every way of weakening this disjunction changes only which info line prints.",
@@ -12644,7 +12644,7 @@
             "anchors": [
                 "if (isCommandNotFound) {"
             ],
-            "line": 358,
+            "line": 359,
             "mutants": 3,
             "category": "branch",
             "reason": "Both arms of this if/else do nothing but call this.logger.info. Flipping the condition either way, or emptying the block, changes only which of the two messages is written to the log; the status object and the cache write that follow are byte-identical.",
@@ -12657,7 +12657,7 @@
             "anchors": [
                 "return firstInstalled?.component || undefined;"
             ],
-            "line": 472,
+            "line": 473,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "extractVersionFromPerNodeStatus is called from exactly one place, under `if (anyInstalled)`, and anyInstalled is `perNodeVersionStatus.some(v => v.installed)` over the same array this searches. So the find always hits and firstInstalled is never undefined when the line runs.",
@@ -12709,7 +12709,7 @@
             "anchors": [
                 "if (status === 'ok') {"
             ],
-            "line": 320,
+            "line": 325,
             "mutants": 4,
             "category": "branch",
             "reason": "Both branches of this condition are a single logger call - info on success, warn on failure - and the return below is the same object either way. Whether the grant succeeded is already asserted through that returned status; which log line printed is not behaviour.",
@@ -12722,7 +12722,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 322,
+            "line": 327,
             "mutants": 1,
             "category": "block",
             "reason": "The else branch is a single logger.warn. Emptying it leaves the same return, and the failing-grant cases are pinned by the status the caller receives.",
@@ -12735,7 +12735,7 @@
             "anchors": [
                 "if (current.status !== 'ok' || !current.roles) {"
             ],
-            "line": 399,
+            "line": 404,
             "mutants": 2,
             "category": "branch",
             "reason": "The two operands are the same predicate on every input this function can see. current comes straight from readSiteAccess, which sets roles only on an ok status and never on any other - including the drifted-shape case, which it deliberately reports as failed rather than as an ok with no roles. So status not-ok implies roles undefined, and status ok implies roles present: forcing the left operand false, or joining them with &&, produces the same decision on every path.",
@@ -12748,7 +12748,7 @@
             "anchors": [
                 "if (current.status !== 'ok' || !current.roles) {"
             ],
-            "line": 431,
+            "line": 436,
             "mutants": 2,
             "category": "branch",
             "reason": "Identical to the same guard in ensureSiteAdmin: current comes from readSiteAccess, which sets roles exactly when the status is ok, so the two operands agree on every input and neither mutation changes the decision.",
@@ -12761,7 +12761,7 @@
             "anchors": [
                 "const admins = current.roles[ADMIN_ROLE] ?? [];"
             ],
-            "line": 435,
+            "line": 440,
             "mutants": 1,
             "category": "other",
             "reason": "This fallback is reached when the site has a role map with no admin key. Whatever the mutant seeds it with, the next line asks includesEmail(admins, email), which is false for any value that is not the email being revoked - so the function returns { status: 'ok', changed: false }, exactly what the real empty array produces.",
@@ -12774,7 +12774,7 @@
             "anchors": [
                 "if (status === 'ok') {"
             ],
-            "line": 475,
+            "line": 480,
             "mutants": 4,
             "category": "branch",
             "reason": "As in grantSiteAdmin, both branches are a single logger call and the return below is the same object either way. restoreSiteRoles's outcome is asserted through that returned status, for both the success and the refusal.",
@@ -12787,7 +12787,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 478,
+            "line": 483,
             "mutants": 1,
             "category": "block",
             "reason": "The else branch is a single logger.warn, and the refusal it describes is already asserted through the status restoreSiteRoles returns.",

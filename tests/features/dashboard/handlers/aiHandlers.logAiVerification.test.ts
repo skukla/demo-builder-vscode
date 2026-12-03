@@ -10,6 +10,7 @@
  * (which is load-bearing for MCP-timeout debugging).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { logAiVerification } from '@/features/dashboard/handlers/aiHandlers';
 import { createAiHandlerContext } from './aiHandlers.testUtils';
 import type { AiVerificationResult } from '@/features/ai/aiSetupVerifier';
@@ -21,7 +22,7 @@ function resultWithMcpError(error: string): AiVerificationResult {
         checks: [{ name: 'skills', status: 'ok' }],
         inventory: {
             skills: [],
-            mcps: [{ id: 'user-added-server', status: 'error', error }],
+            mcps: [{ id: 'user-added-server', status: 'error', error: plain('it did not answer'), agentDetail: error }],
             sessionMcps: [],
         },
     } as unknown as AiVerificationResult;
