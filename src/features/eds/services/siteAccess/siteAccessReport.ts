@@ -188,6 +188,23 @@ export function readerChangeNotice(result: ContentAccessMutation, landed: PlainT
     return result.verified ? { tone: 'success', message: landed } : warning(NOT_SEEN);
 }
 
+/**
+ * Why an agent's admin change was refused, in this screen's words; none when it was not.
+ *
+ * @param result - the change's result
+ * @param adding - an address was being added: the screen checks it first, an agent's call does not
+ */
+export function adminChangeRefused(result: SiteAccessMutation, adding: boolean): PlainText | undefined {
+    if (result.status === 'ok') return undefined;
+    if (adding && result.status === 'invalid') return NOT_AN_ADDRESS;
+    return adminChangeNotice(result, NOT_SEEN).message;
+}
+
+/** The same for who reads the content. */
+export function readerChangeRefused(result: ContentAccessMutation): PlainText | undefined {
+    return result.status === 'ok' ? undefined : readerChangeNotice(result, NOT_SEEN).message;
+}
+
 /** An admin change: landed, accepted but not seen, or refused. */
 export function adminChangeNotice(result: SiteAccessMutation, landed: PlainText): SiteAccessNotice {
     if (result.status === 'no_credential') return warning(SIGN_IN);

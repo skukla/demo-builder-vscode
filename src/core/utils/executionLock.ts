@@ -49,6 +49,20 @@ export class ExecutionLock {
     }
 
     /**
+     * Wait until the run in progress ends, without starting one.
+     *
+     * @param atMostMs - the longest to wait: the run may itself be waiting on a question
+     */
+    async whenFree(atMostMs: number): Promise<void> {
+        let timer: NodeJS.Timeout | undefined;
+        const limit = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, atMostMs);
+        });
+        await Promise.race([this.mutex.waitForUnlock(), limit]);
+        clearTimeout(timer);
+    }
+
+    /**
      * Run an operation with exclusive access.
      * The lock is automatically released when the operation completes or throws.
      */

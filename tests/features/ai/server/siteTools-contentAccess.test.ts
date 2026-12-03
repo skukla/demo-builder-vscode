@@ -102,7 +102,7 @@ describe('set_content_reader', () => {
 
         const outcome = await harness().outcome('set_content_reader', { email: 'a@example.test', read: true, confirm: true });
 
-        expect(outcome).toMatchObject({ kind: 'failed', said: cause });
+        expect(outcome).toMatchObject({ kind: 'failed', said: 'The change did not go through: DA.live refused it.' });
     });
 
     it('passes the mutation result through, verified flag and all', async () => {

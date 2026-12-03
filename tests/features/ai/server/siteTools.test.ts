@@ -136,12 +136,18 @@ describe('set_site_admin', () => {
     });
 
     // AI-91: refused with a status and no error, it read as done in the window.
-    it('reads as failed in the window when the change was refused', async () => {
-        mockAddSiteAdmin.mockResolvedValue({ status: 'not_authorized', canManage: false, verified: false });
+    it.each([
+        ['not_authorized', true, /you hold no admin role on this site/],
+        ['no_credential', true, /not signed in to DA\.live/],
+        ['invalid', true, /^That is not an email address\.$/],
+        ['invalid', false, /^That is the last configuration admin\./],
+        ['failed', false, /^The change did not go through\.$/],
+    ] as const)('refused as %s (adding: %s), it reads as failed, in the words of Manage Site Access', async (status, admin, said) => {
+        (admin ? mockAddSiteAdmin : mockRemoveSiteAdmin).mockResolvedValue({ status, canManage: false, verified: false });
 
-        const outcome = await harness().outcome('set_site_admin', { email: 'a@example.test', admin: true, confirm: true });
+        const outcome = await harness().outcome('set_site_admin', { email: 'a@example.test', admin, confirm: true });
 
-        expect(outcome.kind).toBe('failed');
+        expect(outcome).toMatchObject({ kind: 'failed', said: expect.stringMatching(said) });
     });
 
     it('passes the mutation result through, verified flag and all', async () => {

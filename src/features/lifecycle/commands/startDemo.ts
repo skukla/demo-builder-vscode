@@ -158,10 +158,11 @@ export class StartDemoCommand extends BaseCommand {
     public async execute(projectPath?: unknown): Promise<void> {
         // The project a screen or agent named, else the current one (AI-15).
         const state = this.stateFor(projectPath);
-        // Prevent duplicate concurrent execution
+        // Never two starts. The caller hears when the one in progress ends: what it then answers is true.
+        // So no notice in here is awaited: it would end only when the SC closes it.
         if (StartDemoCommand.lock.isLocked()) {
             this.logger.debug('[Start Demo] Already in progress');
-            return;
+            return StartDemoCommand.lock.whenFree(this.STARTUP_TIMEOUT);
         }
 
         await StartDemoCommand.lock.run(async () => {
@@ -182,7 +183,7 @@ export class StartDemoCommand extends BaseCommand {
 
             // Check if demo is already running
             if (project.status === 'running') {
-                await this.showInfo('Demo is already running');
+                void this.showInfo('Demo is already running');
                 return;
             }
 
@@ -199,7 +200,7 @@ export class StartDemoCommand extends BaseCommand {
             // Port must be a number between 1 and 65535
             if (!Number.isInteger(port) || port < 1 || port > 65535) {
                 this.logger.error(`[Start Demo] Invalid port number: ${port}`);
-                await this.showError(
+                void this.showError(
                     plainLine`Invalid port number: ${plainName(String(port))}. Must be between 1 and 65535.`,
                 );
                 return;
@@ -254,7 +255,7 @@ export class StartDemoCommand extends BaseCommand {
                     const portFreed = await this.killProcessOnPort(port);
                     if (!portFreed) {
                         this.logger.error(`[Start Demo] Could not free port ${port}`);
-                        await this.showError(
+                        void this.showError(
                             plainLine`Could not stop process on port ${plainName(String(port))}. Try stopping it manually.`,
                         );
                         return;
@@ -262,7 +263,7 @@ export class StartDemoCommand extends BaseCommand {
                     this.logger.info('[Start Demo] Process stopped successfully');
                 } catch (error) {
                     this.logger.error('[Start Demo] Failed to stop process:', error as Error);
-                    await this.showError(
+                    void this.showError(
                         plainLine`Failed to stop process on port ${plainName(String(port))}. Try stopping it manually.`,
                     );
                     return;
@@ -278,7 +279,7 @@ export class StartDemoCommand extends BaseCommand {
                         frontendComponent: frontendComponent,
                     });
                     this.logger.error(`[Start Demo] Frontend component not found: ${debugInfo}`);
-                    await this.showError(plain('Frontend component not found or path not set'));
+                    void this.showError(plain('Frontend component not found or path not set'));
                     return;
                 }
                 
@@ -293,7 +294,7 @@ export class StartDemoCommand extends BaseCommand {
                     validateNodeVersion(nodeVersion);
                 } catch {
                     this.logger.error(`[Start Demo] Invalid Node version: ${nodeVersion}`);
-                    await this.showError(
+                    void this.showError(
                         plainLine`Invalid Node version "${plainName(String(nodeVersion))}". Must be a number like 18, 20, or semver like 20.11.0`,
                     );
                     return;
@@ -322,7 +323,7 @@ export class StartDemoCommand extends BaseCommand {
                 if (!started) {
                     // Timeout - demo didn't start within expected time
                     this.logger.warn('[Start Demo] Demo startup timed out - port not in use');
-                    await this.showWarning(plain('Demo startup timed out. Check the terminal for errors.'));
+                    void this.showWarning(plain('Demo startup timed out. Check the terminal for errors.'));
                     // Status remains 'starting' - user can check terminal
                     return;
                 }
@@ -392,7 +393,7 @@ export class StartDemoCommand extends BaseCommand {
             await vscode.commands.executeCommand('demoBuilder._internal.restartActionTaken');
 
             } catch (error) {
-                await this.showError(plain('Failed to start demo'), error as Error);
+                void this.showError(plain('Failed to start demo'), error as Error);
             }
         });
     }
