@@ -86,7 +86,9 @@ export const TESTED_VERSION_UNREADABLE = plain(
 /**
  * Re-apply the project's code patches to the files in an update's checkout, so they
  * ride in the update's own commit. A patch whose replacement is already there is left
- * alone; one whose precondition is gone is reported, not forced.
+ * alone; one whose precondition is gone is reported, not forced. A patch the ledger's
+ * release does not carry yet has no fix to put back, so it is left out, as creation and
+ * reset leave it out (`applyCanonicalCodePatches`).
  *
  * @throws RequiredFixUnfitError when a `critical` patch cannot be applied: the update
  *         is then not pushed at all.
@@ -100,7 +102,10 @@ export async function reapplyPatchesInCheckout(
     if (!codePatches?.length || !codePatchSource) return [];
 
     const files = new Map<string, string>();
-    for (const patch of await getCodePatches(codePatches, codePatchSource, logger)) {
+    const released = await getCodePatches(codePatches, codePatchSource, logger);
+    const unreleased = codePatches.filter((id) => !released.some((patch) => patch.id === id));
+    if (unreleased.length > 0) logger.info(`[CodePatch] Not in the released ledger: ${unreleased.join(', ')}`);
+    for (const patch of released) {
         if (files.has(patch.target)) continue;
         try {
             files.set(patch.target, await fs.readFile(path.join(repoDir, patch.target), 'utf8'));
@@ -111,7 +116,9 @@ export async function reapplyPatchesInCheckout(
     const before = new Map(files);
     let results: CodePatchResult[];
     try {
-        results = await applyCodePatches(files, codePatches, codePatchSource, logger);
+        // None released reads the same as a ledger that could not be read: every fix is then reported.
+        const ids = released.length > 0 ? released.map((patch) => patch.id) : codePatches;
+        results = await applyCodePatches(files, ids, codePatchSource, logger);
     } catch (error) {
         if (error instanceof CodePatchCriticalError) {
             logger.error(`[TemplateSync] ${error.message}`);
