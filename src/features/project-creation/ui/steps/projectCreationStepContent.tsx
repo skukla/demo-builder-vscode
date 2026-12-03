@@ -20,7 +20,7 @@ import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { stepsRemainingText } from '@/core/ui/utils/stepsRemaining';
 import { vscode } from '@/core/ui/utils/vscode-api';
 import { expectationFor } from '@/core/utils/operationStages';
-import { notYetPlain } from '@/core/utils/plainText';
+import type { PlainText } from '@/core/utils/plainText';
 import { expectationLine, stageLine } from '@/core/utils/stageLine';
 import { GitHubAppInstallDialog } from '@/features/eds/ui/components/GitHubAppInstallDialog';
 import type { CreationPause, CreationProgress, WizardState } from '@/types/webview';
@@ -70,7 +70,7 @@ function ErrorContent({
     isEdit,
 }: {
     isCancelled: boolean;
-    errorMessage?: string;
+    errorMessage?: PlainText;
     isEdit: boolean;
 }) {
     const action = isEdit ? 'Saving Changes' : 'Project Creation';
@@ -78,7 +78,7 @@ function ErrorContent({
         <StatusDisplay
             variant={isCancelled ? 'warning' : 'error'}
             title={isCancelled ? `${action} Cancelled` : `${action} Failed`}
-            message={errorMessage === undefined ? undefined : notYetPlain(errorMessage)}
+            message={errorMessage}
             centerMessage
             maxWidth="520px"
         />
@@ -127,7 +127,7 @@ function PausedContent({ progress, pause }: { progress: CreationProgress; pause:
         <StatusDisplay
             variant="warning"
             title={stageLine(progress.currentOperation, progress.position)}
-            message={notYetPlain(pause.reason)}
+            message={pause.reason}
             actions={pause.actions.map((label, index) => ({
                 label,
                 variant: index === 0 ? 'accent' : 'secondary',

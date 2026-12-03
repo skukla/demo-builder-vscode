@@ -18,7 +18,8 @@
  * This handles the case where the GitHub app is installed but Helix hasn't indexed yet.
  */
 
-import { notYetPlain, type PlainText } from '@/core/utils/plainText';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getGitHubServices, tryCreateDaLiveTokenProvider } from '@/features/eds/handlers/edsHelpers';
 import { buildUndeterminedAppCheckError } from '@/features/eds/services/appInstallationResolver';
 import type { AppInstalledResult } from '@/features/eds/services/github/githubAppService';
@@ -305,7 +306,8 @@ export async function checkGitHubApp(
         return {
             success: false,
             isInstalled: false,
-            error: notYetPlain((error as Error).message),
+            error: failureSentence(plain('Demo Builder could not check the AEM Code Sync app'), error),
+            ...agentDetailOf(error),
         };
     }
 }

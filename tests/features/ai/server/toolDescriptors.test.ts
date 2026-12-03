@@ -7,6 +7,7 @@
  */
 
 import { z } from 'zod';
+import { saidBehind, type McpTextResult } from '@/features/ai/server/mcpToolResult';
 import { STATUS_DESCRIPTORS } from '@/features/ai/server/statusDescriptors';
 import {
     defaultShape,
@@ -646,6 +647,17 @@ describe('preflight', () => {
         const t = build({ preflight: () => HANDOFF });
         expect(JSON.parse((await t.call({})).content[0].text)).toEqual(HANDOFF);
         expect(t.ran).toStrictEqual([]);
+    });
+
+    it('answers a refusal as a failure, its words for the agent and for the SC', async () => {
+        const refused = plain("An agent can't do this.");
+        const t = build({ preflight: () => ({ refused, code: 'INVALID_OPERATION' }) });
+
+        const answer = (await t.call({})) as McpTextResult;
+
+        expect(JSON.parse(answer.content[0].text)).toEqual({ success: false, error: refused, code: 'INVALID_OPERATION' });
+        expect(answer.isError).toBe(true);
+        expect(saidBehind(answer)).toBe(refused);
     });
 
     it('dispatches normally when preflight returns nothing', async () => {

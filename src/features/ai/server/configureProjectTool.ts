@@ -57,6 +57,7 @@ import {
     storeScopeSchema,
     type StoreScope,
 } from './storeScope';
+import { plainLine, plainList, plainName } from '@/core/utils/plainText';
 import componentsConfig from '@/features/components/config/components.json';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import { datapackLeftByChange, datapackLeftLine } from '@/features/dashboard/services/connectionChange';
@@ -389,7 +390,7 @@ export function registerConfigureProjectTool(
                 return asText(
                     needsUser({
                         reason: 'secret-entry',
-                        what: `Enter ${offered.join(', ')} in Demo Builder`,
+                        what: plainLine`Enter ${plainList(offered.map(plainName))} in Demo Builder`,
                         where: { command: 'demoBuilder.configureProject' },
                         tellUser:
                             `${offered.join(', ')} ${offered.length === 1 ? 'is a secret' : 'are secrets'} and must not be sent through the agent. ` +

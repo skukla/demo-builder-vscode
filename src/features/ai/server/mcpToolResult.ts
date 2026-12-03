@@ -24,6 +24,8 @@
  * @module features/ai/server/mcpToolResult
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /** An MCP tool response: one text content block, and whether the call FAILED. */
 export interface McpTextResult {
     content: Array<{ type: 'text'; text: string }>;
@@ -47,6 +49,22 @@ export interface McpTextResult {
      * @see https://modelcontextprotocol.io/specification/2025-11-25/server/tools
      */
     isError?: true;
+}
+
+/**
+ * A failed answer's sentence for the SC, beside the envelope. The envelope is the agent's, and its
+ * text can be a library's or a server's own words; the window's warning says only this (PL-124).
+ */
+const saidBeside = new WeakMap<object, PlainText>();
+
+function withSaid(result: McpTextResult, said: PlainText | undefined): McpTextResult {
+    if (said && result.isError) saidBeside.set(result, said);
+    return result;
+}
+
+/** The sentence a failed answer carries for the SC, when its tool gave one. */
+export function saidBehind(result: unknown): PlainText | undefined {
+    return typeof result === 'object' && result !== null ? saidBeside.get(result) : undefined;
 }
 
 /**
@@ -76,13 +94,14 @@ function isFailedAnswer(value: unknown): boolean {
  * a restatement rather than a new judgement.
  *
  * @param value - anything JSON-serializable; the tool's answer
+ * @param said - for a failed answer, the sentence the SC reads in the window
  * @returns the MCP envelope carrying it
  */
-export function asText(value: unknown): McpTextResult {
+export function asText(value: unknown, said?: PlainText): McpTextResult {
     const result: McpTextResult = {
         content: [{ type: 'text' as const, text: JSON.stringify(value) }],
     };
-    return isFailedAnswer(value) ? { ...result, isError: true } : result;
+    return isFailedAnswer(value) ? withSaid({ ...result, isError: true }, said) : result;
 }
 
 /**
@@ -93,13 +112,14 @@ export function asText(value: unknown): McpTextResult {
  * here would answer `[object Object]`, which is why the parameter is `string`.
  *
  * @param text - the exact text the agent receives
+ * @param options - whether the call failed, and the sentence the SC then reads in the window
  * @returns the MCP envelope carrying it
  */
-export function asRawText(text: string, options?: { isError?: true }): McpTextResult {
+export function asRawText(text: string, options?: { isError?: true; said?: PlainText }): McpTextResult {
     const result: McpTextResult = { content: [{ type: 'text' as const, text }] };
     // Explicit rather than inferred: this takes a STRING, so there is no `success`
     // field to read. The caller knows whether the call failed and has to say so.
-    return options?.isError ? { ...result, isError: true } : result;
+    return options?.isError ? withSaid({ ...result, isError: true }, options.said) : result;
 }
 
 /**

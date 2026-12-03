@@ -26,18 +26,31 @@ import { claimCreationStop, creationCancelledError } from './creationStop';
 import { executeProjectCreation } from './executor';
 import { creationPath } from './executorPreflight';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { TimeoutError } from '@/core/utils/timeoutError';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
 
-const TIMEOUT_MESSAGE =
-    'Project creation timed out after 30 minutes. ' +
-    'This may indicate a network issue or very large components. ' +
-    'Please check your connection and try again.';
+export const CREATION_TIMED_OUT = plain(
+    'Project creation timed out after 30 minutes. This may indicate a network issue or very large components. Please check your connection and try again.',
+);
 
-const STILL_RUNNING_NOTE =
-    ' A step was still running when the cleanup started, so it may have left something behind.';
+const STILL_RUNNING_NOTE = plain(
+    'A step was still running when the cleanup started, so it may have left something behind.',
+);
+
+/**
+ * The limit's own sentence, with the step it left running: the error keeps both in its message, for
+ * the log and an agent, behind the raw "timed out after 1800000ms".
+ *
+ * @param error - what ended the run
+ * @returns the sentence, or undefined when it was not the 30-minute limit
+ */
+export function creationTimedOutSentence(error: unknown): PlainText | undefined {
+    if (!(error instanceof TimeoutError) || error.operation !== CREATION_TIMED_OUT) return undefined;
+    return error.message.endsWith(STILL_RUNNING_NOTE) ? plainJoin([CREATION_TIMED_OUT, STILL_RUNNING_NOTE]) : CREATION_TIMED_OUT;
+}
 
 /**
  * Run one creation under the 30-minute limit, stoppable by its project folder
@@ -62,7 +75,7 @@ export async function runCreation(
     context.sharedState.projectCreationAbortController = controller;
     const startedAt = Date.now();
     // The limit counts the time the run works, not the time it waits on the SC (F307).
-    const limit = startCreationLimit(TIMEOUTS.PROJECT_CREATION_OVERALL, TIMEOUT_MESSAGE, controller.signal);
+    const limit = startCreationLimit(TIMEOUTS.PROJECT_CREATION_OVERALL, CREATION_TIMED_OUT, controller.signal);
     const creation = executeProjectCreation(context, config, controller.signal);
     try {
         await Promise.race([creation, limit.expired, cancelledBy(controller.signal)]);
@@ -103,7 +116,7 @@ async function afterRunningStep(
     );
     if (await endsWithin(creation, TIMEOUTS.PROJECT_CREATION_STOP_GRACE)) return error;
     context.logger.warn('[Project Creation] A step was still running when the stop wait ran out');
-    if (error instanceof Error) error.message += STILL_RUNNING_NOTE;
+    if (error instanceof Error) error.message += ` ${STILL_RUNNING_NOTE}`;
     return error;
 }
 

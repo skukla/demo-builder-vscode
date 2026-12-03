@@ -455,7 +455,8 @@ describe('checkGitHubApp handler — the call it makes and the answer it gives',
         expect(result).toEqual({
             success: false,
             isInstalled: false,
-            error: 'admin.hlx.page unreachable',
+            error: 'Demo Builder could not check the AEM Code Sync app.',
+            agentDetail: 'admin.hlx.page unreachable',
         });
     });
 

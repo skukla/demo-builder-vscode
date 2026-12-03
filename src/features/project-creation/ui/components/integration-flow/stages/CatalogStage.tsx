@@ -19,6 +19,7 @@ import React, { useState } from 'react';
 import { OptionalNameField } from '../OptionalNameField';
 import { SearchHeader } from '@/core/ui/components/navigation/SearchHeader';
 import { ChoiceCard } from '@/core/ui/components/selection/ChoiceCard';
+import { type PlainText } from '@/core/utils/plainText';
 import { DEFAULT_PAIR_BASE, pairedSystemOf, systemWordOf } from '@/features/app-builder/services/pairNames';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -56,7 +57,7 @@ function matchesQuery(entry: AppBuilderComponentCatalogEntry, query: string): bo
  */
 export interface UnavailableEntries {
     /** Why, and what to do instead: the note above the gallery. */
-    message: string;
+    message: PlainText;
     /** The entries' ids; their tiles stay in the gallery, greyed out. */
     ids: readonly string[];
 }

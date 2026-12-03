@@ -14,7 +14,7 @@
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, plainOf } from '@/core/utils/plainText';
 import { normalizeProjectName } from '@/core/validation/normalizers';
 import { validateProjectNameSecurity } from '@/core/validation/validators/ProjectNameValidator';
 import { moveProjectSecrets } from '@/features/projects-dashboard/services/projectSecretCleanup';
@@ -79,10 +79,7 @@ export async function renameProjectCore(
         } catch (validationError) {
             return {
                 success: false,
-                error:
-                    validationError instanceof Error
-                        ? notYetPlain(validationError.message)
-                        : plain('Invalid project name'),
+                error: plainOf(validationError) ?? plain('Invalid project name'),
             };
         }
 
@@ -158,8 +155,7 @@ export async function renameProjectCore(
                 if (!undone) {
                     return {
                         success: false,
-                        // A folder path is not a name the SC knows: counted until slice 5.
-                        error: plainLine`Rename failed and could not be undone. The project folder is now at "${notYetPlain(newPath)}" but still records the name "${plainName(oldName)}".`,
+                        error: plainLine`Rename failed and could not be undone. The project folder is now at "${plainName(newPath)}" but still records the name "${plainName(oldName)}".`,
                     };
                 }
             }

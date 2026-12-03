@@ -145,8 +145,7 @@ describe('mark_demo_builder_datapack refuses to unmark, for agents only', () => 
 
     it('answers demoBuilder:false with the refusal, so the handler never runs', () => {
         expect(preflight()({ datapackName: 'frescopa', demoBuilder: false, confirm: true })).toEqual({
-            success: false,
-            error: "Demo Builder datapacks can't be unmarked by an agent.",
+            refused: "Demo Builder datapacks can't be unmarked by an agent.",
             code: ErrorCode.INVALID_OPERATION,
         });
     });

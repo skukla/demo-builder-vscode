@@ -113,16 +113,17 @@ export async function planDatapackChange(
  * first, naming the pack as the SC knows it (owner, 2026-11-14). A removal skipped because no
  * install target was ever recorded keeps nothing back (`noTarget`), so it is nothing to remove.
  *
- * @param name - the old pack's name as the SC knows it
+ * @param packName - the old pack's name as the SC knows it
  * @returns the line, or undefined when the Edit may switch the datapack
  */
-function datapackNotChanged(removal: DatapackRemoval, name: string): string | undefined {
-    const still = `so the datapack is still ${name}`;
-    const withWhy = (line: string, why: string | undefined): string => (why ? `${line}: ${why}` : `${line}.`);
-    if (removal.leftInStore) return withWhy(`Part of ${name} was left in Commerce, ${still}`, removalSays(removal));
+function datapackNotChanged(removal: DatapackRemoval, packName: string): PlainText | undefined {
+    const name = plainName(packName);
+    const still = plainLine`so the datapack is still ${name}`;
+    const withWhy = (line: PlainText, why: PlainText | undefined): PlainText => (why ? plainLine`${line}: ${why}` : plainLine`${line}.`);
+    if (removal.leftInStore) return withWhy(plainLine`Part of ${name} was left in Commerce, ${still}`, removalSays(removal));
     if (removal.kept === undefined) return undefined;
-    if (removal.partly) return withWhy(`Part of ${name} was uninstalled, ${still}`, removal.kept);
-    return withWhy(`${name} couldn't be uninstalled, ${still}`, removal.kept);
+    if (removal.partly) return withWhy(plainLine`Part of ${name} was uninstalled, ${still}`, removal.kept);
+    return withWhy(plainLine`${name} couldn't be uninstalled, ${still}`, removal.kept);
 }
 
 /**
@@ -152,7 +153,7 @@ export async function applyDatapackChange(
     progressTracker: ProgressTracker,
     storefrontResetFollows = false,
     runStep: StepRunner = RUN_ONCE,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!plan.changes) return undefined;
     if (plan.removeOld) {
         const report = (stage: string, step?: string) => progressTracker(stage, 90, step ?? '');

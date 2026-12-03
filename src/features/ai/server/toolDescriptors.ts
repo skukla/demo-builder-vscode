@@ -14,6 +14,7 @@ import { asRawText, asText } from './mcpToolResult';
 import type { AuthProvider, McpToolServer } from './mcpToolServer';
 import { payloadOfEvent, withCapturedProgress, type CapturedEvent } from './progressCapture';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
+import type { PlainText } from '@/core/utils/plainText';
 import type { HandlerContext, HandlerMap, HandlerResponse } from '@/types/handlers';
 
 export interface ToolDescriptor {
@@ -102,8 +103,10 @@ export interface ToolDescriptor {
      * through a tool argument, so the tool refuses the PaaS branch and points at
      * the surface where a person types them. The ACCS branch needs no secret and
      * dispatches normally.
+     *
+     * `refused` is a refusal in our own words: the agent's `error`, and what the SC's window says.
      */
-    preflight?: (args: Record<string, unknown>) => Record<string, unknown> | undefined;
+    preflight?: (args: Record<string, unknown>) => (Record<string, unknown> & { refused?: PlainText }) | undefined;
     /**
      * Custom response projector; defaults to {@link defaultShape}.
      *
@@ -273,7 +276,8 @@ export function registerDescriptorTools(
                 // never widen what a tool will do without confirmation.
                 const early = d.preflight?.(args ?? {});
                 if (early) {
-                    return asText(early);
+                    const { refused, ...answer } = early;
+                    return refused ? asText({ success: false, error: refused, ...answer }, refused) : asText(answer);
                 }
                 const res = await runHandler(d, ctxFactory, args ?? {});
                 // `shape` returns a STRING (already stringified), so raw — not asText.
@@ -286,7 +290,7 @@ export function registerDescriptorTools(
                 // retry something a person just declined.
                 return asRawText(
                     shape(res, args ?? {}),
-                    res.success === false ? { isError: true } : undefined,
+                    res.success === false ? { isError: true, said: res.error } : undefined,
                 );
             },
         );

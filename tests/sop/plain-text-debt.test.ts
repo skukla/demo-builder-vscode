@@ -149,8 +149,14 @@ const ROOT = join(__dirname, '..', '..');
  *   5 -> 0, core/vscode 2 -> 0, data-installer 1 -> 0, projects-dashboard 8 -> 6. Every run's and
  *   result's title is typed where a screen writes it, so the outcome cut from it (`resultOutcome`,
  *   by `plainSlice`) and the notification a closed window ends in are too.
+ * - 33 -> 8 on 2026-12-03, slice 5 step 5b, its second part, creating a project, the projects list
+ *   and the agent notices: ai 10 -> 0, project-creation 9 -> 0, projects-dashboard 6 -> 0. A creation
+ *   step that throws says what it did not do (the stem its caller gives `caught`); a consent dialog's
+ *   copy is typed where it is written; a tool's failed answer carries its sentence for the SC beside
+ *   the agent's text (`saidBehind`), so the warning never repeats a server's words. The 8 left are
+ *   the updates feature's.
  */
-const CEILING = 33;
+const CEILING = 8;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

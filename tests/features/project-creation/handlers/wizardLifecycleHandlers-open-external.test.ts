@@ -56,6 +56,6 @@ describe('lifecycleHandlers - handleOpenExternal (accepted URLs)', () => {
 
         const result = await handleOpenExternal(context, { url: 'https://example.com/setup' });
 
-        expect(result).toEqual({ success: false, error: 'no browser available' });
+        expect(result).toEqual({ success: false, error: 'The page could not be opened.' });
     });
 });

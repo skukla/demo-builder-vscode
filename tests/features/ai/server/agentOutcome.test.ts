@@ -8,6 +8,7 @@
 import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { asRawText, asText } from '@/features/ai/server/mcpToolResult';
 import { needsUser } from '@/features/ai/server/handoff';
+import { plain } from '@/core/utils/plainText';
 
 describe('outcomeOf', () => {
     it('reads a sign-in hand-back as waiting on the user, naming the service', () => {
@@ -25,7 +26,7 @@ describe('outcomeOf', () => {
         const result = asText(
             needsUser({
                 reason: 'approval',
-                what: 'Install the AEM Code Sync app',
+                what: plain('Install the AEM Code Sync app'),
                 where: { command: 'demoBuilder.showDashboard' },
                 tellUser: 'Install the app, then tell me.',
                 resumeWith: 'check_github_app',
@@ -76,6 +77,17 @@ describe('outcomeOf', () => {
             kind: 'failed',
             text: "Couldn't check what changed. Nothing was uninstalled.",
         });
+    });
+
+    it('carries the sentence the tool gave for the SC, beside the answer the agent reads', () => {
+        const said = plain('The app could not be deployed.');
+
+        expect(outcomeOf(asText({ success: false, error: 'aio exited 1' }, said))).toEqual({ kind: 'failed', text: 'aio exited 1', said });
+        expect(outcomeOf(asRawText('{"error":"aio exited 1"}', { isError: true, said }))).toEqual({ kind: 'failed', text: 'aio exited 1', said });
+    });
+
+    it('CONTROL: an answer that did not fail carries no sentence', () => {
+        expect(outcomeOf(asText({ success: true }, plain('Never shown.')))).toEqual({ kind: 'done' });
     });
 
     it('reads a failed prose answer by its text', () => {

@@ -150,7 +150,7 @@ export function registerStorefrontTools(
                         : undefined,
                     error: result.error,
                     ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
-                });
+                }, result.error);
             } catch (err) {
                 if (isOrgMismatchError(err)) return orgMismatchResult();
                 throw err;

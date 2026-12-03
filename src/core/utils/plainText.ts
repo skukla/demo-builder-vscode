@@ -70,6 +70,11 @@ export function plainJoin(lines: readonly PlainText[]): PlainText {
     return translated(lines.join(' '));
 }
 
+/** The plain lines there are, one under another: what a dialog's detail lists. `gap` sets paragraphs apart. */
+export function plainLines(lines: ReadonlyArray<PlainText | undefined>, gap: '\n' | '\n\n' = '\n'): PlainText {
+    return translated(lines.filter(Boolean).join(gap));
+}
+
 /** Plain pieces as a list in a sentence: "a", "a and b", "a, b and c" (the shape `andList` writes). */
 export function plainAnd(items: readonly PlainText[]): PlainText {
     return translated(andList(items));

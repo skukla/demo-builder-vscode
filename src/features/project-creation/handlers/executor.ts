@@ -50,6 +50,7 @@ import { COMPONENT_IDS } from '@/core/constants';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { RESET_STAGES } from '@/core/utils/resetStages';
 import { getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
@@ -321,7 +322,7 @@ async function createOrRebuild(
     // Before the code is on disk there is no project to keep: these steps cannot be
     // skipped (F307). From the mesh on, the dashboard can run each one again.
     step();
-    await runStep(S.makingWorkspace.label, caught(() => ensureWorkspaceRuntimeReady(context, typedConfig)), false);
+    await runStep(S.makingWorkspace.label, caught(plain('The Adobe workspace could not be made ready'), () => ensureWorkspaceRuntimeReady(context, typedConfig)), false);
 
     // ===== EDIT MODE: PREPARE ATOMIC COMPONENT SWAP =====
     // In edit mode, install components to a temp directory first.
@@ -346,9 +347,9 @@ async function createOrRebuild(
     };
 
     step();
-    await runStep(S.downloadingComponents.label, caught(() => cloneAllComponents(installationContext)), false);
+    await runStep(S.downloadingComponents.label, caught(plain('The components could not be downloaded'), () => cloneAllComponents(installationContext)), false);
     step();
-    await runStep(S.installingComponents.label, caught(() => installAllComponents(installationContext)), false);
+    await runStep(S.installingComponents.label, caught(plain('The components could not be installed'), () => installAllComponents(installationContext)), false);
 
     // ===== EDIT MODE: ATOMIC COMPONENT SWAP =====
 
@@ -364,7 +365,7 @@ async function createOrRebuild(
     // ===== PHASE 3: MESH CONFIGURATION =====
 
     step();
-    await runStep(S.deployingMesh.label, caught(() => executeMeshPhase(
+    await runStep(S.deployingMesh.label, caught(plain('The API Mesh could not be deployed'), () => executeMeshPhase(
         context,
         setupContext,
         project,
@@ -378,7 +379,7 @@ async function createOrRebuild(
     // ===== PHASE 3b: APP BUILDER INTEGRATIONS =====
 
     step();
-    await runStep(S.deployingIntegrations.label, caught(() =>
+    await runStep(S.deployingIntegrations.label, caught(plain('The integrations could not be deployed'), () =>
         executeAppBuilderIntegrationsPhase(context, project, typedConfig, progressTracker),
     ));
 
@@ -400,7 +401,7 @@ async function createOrRebuild(
     };
 
     step();
-    await runStep(S.writingConfigFiles.label, caught(() => generateEnvironmentFiles(finalizationContext)));
+    await runStep(S.writingConfigFiles.label, caught(plain('The configuration files could not be written'), () => generateEnvironmentFiles(finalizationContext)));
 
     // Populate componentConfigs for mesh from the generated .env file
     await populateMeshComponentConfigs(context, project);
@@ -408,7 +409,7 @@ async function createOrRebuild(
     // ===== PHASE 5: SYNC EDS CONFIG TO REMOTE + PHASE 5b: EDS CONTENT SETUP =====
 
     step();
-    await runStep(S.publishingSettings.label, caught(() => syncEdsConfigToRemote(
+    await runStep(S.publishingSettings.label, caught(plain("The storefront's settings could not be published"), () => syncEdsConfigToRemote(
         context,
         project,
         typedConfig,

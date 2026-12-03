@@ -916,10 +916,20 @@ words, though `PrerequisiteStatusPayload.message` is still a `string`. What sign
 codes, guards against a mistake in our own code, and answers whose sentence is in `said`.
 
 **5b, first part: the shared windows (2026-12-02, DI-28).** 5b reached past the review limit of 60
-source files, so it is two commits. This one types every run's and result's title where a screen writes
+source files, so it is three commits. The first types every run's and result's title where a screen writes
 it (`ScreenOperation`, `jobWords`, `endTitle`, `ResultContent`), so the outcome cut from it and the
 notification a closed window ends in are ours. `resultOutcome` cuts with `plainSlice`. The Title Case
 check reads through `plain`, `plainName` and `plainLine`, so a typed title is still checked.
+
+**5b, second part: creating a project, the projects list and the agent notices (2026-12-03).** A
+creation step that throws says what it did not do: `caught` takes that stem, and `stepFailureOfError`
+keeps the thrown words in `agentDetail` for the log, Fix with AI and the agent. The 30-minute limit has
+its own sentence (`creationTimedOutSentence`). Import and copy answer with `TransferRefusal`. The consent
+dialog's copy (`agentAlertCopy.ts`), a tool's hand-back (`NeedsUser.what`) and a mid-run hand-back
+(`HandBack`) are typed where they are written. A tool's failed answer carries its sentence for the SC
+beside the agent's text (`said` on `asText` and `asRawText`, read by `saidBehind`): every descriptor tool
+passes its handler's `error`. A tool that gives none is named without a reason ("Agent: Changing Commerce
+records failed."), and the log keeps the answer.
 
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`

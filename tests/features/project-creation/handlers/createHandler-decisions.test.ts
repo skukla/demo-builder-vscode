@@ -128,7 +128,7 @@ describe('Project Creation - Create Handler - Decisions', () => {
                 progress: 0,
                 message: '',
                 logs: [],
-                error: 'Something broke',
+                error: 'Demo Builder could not finish the project.',
             });
         });
 
@@ -181,7 +181,7 @@ describe('Project Creation - Create Handler - Decisions', () => {
             expect(result.success).toBe(true);
             expect(mockContext.sendMessage).toHaveBeenCalledWith(
                 'creationFailed',
-                expect.objectContaining({ error: 'just a string', isTimeout: false })
+                expect.objectContaining({ error: 'Demo Builder could not finish the project.', isTimeout: false })
             );
         });
 

@@ -538,7 +538,7 @@ describe('meshSetupService deployNewMesh', () => {
             const thrown = await deployNewMesh(buildContext(), {}).catch((error: unknown) => error);
 
             expect(phasesOfStatus('error')[0].errorMessage).toBe(line);
-            expect(stepFailureOfError(thrown)).toMatchObject({ reason: line, retryable: true });
+            expect(stepFailureOfError(thrown, plain('The step failed'))).toMatchObject({ reason: line, retryable: true });
         });
 
         it('a sentence the deploy said in our words is kept word for word', async () => {

@@ -10,7 +10,8 @@
  * @module features/project-creation/handlers/creationNameCheck
  */
 
-import { notYetPlain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { validateProjectNameSecurity } from '@/core/validation/validators/ProjectNameValidator';
 import type { StateManager } from '@/types/state';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
@@ -42,8 +43,7 @@ export async function projectNameProblem(
         validateProjectNameSecurity(config.projectName);
     } catch (error) {
         const invalid = error instanceof Error ? error : new Error(String(error));
-        // The validator's sentence is this extension's own, not yet typed at its source (PL-102).
-        const summary = plainLine`Invalid project name: ${notYetPlain(invalid.message)}`;
+        const summary = failureSentence(plain('Invalid project name'), error);
         return { summary, detail: summary, invalid };
     }
     const taken = (await stateManager.getAllProjects()).find(

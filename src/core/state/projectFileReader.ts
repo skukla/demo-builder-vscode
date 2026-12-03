@@ -21,7 +21,7 @@ import { stripSecretValues } from '@/core/config/envVarKeys';
 import { UNATTRIBUTED_PICKS_KEY } from '@/core/state/componentApiPicks';
 import projectFileSchema from '@/core/state/config/project-file.schema.json';
 import sharedDemoSchema from '@/core/state/config/shared-demo.schema.json';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import {
     PROJECT_FILE_VERSION,
     SHARED_DEMO_FILE_VERSION,
@@ -40,7 +40,7 @@ export type ReadProjectFileResult =
           /** Set when the file's version is newer than this build knows. */
           newerThanSupported?: boolean;
       }
-    | { ok: false; error: string };
+    | { ok: false; error: PlainText };
 
 const NOT_JSON = plain("This file couldn't be read. It may have been corrupted.");
 const NOT_A_PROJECT_FILE = plain("This doesn't appear to be a Demo Builder project file.");
@@ -53,7 +53,7 @@ export type ReadSharedDemoResult =
           /** Unknown fields and a newer version, in plain words: a warning, never a refusal (D10). */
           warnings: string[];
       }
-    | { ok: false; error: string };
+    | { ok: false; error: PlainText };
 
 /**
  * Parse text as a shared-demo description file (`demo.demo-builder.json`).

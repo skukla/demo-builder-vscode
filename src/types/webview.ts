@@ -351,7 +351,7 @@ export interface CreationProgress {
 /** A step that failed and waits for the SC: why, and what the SC can do (F307). */
 export interface CreationPause {
     /** Why the step failed, in plain words: line 2 while it waits. */
-    reason: string;
+    reason: PlainText;
     /** The main buttons, the first is the primary: Retry, or Fix with AI then Check Again. */
     actions: string[];
     /** Skip This Step is offered: the project is usable without this step. */

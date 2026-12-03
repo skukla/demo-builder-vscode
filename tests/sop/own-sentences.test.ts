@@ -87,13 +87,16 @@ import {
  * `uiWords` to 55 in the same step. Lowered 2026-12-02 (step 4a, the mesh) to 332 and 39,
  * and (step 4b, integrations) to 331. A seventh rise (2026-12-02, step 4c): `handedOn` 331 -> 336,
  * the same shape: the app installer's outcome, a refused store connection's `shown` and a setup
- * step's refusal are typed `PlainText` now and handed on whole, their raw words beside them.
+ * step's refusal are typed `PlainText` now and handed on whole, their raw words beside them. An
+ * eighth (2026-12-03, step 5b's second part): `handedOn` 333 -> 335, the same shape: a creation
+ * step's refusal (`refused.error`) is thrown whole as a `PlainError`, and an agent tool's refusal
+ * before its handler (`refused`) is answered whole.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 50,
     modalWarnings: 0,
     messageFields: 146,
-    handedOn: 333,
+    handedOn: 335,
     callsNotFollowed: 39,
 };
 
@@ -129,7 +132,9 @@ const INVARIANT_CEILING = 51;
  * for code to read by its status, and raw words only the log, an agent or a typed sentence's raw
  * half reads. Sign-in 36 -> 29, prerequisites 4 -> 1, the storefront 51 -> 50 and core/utils 6 -> 4
  * (2026-12-02, step 5a): what sign-in keeps is codes, guards against a mistake in our own code, and
- * answers whose sentence is in the `said` beside them.
+ * answers whose sentence is in the `said` beside them. Project creation 25 -> 18 (2026-12-03, step
+ * 5b's second part): what it keeps is codes a program compares and raw words only the log, an agent
+ * or a typed sentence's raw half reads. The AI tools 153 -> 152 the same day: an agent's refused unmark.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
@@ -137,11 +142,11 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'app-builder': 12,
     mesh: 1,
     updates: 74,
-    'project-creation': 25,
+    'project-creation': 18,
     prerequisites: 1,
     dashboard: 1,
     'projects-dashboard': 5,
-    ai: 153,
+    ai: 152,
     mcp: 27,
     'mcp-server': 2,
     authentication: 29,

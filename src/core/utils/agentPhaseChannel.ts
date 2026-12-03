@@ -24,6 +24,7 @@
  */
 
 import { AsyncLocalStorage } from 'async_hooks';
+import type { PlainText } from './plainText';
 
 /** Somewhere a phase line can be shown. */
 export type PhaseSink = (message: string) => void;
@@ -38,9 +39,9 @@ const storage = new AsyncLocalStorage<PhaseSink[]>();
  */
 export interface HandBack {
     /** What to do, as a sentence a toast can lead with. */
-    title: string;
+    title: PlainText;
     /** Where and why, including that the operation resumes by itself. */
-    detail: string;
+    detail: PlainText;
     /** The button that opens the page where it is done. */
     action?: { label: string; url: string };
 }

@@ -344,7 +344,8 @@ function logPhase5SkipReason(
 function validateConfigJson(edsComponentPath: string): void {
     const configJsonPath = path.join(edsComponentPath, 'config.json');
     if (!fs.existsSync(configJsonPath)) {
-        throw new Error(
+        throw new PlainError(
+            plain('Commerce configuration failed: config.json was not written.'),
             `Commerce configuration failed: config.json not found at ${configJsonPath}. ` +
                 `Config generation may have failed in Phase 4.`,
         );

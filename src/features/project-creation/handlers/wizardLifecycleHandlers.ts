@@ -15,7 +15,8 @@ import { creationPath } from './executorPreflight';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { swapWebviewSurface } from '@/core/base/swapWebviewSurface';
 import { openUrl } from '@/core/utils/browserUtils';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { showPlainError } from '@/core/vscode/plainNotice';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
@@ -236,7 +237,7 @@ export async function handleOpenExternal(
         return { success: true };
     } catch (error) {
         context.logger.error('[OpenExternal] Failed to open URL', error as Error);
-        return { success: false, error: notYetPlain((error as Error).message) };
+        return { success: false, error: failureSentence(plain('The page could not be opened'), error) };
     }
 }
 

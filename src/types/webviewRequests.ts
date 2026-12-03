@@ -243,7 +243,7 @@ export interface CheckErpIntegrationHolderResponse {
         /** The project that runs it. */
         holder?: string;
         /** The one line saying so, and where to add the ERP instead. */
-        message?: string;
+        message?: PlainText;
     };
 }
 

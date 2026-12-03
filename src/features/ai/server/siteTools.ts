@@ -56,6 +56,7 @@ import type { McpToolServer } from './mcpToolServer';
 import { AGENT_PAGE_SIZE } from './projectors';
 import { phaseReporter, stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
 import {
     addSiteAdmin,
@@ -328,7 +329,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
                 ...(result.status === 'not_authorized' &&
                     needsUser({
                         reason: 'approval',
-                        what: 'Get the admin role on this site configuration',
+                        what: plain('Get the admin role on this site configuration'),
                         where: { command: 'demoBuilder.manageSiteAccess' },
                         tellUser:
                             "Your Adobe account holds no admin role on this site's " +
@@ -514,7 +515,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             asText(
                 needsUser({
                     reason: 'secret-entry',
-                    what: 'Sign in to DA.live',
+                    what: plain('Sign in to DA.live'),
                     where: { command: 'demoBuilder.openDaLiveBookmarkletSetup' },
                     tellUser:
                         'DA.live sign-in uses a bookmarklet: run "Demo Builder: DA.live Bookmarklet ' +

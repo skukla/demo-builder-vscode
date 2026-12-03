@@ -77,6 +77,7 @@ import {
     INTEGRATION_ENTRY,
     MESH_ENTRY,
 } from './executorAppBuilderPhase.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 const context = createMockHandlerContext();
 const project = createMockProject({ name: 'demo' });
@@ -266,7 +267,7 @@ describe('executeAppBuilderIntegrationsPhase', () => {
             progressTracker
         ).catch((error: unknown) => error);
 
-        expect(stepFailureOfError(thrown)).toMatchObject({
+        expect(stepFailureOfError(thrown, plain('The step failed'))).toMatchObject({
             reason: "The app didn't deploy.",
             retryable: true,
             agentDetail: 'aio app deploy timed out',

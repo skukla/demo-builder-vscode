@@ -13,22 +13,24 @@
  * @module features/ai/server/agentOutcome
  */
 
-import type { McpTextResult } from './mcpToolResult';
+import { saidBehind, type McpTextResult } from './mcpToolResult';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** How the window reports a returned call. */
 export type AgentOutcome =
     | { kind: 'done' }
     /** `text` is the step, in the user's words: "Sign in to GitHub". */
-    | { kind: 'needsUser'; text: string }
+    | { kind: 'needsUser'; text: PlainText }
     /** Nothing happened: the agent was asked something, and answering is its job. */
     | { kind: 'askedAgent' }
-    | { kind: 'failed'; text: string };
+    /** `text` is the agent's answer, for the log; `said` is the sentence for the SC, when the tool gave one. */
+    | { kind: 'failed'; text: string; said?: PlainText };
 
 /** `needsAuth` values, as a person writes the service. */
-const SERVICE_NAMES: Record<string, string> = {
-    github: 'GitHub',
-    adobe: 'Adobe',
-    dalive: 'DA.live',
+const SERVICE_NAMES: Record<string, PlainText> = {
+    github: plain('GitHub'),
+    adobe: plain('Adobe'),
+    dalive: plain('DA.live'),
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -55,13 +57,14 @@ function bodyOf(result: unknown): unknown {
 }
 
 /** The step a hand-back asks of the user, or undefined when it is not one. */
-function handBackStep(body: Record<string, unknown>): string | undefined {
+function handBackStep(body: Record<string, unknown>): PlainText | undefined {
     const handoff = body.needsUser;
     if (isRecord(handoff) && typeof handoff.what === 'string') {
-        return handoff.what;
+        // Our own words: `NeedsUser.what` is typed where each tool writes it, and the JSON lost the type.
+        return plainName(handoff.what);
     }
     if (typeof body.needsAuth === 'string') {
-        return `Sign in to ${SERVICE_NAMES[body.needsAuth] ?? body.needsAuth}`;
+        return plainLine`Sign in to ${SERVICE_NAMES[body.needsAuth] ?? plainName(body.needsAuth)}`;
     }
     return undefined;
 }
@@ -91,7 +94,8 @@ export function outcomeOf(result: unknown): AgentOutcome {
     }
     if (isRecord(result) && result.isError === true) {
         const text = failureText(body);
-        return asksTheAgent(body, text) ? { kind: 'askedAgent' } : { kind: 'failed', text };
+        const said = saidBehind(result);
+        return asksTheAgent(body, text) ? { kind: 'askedAgent' } : { kind: 'failed', text, ...(said ? { said } : {}) };
     }
     return { kind: 'done' };
 }

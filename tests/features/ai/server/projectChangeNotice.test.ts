@@ -3,7 +3,7 @@
  * when the person moved it, and only then (AI-15).
  */
 
-import { asText } from '@/features/ai/server/mcpToolResult';
+import { asText, saidBehind } from '@/features/ai/server/mcpToolResult';
 import { withProjectChangeNotice } from '@/features/ai/server/projectChangeNotice';
 import type { AgentWorkingProject } from '@/types/handlers';
 
@@ -111,6 +111,7 @@ describe('withProjectChangeNotice — a write after the project moved', () => {
                 'and add_integration would have changed "tailspin". Nothing was changed. To act on "tailspin", ' +
                 'call add_integration again. To keep working on "scratch", call set_current_project with /p/scratch.',
         ]);
+        expect(saidBehind(answer)).toBe('The open project changed from "scratch" to "tailspin", so nothing was done.');
     });
 
     it('runs when called again: the second call is the confirmation', async () => {

@@ -118,7 +118,7 @@ describe('a failed config.json sync stops project creation', () => {
             githubPushed: false,
         });
 
-        const failure = stepFailureOfError(await runPhase5(createMockHandlerContext()).catch((e: unknown) => e));
+        const failure = stepFailureOfError(await runPhase5(createMockHandlerContext()).catch((e: unknown) => e), plain('The step failed'));
 
         expect(failure.retryable).toBe(true);
         expect(failure.agentDetail).toContain('request timeout after 30000ms');

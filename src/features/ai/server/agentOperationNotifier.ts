@@ -37,7 +37,7 @@ import { asRawText } from './mcpToolResult';
 import { narrationForCall } from './toolNarration';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { withHandBackSinks, type HandBack } from '@/core/utils/agentPhaseChannel';
-import { notYetPlain, plainLine, plainOf } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
@@ -68,11 +68,11 @@ export function clearSessionGrants(): void {
  * Best-effort: the dialog must still appear if state is unavailable. A missing
  * name costs the reader context; a thrown error would cost them the gate.
  *
- * @returns the "Project: x" line, or '' when it cannot be resolved
+ * @returns the "Project: x" line, or undefined when it cannot be resolved
  */
-async function currentProjectLine(): Promise<string> {
+async function currentProjectLine(): Promise<PlainText | undefined> {
     const name = await currentProjectName();
-    return name ? `Project: ${name}` : '';
+    return name ? plainLine`Project: ${plainName(name)}` : undefined;
 }
 
 /** The open project's name, or undefined when there is none or state cannot be read. */
@@ -90,10 +90,11 @@ async function currentProjectName(): Promise<string | undefined> {
  * somehow shipped without one. The tool NAME is the honest fallback here: it is
  * visibly a fallback rather than prose pretending to be authored, and
  * `toolNarration.test.ts` makes the case unreachable. The project goes to a named
- * form that says where it acts ("Adding Accuform ERP to Tailspin").
+ * form that says where it acts ("Adding Accuform ERP to Tailspin"). Either way it is the
+ * operation's name, never a result's words.
  */
-function label(toolName: string, args?: Record<string, unknown>, project?: string): string {
-    return narrationForCall(toolName, args, project) ?? toolName;
+function label(toolName: string, args?: Record<string, unknown>, project?: string): PlainText {
+    return plainName(narrationForCall(toolName, args, project) ?? toolName);
 }
 
 /**
@@ -168,8 +169,8 @@ export function createAgentConsentGate(
         let timedOut = false;
         const choice = await Promise.race([
             showPlainWarning(
-                notYetPlain(prompt?.title ?? `${agentNotice(toolName)}?`),
-                { modal: true, detail: prompt?.detail ? notYetPlain(prompt.detail) : undefined },
+                prompt?.title ?? plainLine`${agentNotice(plainName(toolName))}?`,
+                { modal: true, detail: prompt?.detail },
                 ...buttons,
             ),
             new Promise<undefined>((resolve) =>
@@ -226,7 +227,7 @@ export function phaseLine(message: string): string {
  * the user: a hand-back and a failed answer are both things the user must not miss,
  * and both used to read as "— done" because neither throws (see `agentOutcome`).
  */
-function landOutcome(title: string, toolName: string, outcome: AgentOutcome, logger: Logger): void {
+function landOutcome(title: PlainText, toolName: string, outcome: AgentOutcome, logger: Logger): void {
     if (outcome.kind === 'done') {
         vscode.window.setStatusBarMessage(`$(check) ${agentNotice(title)} — done`, TIMEOUTS.STATUS_BAR_SUCCESS);
         return;
@@ -235,13 +236,17 @@ function landOutcome(title: string, toolName: string, outcome: AgentOutcome, log
         return;
     }
     if (outcome.kind === 'needsUser') {
-        void showPlainWarning(
-            plainLine`${notYetPlain(agentNotice(title))} is waiting on you: ${notYetPlain(outcome.text)}.`,
-        );
+        void showPlainWarning(plainLine`${agentNotice(title)} is waiting on you: ${outcome.text}.`);
         return;
     }
     logger.warn(`[MCP] agent operation ${toolName} answered a failure: ${outcome.text}`);
-    void showPlainWarning(plainLine`${notYetPlain(agentNotice(title))} failed: ${notYetPlain(outcome.text)}`);
+    showFailed(title, outcome.said);
+}
+
+/** "Agent: X failed: why.", or without the reason when no sentence of ours says it (PL-124). */
+function showFailed(title: PlainText, said: PlainText | undefined): void {
+    const who = agentNotice(title);
+    void showPlainWarning(said ? plainLine`${who} failed: ${said}` : plainLine`${who} failed.`);
 }
 
 /**
@@ -250,11 +255,8 @@ function landOutcome(title: string, toolName: string, outcome: AgentOutcome, log
  */
 function showHandBack(handBack: HandBack): void {
     const buttons = handBack.action ? [handBack.action.label] : [];
-    const lead = notYetPlain(agentNotice('Waiting for you'));
-    void showPlainWarning(
-        plainLine`${lead}: ${notYetPlain(handBack.title)}. ${notYetPlain(handBack.detail)}`,
-        ...buttons,
-    )
+    const lead = agentNotice(plain('Waiting for you'));
+    void showPlainWarning(plainLine`${lead}: ${handBack.title}. ${handBack.detail}`, ...buttons)
         .then((choice) => {
             if (handBack.action && choice === handBack.action.label) {
                 void vscode.env.openExternal(vscode.Uri.parse(handBack.action.url));
@@ -308,9 +310,7 @@ export function createAgentOperationNotifier(
                     // mutation is the one outcome the user must not miss. It
                     // carries a sentence of ours when the error has one; a
                     // library's or a server's words stay in the log (PL-124).
-                    const said = plainOf(error);
-                    const who = notYetPlain(agentNotice(title));
-                    void showPlainWarning(said ? plainLine`${who} failed: ${said}` : plainLine`${who} failed.`);
+                    showFailed(title, plainOf(error));
                     throw error;
                 }
             },

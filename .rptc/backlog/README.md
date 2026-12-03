@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (62)
+### ai  (63)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -250,6 +250,7 @@ each item's own file; what has already landed against an item is in its
 | `AI-85` | fix | [The prompt library opens without a project, and prompts are not tied to one](2026-11-30-prompt-library-needs-no-project.md) | — | high | backlog |
 | `AI-86` | fix | [Agents can name a project the way the wizard does, spaces included](2026-11-30-create-project-takes-a-display-name.md) | — | high | backlog |
 | `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | backlog |
+| `AI-88` | feature | [A failed create, delete or reset by an agent flashes "done" in the window](2026-12-03-agent-failed-answers-read-done.md) | — | med | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -519,7 +520,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | active |
 | `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | built |
 | `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | backlog |
-| `DI-28` | feature | [The result window's outcome line is the data installer's last unmarked sentence](2026-12-01-result-window-outcome-plain.md) | — | med | backlog |
+| `DI-28` | feature | [The result window's outcome line is the data installer's last unmarked sentence](2026-12-01-result-window-outcome-plain.md) | — | med | built |
 | `DI-29` | fix | [A copy to the Data Installer where every data type fails names no reason](2026-12-01-copy-all-failed-reasons.md) | — | med | backlog |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
@@ -818,7 +819,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*418 item(s) sit outside the A–G chain.*
+*419 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

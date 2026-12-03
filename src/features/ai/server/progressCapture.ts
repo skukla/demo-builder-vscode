@@ -13,6 +13,7 @@
  */
 
 import { reportHandBack, reportPhase, type HandBack } from '@/core/utils/agentPhaseChannel';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { CODE_SYNC_INSTALL_ACTION } from '@/features/eds/ui/helpers/codeSyncInstallContent';
 import type { HandlerContext } from '@/types/handlers';
@@ -67,8 +68,8 @@ export function handBackOf(type: string, data: unknown): HandBack | undefined {
     const d = (data ?? {}) as Partial<StorefrontGitHubAppRequiredPayload>;
     if (!d.owner || !d.repo || !d.installUrl) return undefined;
     return {
-        title: `install the AEM Code Sync GitHub App on ${d.owner}/${d.repo}`,
-        detail: 'The run resumes by itself once it is installed.',
+        title: plainLine`install the AEM Code Sync GitHub App on ${plainName(`${d.owner}/${d.repo}`)}`,
+        detail: plain('The run resumes by itself once it is installed.'),
         action: { label: CODE_SYNC_INSTALL_ACTION, url: d.installUrl },
     };
 }

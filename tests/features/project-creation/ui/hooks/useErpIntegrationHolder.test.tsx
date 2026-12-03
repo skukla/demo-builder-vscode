@@ -19,8 +19,9 @@ import {
 } from '@/features/project-creation/ui/hooks/useErpIntegrationHolder';
 import type { WizardState } from '@/types/webview';
 import type { CheckErpIntegrationHolderResponse } from '@/types/webviewRequests';
+import { plain } from '@/core/utils/plainText';
 
-const MESSAGE = 'tailspin already has an ERP integration on this Commerce instance. Add your ERP there instead.';
+const MESSAGE = plain('tailspin already has an ERP integration on this Commerce instance. Add your ERP there instead.');
 const CONFIGS = {
     'adobe-commerce-accs': { ACCS_GRAPHQL_ENDPOINT: 'https://na1.api.commerce.adobe.com/tenant-x/graphql' },
 };

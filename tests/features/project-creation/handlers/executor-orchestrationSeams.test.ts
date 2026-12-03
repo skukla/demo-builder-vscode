@@ -446,7 +446,7 @@ describe('executeProjectCreation — a step that ended the run now pauses it (F3
         await run;
 
         expect(pausesSent(sendMessage)).toEqual([
-            { reason: 'The request timed out', actions: ['Retry'], canSkip: false },
+            { reason: 'The components could not be downloaded.', actions: ['Retry'], canSkip: false },
         ]);
         expect(cloneAllComponents).toHaveBeenCalledTimes(2);
         expect(finalizeProject).toHaveBeenCalled();
@@ -454,7 +454,7 @@ describe('executeProjectCreation — a step that ended the run now pauses it (F3
 
     it('lets a step after the code be skipped once a fix attempt failed too, and finishes without it', async () => {
         const { context, sendMessage } = makeContext();
-        const failed = new Error('The settings files could not be written.');
+        const failed = new Error('EACCES: permission denied, open .env');
         (generateEnvironmentFiles as jest.Mock).mockRejectedValueOnce(failed).mockRejectedValueOnce(failed);
 
         const run = executeProjectCreation(context, config());
@@ -462,7 +462,7 @@ describe('executeProjectCreation — a step that ended the run now pauses it (F3
         await answerWhenPaused(context, 'Skip This Step');
         await run;
 
-        const pause = { reason: failed.message, actions: ['Fix with AI', 'Check Again'] };
+        const pause = { reason: 'The configuration files could not be written.', actions: ['Fix with AI', 'Check Again'] };
         expect(pausesSent(sendMessage)).toEqual([
             { ...pause, canSkip: false },
             { ...pause, canSkip: true },

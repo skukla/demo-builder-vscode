@@ -31,6 +31,7 @@ import { needsUser } from './handoff';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
+import { plain } from '@/core/utils/plainText';
 import { dashboardHandlers } from '@/features/dashboard/handlers/dashboardHandlers';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -181,7 +182,7 @@ export function registerLifecycleTools(
             asText(
                 needsUser({
                     reason: 'settings-edit',
-                    what: 'Edit this project in the Demo Builder wizard',
+                    what: plain('Edit this project in the Demo Builder wizard'),
                     where: { command: 'demoBuilder.createProject' },
                     tellUser:
                         'Changing the demo package, stack or storefront repo happens in the ' +

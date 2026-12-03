@@ -3937,7 +3937,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 154,
+            "line": 155,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying triggerCodeSync's catch body drops a logger.warn and the explicit 'return false', so the function returns undefined instead. Its single caller uses the value only as 'if (triggered)', where undefined and false are indistinguishable \u2014 the re-check is skipped either way. No test can separate the two.",
@@ -10226,7 +10226,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 281,
+            "line": 277,
             "mutants": 1,
             "category": "block",
             "reason": "The else branch contains a single logger.warn and nothing else \u2014 no state change, no return, no call the caller can observe. Emptying it leaves the rename result, the project object and every collaborator call identical.",
@@ -10239,7 +10239,7 @@
             "anchors": [
                 "} catch (rollbackError) {"
             ],
-            "line": 337,
+            "line": 333,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying the catch drops a logger.error and a 'return false'; falling off the end returns undefined instead, and the caller's guard is 'if (!undone)' \u2014 falsy either way. Same branch, same message, same result.",
@@ -10343,7 +10343,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 287,
+            "line": 283,
             "mutants": 1,
             "category": "block",
             "reason": "The remote-sync catch body is a single logger.warn. Emptying it still swallows the Console failure, still leaves the local rename successful and its result unchanged, and still leaves adobe.projectTitle recording the title that was never applied \u2014 the only difference is whether a line reaches the log channel.",
@@ -12916,7 +12916,7 @@
             "anchors": [
                 "const events: CapturedEvent[] = [];"
             ],
-            "line": 198,
+            "line": 201,
             "mutants": 1,
             "category": "other",
             "reason": "Stryker seeds the capture sink with a sentinel string. The sink has two readers: withCapturedProgress, which only appends, and payloadOfEvent, which walks backwards comparing each entry's .type to the requested event name \u2014 a string has no .type, so the sentinel can never match and never be returned. Any real event pushed by the handler sits after it and is found first. Verified by planting the sentinel: all 36 tests pass, while a planted control inverting destructiveHint's confirm test fails.",

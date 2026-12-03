@@ -285,7 +285,8 @@ describe('handleSetProjectPinned', () => {
         expect(context.stateManager.loadProjectFromPath).not.toHaveBeenCalled();
         expect(result).toEqual({
             success: false,
-            error: 'projectPath and pinned (boolean) are required',
+            error: 'Choose a project to pin.',
+            agentDetail: 'projectPath and pinned (boolean) are required',
         });
     });
 
@@ -297,7 +298,8 @@ describe('handleSetProjectPinned', () => {
         expect(context.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
         expect(result).toEqual({
             success: false,
-            error: 'projectPath and pinned (boolean) are required',
+            error: 'Choose a project to pin.',
+            agentDetail: 'projectPath and pinned (boolean) are required',
         });
     });
 
@@ -313,7 +315,8 @@ describe('handleSetProjectPinned', () => {
         expect(context.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
         expect(result).toEqual({
             success: false,
-            error: 'projectPath and pinned (boolean) are required',
+            error: 'Choose a project to pin.',
+            agentDetail: 'projectPath and pinned (boolean) are required',
         });
     });
 

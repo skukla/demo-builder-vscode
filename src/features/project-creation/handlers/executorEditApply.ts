@@ -49,7 +49,6 @@ import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import {
-    notYetPlain,
     PlainError,
     plain,
     plainJoin,
@@ -166,7 +165,7 @@ async function applyInPlace(
     const packageChange = await planPackageChange(project, changes, ask.resetStorefront);
     if (delta.added.length + delta.removed.length > 0 || destination.moves) {
         const refused = await runGuards(context, project);
-        if (refused) throw new Error(refused.error);
+        if (refused) throw new PlainError(refused.error);
     }
 
     // Removals first, so what goes is not moved; the move next, so what is added
@@ -197,7 +196,7 @@ async function applyInPlace(
     warnings.push(...ending.warnings);
     project.lastModified = new Date();
     await context.stateManager.saveProject(project);
-    if (warnings.length > 0) void showPlainWarning(plainJoin(warnings.map(notYetPlain)));
+    if (warnings.length > 0) void showPlainWarning(plainJoin(warnings));
     if (ending.notes.length > 0) void vscode.window.showInformationMessage(ending.notes.join(' '));
     // The sentinel the wizard's progress screen finishes on, with what the Edit left to finish.
     await reportProjectCreated(progressTracker, project, context.logger, 'Changes applied');
@@ -224,8 +223,8 @@ async function runEach(
         nameOf: (id: string) => string;
         run: (id: string, report: Report) => Promise<GuardableResult>;
     },
-): Promise<string[]> {
-    const warnings: string[] = [];
+): Promise<PlainText[]> {
+    const warnings: PlainText[] = [];
     for (const id of ids) {
         await runStep(each.step, async () => {
             progress.start(each.nameOf(id));
@@ -234,9 +233,9 @@ async function runEach(
                 warnings.push(...(result.warnings ?? []));
                 return undefined;
             }
-            const reason = result.error ?? `${each.nameOf(id)}: nothing was changed.`;
+            const reason = result.error ?? plainLine`${plainName(each.nameOf(id))}: this step did not finish.`;
             // The raw words go with it: the pause offers Retry by them.
-            return { ...stepFailureOf(reason, result.agentDetail), reason, error: new Error(reason) };
+            return { ...stepFailureOf(reason, result.agentDetail), reason, error: new PlainError(reason, result.agentDetail) };
         });
     }
     return warnings;
@@ -254,7 +253,7 @@ async function addOne(
     report: Report,
 ): Promise<GuardableResult> {
     const entry = selectedEntry(config, id);
-    if (!entry) return { success: false, error: plainLine`"${notYetPlain(id)}" is not in the catalog. Nothing was added.` };
+    if (!entry) return { success: false, error: plainLine`"${plainName(id)}" is not in the catalog. Nothing was added.` };
     const refused = refuseAdd(project, entry);
     if (refused) return { success: false, error: refused.error };
     const settings = config.componentConfigs?.[id];

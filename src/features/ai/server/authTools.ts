@@ -18,6 +18,7 @@ import { agentNotice } from './agentNotice';
 import { asRawText, asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { signInToAdobe } from '@/features/authentication/handlers/signInToAdobe';
 import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
@@ -290,7 +291,7 @@ export function registerAuthTools(server: McpToolServer, ctxFactory: () => Handl
             // the eventual outcome lands in the window (observed live
             // 2026-08-23 — the item this fixes).
             vscode.window.setStatusBarMessage(
-                `$(key) ${agentNotice('DA.live sign-in requested')} — complete the prompts in this window`,
+                `$(key) ${agentNotice(plain('DA.live sign-in requested'))} — complete the prompts in this window`,
                 TIMEOUTS.STATUS_BAR_SUCCESS,
             );
             // Success is announced by the flow itself, the green line the palette's

@@ -35,7 +35,7 @@ import { creationLimitOf } from './creationLimit';
 import type { CreationReporter } from './creationProgress';
 import { creationCancelledError } from './creationStop';
 import { FIX_WITH_AI, failedButtonLabel } from '@/core/utils/fixWithAi';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import {
     type StepFailure,
     stepFailureOfError,
@@ -96,17 +96,18 @@ export function stepRunner(run: Omit<PauseDeps, 'step' | 'canSkip'>): StepRunner
  * A step that throws, as one that resolves its failure. A stopped run's error still
  * ends the run.
  *
+ * @param stem - what the step did not do when it throws something with no sentence of ours
  * @param work - the step
  * @returns the step's attempt
  */
-export function caught(work: () => Promise<unknown>): () => Promise<StepFailure | undefined> {
+export function caught(stem: PlainText, work: () => Promise<unknown>): () => Promise<StepFailure | undefined> {
     return async () => {
         try {
             await work();
             return undefined;
         } catch (error) {
             if ((error as { code?: unknown } | undefined)?.code === ErrorCode.CANCELLED) throw error;
-            return stepFailureOfError(error);
+            return stepFailureOfError(error, stem);
         }
     };
 }

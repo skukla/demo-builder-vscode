@@ -15,7 +15,7 @@
 import { EDIT_CANCELLED } from './creationStop';
 import type { ProgressTracker } from './shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { PlainError, plain } from '@/core/utils/plainText';
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import { diffConfigs } from '@/features/dashboard/services/configureConfigChanges';
 import { stageSettingsChange } from '@/features/dashboard/services/projectSettingsChange';
@@ -39,8 +39,8 @@ export interface PackagePlan {
 
 /** What the reset finished around: warnings for what it did not do, notes for what it kept on purpose. */
 export interface PackageChangeEnding {
-    warnings: string[];
-    notes: string[];
+    warnings: PlainText[];
+    notes: PlainText[];
 }
 
 /**

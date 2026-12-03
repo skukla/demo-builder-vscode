@@ -8,7 +8,7 @@
  */
 
 import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { narrateOutcomeToModal, progressSurfaceOf, pushOperationProgress } from '@/core/vscode/operationProgress';
 import { withModalAsking } from '@/core/vscode/operationPrompt';
@@ -19,6 +19,7 @@ import {
     exportProjectSettings,
     importSettingsFromUri,
     pickImportFile,
+    type TransferRefusal,
 } from '@/features/projects-dashboard/services/settingsTransferService';
 import type { MessageHandler, HandlerContext, HandlerResponse } from '@/types/handlers';
 
@@ -47,11 +48,9 @@ export const handleImportFromFile: MessageHandler<ImportFromFilePayload> = narra
         const result = picked.fsPath.toLowerCase().endsWith('.zip')
             ? await importDemoBundle(context, picked.fsPath, report)
             : await importSettingsFromUri(context, picked);
-        const answer = result.data as { success?: boolean; error?: string } | undefined;
-        if (id && answer?.success === false) {
-            const error =
-                answer.error === undefined ? plain('The file could not be imported.') : notYetPlain(answer.error);
-            return { success: false, error };
+        const answer = result.data as Partial<TransferRefusal> | undefined;
+        if (id && answer?.success === false && answer.error !== 'cancelled') {
+            return { success: false, error: answer.error ?? plain('The file could not be imported.') };
         }
         return result;
     },
@@ -75,9 +74,9 @@ export const handleCopyFromExisting: MessageHandler<CopyFromExistingPayload> = n
         const result = await withModalAsking(id, () => copySettingsFromProject(context));
         // The modal ends on the OUTER answer, so a copy that could not read the
         // project's settings must say so there rather than end on a tick.
-        const copied = result.data as { success?: boolean; error?: string } | undefined;
+        const copied = result.data as Partial<TransferRefusal> | undefined;
         if (copied?.success === false && copied.error !== 'cancelled') {
-            return { success: false, error: copied.error === undefined ? undefined : notYetPlain(copied.error) };
+            return { success: false, error: copied.error };
         }
         return result;
     },

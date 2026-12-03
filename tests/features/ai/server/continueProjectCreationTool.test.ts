@@ -14,6 +14,7 @@ import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
 import { untilDone } from '@/features/project-creation/handlers/creationPause';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { expectWithinCeiling } from './responseCeilings';
+import { plain } from '@/core/utils/plainText';
 
 type ToolHandler = (args: unknown) => Promise<{ content: Array<{ text: string }> }>;
 
@@ -47,7 +48,7 @@ function startPausingCreation(agentDetail?: string) {
         async () => {
             if (failed) return undefined;
             failed = true;
-            return { reason: 'The settings files could not be written.', ...(agentDetail ? { agentDetail } : {}) };
+            return { reason: plain('The settings files could not be written.'), ...(agentDetail ? { agentDetail } : {}) };
         },
     ).then(() => asText({ created: true, name: 'agent-demo' }));
     return untilAgentHearsBack(context, 'agent-demo', ended);
@@ -67,7 +68,7 @@ describe('continue_project_creation', () => {
             paused: true,
             name: 'agent-demo',
             step: 'Writing settings files',
-            reason: 'The settings files could not be written.',
+            reason: plain('The settings files could not be written.'),
             answers: ['Check Again'],
             hint: expect.stringContaining('continue_project_creation'),
         });
@@ -84,7 +85,7 @@ describe('continue_project_creation', () => {
         const paused = JSON.parse((await startPausingCreation('EACCES: permission denied, open /p/.env')).content[0].text);
         expect(paused).toEqual(
             expect.objectContaining({
-                reason: 'The settings files could not be written.',
+                reason: plain('The settings files could not be written.'),
                 agentDetail: 'EACCES: permission denied, open /p/.env',
             }),
         );

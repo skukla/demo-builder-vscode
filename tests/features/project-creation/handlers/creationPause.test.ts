@@ -28,7 +28,7 @@ import { createMockWebviewPanel } from '../../../helpers/webviewPanelFake';
 import { plain, PlainError } from '@/core/utils/plainText';
 
 const FAILED: StepFailure = {
-    reason: 'A category already uses this web address.',
+    reason: plain('A category already uses this web address.'),
     retryable: false,
 };
 
@@ -128,7 +128,7 @@ describe('untilDone in the wizard', () => {
 
     it('offers Retry for a failure a retry can help, then Fix with AI once two retries failed', async () => {
         const { deps, shown } = wizardRun();
-        const step = failingStep(3, { reason: 'The request timed out', retryable: true });
+        const step = failingStep(3, { reason: plain('The request timed out'), retryable: true });
 
         const run = untilDone(deps, step);
         await press(deps.context, RETRY);
@@ -250,18 +250,21 @@ describe('untilDone under an agent', () => {
         const error = new Error('mesh failed');
 
         await expect(untilDone(deps, failingStep(5))).resolves.toBeUndefined();
-        await expect(untilDone(deps, caught(() => Promise.reject(error)))).rejects.toBe(error);
+        await expect(untilDone(deps, caught(STEM, () => Promise.reject(error)))).rejects.toBe(error);
     });
 });
+
+const STEM = plain("The settings weren't saved");
 
 describe('caught — a step that throws, read as one that fails', () => {
     it('turns the error into the failure the run pauses on, the error kept', async () => {
         const error = new Error('The request timed out');
 
-        await expect(caught(() => Promise.reject(error))()).resolves.toStrictEqual({
-            reason: 'The request timed out',
+        await expect(caught(STEM, () => Promise.reject(error))()).resolves.toStrictEqual({
+            reason: "The settings weren't saved.",
             retryable: true,
             error,
+            agentDetail: 'The request timed out',
         });
     });
 
@@ -272,7 +275,7 @@ describe('caught — a step that throws, read as one that fails', () => {
             'Could not download workspace configuration: aio exited 1',
         );
         let first = true;
-        const step = caught(() => {
+        const step = caught(STEM, () => {
             if (!first) return Promise.resolve();
             first = false;
             return Promise.reject(error);
@@ -329,7 +332,7 @@ describe('caught — a step that throws, read as one that fails', () => {
     it('lets a stopped run end, rather than pausing it', async () => {
         const stopped = Object.assign(new Error('cancelled'), { code: ErrorCode.CANCELLED });
 
-        await expect(caught(() => Promise.reject(stopped))()).rejects.toBe(stopped);
+        await expect(caught(STEM, () => Promise.reject(stopped))()).rejects.toBe(stopped);
     });
 });
 
@@ -337,7 +340,7 @@ describe('RUN_ONCE — where nothing can pause', () => {
     it('ends with the error a step threw', async () => {
         const error = new Error('mesh failed');
 
-        await expect(RUN_ONCE('Deploying the mesh', caught(() => Promise.reject(error)))).rejects.toBe(error);
+        await expect(RUN_ONCE('Deploying the mesh', caught(STEM, () => Promise.reject(error)))).rejects.toBe(error);
     });
 
     it('goes on past a failure the step only reported, as before', async () => {
