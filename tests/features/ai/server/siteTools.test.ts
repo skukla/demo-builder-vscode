@@ -41,6 +41,7 @@ import {
     mockMigrateStorefrontNameForProject,
 } from './siteTools.testUtils';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 
 beforeEach(() => {
     resetSiteToolsMocks();
@@ -184,6 +185,17 @@ describe('repair_site_configuration', () => {
 
         expect(String(out.error)).toMatch(/confirm:true/);
         expect(mockRepairSiteConfigForProject).not.toHaveBeenCalled();
+    });
+
+    it.each(['failed', 'invalid'])('reads as failed in the window on %s, and still names the lost admins (EDS-86)', async (status) => {
+        const failed = { status, verified: false, error: plain('No answer came in time.'), lostGrants: ['a****@x.test'] };
+        mockRepairSiteConfigForProject.mockResolvedValue(failed);
+
+        expect(await harness().outcome('repair_site_configuration', { confirm: true })).toMatchObject({
+            kind: 'failed',
+            said: failed.error,
+        });
+        expect(await harness().call('repair_site_configuration', { confirm: true })).toMatchObject(failed);
     });
 
     it('names republish as what remains after a successful repair', async () => {
@@ -473,6 +485,17 @@ describe('migrate_storefront_name', () => {
 
         expect(out.irreversible).toBe(true);
         expect(mockMigrateStorefrontNameForProject).not.toHaveBeenCalled();
+    });
+
+    it('reads as failed in the window when the moved project could not be saved (EDS-86)', async () => {
+        const said = plain('The project could not be saved.');
+        mockMigrateStorefrontNameForProject.mockResolvedValue({
+            skipped: false, migrated: true, publishKeyRenewed: true, error: said,
+        });
+
+        const outcome = await harness().outcome('migrate_storefront_name', { ...atDemo, confirm: true, confirmName: 'demo' });
+
+        expect(outcome).toMatchObject({ kind: 'failed', said });
     });
 
     it('migrates when confirm and the echo both match', async () => {

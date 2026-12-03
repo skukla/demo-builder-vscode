@@ -154,6 +154,25 @@ describe('migrate-first (decided 2026-08-23)', () => {
         expect(result).toEqual({ status: 'repaired', verified: true, lostGrants: ['a****@x.test', 'b****@x.test'] });
     });
 
+    // EDS-86: the names are the only record of who must be added again.
+    it.each([
+        ['the repair', () => mockRepairSiteConfig.mockRejectedValue(new Error('read ECONNRESET at 10.0.0.1'))],
+        ['reading who is signed in', () => mockGetUserEmail.mockRejectedValue(new Error('read ECONNRESET at 10.0.0.1'))],
+    ])('still names the admins the migration lost when %s throws', async (_, fail) => {
+        (mockFindMismatch as jest.Mock).mockReturnValue({ projectName: 'demo' });
+        (mockMigrateForProject as jest.Mock).mockResolvedValue({ skipped: false, migrated: true, lostGrants: ['a****@x.test'] });
+        fail();
+
+        const result = await repairSiteConfigForProject(project, context, logger, persistFn);
+
+        expect(result).toMatchObject({ status: 'failed', verified: false, lostGrants: ['a****@x.test'] });
+        // Our words for the SC; the raw ones go to the agent and the log.
+        expect(result.error).toBeTruthy();
+        expect(result.error).not.toContain('10.0.0.1');
+        expect(result.agentDetail).toBe('read ECONNRESET at 10.0.0.1');
+        expect(logger.error).toHaveBeenCalled();
+    });
+
     // Repair used to register straight off the manifest's daLiveSite, which on
     // an unmigrated legacy project meant repairing INTO the mismatched state —
     // and it was the last live consumer of the legacyLookupKey cleanup. Repair
@@ -198,6 +217,21 @@ describe('migrate-first (decided 2026-08-23)', () => {
         expect(result.agentDetail).toBe('HTTP 507');
         // Said to the SC, since nothing in the app can give them back.
         expect(result.lostGrants).toEqual(['a****@x.test']);
+        expect(mockRepairSiteConfig).not.toHaveBeenCalled();
+    });
+
+    it('stops on a move that could not be saved, still naming the admins it lost', async () => {
+        (mockFindMismatch as jest.Mock).mockReturnValue({ projectName: 'demo' });
+        (mockMigrateForProject as jest.Mock).mockResolvedValue({
+            skipped: false,
+            migrated: true,
+            error: plain('The project could not be saved.'),
+            lostGrants: ['a****@x.test'],
+        });
+
+        const result = await repairSiteConfigForProject(project, context, logger, persistFn);
+
+        expect(result).toMatchObject({ status: 'failed', error: 'The project could not be saved.', lostGrants: ['a****@x.test'] });
         expect(mockRepairSiteConfig).not.toHaveBeenCalled();
     });
 

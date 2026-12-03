@@ -33,6 +33,7 @@
  */
 
 import type * as vscode from 'vscode';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
 import { plain } from '@/core/utils/plainText';
 import { getDaLiveAuthService, resolveByomOverlayConfig } from '@/features/eds/handlers/edsHelpers';
 import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
@@ -84,7 +85,7 @@ export async function repairSiteConfigForProject(
             onProgress,
         );
         lostGrants = migration.lostGrants ?? [];
-        if (!migration.migrated) {
+        if (!migration.migrated || migration.error) {
             return {
                 status: 'failed',
                 verified: false,
@@ -95,12 +96,37 @@ export async function repairSiteConfigForProject(
         }
     }
 
+    let repaired: RepairSiteConfigResult;
+    try {
+        repaired = await registerAgain(project, context, logger, onProgress);
+    } catch (error) {
+        // Answered, not thrown: the names above are the only record of who must be added
+        // again, and they would go with the throw (EDS-86).
+        logger.error('[Repair Site Configuration] Stopped on an unexpected error', error as Error);
+        repaired = {
+            status: 'failed',
+            verified: false,
+            error: knownCause(error) ?? plain('Something unexpected went wrong.'),
+            ...agentDetailOf(error),
+        };
+    }
+    const lost = [...new Set([...lostGrants, ...(repaired.lostGrants ?? [])])];
+    return lost.length ? { ...repaired, lostGrants: lost } : repaired;
+}
+
+/** The registration itself, once the names match: the parts `repairSiteConfig` needs, and the call. */
+async function registerAgain(
+    project: Project,
+    context: vscode.ExtensionContext,
+    logger: Logger,
+    onProgress?: (message: string) => void | Promise<void>,
+): Promise<RepairSiteConfigResult> {
     const { byomOverlayUrl } = resolveStorefrontConfig(project);
     const daLiveAuth = getDaLiveAuthService(context);
     const tokenProvider = createDaLiveServiceTokenProvider(daLiveAuth);
     const userEmail = await daLiveAuth.getUserEmail();
 
-    const repaired = await repairSiteConfig({
+    return repairSiteConfig({
         project,
         configurationService: new ConfigurationService(tokenProvider, logger),
         tokenProvider,
@@ -109,6 +135,4 @@ export async function repairSiteConfigForProject(
         resolveOverlayUrl: (org, site) => resolveByomOverlayConfig(byomOverlayUrl, org, site),
         onProgress,
     });
-    const lost = [...new Set([...lostGrants, ...(repaired.lostGrants ?? [])])];
-    return lost.length ? { ...repaired, lostGrants: lost } : repaired;
 }

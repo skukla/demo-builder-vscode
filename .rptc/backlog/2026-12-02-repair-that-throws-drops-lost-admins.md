@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # A repair that stops on an unexpected error doesn't say which admins were lost
@@ -30,3 +30,7 @@ The SC then reads that the repair failed, and never who must be added again.
 Catch around the part after the move, and answer `failed` with `lostGrants`. The command and the
 agent tool already show them from a failed result. Test it with a repair that throws after a move
 that lost an admin.
+
+## Shipped so far
+
+- 2026-12-03  Built. A repair that stops on an unexpected error after moving the storefront to its new name now ends as failed, and still names the admins the move lost. So does a move whose project could not be saved afterwards (the repair, Migrate Storefront Names and the agent's migrate_storefront_name). Not seen live: it needs a legacy storefront with a second admin and a failure at the right moment. The same gap in a reset is EDS-91.

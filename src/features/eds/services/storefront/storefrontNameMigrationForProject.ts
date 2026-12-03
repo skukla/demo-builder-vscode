@@ -35,6 +35,8 @@
 
 import type * as vscode from 'vscode';
 import { COMPONENT_IDS } from '@/core/constants';
+import { agentDetailOf } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { getDaLiveAuthService, resolveByomOverlayConfig } from '@/features/eds/handlers/edsHelpers';
 import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
@@ -192,7 +194,17 @@ export async function migrateStorefrontNameForProject(
         return { ...result, publishKeyRenewed: false };
     }
 
-    await persist(candidate.project);
+    const unsaved = await persist(candidate.project).then(
+        () => ({}),
+        (error: unknown) => {
+            // The move itself is done. Throwing here would lose who must be added again (EDS-86).
+            logger.error('[StorefrontMigration] Moved, but the project could not be saved', error as Error);
+            return {
+                error: plain('The storefront moved to its new name, but the project could not be saved.'),
+                ...agentDetailOf(error),
+            };
+        },
+    );
 
     await onProgress?.('Re-minting the site publish key');
     await registerPublishKey(
@@ -201,5 +213,5 @@ export async function migrateStorefrontNameForProject(
         logger,
     );
 
-    return { ...result, publishKeyRenewed: true };
+    return { ...result, ...unsaved, publishKeyRenewed: true };
 }

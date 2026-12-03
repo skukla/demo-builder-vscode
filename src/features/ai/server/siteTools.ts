@@ -325,6 +325,8 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             // and Manage Site Access is where the user finds out who that is.
             return asText({
                 ...result,
+                // Read as a failure by the window, which said "done" without it.
+                ...((result.status === 'failed' || result.status === 'invalid') && { success: false }),
                 ...(result.status === 'repaired' && { nextStep: 'republish' }),
                 ...(result.status === 'not_authorized' &&
                     needsUser({
@@ -339,7 +341,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
                             'you hold the role, the repair can be retried.',
                         resumeWith: 'get_site_access',
                     })),
-            });
+            }, result.error);
         },
     );
 
@@ -484,7 +486,8 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
                     // not re-minted cannot publish, and that is invisible until
                     // someone tries.
                     publishKeyRenewed: result.publishKeyRenewed,
-                    ...(result.error && { error: result.error }),
+                    // `success` too: a move whose project could not be saved answers `migrated: true`.
+                    ...(result.error && { success: false, error: result.error }),
                     ...(result.agentDetail && { agentDetail: result.agentDetail }),
                     // Masked already by the migration. Surfaced because nothing in
                     // the app can restore them, and these legacy storefronts are the
