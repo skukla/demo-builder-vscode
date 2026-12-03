@@ -354,3 +354,17 @@ owner's go. Writes to Commerce. Ends back at zero.
 3. Expect the datapack's company to go too, with the SC's buyer in it.
 
 **Result:**
+
+## 12. The colleague reports fixed for beta.154
+
+Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on that day.
+
+#### 12.1 Opening Datapacks with the Data Installer turned off (DI-23)
+
+1. In VS Code's settings, switch off `demoBuilder.dataInstaller.enabled`.
+2. Open **Datapacks**, then look at the **Demo Builder: Debug Logs** output.
+3. Expect the datapacks listed as before, and no `[warning]` line that says "the Data Installer is
+   turned off". A line with `[debug]` saying it is fine.
+4. Switch the setting back.
+
+**Result:**

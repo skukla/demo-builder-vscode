@@ -500,7 +500,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-93` | feature | [Updating an integration and its ERP drops the ERP's raw reason](2026-12-02-pair-update-drops-erp-raw-reason.md) | — | low | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
-### data-installer  (30)
+### data-installer  (31)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -523,7 +523,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | built |
 | `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | built |
 | `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | backlog |
-| `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | backlog |
+| `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | built |
 | `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | active |
 | `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | built |
 | `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | built |
@@ -531,6 +531,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-29` | fix | [A copy to the Data Installer where every data type fails names no reason](2026-12-01-copy-all-failed-reasons.md) | — | med | built |
 | `DI-30` | fix | [A copy to the Data Installer where nothing landed leaves an empty datapack behind](2026-12-03-failed-copy-leaves-empty-datapack.md) | — | low | built |
 | `DI-31` | fix | [Add from File can leave an empty datapack in the Data Installer](2026-12-03-failed-load-leaves-empty-datapack.md) | — | low | built |
+| `DI-32` | fix | [A project's datapack install says the service holds no data when the Data Installer was never asked](2026-12-03-installer-off-reads-as-empty-datapack.md) | — | low | backlog |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
 | `DI-3` | question | └ [Spike: export a pack to the service through the item APIs, end to end](2026-09-11-spike-export-a-pack-through-the-item-apis.md) | — | low | superseded |
@@ -832,7 +833,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*432 item(s) sit outside the A–G chain.*
+*433 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

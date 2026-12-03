@@ -93,15 +93,23 @@ describe('dataInstallerHandlers', () => {
          * settings every single time.
          */
         describe('every config refusal leaves a trace and says how to fix it', () => {
-            it('logs the unset base URL by name', async () => {
-                setupSettings({ apiBaseUrl: '' });
+            /**
+             * Off and never set up are the SC's choice, and one opened screen asks
+             * several times: a warning there buried the real ones (DI-23).
+             */
+            it.each<[string, Parameters<typeof setupSettings>[0], string]>([
+                ['never set up', { apiBaseUrl: '' }, 'apiBaseUrl'],
+                ['turned off', { enabled: false }, 'demoBuilder.dataInstaller.enabled'],
+            ])('logs a Data Installer %s at debug, not as a warning', async (_, settings, words) => {
+                setupSettings(settings);
                 const context = makeAccessContext();
 
                 const access = await resolveDataInstallerAccess(context);
 
                 expect(access.ok).toBe(false);
-                const logged = JSON.stringify((context.logger.warn as jest.Mock).mock.calls);
-                expect(logged).toContain('apiBaseUrl');
+                expect(context.logger.warn).not.toHaveBeenCalled();
+                const logged = JSON.stringify((context.logger.debug as jest.Mock).mock.calls);
+                expect(logged).toContain(words);
             });
 
             it('logs the unusable base URL by name', async () => {

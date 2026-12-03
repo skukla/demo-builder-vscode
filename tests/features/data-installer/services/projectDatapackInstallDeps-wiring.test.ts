@@ -74,9 +74,10 @@ function reachable(client: ReturnType<typeof readClient>): void {
 }
 
 function unreachable(): void {
-    mockedAccess.mockResolvedValue({ ok: false } as unknown as Awaited<
-        ReturnType<typeof resolveDataInstallerAccess>
-    >);
+    mockedAccess.mockResolvedValue({
+        ok: false,
+        response: { success: false, error: plain('The Data Installer is turned off. Turn it on in Settings.') },
+    });
 }
 
 function deps(mode: 'install' | 'remove' = 'install') {
@@ -108,10 +109,16 @@ describe('inventory', () => {
         expect(client.batchGetDataItems).toHaveBeenCalledWith(PACK, ['categories', 'products']);
     });
 
-    it('answers empty — not an exception — when the service is unreachable', async () => {
+    it('answers empty — not an exception — when the service is unreachable, and the log says why', async () => {
         unreachable();
+        const context = importHarness();
 
-        await expect(deps().inventory(PACK)).resolves.toStrictEqual([]);
+        await expect(buildSampleDataDeps(context, PROJECT, jest.fn()).inventory(PACK)).resolves.toStrictEqual([]);
+
+        // Once: the library is asked first and refused too.
+        expect(context.logger.warn).toHaveBeenCalledTimes(1);
+        const logged = JSON.stringify((context.logger.warn as jest.Mock).mock.calls);
+        expect(logged).toContain('The Data Installer is turned off. Turn it on in Settings.');
     });
 
     it('does not ask for items when the pack declares no data types', async () => {

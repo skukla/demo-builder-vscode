@@ -135,8 +135,11 @@ export async function resolveDataInstallerAccess(
     const resolved = resolveDataInstallerBaseUrl();
     if (!resolved.ok) {
         const why = INSTALLER_REFUSALS[resolved.reason];
+        // Off or never set up is the SC's choice, and one opened screen asks several times, so it
+        // is no warning (DI-23). An address that can't be used is.
+        const level = resolved.reason === 'invalid-url' ? 'warn' : 'debug';
         // Fingerprint only: a rejected URL may carry a secret in its query string.
-        context.logger.warn(`${LOG_PREFIX} Refused: ${why.log}${resolved.fingerprint ? ` (${resolved.fingerprint})` : ''}`);
+        context.logger[level](`${LOG_PREFIX} Refused: ${why.log}${resolved.fingerprint ? ` (${resolved.fingerprint})` : ''}`);
         return refuse(why.message, ErrorCode.INVALID_OPERATION, { setting: why.setting });
     }
     return authorize(context, resolved.baseUrl, 'installer');

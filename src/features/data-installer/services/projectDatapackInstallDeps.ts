@@ -79,7 +79,12 @@ export function buildSampleDataDeps(
         inventory: async ({ store, ...id }) => {
             const held = async (from: DatapackStoreName): Promise<string[]> => {
                 const access = await resolveDataInstallerAccess(context, from);
-                if (!access.ok) return [];
+                if (!access.ok) {
+                    // The caller only hears "nothing held", and the guard's own line for a Data
+                    // Installer that is off is debug (DI-23). The library is only the first try.
+                    if (from === 'installer') context.logger.warn(`[Data Installer] ${id.name} could not be read: ${access.response.error ?? 'no access'}`);
+                    return [];
+                }
                 const detail = await access.client.getDatapackDetail(id);
                 if (detail.dataTypes.length === 0) return [];
                 return (await access.client.batchGetDataItems(id, detail.dataTypes)).present;
