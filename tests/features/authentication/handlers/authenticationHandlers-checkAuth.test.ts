@@ -266,7 +266,7 @@ describe('authenticationHandlers - handleCheckAuth', () => {
                 authenticated: false,
                 isAuthenticated: false,
                 isChecking: false,
-                error: true,
+                error: 'network',
                 code: 'NETWORK',
                 message: 'Connection problem',
                 subMessage:

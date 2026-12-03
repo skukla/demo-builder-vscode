@@ -18,7 +18,7 @@ import { sweepManifestFormat } from '@/core/state/manifestFormatSweep';
 import { StateManager } from '@/core/state/stateManager';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
 import { resolveMcpSocketPath } from '@/core/utils/mcpSocketPath';
-import { notYetPlain, plain, plainLine, plainList } from '@/core/utils/plainText';
+import { plain, plainLine, plainList, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -1009,15 +1009,15 @@ async function sweepDemoBuilderNode(context: vscode.ExtensionContext): Promise<v
         if (!result.ran) return;
         if (result.nodeError) {
             void showPlainWarning(
-                plainLine`Demo Builder could not prepare Node ${notYetPlain(node)}. It will try again the next time VS Code starts.`,
+                plainLine`Demo Builder could not prepare Node ${plainName(node)}. It will try again the next time VS Code starts.`,
             );
             return;
         }
         vscode.window.setStatusBarMessage(`$(check) Demo Builder now runs on Node ${node}`, TIMEOUTS.STATUS_BAR_SUCCESS);
         if (result.failed.length > 0) {
-            const stuck = plainList(result.failed.map((f) => notYetPlain(f.component)));
+            const stuck = plainList(result.failed.map((f) => plainName(f.component)));
             void showPlainWarning(
-                plainLine`Could not move ${stuck} to Node ${notYetPlain(node)}. They still run on their old Node.`,
+                plainLine`Could not move ${stuck} to Node ${plainName(node)}. They still run on their old Node.`,
             );
         }
     } catch (error) {

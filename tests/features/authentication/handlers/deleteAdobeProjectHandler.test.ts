@@ -15,6 +15,7 @@
 
 import * as vscode from 'vscode';
 import type { TokenManager } from '@/features/authentication/services/tokenManager';
+import { NO_ANSWER_IN_TIME } from '@/core/utils/plainText';
 import { validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 import {
     handleDeleteAdobeProject,
@@ -79,7 +80,8 @@ const FAILED_RESULT: ConsoleProjectTeardownResult = {
             id: 'prov-1',
             label: 'My Provider',
             outcome: 'failed',
-            error: 'HTTP 500',
+            error: 'connect ETIMEDOUT',
+            said: NO_ANSWER_IN_TIME,
         },
     ],
 };
@@ -135,7 +137,8 @@ describe('handleDeleteAdobeProject', () => {
 
             expect(result).toEqual({
                 success: false,
-                error: 'projectId and orgId are required to delete an Adobe project.',
+                error: 'Choose a project to delete.',
+                agentDetail: 'projectId and orgId are required to delete an Adobe project.',
                 code: ErrorCode.PROJECT_INVALID,
             });
             // Rejected BEFORE the org gate: no org lookup, no modal, no teardown.
@@ -164,7 +167,8 @@ describe('handleDeleteAdobeProject', () => {
             const result = await handleDeleteAdobeProject(mockContext, PAYLOAD);
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Invalid Adobe resource ID');
+            expect(result.error).toBe('That Adobe project id is not valid.');
+            expect(result.agentDetail).toBe('bad id');
             expect(result.code).toBe(ErrorCode.PROJECT_INVALID);
             expect(mockTeardown).not.toHaveBeenCalled();
         });
@@ -531,7 +535,9 @@ describe('handleDeleteAdobeProject', () => {
 
             // First call is the confirm modal; the outcome warning follows it.
             const warning = mockShowWarning.mock.calls[1][0] as string;
-            expect(warning).toContain('provider "My Provider" (HTTP 500)'); // Adobe's reason travels
+            expect(warning).toContain('Failed: event provider "My Provider" (No answer came in time). ');
+            expect(warning).not.toContain('ETIMEDOUT'); // Adobe's own words go to the log
+            expect(String((mockContext.logger.warn as jest.Mock).mock.calls)).toContain('provider prov-1: connect ETIMEDOUT');
             expect(warning).not.toContain('reg-1'); // deleted fine — not a failure
             expect(warning).toContain('NOT deleted');
             expect(warning).toContain('run Delete again');

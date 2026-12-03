@@ -8,7 +8,7 @@
 
 import { classifyTransience } from '@/core/errors';
 import { failureSentence } from '@/core/utils/failureSentence';
-import { notYetPlain, PlainError, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
+import { knownPlain, PlainError, plain, plainOf, type PlainText } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -18,8 +18,9 @@ import {
     type ConsoleCreatePayload,
 } from '@/features/authentication/handlers/consoleCreateGate';
 import {
-    AdobeOrgMismatchError,
+    ACCESS_REFUSALS,
     DIFFERENT_ORG,
+    INVALID_PROJECT_ID,
 } from '@/features/authentication/services/authenticationErrors';
 import {
     ensureOrgContext,
@@ -175,21 +176,15 @@ export async function handleGetProjects(
 const PROJECTS_DID_NOT_LOAD = plain('Failed to load projects. Please try again.');
 
 /**
- * What get-projects shows when the list did not load. A timeout says which wait ran out; an org
- * mismatch says its own sentence; the org guard's and the auth layer's own words are passed on,
- * which is why they are not replaced; anything else, a CLI listing failure included (a PlainError
- * whose message is the CLI's words, which used to leak through when they named an organization),
- * gets the generic sentence (PL-124 2e review F1).
+ * What get-projects shows when the list did not load. A timeout says so; an expired sign-in or an
+ * organization this account cannot use says what to do (`ACCESS_REFUSALS`); anything else, a CLI
+ * listing failure included, gets the generic sentence (PL-124 2e review F1). The raw words are in
+ * the log.
  */
 function projectsLoadFailure(error: unknown): PlainText {
-    if (isTimeoutError(error)) return notYetPlain(error.userMessage);
-    if (error instanceof AdobeOrgMismatchError) return error.plain;
-    if (error instanceof PlainError) return PROJECTS_DID_NOT_LOAD;
-    const originalMessage = error instanceof Error ? error.message : '';
-    if (originalMessage.includes('organization') || originalMessage.includes('AUTH_EXPIRED')) {
-        return notYetPlain(originalMessage.replace('AUTH_EXPIRED: ', ''));
-    }
-    return PROJECTS_DID_NOT_LOAD;
+    if (isTimeoutError(error)) return plain('Loading your Adobe projects took too long. Please try again.');
+    const said = plainOf(error);
+    return said && ACCESS_REFUSALS.includes(said) ? said : PROJECTS_DID_NOT_LOAD;
 }
 
 /**
@@ -212,7 +207,7 @@ export async function handleSelectProject(
         validateProjectId(projectId);
     } catch (validationError) {
         context.logger.error('[Project] Invalid project ID', validationError as Error);
-        throw new Error(`Invalid project ID: ${toError(validationError).message}`);
+        throw new PlainError(INVALID_PROJECT_ID, `Invalid project ID: ${toError(validationError).message}`);
     }
 
     try {
@@ -235,7 +230,10 @@ export async function handleSelectProject(
                 targetOrg: ctxResult.targetOrg,
                 status: ctxResult.status,
             });
-            throw new Error(`ORG_MISMATCH: cannot select project in org ${currentOrg.id}`);
+            throw new PlainError(
+                orgMismatchMessage(ctxResult.status),
+                `ORG_MISMATCH: cannot select project in org ${currentOrg.id}`,
+            );
         }
 
         // Phase 4a: the chosen project lives in webview state and is threaded
@@ -293,9 +291,15 @@ export async function handleCreateAdobeProject(
         const { projectOps } = await authManager.getEntityServices();
         const project = await projectOps.createProject(name, description);
         if (isConsoleOpFailure(project)) {
-            // The service carries Console's own reason now — surface it instead
-            // of the old quota guess, which the measured failure never matched.
-            return { success: false, error: plainLine`Could not create the project: ${notYetPlain(project.error)}` };
+            // Console's own reason is in the service's log; `create_adobe_project` has its own answer.
+            return {
+                success: false,
+                error: failureSentence(
+                    plain('Could not create the project'),
+                    project.error,
+                    (raw) => project.said ?? knownPlain(raw),
+                ),
+            };
         }
 
         // Refresh the project list and return it ON THIS RESPONSE (best-effort).

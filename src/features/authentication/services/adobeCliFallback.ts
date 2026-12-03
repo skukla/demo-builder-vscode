@@ -15,7 +15,7 @@
  * @module features/authentication/services/adobeCliFallback
  */
 
-import { AdobeOrgMismatchError } from './authenticationErrors';
+import { AdobeOrgMismatchError, ORG_OUT_OF_REACH, SIGN_IN_EXPIRED } from './authenticationErrors';
 import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { plain, PlainError, plainLine } from '@/core/utils/plainText';
@@ -158,11 +158,10 @@ export class AdobeCliFallback {
                 // while his token had 23 hours left.
                 const tokenValid = (await this.config.isTokenValid?.()) ?? false;
                 if (!tokenValid) {
-                    throw new Error(
-                        'AUTH_EXPIRED: Your Adobe sign-in has expired. Sign in again.',
-                    );
+                    throw new PlainError(SIGN_IN_EXPIRED, `AUTH_EXPIRED: ${SIGN_IN_EXPIRED}`);
                 }
-                throw new Error(
+                throw new PlainError(
+                    ORG_OUT_OF_REACH,
                     `Adobe refused this request for ${entityName} (401), but your session is ` +
                         'still valid. This usually means the account cannot access the targeted ' +
                         'organization. Check the org selection rather than signing in again.',

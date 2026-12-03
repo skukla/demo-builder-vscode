@@ -17,7 +17,7 @@ import { StatusDisplay, type StatusDisplayProps } from '@/core/ui/components/fee
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { DialogOutcomeBody, type DialogOutcome, type ReportOutcome } from '@/core/ui/components/ui/DialogOutcome';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
-import { notYetPlain, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import type { AdobeAuthSessionState } from '@/types/webview';
 import { NavigableStepProps } from '@/types/wizard';
@@ -39,7 +39,7 @@ type AdobeAuthStepProps = Omit<NavigableStepProps, 'state'> & {
 interface AuthViewInputs {
     state: AdobeAuthSessionState;
     authStatus?: string;
-    authSubMessage?: string;
+    authSubMessage?: PlainText;
     authTimeout: boolean;
     checkAuthentication: () => void;
     handleLogin: (force?: boolean, fresh?: boolean) => void;
@@ -71,7 +71,7 @@ function sessionViews({ state, handleLogin }: AuthViewInputs): StatusDisplayProp
         views.push({
             variant: 'success',
             title: 'Connected',
-            message: adobeOrg.name === undefined ? notYetPlain(adobeOrg.id) : plainName(adobeOrg.name),
+            message: plainName(adobeOrg.name ?? adobeOrg.id),
             actions: [{ label: 'Switch IMS Org', icon: <Login size="S" />, variant: 'secondary', onPress: switchAccount }],
         });
     }
@@ -109,7 +109,7 @@ function authErrorView({ state, authSubMessage, checkAuthentication, handleLogin
     return {
         variant: noAppBuilder ? 'warning' : 'error',
         title: authErrorTitle(state.adobeAuth.code),
-        message: authSubMessage ? notYetPlain(authSubMessage) : authFailureWords(noAppBuilder),
+        message: authSubMessage || authFailureWords(noAppBuilder),
         centerMessage: true,
         maxWidth: '520px',
         actions: noAppBuilder
@@ -132,8 +132,7 @@ function signedOutViews(inputs: AuthViewInputs): StatusDisplayProps[] {
             icon: <Key UNSAFE_className="text-gray-500" size="L" />,
             title: authStatus || 'Sign In to Adobe',
             message: authSubMessage
-                ? notYetPlain(authSubMessage)
-                : plain('Connect your Adobe account to create and deploy App Builder applications.'),
+                || plain('Connect your Adobe account to create and deploy App Builder applications.'),
             centerMessage: true,
             maxWidth: '520px',
             actions: [{ label: 'Sign In with Adobe', icon: <Login size="S" />, variant: 'accent', onPress: () => handleLogin(false) }],

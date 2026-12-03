@@ -11,10 +11,9 @@
  * @module features/authentication/handlers/renameAdobeProjectHandler
  */
 
-import { refreshProjects } from './deleteAdobeProjectHandler';
+import { refreshProjects, refuseInvalidIds } from './deleteAdobeProjectHandler';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
-import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import { AUTH_NOT_AVAILABLE } from '@/features/authentication/services/authenticationErrors';
 import { ErrorCode } from '@/types/errorCodes';
@@ -35,7 +34,8 @@ function invalidRename(
     if (!payload?.projectId || !payload?.orgId) {
         return {
             success: false,
-            error: notYetPlain('projectId and orgId are required to rename an Adobe project.'),
+            error: plain('Choose a project to rename.'),
+            agentDetail: 'projectId and orgId are required to rename an Adobe project.',
             code: ErrorCode.PROJECT_INVALID,
         };
     }
@@ -50,19 +50,7 @@ function invalidRename(
             code: ErrorCode.PROJECT_INVALID,
         };
     }
-    // SECURITY: these ids flow into Adobe Console API paths.
-    try {
-        validateOrgId(payload.orgId);
-        validateProjectId(payload.projectId);
-    } catch (validationError) {
-        context.logger.error('[Project] Invalid Adobe resource ID', validationError as Error);
-        return {
-            success: false,
-            error: plain('That Adobe project id is not valid.'),
-            code: ErrorCode.PROJECT_INVALID,
-        };
-    }
-    return undefined;
+    return refuseInvalidIds(context, payload);
 }
 
 /**
@@ -104,6 +92,7 @@ export async function handleRenameAdobeProject(
         return {
             success: false,
             error: explainAdobeAccessFailure(renamed.error) ?? RENAME_FALLBACK,
+            agentDetail: renamed.error,
         };
     }
 

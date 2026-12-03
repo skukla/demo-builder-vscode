@@ -71,7 +71,8 @@ export function registerValidateSelectionTool(
             const compat = await run('checkCompatibility', { frontend, backend });
             if (!compat.success) {
                 // Prose, not JSON — the same shape a confirm refusal answers in.
-                return asRawText(`Error: ${String(compat.error ?? 'compatibility check failed')}`);
+                const why = compat.agentDetail ? ` (${compat.agentDetail})` : '';
+                return asRawText(`Error: ${String(compat.error ?? 'compatibility check failed')}${why}`);
             }
 
             const compatible = Boolean(payloadOf(compat).compatible);

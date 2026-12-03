@@ -152,7 +152,8 @@ describe('a context with no prerequisites manager behind it', () => {
         // absent manager stops it, with a named error rather than a TypeError.
         expect(result).toEqual({
             success: false,
-            error: 'No installation steps defined for Node.js',
+            error: 'Demo Builder has no steps to install Node.js.',
+            agentDetail: 'No installation steps defined for Node.js',
             code: 'UNKNOWN',
         });
     });
@@ -178,7 +179,8 @@ describe('a context with no prerequisites manager behind it', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'No installation steps defined for Git',
+            error: 'Demo Builder has no steps to install Git.',
+            agentDetail: 'No installation steps defined for Git',
             code: 'UNKNOWN',
         });
     });

@@ -16,13 +16,27 @@
  * @module features/authentication/services/authenticationErrors
  */
 import type { FailureShape } from '@/core/errors';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 
 /** An operation that needs another Adobe organization than the one signed in. */
 export const DIFFERENT_ORG = plain(
     'This operation needs a different Adobe organization. Select the correct organization to continue.',
 );
+
+/** Adobe turned a listing away because the sign-in has run out. */
+export const SIGN_IN_EXPIRED = plain('Your Adobe sign-in has expired. Sign in again.');
+
+/** Adobe turned a listing away while the sign-in is still good: the account, not the session. */
+export const ORG_OUT_OF_REACH = plain(
+    'Adobe refused this request, but you are still signed in. This account usually cannot use the selected organization. Check the organization rather than signing in again.',
+);
+
+/** The listing refusals that say what to do next, so a screen shows them instead of "try again". */
+export const ACCESS_REFUSALS: readonly PlainText[] = [DIFFERENT_ORG, SIGN_IN_EXPIRED, ORG_OUT_OF_REACH];
+
+/** A project's id, or its organization's, with characters Adobe never uses. */
+export const INVALID_PROJECT_ID = plain('That Adobe project id is not valid.');
 
 /** The Console SDK has not started: there is no Adobe session to make it with. */
 export const SDK_NOT_READY = plain('Console SDK is not available — sign in to Adobe first.');

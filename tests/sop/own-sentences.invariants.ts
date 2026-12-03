@@ -50,7 +50,6 @@ export const PINNED_INVARIANTS: readonly string[] = [
     "src/features/eds/services/helix/helixAdminAuth.ts | new Error( 'DA.live token provider not configured. ' + 'HelixService requires a DA.live token provider for content source operations.', )",
     "src/features/eds/services/helix/helixService.ts | new Error( 'DA.live token provider not configured. ' + 'HelixService requires a DA.live token provider for content operations.', )",
     "src/features/eds/ui/siteAccess/index.tsx | new Error('Root element not found')",
-    'src/features/prerequisites/handlers/installHandler.ts | new Error(`No installation steps defined for ${prereq.name}`)',
     'src/features/prerequisites/services/prerequisitesCacheManager.ts | new Error(`Invalid prereqId: "${prereqId}" - cannot contain "${CACHE_KEY_SEPARATOR}" separator`)',
     'src/features/prerequisites/services/versioning/DependencyResolver.ts | new Error(`Circular dependency detected: ${prereq.id}`)',
     'src/features/project-creation/ui/steps/areaSubSteps.ts | new Error(`No sub-step driver registered for area "${areaId}"`)',

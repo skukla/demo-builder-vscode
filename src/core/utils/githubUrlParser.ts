@@ -5,7 +5,7 @@
  * Used by project creation, wizard helpers, and component updates.
  */
 
-import { notYetPlain, plainLine, type PlainText } from './plainText';
+import { PlainError, plainLine, plainName, type PlainText } from './plainText';
 
 export interface GitHubRepoInfo {
     owner: string;
@@ -70,7 +70,7 @@ function isGitHubName(value: string): boolean {
 /** Refuse an owner or repo name outside the safe charset. */
 export function assertGitHubName(value: string, label: string): void {
     if (!isGitHubName(value)) {
-        throw new Error(`Invalid GitHub ${label}: "${value}"`);
+        throw new PlainError(plainLine`Invalid GitHub ${plainName(label)}: "${plainName(value)}"`);
     }
 }
 
@@ -79,16 +79,16 @@ export function assertGitHubName(value: string, label: string): void {
  * The answer is this module's own sentence, so a handler can return it as is.
  */
 export function gitHubSourceProblem(owner: string, repo: string): PlainText | undefined {
-    // Only the refused name is raw: a name holding a network phrase must not swap the sentence away.
-    if (!isGitHubName(owner)) return plainLine`Invalid GitHub owner: "${notYetPlain(owner)}"`;
-    if (!isGitHubName(repo)) return plainLine`Invalid GitHub repo: "${notYetPlain(repo)}"`;
+    // Only the refused name is not ours, so the sentence stays readable whatever it holds.
+    if (!isGitHubName(owner)) return plainLine`Invalid GitHub owner: "${plainName(owner)}"`;
+    if (!isGitHubName(repo)) return plainLine`Invalid GitHub repo: "${plainName(repo)}"`;
     return undefined;
 }
 
 /** Refuse a git ref outside the safe charset. */
 export function assertGitRef(value: string): void {
     if (!GIT_REF.test(value) || value.includes('..')) {
-        throw new Error(`Invalid git branch: "${value}"`);
+        throw new PlainError(plainLine`Invalid git branch: "${plainName(value)}"`);
     }
 }
 

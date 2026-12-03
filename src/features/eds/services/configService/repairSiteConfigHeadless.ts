@@ -35,6 +35,8 @@ import { pinSiteAdmin } from './configAccessRecovery';
 import type { ConfigurationService } from './configurationService';
 import { buildSiteConfigParams } from './siteConfigParams';
 import { registerSiteConfig } from './siteConfigRegistrar';
+import { agentDetailOf } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -60,8 +62,9 @@ export interface RepairSiteConfigResult {
      * nothing in the app can restore them.
      */
     lostGrants?: string[];
-    error?: string;
-    /** The raw words behind `error`, when it is a sentence of ours. */
+    /** Why it was not repaired, for the SC. */
+    error?: PlainText;
+    /** The raw words behind `error`, when there are more. */
     agentDetail?: string;
 }
 
@@ -130,7 +133,8 @@ export async function repairSiteConfig(
                 verified: false,
                 org: repoOwner,
                 site: repoName,
-                error: error.message,
+                error: plain('Your DA.live sign-in has ended. Sign in to DA.live, then repair it again.'),
+                ...agentDetailOf(error),
                 ...(error.lostGrants?.length && { lostGrants: error.lostGrants }),
             };
         }
@@ -139,18 +143,23 @@ export async function repairSiteConfig(
 
     if (!outcome.registered) {
         const refused = outcome.statusCode === 403;
+        const raw = outcome.error ?? `Configuration Service refused the write (${outcome.statusCode ?? 'unknown'})`;
         return {
             status: refused ? 'not_authorized' : 'failed',
             verified: false,
             org: repoOwner,
             site: repoName,
             overlayUrl,
-            // C: prefer the service's own words. The capture-refusal message
+            // C: prefer the sentence the write itself gave. The capture-refusal message
             // ("could not read the current site administrators…") never reached
             // anyone while this synthesized over it.
+            // No status means no answer (a timeout, a dropped connection), so nothing was refused.
             error:
-                outcome.error ??
-                `Configuration Service refused the write (${outcome.statusCode ?? 'unknown'})`,
+                outcome.said ??
+                (outcome.statusCode === undefined
+                    ? plain('The Configuration Service did not answer.')
+                    : plain("The Configuration Service didn't accept the change.")),
+            ...(raw === outcome.said ? {} : { agentDetail: raw }),
             // B: the restore is attempted even when the re-register failed, so a
             // FAILED result can carry lost grants too — config gone AND grants
             // gone is the worst outcome in this feature and must not be silent.

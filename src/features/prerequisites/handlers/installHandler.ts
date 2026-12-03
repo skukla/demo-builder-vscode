@@ -11,14 +11,14 @@
  * - Node versions are determined by component requirements, not infrastructure
  * - Adobe CLI and other per-node-version tools adapt to the Node version they're installed under
  * - This is the opposite of traditional approaches where infrastructure dictates versions
- * - Tools conform to what components need, not the other way around
  */
 
 import * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { agentDetailOf, failureSentence, inBrackets, knownCause } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, plainName, plainOf } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getNodeVersionMapping, perNodeVersionMajors, checkPerNodeVersionStatus, determinePrerequisiteStatus, hasNodeVersions, getNodeVersionKeys } from '@/features/prerequisites/handlers/shared';
@@ -349,7 +349,7 @@ async function handleVerificationError(
         installed: false,
         message: isTimeoutErr
             ? `Installation completed but verification timed out after ${TIMEOUTS.POLL.INTERVAL / 1000} seconds. Click Recheck to verify.`
-            : `Installation completed but verification failed: ${errorMessage}. Click Recheck to verify.`,
+            : plainLine`Installation completed but verification failed${inBrackets(knownCause(error))}. Click Recheck to verify.`,
         canInstall: false,
     };
     await context.sendMessage('prerequisite-status', verifyWarning);
@@ -518,7 +518,10 @@ export async function handleInstallPrerequisite(
             // with `status: 'error'`, and without it the webview's row sits on
             // "Installing…" forever — which is what returning early did, and what
             // installHandler-errorHandling.test.ts caught.
-            throw new Error(describeUnresolvedTarget(payload));
+            throw new PlainError(
+                plain('Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.'),
+                describeUnresolvedTarget(payload),
+            );
         }
 
         const { prereq, prereqId } = target;
@@ -539,7 +542,10 @@ export async function handleInstallPrerequisite(
         });
 
         if (!installPlan) {
-            throw new Error(`No installation steps defined for ${prereq.name}`);
+            throw new PlainError(
+                plainLine`Demo Builder has no steps to install ${plainName(prereq.name)}.`,
+                `No installation steps defined for ${prereq.name}`,
+            );
         }
 
         if (installPlan.manual && installPlan.url) {
@@ -641,11 +647,9 @@ export async function handleInstallPrerequisite(
         } catch {
             // Ignore errors from error logger
         }
-        await context.sendMessage('prerequisite-status', {
-            index: prereqId,
-            status: 'error',
-            message: toError(error).message,
-        });
-        return { success: false, error: notYetPlain(toError(error).message), code: ErrorCode.UNKNOWN };
+        // A sentence of ours stands alone; the row already names the prerequisite.
+        const said = plainOf(error) ?? failureSentence(plain('The installation failed'), error);
+        await context.sendMessage('prerequisite-status', { index: prereqId, status: 'error', message: said });
+        return { success: false, error: said, ...agentDetailOf(error), code: ErrorCode.UNKNOWN };
     }
 }

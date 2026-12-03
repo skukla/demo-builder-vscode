@@ -614,12 +614,16 @@ describe('rename_adobe_project', () => {
         expect(out).toStrictEqual({ renamed: true, projectId: 'proj-9', title: 'Acme Bodea' });
     });
 
-    it("answers the handler's refusal", async () => {
-        mockRenameHandler.mockResolvedValue({ success: false, error: 'Enter a name.' });
+    it("answers the handler's refusal, with Adobe's own words for the agent", async () => {
+        mockRenameHandler.mockResolvedValue({ success: false, error: 'Adobe did not rename the project.', agentDetail: '403 raw' });
 
         const out = await serve()('rename_adobe_project', ARGS);
 
-        expect(out).toStrictEqual({ renamed: false, error: 'Enter a name.' });
+        expect(out).toStrictEqual({
+            renamed: false,
+            error: 'Adobe did not rename the project.',
+            agentDetail: '403 raw',
+        });
     });
 
     it('needs an org selected first', async () => {

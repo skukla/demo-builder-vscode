@@ -139,8 +139,14 @@ const ROOT = join(__dirname, '..', '..');
  * - 83 -> 80 on 2026-12-02, slice 5 step 4c, the app installer, the demo setup, ERP and Runtime:
  *   dashboard 3 -> 0. A setup step's refusals and the installer's detail are sentences of ours where
  *   they are written, Commerce's and the app's words beside them (`reasons`, `reason`, `agentDetail`).
+ * - 80 -> 43 on 2026-12-02, slice 5 step 5a, signing in, Adobe projects and starting a demo:
+ *   authentication 15 -> 0, lifecycle 7 -> 0, components 5 -> 0, commands 4 -> 0, extension 3 -> 0,
+ *   core/utils 2 -> 0, prerequisites 1 -> 0. A project or workspace Adobe would not create, and each
+ *   part of an Adobe project that was not deleted, says our cause (`said`) beside Adobe's words; the
+ *   sign-in step's line is typed where it is sent; the site configuration's repair answers our
+ *   sentence, with the Configuration Service's words in `agentDetail`.
  */
-const CEILING = 80;
+const CEILING = 43;
 
 function verdict(uses: number): string {
     if (uses > CEILING) return 'GREW';

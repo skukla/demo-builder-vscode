@@ -31,7 +31,7 @@ import { registerPublishKey, type PublishKeyTokenProvider } from '../pdp/publish
 import { DaLiveAuthError } from '../types';
 import type { ConfigServiceResult } from './configServiceRequest';
 import type { buildSiteConfigParams, SiteRegistrationParams } from './siteConfigParams';
-import { plain } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -75,6 +75,8 @@ export interface SiteRegistrationOutcome {
     statusCode?: number;
     /** The message from the call that FAILED — the update's, not the handled 409's. */
     error?: string;
+    /** The same, when it is a sentence of ours for the SC rather than the service's words. */
+    said?: PlainText;
     /** Masked addresses whose grants the update could not restore. */
     lostGrants?: string[];
 }
@@ -155,6 +157,7 @@ async function writeSiteConfig(params: RegisterSiteConfigParams): Promise<SiteRe
         registered: false,
         statusCode: first.statusCode,
         error: first.error,
+        said: first.said,
     };
     if (outcome.registered) return outcome;
 
@@ -190,7 +193,7 @@ async function writeSiteConfig(params: RegisterSiteConfigParams): Promise<SiteRe
  * @throws DaLiveAuthError on 401
  */
 async function applyRegistrationResult(
-    result: { success: boolean; statusCode?: number; error?: string },
+    result: ConfigServiceResult,
     configurationService: RegistrarConfigService,
     siteParams: SiteParams,
     logger: Logger,
@@ -222,6 +225,7 @@ async function applyRegistrationResult(
             registered: update.success,
             statusCode: update.success ? undefined : update.statusCode,
             error: update.success ? undefined : update.error,
+            said: update.success ? undefined : update.said,
             ...(update.grantsRestored === false && { lostGrants: update.lostGrants }),
         };
     }
@@ -282,6 +286,7 @@ async function retryWhilePropagating(
             registered: false,
             statusCode: retry.statusCode,
             error: retry.error,
+            said: retry.said,
         };
         if (outcome.registered) return outcome;
 

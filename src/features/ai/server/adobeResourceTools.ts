@@ -350,7 +350,11 @@ export function registerAdobeResourceTools(
             return asText(
                 result.success
                     ? { renamed: true, projectId, title }
-                    : { renamed: false, error: result.error },
+                    : {
+                          renamed: false,
+                          error: result.error,
+                          ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+                      },
             );
         },
     );

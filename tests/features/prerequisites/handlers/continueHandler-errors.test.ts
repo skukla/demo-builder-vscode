@@ -73,7 +73,7 @@ describe('Prerequisites Continue Handler - Error Handling', () => {
                 'prerequisite-status',
                 expect.objectContaining({
                     status: 'error',
-                    message: 'Failed to check: Check failed',
+                    message: 'The check failed.',
                 })
             );
         });

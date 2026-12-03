@@ -1225,7 +1225,7 @@
             "anchors": [
                 "isRecheck = false,"
             ],
-            "line": 33,
+            "line": 35,
             "mutants": 1,
             "category": "branch",
             "reason": "isRecheck is read once, to choose between the words 're-check' and 'check' for the checkType string, and checkType appears only inside log messages and the text of a timeout or failure notification. Flipping the default changes which of two words those strings carry; no branch is taken differently, no collaborator receives a different argument, and the returned status is identical.",
@@ -1641,7 +1641,7 @@
             "anchors": [
                 "installResult = prereq ? await context.prereqManager?.checkPrerequisite(prereq) : undefined;"
             ],
-            "line": 591,
+            "line": 597,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -1654,7 +1654,7 @@
             "anchors": [
                 "finalNodeVersionStatus = await context.prereqManager?.checkMultipleNodeVersions(mapping);"
             ],
-            "line": 607,
+            "line": 613,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "Reaching this line requires an install plan, and the plan comes from `context.prereqManager?.getInstallSteps(...)` earlier in the SAME invocation \u2014 a context with no manager gets undefined there and throws \"No installation steps defined\" before any of this runs. So no input can distinguish the optional chain from a plain member access.",
@@ -7617,7 +7617,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 657,
+            "line": 654,
             "mutants": 1,
             "category": "block",
             "reason": "This is the inner fallback in openComponent: the README open already failed, the package.json open has now failed too, and the body is a single logger.debug. Emptying it leaves the catch in place, so the folder is still revealed and the command still reports success - which the flows suite asserts by driving both file probes to reject. The only difference is whether one debug line prints. Re-anchored 2026-10-19 (608 -> 609): unchanged code, moved when screens kept their own project (AI-15). Re-anchored 2026-10-20 (609 -> 614): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (614 -> 613): unchanged code; the global MCP registration toast above it became one line. Re-anchored 2026-10-30 (608 -> 618): unchanged code; the projects list command above it now closes the dashboard inside a webview transition (PL-80). Re-anchored 2026-10-31 (618 -> 626): unchanged code; the Sign In commands above it ask in modals now. Re-anchored 2026-11-07 (626 -> 631): unchanged code; the Datapack Library's command was registered above it. Re-anchored 2026-11-13 (631 -> 639): unchanged code; the Command Palette's two Clear commands were registered above it (step 06 C5).",
@@ -12838,7 +12838,7 @@
             "anchors": [
                 "if (!payload || typeof payload !== 'object') {"
             ],
-            "line": 104,
+            "line": 105,
             "mutants": 1,
             "category": "branch",
             "reason": "Stryker replaces the typeof clause with false, leaving 'if (!payload)'. The clause now lives once, in readStackPayload, which every selection handler in this file opens with (PL-69 sitting 8, 2026-10-09; it was the first line of each handler's own copy before). Every payload that reaches these handlers is a JSON value from a webview message or an in-process tool call, and for every truthy non-object JSON value, a string, a number, a boolean, the destructured fields come back undefined and the SECOND guard below refuses with the identical undefined, so the handler answers the same { success: false, error: 'Invalid payload' }. The only input that separates the two is a function or symbol carrying string-typed fields, which no caller can produce and no message channel can carry.",
@@ -13532,7 +13532,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 254,
+            "line": 268,
             "mutants": 1,
             "category": "block",
             "reason": "ensureProjectWorkspacesHaveRuntime's catch body emptied: the listing failure is still caught (the catch clause stays) and the body only logs a warning, so createProject still answers the created project and no Console call or injected call changes.",

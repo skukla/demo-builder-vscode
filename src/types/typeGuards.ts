@@ -261,7 +261,7 @@ export function hasOrganizationName(org: { name?: string } | undefined | null): 
  * @returns true if user can proceed
  */
 export function canProceedFromAuth(
-    isAuthenticated: boolean,
+    isAuthenticated: boolean | undefined,
     org: { name?: string } | undefined | null,
     tokenExpiringSoon: boolean | undefined,
 ): boolean {

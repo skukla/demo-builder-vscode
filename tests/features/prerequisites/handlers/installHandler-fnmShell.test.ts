@@ -195,7 +195,7 @@ describe('Install Handler - FNM Shell Options', () => {
             expect.objectContaining({
                 index: 0,
                 status: 'error',
-                message: expect.stringContaining('fnm command failed'),
+                message: 'The installation failed.',
             })
         );
     });

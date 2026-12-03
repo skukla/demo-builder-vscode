@@ -20,7 +20,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { ProcessCleanup } from '@/core/shell/processCleanup';
 import { ExecutionLock } from '@/core/utils/executionLock';
-import { notYetPlain, plain, plainLine } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getComponentInstancesByType } from '@/types/typeGuards';
@@ -159,7 +159,7 @@ export class StopDemoCommand extends BaseCommand {
                     } catch (error: unknown) {
                         if (error instanceof Error && (error as NodeJS.ErrnoException).code === 'EPERM') {
                             await this.showError(
-                                plainLine`Permission denied killing process ${notYetPlain(String(pid))}. Try running VS Code as administrator or stop the process manually.`,
+                                plainLine`Permission denied killing process ${plainName(String(pid))}. Try running VS Code as administrator or stop the process manually.`,
                             );
                             // Don't update state - process still running
                             // Dispose terminal anyway (attempt cleanup)

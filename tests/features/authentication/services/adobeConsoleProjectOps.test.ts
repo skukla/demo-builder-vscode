@@ -113,7 +113,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
         const createFireflyProject = jest.fn();
         const h = build({ createFireflyProject }, { cachedOrg: CACHED_ORG });
 
-        expect(await h.ops.createProject(title, description)).toStrictEqual({ error });
+        expect(await h.ops.createProject(title, description)).toStrictEqual({ error, said: error });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
 
@@ -132,6 +132,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
 
         expect(await h.ops.createProject('Demo', '')).toStrictEqual({
             error: 'No organization selected.',
+            said: 'No organization selected.',
         });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
@@ -142,6 +143,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
 
         expect(await h.ops.createProject('Demo', '')).toStrictEqual({
             error: 'Console SDK is not available — sign in to Adobe first.',
+            said: 'Console SDK is not available — sign in to Adobe first.',
         });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
@@ -155,6 +157,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
 
         expect(await h.ops.createProject('Demo', '')).toStrictEqual({
             error: 'Console accepted the create but returned no project id.',
+            said: 'Console accepted the create but returned no project id.',
         });
         expect(h.ensureRuntimeNamespace).not.toHaveBeenCalled();
     });
@@ -168,6 +171,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
 
         expect(await h.ops.createProject('Demo', '')).toStrictEqual({
             error: 'A project with this name already exists in the org (409).',
+            said: 'A project with this name already exists in the organization.',
         });
     });
 
@@ -176,7 +180,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
         const createFireflyProject = jest.fn().mockRejectedValue(new Error(reason));
         const h = build({ createFireflyProject }, { cachedOrg: CACHED_ORG });
 
-        expect(await h.ops.createProject('Demo', '')).toStrictEqual({ error: reason });
+        expect(await h.ops.createProject('Demo', '')).toStrictEqual({ error: reason, said: undefined });
     });
 
     it('says Console gave no reason when the error has none', async () => {
@@ -185,6 +189,7 @@ describe('AdobeConsoleProjectOps.createProject', () => {
 
         expect(await h.ops.createProject('Demo', '')).toStrictEqual({
             error: 'Console rejected the project with no error message.',
+            said: undefined,
         });
     });
 });

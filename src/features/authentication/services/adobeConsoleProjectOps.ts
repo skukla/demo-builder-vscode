@@ -24,8 +24,16 @@ import { deriveAdobeEntityName, toAdobeTitle } from './adobeEntityName';
 import { ensureSDKReady } from './adobeEntityReads';
 import type { AdobeSDKClient } from './adobeSDKClient';
 import type { AuthCacheManager } from './authCacheManager';
+import { explainMissingDeveloperAccess } from './authenticationErrorFormatter';
 import { SDK_NOT_READY } from './authenticationErrors';
-import type { AdobeProject, AdobeWorkspace, ConsoleOpFailure, RawAdobeProject, SDKResponse } from './types';
+import {
+    ownFailure,
+    type AdobeProject,
+    type AdobeWorkspace,
+    type ConsoleOpFailure,
+    type RawAdobeProject,
+    type SDKResponse,
+} from './types';
 import { getLogger } from '@/core/logging/debugLogger';
 import { plain } from '@/core/utils/plainText';
 
@@ -61,7 +69,7 @@ export class AdobeConsoleProjectOps {
      * App Builder). Needs only the cached org id. SDK-only (no CLI fallback).
      * Never throws — returns the mapped project, or a {@link ConsoleOpFailure}
      * naming the REAL reason (validation, missing org, unavailable SDK, or the
-     * SDK error's own text), which callers surface verbatim.
+     * SDK error's own text) in `error` for an agent, and in `said` for the SC when it is known.
      */
     async createProject(
         title: string,
@@ -71,11 +79,11 @@ export class AdobeConsoleProjectOps {
         // Input validation — enforce constraints regardless of caller.
         if (!title || title.length > 200) {
             this.debugLogger.error('[Entity Fetcher] Invalid project title (empty or >200 chars)');
-            return { error: plain('Project title must be 1–200 characters.') };
+            return ownFailure(plain('Project title must be 1–200 characters.'));
         }
         if (description.length > 500) {
             this.debugLogger.error('[Entity Fetcher] Invalid project description (>500 chars)');
-            return { error: plain('Project description must be at most 500 characters.') };
+            return ownFailure(plain('Project description must be at most 500 characters.'));
         }
 
         try {
@@ -88,12 +96,12 @@ export class AdobeConsoleProjectOps {
             const orgId = target?.orgId ?? this.cacheManager.getCachedOrganization()?.id;
             if (!orgId) {
                 this.debugLogger.debug('[Entity Fetcher] Cannot create project: missing org ID');
-                return { error: plain('No organization selected.') };
+                return ownFailure(plain('No organization selected.'));
             }
 
             if (!this.sdkClient.isInitialized()) {
                 this.debugLogger.debug('[Entity Fetcher] SDK not available for project creation');
-                return { error: SDK_NOT_READY };
+                return ownFailure(SDK_NOT_READY);
             }
 
             // `who_created` is deliberately NOT sent. Adobe stamps it with the calling
@@ -135,7 +143,7 @@ export class AdobeConsoleProjectOps {
                 this.debugLogger.error(
                     '[Entity Fetcher] Project created but no projectId in response',
                 );
-                return { error: plain('Console accepted the create but returned no project id.') };
+                return ownFailure(plain('Console accepted the create but returned no project id.'));
             }
 
             this.debugLogger.info('[Entity Fetcher] App Builder project created successfully');
@@ -163,13 +171,19 @@ export class AdobeConsoleProjectOps {
             const message = (error as Error).message || '';
             if (message.includes('409') || message.includes('Conflict')) {
                 this.debugLogger.error('[Entity Fetcher] Project name already exists (409)');
-                return { error: 'A project with this name already exists in the org (409).' };
+                return {
+                    error: 'A project with this name already exists in the org (409).',
+                    said: plain('A project with this name already exists in the organization.'),
+                };
             }
             this.debugLogger.error('[Entity Fetcher] Failed to create project', error as Error);
             // The SDK's own text IS the answer — a Console 400 names the exact
             // rule ("Project name length must be less than 20"), and dropping
             // it here is what forced a live bisection to rediscover it.
-            return { error: message || 'Console rejected the project with no error message.' };
+            return {
+                error: message || 'Console rejected the project with no error message.',
+                said: explainMissingDeveloperAccess(message),
+            };
         }
     }
 

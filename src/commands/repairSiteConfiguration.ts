@@ -27,7 +27,7 @@ import * as vscode from 'vscode';
 import { NO_PROJECT_LOADED } from './commandRefusals';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/daLive/daLiveAuthGuard';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
@@ -161,10 +161,13 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         }
 
         if (result.status !== 'not_authorized') {
+            if (result.agentDetail) {
+                this.logger.error(`[Repair Site Configuration] ${result.agentDetail}`);
+            }
             await this.showWarning(
-                // The Configuration Service's answer mixes sentences of ours with its raw words: typed
-                // at its source with the commands' step of PL-124 slice 5.
-                plainLine`Could not repair the site configuration: ${notYetPlain(String(result.error))}`,
+                result.error
+                    ? plainLine`Could not repair the site configuration: ${result.error}`
+                    : plain('Could not repair the site configuration.'),
             );
             return;
         }

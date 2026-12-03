@@ -164,26 +164,26 @@ describe('entity collaborators.createProject()', () => {
 
     it('names the failure for an empty name (no SDK call)', async () => {
         const result = await entities.projectOps.createProject('', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('1–200 characters') });
+        expect(result).toEqual({ error: expect.stringContaining('1–200 characters'), said: expect.stringContaining('1–200 characters') });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
 
     it('names the failure for a name longer than 200 chars (no SDK call)', async () => {
         const result = await entities.projectOps.createProject('x'.repeat(201), 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('1–200 characters') });
+        expect(result).toEqual({ error: expect.stringContaining('1–200 characters'), said: expect.stringContaining('1–200 characters') });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
 
     it('names the failure for a description longer than 500 chars (no SDK call)', async () => {
         const result = await entities.projectOps.createProject('My Demo', 'd'.repeat(501));
-        expect(result).toEqual({ error: expect.stringContaining('500 characters') });
+        expect(result).toEqual({ error: expect.stringContaining('500 characters'), said: expect.stringContaining('500 characters') });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
 
     it('names the failure when no organization is selected', async () => {
         mockCacheManager.getCachedOrganization.mockReturnValue(undefined);
         const result = await entities.projectOps.createProject('My Demo', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('No organization') });
+        expect(result).toEqual({ error: expect.stringContaining('No organization'), said: expect.stringContaining('No organization') });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
 
@@ -191,7 +191,7 @@ describe('entity collaborators.createProject()', () => {
         mockSDKClient.isInitialized.mockReturnValue(false);
         mockSDKClient.ensureInitialized.mockResolvedValue(false);
         const result = await entities.projectOps.createProject('My Demo', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('sign in to Adobe') });
+        expect(result).toEqual({ error: expect.stringContaining('sign in to Adobe'), said: expect.stringContaining('sign in to Adobe') });
         expect(createFireflyProject).not.toHaveBeenCalled();
     });
 
@@ -206,13 +206,13 @@ describe('entity collaborators.createProject()', () => {
     it('translates a 409 Conflict into the name-taken reason', async () => {
         createFireflyProject.mockRejectedValue(new Error('409 Conflict'));
         const result = await entities.projectOps.createProject('My Demo', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('already exists') });
+        expect(result).toEqual({ error: expect.stringContaining('already exists'), said: expect.stringContaining('already exists') });
     });
 
     it('names the failure when the response has no project body', async () => {
         createFireflyProject.mockResolvedValue({ body: undefined });
         const result = await entities.projectOps.createProject('My Demo', 'desc');
-        expect(result).toEqual({ error: expect.stringContaining('no project id') });
+        expect(result).toEqual({ error: expect.stringContaining('no project id'), said: expect.stringContaining('no project id') });
     });
 
     // ── explicit target overrides the cache ─────────────────────────────────
@@ -248,6 +248,7 @@ describe('entity collaborators.createProject()', () => {
 
             expect(await entities.projectOps.createProject('My Demo', '')).toEqual({
                 error: expect.stringContaining('No organization'),
+                said: expect.stringContaining('No organization'),
             });
             expect(createFireflyProject).not.toHaveBeenCalled();
         });

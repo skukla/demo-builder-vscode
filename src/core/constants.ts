@@ -2,6 +2,14 @@
  * Core extension constants
  */
 
+import { plain } from './utils/plainText';
+
+/**
+ * The one sentence both surfaces say when a store view will show guests nothing:
+ * the store pickers (wizard and Configure) and `create_project`'s answer.
+ */
+export const NO_GUEST_PRODUCTS_WARNING = plain("Guests won't see any products in this store view.");
+
 /**
  * Global state key for tracking last update check version
  */

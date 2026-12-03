@@ -15,7 +15,8 @@ import { ShowPromptsPickerCommand } from './showPromptsPicker';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { openUrl } from '@/core/utils/browserUtils';
-import { notYetPlain, plain, plainLine, plainName } from '@/core/utils/plainText';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { formatMinutes } from '@/core/utils/timeFormatting';
 import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
@@ -181,7 +182,7 @@ export class CommandManager {
                 this.logger.info(`[LoadProject] Loaded project: ${project.name}`);
                 vscode.commands.executeCommand('demoBuilder.showProjectDashboard');
             } else {
-                showPlainError(plainLine`Failed to load project from ${notYetPlain(projectPath)}`);
+                showPlainError(plainLine`Failed to load project from ${plainName(projectPath)}`);
             }
         });
 
@@ -521,11 +522,7 @@ export class CommandManager {
                 showSuccessInStatusBar(`Registered in ${files}`);
             } catch (error) {
                 this.logger.error('[MCP] global registration failed', error as Error);
-                void showPlainError(
-                    plainLine`Could not register the global MCP entry: ${notYetPlain(
-                        error instanceof Error ? error.message : String(error),
-                    )}`,
-                );
+                void showPlainError(failureSentence(plain('Could not register the global MCP entry'), error));
             }
         });
 
@@ -616,7 +613,7 @@ export class CommandManager {
                 }
 
                 if (!project?.componentInstances?.[componentId]) {
-                    showPlainError(plainLine`Component ${notYetPlain(componentId)} not found`);
+                    showPlainError(plainLine`Component ${plainName(componentId)} not found`);
                     return;
                 }
 

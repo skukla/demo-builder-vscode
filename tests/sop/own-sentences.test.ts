@@ -92,13 +92,13 @@ import {
 const GAP_CEILINGS: Gaps = {
     uiWords: 55,
     modalWarnings: 0,
-    messageFields: 147,
-    handedOn: 336,
+    messageFields: 146,
+    handedOn: 333,
     callsNotFollowed: 39,
 };
 
 /** The internal invariants after the second review: 52, and it may only fall. */
-const INVARIANT_CEILING = 52;
+const INVARIANT_CEILING = 51;
 
 /**
  * Slice 2a (2026-11-30): the data installer's own sentences still unmarked after the area was
@@ -127,22 +127,24 @@ const INVARIANT_CEILING = 52;
  * 75 -> 74 (2026-12-02, step 4b): adding, deploying, moving and removing an integration. App Builder
  * 19 -> 12 (2026-12-02, step 4c): what it keeps are three classes that carry a service's raw answer
  * for code to read by its status, and raw words only the log, an agent or a typed sentence's raw
- * half reads.
+ * half reads. Sign-in 36 -> 29, prerequisites 4 -> 1, the storefront 51 -> 50 and core/utils 6 -> 4
+ * (2026-12-02, step 5a): what sign-in keeps is codes, guards against a mistake in our own code, and
+ * answers whose sentence is in the `said` beside them.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
-    eds: 51,
+    eds: 50,
     'app-builder': 12,
     mesh: 1,
     updates: 74,
     'project-creation': 25,
-    prerequisites: 4,
+    prerequisites: 1,
     dashboard: 1,
     'projects-dashboard': 5,
     ai: 153,
     mcp: 27,
     'mcp-server': 2,
-    authentication: 36,
+    authentication: 29,
     commands: 3,
     lifecycle: 1,
     components: 9,
@@ -155,7 +157,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'core/shell': 13,
     'core/state': 4,
     'core/ui': 2,
-    'core/utils': 6,
+    'core/utils': 4,
     'core/validation': 20,
     'core/vscode': 0,
 };

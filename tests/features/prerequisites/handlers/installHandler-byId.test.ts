@@ -83,8 +83,8 @@ describe('install-prerequisite addressed by prerequisiteId', () => {
         expect(result.success).toBe(false);
         // "state not found for ID undefined" sent the reader looking for a check
         // that never needed to run.
-        expect(result.error).toMatch(/not-a-prereq/);
-        expect(result.error).toMatch(/check_prerequisites/);
+        expect(result.agentDetail).toMatch(/not-a-prereq/);
+        expect(result.agentDetail).toMatch(/check_prerequisites/);
     });
 
     it('says which address is missing when neither is given', async () => {
@@ -93,7 +93,7 @@ describe('install-prerequisite addressed by prerequisiteId', () => {
         const result = await handleInstallPrerequisite(ctx, {});
 
         expect(result.success).toBe(false);
-        expect(result.error).toMatch(/prerequisiteId/);
+        expect(result.agentDetail).toMatch(/prerequisiteId/);
     });
 
     it('prefers the id when both addresses are supplied', async () => {
@@ -143,7 +143,7 @@ describe('install-prerequisite addressed by prerequisiteId', () => {
         // the real one.
         expect(ctx.prereqManager!.resolveDependencies).toHaveBeenCalledWith([]);
         expect(result.success).toBe(false);
-        expect(result.error).toMatch(/docker/);
+        expect(result.agentDetail).toMatch(/docker/);
     });
 
 });

@@ -86,7 +86,7 @@ describe('handleRenameAdobeProject', () => {
         expect(result.error).toContain('not a developer on every product profile');
     });
 
-    it('never passes on a refusal it cannot read', async () => {
+    it('never shows a refusal it cannot read, and hands it to an agent', async () => {
         const context = renameContext();
         entityServicesOf(context.authManager).projectOps.renameRemoteProject.mockResolvedValue({ ok: false, error: 'socket hang up' });
 
@@ -95,6 +95,7 @@ describe('handleRenameAdobeProject', () => {
         expect(result).toStrictEqual({
             success: false,
             error: 'Adobe did not rename the project.',
+            agentDetail: 'socket hang up',
         });
     });
 

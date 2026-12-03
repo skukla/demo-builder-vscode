@@ -218,7 +218,8 @@ export interface WizardState {
 export type WizardMode = 'create' | 'edit' | 'import';
 
 export interface AdobeAuthState {
-    isAuthenticated: boolean;
+    /** Left out until the first check answers. */
+    isAuthenticated?: boolean;
     isChecking: boolean;
     email?: string;
     error?: string;

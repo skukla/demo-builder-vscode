@@ -27,6 +27,7 @@ import type {
 import type { BlockLibrary, CustomBlockLibrary, InstalledBlockLibrary } from './blockLibraries';
 import type { CommerceStoreStructure } from './commerceStore';
 import type { EnvVarDefinition, TransformedComponentDefinition } from './components';
+import type { ErrorCode } from './errorCodes';
 import type { AddedDemo, BundleImportResult } from './projectFile';
 import type { ViewMode } from './viewMode';
 import type { ComponentSelection, CreationProgress, ThemeMode, UnifiedProgress } from './webview';
@@ -778,6 +779,26 @@ export interface GitHubUser {
     name: string | null;
     /** URL to user's avatar image */
     avatarUrl: string | null;
+}
+
+/** `auth-status`: where an Adobe sign-in stands, for the sign-in step. */
+export interface AuthStatusPayload {
+    /** Left out while the first check runs. */
+    isAuthenticated?: boolean;
+    authenticated?: boolean;
+    isChecking?: boolean;
+    message?: string;
+    /** What the sign-in step says under its heading. */
+    subMessage?: PlainText;
+    /** A code for what went wrong, never words: `code` picks what the step says. */
+    error?: 'network' | 'timeout' | 'failed';
+    code?: ErrorCode;
+    email?: string;
+    requiresOrgSelection?: boolean;
+    orgLacksAccess?: boolean;
+    tokenExpiresIn?: number;
+    tokenExpiringSoon?: boolean;
+    organization?: { id: string; code: string; name: string };
 }
 
 /**

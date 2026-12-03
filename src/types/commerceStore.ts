@@ -164,12 +164,6 @@ export interface StoreViewCodes {
  */
 export type StoreViewProducts = 'found' | 'none' | 'no-index' | 'unknown';
 
-/**
- * The one sentence both surfaces say when a store view will show guests nothing:
- * the store pickers (wizard and Configure) and `create_project`'s answer.
- */
-export const NO_GUEST_PRODUCTS_WARNING = "Guests won't see any products in this store view.";
-
 /** Whether a check's answer is one that warrants the warning. `unknown` never does. */
 export function warnsOfNoProducts(verdict: StoreViewProducts | undefined): boolean {
     return verdict === 'none' || verdict === 'no-index';

@@ -101,7 +101,7 @@ describe('registerSiteConfig', () => {
         // 500 on the update print "not authorized" with a Code Sync deep link.
         const update = jest
             .fn()
-            .mockResolvedValue({ success: false, statusCode: 500, error: 'upstream exploded' });
+            .mockResolvedValue({ success: false, statusCode: 500, error: 'upstream exploded', said: 'Ours.' });
 
         const result = await run(
             service(
@@ -116,6 +116,18 @@ describe('registerSiteConfig', () => {
 
         expect(result.statusCode).toBe(500);
         expect(result.error).toBe('upstream exploded');
+        expect(result.said).toBe('Ours.');
+    });
+
+    it('carries our sentence from a refused first write, and from a retry', async () => {
+        const refused = { success: false, statusCode: 500, error: 'raw', said: 'Ours.' };
+        expect((await run(service(jest.fn().mockResolvedValue(refused)))).said).toBe('Ours.');
+
+        const propagating = jest
+            .fn()
+            .mockResolvedValueOnce({ success: false, statusCode: 403 })
+            .mockResolvedValueOnce({ ...refused, said: 'Ours, retried.' });
+        expect((await run(service(propagating), true)).said).toBe('Ours, retried.');
     });
 
     it('throws DaLiveAuthError on 401 rather than retrying a dead session', async () => {

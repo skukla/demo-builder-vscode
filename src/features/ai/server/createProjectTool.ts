@@ -47,7 +47,7 @@ import {
     type StoreScope,
 } from './storeScope';
 import { ACCS_GRAPHQL_ENDPOINT } from '@/core/config/envVarKeys';
-import { isMeshComponentId } from '@/core/constants';
+import { isMeshComponentId , NO_GUEST_PRODUCTS_WARNING } from '@/core/constants';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
@@ -73,7 +73,7 @@ import {
     buildProjectConfig,
     type ProjectConfigSource,
 } from '@/features/project-creation/ui/wizard/wizardHelpers';
-import { NO_GUEST_PRODUCTS_WARNING, warnsOfNoProducts } from '@/types/commerceStore';
+import { warnsOfNoProducts } from '@/types/commerceStore';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { DemoPackage, Storefront } from '@/types/demoPackages';
 import { ErrorCode } from '@/types/errorCodes';

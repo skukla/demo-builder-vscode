@@ -905,6 +905,16 @@ What each part also has to type where it is written:
   travels beside them for an integration (4b). `executorEditApply`'s warnings are already typed, so that
   mark can just go. The window outcome lines share one cause, a title typed `string` (DI-28).
 
+**5a results (2026-12-02).** Signing in, Adobe projects, starting a demo, the commands and the
+prerequisites hold no `notYetPlain`. A project or workspace Adobe would not create, and each part of an
+Adobe project that was not deleted, has our cause in `said` beside Adobe's `error` (`failedItem` in
+`consoleProjectTeardownEvents.ts`); Adobe's words go to the log and to the agent tools. The sign-in
+step's line is typed from where it is sent (`AuthStatusPayload`). A listing Adobe turned away says what
+to do only for the refusals named in `ACCESS_REFUSALS`. The site configuration's repair answers our
+sentence, and the registration carries `said` to it. The prerequisite rows no longer show a command's
+words, though `PrerequisiteStatusPayload.message` is still a `string`. What sign-in keeps unmarked is
+codes, guards against a mistake in our own code, and answers whose sentence is in `said`.
+
 **Traps step 3 met, for steps 4 and 5:**
 - **Retry is decided on the raw words** (`classifyTransience` in `stepFailure.ts`). When an `error`
   becomes our sentence, every caller that builds a `PlainError` from it needs the raw words as the

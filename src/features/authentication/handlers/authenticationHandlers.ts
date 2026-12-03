@@ -8,24 +8,26 @@
 
 import { signInThroughOrgChooser } from './orgSwitchHandler';
 import { signInToAdobe } from './signInToAdobe';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { formatDuration, formatMinutes } from '@/core/utils/timeFormatting';
 import type { AdobeOrg } from '@/features/authentication/services/types';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
 import { SimpleResult } from '@/types/results';
+import type { AuthStatusPayload } from '@/types/webviewPayloads';
 import type { AuthenticateRequest } from '@/types/webviewRequests';
 
 /**
  * Generate user-friendly sub-message for authentication status
  */
-function getAuthSubMessage(orgLacksAccess: boolean, currentOrg: AdobeOrg | undefined): string {
+function getAuthSubMessage(orgLacksAccess: boolean, currentOrg: AdobeOrg | undefined): PlainText {
     if (orgLacksAccess) {
-        return 'Organization no longer accessible or lacks App Builder access';
+        return plain('Organization no longer accessible or lacks App Builder access');
     }
     if (currentOrg) {
-        return `Connected to ${currentOrg.name || 'your organization'}`;
+        return plainLine`Connected to ${plainName(currentOrg.name || 'your organization')}`;
     }
-    return 'Please complete authentication to continue';
+    return plain('Please complete authentication to continue');
 }
 
 /**
@@ -146,9 +148,9 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
     await context.sendMessage('auth-status', {
         isChecking: true,
         message: 'Checking authentication status',
-        subMessage: 'Validating authorization token',
+        subMessage: plain('Validating authorization token'),
         // Don't set isAuthenticated here - leave it undefined while checking
-    });
+    } satisfies AuthStatusPayload);
 
     try {
         // Use token-only auth check for faster wizard experience (2-3s vs 9+ seconds for full validation)
@@ -171,7 +173,7 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
 
         // Determine final status with user-friendly messaging
         let message: string;
-        let subMessage: string | undefined;
+        let subMessage: PlainText | undefined;
         const requiresOrgSelection = false;
         const orgLacksAccess = false;
 
@@ -179,14 +181,14 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
             // Show cached org if available (good UX), otherwise generic message
             if (currentOrg) {
                 message = 'Authentication verified';
-                subMessage = `Signed in as ${currentOrg.name}`;
+                subMessage = plainLine`Signed in as ${plainName(currentOrg.name)}`;
             } else {
                 message = 'Authentication verified';
-                subMessage = 'Organization selection required';
+                subMessage = plain('Organization selection required');
             }
         } else {
             message = 'Not signed in';
-            subMessage = 'Sign in with your Adobe account to continue';
+            subMessage = plain('Sign in with your Adobe account to continue');
         }
 
         // Log the final status message
@@ -203,7 +205,7 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
             orgLacksAccess,
             tokenExpiresIn, // Minutes until token expires
             tokenExpiringSoon, // True if < 5 minutes remaining
-        });
+        } satisfies AuthStatusPayload);
 
         return { success: true };
     } catch (error) {
@@ -217,11 +219,11 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
             authenticated: false,
             isAuthenticated: false,
             isChecking: false,
-            error: true,
+            error: 'network',
             code: ErrorCode.NETWORK,
             message: 'Connection problem',
-            subMessage: "Can't reach Adobe services. Check your internet connection and try again.",
-        });
+            subMessage: plain("Can't reach Adobe services. Check your internet connection and try again."),
+        } satisfies AuthStatusPayload);
 
         return { success: false, code: ErrorCode.NETWORK };
     }
@@ -249,9 +251,9 @@ async function resolvePostLoginOrg(context: HandlerContext): Promise<PostLoginOr
     await context.sendMessage('auth-status', {
         isChecking: true,
         message: 'Signing in',
-        subMessage: 'Loading organizations',
+        subMessage: plain('Loading organizations'),
         isAuthenticated: true,
-    });
+    } satisfies AuthStatusPayload);
 
     const orgs = await context.authManager?.getOrganizations();
     context.logger.debug(`[Auth] Found ${orgs?.length ?? 0} organization(s) accessible to user`);
@@ -280,9 +282,9 @@ async function autoSelectSingleOrg(
     await context.sendMessage('auth-status', {
         isChecking: true,
         message: 'Signing in',
-        subMessage: 'Selecting organization',
+        subMessage: plain('Selecting organization'),
         isAuthenticated: true,
-    });
+    } satisfies AuthStatusPayload);
 
     // Phase 4a: carry the auto-selected org in the returned state and cache it
     // (so per-op env targeting can resolve its code/name) WITHOUT mutating the
@@ -307,11 +309,10 @@ async function sendPostLoginStatus(
             isChecking: false,
             organization: undefined,
             message: 'No organizations found',
-            subMessage:
-                "Your Adobe account doesn't have access to any organizations with App Builder",
+            subMessage: plain("Your Adobe account doesn't have access to any organizations with App Builder"),
             requiresOrgSelection: true,
             orgLacksAccess: true,
-        });
+        } satisfies AuthStatusPayload);
     } else if (result.requiresOrgSelection) {
         await context.sendMessage('auth-status', {
             authenticated: true,
@@ -319,10 +320,10 @@ async function sendPostLoginStatus(
             isChecking: false,
             organization: undefined,
             message: 'Sign-in complete',
-            subMessage: 'Choose your organization to continue',
+            subMessage: plain('Choose your organization to continue'),
             requiresOrgSelection: true,
             orgLacksAccess: false,
-        });
+        } satisfies AuthStatusPayload);
     } else {
         await context.sendMessage('auth-status', {
             authenticated: true,
@@ -331,11 +332,11 @@ async function sendPostLoginStatus(
             organization: result.currentOrg,
             message: 'All set!',
             subMessage: result.currentOrg
-                ? `Connected to ${result.currentOrg.name}`
-                : 'Authentication verified',
+                ? plainLine`Connected to ${plainName(result.currentOrg.name)}`
+                : plain('Authentication verified'),
             requiresOrgSelection: false,
             orgLacksAccess: false,
-        });
+        } satisfies AuthStatusPayload);
     }
 }
 
@@ -371,10 +372,10 @@ async function handleLoginSuccess(
                 isChecking: false,
                 code: ErrorCode.AUTH_REQUIRED,
                 message: 'Session expired',
-                subMessage: 'Please sign in again to continue',
+                subMessage: plain('Please sign in again to continue'),
                 requiresOrgSelection: true,
                 orgLacksAccess: false,
-            });
+            } satisfies AuthStatusPayload);
             return { success: false, code: ErrorCode.AUTH_REQUIRED };
         }
         orgResult = resolved;
@@ -398,9 +399,9 @@ async function handleAlreadyAuthenticated(context: HandlerContext): Promise<Simp
     await context.sendMessage('auth-status', {
         isChecking: true,
         message: 'Verifying authentication',
-        subMessage: 'Checking Adobe credentials',
+        subMessage: plain('Checking Adobe credentials'),
         isAuthenticated: true,
-    });
+    } satisfies AuthStatusPayload);
 
     await context.authManager?.getSdkClient().ensureInitialized();
 
@@ -421,7 +422,7 @@ async function handleAlreadyAuthenticated(context: HandlerContext): Promise<Simp
         subMessage: getAuthSubMessage(!!orgLacksAccess, currentOrg),
         requiresOrgSelection: !currentOrg,
         orgLacksAccess,
-    });
+    } satisfies AuthStatusPayload);
     return { success: true };
 }
 
@@ -478,9 +479,9 @@ async function executeBrowserLogin(
     await context.sendMessage('auth-status', {
         isChecking: true,
         message: AUTH_LOADING_MESSAGE,
-        subMessage: force ? 'Starting fresh login' : 'Opening browser',
+        subMessage: force ? plain('Starting fresh login') : plain('Opening browser'),
         isAuthenticated: false,
-    });
+    } satisfies AuthStatusPayload);
 
     const loginSuccess = await runSignIn(context, request);
     const loginDuration = Date.now() - authStartTime;
@@ -497,8 +498,8 @@ async function executeBrowserLogin(
             error: 'timeout',
             code: ErrorCode.TIMEOUT,
             message: 'Sign-in timed out',
-            subMessage: 'The browser window may have been closed. Please try again.',
-        });
+            subMessage: plain('The browser window may have been closed. Please try again.'),
+        } satisfies AuthStatusPayload);
         return { success: false, code: ErrorCode.TIMEOUT };
     }
 
@@ -544,8 +545,8 @@ export async function handleAuthenticate(
             isChecking: false,
             error: 'failed',
             code: ErrorCode.UNKNOWN,
-            subMessage: 'Demo Builder could not start the sign-in. Please try again.',
-        });
+            subMessage: plain('Demo Builder could not start the sign-in. Please try again.'),
+        } satisfies AuthStatusPayload);
         return { success: false, code: ErrorCode.UNKNOWN };
     }
 }

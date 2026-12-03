@@ -346,14 +346,14 @@ describe('registerGlobalMcp', () => {
         );
     });
 
-    it('reports a failed registration with its own reason', async () => {
+    it('says a failed registration in our words', async () => {
         const h = harness();
         mockRegisterGlobalMcp.mockRejectedValue(new Error('EACCES'));
 
         await h.handlerFor('demoBuilder.registerGlobalMcp')();
 
         expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Could not register the global MCP entry: EACCES'
+            'Could not register the global MCP entry.'
         );
         expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
     });
@@ -365,7 +365,7 @@ describe('registerGlobalMcp', () => {
         await h.handlerFor('demoBuilder.registerGlobalMcp')();
 
         expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Could not register the global MCP entry: disk full'
+            'Could not register the global MCP entry.'
         );
     });
 });
