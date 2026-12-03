@@ -246,7 +246,7 @@ each item's own file; what has already landed against an item is in its
 | `AI-79` | chore | [Triage untriaged agent coverage handlers](2026-11-16-triage-untriaged-agent-coverage-handlers.md) | — | med | built |
 | `AI-82` | feature | [An agent can check whether a project without a storefront can be shared](2026-11-23-share-check-tool-for-projects-without-storefront.md) | — | med | backlog |
 | `AI-83` | feature | [An agent can check a settings file's datapack before creating from it](2026-11-23-recorded-datapack-check-tool.md) | — | low | backlog |
-| `AI-84` | fix | [Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register](2026-11-24-copilot-chat-finds-demo-builder-in-any-window.md) | — | high | backlog |
+| `AI-84` | fix | [Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register](2026-11-24-copilot-chat-finds-demo-builder-in-any-window.md) | — | high | built |
 | `AI-85` | fix | [The prompt library opens without a project, and prompts are not tied to one](2026-11-30-prompt-library-needs-no-project.md) | — | high | built |
 | `AI-86` | fix | [Agents can name a project the way the wizard does, spaces included](2026-11-30-create-project-takes-a-display-name.md) | — | high | built |
 | `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | built |
@@ -257,7 +257,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (102)
+### eds  (103)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -362,6 +362,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-96` | fix | [A site configuration written on a retry forgets the admins the first try lost](2026-12-03-site-config-retry-forgets-lost-admins.md) | — | low | built |
 | `EDS-110` | fix | [Bodea's home page is wider than the screen](2026-12-03-bodea-home-page-wider-than-screen.md) | — | med | backlog |
 | `EDS-112` | question | [Should an agent's confirmed update replace library blocks when the setting is Ask First?](2026-12-03-agent-library-update-waits-on-ask-first.md) | — | med | backlog |
+| `EDS-113` | question | [Should Apply Updates bring a brand's own files to an existing storefront?](2026-12-03-brand-files-never-updated.md) | — | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (140)
@@ -844,7 +845,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*444 item(s) sit outside the A–G chain.*
+*445 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

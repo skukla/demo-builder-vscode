@@ -35,6 +35,8 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { clearUpdateAvailable } from '@/core/state/appBuilderComponentState';
+import { saveOnFreshRead } from '@/core/state/workingProjectStateManager';
 import { plain, plainLine, plainName, PlainError, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { rawFrom } from '@/features/app-builder/services/appBuilderRunAnswers';
@@ -75,8 +77,8 @@ async function isCurrentProject(context: HandlerContext, project: Project): Prom
 
 /**
  * Record which of `project`'s deployed integrations have newer code, for any
- * project. Saves only when an answer changed; the open project through
- * `saveProject`, any other in place. Undefined when the check is not wired.
+ * project. Saves only when an answer changed, and only the answers, on the
+ * project as it is then. Undefined when the check is not wired.
  */
 export async function checkProjectIntegrationUpdates(
     context: HandlerContext,
@@ -90,9 +92,27 @@ export async function checkProjectIntegrationUpdates(
         readAppVersion: deps.readAppVersion,
     });
     if (checked.changed) {
-        await (isCurrent ? context.stateManager.saveProject(project) : context.stateManager.saveProjectConfigOnly(project));
+        await saveOnFreshRead(context.stateManager, project.path, (fresh) => copyUpdateAnswers(project, fresh));
     }
     return checked;
+}
+
+/**
+ * Put the check's answers on a fresh copy, except for one that was deployed or removed meanwhile.
+ *
+ * @returns whether any was put
+ */
+function copyUpdateAnswers(checked: Project, fresh: Project): boolean {
+    let put = false;
+    for (const [id, then] of Object.entries(checked.appBuilderComponents ?? {})) {
+        const state = fresh.appBuilderComponents?.[id];
+        // A redeploy can ship the same commit, so when it was deployed counts too.
+        if (!state || state.deployedCommit !== then.deployedCommit || state.lastDeployed !== then.lastDeployed) continue;
+        if (then.updateAvailable) state.updateAvailable = then.updateAvailable;
+        else clearUpdateAvailable(state);
+        put = true;
+    }
+    return put;
 }
 
 /**

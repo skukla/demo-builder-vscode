@@ -20,3 +20,7 @@ it.
 
 **Where.** Branch `fix/home-page-width` of `skukla/bodea-source`, not pushed to `main` and not released:
 the owner sees the pictures first.
+
+## Shipped so far
+
+- 2026-12-03  Fixed on the branch fix/home-page-width of bodea-source, one local commit, not pushed and not released: the owner sees the pictures first. Measured on the owner's Bodea storefront with the files swapped in: the page is as wide as the window at fourteen widths from 320 to 1700, where it was 1471 at 1280, 1551 at 1440 and 430 at 390. The header's icons ran off too, so the theme file tightens the header. Features Grid's heading is no longer covered by its cards. Triptych's and the blog post's example pages fit as well.
