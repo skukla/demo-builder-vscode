@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # Bodea's home page and examples have no photos, and two heroes have dead buttons
@@ -26,3 +26,7 @@ DA.live site (`skukla/bodea-source`). Every new Bodea project copies them.
 photos are in `/.da/library/blocks/.circle-carousel/`, from the Bodea catalog). The home page's own
 six still load from the storefront Bodea was ported from. Correct the two fragments' links. These are
 live pages: save each one first, and ask the owner.
+
+## Shipped so far
+
+- 2026-12-03  Repaired on the live site (owner: "Yes, repair them now"). The home page's six photos, the blog post's cover and the two enrichment banners come from the site Bodea was ported from, now stored in DA.live beside their pages. The seven example pages have photos from the Bodea catalog. The two heroes' and the catalog list's dead buttons go to /customer/account, /support and /racks. Each page was saved first, published, read back and looked at live. New Bodea projects copy the repaired pages; a project that exists today keeps its own copies until its content is copied again.
