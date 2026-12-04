@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # A project's ERP, integration and mesh keep getting updates after their repository is made again
@@ -47,3 +47,7 @@ in the folders of real projects, 2026-12-04).
 Proven with real git against a throwaway repository
 (`integrationSourceUpdate-recreatedRepository.test.ts`), and once by hand on a copy of a real project's
 ERP folder against a rewritten copy of its history. Not seen live: test 9.2 of the beta.154 tests.
+
+## Shipped so far
+
+- 2026-12-04  fix(app-builder): an integration's folder follows a repository that was made again (AB-95) (`d3783d9af`)
