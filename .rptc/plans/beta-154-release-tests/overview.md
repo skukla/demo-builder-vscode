@@ -791,6 +791,9 @@ against came from a test browser on a Mac, so check a real window, and a Windows
 4. Open **Configure** on a project with a storefront and do the same. Expect Storefront always on
    screen.
 
+Found by the owner on the way (2026-12-04): in a window about 540 pixels wide, **Final Review** cut off its
+right-hand cards. Fixed the same day: one card per row below 680 pixels. Look again after the reload.
+
 **Result:**
 
 #### 13.2 A failed install's reason can be read (DI-33)
@@ -822,6 +825,13 @@ Pictures to compare with: `dashboard-built-*.png` in `.rptc/plans/chat-open-layo
 7. Make something due (change a setting so Integrations or Restart wears its dot). Expect the dot
    beside the icon, and its words on hover.
 
+Reached: steps 1 to 4, from the owner's pictures (2026-12-04): five tiles in one row with whole titles at
+three widths, then wrapped in two columns at the narrowest. The hover on Datapacks showed "None" and its
+own words, and on Integrations "Connected systems" and its own words (Manage Commerce not pictured).
+With the chat closed: icon beside the words, five in one row, second lines back. 5 and 6 wait for a demo
+that runs on the Mac (every project here is a storefront on Edge Delivery); 7 is seen when a later test
+makes something due.
+
 **Result:**
 
 #### 13.4 The Prompt Library with the chat open
@@ -830,6 +840,9 @@ Pictures to compare with: `dashboard-built-*.png` in `.rptc/plans/chat-open-layo
 2. Narrow the editor to about 700 pixels. Expect two cards across, and names that were cut before
    whole now.
 3. Search for a prompt. Expect the same two columns.
+
+Reached: step 3 of 3, from the owner's pictures (2026-12-04): three across, then a searched card at half
+the narrower width with its whole name. Waits for the owner to say it passed.
 
 **Result:**
 
