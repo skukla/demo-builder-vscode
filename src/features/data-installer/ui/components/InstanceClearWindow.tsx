@@ -190,7 +190,7 @@ function Warning({
 }) {
     const projects = check.instance?.projects ?? [];
     const losing = projects.filter((p) => p.kept === undefined);
-    const kept = projects.flatMap((p) => [p.kept, p.note].filter((line): line is string => line !== undefined));
+    const kept = projects.flatMap((p) => p.kept ?? []);
     return (
         <>
             <InlineNotice title={instanceWarning(losing.length)} />

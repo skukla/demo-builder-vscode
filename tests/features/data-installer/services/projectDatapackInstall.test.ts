@@ -413,6 +413,17 @@ describe('removeSampleData', () => {
         expect(result).not.toHaveProperty('noTarget');
     });
 
+    // DI-40: what goes is the record's, so a datapack no longer in any library can be taken out too.
+    it("asks no library what to take out when the record says, and hands on what was agreed to", async () => {
+        const d = deps({ installRecordOf: jest.fn().mockResolvedValue({ target: { websiteCode: 'acme', storeCode: 'acme_en' }, kinds: ['categories', 'b2b_shared_catalogs'] }) });
+        const agreed = [{ kind: 'b2b_companies', id: '9' }];
+
+        await removeSampleData(project(), d, { agreed, leftoversOn: ['acme'] });
+
+        expect(d.inventory).not.toHaveBeenCalled();
+        expect(d.startDelete.mock.calls[0][0]).toMatchObject({ dataTypes: ['categories', 'b2b_shared_catalogs'], agreed, leftoversOn: ['acme'] });
+    });
+
     it('keeps the data, saying why, when the record names no target and the project names none now', async () => {
         const d = deps({ installRecordOf: jest.fn().mockResolvedValue({}) });
 

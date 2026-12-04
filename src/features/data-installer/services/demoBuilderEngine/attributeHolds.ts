@@ -70,6 +70,8 @@ export interface AttributeHold {
     count: number;
     holds: 'product' | 'thing';
     reason: PlainText;
+    /** The products that stay and carry it; none when they could not be read. */
+    skus: string[];
 }
 
 /**
@@ -84,8 +86,8 @@ export async function attributeHold(read: (code: string, values: boolean) => Pro
     try {
         staying = (await read(code, option !== undefined)).filter((c) => stays(c.sku) && (option === undefined || c.values.includes(option)));
     } catch {
-        return { count: 0, holds: 'thing', reason: plain('Demo Builder could not read which products carry it') };
+        return { count: 0, holds: 'thing', reason: plain('Demo Builder could not read which products carry it'), skus: [] };
     }
     if (staying.length === 0) return undefined;
-    return { count: staying.length, holds: 'product', reason: plainLine`${staysWord(staying.length)} ${option === undefined ? plain('a value for it') : plain('it')}` };
+    return { count: staying.length, holds: 'product', reason: plainLine`${staysWord(staying.length)} ${option === undefined ? plain('a value for it') : plain('it')}`, skus: staying.map((c) => c.sku) };
 }

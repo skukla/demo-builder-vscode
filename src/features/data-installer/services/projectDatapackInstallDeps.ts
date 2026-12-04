@@ -16,7 +16,9 @@ import { INSTALL_REJECTED, refusalWords, UNINSTALL_REJECTED } from '../plainFail
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { buildDatapackEngine, installedByDemoBuilder } from './buildDatapackEngine';
 import type { DatapackEngine } from './datapackEngine';
-import { nodeRecordFiles, readInstallRecord } from './demoBuilderEngine/installRecord';
+import { nodeRecordFiles } from './demoBuilderEngine/installRecord';
+import { leftoversOf, readRemovalRecord } from './demoBuilderEngine/installRecordUpdate';
+import { kindsOnRecord } from './demoBuilderEngine/packRemoval';
 import { watchImportJob } from './importJobRunner';
 import type { ImportRequest } from './importRequest';
 import type { SampleDataDeps } from './projectDatapackInstall';
@@ -98,10 +100,12 @@ export function buildSampleDataDeps(
 
         startImport: async (request) => startChecked(await engineOnce(), request, 'install'),
 
-        // Where the pack went, for a removal when the project names no website and store view now.
+        // Where the pack went, for a removal when the project names no website and store view now, and what goes.
         installRecordOf: async (pack) => {
-            const record = await readInstallRecord(nodeRecordFiles, project.path, pack);
-            return record ? (record.target ? { target: record.target } : {}) : undefined;
+            const record = await readRemovalRecord(nodeRecordFiles, project.path, pack, leftoversOf(project));
+            if (!record) return undefined;
+            const kinds = kindsOnRecord(record);
+            return { ...(record.target ? { target: record.target } : {}), ...(kinds.length > 0 ? { kinds } : {}) };
         },
 
         // The Reset workflow's half. Same request, same engine, different verb.

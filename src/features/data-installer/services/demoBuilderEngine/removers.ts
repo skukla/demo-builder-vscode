@@ -18,7 +18,7 @@
  */
 
 import { nounOf } from '../../plainFailure';
-import type { AlsoLeaving } from '../importRequest';
+import type { AlsoLeaving, HeldBy } from '../importRequest';
 import { type Carrier, attributeHold, carriersOnce } from './attributeHolds';
 import { ASSIGNMENT_KIND, removeAssignment, removeAttributeSet } from './attributeSetsKind';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, removeAttribute, removeAttributeOption } from './attributesKind';
@@ -124,6 +124,8 @@ export interface KeptContainer {
     name: string;
     /** How many things of the SC's it holds. */
     count: number;
+    /** Each of them, where the decision read them: what would have to go for it to go (DI-40). */
+    heldBy?: HeldBy[];
     holds: 'category' | 'product' | 'coupon' | 'thing';
     /**
      * Why it was kept, in words, when one count of one thing cannot say it (step 08: a catalog
@@ -164,6 +166,7 @@ const LEAVING_KINDS: ReadonlyArray<readonly [keyof AlsoLeaving, string]> = [
     ['customerGroups', CUSTOMER_GROUP_KIND],
     ['categories', CATEGORY_KIND],
     ['cartRules', CART_RULE_KIND],
+    ['coupons', COUPON_KIND],
 ];
 
 /** What a clearing deletes next, as the keys `taking` holds; none for a plain uninstall. */
@@ -182,6 +185,8 @@ export async function productsWhere(get: CommerceGet, field: 'attribute_set_id' 
     }
 }
 
+const productsHeld = (skus: readonly string[]): HeldBy[] => skus.map((id) => ({ kind: PRODUCT_KIND, id }));
+
 /** Whether a SKU is a product or gift card the same removal is taking. */
 const takingSku = (taking: ReadonlySet<string>, sku: string): boolean => PRODUCT_KINDS.some((kind) => taking.has(keyOfObject(kind, sku)));
 
@@ -191,16 +196,16 @@ const takingSku = (taking: ReadonlySet<string>, sku: string): boolean => PRODUCT
  * fails keeps it. Named as the store calls it now (`GET salesRules/{id}`, `name`).
  */
 async function cartRuleHeld(get: CommerceGet, object: CreatedObject, taking: ReadonlySet<string>): Promise<KeptContainer | undefined> {
-    let others: number;
+    let others: HeldBy[];
     try {
-        others = (await couponsOfRule(get, object.id)).filter((c) => !taking.has(keyOfObject(COUPON_KIND, String(c.coupon_id)))).length;
+        others = (await couponsOfRule(get, object.id)).map((c) => ({ kind: COUPON_KIND, id: String(c.coupon_id) })).filter((c) => !taking.has(keyOfObject(c.kind, c.id)));
     } catch (error) {
         if (error instanceof CommerceReadError && error.status === 404) return undefined;
         return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: plain('Demo Builder could not read its coupons') };
     }
-    if (others === 0) return undefined;
+    if (others.length === 0) return undefined;
     const rule = await readOrNull<{ name?: string }>(get, `salesRules/${segment(object.id)}`).catch(() => null);
-    return { object, kind: 'cart rule', name: rule?.name || object.key || object.id, count: others, holds: 'coupon' };
+    return { object, kind: 'cart rule', name: rule?.name || object.key || object.id, count: others.length, holds: 'coupon', heldBy: others };
 }
 
 /**
@@ -216,12 +221,13 @@ async function categoryHeld(get: CommerceGet, object: CreatedObject, taking: Rea
     const showing = object.key === ROOT_KEY ? await storeShowingRoot(get, object.id) : undefined;
     if (showing) return { object, kind: 'category', name, count: 0, holds: 'thing', reason: showing.reason, ...(showing.store ? { rootOfStore: showing.store } : {}) };
     const children = (category?.children ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
-    const others = (await Promise.all(children.map(childStays))).filter(Boolean).length;
-    if (others > 0) return { object, kind: 'category', name, count: others, holds: 'category' };
+    const stay = await Promise.all(children.map(childStays));
+    const others = children.filter((_, i) => stay[i]).map((id) => ({ kind: CATEGORY_KIND, id }));
+    if (others.length > 0) return { object, kind: 'category', name, count: others.length, holds: 'category', heldBy: others };
     // Its products too: deleting the category would leave the SC's own in no category at all.
     const products = (await productsWhere(get, 'category_id', object.id)).filter((sku) => !takingSku(taking, sku));
     if (products.length === 0) return undefined;
-    return { object, kind: 'category', name, count: products.length, holds: 'product' };
+    return { object, kind: 'category', name, count: products.length, holds: 'product', heldBy: productsHeld(products) };
 }
 
 /** An attribute set this engine made, kept while a product staying uses it. */
@@ -229,7 +235,7 @@ async function setHeld(get: CommerceGet, object: CreatedObject, taking: Readonly
     const others = (await productsWhere(get, 'attribute_set_id', object.id)).filter((sku) => !takingSku(taking, sku));
     if (others.length === 0) return undefined;
     const set = await readOrNull<{ attribute_set_name?: string }>(get, `products/attribute-sets/${segment(object.id)}`);
-    return { object, kind: 'set', name: set?.attribute_set_name ?? object.id, count: others.length, holds: 'product' };
+    return { object, kind: 'set', name: set?.attribute_set_name ?? object.id, count: others.length, holds: 'product', heldBy: productsHeld(others) };
 }
 
 /**
@@ -239,7 +245,9 @@ async function setHeld(get: CommerceGet, object: CreatedObject, taking: Readonly
 async function attributeHeld(read: (code: string, values: boolean) => Promise<Carrier[]>, object: CreatedObject, taking: ReadonlySet<string>): Promise<KeptContainer | undefined> {
     const held = await attributeHold(read, object, (sku) => !takingSku(taking, sku));
     if (!held) return undefined;
-    return { object, kind: object.kind === ATTRIBUTE_OPTION_KIND ? 'attribute option' : 'attribute', name: object.key ?? object.id, ...held };
+    const { skus, ...said } = held;
+    const kind = object.kind === ATTRIBUTE_OPTION_KIND ? 'attribute option' : 'attribute';
+    return { object, kind, name: object.key ?? object.id, ...said, ...(skus.length > 0 && { heldBy: productsHeld(skus) }) };
 }
 
 /** Companies first, then the other containers newest first; assignments are not containers. */

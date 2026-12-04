@@ -105,12 +105,14 @@ import {
  * An eleventh (2026-12-04, DI-25): `handedOn` 331 -> 332, no new sentence: an Edit's datapack part now
  * answers why it stopped beside a note, so `executorEditApply.ts` takes the same sentence, typed
  * `PlainText` and still read where it is written (`datapackNotChanged`), out of an object.
+ * A twelfth (2026-12-04, DI-40): `handedOn` 332 -> 333, no new sentence: why a B2B container is kept
+ * (`b2bContainers.ts`, `Why`) is still typed `PlainText`, now beside what keeps it, in one object.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 332,
+    handedOn: 333,
     callsNotFollowed: 38,
 };
 

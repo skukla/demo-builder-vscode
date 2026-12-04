@@ -5,7 +5,7 @@
  *
  * Customers arrive through the Import API, which `withBulkQueue` turns into `POST customers`; as the
  * import does, a customer made here signs in on the one website (1). A new store has Commerce's four
- * groups. As in Commerce, deleting a cart rule deletes its coupons.
+ * groups. As in Commerce, deleting a cart rule deletes its coupons. Orders are what a suite puts there.
  */
 
 import {
@@ -18,7 +18,7 @@ import {
 } from './memoryStore.routes.testUtils';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceCoupon, CommerceSalesRule } from '@/types/commerceSalesRule';
-import type { CommerceCustomer, CommerceCustomerGroup } from '@/types/commerceWire';
+import type { CommerceCustomer, CommerceCustomerGroup, CommerceOrder } from '@/types/commerceWire';
 import { DELETE_COMPANY_ADMIN_REFUSED_DB08 } from '../../../../helpers/commerceB2bFixtures';
 
 /** Commerce's own groups, as a new store has them. */
@@ -56,11 +56,13 @@ export function peoplePart(ids: IdSource, isAdmin: (id: number) => boolean = () 
     customers: Map<number, CommerceCustomer>;
     rules: Map<number, CommerceSalesRule>;
     coupons: Map<number, CommerceCoupon>;
+    orders: CommerceOrder[];
 } {
     const groups = storeGroups();
     const customers = new Map<number, CommerceCustomer>();
     const rules = new Map<number, CommerceSalesRule>();
     const coupons = new Map<number, CommerceCoupon>();
+    const orders: CommerceOrder[] = [];
     const byId =
         <T>(rows: Map<number, T>) =>
         (path: string, m: RegExpExecArray) =>
@@ -73,7 +75,9 @@ export function peoplePart(ids: IdSource, isAdmin: (id: number) => boolean = () 
         customers,
         rules,
         coupons,
+        orders,
         reads: [
+            [/^orders\?/u, (path) => searched(path, orders, { customer_id: (o) => o.customer_id })],
             [
                 /^customerGroups\/search\?/u,
                 (path) => searched(path, groups.values(), { customer_group_code: (g) => g.code }),
@@ -85,6 +89,7 @@ export function peoplePart(ids: IdSource, isAdmin: (id: number) => boolean = () 
                     searched(path, customers.values(), {
                         email: (c) => c.email,
                         group_id: (c) => c.group_id,
+                        website_id: (c) => c.website_id,
                     }),
             ],
             [/^customers\/(\d+)$/u, byId(customers)],

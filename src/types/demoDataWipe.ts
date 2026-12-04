@@ -97,8 +97,6 @@ export interface ClearProject {
      * on another Commerce instance with a website of the same code. Absent: it loses its demo data.
      */
     kept?: string;
-    /** It loses its datapack's data, but keeps what an older pack's install record lists on these websites: one sentence naming them. */
-    note?: string;
 }
 
 /** What Clear Commerce Instance's check adds: the projects, and what the save question needs. */

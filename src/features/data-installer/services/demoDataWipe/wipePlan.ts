@@ -54,7 +54,7 @@ import { type CartRuleDecision, categoriesNamedBy, decideCartRules } from './wip
 import { type CatalogDecision, decideCatalogs } from './wipeCatalogs';
 import { type CategoryDecision, categoryOrder, decideCategories } from './wipeCategories';
 import type { WipeRespects } from './wipeClaims';
-import { type CompanyDecision, decideCompanies } from './wipeCompanies';
+import { type CompanyDecision, companyIdOf, decideCompanies } from './wipeCompanies';
 import { type CustomerDecision, decideCustomers } from './wipeCustomers';
 import { type WipeErp, type WipeErpPlan, type WipeErpRoute, erpPartOf, erpPlanOf, websiteCodesOf } from './wipeErp';
 import { type Failures, attempt, noteDecisionFailures, noteFailed } from './wipeFailures';
@@ -138,7 +138,7 @@ const ruleName = (rule: CartRuleDecision['remove'][number]): string => rule.name
 const catalogsOf = (groups: CatalogDecision['remove']): Array<{ id: number; name: string }> => groups.flatMap((g) => (g.catalog ? [g.catalog] : []));
 
 /** Every product on the chosen websites, each once. */
-async function readScopeProducts(get: CommerceGet, scope: WipeScope): Promise<CommerceProduct[]> {
+export async function readScopeProducts(get: CommerceGet, scope: WipeScope): Promise<CommerceProduct[]> {
     const bySku = new Map<string, CommerceProduct>();
     for (const websiteId of scope.websiteIds) {
         for (const product of await readWebsiteProducts(get, websiteId)) bySku.set(product.sku, product);
@@ -202,7 +202,7 @@ interface Respecting {
 }
 
 /** Customers on the chosen websites no record lists: the only ones a company may hold and still go. */
-function wholeCustomerIds(customers: CustomerDecision): Set<number> {
+export function wholeCustomerIds(customers: CustomerDecision): Set<number> {
     return new Set([...customers.remove, ...customers.inCompany].map((c) => Number(c.id)));
 }
 
@@ -216,7 +216,7 @@ function withMembers(customers: CustomerDecision, companies: CompanyDecision): C
 /** The B2B kinds, each reading the one before: who goes decides the companies, those two the groups. */
 async function decideB2b(get: CommerceGet, scope: WipeScope, read: CustomerDecision, stayingRules: CartRuleDecision['staying'], respecting: Respecting): Promise<Pick<Decided, 'customers' | 'companies' | 'catalogs'>> {
     const { onInstance, unfinished } = respecting;
-    const companies = await decideCompanies(get, { scope, inCompany: read.inCompany, wholeCustomerIds: wholeCustomerIds(read), recorded: onInstance });
+    const companies = await decideCompanies(get, { scope, companyIds: read.inCompany.map(companyIdOf), wholeCustomerIds: wholeCustomerIds(read), recorded: onInstance });
     const customers = withMembers(read, companies);
     const catalogs = await decideCatalogs(get, { goingCustomers: customers.remove, goingCompanies: companies.remove, stayingRules, recorded: onInstance, unfinishedGroups: unfinished?.groups ?? [] });
     return { customers, companies, catalogs };

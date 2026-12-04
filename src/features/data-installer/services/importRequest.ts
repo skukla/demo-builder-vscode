@@ -11,6 +11,12 @@
 
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
+/** One thing of the SC's a container holds, so the container is kept: its kind as a record names it, and its id (a product's SKU). */
+export interface HeldBy {
+    kind: string;
+    id: string;
+}
+
 /** Everything one import needs. */
 export interface ImportRequest {
     id: DatapackId;
@@ -56,6 +62,13 @@ export interface ImportRequest {
      * installs one itself (an Edit). An import that replaces the demo's pack says this by `replaces`.
      */
     next?: NextDatapack;
+    /**
+     * An uninstall only (a removal, or the one an import does first): what the SC was shown by name and agreed
+     * to lose, since it keeps part of the datapack in the store (DI-40, `removalHolders.ts`). Absent, it stays.
+     */
+    agreed?: readonly HeldBy[];
+    /** Clear Commerce Instance's removal only: it finishes what earlier datapacks left on these websites and no others. */
+    leftoversOn?: readonly string[];
 }
 
 /**
@@ -68,6 +81,10 @@ export interface NextDatapack {
     /** It is another version of the one the demo had, whatever name a save just gave the one removed. */
     sameDatapack?: true;
 }
+
+/** Whether the datapack installed next is another version of this one: what stays is its own then (owner, 2026-12-04). */
+export const takesOnWhatStays = (pack: DatapackId, next: NextDatapack | undefined): boolean =>
+    next !== undefined && (next.sameDatapack === true || next.pack.name === pack.name);
 
 /**
  * What a clearing deletes right after the datapack's removal, by kind, as its plan lists it
@@ -84,6 +101,8 @@ export interface AlsoLeaving {
     customerGroups?: readonly string[];
     categories?: readonly string[];
     cartRules?: readonly string[];
+    /** Only an uninstall the SC agreed to (DI-40): Commerce deletes a rule's coupons with it. */
+    coupons?: readonly string[];
 }
 
 /**

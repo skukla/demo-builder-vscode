@@ -649,15 +649,21 @@
 /* Several lines, or the rows a run keeps, read left-aligned under the outcome, 16 below it. The
    capped scroll (`scroll-fade--capped`) keeps the mark, the outcome and the buttons in view. */
 .result-detail {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
     align-self: stretch;
     margin-top: 8px;
     text-align: left;
 }
 
-.result-detail > * {
+/* The things a question is about, a line each (`OperationQuestion`), spaced as a result's lines are. */
+.result-detail,
+.question-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.result-detail > *,
+.question-items > * {
     margin: 0;
 }
 }

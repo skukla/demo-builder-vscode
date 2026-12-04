@@ -49,7 +49,7 @@ export interface RemovalSeen {
  * instead, removing nothing.
  */
 export function packRemoval(store: Store, files: Files, seen: RemovalSeen, how: { keep?: CreatedObject[]; keptNote?: PlainText; outcome?: DatapackRemoval; settings?: (store: Store) => void } = {}) {
-    return jest.fn(async (project: Project, _context: HandlerContext, report: ReportStage, given: SaveAsAnswer, leaving: AlsoLeaving): Promise<DatapackRemoval> => {
+    return jest.fn(async (project: Project, _context: HandlerContext, report: ReportStage, given: SaveAsAnswer, leaving: AlsoLeaving, _leftoversOn?: readonly string[]): Promise<DatapackRemoval> => {
         seen.given.push(given);
         seen.leaving.push(leaving);
         seen.projects.push(project);

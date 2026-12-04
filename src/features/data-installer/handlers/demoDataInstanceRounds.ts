@@ -87,7 +87,7 @@ export async function removeAt(
     };
     run.uninstalling(true, at);
     try {
-        return await deps.remove(project, runContext, run.report, given, await leavingFor(r, at));
+        return await deps.remove(project, runContext, run.report, given, await leavingFor(r, at), r.shown.plan.websiteCodes);
     } finally {
         run.uninstalling(false, at);
     }

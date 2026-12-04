@@ -1,5 +1,6 @@
 /**
- * An uninstall never deletes what the pack did not make (DI-25, owner 2026-11-30, the detach design).
+ * An uninstall never deletes what the pack did not make without the SC's yes (DI-25, owner 2026-11-30, the
+ * detach design). What only sits in a shared catalog does not keep it, so it is not asked about either.
  * Commerce cannot prove what the SC created: a product or category merely linked to one of the
  * pack's shared catalogs may be what the store had before the pack. So before the removal decides,
  * those are taken out of the catalog through its own unassign route (the one the removal already
@@ -15,8 +16,8 @@
  *
  * Only products and categories. A company assigned to the catalog is not unassigned: Commerce then
  * moves it, and every customer in it, to General (live, 2026-10-30), so the catalog is kept as before.
- * The pack's companies, customer groups and categories are kept as before too while they hold anything
- * the pack did not make (parked in DI-25, waiting on a test-store probe).
+ * The pack's companies, customer groups and categories are kept too while they hold anything the pack did
+ * not make. Deleting what holds them is the SC's answer to a question (DI-40, `removalHolders.ts`).
  *
  * A record with no catalog the pack made reads nothing. A read that fails plans nothing for that
  * catalog, which the removal then keeps, as before.

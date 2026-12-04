@@ -139,8 +139,11 @@ export function buildDatapackEngine(
     return demoBuilderEngine({
         // The run reuses what a changes check just read: the save first and the uninstall's decision (F128).
         commerce: projectCommerce(access, { use: 'reuse', log }),
+        // What the SC agreed to lose is checked against the store itself before it is deleted (DI-40).
+        freshCommerce: projectCommerce(access),
         readPack: (pack, source) => readPackItems(access, pack, source),
         projectPath: access.project.path,
+        named: () => access.project.datapack,
         // Written on a new install record: a removal from another instance stops (step-07 D6).
         ...(instance ? { instance } : {}),
         log,

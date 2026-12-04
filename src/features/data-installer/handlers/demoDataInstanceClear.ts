@@ -62,6 +62,7 @@ import {
     type ShownPlans,
     failure,
     keep,
+    nameLeftover,
     openStore,
 } from './demoDataStore';
 import { andList } from '@/core/utils/andList';
@@ -135,7 +136,7 @@ async function askedFirst(
     removals: Removals,
     payload: ClearInstanceRequest,
 ): Promise<HandlerResponse | undefined> {
-    const unanswered = removals.filter((r) => payload.changes?.[r.path] === undefined);
+    const unanswered = removals.filter((r) => !r.leftover && payload.changes?.[r.path] === undefined);
     if (unanswered.length === 0) return undefined;
     const projects = await loadedProjects(deps, context);
     for (const removal of unanswered) {
@@ -194,6 +195,7 @@ async function uninstallOne(
     const { removals, payload, run } = claimed;
     const removal = removals[at];
     const project = await projectNow(context, opened, removal.path);
+    if (project) await nameLeftover(deps, context, project, removal);
     const held = project?.datapack;
     if (project && !held) return { path: removal.path, name: removal.name, leftInStore: false, skipped: true };
     if (!project || !samePack(held, removal.pack)) {
@@ -202,7 +204,7 @@ async function uninstallOne(
             error: plainLine`The datapack ${plainName(removal.name)} uses changed since the list was made. Check again.`,
         });
     }
-    const given = payload.changes?.[removal.path];
+    const given = removal.leftover ? 'drop' : payload.changes?.[removal.path];
     const outcome = await removeAt(removalRun(deps, context, opened, claimed), project, at, given);
     if (outcome.kept === undefined)
         return {

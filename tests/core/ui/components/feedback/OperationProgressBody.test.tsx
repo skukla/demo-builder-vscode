@@ -20,6 +20,16 @@ function renderRunning(extra: Partial<React.ComponentProps<typeof OperationProgr
     return render(<OperationProgressBody failed={false} succeeded={false} onTyped={jest.fn()} {...extra} />);
 }
 
+// DI-40: the things a question is about are named, a line each, in a list that scrolls by itself.
+it('lists the things a question is about under its sentence', () => {
+    const items = Array.from({ length: 40 }, (_, i) => `Product: Rack ${i}`);
+    const { container } = renderRunning({ prompt: { title: 'Remove Everything?', message: 'These keep part of it.', items, actions: ['Remove Everything', 'Keep These'] } });
+
+    expect(screen.getByText('These keep part of it.')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(items);
+    expect(container.querySelector('.question-items')).toHaveClass('scroll-fade', 'scroll-fade--capped');
+});
+
 describe('OperationProgressBody, running', () => {
     beforeEach(() => {
         jest.setSystemTime(STARTED);

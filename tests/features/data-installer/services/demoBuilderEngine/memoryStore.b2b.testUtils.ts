@@ -90,7 +90,9 @@ export function b2bPart(ids: IdSource, people: Pick<ReturnType<typeof peoplePart
                 /^hierarchy\/(\d+)$/u,
                 (path, m) => {
                     const company = companies.get(Number(m[1])) ?? notFound(path);
-                    return [{ structure_id: 1, entity_id: company.super_user_id, entity_type: 'customer', structure_parent_id: 0 }];
+                    // Its admin, then whoever else a suite put in it.
+                    const others = [...people.customers.values()].filter((c) => Number(c.extension_attributes?.company_attributes?.company_id) === Number(m[1]) && c.id !== Number(company.super_user_id));
+                    return [company.super_user_id, ...others.map((c) => c.id)].map((id, i) => ({ structure_id: i + 1, entity_id: id, entity_type: 'customer', structure_parent_id: 0 }));
                 },
             ],
             [/^sharedCatalog\?/u, () => page([...catalogs.values()])],

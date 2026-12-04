@@ -20,12 +20,14 @@ import { type ChangesAnswer, type DatapackRemovalChanges, type DatapackRemovalSc
 import { changesOnRemoval } from '../services/dataInstallerConfig';
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
 import { addedSinceInstall } from '../services/demoBuilderEngine/demoAdditions';
-import { InstallRecordError, nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
+import { type InstallRecord, InstallRecordError, nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
+import { leftoversOf, readRemovalRecord } from '../services/demoBuilderEngine/installRecordUpdate';
 import { kindsOnRecord } from '../services/demoBuilderEngine/packRemoval';
 import { previewChanges } from '../services/demoBuilderEngine/storeChanges';
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
 import { installedElsewhere } from './installedElsewhere';
 import { failure, saveIntoFor, saveToPack } from './packSave';
+import { showAdded } from './removalAdded';
 import { openProjectStore, openSave, readPayload, savedFrom, type StoreChangesPayload } from './storeChangesHandlers';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { readWebsiteName } from '@/core/utils/commerceNames';
@@ -39,6 +41,11 @@ import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 import type { SaveStoreChangesResult } from '@/types/webviewRequests';
+
+/** What an uninstall of this pack goes by: its record and what earlier datapacks left in this Commerce instance. */
+export function removalRecordOf(project: Project, pack: DatapackId): Promise<InstallRecord | undefined> {
+    return readRemovalRecord(nodeRecordFiles, project.path, pack, leftoversOf(project));
+}
 
 /** What a removal is asked to do about changes. */
 export interface RemovalChangesRequest {
@@ -267,7 +274,8 @@ export function contextForProject(context: HandlerContext, project: Project): Ha
  * Changes, all the datapack follows.
  */
 async function removalScope(project: Project | undefined, pack: DatapackId, uninstall: boolean): Promise<DatapackRemovalScope> {
-    const read = project ? await readInstallRecord(nodeRecordFiles, project.path, pack) : undefined;
+    // An uninstall also takes what earlier datapacks left in the store (DI-40).
+    const read = project ? await (uninstall ? removalRecordOf(project, pack) : readInstallRecord(nodeRecordFiles, project.path, pack)) : undefined;
     if (!read) return { kinds: null };
     const record = uninstall ? { ...read, created: madeByEngine(read.created) } : read;
     const counts = new Map<string, number>();
@@ -276,6 +284,11 @@ async function removalScope(project: Project | undefined, pack: DatapackId, unin
         counts.set(kind, (counts.get(kind) ?? 0) + 1);
     }
     return { kinds: kindsOnRecord(record).map((kind) => ({ kind, count: counts.get(kind) ?? 0 })) };
+}
+
+/** The different datapack a switch installs next, when the window names one. */
+function nextOf({ next }: StoreChangesPayload): DatapackId | undefined {
+    return typeof next?.name === 'string' && typeof next.version === 'string' ? { name: next.name, version: next.version } : undefined;
 }
 
 /** The Uninstall question's reads: what an uninstall of this pack would take, and would lose. Write nothing. */
@@ -297,6 +310,9 @@ export const removalChangesHandlers = defineHandlers({
         const project = await context.stateManager.getCurrentProject();
         if (!project) return { success: false, error: plain('Open a project before uninstalling a datapack.') };
         const changes = await readChanges(context, project, input.pack, input.source, payload?.added === true);
-        return 'response' in changes ? changes.response : { success: true, data: changes };
+        if ('response' in changes) return changes.response;
+        // Read after the changes, whose reads it reuses; it keeps none of its own, so the uninstall reads those afresh.
+        const holders = payload?.holders === true ? await showAdded(context, project, input.pack, nextOf(payload)) : undefined;
+        return { success: true, data: { ...changes, ...(holders ? { holders } : {}) } };
     },
 });

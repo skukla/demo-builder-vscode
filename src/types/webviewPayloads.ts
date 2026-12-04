@@ -571,6 +571,8 @@ export interface OperationPrompt {
      */
     title?: string;
     message: string;
+    /** The things the question is about, a line each, in a list that scrolls. */
+    items?: string[];
     /** How to get what the fields ask for, as numbered steps under the sentence. */
     steps?: string[];
     /** The answers, the first being the one that continues the work. */

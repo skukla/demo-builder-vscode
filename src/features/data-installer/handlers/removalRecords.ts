@@ -13,7 +13,7 @@
 
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
 import { detachingOf, planDetach } from '../services/demoBuilderEngine/catalogDetach';
-import { type CreatedObject, nodeRecordFiles, readInstallRecord, removalOrder } from '../services/demoBuilderEngine/installRecord';
+import { type CreatedObject, removalOrder } from '../services/demoBuilderEngine/installRecord';
 import { ROOT_KEY } from '../services/demoBuilderEngine/packForm';
 import { decideRemovals, keptObjects } from '../services/demoBuilderEngine/removers';
 import type { PackItems } from '../services/demoBuilderEngine/runPack';
@@ -22,6 +22,7 @@ import { STORE_CONFIG_KIND } from '../services/demoBuilderEngine/storeConfigKind
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
 import { categoryTreeOfKeys, packRootName, productNamesOf } from '../services/packRecords';
 import { failure } from './packSave';
+import { removalRecordOf } from './removalChanges';
 import { openProjectStore } from './storeChangesHandlers';
 import { plain } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
@@ -50,7 +51,7 @@ export async function readRemovalRecords(
     readPack?: () => Promise<PackItems>,
 ): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
-    const record = project ? await readInstallRecord(nodeRecordFiles, project.path, pack) : undefined;
+    const record = project ? await removalRecordOf(project, pack) : undefined;
     if (!record) return { success: true, data: { records: {}, kept: {} } satisfies DatapackRecordsResult };
     // The uninstall's check reads Commerce, and keeps it for the uninstall after it (walk F128).
     const store = await openProjectStore(context, 'remember');

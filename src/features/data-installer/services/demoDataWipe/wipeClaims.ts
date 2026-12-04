@@ -16,8 +16,10 @@
  *   at its project's own (rule 3, as every record reader does); one whose website nothing says is
  *   kept, since it may be one of these. **This project's own records** are respected too, except,
  *   for the check, the record of the datapack the clearing uninstalls first (`asIfRemoved`, step 06
- *   C3): the list is made as if that datapack were already gone, and the clearing re-plans after its
- *   removal with whatever record is left (what the removal kept on purpose stays respected).
+ *   C3) and the ones earlier datapacks left, which that uninstall finishes too (DI-40): the list is made
+ *   as if they were already gone, and the clearing re-plans after its removal with whatever record is
+ *   left (what the removal kept on purpose stays respected). A record no uninstall would read again kept
+ *   what it lists in the store for good. One from another Commerce instance is no part of it.
  * - **What any project's records list of the instance-wide kinds is left, whatever its website**
  *   (owner, 2026-11-02): a company, catalog, group, attribute set or attribute belongs to no website,
  *   so another demo's pack may have made one these websites also use (`everyRecord`). The same for a
@@ -29,6 +31,8 @@
  */
 
 import { type InstallRecord, type RecordFiles, readProjectRecords } from '../demoBuilderEngine/installRecord';
+import { deriveImportInstance } from '../importInstance';
+import { onAnotherInstance } from '../instanceKey';
 import { isPack, projectWebsites } from './recordWebsites';
 import { WipeScopeError } from './wipeReads';
 import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
@@ -61,8 +65,8 @@ export interface WipeClaims {
     /** Another local project uses one of these websites: the sentence naming it (Clear Demo Data's). */
     warning?: PlainText;
     /**
-     * The datapack record dropped for `asIfRemoved`, when the project has one: the clearing uninstalls
-     * it first. `setBack` is each website setting it wrote, which that removal puts back.
+     * The records dropped for `asIfRemoved`, when the project has them: the clearing uninstalls them
+     * first. `setBack` is each website setting they wrote, which that removal puts back.
      */
     removing?: { setBack: string[] };
 }
@@ -141,8 +145,11 @@ async function readOthers(files: RecordFiles, project: Project, others: readonly
  */
 export async function readWipeClaims(files: RecordFiles, project: Project, others: readonly Project[], structure: CommerceStoreStructure, options: ClaimsOptions = {}): Promise<WipeClaims> {
     const all = await readProjectRecords(files, project.path);
-    const dropped = all.filter((r) => isPack(r, options.asIfRemoved));
-    const own = all.filter((r) => !isPack(r, options.asIfRemoved));
+    // A datapack the service installed has no record, so no removal runs that would finish the others.
+    const removed = options.asIfRemoved !== undefined && all.some((r) => isPack(r, options.asIfRemoved));
+    const instance = deriveImportInstance(project.componentConfigs);
+    const dropped = removed ? all.filter((r) => !onAnotherInstance(r.instance, instance)) : [];
+    const own = all.filter((r) => !dropped.includes(r));
     const scope = resolveWipeScope(structure, websitesOf(project, all, options.websites));
     const theirs = await readOthers(files, project, others, new Set(scope.websites.map((w) => w.code)));
     const note = await readWipeUnfinished(files, project.path);

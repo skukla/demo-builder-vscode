@@ -95,6 +95,10 @@ export interface StoreChangesPayload extends Partial<Omit<SaveStoreChangesReques
      * take that the pack does not hold, by type (step-07 E1). The preview's and the changes read's.
      */
     added?: boolean;
+    /** The changes read only: also what of the SC's keeps part of the datapack in the store, which the window asks about (DI-40). */
+    holders?: boolean;
+    /** With `holders`, a switch: the different datapack installed next. Checked where it is read. */
+    next?: { name?: unknown; version?: unknown };
     /** Save only: must be true. */
     confirm?: boolean;
 }

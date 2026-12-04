@@ -30,7 +30,8 @@ export interface ProductDecision {
 }
 
 const websitesOf = (p: CommerceProduct): number[] | undefined => p.extension_attributes?.website_ids?.map(Number);
-const shown = (p: CommerceProduct): boolean => p.visibility !== undefined && Number(p.visibility) !== NOT_VISIBLE;
+/** Sold on its own, not only as a variant of another. */
+export const isShown = (p: CommerceProduct): boolean => p.visibility !== undefined && Number(p.visibility) !== NOT_VISIBLE;
 
 /**
  * What happens to each of the chosen websites' products.
@@ -46,8 +47,8 @@ export function decideProducts(products: readonly CommerceProduct[], scope: Wipe
         else if (websites.every((id) => scope.websiteIds.includes(id))) deletable.push(product);
         else decided.takeOff.push({ product, websiteIds: websites.filter((id) => scope.websiteIds.includes(id)) });
     }
-    const children = new Set(deletable.filter(shown).flatMap((p) => (p.extension_attributes?.configurable_product_links ?? []).map(String)));
-    for (const product of deletable) (shown(product) || children.has(String(product.id)) ? decided.remove : decided.kept).push(product);
+    const children = new Set(deletable.filter(isShown).flatMap((p) => (p.extension_attributes?.configurable_product_links ?? []).map(String)));
+    for (const product of deletable) (isShown(product) || children.has(String(product.id)) ? decided.remove : decided.kept).push(product);
     // In the store's own order, as the other lists are.
     decided.kept = products.filter((p) => decided.kept.includes(p));
     return decided;

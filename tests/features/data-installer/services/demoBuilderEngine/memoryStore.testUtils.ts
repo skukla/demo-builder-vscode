@@ -55,6 +55,8 @@ export interface MemoryStore {
     customers: ReturnType<typeof peoplePart>['customers'];
     rules: ReturnType<typeof peoplePart>['rules'];
     coupons: ReturnType<typeof peoplePart>['coupons'];
+    /** Orders, as a suite puts them there. */
+    orders: ReturnType<typeof peoplePart>['orders'];
     companies: ReturnType<typeof b2bPart>['companies'];
     catalogs: ReturnType<typeof b2bPart>['catalogs'];
     /** What each shared catalog holds, by its id. */
@@ -79,6 +81,11 @@ export function memoryStore(): MemoryStore {
         [...attributes.sets.values()].find((s) => s.set.attribute_set_name === named)?.set
             .attribute_set_id ?? named;
 
+    /** A category as Commerce answers it alone: with its children's ids, when it has any. */
+    const withChildren = (category: StoreCategory): StoreCategory => {
+        const children = [...categories.values()].filter((c) => c.path === `${category.path}/${c.id}`).map((c) => c.id);
+        return children.length > 0 ? { ...category, children: children.join(',') } : category;
+    };
     const categoryList = (path: string) => {
         const f = filtersOf(path);
         return page(
@@ -149,7 +156,7 @@ export function memoryStore(): MemoryStore {
             ],
         ],
         [/^categories\/list\?/u, categoryList],
-        [/^categories\/(\d+)$/u, (path, m) => categories.get(Number(m[1])) ?? notFound(path)],
+        [/^categories\/(\d+)$/u, (path, m) => withChildren(categories.get(Number(m[1])) ?? notFound(path))],
         ...attributes.reads,
         [
             /^products\/([^/?]+)$/u,
@@ -296,6 +303,7 @@ export function memoryStore(): MemoryStore {
         customers: people.customers,
         rules: people.rules,
         coupons: people.coupons,
+        orders: people.orders,
         companies: b2b.companies,
         catalogs: b2b.catalogs,
         catalogHoldings: b2b.held,

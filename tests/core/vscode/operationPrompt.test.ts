@@ -21,6 +21,7 @@ import {
     handleAnswerOperationPrompt,
     isAwaitingAnswer,
     modalIsAsking,
+    questionHasWindow,
     withModalAsking,
 } from '@/core/vscode/operationPrompt';
 import { runWithCallTag } from '@/core/logging/callTagContext';
@@ -99,6 +100,17 @@ describe('no modal is hosting the operation', () => {
 
     // An agent has no modal and no eyes on the notification. Without this its
     // narration simply stops, and the run reads as hung rather than waiting.
+    // DI-40: a notification cannot list things, and these are deleted on the answer.
+    it('asks about things by name in a dialog, never a notification', async () => {
+        showWarning.mockResolvedValue({ title: 'Remove Everything' });
+        const question = { title: plain('Remove Everything?'), message: plain('These keep part of it.'), items: [plain('Company: Acme'), plain('Product: Rack')] };
+
+        expect(questionHasWindow()).toBe(false);
+        await expect(askDuringOperation(question, 'Remove Everything', 'Keep These', 'Cancel')).resolves.toBe('Remove Everything');
+
+        expect(showWarning).toHaveBeenCalledWith('Remove Everything?', { modal: true, detail: 'These keep part of it.\n\nCompany: Acme\nProduct: Rack' }, { title: 'Remove Everything' }, { title: 'Keep These' });
+    });
+
     it('tells an agent what the run is waiting for', async () => {
         showWarning.mockResolvedValue(undefined);
         const said: string[] = [];
@@ -176,6 +188,23 @@ describe('a modal is hosting the operation', () => {
         );
         answerOperationPrompt('op-dismiss', 'Skip for Now');
         await expect(asking).resolves.toBe('Skip for Now');
+    });
+
+    // DI-40: the things a question is about, each by name, with the red answer.
+    it('hands the window the things it is about, and that its answer deletes them', async () => {
+        const send = jest.fn();
+        startModalRun('op-items', send);
+        const question = { title: plain('Remove Everything?'), message: plain('These keep part of it.'), items: [plain('Company: Acme')], destructive: true as const };
+
+        const asking = withModalAsking('op-items', async () => {
+            expect(questionHasWindow()).toBe(true);
+            return askDuringOperation(question, 'Remove Everything', 'Keep These');
+        });
+        await settle();
+
+        expect(send).toHaveBeenCalledWith('operationProgress', expect.objectContaining({ prompt: expect.objectContaining({ items: ['Company: Acme'], destructive: true }) }));
+        answerOperationPrompt('op-items', 'Keep These');
+        await expect(asking).resolves.toBe('Keep These');
     });
 
     it('hands the answer back, so the work carries on with it', async () => {

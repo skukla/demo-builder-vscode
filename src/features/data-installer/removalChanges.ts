@@ -21,6 +21,22 @@ export interface ChangedKind {
     names: string[];
 }
 
+/**
+ * One thing that keeps part of the datapack in the store, as the question names it (DI-40): its kind and
+ * name, how many more go with it, and where it was found.
+ */
+export interface RemovalHolder {
+    kind: string;
+    name: string;
+    /** A company's customers, a product's variants. */
+    others?: number;
+    /** The datapack's container it is in, by the store's name. */
+    where?: { kind: string; name: string };
+}
+
+/** The SC's answer about them: everything goes, or they stay and so does what they hold. */
+export type AddedAnswer = 'remove' | 'keep';
+
 /** What a removal would lose, as the confirm is told it (`get-datapack-removal-changes`). */
 export interface DatapackRemovalChanges {
     count: number;
@@ -36,6 +52,8 @@ export interface DatapackRemovalChanges {
      * not hold (`addedSinceInstall`, step-07 E1). Only when asked for (`added: true`): Save Changes.
      */
     added?: ChangedKind[];
+    /** What keeps part of the datapack in the store (DI-40). Only when asked for (`holders: true`): an uninstall, and a switch to a different datapack. */
+    holders?: RemovalHolder[];
     /** The website the demo's pack is on, by its name in the store: the Switch question names it (walk F146). */
     websiteName?: string;
 }

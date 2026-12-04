@@ -5,7 +5,7 @@
  * store already has. Neither made the row, but a save must follow it once it is renamed or edited,
  * and the save follows a datapack's rows by its record. So the record lists it, marked `adopted`:
  * a save, a repeat install and Save Changes read it as the datapack's, and every removal leaves it
- * in the store, as it found it, taking it off the record only.
+ * in the store, as it found it: off the record once none of the datapack is left there (`removePack`).
  *
  * @module features/data-installer/services/demoBuilderEngine/adoptedObjects
  */

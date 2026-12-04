@@ -49,6 +49,21 @@ describe('clear-commerce-instance: the extra removals for packs that kept part (
         expect(rows.some((r) => r.problem?.text.includes('Acme'))).toBe(false);
     });
 
+    // DI-40: the project named none, so the further round, which loads it afresh, has to find the name on disk.
+    it('tries again what is left of a datapack its project no longer named, and the project names it while part stays', async () => {
+        const made = instanceSetUp({
+            others: [{ ...NB, datapack: undefined }],
+            records: [[NB, NB_RECORD]],
+            leaves: [NB.path],
+        });
+        const { token } = await shown(made);
+
+        await made.handlers['clear-commerce-instance'](made.context, consent(token));
+
+        expect(made.seen.paths).toEqual([OPEN.path, NB.path, NB.path]);
+        expect(made.disk.get(NB.path)?.datapack).toEqual({ name: 'nb-pack', version: '1' });
+    });
+
     // Review F4: a chain. The open project's container holds what the neighbour's kept, which holds what a
     // third pack made. Each round frees one link, so rounds repeat while one freed something.
     it('repeats the extra removals while a round freed something', async () => {

@@ -22,7 +22,7 @@ import { instanceWebsites, onSameInstance } from '../services/demoDataWipe/insta
 import { type ShownProject, noteShownProjects } from '../services/demoDataWipe/shownClears';
 import { resolveWipeScope } from '../services/demoDataWipe/wipeScope';
 import { rememberedPackName } from '../services/packNames';
-import { keptElsewhere, keptNowhere, keptOlder, keptUnmatched } from '../ui/clearDemoDataWords';
+import { keptElsewhere, keptNowhere, keptUnmatched } from '../ui/clearDemoDataWords';
 import { answerOf, checkPlan } from './demoDataCheck';
 import {
     type DemoDataDeps,
@@ -98,10 +98,10 @@ async function projectOf(deps: DemoDataDeps, context: HandlerContext, user: Inst
     const base: ClearProject = { path: user.project.path, name };
     const kept = keptOf(context, user, name, structure);
     if (kept) return { ...base, kept };
-    const pack = user.project.datapack;
-    if (user.decision !== 'uninstall' || !pack) return base;
-    const older = user.olderPacks ?? [];
-    if (older.length > 0) base.note = keptOlder(name, older);
+    if (user.decision !== 'uninstall' || !user.found) return base;
+    const { pack, leftover } = user.found;
+    // What is left over of a datapack the project no longer names has no changes to save.
+    if (leftover) return { ...base, datapack: { name: packNameOf(context, pack) } };
     const changes = await deps.changes(context, user.project).catch(() => undefined);
     const packName = packNameOf(context, pack, changes?.packName);
     // Unread is not "no changes": a batch never discards changes nobody could see.
@@ -130,13 +130,13 @@ function packsOf(users: readonly InstanceUser[], projects: readonly ClearProject
     const removals: InstanceRemoval[] = [];
     const forgets: InstanceRemoval[] = [];
     users.forEach((user, at) => {
-        const pack = user.project.datapack;
         const shown = projects[at];
-        if (!pack || !shown) return;
-        if (user.decision === 'uninstall' && shown.datapack) removals.push({ path: user.project.path, pack, name: `${shown.datapack.name} (${shown.name})` });
-        if (user.decision === 'forget') forgets.push({ path: user.project.path, pack, name: shown.name });
+        if (!shown) return;
+        if (user.found && shown.datapack) removals.push({ path: user.project.path, ...user.found, name: `${shown.datapack.name} (${shown.name})` });
+        const pack = user.project.datapack;
+        if (user.decision === 'forget' && pack) forgets.push({ path: user.project.path, pack, name: shown.name });
     });
-    return { removals, forgets, kept: projects.flatMap((p) => [p.kept, p.note].filter((line): line is string => line !== undefined)) };
+    return { removals, forgets, kept: projects.flatMap((p) => p.kept ?? []) };
 }
 
 /** A listed project as `clear_commerce_instance`'s consent names it (`shownClears.ts`). */

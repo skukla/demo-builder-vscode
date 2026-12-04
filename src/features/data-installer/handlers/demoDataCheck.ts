@@ -17,6 +17,7 @@
  * @module features/data-installer/handlers/demoDataCheck
  */
 
+import { type PackOnRecord, packOnRecord } from '../services/demoDataWipe/recordWebsites';
 import { type ShownUnread, rememberShownClear } from '../services/demoDataWipe/shownClears';
 import type { WipeClaims } from '../services/demoDataWipe/wipeClaims';
 import { type WipePlan, planWipe } from '../services/demoDataWipe/wipePlan';
@@ -32,6 +33,7 @@ import {
     failure,
     keep,
     openStore,
+    recordsHere,
 } from './demoDataStore';
 import { plain } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
@@ -91,14 +93,15 @@ export function answerOf(
 /** The datapack the clearing uninstalls first, as the SC knows it, when the check dropped its record. */
 function removingOf(
     context: HandlerContext,
-    project: Project,
+    found: PackOnRecord | undefined,
     claims: WipeClaims,
 ): ShownPlan['removing'] {
-    const pack = project.datapack;
-    if (!pack || !claims.removing) return undefined;
+    if (!found || !claims.removing) return undefined;
+    const { pack, leftover } = found;
     const memory = context.context?.globalState;
     return {
         pack,
+        ...(leftover ? { leftover } : {}),
         name: (memory ? rememberedPackName(memory, pack.name) : undefined) ?? pack.name,
     };
 }
@@ -111,9 +114,9 @@ export async function checkDemoData(
     try {
         const opened = await openStore(deps, context);
         if ('response' in opened) return opened.response;
-        const pack = opened.project.datapack;
-        const claims = await claimsOf(deps, opened, pack ? { asIfRemoved: pack } : {});
-        const removing = removingOf(context, opened.project, claims);
+        const found = packOnRecord(opened.project, await recordsHere(deps, opened.project));
+        const claims = await claimsOf(deps, opened, found ? { asIfRemoved: found.pack } : {});
+        const removing = removingOf(context, found, claims);
         const plan = {
             ...(await checkPlan(opened, claims, context)),
             ...(claims.removing ? { setBack: claims.removing.setBack } : {}),

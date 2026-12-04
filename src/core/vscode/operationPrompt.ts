@@ -39,7 +39,7 @@ import { isInBackground } from './operationBackgroundNotice';
 import { heldProgress, holdPrompt, pushOperationProgress, releasePrompt } from './operationProgress';
 import { currentCallTag } from '@/core/logging/callTagContext';
 import { hasActivePhaseSinks, reportPhase } from '@/core/utils/agentPhaseChannel';
-import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainLines, type PlainText } from '@/core/utils/plainText';
 import { showPlainQuestion, showPlainWarning } from '@/core/vscode/plainNotice';
 import type { MessageHandler } from '@/types/handlers';
 import type { OperationProgressPayload, OperationPrompt, OperationPromptField } from '@/types/webviewPayloads';
@@ -108,6 +108,21 @@ export interface Question {
      * different choices (owner, 2026-10-30).
      */
     dismiss?: string;
+    /** The things it is about, a line each. With no window to list them in, it is asked as a dialog, never a notification. */
+    items?: readonly PlainText[];
+    /** The first answer deletes something: its button is red. */
+    destructive?: true;
+}
+
+/** Whether a question asked now is asked in a window, which can hold any list; else in VS Code's dialog. */
+export function questionHasWindow(): boolean {
+    return hostNow() !== undefined;
+}
+
+/** The operation whose window can ask. A run sent to the background has none: its notification shows no question. */
+function hostNow(): string | undefined {
+    const hosted = hosting.getStore();
+    return hosted && !isInBackground(hosted) ? hosted : undefined;
 }
 
 /**
@@ -124,11 +139,8 @@ export async function askDuringOperation(
     question: Question,
     ...actions: string[]
 ): Promise<string | undefined> {
-    const { title, message } = question;
-    const hosted = hosting.getStore();
-    // A run sent to the background has no window to ask in: the notification narrating it shows
-    // no question, so it is asked the way an unhosted one is, and never waits on nobody.
-    const id = hosted && !isInBackground(hosted) ? hosted : undefined;
+    const { title, message, items } = question;
+    const id = hostNow();
 
     if (!id) {
         // Under an agent, say what the run is waiting for — otherwise its narration
@@ -137,14 +149,15 @@ export async function askDuringOperation(
         // An agent call (every tool call carries a tag, reads included) asks the way
         // the agent's other questions do: a modal. A button press keeps the
         // notification.
-        if (currentCallTag() !== undefined) return askAsModal(question, actions);
+        if (currentCallTag() !== undefined || items) return askAsModal(question, actions);
         return question.tone === 'info'
             ? vscode.window.showInformationMessage(message, ...actions)
             : showPlainWarning(message, ...actions);
     }
 
-    const { tone, dismiss } = question;
-    return (await askInModal(id, { title, message, actions, ...(tone ? { tone } : {}), ...(dismiss ? { dismiss } : {}) })).action;
+    const { tone, dismiss, destructive } = question;
+    const more = { ...(tone ? { tone } : {}), ...(dismiss ? { dismiss } : {}), ...(items ? { items: [...items] } : {}), ...(destructive ? { destructive } : {}) };
+    return (await askInModal(id, { title, message, actions, ...more })).action;
 }
 
 /**
@@ -155,11 +168,12 @@ export async function askDuringOperation(
  * close button instead; dismissing answers `undefined`, as a notification's Cancel did, or the
  * `dismiss` answer.
  */
-async function askAsModal({ title, message, tone, dismiss }: Question, actions: string[]): Promise<string | undefined> {
+async function askAsModal({ title, message, tone, dismiss, items: things }: Question, actions: string[]): Promise<string | undefined> {
     const items: vscode.MessageItem[] = actions
         .filter((action) => action !== 'Cancel')
         .map((action) => ({ title: action, ...(action === dismiss ? { isCloseAffordance: true } : {}) }));
-    const options = { modal: true, detail: plainLine`${message}\n\nDemo Builder's agent asked for this.` };
+    const said = things ? plainLines([message, plainLines(things)], '\n\n') : message;
+    const options = { modal: true, detail: currentCallTag() === undefined ? said : plainLine`${said}\n\nDemo Builder's agent asked for this.` };
     const chosen = tone === 'info'
         ? await vscode.window.showInformationMessage(title, options, ...items)
         : await showPlainQuestion(title, options, ...items);

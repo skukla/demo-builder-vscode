@@ -65,8 +65,11 @@ export interface SampleDataResult {
     noTarget?: true;
 }
 
-/** What follows a removal, when something does: a clearing's wipe, or an Edit's next datapack. */
-export type RemovalContext = Pick<ImportRequest, 'alsoLeaving' | 'next'>;
+/**
+ * What follows a removal, when something does: a clearing's wipe, or an Edit's next datapack; and what goes
+ * with it: what the SC agreed to lose (DI-40), and for an instance clearing which earlier datapacks' leftovers.
+ */
+export type RemovalContext = Pick<ImportRequest, 'alsoLeaving' | 'next' | 'agreed' | 'leftoversOn'>;
 
 interface ProjectLike {
     datapack?: ProjectDatapack;
@@ -144,10 +147,11 @@ export interface SampleDataDeps {
     onProgress?: (perType: Record<string, DataTypeStatus>, detail?: string) => void;
     /**
      * Demo Builder's install record of a pack in this project, when there is one: where it was
-     * installed. A removal goes there first, today's codes only when the record names none
-     * (step-07 D6): the record is where the data is.
+     * installed, and the data types on it. A removal goes there first, today's codes only when the
+     * record names none (step-07 D6): the record is where the data is, and what goes, so a pack no
+     * longer in the library can be taken out too (DI-40).
      */
-    installRecordOf?: (pack: { name: string; version: string }) => Promise<{ target?: InstallTarget } | undefined>;
+    installRecordOf?: (pack: { name: string; version: string }) => Promise<{ target?: InstallTarget; kinds?: string[] } | undefined>;
 }
 
 /** A removal whose project names no target now and whose record names none either: never guessed. */
@@ -166,8 +170,7 @@ function refusedBecause(said: PlainText, skipped = true): SampleDataResult {
  * a website changed since would strand it), else where the project says now; only with no record
  * and no codes is there nothing to remove (`noTarget`), since nothing can have been installed.
  */
-async function targetOf(project: ProjectLike, deps: SampleDataDeps, mode: 'install' | 'remove', id: { name: string; version: string }): Promise<InstallTarget | SampleDataResult> {
-    const record = mode === 'remove' ? await deps.installRecordOf?.(id) : undefined;
+function targetOf(project: ProjectLike, record: { target?: InstallTarget } | undefined): InstallTarget | SampleDataResult {
     if (record?.target) return record.target;
     const now = resolveInstallTarget(project);
     if (now) return now;
@@ -203,6 +206,21 @@ export function removeSampleData(
     return runSampleDataJob(project, deps, 'remove', options);
 }
 
+/** A finished job, as its caller reads it: only what it said. */
+function whatItReported(watched: Awaited<ReturnType<SampleDataDeps['watch']>>): SampleDataResult {
+    // The run's reason travels too: a failed creation install records it (step-04 S7).
+    const reason = watched.reason ? { reason: watched.reason } : {};
+    // The same in Demo Builder's own plain words, when the engine's stop was one of ours (PL-124 2a).
+    const said = watched.shown ? { said: watched.shown } : {};
+    // A reset reads it to decide whether the project still names the pack (step-05 R1).
+    const left = watched.leftInStore ? { leftInStore: true } : {};
+    // What it left and why: a delete that stops names it (step-07 D1).
+    const note = watched.note ? { note: watched.note } : {};
+    const lines = watched.scLines?.length ? { scLines: watched.scLines } : {};
+    const detached = watched.detached ? { detached: watched.detached } : {};
+    return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...said, ...left, ...note, ...lines, ...detached };
+}
+
 async function runSampleDataJob(
     project: ProjectLike,
     deps: SampleDataDeps,
@@ -213,7 +231,8 @@ async function runSampleDataJob(
     if (!recorded) return refusedBecause(plain('This project chose no sample data.'));
 
     const id = { name: recorded.name, version: recorded.version };
-    const target = await targetOf(project, deps, mode, id);
+    const record = mode === 'remove' ? await deps.installRecordOf?.(id) : undefined;
+    const target = targetOf(project, record);
     if ('ran' in target) return target;
 
     // Shared with `get-datapack-import-target`, so the build and the modal
@@ -225,7 +244,7 @@ async function runSampleDataJob(
     // a recorded pack may also name the pack it was made from, which is not the one to install.
     const source = recorded.store;
     try {
-        const stored = await deps.inventory({ ...id, ...(source ? { store: source } : {}) });
+        const stored = record?.kinds ?? (await deps.inventory({ ...id, ...(source ? { store: source } : {}) }));
         if ('said' in stored) return refusedBecause(stored.said);
         const dataTypes = typesToInstall(stored, stored);
         if (dataTypes.length === 0) return refusedBecause(plain('The service holds no data for this datapack.'));
@@ -240,10 +259,8 @@ async function runSampleDataJob(
             target,
             // Absent for the Data Installer, as every request before the store was recorded.
             ...(source === 'library' ? { source } : {}),
-            // A clearing's removal: everything its wipe deletes next (step-06 C3 re-review, DI-24).
-            ...(options.alsoLeaving ? { alsoLeaving: options.alsoLeaving } : {}),
-            // An Edit's: what it installs next.
-            ...(options.next ? { next: options.next } : {}),
+            // A removal's: what follows it, and what goes with it (`RemovalContext`).
+            ...options,
         };
         const start = mode === 'remove' ? deps.startDelete : deps.startImport;
         if (!start) return refusedBecause(plain('This caller cannot uninstall a datapack.'), false);
@@ -259,17 +276,7 @@ async function runSampleDataJob(
             ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
         });
 
-        // The run's reason travels too: a failed creation install records it (step-04 S7).
-        const reason = watched.reason ? { reason: watched.reason } : {};
-        // The same in Demo Builder's own plain words, when the engine's stop was one of ours (PL-124 2a).
-        const said = watched.shown ? { said: watched.shown } : {};
-        // A reset reads it to decide whether the project still names the pack (step-05 R1).
-        const left = watched.leftInStore ? { leftInStore: true } : {};
-        // What it left and why: a delete that stops names it (step-07 D1).
-        const note = watched.note ? { note: watched.note } : {};
-        const lines = watched.scLines?.length ? { scLines: watched.scLines } : {};
-        const detached = watched.detached ? { detached: watched.detached } : {};
-        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...said, ...left, ...note, ...lines, ...detached };
+        return whatItReported(watched);
     } catch (error) {
         // Swallowed on purpose — see the module docstring. A build must not fail
         // over optional content, least of all after the instance is already

@@ -85,6 +85,8 @@ export interface Seen {
     writesBefore: number[];
     leaving: AlsoLeaving[];
     objects: Project[];
+    /** The websites whose leftovers of earlier datapacks each removal was told to finish (DI-40). */
+    leftoversOn: Array<readonly string[] | undefined>;
 }
 
 export interface How {
@@ -144,8 +146,10 @@ export function removal(store: Store, files: Files, seen: Seen, how: How) {
         context: HandlerContext,
         _report: unknown,
         given: SaveAsAnswer,
-        leaving: AlsoLeaving
+        leaving: AlsoLeaving,
+        leftoversOn?: readonly string[]
     ): Promise<DatapackRemoval> => {
+        seen.leftoversOn.push(leftoversOn);
         const again = seen.paths.includes(project.path) ? how.againFails?.[project.path] : undefined;
         const detached = seen.paths.includes(project.path) ? undefined : how.detaches?.[project.path];
         seen.paths.push(project.path);
@@ -215,7 +219,7 @@ export function instanceSetUp(options: Options = {}) {
         saveProjectConfigOnly: jest.fn(write),
     });
     const context = createMockHandlerContext({ stateManager }) as HandlerContext;
-    const seen: Seen = { paths: [], given: [], writesBefore: [], leaving: [], objects: [] };
+    const seen: Seen = { paths: [], given: [], writesBefore: [], leaving: [], objects: [], leftoversOn: [] };
     const deps: DemoDataDeps = {
         ...made.deps,
         others: async () => Promise.all(others.map(async (p) => (await read(p.path)) as Project)),

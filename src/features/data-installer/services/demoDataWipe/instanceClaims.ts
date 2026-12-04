@@ -7,11 +7,11 @@
  *
  * | decision | when | its datapack | its records |
  * |---|---|---|---|
- * | `uninstall` | on THIS instance, and every record of its pack is on a chosen website | uninstalled first | its pack's records are not respected; an older pack's record stays respected (`olderPacks`) |
+ * | `uninstall` | on THIS instance, and every record of its pack is on a chosen website | uninstalled first | its records on the chosen websites are not respected, what earlier datapacks left included: that uninstall finishes them (DI-40) |
  * | `elsewhere` | its pack is also installed on a website not chosen | stays | all respected |
  * | `nowhere` | a record of its pack names no website, nor does the project | stays | all respected |
  * | `forget` | its pack has no record here (the service installed it), and every website it uses is chosen | named no more after a full clearing | none to respect |
- * | `nothing` | no datapack, or one the service installed on websites not all chosen | unchanged | all respected |
+ * | `nothing` | no datapack and nothing left of one, or one the service installed on websites not all chosen | unchanged | all respected |
  * | `unmatched` | its Commerce instance cannot be matched to this one, though it uses a website of the same code | untouched | all respected: it may be on this instance |
  *
  * A record that notes its Commerce instance (step-07 D6) belongs where it says, whatever its project
@@ -30,7 +30,7 @@
 import { type InstallRecord, type RecordFiles, readProjectRecords } from '../demoBuilderEngine/installRecord';
 import { deriveImportInstance } from '../importInstance';
 import { onAnotherInstance } from '../instanceKey';
-import { isPack, projectWebsites, websiteOf } from './recordWebsites';
+import { type PackOnRecord, isPack, packOnRecord, projectWebsites, websiteOf } from './recordWebsites';
 import type { WipeClaims, WipeRespects } from './wipeClaims';
 import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
 import type { WipeScope } from './wipeScope';
@@ -47,8 +47,8 @@ export interface InstanceUser {
     decision: InstanceDecision;
     /** `elsewhere`: the websites not chosen its pack is also on. */
     elsewhere?: string[];
-    /** `uninstall`: the other packs whose records on the chosen websites stay respected, by name. */
-    olderPacks?: string[];
+    /** `uninstall`: the datapack uninstalled, which the project may no longer name. */
+    found?: PackOnRecord;
 }
 
 export interface InstanceClaimsOptions {
@@ -62,20 +62,20 @@ export interface InstanceClaims extends WipeClaims {
     users: InstanceUser[];
 }
 
-type Decided = Pick<InstanceUser, 'decision' | 'elsewhere'>;
+type Decided = Pick<InstanceUser, 'decision' | 'elsewhere' | 'found'>;
 
 /** The decision for one project using a chosen website, from its records. */
 function decide(owner: Project, records: readonly InstallRecord[], chosen: ReadonlySet<string>, options: InstanceClaimsOptions): Decided {
     if (!options.matched.has(owner.path)) return { decision: 'unmatched' };
     if (options.uninstalled) return { decision: options.uninstalled.has(owner.path) ? 'uninstall' : 'nothing' };
-    const pack = owner.datapack;
-    if (!pack) return { decision: 'nothing' };
-    const own = records.filter((r) => isPack(r, pack));
+    const found = packOnRecord(owner, records);
+    if (!found) return { decision: 'nothing' };
+    const own = records.filter((r) => isPack(r, found.pack));
     if (own.length === 0) return { decision: projectWebsites(owner, records).every((code) => chosen.has(code)) ? 'forget' : 'nothing' };
     const sites = own.map((r) => websiteOf(r, owner));
     if (sites.some((site) => site === undefined)) return { decision: 'nowhere' };
     const elsewhere = [...new Set(sites.filter((site): site is string => site !== undefined && !chosen.has(site)))].sort();
-    return elsewhere.length > 0 ? { decision: 'elsewhere', elsewhere } : { decision: 'uninstall' };
+    return elsewhere.length > 0 ? { decision: 'elsewhere', elsewhere } : { decision: 'uninstall', found };
 }
 
 /** What one project leaves respected, and what its datapack's removal sets back. */
@@ -95,10 +95,9 @@ async function readOwner(files: RecordFiles, owner: Project, chosen: ReadonlySet
     const websites = projectWebsites(owner, records).filter((code) => chosen.has(code));
     const decided = websites.length > 0 ? (packElsewhere ? { decision: 'nothing' as const } : decide(owner, records, chosen, options)) : undefined;
     const onChosen = (r: InstallRecord): boolean => chosen.has(websiteOf(r, owner) ?? '');
-    // Only the pack being uninstalled stops being respected: an older pack's record still lists its items.
-    const dropped = decided?.decision === 'uninstall' ? records.filter((r) => onChosen(r) && isPack(r, owner.datapack)) : [];
+    // The pack being uninstalled, and what earlier ones left on these websites, which goes with it.
+    const dropped = decided?.decision === 'uninstall' ? records.filter(onChosen) : [];
     const kept = records.filter((r) => !dropped.includes(r));
-    const older = dropped.length > 0 ? [...new Set(kept.filter(onChosen).map((r) => r.pack.name))] : [];
     return {
         kept,
         // On a chosen website, or on none anyone can name: what products, customers and the like go by.
@@ -106,7 +105,7 @@ async function readOwner(files: RecordFiles, owner: Project, chosen: ReadonlySet
         settingsKept: settingsKeptBy(owner, kept),
         // A store-wide value put back reaches every chosen website, the project's or not (DI-21).
         setBack: settingsPutBack(owner, dropped, [...chosen]),
-        ...(decided ? { user: { project: owner, websites, ...decided, ...(older.length > 0 ? { olderPacks: older } : {}) } } : {}),
+        ...(decided ? { user: { project: owner, websites, ...decided } } : {}),
     };
 }
 

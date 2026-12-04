@@ -276,18 +276,30 @@ describe('clear-commerce-instance (step 06 C4)', () => {
         expect(res.note).not.toContain('no longer names a datapack');
     });
 
-    it("uninstalls only the project's current pack: an older pack's record on the chosen website keeps what it lists (re-review 4)", async () => {
-        const older = recordOf('nb-older', SITE, ['ZZ-LONE-VARIANT']);
+    // DI-40: an uninstall finishes what an earlier datapack left, so its record no longer keeps it for good.
+    it("clears what an earlier datapack left on the chosen website, and tells the uninstall to finish those records and no others", async () => {
+        const older = recordOf('nb-older', SITE, ['ZZ-JACKET']);
         const made = instanceSetUp({ records: [[NB, NB_RECORD], [NB, older]] });
         const check = await shown(made);
 
-        const res = await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
+        await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
 
-        const note = 'Neighbour Demo keeps what the older datapack nb-older put on these websites: only its current datapack is uninstalled.';
-        expect(check.instance?.projects.find((p) => p.path === NB.path)?.note).toBe(note);
         expect(made.seen.paths).toEqual([OPEN.path, NB.path]);
-        expect(writes(made)).not.toContain('products/ZZ-LONE-VARIANT');
-        expect(res.note).toContain(note);
+        expect(made.seen.leftoversOn).toEqual([[SITE], [SITE]]);
+        expect(check.records.products?.removed).toContain('ZZ-JACKET');
+        expect(check.records.products?.kept).not.toContain('ZZ-JACKET');
+    });
+
+    it('uninstalls what is left of a datapack the project no longer names, asking nothing about changes', async () => {
+        const made = instanceSetUp({ others: [{ ...NB, datapack: undefined }], records: [[NB, NB_RECORD]] });
+        const check = await shown(made);
+
+        expect(check.instance?.projects.find((p) => p.path === NB.path)?.datapack).toEqual({ name: 'nb-pack' });
+        await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
+
+        expect(made.seen.paths).toEqual([OPEN.path, NB.path]);
+        expect(made.seen.given[1]).toBe('drop');
+        expect(made.seen.objects[1]).toMatchObject({ path: NB.path });
     });
 
     it('stops before any write, and gives the token back, when a listed pack is no longer one to uninstall (re-review 6)', async () => {

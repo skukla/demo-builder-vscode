@@ -55,6 +55,13 @@ function liveWindow(key: string): Window | undefined {
     return undefined;
 }
 
+/** A new window for the project, in place of any before it. */
+function open(key: string): Window {
+    const window: Window = { at: Date.now(), reads: new Map() };
+    windows.set(key, createCacheEntry(window, CACHE_TTL.MEDIUM));
+    return window;
+}
+
 /** A read that keeps its answer in `window`; a read that fails is dropped from it. */
 function keep(window: Window, path: string, read: Promise<unknown>): Promise<unknown> {
     window.reads.set(path, read);
@@ -84,8 +91,7 @@ export function throughReadWindow(
         if (use === 'remember') {
             // A check starts its own window: the first read drops what an earlier check kept.
             if (!started || liveWindow(key) !== started) {
-                started = { at: Date.now(), reads: new Map() };
-                windows.set(key, createCacheEntry(started, CACHE_TTL.MEDIUM));
+                started = open(key);
             }
             return keep(started, path, client.get(path));
         }

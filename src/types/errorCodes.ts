@@ -30,6 +30,8 @@ export enum ErrorCode {
     INVALID_OPERATION = 'INVALID_OPERATION',
     /** A datapack removal found the SC's changes and nothing has said keep or drop them. */
     CHANGES_NEED_ANSWER = 'CHANGES_NEED_ANSWER',
+    /** A datapack uninstall found the SC's things keeping part of it in the store, and nothing has said remove or keep them (DI-40). */
+    ADDED_NEED_ANSWER = 'ADDED_NEED_ANSWER',
     /** A datapack removal was told to save the SC's changes first, and could not: nothing was removed. */
     CHANGES_NOT_SAVED = 'CHANGES_NOT_SAVED',
 
@@ -182,6 +184,7 @@ export function getErrorTitle(code: ErrorCode): string {
         [ErrorCode.RATE_LIMITED]: 'Too many requests',
         [ErrorCode.INVALID_OPERATION]: 'Operation not applicable',
         [ErrorCode.CHANGES_NEED_ANSWER]: 'Keep or drop your changes',
+        [ErrorCode.ADDED_NEED_ANSWER]: 'Remove or keep what you added',
         [ErrorCode.CHANGES_NOT_SAVED]: 'Your changes were not saved',
 
         // Auth

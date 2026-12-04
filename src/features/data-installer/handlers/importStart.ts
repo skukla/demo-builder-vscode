@@ -11,7 +11,6 @@ import { jobPurpose } from '../datapackWords';
 import { INSTALL_REJECTED } from '../plainFailure';
 import { buildDatapackEngine, installedByDemoBuilder } from '../services/buildDatapackEngine';
 import type { DatapackEngine } from '../services/datapackEngine';
-import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
 import { kindsOnRecord } from '../services/demoBuilderEngine/packRemoval';
 import type { ImportRequest, ImportTarget } from '../services/importRequest';
 import { type Replacement, settleReplacement, withSavedNote } from './datapackSwitch';
@@ -20,10 +19,12 @@ import { waitForJob, waitMsOf } from './importJobWait';
 import { runAndWatch } from './importJobWatch';
 import { readJobRecord } from './jobRecordRead';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from './libraryReads';
+import { removalRecordOf } from './removalChanges';
 import { TransientStateManager } from '@/core/state/transientStateManager';
 import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
+import type { Project } from '@/types/base';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -51,6 +52,8 @@ export interface StartImportPayload {
     changes?: string;
     /** With `changes: "keep"`: the name of a new datapack to save them as, when the demo's pack is not the SC's. */
     saveAs?: { displayName?: unknown };
+    /** The same two: what of the SC's keeps part of the datapack in the store, `remove` or `keep` (DI-40, `removalAdded.ts`). */
+    added?: string;
     /** Agent: wait up to this many seconds (at most 45) for the job to end, saying its progress (`importJobWait.ts`). */
     waitSeconds?: number;
 }
@@ -158,7 +161,7 @@ export async function prepareImport(
     }
     // A removal goes by the record, which may list nothing (an install that made nothing): it
     // still runs, to clear the record and the project (walk F192).
-    const dataTypes = write === 'remove' ? await typesToRemove(gate.project.path, pack, input.dataTypes) : input.dataTypes;
+    const dataTypes = write === 'remove' ? await typesToRemove(gate.project, pack, input.dataTypes) : input.dataTypes;
     return {
         engine: engine.engine,
         request: {
@@ -187,8 +190,8 @@ export async function prepareImport(
  * What a removal reports on: what the install record lists, whatever was ticked; a record with
  * nothing left on it still has a job to run, over the types sent.
  */
-async function typesToRemove(projectPath: string, pack: DatapackId, sent: string[]): Promise<string[]> {
-    const record = await readInstallRecord(nodeRecordFiles, projectPath, pack);
+async function typesToRemove(project: Project, pack: DatapackId, sent: string[]): Promise<string[]> {
+    const record = await removalRecordOf(project, pack);
     const kinds = record ? kindsOnRecord(record) : [];
     return kinds.length > 0 ? kinds : sent;
 }

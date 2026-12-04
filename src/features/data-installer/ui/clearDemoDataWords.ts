@@ -172,12 +172,6 @@ export function keptUnmatched(project: string): string {
     return `${project} keeps its data on these websites: it may be on another Commerce instance with a website of the same code.`;
 }
 
-/** A project whose datapack is uninstalled, with older install records on these websites: what they list stays. */
-export function keptOlder(project: string, packs: readonly string[]): string {
-    const which = packs.length === 1 ? `the older datapack ${packs[0]}` : `the older datapacks ${andList(packs)}`;
-    return `${project} keeps what ${which} put on these websites: only its current datapack is uninstalled.`;
-}
-
 /** Packs the service installed, taken out with the websites: their projects stop naming them. */
 export function forgottenPacks(names: readonly string[]): string {
     return names.length === 1

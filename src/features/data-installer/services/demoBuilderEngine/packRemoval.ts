@@ -9,7 +9,7 @@
 
 import { type KeptRootStep, PREPARING_UNINSTALL } from '../../types';
 import type { AlsoLeaving } from '../importRequest';
-import { adoptedCounts, type CountsByKind, leaveAdopted } from './adoptedObjects';
+import { adoptedCounts, type CountsByKind, leaveAdopted, madeByEngine } from './adoptedObjects';
 import { type DetachedFrom, detachFromCatalogs, detachedSaid, planDetach } from './catalogDetach';
 import { type CreatedObject, type InstallRecord, type RecordFiles, forgetInstallRecord, openInstallRecord, readInstallRecord, removalOrder } from './installRecord';
 import { jobClock } from './jobClock';
@@ -64,6 +64,7 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
  * is empty. What is kept stays on the record, so the project still names the pack
  * (`leftInStore`, `importJobWatch.ts`).
  *
+ * @param target.clearing - a wipe runs right after (Clear Demo Data, Clear Commerce Instance)
  * @param target.leaveCatalogs - take nothing of the SC's out of its shared catalogs first: one that holds
  *   their things stays (another version of the same datapack installs next, `engineRemoval.ts`)
  * @throws Error naming the object when Commerce refuses one; what was taken back stays off the
@@ -72,7 +73,7 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
 export async function removePack(
     commerce: RemovalAccess,
     files: RecordFiles,
-    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving; leaveCatalogs?: true },
+    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving; clearing?: true; leaveCatalogs?: true },
 ): Promise<RemovalResult> {
     const record = await readInstallRecord(files, target.projectPath, target.pack);
     if (!record) return { removed: 0, noRecord: true, kept: [], refused: [] };
@@ -83,9 +84,11 @@ export async function removePack(
     // Step 14 item 1: a create that landed unanswered is taken back too; one that never did costs nothing.
     await settlePending(commerce.get, recorder, () => undefined);
     took('settled what an earlier run left half made');
-    // What the store had before stays there, off the record (walk F187), counted for the SC (DI-20).
+    // What the store had before stays there (walk F187), counted for the SC (DI-20). It stays on the record while
+    // part of the pack does, or a later question would offer it as the SC's (DI-40); not before a clearing's
+    // wipe, which deletes it.
     const leftAsFound = adoptedCounts(recorder.created);
-    const created = await leaveAdopted(recorder, [...recorder.created]);
+    const created = target.clearing ? await leaveAdopted(recorder, [...recorder.created]) : madeByEngine(recorder.created);
     // Settings first: they went in last. Each leaves the record once put back or kept.
     const settingObjects = created.filter((o) => o.kind === STORE_CONFIG_KIND);
     const settings = settingObjects.length > 0 ? await putBackSettings(commerce, settingObjects, (o) => recorder.drop(o)) : undefined;

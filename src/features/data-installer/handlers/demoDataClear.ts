@@ -47,6 +47,7 @@ import {
     claimsOf,
     failure,
     keep,
+    nameLeftover,
     openStore,
 } from './demoDataStore';
 import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
@@ -147,6 +148,7 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
     const { shown, payload, run } = claimed;
     const removing = shown.removing;
     if (!removing) return { response: { success: false, error: plain('No datapack to uninstall.') } };
+    await nameLeftover(deps, context, opened.project, removing);
     const held = opened.project.datapack;
     if (held?.name !== removing.pack.name || held.version !== removing.pack.version) {
         return { response: { success: false, error: plain('The datapack this project uses changed since the list was made. Check again.') } };
@@ -154,7 +156,9 @@ async function uninstallFirst(deps: DemoDataDeps, context: HandlerContext, opene
     run.uninstalling(true);
     run.report(packStage(OPERATION_STAGES.removingDatapack, removing.name));
     // What the wipe deletes next leaves too, so the uninstall keeps nothing Clear's check removes (DI-24).
-    const removal = await deps.remove(opened.project, context, run.report, changesAnswer(payload), alsoLeavingOf(shown.plan));
+    // What is left over of a datapack the project no longer names has no changes of the SC's to save.
+    const given = removing.leftover ? 'drop' : changesAnswer(payload);
+    const removal = await deps.remove(opened.project, context, run.report, given, alsoLeavingOf(shown.plan));
     run.uninstalling(false);
     if (removal.kept === undefined) {
         return { name: removing.name, leftInStore: removal.leftInStore === true, ...removalSaid(removal) };

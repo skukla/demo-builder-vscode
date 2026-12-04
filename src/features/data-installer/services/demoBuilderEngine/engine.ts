@@ -26,7 +26,7 @@ import type { CredentialCheck, ImportRequest, NextDatapack } from '../importRequ
 import { addedKindsLine, askedRows, missingKinds } from './askedKinds';
 import { elsewhere } from './engineElsewhere';
 import { type Job, endKind, failRest, stopClock, whereItStands } from './engineJob';
-import { removeRecordedPack, removeReplacedPack } from './engineRemoval';
+import { type AlsoRemoving, removeRecordedPack, removeReplacedPack } from './engineRemoval';
 import { AFTER_PRODUCTS_LINES, alreadyInStoreNote, type NoteLine, noteOf, rowNotesOf } from './installNote';
 import { type RecordFiles, nodeRecordFiles, openInstallRecord } from './installRecord';
 import { carryInstallRecord } from './installRecordUpdate';
@@ -55,6 +55,8 @@ import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 export interface DemoBuilderEngineDeps {
     /** The project's signed Commerce access, or why there is none. */
     commerce: () => Promise<{ get: CommerceGet; send: CommerceSend } | { refusal: string }>;
+    /** The same, reading Commerce itself and nothing a check kept: what the SC agreed to lose is checked by it (DI-40). `commerce` when absent. */
+    freshCommerce?: DemoBuilderEngineDeps['commerce'];
     /** Every row the pack holds, from the store that holds it. What a request installs is decided here. */
     readPack: (id: DatapackId, source: DatapackStoreName) => Promise<PackItems>;
     projectPath: string;
@@ -82,6 +84,8 @@ export interface DemoBuilderEngineDeps {
      * `commerceInstance`: this engine writes through the project's access, whatever a caller names.
      */
     instance?: string;
+    /** The datapack the project names now, which an uninstall of another by name leaves alone (DI-40). */
+    named?: () => DatapackId | undefined;
     /** The pack's name as the SC knows it, for the engine's sentences; absent, its id's name. */
     nameOf?: (id: DatapackId) => string;
 }
@@ -121,6 +125,12 @@ async function access(deps: DemoBuilderEngineDeps): Promise<{ get: CommerceGet; 
     return commerce;
 }
 
+/** What the SC agreed to lose with an uninstall, and the store to check it against. */
+async function agreedOf(deps: DemoBuilderEngineDeps, { agreed }: ImportRequest): Promise<Pick<AlsoRemoving, 'agreed' | 'fresh'>> {
+    if (!agreed || agreed.length === 0) return {};
+    return { agreed, fresh: (await access({ ...deps, commerce: deps.freshCommerce ?? deps.commerce })).get };
+}
+
 /** Every reason the pack's and its layer's rows cannot be installed, before the first write. */
 function rowProblems(items: PackItems, lookup: LayerLookup, websiteCode: string): string[] {
     return [...packRowProblems(items, websiteCode), ...layerProblems(lookup, websiteCode).map((problem) => problem.raw)];
@@ -146,7 +156,7 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
     if (refused.length > 0) throw new PackRowsError(rowProblems(items, lookup, wanted.websiteCode));
     const commerce = await access(deps);
     // Walk F97: the pack this replaces goes first, once this one is known to install; a removal that fails installs nothing.
-    const replaced = request.replaces ? await removeReplacedPack(job, commerce, deps.files ?? nodeRecordFiles, { ...deps, pack: request.replaces, next: nextOf(request) }) : undefined;
+    const replaced = request.replaces ? await removeReplacedPack(job, commerce, deps.files ?? nodeRecordFiles, { ...deps, pack: request.replaces, next: nextOf(request), ...(await agreedOf(deps, request)) }) : undefined;
     const target = await resolveEngineTarget(commerce.get, wanted);
     const session = sessionFor(target);
     // Step 12: whether another store shows this store's root decides where a pack's own root goes.
@@ -293,7 +303,12 @@ export function demoBuilderEngine(deps: DemoBuilderEngineDeps): DatapackEngine {
         startDelete: async (request) =>
             start(deps, jobs, request, 'delete', async (job) => {
                 const progress = (line: string): void => void (job.detail = line);
-                const after = { ...(request.alsoLeaving ? { alsoLeaving: request.alsoLeaving } : {}), ...(request.next ? { next: request.next } : {}) };
+                const after = {
+                    ...(request.alsoLeaving ? { alsoLeaving: request.alsoLeaving } : {}), ...(request.next ? { next: request.next } : {}),
+                    ...(request.leftoversOn ? { websites: request.leftoversOn } : {}), ...(request.target ? { website: request.target.websiteCode } : {}),
+                    current: deps.named?.(),
+                    ...(await agreedOf(deps, request)),
+                };
                 const result = await removeRecordedPack(await access(deps), deps.files ?? nodeRecordFiles, { projectPath: deps.projectPath, pack: request.id, log: deps.log, progress, instance: deps.instance, name: deps.nameOf?.(request.id), ...after });
                 // The last count stays until the result replaces it (owner, 2026-11-16): cleared, the
                 // window fell back to its first line for the moment before the end.

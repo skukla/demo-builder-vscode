@@ -6,7 +6,7 @@
  */
 
 import { createDemoDataHandlers } from '@/features/data-installer/handlers/demoDataHandlers';
-import { type InstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
+import { type InstallRecord, installRecordPath } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
@@ -42,6 +42,45 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         // Re-review item 3: the products the shown list deletes, so the uninstall keeps what the check removes.
         expect(seen.leaving).toHaveLength(1);
         expect(seen.leaving[0].skus).toEqual(['ZZ-ONLY-HERE', 'ZZ-JACKET', 'ZZ-JACKET-RED', 'ZZ-MADE-BY-DEMO-BUILDER']);
+    });
+
+    // DI-40: a switch keeps what holds the SC's things on the old datapack's record, which no uninstall read
+    // again, and Clear left whatever a record lists: the catalog stayed for good.
+    const left: InstallRecord = { ...PROJECT_RECORDS[0], pack: { name: 'zz-older', version: '1' }, startedAt: '2026-10-01T00:00:00.000Z', created: [{ kind: 'products', id: 'ZZ-JACKET' }] };
+
+    it('clears what an earlier datapack left too, since the uninstall finishes it', async () => {
+        const made = setUp();
+        made.files.data.set(installRecordPath(PROJECT.path, left.pack), JSON.stringify(left));
+
+        const check = checked((await made.handlers['check-demo-data'](made.context)).data);
+
+        expect(check.datapack?.name).toBe('zz-test');
+        expect(check.records.products?.removed).toContain('ZZ-JACKET');
+        expect(check.records.products?.kept).not.toContain('ZZ-JACKET');
+    });
+
+    it('leaves what a record from another Commerce instance lists', async () => {
+        const there = { ...PROJECT, componentConfigs: { 'adobe-commerce-accs': { ...PROJECT.componentConfigs?.['adobe-commerce-accs'], ACCS_GRAPHQL_ENDPOINT: 'https://na1-sandbox.api.commerce.adobe.com/TenantHere/graphql' } } };
+        const made = setUp({}, undefined, there);
+        made.files.data.set(installRecordPath(PROJECT.path, left.pack), JSON.stringify({ ...left, instance: 'TenantElsewhere' }));
+
+        const check = checked((await made.handlers['check-demo-data'](made.context)).data);
+
+        expect(check.records.products?.kept).toContain('ZZ-JACKET');
+    });
+
+    it('uninstalls what is left when the project names no datapack any more, saving nothing first', async () => {
+        const made = setUp({}, undefined, { ...PROJECT, datapack: undefined });
+
+        const { token, seen, current } = await shownWith(made);
+        const check = checked((await made.handlers['check-demo-data'](made.context)).data);
+        expect(check.datapack?.name).toBe('zz-test');
+        const res = await made.handlers['clear-demo-data'](made.context, { token, confirm: true });
+
+        expect(res.success).toBe(true);
+        expect(seen.given).toEqual(['drop']);
+        // All of it came out, so it names none again.
+        expect(current.datapack).toBeUndefined();
     });
 
     // DI-24: told only the products, the uninstall kept the pack's company for the SC's buyer in it,

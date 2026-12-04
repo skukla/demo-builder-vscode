@@ -91,7 +91,7 @@ export function OperationProgressBody({
     // The last lines shown: a push between two steps, with none under way, keeps them rather than
     // going back to "Starting" mid-run (owner walk, 2026-11-16).
     const lastLines = useRef<WaitLines | null>(null);
-    if (prompt?.fields?.length || prompt?.steps?.length) {
+    if (prompt?.fields?.length || prompt?.steps?.length || prompt?.items?.length) {
         // The question and what it needs typed, together: the modal owns the form
         // rather than handing off to a VS Code input box (owner, 2026-09-20).
         return <OperationQuestion prompt={prompt} onTyped={onTyped} />;
