@@ -42,6 +42,9 @@ jest.mock('@/features/data-installer/services/datapackTransfer', () => ({
 
 // The shared wall first, then the subject: the wall's own jest.mock calls must be registered
 // before anything it mocks is loaded.
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { makeImportHarness } from './importHandlers.testUtils';
 import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
@@ -57,6 +60,7 @@ import { StoreChangesError } from '@/features/data-installer/services/demoBuilde
 import { previewChanges } from '@/features/data-installer/services/demoBuilderEngine/storeChanges';
 import { verifyPackInstall } from '@/features/data-installer/services/demoBuilderEngine/verifyInstall';
 import type { Project } from '@/types/base';
+import { nodeRecordFiles, openInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { ErrorCode } from '@/types/errorCodes';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 import { SAVE_WRITING } from '../../../helpers/operationRowFixtures';
@@ -122,11 +126,27 @@ describe('preview-datapack-changes', () => {
             { name: 'bodea', version: 'main' },
             'library',
             ['products'],
+            {},
         );
         expect(result).toEqual({
             success: true,
             data: { datapackName: 'bodea', version: 'main', installed: true, kinds: [], kept: 'Kept 1 item changed in the Admin.' },
         });
+    });
+
+    // DI-36: the install removes the pack the project uses first, so what it made is not the store's own.
+    it('names the pack the project uses, when installing this one would uninstall it first', async () => {
+        mockedPreview.mockResolvedValue({ installed: false, kinds: [] });
+        const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-replaces-'));
+        const held = { name: 'luma', version: 'v1' };
+        await (await openInstallRecord(nodeRecordFiles, projectPath, held, () => '2026-12-04T10:00:00.000Z')).record({ kind: 'products', id: 'tee', key: 'tee' });
+        const { context } = makeImportHarness({ ...PROJECT, path: projectPath, datapack: held });
+
+        await storeChangesHandlers['preview-datapack-changes'](context, ID);
+        await storeChangesHandlers['preview-datapack-changes'](context, { datapackName: 'luma', version: 'v1' });
+        fs.rmSync(projectPath, { recursive: true });
+
+        expect(mockedPreview.mock.calls.map((call) => call[4])).toEqual([{ replaces: held }, {}]);
     });
 
     // step-07 E1 (P4-Q3): asked for, what was added by hand since the install, from the same store.

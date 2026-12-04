@@ -51,6 +51,7 @@ import { countPickable, listPickable } from '../services/demoBuilderEngine/saveS
 import type { StoreChangesDeps } from '../services/demoBuilderEngine/storeAccess';
 import { previewChanges } from '../services/demoBuilderEngine/storeChanges';
 import { verifyPackInstall } from '../services/demoBuilderEngine/verifyInstall';
+import { replacesHeld } from '../switchWords';
 import type { DatapackSetupStep } from '../types';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { resolveDatapackWriteAccess } from './datapackWriteGate';
@@ -199,6 +200,14 @@ export async function packToSave(project: Project, payload: StoreChangesPayload 
     if (!held) return {};
     const pack = { name: held.name, version: held.version };
     return (await readInstallRecord(nodeRecordFiles, project.path, pack)) ? { pack, ...(held.store ? { source: held.store } : {}) } : {};
+}
+
+/** The pack the project uses that installing `pack` would uninstall first, as the install decides it. */
+async function replacedBy(project: Project, pack: DatapackId): Promise<DatapackId | undefined> {
+    const held = project.datapack;
+    if (!held) return undefined;
+    const hasRecord = (await readInstallRecord(nodeRecordFiles, project.path, held)) !== undefined;
+    return replacesHeld(held, pack, hasRecord) ? { name: held.name, version: held.version } : undefined;
 }
 
 /**
@@ -357,7 +366,8 @@ export const storeChangesHandlers = defineHandlers({
         if ('response' in opened) return opened.response;
         try {
             const source = opened.source ?? 'installer';
-            const preview = await previewChanges(opened.deps, opened.pack, source, payload?.dataTypes);
+            const replaces = await replacedBy(opened.project, opened.pack);
+            const preview = await previewChanges(opened.deps, opened.pack, source, payload?.dataTypes, replaces ? { replaces } : {});
             const added = payload?.added === true ? { added: await addedSinceInstall(opened.deps, opened.pack, savedFrom(opened.project, opened.pack, opened.source)) } : {};
             return { success: true, data: { datapackName: opened.pack.name, version: opened.pack.version, ...preview, ...added } };
         } catch (error) {
