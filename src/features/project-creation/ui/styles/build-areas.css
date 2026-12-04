@@ -39,6 +39,11 @@
 }
 
 @media (max-width: 1180px) { /* bp: two-column stack — Build summary hidden */
+    /* With no summary beside it, the column's 960px cap would cut the area's strip short. */
+    .build-two-col .two-column-layout-left {
+        max-width: none;
+    }
+
     .build-two-col .two-column-layout-right {
         display: none;
     }
