@@ -219,9 +219,6 @@
         "clear-dalive-auth": {
             "reason": "No tool signs out of DA.live. Whether an agent should be able to is an owner decision."
         },
-        "github-change-account": {
-            "reason": "No tool switches the GitHub account (clear the token, force a fresh sign-in). sign_in covers signing in, not changing who."
-        },
         "check-recorded-datapack": {
             "reason": "No tool runs this check on its own. create_project_from_file runs the same checkRecordedPack and shows its verdict (datapackNote) before confirm:true, the same shape as check-store-view-products."
         },

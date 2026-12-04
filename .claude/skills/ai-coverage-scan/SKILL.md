@@ -70,7 +70,7 @@ listed); **6 real gaps (3%)**; 0 untriaged. The same tree under the old rule rea
 (28%). The six: settings import from a path (`importFromFile`), headless project reset
 (`resetProject`), the credential-service probe (`check-credential-service`, removed
 2026-10-28 with the shared credential, DI-6), DA.live sign-out (`clear-dalive-auth`),
-GitHub account switch (`github-change-account`), and the "Add another ERP" options read
+GitHub account switch (`github-change-account`, in `sign_in` since AI-87), and the "Add another ERP" options read
 (`getErpOwnershipOptions`).
 
 **UNTRIAGED is the number to act on.** A handler added after the last reading lands

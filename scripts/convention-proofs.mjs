@@ -362,7 +362,7 @@ const PROOFS = [
         id: 'hand-counts',
         convention: 'No sentence states how many of something the repo has now',
         enforcer: 'tests/sop/no-hand-counts.test.ts',
-        expects: /no file has more hand-typed counts than its ceiling/,
+        expects: /no file has a hand-typed count/,
         // One typed count in a file the ledger does not list.
         plant: {
             path: 'docs/zzProofCount.md',
@@ -557,18 +557,18 @@ const PROOFS = [
     },
     {
         id: 'convention-scorecard',
-        convention: 'The stated convention count matches the conventions actually written',
+        convention: 'The convention index lists the conventions actually written',
         enforcer: 'tests/sop/handbook-links.test.ts',
-        expects: /the convention scorecard matches the conventions actually stated/,
+        expects: /regenerating it would produce no change/,
         plant: {
             path: 'docs/development/handbook.md',
             append: true,
-            // Cites a REAL enforcer on purpose, so the only thing broken is the COUNT.
+            // Cites a REAL enforcer on purpose, so the only thing broken is the index.
             // Naming a fake one would trip the enforcer-exists assertion instead and
             // the proof would pass for the wrong reason.
             content: [
                 '',
-                '> **Convention.** Planted by convention-proofs.mjs — the count is now stale.',
+                '> **Convention.** Planted by convention-proofs.mjs — the index is now stale.',
                 '> Enforced by `tests/sop/handbook-links.test.ts`.',
                 // TWO trailing blanks, and it is not cosmetic: a convention block is
                 // matched up to `(?=\n\n)`, so a block ending at EOF with one newline
@@ -1508,27 +1508,6 @@ const PROOFS = [
                 '/** Planted by convention-proofs.mjs — a scan suite with no declared control. */',
                 "it('finds no violations', () => {",
                 '    expect([]).toStrictEqual([]);',
-                '});',
-                '',
-            ].join('\n'),
-        },
-    },
-    {
-        id: 'enforcer-count-stated',
-        convention: 'The stated enforcer-suite count matches the disk',
-        enforcer: 'tests/sop/tooling-registry.test.ts',
-        expects: /the stated count equals the suites in tests\/sop\//,
-        // The SAME shape of plant as the proof above, aimed at a different suite.
-        // One new file under tests/sop/ is both an undeclared scan and an
-        // uncounted enforcer, and the two enforcers catch it independently —
-        // which is the clearest demonstration available that these proofs are
-        // attributing to the right assertion rather than to "something went red".
-        plant: {
-            path: 'tests/sop/zzProofExtraScan.test.ts',
-            content: [
-                '/** Planted by convention-proofs.mjs — an enforcer the count does not know about. */',
-                "it('CONTROL: this planted suite is visible', () => {",
-                '    expect(true).toBe(true);',
                 '});',
                 '',
             ].join('\n'),
