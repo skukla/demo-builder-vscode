@@ -194,6 +194,18 @@ describe('meshDeployBaseline', () => {
             expect(mesh?.lastDeployed).toBeDefined();
         });
 
+        it('replaces the status worked out before the deploy', async () => {
+            const project = createStalenessProject({
+                componentInstances: MESH_INSTANCES,
+                meshStatusSummary: 'stale',
+            });
+            setupMockFileSystemWithHash('abc123', '');
+
+            await updateMeshState(project);
+
+            expect(project.meshStatusSummary).toBe('deployed');
+        });
+
         it('should do nothing when no mesh component', async () => {
             const project = createStalenessProject();
 

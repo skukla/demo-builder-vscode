@@ -57,6 +57,7 @@ an SC still on beta.153 gets the fix as well.
 | W3 | 12.3 | Clear Demo Data listed an attribute as removed, left it, and said Done | DI-35 (`eaee1a1f5`), seen live 2026-12-04: the attribute went and was counted |
 | W4 | before 2.1 | The preview counts companies, customer groups and shared catalogs the store already has as new | DI-36 (`2857a24ac`), seen live 2026-12-04 on an instance that has Bodea |
 | W6 | 11.3 | Uninstalling again after an uninstall that kept something asks to save "12 items changed since install": the first uninstall took them out itself | DI-39 (`01dee9aac`), seen live 2026-12-04: no question, and the rest went |
+| W7 | 14.5 | After **All Projects**, the Prompt Library named the last project with an API Mesh as open: working out the mesh status for the projects list opened each project. In beta.153 too | The list saves without opening. Seen live by the owner, 2026-12-04 |
 | W5 | 14.4 | The test said no cloud calls, but every headless demo needs an API Mesh, so an Adobe workspace | The test is corrected |
 
 ## 1. The DA.live block library without Universal Editor (EDS-71)
@@ -792,9 +793,20 @@ against came from a test browser on a Mac, so check a real window, and a Windows
    screen.
 
 Found by the owner on the way (2026-12-04): in a window about 540 pixels wide, **Final Review** cut off its
-right-hand cards. Fixed the same day: one card per row below 680 pixels. Look again after the reload.
+right-hand cards. Fixed the same day: one card per row below 680 pixels. Seen fixed by the owner after the
+reload.
 
-**Result:**
+Reached: step 4 of 4, from the owner's pictures (2026-12-04). Configure on Scratch 1028: two tabs on each of
+two lines, Storefront the last, all whole, no scrollbar, CONFIGURE beside the first. Steps 1 to 3 in **Edit Project**, which has three Commerce
+tabs, not six (Edit leaves the rest to Configure). Each tab on its own line, whole, no scrollbar, COMMERCE
+beside the first. Widened: one line again. Six tabs, in a new project, are not seen yet.
+
+Also found there: in a window of about 1,050 pixels the strip behind the area's name stopped short of the
+right edge (the column kept its 960 pixel cap). Fixed the same day, and confirmed
+by the owner.
+
+**Result:** passed 2026-12-04 (the owner was told it would be marked passed unless something looked wrong,
+and went on). Six tabs, in a new project, are looked at with the throwaway project.
 
 #### 13.2 A failed install's reason can be read (DI-33)
 
@@ -842,9 +854,9 @@ makes something due.
 3. Search for a prompt. Expect the same two columns.
 
 Reached: step 3 of 3, from the owner's pictures (2026-12-04): three across, then a searched card at half
-the narrower width with its whole name. Waits for the owner to say it passed.
+the narrower width with its whole name.
 
-**Result:**
+**Result:** passed 2026-12-04 (told the same way)
 
 ## 14. The colleague reports fixed for beta.154
 
@@ -858,7 +870,11 @@ Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on th
    turned off". A line with `[debug]` saying it is fine.
 4. Switch the setting back.
 
-**Result:**
+The owner's pictures (2026-12-04): 13 datapacks, no error. The log: one line,
+`[debug] [Data Installer] Refused: the Data Installer is turned off`, and no warning. Switched back on, the
+Data Installer's 5 datapacks are listed again.
+
+**Result:** passed 2026-12-04
 
 #### 14.2 A custom block library whose repository is gone (EDS-85)
 
@@ -915,6 +931,8 @@ making anything, because no workspace was selected.
 **Result:**
 
 #### 14.5 One prompt list for every project (AI-85)
+
+Reached: steps 1 to 3 of 6 done, 2026-12-04, with W7 fixed. With no project open the list holds the saved prompts only: "Draft Block Examples" comes with an open storefront project (step 5).
 
 **Seen by the agent 2026-12-04:** after the update, a prompt saved in one project was in the list of
 another, once, and gone from the project's file.

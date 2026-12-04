@@ -73,7 +73,7 @@ describe('StateManager.loadProjectFromPath', () => {
      * manifest would drop them, and the dashboard would show a project whose mesh status
      * had silently gone blank.
      *
-     * It is carried over ONLY for the project already selected. Carrying it onto a
+     * It is carried over for each project by its own path, open or not. Carrying it onto a
      * different project would put one project's mesh status on another's row.
      */
     describe('runtime-only state across a reload', () => {
@@ -122,6 +122,31 @@ describe('StateManager.loadProjectFromPath', () => {
             const project = await stateManager.loadProjectFromPath('/projects/other', () => []);
 
             expect(project?.meshStatusSummary).toBeUndefined();
+        });
+
+        // The projects list works out every project's mesh status and opens none of them.
+        it('keeps the mesh status of a project saved without opening it', async () => {
+            const listed = { ...createStateManagerProject(), path: '/projects/listed' };
+            const { stateManager } = managerLoading(listed);
+            await stateManager.initialize();
+            await stateManager.saveProjectConfigOnly(
+                createMockProject({ path: '/projects/listed', meshStatusSummary: 'stale' })
+            );
+
+            const project = await stateManager.loadProjectFromPath('/projects/listed', () => []);
+
+            expect(project?.meshStatusSummary).toBe('stale');
+            await expect(stateManager.hasProject()).resolves.toBe(false);
+        });
+
+        it('keeps it when a later save that opens nothing does not know it', async () => {
+            const reread = { ...createStateManagerProject(), path: '/projects/held' };
+            const { stateManager } = await holding('/projects/held', reread);
+            await stateManager.saveProjectConfigOnly(createMockProject({ path: '/projects/held' }));
+
+            const project = await stateManager.loadProjectFromPath('/projects/held', () => []);
+
+            expect(project?.meshStatusSummary).toBe(SUMMARY);
         });
     });
 

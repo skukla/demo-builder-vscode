@@ -178,7 +178,9 @@ describe('dashboardHandlers', () => {
             expect(result.success).toBe(true);
             const projects = dataOf(result).projects;
             expect(projects[0].meshStatusSummary).toBe('stale');
-            expect(context.stateManager.saveProject).toHaveBeenCalled();
+            expect(context.stateManager.saveProjectConfigOnly).toHaveBeenCalledWith(project);
+            // `saveProject` would also open it, and showing the list opens nothing.
+            expect(context.stateManager.saveProject).not.toHaveBeenCalled();
         });
 
         it('should set meshStatusSummary to deployed when no changes detected', async () => {

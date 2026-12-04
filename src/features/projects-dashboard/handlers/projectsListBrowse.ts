@@ -66,7 +66,9 @@ export const handleGetProjects: MessageHandler = async (
                     } else {
                         project.meshStatusSummary = 'not-deployed';
                     }
-                    await context.stateManager.saveProject(project);
+                    // Never `saveProject`: that also OPENS the project, so showing the list put
+                    // one back right after All Projects had closed it (beta.154 walk, W7).
+                    await context.stateManager.saveProjectConfigOnly(project);
                 } catch {
                     project.meshStatusSummary = 'unknown';
                 }
