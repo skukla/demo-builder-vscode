@@ -18,10 +18,10 @@
  * @module features/data-installer/services/demoBuilderEngine/urlKeyClashes
  */
 
-import { CATEGORY_KIND, type CategoryPack, childrenWhere, findChild, parseCategoryPack } from './categoriesKind';
+import { CATEGORY_KIND, type CategoryPack, TREE_ROOT_ID, childrenWhere, findChild, parseCategoryPack } from './categoriesKind';
 import type { CreatedObject } from './installRecord';
 import { ownedKey } from './kindContext';
-import { keyOf } from './packForm';
+import { ROOT_KEY, keyOf } from './packForm';
 import type { RootPlacement } from './packRoot';
 import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { CommerceGet } from '@/types/commerceWire';
@@ -55,6 +55,51 @@ export interface ClashScope {
     owned: ReadonlyMap<string, string | null>;
 }
 
+/** Where the store stands with a pack's categories, as the install would find them. */
+export interface PlacedCategories {
+    /** Each the store has, by the pack's name for it. */
+    found: Set<string>;
+    /** Each it lacks under a parent it has: what the install would create first. */
+    lacking: Array<{ category: PackCategory; parentId: number }>;
+}
+
+/** The root a pack keeps of its own, when the store has it; with none of its own, the store's root. */
+async function rootPlaced(get: CommerceGet, root: CategoryPack['root_category'], scope: ClashScope): Promise<number | undefined> {
+    if (!root) return scope.storeRootId;
+    const mine = scope.owned.get(ownedKey(CATEGORY_KIND, ROOT_KEY));
+    if (mine === null) return undefined;
+    return mine === undefined ? findChild(get, TREE_ROOT_ID, root.name) : Number(mine);
+}
+
+/**
+ * Walk a pack's categories from the root down, as the install does (`installCategories`): one is the
+ * store's when a category of its name is under the same parent.
+ */
+export async function placeInStore(get: CommerceGet, pack: CategoryPack, scope: ClashScope): Promise<PlacedCategories> {
+    const rows = [...pack.categories].sort((a, b) => depth(a.category.path) - depth(b.category.path));
+    // The path's first name stands for the root (`installCategories`).
+    const top = pack.root_category?.name ?? rows[0]?.category.path.split('/')[0] ?? '';
+    const rootId = await rootPlaced(get, pack.root_category, scope);
+    // A path the store already has, by its id; one the install would create (or leave out) is absent.
+    const existing = new Map<string, number>(rootId === undefined ? [] : [[top, Number(rootId)]]);
+    const placed: PlacedCategories = { found: new Set(pack.root_category && rootId !== undefined ? [ROOT_KEY] : []), lacking: [] };
+    for (const { category } of rows) {
+        const parentId = existing.get(category.path);
+        if (parentId === undefined) continue;
+        const key = keyOf(CATEGORY_KIND, { category }) ?? '';
+        // As the install decides it (`findOrCreate`): its own by id, one the SC deleted left out.
+        const mine = scope.owned.get(ownedKey(CATEGORY_KIND, key));
+        if (mine === null) continue;
+        const found = mine ?? (await findChild(get, parentId, category.name));
+        if (found === undefined) placed.lacking.push({ category, parentId });
+        else {
+            existing.set(`${category.path}/${category.name}`, Number(found));
+            placed.found.add(key);
+        }
+    }
+    return placed;
+}
+
 /**
  * The pack's categories that would take a url key the store already uses under the same parent.
  *
@@ -62,23 +107,9 @@ export interface ClashScope {
  */
 export async function findUrlKeyClashes(get: CommerceGet, categories: CategoryPack['categories'], scope: ClashScope): Promise<UrlKeyClash[]> {
     const madeIds = new Set(scope.created.filter((o) => o.kind === CATEGORY_KIND).map((o) => o.id));
-    const rows = [...categories].sort((a, b) => depth(a.category.path) - depth(b.category.path));
-    // The path's first name stands for the store's root (`installCategories`).
-    const top = rows[0]?.category.path.split('/')[0] ?? '';
-    // A path the store already has, by its id; one the install would create (or leave out) is absent.
-    const existing = new Map<string, number>([[top, scope.storeRootId]]);
+    const { lacking } = await placeInStore(get, { categories }, scope);
     const clashes: UrlKeyClash[] = [];
-    for (const { category } of rows) {
-        const parentId = existing.get(category.path);
-        if (parentId === undefined) continue;
-        // As the install decides it (`findOrCreate`): its own by id, one the SC deleted left out.
-        const mine = scope.owned.get(ownedKey(CATEGORY_KIND, keyOf(CATEGORY_KIND, { category }) ?? ''));
-        if (mine === null) continue;
-        const found = mine ?? (await findChild(get, parentId, category.name));
-        if (found !== undefined) {
-            existing.set(`${category.path}/${category.name}`, Number(found));
-            continue;
-        }
+    for (const { category, parentId } of lacking) {
         const urlKey = packUrlKey(category);
         const taken = (await childrenWhere(get, parentId, 'url_key', urlKey)).find((c) => !madeIds.has(String(c.id)));
         if (taken) clashes.push({ name: category.name, urlKey, storeCategory: taken.name ?? String(taken.id) });

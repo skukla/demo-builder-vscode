@@ -11,15 +11,16 @@ status: active
 
 ## Held (owner, 2026-11-30)
 
-The work is done on `fix/di-25-uninstall-additions` and is **not merged**. It is held until the owner
-confirms the new test Commerce instance and the live cycle below has run on it.
+The work is done on `fix/di-25-uninstall-additions` and is **not merged**. It is held until the live cycle
+below has run.
 
 Why: this is an engine change, and `src/features/data-installer/CLAUDE.md` requires the live cycle
-before an engine change is done. The shared-catalog unassign and the put-back assign this change sends
-during an uninstall have never been sent to Commerce from an uninstall, and the old test instance may
-be retired, so nothing has been run live.
+before an engine change is done.
 
-The live cycle that releases it, on the new test store, through the MCP tools, with the owner's go:
+**Where it stands (2026-12-04):** steps 1 to 4 passed live on `ba944e5ed`. Left: step 5 (the reset), and
+the two rules for a replaced datapack below (tests 11.7 and 11.8).
+
+The live cycle that releases it, through the MCP tools, with the owner's go:
 
 1. `install_datapack` a B2B datapack that makes a shared catalog. The note's check says all match.
 2. `preview_datapack_changes`, then `install_datapack` again with the same pack: nothing to update, add
@@ -35,20 +36,52 @@ The live cycle that releases it, on the new test store, through the MCP tools, w
    same result, and the answer's `datapack` says "Its datapack was uninstalled. Took … out of the shared
    catalog <name>; …". In the Reset window, with Uninstall Datapack ticked, the row says only "Took …".
 
-Questions the live cycle must also answer (re-review, 2026-11-30):
+What the live cycle answered (2026-12-04):
 
-- Do Commerce B2B's `assignCategories` and `unassignCategories` also assign or unassign the categories'
-  products? If so, a put-back could add products to the catalog that were not in it before.
-- Is assigning a member a catalog already holds harmless? The put-back assumes so: it assigns back the
-  batch that failed too, since a failure with no answer (a timeout) may come after Commerce applied it.
-- How is a 400 "does not exist" from an unassign counted? `removeAssignmentPairs` treats a 404, a 410
-  and a 400 whose words say gone (`isAlreadyGone`) as done, so the detach counts those members as taken
-  out and says they stay in the store.
-- **For the owner:** an install that replaces the pack (Switch, a newer version) removes the old pack
-  through the same removal, so it now detaches too. If the new pack makes a catalog of the same name,
-  the SC's product taken out of the old one is not in the new one. Is that what the owner wants?
+- `assignCategories` brings none of the categories' products into the catalog, and `unassignCategories`
+  takes none out.
+- Assigning or unassigning twice answers `true` and changes nothing, so a put-back of something still
+  there is harmless. Unassigning a product that is not in the catalog answers `true` too.
+- The uninstall took 55 seconds for 56 products.
+
+## A replaced datapack (owner, 2026-12-04)
+
+"A different datapack clears the old catalog away and keeps your products in the store. A newer version
+of the same datapack leaves the catalog and your products in it alone." Same datapack means the same
+name, whatever the version. Reset, Delete, Uninstall and both Clears are as they were.
+
+- **A different datapack:** uninstalled as any uninstall is, and the result after the switch has the
+  "Took …" line.
+- **Another version of the same one:** nothing is taken out of its shared catalogs. One holding the SC's
+  things stays, with them in it, and the new version's own things go in beside them.
+- **Who owns the catalog then:** the new version. What stayed moves from the old version's install record
+  to the new one's (`carryWhatStayed`). Left on the old one, no project named that record any more, and no
+  uninstall would ever have taken the catalog. It goes for everything that stays, not only catalogs: a
+  company kept for the SC's buyer was lost the same way.
+- **What the SC reads:** nothing about what stayed, since it is in use and not left over. The Debug Logs
+  say it.
+- **A version that names the catalog differently** for the same customer group is given the catalog that
+  is there, since Commerce holds one per group. It used to be read as the store's own, and the old name as
+  one the datapack no longer has, so Update could take it out with what it had just put in. The record now
+  says the new name (`catalogNames.ts`). The catalog keeps its old name in Commerce.
+- **Changes saved as a new datapack on the way** to a newer version: still the same datapack. It goes by
+  the one the project had, not by the name the save gave what is removed (`sameDatapack`).
+- **What stays and is not as the datapack left it** (the SC renamed a category that also holds their
+  product, then dropped their changes) is brought to the next version's own row. Read as unedited, it would
+  have kept the SC's name for good, with nothing to say so.
+- **The wizard's Edit** uninstalls and installs in two jobs, so it tells the uninstall what comes next.
+  Before, a catalog that stayed stopped the Edit. It now says the "Took …" line too, as an information
+  message once the Edit is done, and so does Configure's Uninstall First.
+- **The preview** before another version counts a catalog that will stay as there already, not as new.
+- **Save As, and back:** the SC's saved copy is a different datapack in which their product and its place
+  in the catalog are rows. Going to it, back, and to it again puts the product in the catalog each time
+  (`engine-replaceCatalog.test.ts`).
+- **Another website or store view:** the new version takes nothing over. A record spans one place. The
+  kept catalog is said and stays on the old version's record, as before.
+- **Not changed:** when a different datapack comes next and the old catalog must stay (the SC's company is
+  in it), it is kept and said, and stays on the old datapack's record, which no project names.
 - A reinstall's own removals (`repeatInstall.applyRemovals`) do not detach: a catalog the pack no
-  longer has that holds the SC's things is kept there, as before (its comments now say so).
+  longer has that holds the SC's things is kept, and said.
 
 Section 11 of `.rptc/plans/beta-154-release-tests/overview.md` is this cycle as tests. It is walked on
 this branch's build, before the merge.
@@ -86,8 +119,7 @@ what the pack did not make from a pack container that would then go, while those
 - **All or nothing:** if Commerce refuses part of the unassign, what was taken out is assigned back.
   Only if that is refused too does the note say plainly what is no longer in the kept catalog.
 - **Every door says it:** the Datapacks screen's result, the agent's note, Reset's row, Delete's row and
-  the results of Clear Demo Data and Clear Commerce Instance. Edit and Configure have no line for a clean removal, so they do not say it
-  yet (open, below). Review Records decides the same way, writing nothing.
+  the results of Clear Demo Data and Clear Commerce Instance. Edit and Configure say it as an information message (since 2026-12-04). Review Records decides the same way, writing nothing.
 - **The question is unchanged:** it asks about changes only, as before DI-25. Detaching needs no answer,
   since nothing is lost, so an additions count would only add noise.
 - **Save is unchanged:** it saves everything the SC added into their datapack, and puts none of it on the
@@ -121,9 +153,6 @@ the new test store once the owner confirms it. Nothing here has been run live.
 
 ## Open
 
-- Edit (changing the datapack) and Configure (Uninstall First before a connection change) do not show
-  "Took … out of the shared catalog …" after a clean removal: neither has a place for a line when the
-  datapack all came out (final review F5, left as is for now).
 - The keep-or-delete decision (`decideRemovals`) now runs twice when a pack catalog holds something to
   take out: once to learn whether the catalog would go once emptied (reading only), and again on the
   store as it is after the unassign (final review F3, left as is for now). Watch the time on the live

@@ -34,6 +34,11 @@ export interface ImportRequest {
      */
     replaces?: DatapackId;
     /**
+     * With `replaces`: the demo's pack is another version of `id`, though its changes were just saved as a
+     * new datapack, whose name `replaces` then has. Without it the names say (`NextDatapack`).
+     */
+    sameDatapack?: true;
+    /**
      * Update only (step-07 U1): the version the demo has installed, of which `id` is a newer version.
      * Its install record is carried over to `id` first, so the install writes only what the newer
      * version changed and keeps what the SC edited since (the record's fingerprints). Without it a
@@ -46,6 +51,22 @@ export interface ImportRequest {
      * going (`decideRemovals`).
      */
     alsoLeaving?: AlsoLeaving;
+    /**
+     * A removal only, Demo Builder's engine only: the datapack installed right after it, when the caller
+     * installs one itself (an Edit). An import that replaces the demo's pack says this by `replaces`.
+     */
+    next?: NextDatapack;
+}
+
+/**
+ * The datapack a removal makes room for, and where it goes. Another version of the one removed leaves
+ * its shared catalogs alone and takes on what stays (`removeRecordedPack`; owner, 2026-12-04).
+ */
+export interface NextDatapack {
+    pack: DatapackId;
+    target?: ImportTarget;
+    /** It is another version of the one the demo had, whatever name a save just gave the one removed. */
+    sameDatapack?: true;
 }
 
 /**

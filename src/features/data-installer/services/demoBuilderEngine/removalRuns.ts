@@ -19,7 +19,7 @@
  */
 
 import { nounOf } from '../../plainFailure';
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { ASSIGNMENT_KINDS, type AssignmentKind } from './b2bKeys';
 import { type BulkRemovalAccess, removeProductsInBulk } from './bulkRemoval';
 import { impliedRemovals } from './impliedRemovals';
@@ -124,8 +124,11 @@ export async function takeBackAll(
 ): Promise<RefusedRemoval[]> {
     const implied = impliedRemovals(take);
     const refused: RefusedRemoval[] = [];
+    const went = new Set<CreatedObject>();
     const gone = async (objects: readonly CreatedObject[]) => {
-        const along = [...objects, ...objects.flatMap((o) => implied.takesWith.get(o) ?? [])];
+        // A link in a shared catalog goes with the catalog or its member, and is counted once.
+        const along = [...objects, ...objects.flatMap((o) => implied.takesWith.get(o) ?? [])].filter((o) => !went.has(o));
+        along.forEach((o) => went.add(o));
         await recorder.drop(...along);
         after(along);
     };
@@ -183,7 +186,7 @@ const NAMED_REFUSALS = 10;
  */
 export function refusedRemovalsLine(refused: readonly RefusedRemoval[], again: 'Installing' | 'Uninstalling'): string | undefined {
     if (refused.length === 0) return undefined;
-    const rows = refused.slice(0, NAMED_REFUSALS).map((row) => `${dataTypeLabel(row.kind).toLowerCase()} ${row.key} (${row.reason.replace(/\.$/u, '')})`);
+    const rows = refused.slice(0, NAMED_REFUSALS).map((row) => `${dataTypeWords(row.kind)} ${row.key} (${row.reason.replace(/\.$/u, '')})`);
     const count = refused.length === 1 ? '1 item' : `${refused.length.toLocaleString('en-US')} items`;
     // datapack-words: not on screen
     const more = refused.length > NAMED_REFUSALS ? `; and ${refused.length - NAMED_REFUSALS} more, each still on the record` : '';

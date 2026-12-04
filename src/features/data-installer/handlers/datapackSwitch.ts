@@ -128,7 +128,8 @@ export async function settleReplacement(
     const replaced = settled.saved?.id ?? { name: held.name, version: held.version };
     const heldName = await heldDisplayName(context, held);
     return {
-        request: { ...request, replaces: replaced },
+        // By the pack the demo had: a save as a new datapack renames only what is removed (owner's rule, 2026-12-04).
+        request: { ...request, replaces: replaced, ...(held.name === request.id.name ? { sameDatapack: true as const } : {}) },
         replaces: replacedName(held, heldName),
         ...(held.name === request.id.name ? { replacesVersion: versionLabel(held.version) } : {}),
         ...(settled.saved ? { saved: settled.saved, savedAs: savedLabel(settled.saved, held, heldName, payload) } : {}),

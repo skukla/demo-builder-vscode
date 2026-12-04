@@ -24,8 +24,8 @@ import { plainFailure } from '@/features/data-installer/plainFailure';
 import type { DatapackRemovalChanges } from '@/features/data-installer/removalChanges';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
-import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
+import type { RemovalContext } from '@/features/data-installer/services/projectDatapackInstall';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
@@ -167,9 +167,10 @@ function anyRemoved(perType: Record<string, string> | undefined): boolean {
  * it, since going on would leave the data with no record (walk F96, step-07 D2). A removal that took
  * everything clears the project's pack (`forgetRemovedPack`); one that left part in the store on
  * purpose keeps it. It says also whether part of the data came out before it stopped, for a reset
- * row to say what happened to the store (review, 2026-11-13). `alsoLeaving` is a clearing's (Clear
- * Demo Data, Clear Commerce Instance): everything its wipe deletes right after, so what holds only
- * that counts as going (DI-24). A reset passes nothing.
+ * row to say what happened to the store (review, 2026-11-13). `after` is what follows it:
+ * a clearing's (Clear Demo Data, Clear Commerce Instance) `alsoLeaving`, everything its wipe deletes
+ * next, so what holds only that counts as going (DI-24); an Edit's `next`, the datapack it installs,
+ * which takes on what stays when it is another version of this one. A reset passes nothing.
  *
  * @returns why the data was not all removed and whether some was, or `{}` when it all was
  */
@@ -178,7 +179,7 @@ export async function removeProjectSampleDataOutcome(
     context: HandlerContext,
     report: ReportStage,
     askName?: SaveAsAnswering,
-    alsoLeaving?: AlsoLeaving,
+    after?: RemovalContext,
 ): Promise<DatapackRemoval> {
     try {
         // The SC's changes first: this door's question was already asked, and keeping the work is
@@ -211,8 +212,8 @@ export async function removeProjectSampleDataOutcome(
                 (sd) => report(step, removalLine(sd.detail, typesLine(sd.done, sd.total, sd.processing))),
                 'remove',
             ),
-            // A clearing's: what its wipe deletes next counts as going (step-06 C3 re-review, DI-24).
-            ...(alsoLeaving ? [{ alsoLeaving }] : []),
+            // A clearing's wipe counts as going (step-06 C3 re-review, DI-24); an Edit's next datapack, see `NextDatapack`.
+            ...(after ? [after] : []),
         );
 
         if (result.ran && result.outcome !== 'success') {

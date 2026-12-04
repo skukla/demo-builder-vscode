@@ -34,7 +34,7 @@ import {
     clearShown,
     websitesInWords,
 } from '../services/demoDataWipe/wipeRun';
-import { type WipeUnfinished, readWipeUnfinished, rememberWipeUnfinished } from '../services/demoDataWipe/wipeUnfinished';
+import { type WipeUnfinished, lookAgainAt, readWipeUnfinished, rememberWipeUnfinished } from '../services/demoDataWipe/wipeUnfinished';
 import { clearAgainLine, notUninstalled, partKeptLine, packForgotten, settingsSetBack, uninstalledFirst } from '../ui/clearDemoDataWords';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { answerOf, checkPlan } from './demoDataCheck';
@@ -192,20 +192,13 @@ export function noteUnfinished(deps: DemoDataDeps, context: HandlerContext, open
 }
 
 /**
- * A wipe that stopped after the datapack came out: whatever it may have half-done, the next clearing
- * looks again at every group, set and attribute the list meant to remove, with what an earlier note
- * named. Only widens what is looked at (`wipeUnfinished.ts`).
+ * Left before the first datapack is uninstalled, so after a clearing that stops, however it stops, the
+ * next one looks again at every group, set and attribute the list meant to remove, with what an
+ * earlier note named (`lookAgainAt`). The wipe's end puts its own in its place.
  */
 export async function noteStopped(deps: DemoDataDeps, context: HandlerContext, opened: Opened, plan: WipePlan): Promise<void> {
     const before = await readWipeUnfinished(deps.files, opened.project.path).catch(() => undefined);
-    const earlier = before?.scopeKey === plan.scopeKey ? before : undefined;
-    const merged = (a: readonly (string | number)[], b: readonly (string | number)[] = []) => [...new Set([...a, ...b])];
-    await noteUnfinished(deps, context, opened, {
-        scopeKey: plan.scopeKey,
-        groups: merged(plan.groups.map((g) => g.groupId), earlier?.groups) as number[],
-        sets: merged(plan.attributeSets.map((s) => s.id), earlier?.sets) as number[],
-        attributes: merged(plan.attributes.map((a) => a.code), earlier?.attributes) as string[],
-    });
+    await noteUnfinished(deps, context, opened, lookAgainAt(plan, before));
 }
 
 /**
@@ -287,6 +280,7 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
         release();
         return { success: false, error: plainLine`That list is for ${websitesInWords(shown.plan.check)}, not the websites this project uses now. Check again.` };
     }
+    if (shown.removing) await noteStopped(deps, context, opened, shown.plan);
     const uninstalled = shown.removing ? await uninstallFirst(deps, context, opened, claimed) : undefined;
     if (uninstalled && 'response' in uninstalled) return (release(), uninstalled.response);
     const lead = uninstalled ? plainLine`${uninstalledFirst(uninstalled.name, uninstalled.leftInStore, uninstalled.said)} ` : plain('');
@@ -301,7 +295,6 @@ async function clearIn(deps: DemoDataDeps, plans: ShownPlans, context: HandlerCo
         }
     } catch (error) {
         if (!claimed.run.writing()) release();
-        if (uninstalled) await noteStopped(deps, context, opened, shown.plan);
         const failed = failure(context, error, plain("This project's websites could not be cleared."));
         return { ...failed, error: plainLine`${lead}${failed.error ?? plain('')}` };
     }

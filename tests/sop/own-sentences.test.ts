@@ -102,12 +102,15 @@ import {
  * to 121 (AI-84): the one-time tip's message is typed `PlainText`. A tenth (2026-12-03, EDS-113):
  * `handedOn` 330 -> 331, not a sentence: the verdict on a brand's links in head.html
  * (`blockLibraryReplace.ts`) goes to the same list as a block's, which `describeLeftBlock` words.
+ * An eleventh (2026-12-04, DI-25): `handedOn` 331 -> 332, no new sentence: an Edit's datapack part now
+ * answers why it stopped beside a note, so `executorEditApply.ts` takes the same sentence, typed
+ * `PlainText` and still read where it is written (`datapackNotChanged`), out of an object.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 331,
+    handedOn: 332,
     callsNotFollowed: 38,
 };
 

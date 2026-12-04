@@ -250,19 +250,12 @@ interface Interrupted {
 
 /**
  * Removals that stopped part way, before any wipe write (fifth review F7): stopped as a changed store
- * stops the clearing, naming what came out, with Clear Again, the stop noted so the next clearing
- * finishes the job; why goes to the logs. The token is given back: Retry skips the packs already out.
+ * stops the clearing, naming what came out, with Clear Again; the next clearing finishes the job, from
+ * the note left first (`noteStopped`); why goes to the logs. The token is given back: Retry skips the packs already out.
  */
-async function stoppedBetweenRemovals(
-    deps: DemoDataDeps,
-    context: HandlerContext,
-    opened: Opened,
-    claimed: Claimed,
-    stop: Interrupted,
-): Promise<HandlerResponse> {
+function stoppedBetweenRemovals(context: HandlerContext, claimed: Claimed, stop: Interrupted): HandlerResponse {
     claimed.release();
     const out = stop.done.filter((u) => !u.skipped).map((u) => u.name);
-    if (out.length > 0) await noteStopped(deps, context, opened, claimed.shown.plan);
     context.logger.warn(`${LOG_PREFIX} The clearing stopped between removals: ${String(stop.interrupted)}`);
     return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
 }
@@ -371,17 +364,17 @@ async function clearIn(
         release();
         return { success: false, error: plainLine`The datapacks of these projects changed since the list was made, so nothing was cleared: ${plainAnd(stale.map(plainName))}. Check again.` };
     }
+    if (claimed.removals.length > 0) await noteStopped(deps, context, opened, shown.plan);
     const first = await uninstallEach(deps, context, opened, claimed);
     if ('response' in first) return (release(), first.response);
-    if ('interrupted' in first) return stoppedBetweenRemovals(deps, context, opened, claimed, first);
+    if ('interrupted' in first) return stoppedBetweenRemovals(context, claimed, first);
     const load = (path: string): Promise<Project | undefined> => projectNow(context, opened, path);
     let uninstalled: Uninstalled[];
     try {
         uninstalled = await takeWhatIsFree(removalRun(deps, context, opened, claimed), load, first);
     } catch (error) {
-        return stoppedBetweenRemovals(deps, context, opened, claimed, { interrupted: error, done: first });
+        return stoppedBetweenRemovals(context, claimed, { interrupted: error, done: first });
     }
-    const ran = uninstalled.some((u) => !u.skipped);
     let wiping = false;
     try {
         // The records as the removals left them: only the packs that came out whole stop being respected.
@@ -392,7 +385,6 @@ async function clearIn(
     } catch (error) {
         // Before the wipe began, only removals have run: Retry skips the packs already out.
         if (!wiping || !claimed.run.writing()) release();
-        if (ran) await noteStopped(deps, context, opened, shown.plan);
         if (error instanceof WipeChangedError) {
             // What had already come out and Clear Again, as the project's Clear says it; why goes to the logs.
             context.logger.warn(`${LOG_PREFIX} ${error.message}`);

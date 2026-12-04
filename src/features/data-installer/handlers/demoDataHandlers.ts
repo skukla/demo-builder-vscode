@@ -107,7 +107,7 @@ export const DEFAULT_DEMO_DATA_DEPS: DemoDataDeps = {
     erp: findWipeErp,
     // No button spinner waits on it, so the notification shows Chrome starting (`openCommerceAdmin`).
     openAdmin: (project) => openCommerceAdmin(project, { notify: true }),
-    remove: (project, context, report, given, leaving) => removeProjectSampleDataOutcome(project, context, report, { given }, leaving),
+    remove: (project, context, report, given, leaving) => removeProjectSampleDataOutcome(project, context, report, { given }, { alsoLeaving: leaving }),
     changes: (context, project) => readRemovalChangesOf(context, project),
     ownNames: (context) => ownNames(context),
 };

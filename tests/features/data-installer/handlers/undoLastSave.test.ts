@@ -194,6 +194,7 @@ describe('the job', () => {
             // Where the held save is installed, from its install record.
             target: { websiteCode: 'luma_site', storeCode: 'luma_en' },
             replaces: { name: NAME, version: NEWEST },
+            sameDatapack: true,
         });
     });
 

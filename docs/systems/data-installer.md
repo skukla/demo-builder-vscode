@@ -180,6 +180,11 @@ which lists every object the install made. It never removes by name.
   project naming the old pack; the project names the new pack once the old one is gone, so a reset
   then removes the new one. Agents get the same through `install_datapack` (`changes`,
   `saveAs`, `CHANGES_NEED_ANSWER`). Installing the same version again replaces nothing.
+  **The old pack's shared catalog** (owner, 2026-12-04, DI-25): a different pack clears it away, the SC's
+  own products and categories taken out of it first and left in the store. Another version of the same
+  pack leaves one that holds them alone, with them in it, and what stayed moves onto the new version's
+  install record (`installRecordUpdate.ts`, `carryWhatStayed`), so it is still the pack's to bring up to
+  date and to remove. An Edit in the wizard does the same (`ImportRequest.next`).
 - **What a removal keeps is decided several reads at a time** (2026-11-09, `removers.ts`,
   `fewReadsAtOnce.ts`). Before anything is taken out, `decideRemovals` asks of each container the
   record lists whether something not being removed sits in it (a category's products and child

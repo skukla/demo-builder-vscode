@@ -318,10 +318,10 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         description:
             'What installing a datapack again would change in this project\'s store: by data kind, how many ' +
             'things Demo Builder made would be updated to the pack, added, removed, or kept because they were ' +
-            'changed in the Admin, with a few names each. A kind with installsWith is no data type of its own ' +
+            'changed in the Admin, and how many the store already has and an install leaves as they are (inStore), with a few names each. A kind with installsWith is no data type of its own ' +
             '(attribute_options go in with product_attributes): an install asks for that one instead. ' +
             'Writes nothing. installed:false means Demo Builder ' +
-            'never installed the pack here, so every row would be new. root (a pack with a root category of its ' +
+            'never installed the pack here. root (a pack with a root category of its ' +
             "own) says where it would go: under the store's own root, or a root of its own with one Admin step. " +
             'settings names what an install would change in the store configuration, by path with old and new value, and ' +
             'settings.layer the settings layer they come from (a library pack named <pack>-settings). ' +
@@ -523,7 +523,9 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             "Installing another pack over the one the project uses (Demo Builder installed it) is a switch (the screen's " +
             'Switch), and installing another version of that pack works the same way: the pack in use is uninstalled first, ' +
             'in the same job, as uninstall_datapack uninstalls it, then this one installs; an uninstall that fails installs ' +
-            'nothing (stoppedAt replacing) and the project keeps naming the old pack, else it names the new one. Changes ' +
+            'nothing (stoppedAt replacing) and the project keeps naming the old pack, else it names the new one. ' +
+            "A different pack's switch clears the old pack's shared catalogs away and keeps the user's own products and categories " +
+            'in the store, saying what it took out; another version of the same pack leaves a shared catalog holding them as it is, with them in it. Changes ' +
             "the user made since it was installed are saved into the user's own pack first; when the old pack is not " +
             'theirs, this names the changes and installs nothing until changes answers: keep saves them as a new pack ' +
             'named by saveAs, drop loses them. Ask the user. Installing the same version again uninstalls nothing.',

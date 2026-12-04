@@ -25,7 +25,7 @@
  * and every customer in it, to group 1 (General). So the company's admin customer, when the same
  * removal lists it, and the catalog its recorded company assignment names, with that catalog's
  * group, are kept with it, in its one line. The assignment itself stays by `decideRemovals`' rule:
- * an assignment goes only when neither side it links is staying.
+ * an assignment stays while a side it links stays and neither goes.
  *
  * Every kept container is named as the store calls it now: `GET company/{id}` (`company_name`),
  * `GET sharedCatalog/{id}` (`name`), `GET customerGroups/{id}` (`code`), else the record's key.

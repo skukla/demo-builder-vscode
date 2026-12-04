@@ -17,7 +17,7 @@ import { plain } from '@/core/utils/plainText';
 import { createMockProject } from '../../../helpers/projectFake';
 import { PROJECT_RECORDS, sandbox } from '../services/demoDataWipe/wipe.testUtils';
 import { RESET_RULE_CASES } from '../../../helpers/resetRuleOrders';
-import { ADMIN_64, BUYER_65, CATALOG_20, COMPANY_28, b2bInstance, settingsInstance } from '../../../helpers/commerceWipeInstanceFixtures';
+import { ADMIN_64, BUYER_65, CATALOG_20, COMPANY_28, GROUP_30, LONE_SHOPPER, WIPER_1, WIPERS_SET, attributeInstance, b2bInstance, settingsInstance } from '../../../helpers/commerceWipeInstanceFixtures';
 import { PROJECT, packRemoval, setUp, TEST_SITE_SHOPPER, cleanStore, checked, type Store } from './demoDataHandlers.testUtils';
 
 describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
@@ -264,6 +264,106 @@ describe('clear-demo-data, the datapack uninstalled first (step 06 C3)', () => {
         expect(end?.rows?.find((r) => r.label === 'Orders')).toMatchObject({ status: 'warning', problem: { text: '1 order needs closing in the Commerce Admin.', failed: false } });
         expect(end?.warning).toBe('Some of it needs the Commerce Admin.');
         expect(end?.offer).toEqual({ action: 'open-commerce-admin' });
+    });
+});
+
+/**
+ * DI-35 (live, 2026-12-04): `winter_tire`, made by hand, was listed as removed. The uninstall took the
+ * pack's product and set, which were all that led to it, and the clearing answered Done and left it.
+ */
+describe('clear-demo-data removes what the list showed, though the uninstall took what led to it', () => {
+    /** The pack made the product and its set; the attribute in both is the store's own. */
+    const ATTRIBUTE_RECORD: InstallRecord = { ...PROJECT_RECORDS[0], created: [{ kind: 'products', id: WIPER_1.sku }, { kind: 'attribute_sets', id: String(WIPERS_SET.attribute_set_id) }] };
+    const takeSet = (store: Store): void => {
+        if (store.data.instance) store.data.instance.sets = store.data.instance.sets.filter((s) => s !== undefined && s.attribute_set_id !== WIPERS_SET.attribute_set_id);
+    };
+
+    async function listed(record: InstallRecord, store: Store, after: (store: Store) => void = takeSet, outcome?: DatapackRemoval | Error) {
+        const made = setUp({}, store, PROJECT, record);
+        const removes = packRemoval(store, made.files, made.seen, { settings: after });
+        made.deps.remove = outcome
+            ? async (...args) => {
+                  await removes(...args);
+                  if (outcome instanceof Error) throw outcome;
+                  return outcome;
+              }
+            : removes;
+        const handlers = createDemoDataHandlers(made.deps);
+        const list = checked((await handlers['check-demo-data'](made.context)).data);
+        const clear = () => handlers['clear-demo-data'](made.context, { token: list.token, confirm: true });
+        const again = async () => checked((await handlers['check-demo-data'](made.context)).data);
+        return { made, list, clear, again };
+    }
+    const attributeStore = () => sandbox({ products: [WIPER_1], customers: [], orders: [], instance: attributeInstance() });
+    const rowsOf = (res: unknown): OperationRow[] => (res as { rows?: OperationRow[] }).rows ?? [];
+
+    it('an attribute made by hand, in the pack\'s set and on its product', async () => {
+        const store = attributeStore();
+        const { list, clear, again } = await listed(ATTRIBUTE_RECORD, store);
+        expect(list.records.product_attributes.removed).toEqual(['wiper_size']);
+
+        const res = await clear();
+
+        expect(store.sent.map((w) => w.path)).toEqual(['products/attributes/wiper_size']);
+        expect(res.data).toMatchObject({ removed: { attributes: 1 }, failed: [] });
+        expect(rowsOf(res).find((r) => r.kind === 'product_attributes')).toMatchObject({ status: 'success', line: 'Done' });
+        expect((await again()).total).toBe(0);
+    });
+
+    it("an attribute set and a customer group made by hand, which only the pack's product and customer were in", async () => {
+        const store = sandbox({ products: [WIPER_1], customers: [LONE_SHOPPER], orders: [], instance: attributeInstance({ groups: [GROUP_30] }) });
+        const record: InstallRecord = { ...PROJECT_RECORDS[0], created: [{ kind: 'products', id: WIPER_1.sku }, { kind: 'customers', id: String(LONE_SHOPPER.id) }] };
+        const { clear } = await listed(record, store, () => undefined);
+
+        await clear();
+
+        expect(store.sent.map((w) => w.path)).toEqual([`customerGroups/${GROUP_30.id}`, `products/attribute-sets/${WIPERS_SET.attribute_set_id}`, 'products/attributes/wiper_size']);
+    });
+
+    it('says on its row and in the answer what stayed after all, never Done, and looks at it again next time', async () => {
+        const store = attributeStore();
+        // Another demo put it in its own set while the uninstall ran: that set stays, so it stays.
+        const nowUsed = (s: Store): void => {
+            takeSet(s);
+            s.data.instance?.setAttributes[41].push({ attribute_code: 'wiper_size' });
+        };
+        const { clear, again } = await listed(ATTRIBUTE_RECORD, store, nowUsed);
+
+        const res = await clear();
+
+        expect(store.sent).toStrictEqual([]);
+        expect(rowsOf(res).find((r) => r.kind === 'product_attributes')).toMatchObject({
+            status: 'warning',
+            problem: { text: "Couldn't remove 1 of the attributes: still in use, or part of a datapack." },
+        });
+        expect(res.note).toContain('Could not remove 1 of the attributes (wiper_size: still in use, or part of a datapack).');
+        expect(res.warning).toBe('Not everything was cleared.');
+        expect((await again()).records.product_attributes.kept).toEqual(['wiper_size']);
+    });
+
+    it('says a type Commerce did not answer for again, rather than Done', async () => {
+        const store = attributeStore();
+        const unreadable = (s: Store): void => {
+            takeSet(s);
+            if (s.data.instance) s.data.instance.failing = [/^products\/attributes\/wiper_size/u];
+        };
+        const { clear } = await listed(ATTRIBUTE_RECORD, store, unreadable);
+
+        const res = await clear();
+
+        expect(rowsOf(res).find((r) => r.kind === 'product_attributes')?.problem?.text).toBe("Couldn't check the attributes again, so what was left of them stayed.");
+        expect(res.data).toMatchObject({ unfinished: { attributes: ['wiper_size'] } });
+    });
+
+    it.each<[string, DatapackRemoval | Error]>([
+        ['part-way', { kept: plain('The job stopped.'), partly: true }],
+        ['with no answer', new Error('socket hang up')],
+    ])('lists it again after an uninstall that stopped %s', async (_how, outcome) => {
+        const { clear, again } = await listed(ATTRIBUTE_RECORD, attributeStore(), takeSet, outcome);
+
+        expect((await clear()).success).toBe(false);
+
+        expect((await again()).records.product_attributes.removed).toEqual(['wiper_size']);
     });
 });
 

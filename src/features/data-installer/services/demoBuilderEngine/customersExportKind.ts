@@ -58,6 +58,10 @@ function byCustomer(rows: readonly CustomerExportRow[]): Map<string, CustomerExp
     return customers;
 }
 
+/** What a pack in the import form calls its customers: none when it holds no such rows. */
+export const exportedCustomerKeys = (records: unknown): string[] =>
+    records === undefined ? [] : [...byCustomer(parseCustomersExport(records)).keys()];
+
 /** One customer's rows as this store takes them: its website and store view, its group's id here. */
 async function forStore(
     ctx: KindContext,

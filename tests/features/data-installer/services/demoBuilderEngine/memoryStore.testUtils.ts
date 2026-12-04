@@ -7,12 +7,13 @@
  * products, and is the one entry. The rest lives beside it, one part per job, each answering the routes
  * the engine reads and writes in their `commerceWire` shapes: attributes and sets
  * (`memoryStore.attributes`), inventory (`memoryStore.inventory`), customers and promotions
- * (`memoryStore.people`). Like Commerce it gives a new category its id and path, a new product's custom
+ * (`memoryStore.people`), companies and shared catalogs (`memoryStore.b2b`). Like Commerce it gives a new category its id and path, a new product's custom
  * options and their values their own ids, so a capture that kept them would carry this store's ids, and
  * deleting a product deletes its stock quantities. Any other route answers 404.
  */
 
 import { attributePart } from './memoryStore.attributes.testUtils';
+import { b2bPart } from './memoryStore.b2b.testUtils';
 import { inventoryPart } from './memoryStore.inventory.testUtils';
 import { peoplePart } from './memoryStore.people.testUtils';
 import {
@@ -54,6 +55,10 @@ export interface MemoryStore {
     customers: ReturnType<typeof peoplePart>['customers'];
     rules: ReturnType<typeof peoplePart>['rules'];
     coupons: ReturnType<typeof peoplePart>['coupons'];
+    companies: ReturnType<typeof b2bPart>['companies'];
+    catalogs: ReturnType<typeof b2bPart>['catalogs'];
+    /** What each shared catalog holds, by its id. */
+    catalogHoldings: ReturnType<typeof b2bPart>['held'];
 }
 
 const urlKey = (c: StoreCategory) =>
@@ -64,7 +69,8 @@ export function memoryStore(): MemoryStore {
     const ids = idSource();
     const attributes = attributePart(ids);
     const inventory = inventoryPart(ids);
-    const people = peoplePart(ids);
+    const people = peoplePart(ids, (id) => [...b2b.companies.values()].some((c) => Number(c.super_user_id) === id));
+    const b2b = b2bPart(ids, people);
     const categories = new Map<number, StoreCategory>([[ROOT.id, ROOT]]);
     const products = new Map<string, CommerceProduct>();
     const sent: MemoryStore['sent'] = [];
@@ -152,6 +158,7 @@ export function memoryStore(): MemoryStore {
         [/^products\?/u, productList],
         ...inventory.reads,
         ...people.reads,
+        ...b2b.reads,
     ];
     const writes: WriteRoute[] = [
         [
@@ -180,7 +187,11 @@ export function memoryStore(): MemoryStore {
                     values: o.values?.map((v) => ({ ...v, option_type_id: ids.next() })),
                 }));
                 const made: CommerceProduct = {
+                    // Shown in catalog and search, as Commerce makes a product that says nothing of it.
+                    visibility: 4,
                     ...product,
+                    // Sold on the one website, as the import's `product_websites` puts it there.
+                    extension_attributes: { website_ids: [1], ...product.extension_attributes },
                     id: ids.next(),
                     attribute_set_id: setIdOf(
                         product.attribute_set_id
@@ -225,10 +236,31 @@ export function memoryStore(): MemoryStore {
                 return true;
             },
         ],
-        ['DELETE', /^categories\/(\d+)$/u, (_body, m) => (categories.delete(Number(m[1])), true)],
+        [
+            'PUT',
+            /^categories\/(\d+)$/u,
+            (body, m) => {
+                const id = Number(m[1]);
+                const was = categories.get(id);
+                if (!was) throw new Error(`memoryStore: no category ${id} to update`);
+                const made = { ...was, ...(body as { category: StoreCategory }).category, id };
+                categories.set(id, made);
+                return made;
+            },
+        ],
+        [
+            'DELETE',
+            /^categories\/(\d+)$/u,
+            (_body, m) => {
+                // Live, 2026-12-04: a category leaves every shared catalog with it (DI-39).
+                b2b.dropCategory(Number(m[1]));
+                return categories.delete(Number(m[1]));
+            },
+        ],
         ...attributes.writes,
         ...inventory.writes,
         ...people.writes,
+        ...b2b.writes,
     ];
 
     const get: CommerceGet = async (path) => {
@@ -264,5 +296,8 @@ export function memoryStore(): MemoryStore {
         customers: people.customers,
         rules: people.rules,
         coupons: people.coupons,
+        companies: b2b.companies,
+        catalogs: b2b.catalogs,
+        catalogHoldings: b2b.held,
     };
 }

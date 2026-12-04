@@ -22,6 +22,8 @@ import type {
 import { ErrorCode } from '@/types/errorCodes';
 import { installRecordPath } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import type { OperationRow } from '@/types/webviewPayloads';
+import { WIPER_1, attributeInstance } from '../../../helpers/commerceWipeInstanceFixtures';
+import { sandbox } from '../services/demoDataWipe/wipe.testUtils';
 import { cleanStore } from './demoDataHandlers.testUtils';
 import {
     ELSEWHERE,
@@ -103,6 +105,19 @@ describe('check-demo-data, the instance (step 06 C4)', () => {
 });
 
 describe('clear-commerce-instance (step 06 C4)', () => {
+    // DI-35: the neighbour's uninstall takes the one product that leads to a set and attribute made by hand.
+    it('removes a listed set and attribute whose last product an uninstall took', async () => {
+        const store = sandbox({ products: [WIPER_1], customers: [], orders: [], instance: attributeInstance() });
+        const made = instanceSetUp({ store, records: [[NB, recordOf('nb-pack', SITE, [WIPER_1.sku])], [FAR, FAR_RECORD]] });
+        const check = await shown(made);
+        expect(check.records.product_attributes.removed).toEqual(['wiper_size']);
+
+        const res = await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
+
+        expect(writes(made)).toEqual(['products/attribute-sets/40', 'products/attributes/wiper_size']);
+        expect(res.data).toMatchObject({ removed: { attributeSets: 1, attributes: 1 }, failed: [] });
+    });
+
     it("uninstalls each project's datapack first, each read from disk at its step with its own answer, then wipes", async () => {
         const made = instanceSetUp({ changes: { [NB.path]: NB_CHANGES } });
         const { token } = await shown(made);

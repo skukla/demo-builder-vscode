@@ -20,19 +20,21 @@
  *
  * A container that would take the SC's own things with it is kept too: a category with a
  * category in it, an attribute set with products in it, or a cart rule with coupons in it, that this engine did not make
- * (`decideRemovals` in `removers.ts`, which a whole-pack removal and the preview use as well). Unlike a
- * whole-pack removal, it takes nothing out of a shared catalog first (`catalogDetach.ts`, DI-25): a catalog
- * the pack no longer has that holds the SC's things is kept.
+ * (`decideRemovals` in `removers.ts`, which a whole-pack removal and the preview use as well). Unlike an
+ * uninstall, it takes nothing out of a shared catalog first (`catalogDetach.ts`): one holding the SC's things stays.
+ * A company's admin is the pack's own, and stays while its company does (`companyAdmins.ts`).
  *
  * @module features/data-installer/services/demoBuilderEngine/repeatInstall
  */
 
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { leaveAdopted } from './adoptedObjects';
 import { rowTakesOptions } from './attributeInputs';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, addMissingOptions, parseAttributeRows } from './attributesKind';
+import { CUSTOMER_KIND } from './b2bKeys';
 import { updateCartRule } from './cartRulesKind';
 import { updateCompany } from './companiesKind';
+import { comparedObjects, namedAsAdmin, withCompanyAdmins } from './companyAdmins';
 import { updateCoupon } from './couponsKind';
 import { updateCustomer, updateCustomerGroup } from './customerKinds';
 import { fingerprintRow } from './fingerprint';
@@ -48,7 +50,7 @@ import { tryRow } from './refusedRows';
 import { type RefusedRemoval, takeBackAll } from './removalRuns';
 import { type KeptContainer, decideRemovals } from './removers';
 import { counted } from './rowCount';
-import { READABLE_KINDS, packKindIn, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
+import { READABLE_KINDS, packKindIn, packRowsOf, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
 import { type OwnedChange, decideOwnedChange } from '@/core/utils/ownedChange';
 import {
     PlainError,
@@ -133,22 +135,25 @@ function refreshedOf(kind: string, object: CreatedObject, current: string | unde
     return { ...object, fingerprint: current, wrote };
 }
 
-async function planKind(ctx: KindContext, kind: string, recorded: CreatedObject[], records: unknown): Promise<Omit<KindPlan, 'packKind'>> {
+async function planKind(ctx: KindContext, kind: string, recorded: CreatedObject[], items: Items): Promise<Omit<KindPlan, 'packKind'>> {
     const copies = await readCopies(ctx, productLookups(ctx), kind, recorded);
-    const rows = rowsByKey(kind, records);
+    const rows = packRowsOf(kind, items);
+    // A customer the pack names only as a company's admin: made with its company, so never a row to add.
+    const own = kind === CUSTOMER_KIND ? rowsByKey(kind, items[kind]) : rows;
     const objects = recorded.map((object) => packKeyOf(kind, object, copies.get(object.id), rows));
     const planned = objects.map((object): PlannedObject => {
         const row = object.key === undefined ? undefined : rows.get(object.key);
         const copy = copies.get(object.id);
         const current = copy === undefined ? undefined : fingerprintRow(copy);
+        const asAdmin = row !== undefined && !own.has(object.key ?? '') && namedAsAdmin(row, copy);
         const refreshed = refreshedOf(kind, object, current, row);
         const fresh = refreshed ? { refreshed } : {};
         if (object.key === undefined || object.fingerprint === undefined) return { object, outcome: 'leave-not-ours', row, ...fresh };
-        const outcome = decideOwnedChange({ recorded: object.fingerprint, current, wanted: wantedOf(kind, object, row, copy, current) });
+        const outcome = decideOwnedChange({ recorded: object.fingerprint, current, wanted: asAdmin ? current : wantedOf(kind, object, row, copy, current) });
         return { object, outcome, row, ...fresh };
     });
     const known = new Set(objects.map((o) => o.key).filter((k): k is string => k !== undefined));
-    return { kind, objects: planned, added: [...rows.keys()].filter((key) => !known.has(key)) };
+    return { kind, objects: planned, added: [...own.keys()].filter((key) => !known.has(key)) };
 }
 
 /**
@@ -160,9 +165,9 @@ export async function planRepeat(ctx: KindContext, items: Items, created: readon
     const kinds = READABLE_KINDS.filter((kind) => packKindIn(kind, items) in items);
     const plans = await inLanes(kinds, async (kind): Promise<KindPlan> => {
         const packKind = packKindIn(kind, items);
-        return { ...(await planKind(ctx, kind, created.filter((o) => o.kind === kind), items[packKind])), packKind };
+        return { ...(await planKind(ctx, kind, comparedObjects(kind, items, created), items)), packKind };
     });
-    return [...plans.values()];
+    return withCompanyAdmins([...plans.values()], created);
 }
 
 const objectSlot = (object: CreatedObject): string => JSON.stringify([object.kind, object.id]);
@@ -329,10 +334,8 @@ export interface Removals {
 }
 
 /**
- * Take out what the pack no longer has, keeping a category or set that holds what this engine
- * did not make (`decideRemovals`, the rule a whole-pack removal applies too, without its shared-catalog
- * detach, DI-25: a catalog holding the SC's things is kept here, not emptied), and drop from the
- * record what is gone from both.
+ * Take out what the pack no longer has, keeping a container that holds what this engine did not make
+ * (`decideRemovals`), and drop from the record what is gone from both.
  */
 export async function applyRemovals(ctx: KindContext, plans: readonly KindPlan[]): Promise<Removals> {
     for (const { object } of plans.flatMap((p) => p.objects).filter((o) => o.outcome === 'gone')) await ctx.recorder.drop(object);
@@ -363,7 +366,7 @@ export function tookOutLine(tookOut: readonly CreatedObject[]): PlainText | unde
     if (tookOut.length === 0) return undefined;
     const counts = new Map<string, number>();
     for (const o of tookOut) counts.set(o.kind, (counts.get(o.kind) ?? 0) + 1);
-    const kinds = [...counts].map(([kind, n]) => plainLine`${plainName(dataTypeLabel(kind).toLowerCase())} (${n})`);
+    const kinds = [...counts].map(([kind, n]) => plainLine`${plainName(dataTypeWords(kind))} (${n})`);
     return plainLine`Took out ${items(tookOut.length)} the datapack no longer has: ${plainAnd(kinds)}.`;
 }
 

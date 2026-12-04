@@ -186,7 +186,7 @@ async function applyInPlace(
     );
     // After the integrations, as in creation: a pack lands on the finished project.
     // A datapack part that stopped says why; the rest of the Edit stands (owner Q1).
-    const datapackStopped = await applyDatapackChange(
+    const { stopped: datapackStopped, note: datapackNote } = await applyDatapackChange(
         context, project, config, datapack, progressTracker, packageChange.resets, runStep,
     );
     if (datapackStopped) warnings.push(datapackStopped);
@@ -197,7 +197,8 @@ async function applyInPlace(
     project.lastModified = new Date();
     await context.stateManager.saveProject(project);
     if (warnings.length > 0) void showPlainWarning(plainJoin(warnings));
-    if (ending.notes.length > 0) void vscode.window.showInformationMessage(ending.notes.join(' '));
+    const notes = [...(datapackNote ? [datapackNote] : []), ...ending.notes];
+    if (notes.length > 0) void vscode.window.showInformationMessage(plainJoin(notes));
     // The sentinel the wizard's progress screen finishes on, with what the Edit left to finish.
     await reportProjectCreated(progressTracker, project, context.logger, 'Changes applied');
     return true;

@@ -27,7 +27,7 @@ import {
     askSaveAsNameWith,
     removeProjectSampleDataOutcome,
 } from '@/features/eds/services/reset/edsResetDatapack';
-import { type DatapackRemoval, removalSays } from '@/features/eds/services/reset/resetDatapackStep';
+import { type DatapackRemoval, datapackNote, removalSays } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { HandlerContext } from '@/types/handlers';
@@ -95,6 +95,9 @@ export function connectionAnswerDeps(context: HandlerContext): ConnectionAnswerD
                     return { success: notUninstalled(displayName, removal) === undefined };
                 },
             );
+            // It all came out: where the changes went first, and what stays in the store out of a shared catalog (DI-25).
+            const note = notUninstalled(displayName, removal) ? undefined : datapackNote(removal);
+            if (note) void vscode.window.showInformationMessage(note);
             return removal;
         },
     };

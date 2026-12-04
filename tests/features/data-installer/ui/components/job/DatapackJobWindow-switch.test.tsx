@@ -26,6 +26,7 @@ import {
     mockRequest,
     shownStep,
 } from './DatapackJobWindow.testUtils';
+import { kindChanges } from '../../../../../helpers/changePreviewFixtures';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -134,6 +135,15 @@ describe('the summary', () => {
 
         expect(await heading('Switch to Bodea?')).toBeInTheDocument();
         expect(screen.getByText('Uninstalls Luma from Tailspin Test, then installs Bodea. Bodea adds:')).toBeInTheDocument();
+    });
+
+    it('says the new datapack adds nothing new when the store already has all of it (DI-36)', async () => {
+        holding(NOTHING, { preview: { success: true, data: { installed: false, kinds: [kindChanges('b2b_companies', { inStore: 3 })] } } });
+        await openSwitch();
+
+        expect(await heading('Switch to Bodea?')).toBeInTheDocument();
+        expect(screen.getByText('Uninstalls Luma, then installs Bodea. Bodea adds nothing new.')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).toBeNull();
     });
 
     it('says when the changes could not be checked, and still offers Switch', async () => {

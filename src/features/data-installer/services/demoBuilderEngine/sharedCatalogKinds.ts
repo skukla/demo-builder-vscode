@@ -7,7 +7,7 @@
  *   recorded (`previous.held`), so removal can tell what Commerce put there from what the SC did
  *   (the setup guide's catalogs do the same, step 06). Commerce holds one catalog per customer
  *   group: when the pack's group already has one, that catalog stands in for the pack's, is
- *   never recorded, and takes the pack's assignments (step 14; the service reads Commerce's
+ *   never recorded (unless an earlier version of the pack made it: `catalogNames.ts`), and takes the pack's assignments (step 14; the service reads Commerce's
  *   refusal the same way, and this also looks first, since the list names each catalog's group).
  * - the three assignment kinds: a company, a category (by url key) or a product (by SKU) the
  *   catalog does not hold yet is assigned, and each one assigned is recorded as its own pair,
@@ -151,8 +151,8 @@ function takeStandIn(ctx: KindContext, name: string, catalog: CommerceSharedCata
     ctx.log(`used shared catalog ${catalog.name} for ${name}: its customer group already has that catalog`);
 }
 
-/** The store's catalog for a customer group, if it has one. */
-const catalogOfGroup = (catalogs: readonly CommerceSharedCatalog[], group: number | undefined) =>
+/** The store's catalog for a customer group, if it has one: the install uses it in place of the pack's. */
+export const catalogInPlaceOf = (catalogs: readonly CommerceSharedCatalog[], group: number | undefined) =>
     group === undefined ? undefined : catalogs.find((c) => c.customer_group_id === group);
 
 /** Make each catalog the store lacks, custom, and record it with what it held when made. */
@@ -168,8 +168,8 @@ async function installCatalog(ctx: KindContext, lk: ProductLookups, row: Catalog
     // Step 14 item 3: a catalog Commerce refuses, or whose group was skipped, is skipped; the rest go on.
     const made = await tryRow(ctx, { kind: CATALOG_KIND, key: row.name }, async () => {
         const group = row.customer_group_id === undefined ? undefined : await lk.groupId(String(row.customer_group_id));
-        if (catalogOfGroup(existing, group)) {
-            takeStandIn(ctx, row.name, catalogOfGroup(existing, group));
+        if (catalogInPlaceOf(existing, group)) {
+            takeStandIn(ctx, row.name, catalogInPlaceOf(existing, group));
             return [];
         }
         const sharedCatalog: CommerceSharedCatalog = {
@@ -183,7 +183,7 @@ async function installCatalog(ctx: KindContext, lk: ProductLookups, row: Catalog
         return createRecorded(ctx, [{ kind: CATALOG_KIND, key: row.name }], async () => {
             const answer = await postCatalog(ctx, sharedCatalog);
             if (answer === undefined) {
-                takeStandIn(ctx, row.name, catalogOfGroup(await readCatalogs(ctx.get), group));
+                takeStandIn(ctx, row.name, catalogInPlaceOf(await readCatalogs(ctx.get), group));
                 return [];
             }
             const id = Number(answer);
@@ -207,15 +207,18 @@ const ROUTES: Record<AssignmentKind, { verb: string; list: keyof SharedCatalogHe
     [CATALOG_PRODUCTS_KIND]: { verb: 'Products', list: 'products', body: (refs) => ({ products: refs.map((sku) => ({ sku })) }) },
 };
 
-/** The kinds whose skipped rows an assignment kind's members can be. */
-const MEMBER_KINDS: Record<AssignmentKind, readonly string[]> = {
+/** The kinds an assignment kind's members are recorded under, and skipped as: a gift card is a product too. */
+export const MEMBER_KINDS: Record<AssignmentKind, readonly string[]> = {
     [CATALOG_COMPANIES_KIND]: [COMPANY_KIND],
     [CATALOG_CATEGORIES_KIND]: ['categories'],
     [CATALOG_PRODUCTS_KIND]: ['products', 'giftcards'],
 };
 
+/** What a catalog holds of a kind, each member as `memberRef` names it. */
+export const heldRefs = (kind: AssignmentKind, held: SharedCatalogHeld): Set<string> => new Set(held[ROUTES[kind].list].map(String));
+
 /** This store's id (or SKU) for a member the pack names; a member skipped by this install is refused by name. */
-async function memberRef(ctx: KindContext, kind: AssignmentKind, member: string): Promise<string> {
+export async function memberRef(ctx: KindContext, kind: AssignmentKind, member: string): Promise<string> {
     needsUnskipped(ctx.session, MEMBER_KINDS[kind], member);
     if (kind === CATALOG_PRODUCTS_KIND) return member;
     if (kind === CATALOG_CATEGORIES_KIND) return productLookups(ctx).categoryId(member);
@@ -246,13 +249,18 @@ export async function installAssignments(ctx: KindContext, kind: AssignmentKind,
 async function assignToCatalog(ctx: KindContext, kind: AssignmentKind, name: string, ofCatalog: readonly FlatAssignment[], catalogs: readonly CommerceSharedCatalog[]): Promise<void> {
     const route = ROUTES[kind];
     const standIn = ctx.session.catalogStandIns?.get(name);
-    const catalog = catalogs.find((c) => c.name === name) ?? catalogs.find((c) => standIn !== undefined && c.id === standIn);
+    // The one this engine made is known by its id: it may have another name in the store (`catalogNames.ts`, or an SC's rename).
+    const own = ownedId(ctx.session, CATALOG_KIND, name);
+    const catalog =
+        catalogs.find((c) => own != null && String(c.id) === own) ??
+        catalogs.find((c) => c.name === name) ??
+        catalogs.find((c) => standIn !== undefined && c.id === standIn);
     if (catalog?.id === undefined) {
         // Step 14 item 3: a catalog the store lacks (or this install skipped) skips what goes in it, by name.
         skipPairs(ctx, kind, ofCatalog, new MissingNameError(CATALOG_KIND, name, plainLine`Commerce has no shared catalog named ${plainName(name)}.`));
         return;
     }
-    const held = new Set((await readHeld(ctx.get, catalog.id))[route.list].map(String));
+    const held = heldRefs(kind, await readHeld(ctx.get, catalog.id));
     const adding: Array<{ ref: string; key: string; pair: FlatAssignment }> = [];
     for (const pair of ofCatalog) {
         const key = assignmentKey(pair);

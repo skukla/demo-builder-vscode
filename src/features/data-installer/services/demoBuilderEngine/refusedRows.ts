@@ -20,7 +20,7 @@
 
 import { nounOf } from '../../plainFailure';
 import type { SkipCause } from '../../types';
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { type CatalogSession, type KindContext, MissingNameError, type SkippedRow } from './kindContext';
 import { plainLine, plainName } from '@/core/utils/plainText';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
@@ -162,7 +162,7 @@ export function skippedLine(skipped: readonly SkippedRow[] | undefined): string 
     if (!skipped || skipped.length === 0) return undefined;
     const rows = skipped
         .slice(0, NAMED_SKIPS)
-        .map((row) => `${dataTypeLabel(row.kind).toLowerCase()} ${row.key} (${row.reason.replace(/\.$/u, '')})`);
+        .map((row) => `${dataTypeWords(row.kind)} ${row.key} (${row.reason.replace(/\.$/u, '')})`);
     const count = skipped.length === 1 ? '1 row' : `${skipped.length} rows`;
     const more = skipped.length > NAMED_SKIPS ? `; and ${skipped.length - NAMED_SKIPS} more, each in the skipped list` : '';
     // datapack-words: not on screen

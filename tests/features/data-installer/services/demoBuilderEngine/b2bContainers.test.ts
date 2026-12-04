@@ -12,6 +12,7 @@
  */
 
 import { filterBy } from '@/features/data-installer/services/demoBuilderEngine/b2bReads';
+import { impliedRemovals } from '@/features/data-installer/services/demoBuilderEngine/impliedRemovals';
 import type { CreatedObject } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { containersLine, decideRemovals, keptObjects } from '@/features/data-installer/services/demoBuilderEngine/removers';
 import { fakeContext, page } from './demoBuilderEngine.testUtils';
@@ -235,8 +236,10 @@ describe('a shared catalog and its customer group', () => {
 
         const { take, kept } = await decideRemovals(ctx.get, NEWEST_FIRST);
 
-        // The catalog stays, so what is assigned to it stays too: no write touches a kept catalog.
-        expect(take.map((o) => `${o.kind}/${o.id}`)).toEqual(['b2b_companies/27', 'customers/62', 'customers/61']);
+        // The company's place in the kept catalog leaves the record with the company (DI-39), with no write
+        // to the catalog: Commerce drops it with the company.
+        expect(take.map((o) => `${o.kind}/${o.id}`)).toEqual(['b2b_shared_catalog_company_assignments/19/27', 'b2b_companies/27', 'customers/62', 'customers/61']);
+        expect([...impliedRemovals(take).covered].map((o) => o.kind)).toEqual(['b2b_shared_catalog_company_assignments']);
         expect(keptObjects(kept)).toEqual([CATALOG, GROUP]);
         expect(containersLine(kept)).toBe(
             'Kept the shared catalog ZZ Test Catalog DB08 and its customer group ZZ Test Catalog DB08: the customer group holds 1 customer you added.',
@@ -257,7 +260,7 @@ describe('a shared catalog and its customer group', () => {
 
         const { take, kept } = await decideRemovals(ctx.get, NEWEST_FIRST);
 
-        expect(take.map((o) => `${o.kind}/${o.id}`)).toEqual(['b2b_companies/27', 'customers/62', 'customers/61']);
+        expect(take.map((o) => `${o.kind}/${o.id}`)).toEqual(['b2b_shared_catalog_company_assignments/19/27', 'b2b_companies/27', 'customers/62', 'customers/61']);
         expect(keptObjects(kept)).toEqual([CATALOG, GROUP]);
         expect(containersLine(kept)).toBe(
             'Kept the shared catalog ZZ Test Catalog DB08 and its customer group ZZ Test Catalog DB08: the shared catalog holds 1 product you added.',
@@ -379,7 +382,8 @@ describe("a company holding the SC's customer, in its own shared catalog", () =>
 });
 
 describe('an assignment', () => {
-    it("stays while the category it puts in a catalog is kept, though the catalog is going", async () => {
+    // DI-39: left on the record, it read as the SC's change at the next uninstall, the catalog being gone.
+    it('goes with its catalog, though the category it puts there is kept', async () => {
         const ctx = await fakeContext({
             'sharedCatalog/41': { id: 41, name: 'Platinum Buyer', type: 0 },
             'sharedCatalog/41/companies': '[]',
@@ -392,6 +396,7 @@ describe('an assignment', () => {
 
         const { take } = await decideRemovals(ctx.get, [pair, obj('categories', '50'), catalog]);
 
-        expect(take).toEqual([catalog]);
+        expect(take).toEqual([pair, catalog]);
+        expect(impliedRemovals(take).takesWith.get(catalog)).toEqual([pair]);
     });
 });

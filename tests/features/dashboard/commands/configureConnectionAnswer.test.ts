@@ -15,7 +15,7 @@ jest.mock('@/features/eds/services/reset/edsResetDatapack', () => ({
 import { plain } from '@/core/utils/plainText';
 import * as vscode from 'vscode';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
-import { LEFT_LINE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
+import { DETACHED_LINE, LEFT_LINE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 import { createMockProject } from '../../../helpers/projectFake';
 import {
     answerConnectionChange,
@@ -122,6 +122,18 @@ describe('answerConnectionChange', () => {
 // D6 review O3: the live uninstall runs behind a progress notification that only narrates; a failure
 // is said once, by the save's own error (`answerConnectionChange` throws it).
 describe('connectionAnswerDeps', () => {
+    // DI-25: the save goes on, and what came out of a shared catalog and stays in the store is said.
+    it('says what stays in the store once it all came out, and nothing when there is nothing to say', async () => {
+        jest.clearAllMocks();
+        const { uninstall } = connectionAnswerDeps(createMockHandlerContext());
+        mockRemove.mockResolvedValueOnce({ detached: DETACHED_LINE });
+        await uninstall(createMockProject(), 'Luma');
+        mockRemove.mockResolvedValueOnce({});
+        await uninstall(createMockProject(), 'Luma');
+
+        expect((vscode.window.showInformationMessage as jest.Mock).mock.calls).toEqual([[DETACHED_LINE]]);
+    });
+
     it('says nothing itself when the uninstall stops: the save reports it once', async () => {
         jest.clearAllMocks();
         mockRemove.mockResolvedValue({ kept: 'Commerce could not be reached.' });

@@ -16,8 +16,10 @@ import {
     notFound,
     page,
 } from './memoryStore.routes.testUtils';
+import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceCoupon, CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceCustomer, CommerceCustomerGroup } from '@/types/commerceWire';
+import { DELETE_COMPANY_ADMIN_REFUSED_DB08 } from '../../../../helpers/commerceB2bFixtures';
 
 /** Commerce's own groups, as a new store has them. */
 function storeGroups(): Map<number, CommerceCustomerGroup> {
@@ -44,8 +46,12 @@ function searched<T extends object>(
     );
 }
 
-/** The customers and promotions, and their routes. */
-export function peoplePart(ids: IdSource): StorePart & {
+/**
+ * The customers and promotions, and their routes.
+ *
+ * @param isAdmin - whether a customer is a standing company's admin, whose delete Commerce refuses
+ */
+export function peoplePart(ids: IdSource, isAdmin: (id: number) => boolean = () => false): StorePart & {
     groups: Map<number, CommerceCustomerGroup>;
     customers: Map<number, CommerceCustomer>;
     rules: Map<number, CommerceSalesRule>;
@@ -127,7 +133,25 @@ export function peoplePart(ids: IdSource): StorePart & {
                     return made;
                 },
             ],
-            ['DELETE', /^customers\/(\d+)$/u, remove(customers)],
+            [
+                'DELETE',
+                /^customers\/(\d+)$/u,
+                (_body, m) => {
+                    const { message, status } = DELETE_COMPANY_ADMIN_REFUSED_DB08;
+                    if (isAdmin(Number(m[1]))) throw new CommerceReadError(message, status);
+                    return customers.delete(Number(m[1]));
+                },
+            ],
+            [
+                // An update is the store's copy with the pack's fields over it (`updateCustomer`), whole.
+                'PUT',
+                /^customers\/(\d+)$/u,
+                (body, m) => {
+                    const { customer } = body as { customer: CommerceCustomer };
+                    customers.set(Number(m[1]), customer);
+                    return customer;
+                },
+            ],
             [
                 'POST',
                 /^salesRules$/u,

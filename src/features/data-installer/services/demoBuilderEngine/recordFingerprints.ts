@@ -14,7 +14,10 @@
  * @module features/data-installer/services/demoBuilderEngine/recordFingerprints
  */
 
+import { isAssignmentKind } from './b2bKeys';
+import { readHeld } from './b2bReads';
 import type { CaptureResult } from './capture';
+import { comparedObjects } from './companyAdmins';
 import { fingerprintRow } from './fingerprint';
 import type { CreatedObject, ObjectUpdate } from './installRecord';
 import type { KindContext } from './kindContext';
@@ -22,8 +25,9 @@ import { keyOf } from './packForm';
 import { GIFT_CARD_KIND } from './productKinds';
 import { type ProductLookups, productLookups } from './productLookups';
 import { inLanes } from './readLanes';
+import { heldRefs, splitPair } from './sharedCatalogKinds';
 import { STORE_CONFIG_KIND, rebasedSetting } from './storeConfigKind';
-import { type ProductsSeen, READABLE_KINDS, onceInventory, packKindIn, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
+import { type ProductsSeen, READABLE_KINDS, onceInventory, packKindIn, packRowsOf, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
 import { storeFormOfAttribute } from './swatchCarry';
 import type { CommerceProduct } from '@/types/commerceWire';
 
@@ -46,7 +50,7 @@ function hashed(kind: string, object: CreatedObject, copy: unknown, rows: Map<st
 function rowsOnce(items: Record<string, unknown>): (kind: string) => Map<string, unknown> {
     const indexed = new Map<string, Map<string, unknown>>();
     return (kind) => {
-        if (!indexed.has(kind)) indexed.set(kind, rowsByKey(kind, items[packKindIn(kind, items)]));
+        if (!indexed.has(kind)) indexed.set(kind, packRowsOf(kind, items));
         return indexed.get(kind) as Map<string, unknown>;
     };
 }
@@ -82,7 +86,8 @@ async function copiesByKind(ctx: KindContext, objects: readonly CreatedObject[],
  * @param items - the pack's rows, by kind, for the hash of the row each object was made from
  */
 export async function recordFingerprints(ctx: KindContext, items: Record<string, unknown>): Promise<CommerceProduct[]> {
-    const pending = ctx.recorder.created.filter((o) => o.fingerprint === undefined && packKindIn(o.kind, items) in items);
+    const kinds = [...new Set(ctx.recorder.created.map((o) => o.kind))].filter((kind) => packKindIn(kind, items) in items);
+    const pending = kinds.flatMap((kind) => comparedObjects(kind, items, ctx.recorder.created)).filter((o) => o.fingerprint === undefined);
     const read: CommerceProduct[] = [];
     const copies = await copiesByKind(ctx, pending, productLookups(ctx), (products) => void read.push(...products));
     const rowsOf = rowsOnce(items);
@@ -95,6 +100,39 @@ export async function recordFingerprints(ctx: KindContext, items: Record<string,
     }
     if (updates.length > 0) await ctx.recorder.update(...updates);
     return read;
+}
+
+/** Drop each recorded link of a shared catalog that the catalog, read now, does not hold. */
+async function dropEndedLinks(ctx: KindContext): Promise<void> {
+    const links = ctx.recorder.created.flatMap((o) => (isAssignmentKind(o.kind) ? [{ kind: o.kind, id: o.id, ...splitPair(o.id) }] : []));
+    const ended: typeof links = [];
+    for (const catalogId of new Set(links.map((l) => l.catalogId))) {
+        // Unread is not proof: its links stay recorded.
+        const held = await readHeld(ctx.get, Number(catalogId)).catch(() => undefined);
+        if (held) ended.push(...links.filter((l) => l.catalogId === catalogId && !heldRefs(l.kind, held).has(l.ref)));
+    }
+    if (ended.length > 0) await ctx.recorder.drop(...ended);
+}
+
+/**
+ * After a removal that kept part (DI-39): hash again what is still on the record and moved. Taking the
+ * rest out changes what stays: a cart rule's condition no longer names a category that went. Read as
+ * it was, that is an SC's change at the next uninstall, which then asked about what nobody had done.
+ * The SC's own changes were settled before the removal began (`settleChangesBeforeRemoval`).
+ *
+ * An object never hashed stays so, and one that could not be read keeps its hash. A link its shared
+ * catalog was read not to hold any more leaves the record: an uninstall before DI-39 left such links.
+ */
+export async function rehashAfterRemoval(ctx: KindContext): Promise<void> {
+    await dropEndedLinks(ctx);
+    const left = ctx.recorder.created.filter((o) => o.fingerprint !== undefined);
+    const copies = await copiesByKind(ctx, left, productLookups(ctx));
+    const updates = left.flatMap(({ kind, id, fingerprint }): ObjectUpdate[] => {
+        const copy = copies.get(kind)?.get(id);
+        const now = copy === undefined ? fingerprint : fingerprintRow(copy);
+        return now === fingerprint ? [] : [{ kind, id, fingerprint: now }];
+    });
+    if (updates.length > 0) await ctx.recorder.update(...updates);
 }
 
 /**

@@ -168,6 +168,31 @@ Demo Data if anything stays).
 
 **Result:**
 
+#### 2.3 Installing the same B2B datapack again (DI-37)
+
+Needs a datapack whose companies' admins are not among its customers, installed by Demo Builder.
+
+1. Ask the agent for `preview_datapack_changes` on the datapack just installed. Expect nothing to update,
+   add, remove or keep, and no company admin named.
+2. Install it again. Expect "Up to Date" in the window. Through the agent, expect no line about customers
+   that weren't removed.
+3. In Commerce Admin, expect each company to have its admin still.
+4. Uninstall it. Expect the companies and their admins gone.
+
+**Result:**
+
+#### 2.4 The preview knows what the store already has (DI-36)
+
+1. On an instance that already holds a datapack's companies, customer groups and shared catalogs, put there
+   by something other than this project, open **Install** for that datapack (do not press it).
+2. Expect the table to leave out what the store has. `preview_datapack_changes` counts it under `inStore`.
+3. If the store has all of it, expect "Adds nothing new to the store. The demo starts using ..." and no
+   table.
+4. Install it. Expect the result to say the same records were already in the store and were left as
+   they are.
+
+**Result:**
+
 ## 3. Uninstall and Verify say what they left (DI-19, DI-20)
 
 Labels read from source 2026-11-30: **Uninstall** (`packMenu.ts`), "Verify Installation"
@@ -191,6 +216,20 @@ Ends back at zero.
    before to be left out of the check and counted apart ("already in your store weren't checked").
 2. Change one product the datapack made, in Commerce Admin. Run the check again. Expect the row to
    name that product, how it differs, and a next step.
+
+**Result:**
+
+#### 3.3 Uninstall twice, with a shared catalog kept the first time (DI-39)
+
+Needs a B2B datapack with a shared catalog that holds companies, categories and products.
+
+1. Install it. In Commerce Admin, put a company of your own in the datapack's shared catalog.
+2. Uninstall. Expect the result to say the shared catalog and its customer group were kept, and why.
+3. Ask the agent for the changes, or open **Uninstall** again. Expect no question about changes.
+4. In Commerce Admin, move your company back to the Default catalog. Uninstall again. Expect it to go
+   straight on and leave nothing of the datapack. Your company is still there.
+5. Do 1 and 2 again, then rename the kept catalog in Commerce Admin. Uninstall. Expect the question, naming
+   the shared catalog (and its customer group, which Commerce renames with it), and nothing else.
 
 **Result:**
 
@@ -231,6 +270,18 @@ to Commerce. Ends back at zero.
 3. Expect the button **Clear Again**, not Retry. Press it. Expect the Clear window to open afresh
    with the current list. Confirm and expect a clean finish.
 4. Expect the reason to be in the Debug Logs only.
+
+**Result:**
+
+#### 4.4 Clear removes what the store had before the datapack (DI-35)
+
+1. On the test website, make the yes/no attribute `winter_tire` in Commerce Admin, then install Carvello.
+2. Run `check_demo_data` (or open **Clear Demo Data**). Expect `winter_tire` in the list of attributes.
+3. Clear. Expect the result to count the attribute, and the Attributes row to say Done.
+4. In Commerce Admin, expect `winter_tire` to be gone. A new check lists nothing.
+5. Make it again, install Carvello again, and put `winter_tire` in an attribute set of your own after the
+   list is shown and before you confirm. Expect the Attributes row in orange, saying 1 of the attributes
+   couldn't be removed, and the attribute still in the store.
 
 **Result:**
 
@@ -352,11 +403,13 @@ them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.t
 ## 11. Uninstall takes your things out of the datapack's shared catalog (DI-25)
 
 **Held on its branch.** Walk this on a build of `fix/di-25-uninstall-additions`, not on develop. It
-merges only after 11.1 to 11.4 pass. Starts on the owner's go. Writes to Commerce. Ends back at zero.
+merges only after 11.1 to 11.4, 11.7 and 11.8 pass. Starts on the owner's go. Writes to Commerce. Ends
+back at zero.
 
 What changes for the SC: you put a product or a category of your own in a shared catalog the datapack
 made. Before, Uninstall kept that catalog. Now Uninstall takes your things out of it first, the catalog
-goes, and your things stay in the store.
+goes, and your things stay in the store. A switch to a different datapack does the same. Another version
+of the same datapack leaves the catalog, and your things in it, alone (owner, 2026-12-04).
 
 Labels read from the source on 2026-12-03: **Uninstall** (`packMenu.ts`), "Uninstall <datapack>?" with
 **Review Records** and a red **Uninstall** (`JobSummaryWindow.tsx`), the end "<datapack>" over
@@ -374,7 +427,7 @@ datapack that makes a shared catalog. Below, "the catalog" is that shared catalo
    add, update or remove.
 3. Install it again. Expect no "Took out" line in the note and no `leftOut` in the check.
 
-**Result:**
+**Result:** passed 2026-12-04 on `ba944e5ed`.
 
 #### 11.2 Your product and category stay, the catalog goes
 
@@ -396,7 +449,9 @@ datapack that makes a shared catalog. Below, "the catalog" is that shared catalo
    them counted too. Note how long the uninstall took.
 8. In Commerce Admin, expect the catalog gone, and your product and your category still there.
 
-**Result:**
+**Result:** passed 2026-12-04 on `ba944e5ed`. Assigning a category brings none of its products in, and
+unassigning it takes none out. Assigning or unassigning twice answers `true` and changes nothing, and so
+does unassigning a product that is not there. The uninstall took 55 seconds for 56 products.
 
 #### 11.3 A catalog that stays is left exactly as it was
 
@@ -406,9 +461,10 @@ datapack that makes a shared catalog. Below, "the catalog" is that shared catalo
    kept, and no "Took … out of the shared catalog" line.
 3. In Commerce Admin, expect the catalog still there with your product and your company in it.
 4. Back to zero: take your company out of the catalog in Commerce Admin, then uninstall again. Expect
-   "Took 1 product out of the shared catalog <name>; it stays in the store." and the catalog gone.
+   "Took 1 product out of the shared catalog <name>; it stays in the store." and the catalog gone. Expect
+   no question about changes before it (DI-39).
 
-**Result:**
+**Result:** passed 2026-12-04 on `ba944e5ed`. Step 4 again on the build with DI-39 in it:
 
 #### 11.4 Reset does the same
 
@@ -438,6 +494,48 @@ datapack that makes a shared catalog. Below, "the catalog" is that shared catalo
 2. Pick **Uninstall**. Expect the result to name the company as kept, and the buyer still in it.
 3. Back to zero: delete your buyer in Commerce Admin, then uninstall again. Expect "Uninstalled", and the
    company gone.
+
+**Result:**
+
+#### 11.7 Another version of the same datapack leaves the catalog alone
+
+Needs a datapack of your own with two versions that both make the catalog: install the B2B datapack,
+change the price of one of its products in Commerce Admin, save it as a new datapack (`save_store_changes_to_pack`
+with a name), change the price again and save once more.
+
+1. With the second version installed, assign the store's own product to the catalog in Commerce Admin.
+   Have the agent read the catalog's id and its products.
+2. Ask the agent to go back to the first version (`restore_datapack`, to the original). Expect the run to
+   uninstall the datapack first, then install it.
+3. Expect no "Kept …" and no "Took …" line about the shared catalog. Expect nothing skipped.
+4. Read the catalog again. Expect the same id, your product still in it, and all the datapack's own
+   products, categories and companies back in it.
+5. Ask for the changes (`preview_datapack_changes`). Expect nothing to update, add, remove or keep. Install
+   the same version again. Expect nothing written.
+6. Uninstall it. Expect no question about changes, "Took 1 product out of the shared catalog <name>; it
+   stays in the store.", and the catalog and its customer group gone. This is the step that shows the
+   first version took the catalog over.
+
+**Result:**
+
+#### 11.8 A switch to a different datapack clears the catalog away
+
+1. Install the B2B datapack and assign the store's own product to its catalog.
+2. In **Datapacks**, pick another datapack and press **Switch**. Expect "Switched", with "Took 1 product out
+   of the shared catalog <name>; it stays in the store."
+3. In Commerce Admin, expect the old catalog gone and your product still there.
+
+**Result:**
+
+#### 11.9 To your own copy and back
+
+1. Install the B2B datapack, assign the store's own product to its catalog, and save it as a new datapack.
+   Your product and its place in the catalog are now part of your copy.
+2. Switch to the first datapack. Expect "Took 1 product out of the shared catalog <name>; it stays in the
+   store." Expect your product still in the store, and not in the catalog.
+3. Switch to your copy. Expect nothing skipped, and your product in the catalog again with the datapack's
+   own products, categories and companies.
+4. Uninstall it, and delete the copy from the library.
 
 **Result:**
 

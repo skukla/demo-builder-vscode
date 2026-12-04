@@ -65,6 +65,9 @@ export interface SampleDataResult {
     noTarget?: true;
 }
 
+/** What follows a removal, when something does: a clearing's wipe, or an Edit's next datapack. */
+export type RemovalContext = Pick<ImportRequest, 'alsoLeaving' | 'next'>;
+
 interface ProjectLike {
     datapack?: ProjectDatapack;
     componentSelections?: { backend?: string };
@@ -195,7 +198,7 @@ export function installSampleData(
 export function removeSampleData(
     project: ProjectLike,
     deps: SampleDataDeps,
-    options: Pick<ImportRequest, 'alsoLeaving'> = {},
+    options: RemovalContext = {},
 ): Promise<SampleDataResult> {
     return runSampleDataJob(project, deps, 'remove', options);
 }
@@ -204,7 +207,7 @@ async function runSampleDataJob(
     project: ProjectLike,
     deps: SampleDataDeps,
     mode: 'install' | 'remove',
-    options: Pick<ImportRequest, 'alsoLeaving'> = {},
+    options: RemovalContext = {},
 ): Promise<SampleDataResult> {
     const recorded = project.datapack;
     if (!recorded) return refusedBecause(plain('This project chose no sample data.'));
@@ -239,6 +242,8 @@ async function runSampleDataJob(
             ...(source === 'library' ? { source } : {}),
             // A clearing's removal: everything its wipe deletes next (step-06 C3 re-review, DI-24).
             ...(options.alsoLeaving ? { alsoLeaving: options.alsoLeaving } : {}),
+            // An Edit's: what it installs next.
+            ...(options.next ? { next: options.next } : {}),
         };
         const start = mode === 'remove' ? deps.startDelete : deps.startImport;
         if (!start) return refusedBecause(plain('This caller cannot uninstall a datapack.'), false);

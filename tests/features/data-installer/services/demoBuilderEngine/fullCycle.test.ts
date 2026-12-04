@@ -14,17 +14,24 @@
  * built as the engine builds it: `resolveEngineTarget`, then `sessionFor`. The pack and both of those
  * live in `packCycle.testUtils.ts`, shared with `recordReuse.test.ts`.
  *
- * A data type the cycle does not install is in COVERED_ELSEWHERE, naming the test that proves the same
- * for it. A new data type in neither fails the build.
+ * The preview before the second install is part of the cycle: it must say nothing would change. Until
+ * 2026-12-04 neither was true of companies (DI-37): they were left to `runPack-b2b.test.ts`, whose pack
+ * lists its company's admin among its customers, so nothing here saw a reinstall ask Commerce to delete
+ * an admin the pack names only with its company. `B2B_ROWS` names them so.
+ *
+ * A new data type in no pack the cycle runs fails the build.
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
 import { GRID, configStore } from './storeConfig.testUtils';
 import { PACK, PROJECT, memoryFiles } from './demoBuilderEngine.testUtils';
 import { type MemoryStore, memoryStore } from './memoryStore.testUtils';
-import { PACK_ROWS, commerce, opened } from './packCycle.testUtils';
-import { readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
+import { B2B_ROWS, CLUB_ADMIN, PACK_ROWS, SHOP_ADMIN, TARGET, commerce, companyRow, opened } from './packCycle.testUtils';
+import { askedRows } from '@/features/data-installer/services/demoBuilderEngine/askedKinds';
+import { previewChanges } from '@/features/data-installer/services/demoBuilderEngine/storeChanges';
+import { alsoLeavingOf, planWipeFor } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { clearShown } from '@/features/data-installer/services/demoDataWipe/wipeRun';
+import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
+import { type InstallRecord, installRecordPath, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
 import { INSTALLABLE_KINDS, type PackItems, installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 
@@ -67,30 +74,6 @@ const IMPORT_FORM_PACKS: Record<string, PackItems> = {
     },
 };
 
-/** Kinds proven elsewhere, by the file and the test that prove "install again, nothing sent". */
-const COVERED_ELSEWHERE: Record<string, { file: string; test: string }> = {
-    b2b_shared_catalogs: {
-        file: 'runPack-b2b.test.ts',
-        test: 'installing again changes nothing the SC left as it was',
-    },
-    b2b_companies: {
-        file: 'runPack-b2b.test.ts',
-        test: 'installing again changes nothing the SC left as it was',
-    },
-    b2b_shared_catalog_company_assignments: {
-        file: 'runPack-b2b.test.ts',
-        test: 'installing again changes nothing the SC left as it was',
-    },
-    b2b_shared_catalog_categories: {
-        file: 'runPack-b2b.test.ts',
-        test: 'installing again changes nothing the SC left as it was',
-    },
-    b2b_shared_catalog_products: {
-        file: 'runPack-b2b.test.ts',
-        test: 'installing again changes nothing the SC left as it was',
-    },
-};
-
 /** What the store holds now, every part of it, comparable with a fresh store's. */
 function holdings(store: MemoryStore, settings: ReturnType<typeof configStore>) {
     return {
@@ -105,11 +88,22 @@ function holdings(store: MemoryStore, settings: ReturnType<typeof configStore>) 
         customers: [...store.customers.values()],
         rules: [...store.rules.values()],
         coupons: [...store.coupons.values()],
+        companies: [...store.companies.values()],
+        catalogs: [...store.catalogs.values()],
+        catalogHoldings: [...store.catalogHoldings],
         settings: { ...settings.state.default },
     };
 }
 
-/** Install, install again, remove; what each step sent and left. */
+/** What installing these rows now would change, kinds with nothing to say left out. */
+async function previewed(access: { get: CommerceGet; send: CommerceSend }, files: ReturnType<typeof memoryFiles>, rows: PackItems) {
+    const deps = { commerce: async () => access, readPack: async () => rows, describe: async () => ({ displayName: 'Cycle' }), projectPath: PROJECT, target: TARGET, files, log: () => undefined };
+    const { kinds } = await previewChanges(deps, PACK, 'library');
+    const changing = kinds.map((k) => ({ kind: k.kind, update: k.update.names, add: k.add.names, remove: k.remove.names, keep: k.keep.names }));
+    return changing.filter((k) => k.update.length + k.add.length + k.remove.length + k.keep.length > 0);
+}
+
+/** Install, preview, install again, remove; what each step sent and left. */
 async function cycle(rows: PackItems) {
     const store = memoryStore();
     const settings = configStore({ default: { [GRID]: '12' } });
@@ -120,13 +114,20 @@ async function cycle(rows: PackItems) {
     const first = await installPack(await opened(access, files, logged), rows);
     const made = (await readInstallRecord(files, PROJECT, PACK))?.created ?? [];
     store.sent.length = 0;
+    const preview = await previewed(access, files, rows);
     const again = await installPack(await opened(access, files, logged), rows);
     const sentAgain = store.sent.map((c) => `${c.method} ${c.path}`);
     const removed = await removePack(access, files, { projectPath: PROJECT, pack: PACK });
-    return { store, settings, before, first, made, again, sentAgain, removed, files };
+    return { store, settings, before, first, made, preview, again, sentAgain, removed, files };
 }
 
 describe('a pack installed, installed again, and removed', () => {
+    it.each([['every REST data type', PACK_ROWS], ['customers and companies', B2B_ROWS]])('previews no change to make after installing %s', async (_what, rows) => {
+        const { preview } = await cycle(rows);
+
+        expect(preview).toStrictEqual([]);
+    });
+
     it('installs every REST data type into an empty store, skipping nothing', async () => {
         const { first, made } = await cycle(PACK_ROWS);
 
@@ -227,6 +228,27 @@ describe('a pack installed, installed again, and removed', () => {
         expect(store.products.has('cycle-tee')).toBe(false);
     });
 
+    it('does the same for a pack of customers, companies and shared catalogs', async () => {
+        const { first, made, again, sentAgain, store, settings, before, removed, files } = await cycle(B2B_ROWS);
+
+        expect(first.skipped).toStrictEqual([]);
+        // The control: both admins were made, neither from a customers row.
+        expect(made.filter((o) => o.kind === 'customers').map((o) => o.key).sort()).toEqual([CLUB_ADMIN.email, 'member@example.com', SHOP_ADMIN.email]);
+        expect(made.filter((o) => o.kind.startsWith('b2b_')).map((o) => o.kind).sort()).toEqual([
+            'b2b_companies',
+            'b2b_companies',
+            'b2b_shared_catalog_categories',
+            'b2b_shared_catalog_company_assignments',
+            'b2b_shared_catalog_products',
+            'b2b_shared_catalogs',
+        ]);
+        expect(sentAgain).toStrictEqual([]);
+        expect(again).toMatchObject({ kept: [], containers: [], skipped: [], tookOut: [], notTakenOut: [] });
+        expect(removed).toMatchObject({ kept: [], refused: [] });
+        expect(holdings(store, settings)).toEqual(before);
+        await expect(readInstallRecord(files, PROJECT, PACK)).resolves.toBeUndefined();
+    });
+
     it.each(Object.keys(IMPORT_FORM_PACKS))('does the same for a %s pack', async (kind) => {
         const { first, made, again, sentAgain, store, settings, before, removed } = await cycle(
             IMPORT_FORM_PACKS[kind]
@@ -304,24 +326,186 @@ describe('a pack installed into a store that already holds all of it', () => {
     });
 });
 
-describe('every data type proves "install again, nothing sent" somewhere', () => {
-    const inCycle = new Set([...Object.keys(PACK_ROWS), ...Object.keys(IMPORT_FORM_PACKS)]);
+/**
+ * DI-35 (live, 2026-12-04): an attribute the store had, the pack installed over it, then Clear Demo Data:
+ * listed as if the pack were gone, uninstalled, cleared. The uninstall takes the product and the set, the
+ * only things that led to the attribute, and the attribute was left in the store under "Done".
+ */
+describe('an attribute the store had, a pack installed over it, and the demo cleared', () => {
+    const TIRE = 'winter_tire';
+    const TIRE_PACK: PackItems = {
+        attribute_sets: [{ attributeSet: { attribute_set_name: 'Tires' } }],
+        product_attributes: [{ attribute: { attribute_code: TIRE, frontend_input: 'boolean' } }],
+        attribute_assign_to_set: [{ attributeSetId: 'Tires', attributeCode: TIRE }],
+        products: [{ product: { sku: 'cycle-tire', name: 'Cycle Tire', type_id: 'simple', attribute_set_id: 'Tires', price: 40 } }],
+    };
 
-    it('names, for each kind the engine installs, the cycle or another test', () => {
-        const unproven = INSTALLABLE_KINDS.filter((kind) => !inCycle.has(kind) && !(kind in COVERED_ELSEWHERE));
+    it('leaves nothing of it', async () => {
+        const store = memoryStore();
+        const access = commerce(store, configStore({ default: { [GRID]: '12' } }));
+        const files = memoryFiles();
+        await access.send('POST', 'products/attributes', { attribute: { attribute_code: TIRE, frontend_input: 'boolean' } });
+        await installPack(await opened(access, files, []), TIRE_PACK);
+        // The control: the store's own, so no record of the pack's lists it and its uninstall leaves it.
+        expect((await readInstallRecord(files, PROJECT, PACK))?.created.map((o) => o.kind)).not.toContain('product_attributes');
 
-        expect(unproven).toStrictEqual([]);
+        const shown = await planWipeFor(access.get, ['base'], { records: [] });
+        expect(shown.check.records.product_attributes.removed).toEqual([TIRE]);
+        await removePack(access, files, { projectPath: PROJECT, pack: PACK, alsoLeaving: alsoLeavingOf(shown) });
+        expect([...store.attributes.keys()]).toContain(TIRE);
+        const outcome = await clearShown(access, shown, { records: [] });
+
+        expect([...store.attributes.keys()]).not.toContain(TIRE);
+        expect(outcome).toMatchObject({ removed: { attributes: 1 }, failed: [] });
+    });
+});
+
+/** DI-37: an admin the pack names only with its company is the pack's own, and follows its company. */
+describe("a company's admin, in no customers row", () => {
+    const { customers: _customers, ...NO_CUSTOMERS } = B2B_ROWS;
+
+    /** The pack installed, then what the test does with it. */
+    async function installedB2b(rows: PackItems = B2B_ROWS) {
+        const store = memoryStore();
+        const settings = configStore({ default: { [GRID]: '12' } });
+        const access = commerce(store, settings);
+        const files = memoryFiles();
+        await installPack(await opened(access, files, []), rows);
+        store.sent.length = 0;
+        const adminOf = (email: string) => [...store.customers.values()].find((c) => c.email === email);
+        const again = async (next: PackItems) => installPack(await opened(access, files, []), next);
+        const sent = () => store.sent.map((c) => `${c.method} ${c.path}`);
+        return { store, access, files, adminOf, again, sent };
+    }
+
+    it.each([['with customers', B2B_ROWS], ['without customers', NO_CUSTOMERS]])('goes after its company, when a pack %s no longer has that company', async (_what, rows) => {
+        const { store, access, files, adminOf, again, sent } = await installedB2b(rows);
+        const company = [...store.companies.values()].find((c) => c.company_name === 'Cycle Shop');
+        const admin = adminOf(SHOP_ADMIN.email);
+        const next = { ...rows, b2b_companies: [companyRow('Cycle Club', CLUB_ADMIN)] };
+
+        expect((await previewed(access, files, next)).map((k) => [k.kind, k.remove])).toEqual([['customers', [SHOP_ADMIN.email]], ['b2b_companies', ['Cycle Shop']]]);
+        const outcome = await again(next);
+
+        expect(sent()).toEqual([`DELETE company/${company?.id}`, `DELETE customers/${admin?.id}`]);
+        expect(outcome.notTakenOut).toStrictEqual([]);
+        expect(adminOf(CLUB_ADMIN.email)).toBeDefined();
     });
 
-    // A named test must install the kind, not merely exist: a test whose pack lacks the kind proves nothing for it.
-    it('each test named elsewhere still exists, by its file and its name, and its file installs the kind', () => {
-        const missing = Object.entries(COVERED_ELSEWHERE).filter(([kind, { file, test }]) => {
-            const source = path.join(__dirname, file);
-            if (!fs.existsSync(source)) return true;
-            const text = fs.readFileSync(source, 'utf8');
-            return !text.includes(test) || !text.includes(kind);
-        });
+    it('stays when the pack without customers is installed again, and goes with its company on uninstall', async () => {
+        const { access, files, adminOf, again, sent } = await installedB2b(NO_CUSTOMERS);
 
-        expect(missing).toStrictEqual([]);
+        expect(await previewed(access, files, NO_CUSTOMERS)).toStrictEqual([]);
+        await again(NO_CUSTOMERS);
+        expect(sent()).toStrictEqual([]);
+        await removePack(access, files, { projectPath: PROJECT, pack: PACK });
+
+        expect(adminOf(CLUB_ADMIN.email)).toBeUndefined();
+        expect(adminOf(SHOP_ADMIN.email)).toBeUndefined();
+    });
+
+    it('stays, and is not counted, when only the customers are installed again', async () => {
+        const { access, files, again, sent } = await installedB2b();
+        const onlyCustomers = { customer_groups: B2B_ROWS.customer_groups, customers: B2B_ROWS.customers };
+
+        expect(await previewed(access, files, onlyCustomers)).toStrictEqual([]);
+        await again(onlyCustomers);
+
+        expect(sent()).toStrictEqual([]);
+    });
+
+    // Review F1: an update asks only for the types that changed, and this one changed companies alone.
+    it('stays when the pack still has it as a customer and drops only its company, though only companies are asked for', async () => {
+        const owner = { customer: { ...SHOP_ADMIN } };
+        const held = { ...B2B_ROWS, customers: [...(B2B_ROWS.customers as unknown[]), owner] };
+        const { store, adminOf, again, sent } = await installedB2b(held);
+        const company = [...store.companies.values()].find((c) => c.company_name === 'Cycle Shop');
+        const next = { ...held, b2b_companies: [companyRow('Cycle Club', CLUB_ADMIN)] };
+
+        await again(askedRows(next, ['b2b_companies']));
+
+        expect(sent()).toEqual([`DELETE company/${company?.id}`]);
+        expect(adminOf(SHOP_ADMIN.email)).toBeDefined();
+    });
+
+    it('stays when the pack has it as a customer in the import form and drops its company', async () => {
+        const exported = { customers_export: { source: { entity: 'customer_composite', items: [{ ...SHOP_ADMIN }] } } };
+        const { adminOf, again } = await installedB2b({ ...NO_CUSTOMERS, ...exported });
+
+        await again({ ...NO_CUSTOMERS, ...exported, b2b_companies: [companyRow('Cycle Club', CLUB_ADMIN)] });
+
+        expect(adminOf(SHOP_ADMIN.email)).toBeDefined();
+    });
+
+    it('leaves the import form\'s customers alone in a pack that holds customers in both forms', async () => {
+        const exported = { customers_export: { source: { entity: 'customer_composite', items: [{ email: 'coach@example.com', firstname: 'Cy', lastname: 'Coach' }] } } };
+        const { adminOf, again, sent } = await installedB2b({ ...B2B_ROWS, ...exported });
+        expect(adminOf('coach@example.com')).toBeDefined();
+
+        await again(askedRows({ ...B2B_ROWS, ...exported }, ['b2b_companies']));
+
+        expect(sent()).toStrictEqual([]);
+    });
+
+    it('stays when the SC changed its company and the pack no longer has it: Commerce would refuse it', async () => {
+        const { store, again, sent } = await installedB2b();
+        const shop = [...store.companies.values()].find((c) => c.company_name === 'Cycle Shop');
+        if (shop) store.companies.set(Number(shop.id), { ...shop, city: 'Edited In Admin' });
+
+        const outcome = await again({ ...B2B_ROWS, b2b_companies: [companyRow('Cycle Club', CLUB_ADMIN)] });
+
+        expect(sent()).toStrictEqual([]);
+        expect(outcome.kept).toEqual([{ kind: 'b2b_companies', key: 'Cycle Shop' }]);
+    });
+
+    it("is kept as the SC changed it, and counted as their change, as any customer is", async () => {
+        const { store, access, files, adminOf, again, sent } = await installedB2b();
+        const admin = adminOf(CLUB_ADMIN.email);
+        if (admin) store.customers.set(Number(admin.id), { ...admin, firstname: 'Renamed' });
+
+        // Its company too: a pack's company holds its admin's name, so the company reads as changed with it.
+        const CHANGED = [['customers', CLUB_ADMIN.email], ['b2b_companies', 'Cycle Club']];
+        expect((await previewed(access, files, B2B_ROWS)).map((k) => [k.kind, ...k.keep])).toEqual(CHANGED);
+        const outcome = await again(B2B_ROWS);
+
+        expect(sent()).toStrictEqual([]);
+        expect(outcome.kept).toEqual(CHANGED.map(([kind, key]) => ({ kind, key })));
+    });
+
+    it.each([['with customers', B2B_ROWS], ['without customers', NO_CUSTOMERS]])('takes the name a newer pack %s gives it', async (_what, rows) => {
+        const { store, adminOf, again, sent } = await installedB2b(rows);
+        const id = adminOf(CLUB_ADMIN.email)?.id;
+        const next = { ...rows, b2b_companies: [companyRow('Cycle Club', { ...CLUB_ADMIN, lastname: 'Newname' }), companyRow('Cycle Shop', SHOP_ADMIN)] };
+
+        await again(next);
+
+        expect(sent()).toContain(`PUT customers/${id}`);
+        expect(adminOf(CLUB_ADMIN.email)?.lastname).toBe('Newname');
+        store.sent.length = 0;
+        expect((await again(next)).kept).toStrictEqual([]);
+        expect(sent()).toStrictEqual([]);
+    });
+
+    it('sends nothing for an admin recorded before DI-37, which kept no hash of its row', async () => {
+        const { files, again, sent } = await installedB2b();
+        const recordPath = installRecordPath(PROJECT, PACK);
+        const record = JSON.parse(files.data.get(recordPath) ?? '{}') as InstallRecord;
+        const created = record.created.map(({ wrote, ...o }) => (o.kind === 'customers' && o.key !== 'member@example.com' ? o : { ...o, wrote }));
+        files.data.set(recordPath, JSON.stringify({ ...record, created }));
+
+        const outcome = await again(B2B_ROWS);
+
+        expect(sent()).toStrictEqual([]);
+        expect(outcome).toMatchObject({ kept: [], tookOut: [], notTakenOut: [] });
+    });
+});
+
+describe('every data type proves "install again, nothing sent"', () => {
+    const inCycle = new Set([PACK_ROWS, B2B_ROWS, ...Object.values(IMPORT_FORM_PACKS)].flatMap((pack) => Object.keys(pack)));
+
+    it('has each kind the engine installs in a pack the cycle runs', () => {
+        const unproven = INSTALLABLE_KINDS.filter((kind) => !inCycle.has(kind));
+
+        expect(unproven).toStrictEqual([]);
     });
 });

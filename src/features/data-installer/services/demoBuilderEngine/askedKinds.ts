@@ -13,7 +13,7 @@
  */
 
 import { nounsOf } from '../../plainFailure';
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { withDependencies } from '../../ui/importDependencies';
 import { STORE_CONFIG_KIND } from '../datapackCatalog';
 import type { ImportRequest } from '../importRequest';
@@ -49,5 +49,5 @@ export function missingKinds(request: Pick<ImportRequest, 'dataTypes'>, items: R
 /** The note's line for what an install added because the kinds asked for need it; the form ticks these itself. */
 export function addedKindsLine(all: Rows, dataTypes: readonly string[]): string | undefined {
     const added = kindsAddedFor(all, dataTypes);
-    return added.length > 0 ? `Also installed ${andList(added.map((kind) => dataTypeLabel(kind).toLowerCase()))}: the data types asked for need them.` : undefined;
+    return added.length > 0 ? `Also installed ${andList(added.map((kind) => dataTypeWords(kind)))}: the data types asked for need them.` : undefined;
 }

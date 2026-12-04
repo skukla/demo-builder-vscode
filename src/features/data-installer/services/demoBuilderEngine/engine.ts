@@ -22,7 +22,7 @@ import * as crypto from 'crypto';
 import { plainRefusedRemovals, plainSkipped } from '../../plainRows';
 import { type DataTypeStatus, ENGINE_PHASES, type ImportStart, type ValidationResult } from '../../types';
 import type { DatapackEngine } from '../datapackEngine';
-import type { CredentialCheck, ImportRequest } from '../importRequest';
+import type { CredentialCheck, ImportRequest, NextDatapack } from '../importRequest';
 import { addedKindsLine, askedRows, missingKinds } from './askedKinds';
 import { elsewhere } from './engineElsewhere';
 import { type Job, endKind, failRest, stopClock, whereItStands } from './engineJob';
@@ -126,6 +126,9 @@ function rowProblems(items: PackItems, lookup: LayerLookup, websiteCode: string)
     return [...packRowProblems(items, websiteCode), ...layerProblems(lookup, websiteCode).map((problem) => problem.raw)];
 }
 
+/** This import, as the removal of the pack it replaces is told of it. */
+const nextOf = ({ id, target, sameDatapack }: ImportRequest): NextDatapack => ({ pack: id, ...(target ? { target } : {}), ...(sameDatapack ? { sameDatapack } : {}) });
+
 /** Install: the target, the rows, then each kind in order, its status moving as it runs. */
 async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, job: Job): Promise<void> {
     const wanted = request.target;
@@ -143,7 +146,7 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
     if (refused.length > 0) throw new PackRowsError(rowProblems(items, lookup, wanted.websiteCode));
     const commerce = await access(deps);
     // Walk F97: the pack this replaces goes first, once this one is known to install; a removal that fails installs nothing.
-    const replaced = request.replaces ? await removeReplacedPack(job, commerce, deps.files ?? nodeRecordFiles, { ...deps, pack: request.replaces }) : undefined;
+    const replaced = request.replaces ? await removeReplacedPack(job, commerce, deps.files ?? nodeRecordFiles, { ...deps, pack: request.replaces, next: nextOf(request) }) : undefined;
     const target = await resolveEngineTarget(commerce.get, wanted);
     const session = sessionFor(target);
     // Step 12: whether another store shows this store's root decides where a pack's own root goes.
@@ -290,8 +293,8 @@ export function demoBuilderEngine(deps: DemoBuilderEngineDeps): DatapackEngine {
         startDelete: async (request) =>
             start(deps, jobs, request, 'delete', async (job) => {
                 const progress = (line: string): void => void (job.detail = line);
-                const leaving = request.alsoLeaving ? { alsoLeaving: request.alsoLeaving } : {};
-                const result = await removeRecordedPack(await access(deps), deps.files ?? nodeRecordFiles, { projectPath: deps.projectPath, pack: request.id, log: deps.log, progress, instance: deps.instance, name: deps.nameOf?.(request.id), ...leaving });
+                const after = { ...(request.alsoLeaving ? { alsoLeaving: request.alsoLeaving } : {}), ...(request.next ? { next: request.next } : {}) };
+                const result = await removeRecordedPack(await access(deps), deps.files ?? nodeRecordFiles, { projectPath: deps.projectPath, pack: request.id, log: deps.log, progress, instance: deps.instance, name: deps.nameOf?.(request.id), ...after });
                 // The last count stays until the result replaces it (owner, 2026-11-16): cleared, the
                 // window fell back to its first line for the moment before the end.
                 job.note = result.note;

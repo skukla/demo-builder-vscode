@@ -244,7 +244,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     // Step-06 C3 re-review, DI-24: Clear's uninstall names what its wipe deletes next.
     it("passes what Clear's wipe deletes next to the removal, and nothing of the kind for a reset", async () => {
         const leaving: AlsoLeaving = { skus: ['SC-OWN-1'], customers: ['77'], companies: ['30'] };
-        await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined }, leaving);
+        await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined }, { alsoLeaving: leaving });
         await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
 
         expect(mockedRemove.mock.calls[0][2]).toEqual({ alsoLeaving: leaving });

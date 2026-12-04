@@ -21,12 +21,16 @@ const RECORD_UNREAD = plain("What the datapack installed couldn't be read.");
 /**
  * The Switch question's one line, over the table of what the new datapack adds (walk F146, owner
  * 2026-11-16): the table's numbers alone left the SC unable to tell what they were, or that Switch
- * also uninstalls the datapack the demo holds.
+ * also uninstalls the datapack the demo holds. `nothing` when the store already has all the new one
+ * holds, so there is no table (DI-36).
  */
-export function switchLead(held: string, name: string, website?: string): string {
+export function switchLead(held: string, name: string, website?: string, nothing = false): string {
     const from = website ? ` from ${website}` : '';
-    return `Uninstalls ${held}${from}, then installs ${name}. ${name} adds:`;
+    return `Uninstalls ${held}${from}, then installs ${name}. ${name} adds${nothing ? ' nothing new.' : ':'}`;
 }
+
+/** An install of what the store already has (DI-36): it leaves the store as it is. */
+export const addsNothing = (name: string): string => `Adds nothing new to the store. The demo starts using ${name}.`;
 
 /** An uninstall whose record lists nothing (walk F191): it leaves the store as it is. */
 export const removesNothing = (name: string): string =>
@@ -42,6 +46,8 @@ const asked = (title: string, checking: boolean): string => (checking ? title : 
  */
 export function summaryFrame(job: DatapackJob, opened: Opened, checking: boolean) {
     const { name, verb, kind } = opened;
+    // Nothing to list, once the check has answered: the window says so, with nothing to review.
+    const listsNothing = !checking && !job.checkFailed && job.rows.length === 0;
     if (kind === 'install') {
         return {
             title: installTitle(name),
@@ -50,16 +56,16 @@ export function summaryFrame(job: DatapackJob, opened: Opened, checking: boolean
                 { label: INSTALL, variant: 'accent' as const, onPress: job.install },
             ],
             problem: job.checkFailed ? PREVIEW_UNREAD : undefined,
-            onReview: job.review,
+            ...(listsNothing ? { lead: addsNothing(name) } : { onReview: job.review }),
         };
     }
     const uninstall = kind === 'uninstall';
     const title = verb === 'Switch' ? `Switch to ${name}` : `${verb} ${name}`;
     const held = job.switching.heldTitle;
-    const lead = verb === 'Switch' && held ? switchLead(held, name, job.switching.changes.websiteName) : undefined;
+    const lead = verb === 'Switch' && held ? switchLead(held, name, job.switching.changes.websiteName, listsNothing) : undefined;
     const unread = job.checkFailed ? (uninstall ? RECORD_UNREAD : PREVIEW_UNREAD) : undefined;
-    // Walk F191: a record that lists nothing opened an empty window; say so, with nothing to review.
-    const takesNothing = uninstall && !checking && !job.checkFailed && job.rows.length === 0;
+    // Walk F191: a record that lists nothing opened an empty window.
+    const takesNothing = uninstall && listsNothing;
     return {
         title: asked(title, checking),
         status: 'warning' as const,

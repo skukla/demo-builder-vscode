@@ -8,16 +8,19 @@
 
 import { plainRefusedRemovals } from '../../plainRows';
 import type { DataTypeStatus, KeptRootStep } from '../../types';
-import type { AlsoLeaving } from '../importRequest';
+import type { AlsoLeaving, NextDatapack } from '../importRequest';
 import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKey';
 import { leftAsFoundLine } from './adoptedObjects';
 import { detachedLine } from './catalogDetach';
-import { type RecordFiles, readInstallRecord } from './installRecord';
-import type { SettingsDone } from './kindContext';
-import { removePack } from './packRemoval';
+import { type RecordFiles, type TargetCodes, openInstallRecord, readInstallRecord } from './installRecord';
+import { carryWhatStayed } from './installRecordUpdate';
+import { type SettingsDone, newCatalogSession } from './kindContext';
+import { type RemovalResult, removePack } from './packRemoval';
+import { rehashAfterRemoval } from './recordFingerprints';
 import { refusedRemovalsLine } from './removalRuns';
-import { containersLine } from './removers';
+import { type KeptContainer, containersLine } from './removers';
 import { settingsLine } from './storeConfigKind';
+import { UPDATED_WHOLE } from './storeCopies';
 import { PlainError, type PlainText, plain, plainJoin, plainLine } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
@@ -48,7 +51,43 @@ export interface RecordedRemoval {
 }
 
 /**
+ * Hash again what the removal left on the record (`rehashAfterRemoval`). Never fails the removal: it is done.
+ *
+ * One whose hash moved is no longer the row it was made from (an SC's edit, dropped before the removal, or
+ * what the rest going did to it), so it is recorded as made from none and the next install brings it to its
+ * row. Read as unedited and made from that row, it would be left as it is for good (DI-25).
+ */
+async function settleWhatStayed(commerce: Parameters<typeof removePack>[0], files: RecordFiles, target: { projectPath: string; pack: DatapackId; log: (line: string) => void }): Promise<void> {
+    try {
+        const recorder = await openInstallRecord(files, target.projectPath, target.pack, () => new Date().toISOString());
+        const before = [...recorder.created];
+        await rehashAfterRemoval({ ...commerce, recorder, session: newCatalogSession(), log: target.log });
+        const moved = recorder.created.filter((o) => UPDATED_WHOLE.has(o.kind) && before.some((b) => b.kind === o.kind && b.id === o.id && b.fingerprint !== o.fingerprint));
+        if (moved.length > 0) await recorder.update(...moved.map(({ kind, id }) => ({ kind, id, wrote: undefined })));
+    } catch (error) {
+        target.log(`[Data Installer] What stayed could not be read back after the uninstall: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
+/** Whether the next install goes where this one went; a record from before the place was kept says nothing against it. */
+const samePlace = (was: TargetCodes | undefined, next: TargetCodes | undefined): boolean =>
+    !was || !next || (was.websiteCode === next.websiteCode && was.storeCode === next.storeCode);
+
+/** Hand what stayed to the next version's record, and say in the log what that was. */
+async function carryStayed(files: RecordFiles, target: { projectPath: string; pack: DatapackId; log: (line: string) => void }, next: DatapackId, kept: readonly KeptContainer[]): Promise<void> {
+    await carryWhatStayed(files, target.projectPath, target.pack, next);
+    const line = containersLine(kept);
+    if (line) target.log(`[Data Installer] What stayed is ${next.name}@${next.version}'s now: ${line}`);
+}
+
+/**
  * Remove `pack` by its install record, throwing {@link NO_RECORD} when it has none.
+ *
+ * **Before another version of the same datapack** (`next`; owner, 2026-12-04: "A newer version of the
+ * same datapack leaves the catalog and your products in it alone"), nothing is taken out of its shared
+ * catalogs, so one holding the SC's things stays, and what stays goes onto the next version's record:
+ * still the datapack's own to bring up to date and, later, to remove. Before a different datapack it is
+ * an uninstall like any other.
  *
  * @param commerce - the project's signed Commerce access
  * @param target.progress - told how far it has got ("450 of 2,046 products removed")
@@ -69,22 +108,34 @@ export async function removeRecordedPack(
         name?: string;
         /** An install replacing the pack: what the store had first is not an uninstall's to report (DI-20 review F7). */
         replacing?: true;
+        /** The datapack that installs next, and where. Another version of this one changes what stays (below). */
+        next?: NextDatapack;
     },
 ): Promise<RecordedRemoval> {
     // Its ids are another instance's: deleting them here would take unrelated objects (step-07 D6).
     const record = await readInstallRecord(files, target.projectPath, target.pack);
     if (onAnotherInstance(record?.instance, target.instance)) throw new PlainError(installedOnAnotherInstanceLine(target.pack, target.name));
-    const result = await removePack(commerce, files, target);
+    // Another version of the same datapack installs next (owner, 2026-12-04): its shared catalogs are left alone.
+    const next = target.next?.sameDatapack || target.next?.pack.name === target.pack.name ? target.next : undefined;
+    const result = await removePack(commerce, files, { ...target, ...(next ? { leaveCatalogs: true as const } : {}) });
     if (result.noRecord) throw new PlainError(NO_RECORD);
+    if (result.kept.length + result.refused.length > 0) await settleWhatStayed(commerce, files, target);
+    // What stayed goes on as the next version's own, so nothing of it was left behind to be said.
+    const carried = next !== undefined && result.refused.length === 0 && samePlace(record?.target, next.target);
+    if (carried) await carryStayed(files, target, next.pack, result.kept);
+    return whatItDid(result, { carried, clearing: target.alsoLeaving !== undefined, replacing: target.replacing === true });
+}
+
+/** What a removal says and leaves, as the job reports it; what the next version took on is neither said nor left. */
+function whatItDid(result: RemovalResult, { carried, clearing, replacing }: { carried: boolean; clearing: boolean; replacing: boolean }): RecordedRemoval {
     // A clearing (only a clearing hands over `alsoLeaving`) words its own next step: its retry is Clear
     // again, its wipe deletes what the store had first, and its result says what became of the
     // settings put back (`settingsSetBack`). Uninstall, Reset and Delete say all of it (DI-24).
-    const clearing = target.alsoLeaving !== undefined;
-    const kept = containersLine(result.kept);
+    const kept = carried ? undefined : containersLine(result.kept);
     // DI-25: what the pack did not make, taken out of its catalogs, is said; that it stays, only where nothing deletes it next.
     const detached = detachedLine(result.detached ?? [], clearing);
     const putBack = settingsLine(result.settings, 'Put back');
-    const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
+    const asFound = replacing ? undefined : leftAsFoundLine(result.leftAsFound);
     const lines = [detached, kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
     const putBackWords = clearing ? undefined : settingsPutBackWords(result.settings);
     const scLines = [
@@ -98,9 +149,9 @@ export async function removeRecordedPack(
         note: lines.filter(Boolean).join(' ') || undefined,
         scLines,
         ...(detached ? { detached } : {}),
-        leftInStore: result.kept.length > 0 || result.refused.length > 0,
+        leftInStore: (result.kept.length > 0 && !carried) || result.refused.length > 0,
         refused: result.refused.length > 0,
-        ...(result.keptRoot ? { keptRoot: result.keptRoot } : {}),
+        ...(result.keptRoot && !carried ? { keptRoot: result.keptRoot } : {}),
     };
 }
 
@@ -133,7 +184,7 @@ interface ReplacingJob {
  * stops the import before anything is installed: the row is left in progress for the job's failure
  * to mark where it stopped, and the project keeps naming the old pack, whose record still lists what
  * stayed, so removing it again tries that again. Containers kept because they hold the SC's things
- * do not stop it: the note says which.
+ * do not stop it: the note says which, or the next version of the same datapack takes them on.
  *
  * @returns what the removal kept, refused or put back: in one line for the install's note, and a
  *   plain line each for the SC
@@ -142,14 +193,14 @@ export async function removeReplacedPack(
     job: ReplacingJob,
     commerce: Parameters<typeof removePack>[0],
     files: RecordFiles,
-    target: { projectPath: string; pack: DatapackId; log: (line: string) => void; instance?: string; nameOf?: (id: DatapackId) => string },
+    target: { projectPath: string; pack: DatapackId; next: NextDatapack; log: (line: string) => void; instance?: string; nameOf?: (id: DatapackId) => string },
 ): Promise<Pick<RecordedRemoval, 'note' | 'scLines'>> {
     job.phase = undefined;
     job.replacing = 'processing';
     const progress = (line: string): void => void (job.detail = line);
     const removal = await removeRecordedPack(commerce, files, {
         projectPath: target.projectPath, pack: target.pack, log: target.log, progress,
-        instance: target.instance, name: target.nameOf?.(target.pack), replacing: true,
+        instance: target.instance, name: target.nameOf?.(target.pack), replacing: true, next: target.next,
     });
     job.detail = undefined;
     if (removal.refused) {

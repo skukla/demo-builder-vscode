@@ -18,6 +18,7 @@ import { installAssignments, installAttributeSets, parseAssignmentRows, parseAtt
 import { INSTALLS_WITH, installAttributes, parseAttributeRows } from './attributesKind';
 import { ASSIGNMENT_KINDS, CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from './b2bKeys';
 import { CART_RULE_KIND, installCartRules, parseCartRuleRows } from './cartRulesKind';
+import { underPackNames } from './catalogNames';
 import { installCategories, parseCategoryPack } from './categoriesKind';
 import { installCompanies, parseCompanyRows } from './companiesKind';
 import { COUPON_KIND, installCoupons, parseCouponRows } from './couponsKind';
@@ -30,6 +31,7 @@ import { type PackRootStep, settlePackRoot } from './packRootStep';
 import { settlePending } from './pendingFinders';
 import { PRODUCT_EXPORT_KIND, installProductExport, parseProductExport } from './productExportKind';
 import { GIFT_CARD_KIND, PRODUCT_KINDS } from './productKinds';
+import { productLookups } from './productLookups';
 import { installProducts, parseProductRows } from './productsKind';
 import { recordFingerprints } from './recordFingerprints';
 import type { RefusedRemoval } from './removalRuns';
@@ -224,6 +226,13 @@ function writesProducts(plans: readonly KindPlan[]): boolean {
     return plans.some((plan) => PRODUCT_KINDS.includes(plan.kind) && (plan.added.length > 0 || plan.objects.some((o) => o.outcome === 'update')));
 }
 
+/** Write down the names this version gives what an earlier one made (`catalogNames.ts`), before anything is compared by name. */
+async function recordPackNames(ctx: KindContext, items: PackItems): Promise<void> {
+    const named = await underPackNames(ctx, productLookups(ctx), items, ctx.recorder.created);
+    const changed = named.filter((object, i) => object !== ctx.recorder.created[i]);
+    if (changed.length > 0) await ctx.recorder.update(...changed);
+}
+
 /**
  * Install every kind in `packItems`, in order. A caller installing part of a pack hands in only
  * those kinds (`askedRows`), so nothing here sees the rest: not installed, not compared, and still on
@@ -253,6 +262,7 @@ export async function installPack(
     // Step 12: under the store's own root, the pack's root is left out; the record says which once made.
     const placement = rootPlacement(packItems.categories, ctx.recorder.created, ctx.session.storeRoot);
     const items = placeCategories(packItems, placement);
+    await recordPackNames(ctx, items);
     const plans = earlier(ctx.recorder.created, items) ?? (await planRepeat(ctx, items, ctx.recorder.created));
     ctx.session.owned = ownedFrom(plans);
     const scope = { storeRootId: ctx.session.rootCategory.id, created: ctx.recorder.created, owned: ctx.session.owned };

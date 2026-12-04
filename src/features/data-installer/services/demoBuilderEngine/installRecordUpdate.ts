@@ -1,6 +1,7 @@
 /**
- * What an update does to the install record (step-07 U1, J9): carry it over to the newer version, and
- * note the data types an update left on the older one. Beside `installRecord.ts`, which owns the
+ * What moving to another version of a datapack does to its install record (step-07 U1, J9): an update
+ * carries it over whole and notes the data types it left on the older version; an uninstall followed
+ * by another version's install hands over what stayed in the store. Beside `installRecord.ts`, which owns the
  * record's shape and its file.
  *
  * @module features/data-installer/services/demoBuilderEngine/installRecordUpdate
@@ -43,6 +44,30 @@ export async function carryInstallRecord(files: RecordFiles, projectPath: string
     if (!(await copyInstallRecord(files, projectPath, from, to))) return false;
     await forgetInstallRecord(files, projectPath, from);
     return true;
+}
+
+/**
+ * Hand what a removal left in the store to the version installed next: it is the same datapack's, so
+ * that version's install brings it up to date and its removal takes it. Left under the version that
+ * went, no project would name the record that lists it, and it would stay in Commerce for good (DI-25).
+ *
+ * The next version's record starts now, with nothing on an older version. One it already has (an
+ * install that stopped part way) keeps its own lines, after what is handed over: that was there first.
+ */
+export async function carryWhatStayed(files: RecordFiles, projectPath: string, from: DatapackId, to: DatapackId): Promise<void> {
+    if (from.name === to.name && from.version === to.version) return;
+    const older = await readInstallRecord(files, projectPath, from);
+    if (!older) return;
+    const own = await readInstallRecord(files, projectPath, to);
+    const { behind: _behind, ...rest } = older;
+    const handed = (object: CreatedObject): boolean => older.created.some((o) => o.kind === object.kind && o.id === object.id);
+    const record = { ...rest, ...own, pack: { name: to.name, version: to.version } };
+    await writeInstallRecord(files, projectPath, {
+        ...record,
+        startedAt: own?.startedAt ?? new Date().toISOString(),
+        created: [...older.created, ...(own?.created ?? []).filter((object) => !handed(object))],
+    });
+    await forgetInstallRecord(files, projectPath, from);
 }
 
 /**

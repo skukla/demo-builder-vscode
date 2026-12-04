@@ -35,7 +35,7 @@ import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 export const CATEGORY_KIND = 'categories';
 
 /** The top of Commerce's category tree, which every root category hangs from. */
-const TREE_ROOT_ID = 1;
+export const TREE_ROOT_ID = 1;
 
 const fields = {
     name: z.string().min(1),

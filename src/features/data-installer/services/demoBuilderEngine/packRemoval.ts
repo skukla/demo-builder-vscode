@@ -64,13 +64,15 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
  * is empty. What is kept stays on the record, so the project still names the pack
  * (`leftInStore`, `importJobWatch.ts`).
  *
+ * @param target.leaveCatalogs - take nothing of the SC's out of its shared catalogs first: one that holds
+ *   their things stays (another version of the same datapack installs next, `engineRemoval.ts`)
  * @throws Error naming the object when Commerce refuses one; what was taken back stays off the
  *   record, so running it again carries on from there
  */
 export async function removePack(
     commerce: RemovalAccess,
     files: RecordFiles,
-    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving },
+    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving; leaveCatalogs?: true },
 ): Promise<RemovalResult> {
     const record = await readInstallRecord(files, target.projectPath, target.pack);
     if (!record) return { removed: 0, noRecord: true, kept: [], refused: [] };
@@ -91,7 +93,8 @@ export async function removePack(
     // DI-25: what the pack did not make leaves a shared catalog first, but only one that then goes; it stays.
     const ordered = removalOrder({ ...record, created: [...created] }).filter((o) => o.kind !== STORE_CONFIG_KIND);
     const logged = target.log ?? (() => undefined);
-    const outs = await detachFromCatalogs(commerce, await planDetach(commerce.get, ordered, target.alsoLeaving, logged), logged);
+    const plans = target.leaveCatalogs ? [] : await planDetach(commerce.get, ordered, target.alsoLeaving, logged);
+    const outs = await detachFromCatalogs(commerce, plans, logged);
     const { take, kept } = await decideRemovals(commerce.get, ordered, leaving);
     // rejected-words: not on screen (a log line)
     took(`decided what to take back: ${take.length} objects, ${kept.length} kept`);

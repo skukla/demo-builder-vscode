@@ -82,6 +82,20 @@ describe('importing another version over the one the project uses', () => {
         );
     });
 
+    // Owner, 2026-12-04: a newer version leaves the datapack's shared catalog alone, also when the changes
+    // in the old one are saved as a new datapack first, which is then the one removed.
+    it('says it is the same datapack when a save gave the one removed another name; never for a different one', async () => {
+        const { startImport } = happyEngine();
+        const saved = { id: { name: 'my-bodea', version: '20261109-150000' }, dataTypes: ['products'], note: plain('Saved as My Bodea.') };
+        settle.mockResolvedValue({ saved });
+
+        await importHandlers['start-datapack-import'](makeImportHarness(projectUsing('20261101-120000')).context, { ...PAYLOAD, changes: 'keep' });
+        const other = { ...PAAS_PROJECT, datapack: { name: 'luma', version: 'main', store: 'library' as const } };
+        await importHandlers['start-datapack-import'](makeImportHarness(other).context, { ...PAYLOAD, changes: 'keep' });
+
+        expect(startImport.mock.calls.map(([request]) => [request.replaces, request.sameDatapack])).toEqual([[saved.id, true], [saved.id, undefined]]);
+    });
+
     it('leaves the project naming the old version until the old one is gone', async () => {
         happyEngine();
         const { context } = makeImportHarness(projectUsing('20261101-120000'));
