@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # Build the nine accepted reflect proposals that are Demo Builder's
@@ -37,8 +37,8 @@ Each was checked against the code and the sessions since it was accepted. The ow
   as `tests/sop/rejected-words.test.ts`.
 - **Closed, not built:** R-64 (`quick_check check` shows the sizes), R-52 (about three stops in two
   weeks), R-118 and R-81 (kept as agent notes; no repeat found).
-- **Left:** R-17, the live probe that waits until the server is serving. Build it when live testing
-  starts again: the loops it replaces were all typed in one session, the last on 2026-11-20.
+- **Built 2026-12-04:** R-17, `probe.mjs wait [commit]`. It waits until a server answers and stays up
+  for 4 seconds, because the window about to reload still answers.
 
 ## Shipped so far
 

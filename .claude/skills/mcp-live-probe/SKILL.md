@@ -25,6 +25,7 @@ went green. No typechecker can see it — a made-up shape is still valid JSON.
 P=.claude/skills/mcp-live-probe/probe.mjs
 
 node $P info                          # which BUILD is serving + tool count + tree provenance
+node $P wait [commit]                 # after a reload: wait until a server (or that build) answers
 node $P list [pattern]                # tool names + descriptions, optionally filtered
 node $P schema <tool>                 # the tool's inputSchema as the agent sees it
 node $P call <tool> '<json args>'     # call it; prints byte size and ~token cost
@@ -111,7 +112,7 @@ mkdir -p /tmp/db-vsc && nohup "/Applications/Visual Studio Code.app/Contents/Mac
   --user-data-dir=/tmp/db-vsc \
   --extensionDevelopmentPath="$PWD" "$HOME/.demo-builder/projects" \
   > /tmp/db-vsc/launch.log 2>&1 &
-# then poll `probe.mjs info` (~30s to bind)
+# then `probe.mjs wait` (~30s to bind)
 ```
 
 Caveat: the isolated data dir has FRESH SecretStorage and globalState — no

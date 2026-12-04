@@ -95,7 +95,7 @@ const RUNNERS: readonly ToolboxTool[] = [
     {
         name: 'mcp_probe',
         run: 'node .claude/skills/mcp-live-probe/probe.mjs',
-        about: 'Talk to the running MCP server: info, list, schema <tool>, call <tool> <json>',
+        about: 'Talk to the running MCP server: info, wait [commit], list, schema <tool>, call <tool> <json>',
     },
     {
         name: 'check_ledger',

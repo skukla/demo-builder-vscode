@@ -113,7 +113,7 @@ export function registerViewTools(server: McpToolServer, runCommand: (commandId:
                 reloading: true,
                 inMs: RELOAD_DEFER_MS,
                 note:
-                    'The MCP socket will drop and rebind as the host restarts. Poll `node .claude/skills/mcp-live-probe/probe.mjs info` until it answers; its build stamp is also how you confirm the new bundle is the one now serving.',
+                    'The MCP socket will drop and rebind as the host restarts. Run `node .claude/skills/mcp-live-probe/probe.mjs wait`: it waits until a server answers and stays up, and prints its build stamp, which is how you confirm the new bundle is the one now serving.',
             });
         },
     );

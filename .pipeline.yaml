@@ -18,7 +18,7 @@ periodic:
   reflect:        { budget: 3 releases or 30 days, last: 2026-11-16 }
   codebase-sweep: { budget: 3 releases, last: 2026-11-16 }
   # Each check below writes its own date through scripts/lib/pipelineLast.js when it ran (PL-107).
-  sweep:                { budget: 3 releases or 30 days }
+  sweep:                { budget: 3 releases or 30 days, last: 2026-12-04 }
   test-divergence-scan: { budget: 3 releases or 30 days, last: 2026-11-21 }
   eds-drift:            { budget: 3 releases or 30 days }
   data-installer-drift: { budget: 3 releases or 30 days }
@@ -82,7 +82,7 @@ tools:
   test_divergence_scan: { run: node .claude/skills/test-divergence-scan/scan.mjs tests, about: "How many different ways the suite builds the same fake", listed: false, copy: false }
   battery: { run: bash .rptc/plans/evaluation-mode/battery/sweep.sh, about: "The full prompt battery: tier 1, skills, tier 2, coverage gates. Needs a live dev host; minutes, so job_start", listed: false, copy: false }
   battery_run: { run: node .rptc/plans/evaluation-mode/battery/run.mjs, about: "Run battery prompts; pass --only id,id or --tier2. Needs a live dev host", listed: false, copy: false }
-  mcp_probe: { run: node .claude/skills/mcp-live-probe/probe.mjs, about: "Talk to the running MCP server: info, list, schema <tool>, call <tool> <json>", listed: false }
+  mcp_probe: { run: node .claude/skills/mcp-live-probe/probe.mjs, about: "Talk to the running MCP server: info, wait [commit], list, schema <tool>, call <tool> <json>", listed: false }
   check_ledger: { run: node .rptc/plans/pattern-conformance-audit/harness/check-ledger.mjs, about: "Every src file has an adjudicated dependency-injection verdict (test-strategy-scan)", listed: false }
   node_resolve_check: { run: npm run node:resolve -- --check, about: "The Node version Demo Builder ships on still matches every component (cut-release precondition)", listed: false }
   docs_tools: { run: npm run docs:tools, about: "Regenerate docs/systems/mcp-tools.md from the tool registrations", listed: false, copy: false }

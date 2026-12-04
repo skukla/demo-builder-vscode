@@ -182,7 +182,7 @@ describe('reload_window', () => {
         const result = await server.text('reload_window', { confirm: true });
         const text = result.content[0].text;
         expect(text).toMatch(/socket/i);
-        expect(text).toContain('probe.mjs info');
+        expect(text).toContain('probe.mjs wait');
         jest.runAllTimers();
     });
 });
