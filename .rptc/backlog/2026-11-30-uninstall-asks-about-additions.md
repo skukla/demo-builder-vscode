@@ -4,23 +4,37 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # Uninstall leaves the datapack's containers behind for what the SC linked to them
 
-## Held (owner, 2026-11-30)
+## Shipped so far
 
-The work is done on `fix/di-25-uninstall-additions` and is **not merged**. It is held until the live cycle
-below has run.
+On develop since 2026-12-04, for beta.154 (owner: in the release once it has passed live). It was held on
+`fix/di-25-uninstall-additions` from 2026-11-30 until then.
 
-Why: this is an engine change, and `src/features/data-installer/CLAUDE.md` requires the live cycle
-before an engine change is done.
+- **An uninstall, Reset, Delete and both Clears** take the SC's own products and categories out of the
+  datapack's shared catalog, so the catalog goes and their things stay in the store.
+- **A switch to a different datapack** does the same. **Another version of the same one** leaves the catalog
+  and their things in it alone, and owns it from then on.
 
-**Where it stands (2026-12-04):** steps 1 to 4 passed live on `ba944e5ed`. Left: step 5 (the reset), and
-the two rules for a replaced datapack below (tests 11.7 and 11.8).
+**Proved live by the agent, 2026-12-04**, through the tools, on builds `ba944e5ed` and `014227a68`:
 
-The live cycle that releases it, through the MCP tools, with the owner's go:
+- All five steps of the cycle below. Step 5 was the agent's reset, and its storefront reset went through too.
+- Another version (test 11.7): the same catalog, the SC's product in it, all of the datapack's own things
+  back. Installing again sent nothing, and the uninstall removed the catalog and its group in 43 seconds.
+- A switch (test 11.8): the old catalogs gone, the product still there, and the line in the result.
+- The catalog kept for the SC's company, then uninstalled again with no question (with DI-39).
+
+**Left for the owner's walk:** section 11 of `.rptc/plans/beta-154-release-tests/overview.md`. The Reset
+window (11.4, step 4), Delete (11.5), what still stays (11.6) and one's own copy and back (11.9) have not
+been run live.
+
+## The live cycle
+
+`src/features/data-installer/CLAUDE.md` asks for it after any engine change. It ran through the MCP tools,
+with the owner's go:
 
 1. `install_datapack` a B2B datapack that makes a shared catalog. The note's check says all match.
 2. `preview_datapack_changes`, then `install_datapack` again with the same pack: nothing to update, add
@@ -83,9 +97,6 @@ name, whatever the version. Reset, Delete, Uninstall and both Clears are as they
 - A reinstall's own removals (`repeatInstall.applyRemovals`) do not detach: a catalog the pack no
   longer has that holds the SC's things is kept, and said.
 
-Section 11 of `.rptc/plans/beta-154-release-tests/overview.md` is this cycle as tests. It is walked on
-this branch's build, before the merge.
-
 ## The problem (owner, 2026-11-30)
 
 When the SC adds something to a container the datapack made, such as their own buyer in the pack's
@@ -135,8 +146,7 @@ The shared-catalog detach only. Everything below stays kept, as before DI-25, an
 
 ## Parked: waiting on a test-store probe
 
-Live testing is paused: the test Commerce instance may be retired. Each case below waits on a probe on
-the new test store once the owner confirms it. Nothing here has been run live.
+Each case below waits on a probe on the test store, with the owner's go. Nothing here has been run live.
 
 - **A company holding a customer the pack did not make** (the owner's buyer case). Adobe's B2B docs show
   `company_attributes.company_id: 0` as "not in a company" and `PUT /V1/customers/{id}` changing it, but
@@ -153,17 +163,15 @@ the new test store once the owner confirms it. Nothing here has been run live.
 
 ## Open
 
-- The keep-or-delete decision (`decideRemovals`) now runs twice when a pack catalog holds something to
-  take out: once to learn whether the catalog would go once emptied (reading only), and again on the
-  store as it is after the unassign (final review F3, left as is for now). Watch the time on the live
-  run: asked one at a time, Luma's 39 categories and 8 sets once took 134.8 s of a 3 min 5 s removal
-  (`removers.ts`, 2026-11-09), so a second decision over a large pack is a real cost. A record with no
-  catalog the pack made, or a catalog holding nothing to take out, decides once, as before.
-
-- A removal that stops after the catalog was emptied (Commerce fails later on) says why it stopped, not
-  what it took out of the catalog. Uninstalling again finishes the job, and by then there is nothing
-  left to take out to say. Nothing is lost: the things stay in the store, and the Debug Logs have the
+- **A switch to a different datapack when the old catalog must stay**, because the SC's company is in it:
+  it is kept and said, and no later uninstall takes it. As before DI-25.
+- **Another version on a different website or store view** takes nothing over. The kept catalog is said.
+- **An uninstall that stops partway**, after the catalog was emptied, says why it stopped and not what it
+  took out. Uninstalling again finishes the job. The things stay in the store, and the Debug Logs have the
   line ("Out of shared catalog Gold, still in the store: …").
+- **What to keep is decided twice** when a catalog holds something to take out: once reading only, to learn
+  whether it would go, and again after. A whole uninstall of 56 products took 43 to 55 seconds live. A large
+  datapack with a catalog has not been timed.
 
 ## Brought up to date (2026-12-03)
 
