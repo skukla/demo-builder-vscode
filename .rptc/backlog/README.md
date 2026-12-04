@@ -510,7 +510,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
-### data-installer  (38)
+### data-installer  (40)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -535,7 +535,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | backlog |
 | `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | built |
 | `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | active |
-| `DI-25` | fix | [Uninstall leaves the datapack's containers behind for what the SC linked to them](2026-11-30-uninstall-asks-about-additions.md) | — | high | active |
+| `DI-25` | fix | [Uninstall leaves the datapack's containers behind for what the SC linked to them](2026-11-30-uninstall-asks-about-additions.md) | — | high | built |
 | `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | built |
 | `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | built |
 | `DI-28` | feature | [The result window's outcome line is the data installer's last unmarked sentence](2026-12-01-result-window-outcome-plain.md) | — | med | built |
@@ -550,6 +550,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-37` | fix | [Installing an unchanged B2B datapack again tries to delete its company admins](2026-12-04-reinstall-tries-to-delete-company-admins.md) | — | high | active |
 | `DI-38` | fix | [Bodea from our library sells a 7,500 rack for 10 to its best customers](2026-12-04-bodea-percent-prices-as-amounts.md) | — | high | active |
 | `DI-39` | fix | [After an uninstall that kept something, uninstalling again asks about changes the uninstall made](2026-12-04-second-uninstall-asks-about-its-own-changes.md) | — | high | active |
+| `DI-40` | feature | [Uninstall offers to remove everything, and does it when the SC agrees](2026-12-04-uninstall-offers-to-remove-everything.md) | — | high | active |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
 | `DI-3` | question | └ [Spike: export a pack to the service through the item APIs, end to end](2026-09-11-spike-export-a-pack-through-the-item-apis.md) | — | low | superseded |
@@ -852,7 +853,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*451 item(s) sit outside the A–G chain.*
+*453 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
