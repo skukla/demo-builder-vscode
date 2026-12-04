@@ -8,7 +8,7 @@
 
 import { KIND_NOUNS } from './pickableKinds';
 import type { ChangePreview } from './services/demoBuilderEngine/storeChanges';
-import { dataTypeLabel } from './ui/dataTypeLabel';
+import { dataTypeWords } from './ui/dataTypeLabel';
 import { plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** How a removal answers for the changes it found: save them first, or lose them. */
@@ -65,6 +65,9 @@ const OTHER_NOUNS: Readonly<Record<string, readonly [string, string]>> = {
     stock_source_links: ['stock link', 'stock links'],
     coupons: ['coupon', 'coupons'],
     store_config: ['setting', 'settings'],
+    b2b_shared_catalog_company_assignments: ['B2B shared catalog company assignment', 'B2B shared catalog company assignments'],
+    b2b_shared_catalog_categories: ['B2B shared catalog category', 'B2B shared catalog categories'],
+    b2b_shared_catalog_products: ['B2B shared catalog product', 'B2B shared catalog products'],
 };
 
 /** The most kinds a sentence names in full, and how many it names past that (dialog design rules). */
@@ -74,7 +77,7 @@ const KINDS_PAST_THAT = 3;
 function nouns(kind: string): readonly [string, string] {
     const known = (KIND_NOUNS as Readonly<Record<string, readonly [string, string]>>)[kind] ?? OTHER_NOUNS[kind];
     if (known) return known;
-    const label = dataTypeLabel(kind).toLowerCase();
+    const label = dataTypeWords(kind);
     return [label, label];
 }
 

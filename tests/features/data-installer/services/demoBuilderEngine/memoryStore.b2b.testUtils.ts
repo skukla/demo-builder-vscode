@@ -36,6 +36,8 @@ export function b2bPart(ids: IdSource, people: Pick<ReturnType<typeof peoplePart
     companies: Map<number, CommerceCompany>;
     catalogs: Map<number, CommerceSharedCatalog>;
     held: Map<number, Held>;
+    /** A category was deleted: it leaves every catalog. Not seen live for a product, so one stays listed. */
+    dropCategory: (id: number) => void;
 } {
     const companies = new Map<number, CommerceCompany>();
     const catalogs = new Map<number, CommerceSharedCatalog>([[1, { ...PUBLIC_CATALOG }]]);
@@ -65,6 +67,9 @@ export function b2bPart(ids: IdSource, people: Pick<ReturnType<typeof peoplePart
         companies,
         catalogs,
         held,
+        dropCategory: (id) => {
+            for (const each of held.values()) each.categories = each.categories.filter((c) => c !== id);
+        },
         reads: [
             [
                 /^company\?/u,
@@ -125,6 +130,16 @@ export function b2bPart(ids: IdSource, people: Pick<ReturnType<typeof peoplePart
                 },
             ],
             ['POST', /^sharedCatalog\/(\d+)\/assign\w+$/u, assign],
+            [
+                'POST',
+                /^sharedCatalog\/(\d+)\/unassignProducts$/u,
+                (body, m) => {
+                    const from = heldOf(m[0], m[1]);
+                    const out = ((body as Members).products ?? []).map((p) => p.sku);
+                    from.products = from.products.filter((sku) => !out.includes(sku));
+                    return true;
+                },
+            ],
             [
                 'DELETE',
                 /^sharedCatalog\/(\d+)$/u,

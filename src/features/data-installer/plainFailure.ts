@@ -17,7 +17,7 @@
  */
 
 import { FINISHING_STOP, REPLACE_STOP, SAVE_STOP, type ValidationResult } from './types';
-import { dataTypeLabel } from './ui/dataTypeLabel';
+import { dataTypeWords } from './ui/dataTypeLabel';
 import {
     COULDNT_TELL,
     NO_ANSWER,
@@ -67,7 +67,7 @@ const NOUNS: Record<string, [string, string]> = {
 export function nounOf(kind: string, count: number): PlainText {
     const known = NOUNS[kind];
     if (known) return mint(count === 1 ? known[0] : known[1]);
-    return mint(dataTypeLabel(kind).toLowerCase());
+    return mint(dataTypeWords(kind));
 }
 
 /** Several kinds as a list of plural nouns, a comma between: "customer groups, products". */
@@ -101,7 +101,7 @@ function whileDoing(during: FailureDuring | undefined): string {
     const label =
         during.kind === 'store_config'
             ? 'store configuration'
-            : dataTypeLabel(during.kind).toLowerCase();
+            : dataTypeWords(during.kind);
     const verb = label.endsWith('s') ? 'were' : 'was';
     return ` while ${label} ${verb} ${during.work ?? 'installing'}`;
 }

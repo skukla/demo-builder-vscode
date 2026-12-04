@@ -52,6 +52,19 @@ describe('changesSentence', () => {
         expect(sentence).toBe('3 items changed since install: the category Critical Power, and 2 products.');
     });
 
+    // DI-39: "2 b2b shared catalog company assignments", as the code spells them.
+    it('names the B2B data types by their labels', () => {
+        const sentence = changesSentence([
+            { kind: 'b2b_shared_catalog_company_assignments', count: 2, names: ['A/B', 'A/C'] },
+            { kind: 'b2b_shared_catalog_categories', count: 10, names: ['A/racks'] },
+            { kind: 'b2b_something_new', count: 3, names: [] },
+        ]);
+
+        expect(sentence).toBe(
+            '15 items changed since install: 2 B2B shared catalog company assignments, 10 B2B shared catalog categories, and 3 B2B something new.',
+        );
+    });
+
     it('says one thing in the singular', () => {
         expect(changesSentence([{ kind: 'products', count: 1, names: ['VR-RACK'] }])).toBe(
             '1 item changed since install: the product VR-RACK.',

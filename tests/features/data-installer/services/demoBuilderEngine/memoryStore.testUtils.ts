@@ -236,7 +236,15 @@ export function memoryStore(): MemoryStore {
                 return true;
             },
         ],
-        ['DELETE', /^categories\/(\d+)$/u, (_body, m) => (categories.delete(Number(m[1])), true)],
+        [
+            'DELETE',
+            /^categories\/(\d+)$/u,
+            (_body, m) => {
+                // Live, 2026-12-04: a category leaves every shared catalog with it (DI-39).
+                b2b.dropCategory(Number(m[1]));
+                return categories.delete(Number(m[1]));
+            },
+        ],
         ...attributes.writes,
         ...inventory.writes,
         ...people.writes,

@@ -207,8 +207,8 @@ const ROUTES: Record<AssignmentKind, { verb: string; list: keyof SharedCatalogHe
     [CATALOG_PRODUCTS_KIND]: { verb: 'Products', list: 'products', body: (refs) => ({ products: refs.map((sku) => ({ sku })) }) },
 };
 
-/** The kinds whose skipped rows an assignment kind's members can be. */
-const MEMBER_KINDS: Record<AssignmentKind, readonly string[]> = {
+/** The kinds an assignment kind's members are recorded under, and skipped as: a gift card is a product too. */
+export const MEMBER_KINDS: Record<AssignmentKind, readonly string[]> = {
     [CATALOG_COMPANIES_KIND]: [COMPANY_KIND],
     [CATALOG_CATEGORIES_KIND]: ['categories'],
     [CATALOG_PRODUCTS_KIND]: ['products', 'giftcards'],

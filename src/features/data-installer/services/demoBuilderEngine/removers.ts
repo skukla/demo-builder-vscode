@@ -37,7 +37,7 @@ import { storeShowingRoot } from './packRootStep';
 import { PRODUCT_KIND, PRODUCT_KINDS } from './productKinds';
 import type { StoreCategory } from './productLookups';
 import { removeProduct } from './productsKind';
-import { removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
+import { MEMBER_KINDS, removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
 import { removeSource, removeStock, removeStockSourceLinks } from './stockKinds';
 import { PlainError, plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
@@ -242,13 +242,6 @@ async function attributeHeld(read: (code: string, values: boolean) => Promise<Ca
     return { object, kind: object.kind === ATTRIBUTE_OPTION_KIND ? 'attribute option' : 'attribute', name: object.key ?? object.id, ...held };
 }
 
-/** The kind an assignment's member is recorded under. */
-const MEMBER_KIND: Record<AssignmentKind, string> = {
-    [CATALOG_COMPANIES_KIND]: COMPANY_KIND,
-    [CATALOG_CATEGORIES_KIND]: CATEGORY_KIND,
-    [CATALOG_PRODUCTS_KIND]: PRODUCT_KIND,
-};
-
 /** Companies first, then the other containers newest first; assignments are not containers. */
 function decisionOrder(newestFirst: readonly CreatedObject[]): CreatedObject[] {
     const others = newestFirst.filter((o) => !isAssignmentKind(o.kind));
@@ -326,9 +319,9 @@ async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObj
 
 /**
  * Which of these objects to take out and which containers to keep, read-only and up front. An
- * object kept with a container (`KeptContainer.with`) is decided with it; an assignment is taken
- * out only when neither the catalog nor the member it links is staying. Every object not taken
- * stays on the record.
+ * object kept with a container (`KeptContainer.with`) is decided with it; an assignment stays while
+ * the catalog or the member it links stays and neither goes. Every object not taken stays on the
+ * record.
  *
  * @param newestFirst - what a removal would take out, newest first, so a child is decided
  *   before the container it sits in; a kept child keeps its container too
@@ -345,7 +338,8 @@ export async function decideRemovals(get: CommerceGet, newestFirst: readonly Cre
     const taking = new Set([...listed, ...leaving]);
     const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking, leaving);
     for (const one of keptObjects(kept)) taking.delete(keyOfObject(one.kind, one.id));
-    const staying = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && !taking.has(keyOfObject(kind, id));
+    const goes = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && taking.has(keyOfObject(kind, id));
+    const stays = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && !taking.has(keyOfObject(kind, id));
     // An attribute kept keeps its place in each set that stays: taking it out of a set blanks its values there.
     const heldAttributes = new Set(kept.filter((k) => k.kind === 'attribute').map((k) => k.object.id));
     const placeStays = (o: CreatedObject): boolean => {
@@ -355,7 +349,9 @@ export async function decideRemovals(get: CommerceGet, newestFirst: readonly Cre
     for (const placed of newestFirst.filter((o) => o.kind === ASSIGNMENT_KIND && placeStays(o))) taking.delete(keyOfObject(placed.kind, placed.id));
     for (const pair of newestFirst.filter((o) => isAssignmentKind(o.kind))) {
         const { catalogId, ref } = splitPair(pair.id);
-        if (staying(CATALOG_KIND, catalogId) || staying(MEMBER_KIND[pair.kind as AssignmentKind], ref)) taking.delete(keyOfObject(pair.kind, pair.id));
+        const ends = [[CATALOG_KIND, catalogId] as const, ...MEMBER_KINDS[pair.kind as AssignmentKind].map((kind) => [kind, ref] as const)];
+        // DI-39: either one going ends the link. Left on the record, the next uninstall read it as the SC's change.
+        if (!ends.some((end) => goes(...end)) && ends.some((end) => stays(...end))) taking.delete(keyOfObject(pair.kind, pair.id));
     }
     return { take: newestFirst.filter((o) => taking.has(keyOfObject(o.kind, o.id))), kept };
 }

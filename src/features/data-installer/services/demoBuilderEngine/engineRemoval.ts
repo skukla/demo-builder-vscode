@@ -11,8 +11,9 @@ import type { DataTypeStatus, KeptRootStep } from '../../types';
 import type { AlsoLeaving } from '../importRequest';
 import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKey';
 import { leftAsFoundLine } from './adoptedObjects';
-import { type RecordFiles, readInstallRecord } from './installRecord';
-import type { SettingsDone } from './kindContext';
+import { type RecordFiles, openInstallRecord, readInstallRecord } from './installRecord';
+import { type SettingsDone, newCatalogSession } from './kindContext';
+import { rehashAfterRemoval } from './recordFingerprints';
 import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
 import { removePack } from './runPack';
@@ -44,6 +45,16 @@ export interface RecordedRemoval {
     keptRoot?: KeptRootStep;
 }
 
+/** Hash again what the removal left on the record (`rehashAfterRemoval`). Never fails the removal: it is done. */
+async function settleWhatStayed(commerce: Parameters<typeof removePack>[0], files: RecordFiles, target: { projectPath: string; pack: DatapackId; log: (line: string) => void }): Promise<void> {
+    try {
+        const recorder = await openInstallRecord(files, target.projectPath, target.pack, () => new Date().toISOString());
+        await rehashAfterRemoval({ ...commerce, recorder, session: newCatalogSession(), log: target.log });
+    } catch (error) {
+        target.log(`[Data Installer] What stayed could not be read back after the uninstall: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
 /**
  * Remove `pack` by its install record, throwing {@link NO_RECORD} when it has none.
  *
@@ -73,6 +84,7 @@ export async function removeRecordedPack(
     if (onAnotherInstance(record?.instance, target.instance)) throw new PlainError(installedOnAnotherInstanceLine(target.pack, target.name));
     const result = await removePack(commerce, files, target);
     if (result.noRecord) throw new PlainError(NO_RECORD);
+    if (result.kept.length + result.refused.length > 0) await settleWhatStayed(commerce, files, target);
     const kept = containersLine(result.kept);
     const putBack = settingsLine(result.settings, 'Put back');
     const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);

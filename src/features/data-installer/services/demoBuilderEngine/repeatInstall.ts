@@ -26,7 +26,7 @@
  * @module features/data-installer/services/demoBuilderEngine/repeatInstall
  */
 
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { leaveAdopted } from './adoptedObjects';
 import { rowTakesOptions } from './attributeInputs';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, addMissingOptions, parseAttributeRows } from './attributesKind';
@@ -366,7 +366,7 @@ export function tookOutLine(tookOut: readonly CreatedObject[]): PlainText | unde
     if (tookOut.length === 0) return undefined;
     const counts = new Map<string, number>();
     for (const o of tookOut) counts.set(o.kind, (counts.get(o.kind) ?? 0) + 1);
-    const kinds = [...counts].map(([kind, n]) => plainLine`${plainName(dataTypeLabel(kind).toLowerCase())} (${n})`);
+    const kinds = [...counts].map(([kind, n]) => plainLine`${plainName(dataTypeWords(kind))} (${n})`);
     return plainLine`Took out ${items(tookOut.length)} the datapack no longer has: ${plainAnd(kinds)}.`;
 }
 

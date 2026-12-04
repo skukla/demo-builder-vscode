@@ -219,6 +219,20 @@ Ends back at zero.
 
 **Result:**
 
+#### 3.3 Uninstall twice, with a shared catalog kept the first time (DI-39)
+
+Needs a B2B datapack with a shared catalog that holds companies, categories and products.
+
+1. Install it. In Commerce Admin, put a company of your own in the datapack's shared catalog.
+2. Uninstall. Expect the result to say the shared catalog and its customer group were kept, and why.
+3. Ask the agent for the changes, or open **Uninstall** again. Expect no question about changes.
+4. In Commerce Admin, move your company back to the Default catalog. Uninstall again. Expect it to go
+   straight on and leave nothing of the datapack. Your company is still there.
+5. Do 1 and 2 again, then rename the kept catalog in Commerce Admin. Uninstall. Expect the question, naming
+   the shared catalog (and its customer group, which Commerce renames with it), and nothing else.
+
+**Result:**
+
 ## 4. Clear Demo Data and Clear Commerce Instance (DI-21, DI-24)
 
 Labels read from source 2026-11-30: **Clear Demo Data**, **Clear Commerce Instance**
