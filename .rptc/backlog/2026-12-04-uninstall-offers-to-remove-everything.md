@@ -53,7 +53,8 @@ datapack's records, "Save Your Changes First?" comes after it.
   thing found were gone, until nothing new comes up. What would free nothing is left out.
 - **Deleting them:** exactly the agreed list, checked against the store again, through the clearing's own run
   (`runWipe`). Then the uninstall runs as always. What was added since, or what Commerce refuses, keeps its
-  part and is said. Uninstalling again finishes the job.
+  part and is said. Uninstalling again finishes the job. Found live and fixed: an agreed product stayed when
+  another product was added to its category after the question. What was agreed to now always goes.
 - **Earlier datapacks:** the next uninstall in the project, and both Clears, also finish what an earlier
   datapack's record still lists. A record from another Commerce instance is left alone.
 - **No Commerce route is new.**

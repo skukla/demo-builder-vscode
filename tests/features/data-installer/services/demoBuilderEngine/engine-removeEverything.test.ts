@@ -185,19 +185,38 @@ describe("the SC's company in the datapack's shared catalog, and their product i
         expect(holdings(d.store)).toEqual(before);
     });
 
-    it('checks again: what came after the answer is kept and said, never deleted', async () => {
-        const { d, catalog, racks } = await withBoth();
+    it('checks again: all that was agreed to goes; what came after the answer is kept and said', async () => {
+        const { d, before, catalog, racks } = await withBoth();
         const { agreed } = await d.ask('club');
         await d.company('Late Ltd', ['late@late.example'], catalog);
         await d.make('products', rack('late-rack', racks));
 
         const done = await d.uninstall('club', { agreed });
 
-        // The catalog stays for the late company, so nothing is gained by deleting the agreed one either.
-        expect(holdings(d.store).companies).toEqual(['Acme Industrial', 'Late Ltd']);
-        expect(holdings(d.store).products).toContain('late-rack');
+        // The catalog and the category stay for the late ones. The agreed ones go all the same (live, 2026-12-04).
+        expect(holdings(d.store).companies).toEqual(['Late Ltd']);
+        expect(holdings(d.store).products).toEqual(['late-rack']);
         expect(done.leftInStore).toBe(true);
         expect((done.scLines ?? []).join(' ')).toContain('Cycle Club');
+
+        await d.uninstall('club', { agreed: (await d.ask('club')).agreed });
+        expect(holdings(d.store)).toEqual(before);
+    });
+
+    it('a product agreed to goes too when what came after is in a category under its own', async () => {
+        const { d, before, racks } = await withBoth();
+        const { agreed } = await d.ask('club');
+        await d.make('categories', {
+            category: { name: 'Late Corner', parent_id: racks, is_active: true },
+        });
+        await d.make('products', rack('late-rack', d.categoryId('Late Corner')));
+
+        await d.uninstall('club', { agreed });
+
+        expect(holdings(d.store).companies).toStrictEqual([]);
+        expect(holdings(d.store).products).toEqual(['late-rack']);
+        await d.uninstall('club', { agreed: (await d.ask('club')).agreed });
+        expect(holdings(d.store)).toEqual(before);
     });
 
     it('leaves a company someone joined since: they were not on the list', async () => {
@@ -333,6 +352,28 @@ describe('the other things that can hold part of a datapack', () => {
         expect(holdings(d.store)).toEqual(before);
     });
 
+    it('a variant two products share goes with both', async () => {
+        const { d, before, racks } = await club();
+        await d.make('products', rack('sc-shared', racks, { visibility: 1 }));
+        const links = [d.store.products.get('sc-shared')?.id];
+        for (const sku of ['sc-one', 'sc-two'])
+            await d.make(
+                'products',
+                rack(sku, racks, {
+                    type_id: 'configurable',
+                    extension_attributes: {
+                        category_links: [{ category_id: String(racks), position: 0 }],
+                        configurable_product_links: links,
+                    },
+                })
+            );
+
+        const { agreed } = await d.ask('club');
+        expect(agreed.map((h) => h.id).sort()).toEqual(['sc-one', 'sc-shared', 'sc-two']);
+        await d.uninstall('club', { agreed });
+        expect(holdings(d.store)).toEqual(before);
+    });
+
     it("a category under the datapack's, with the product in it, each named", async () => {
         const { d, before, racks } = await club();
         await d.make('categories', {
@@ -408,6 +449,22 @@ describe('the other things that can hold part of a datapack', () => {
         ]);
         const done = await d.uninstall('gear', { agreed });
         expect(done.scLines ?? []).toStrictEqual([]);
+        expect(holdings(d.store)).toEqual(before);
+    });
+
+    it('a coupon agreed to waits with its rule for a later one, and both are counted', async () => {
+        const d = engineDemo(PACKS);
+        const before = holdings(d.store);
+        await d.install('gear');
+        const ten = [...d.store.rules.values()].find((r) => r.name === 'Cycle Ten');
+        await d.make('coupons', { coupon: { code: 'MINE', rule_id: ten?.rule_id } });
+        const { agreed } = await d.ask('gear');
+        await d.make('coupons', { coupon: { code: 'LATE', rule_id: ten?.rule_id } });
+
+        const done = await d.uninstall('gear', { agreed });
+
+        expect((done.scLines ?? []).join(' ')).toContain('it holds 2 coupons you added');
+        await d.uninstall('gear', { agreed: (await d.ask('gear')).agreed });
         expect(holdings(d.store)).toEqual(before);
     });
 

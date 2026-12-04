@@ -9,11 +9,13 @@
  * until nothing new comes up. What would free nothing is left out: a company whose catalog stays for
  * another reason is not offered. Reads only.
  *
- * **Taking it out** runs the same finding again on the store as it then is, held to what the SC agreed to,
- * and deletes that through the clearing's own run (`runWipe`): companies, their customers, products, cart
- * rules, categories. Then the uninstall runs as it always does, and decides on what is left: a thing that
- * holds something now and was not agreed to, or that Commerce refused to delete, keeps its part, and the
- * note says so. Uninstalling again finishes the job.
+ * **Taking it out** starts from what the SC agreed to, asks again what may go with each on the store as it
+ * then is, and deletes that through the clearing's own run (`runWipe`): companies, their customers, products,
+ * cart rules, categories. It goes even when something added later keeps the same part of the datapack (live,
+ * 2026-12-04). Two wait for the next uninstall then: a category that now holds the later thing, and a coupon,
+ * which goes only with its rule. Then the uninstall runs as it always does, and decides on what is left: a
+ * thing that was not agreed to, or that Commerce refused to delete, keeps its part, and the note says so.
+ * Uninstalling again finishes the job.
  *
  * Commerce does not record who made a thing, so nothing here is deleted unless the SC was shown it by name.
  *
@@ -110,6 +112,8 @@ class Finding {
         private readonly get: CommerceGet,
         private readonly objects: readonly CreatedObject[],
         private readonly familyOf: (held: HeldBy) => Promise<HolderFamily | undefined>,
+        /** What the SC agreed to lose; absent while the list is being made. */
+        private readonly agreed: readonly HeldBy[] | undefined,
         private readonly log: (line: string) => void,
     ) {}
 
@@ -131,8 +135,13 @@ class Finding {
         ).kept;
     }
 
-    /** Take in one thing that holds a container. */
-    private async take(held: HeldBy, container: KeptContainer): Promise<boolean> {
+    /**
+     * Take in one thing: one that holds a container, or one that was agreed to. A variant of two products
+     * brings both and is in neither's own family, so what a known family is found with joins it.
+     *
+     * @returns whether more goes now than before
+     */
+    private async take(held: HeldBy, container?: KeptContainer): Promise<boolean> {
         const key = heldKey(held);
         const asked = this.asked.get(key) ?? this.familyOf(held);
         this.asked.set(key, asked);
@@ -140,10 +149,19 @@ class Finding {
         if (!family) return false;
         const familyKey = objectKey(family);
         const known = this.found.get(familyKey);
-        const one = known ?? { family, holding: new Map<string, KeptContainer>() };
-        one.holding.set(objectKey(container.object), container);
-        this.found.set(familyKey, one);
-        return known === undefined;
+        const members = membersOf(known ? [known.family, family] : [family]);
+        const holding = known?.holding ?? new Map<string, KeptContainer>();
+        if (container) holding.set(objectKey(container.object), container);
+        this.found.set(familyKey, {
+            family: { ...(known?.family ?? family), members, others: members.length - 1 },
+            holding,
+        });
+        return members.length > (known?.family.members.length ?? 0);
+    }
+
+    /** Whether deleting this one depends on what it holds: anything while the list is made, then only a coupon. */
+    private goesWithWhatItHolds({ kind }: HolderFamily): boolean {
+        return this.agreed === undefined || kind === COUPON_KIND;
     }
 
     /** Leave out what holds only what stays anyway, and the admin of a company of the datapack's that stays. */
@@ -153,7 +171,8 @@ class Finding {
             const idle = [...this.found].filter(
                 ([key, f]) =>
                     staying.has(key) ||
-                    [...f.holding.keys()].every((k) => staying.has(k)) ||
+                    (this.goesWithWhatItHolds(f.family) &&
+                        [...f.holding.keys()].every((k) => staying.has(k))) ||
                     staying.has(objectKey({ kind: COMPANY_KIND, id: f.family.adminOf ?? '' })),
             );
             if (idle.length === 0) return;
@@ -162,6 +181,7 @@ class Finding {
     }
 
     async run(): Promise<Found[]> {
+        for (const held of this.agreed ?? []) if (held.kind !== COUPON_KIND) await this.take(held);
         let kept = await this.kept();
         for (;;) {
             let more = false;
@@ -230,7 +250,7 @@ export async function findHolders(store: CommerceGet, inputs: HolderInputs): Pro
         recorded: [...others, before],
         agreed: (held) => agreed === undefined || may.has(heldKey(held)),
     });
-    const found = (await new Finding(get, objects, familyOf, inputs.log).run()).sort(
+    const found = (await new Finding(get, objects, familyOf, agreed, inputs.log).run()).sort(
         (a, b) => KIND_ORDER.indexOf(a.family.kind) - KIND_ORDER.indexOf(b.family.kind),
     );
     return { scope, shown: found.map(shownOf), families: found.map((f) => f.family) };
@@ -286,7 +306,7 @@ export interface HoldersRemoved {
 }
 
 /**
- * Take out what the SC agreed to, where it still keeps part of the datapack.
+ * Take out what the SC agreed to, as far as it may still go.
  *
  * @param fresh - reads the store as it is now, never what the list was made from
  * @param progress - told how far it has got

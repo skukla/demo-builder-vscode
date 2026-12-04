@@ -91,7 +91,7 @@ export interface AlsoRemoving extends Pick<Leftovers, 'websites' | 'current'> {
     fresh?: CommerceGet;
 }
 
-/** Delete what the SC agreed to, where it still keeps part of this in the store. */
+/** Delete what the SC agreed to, as far as it may still go (`removalHolders.ts`). */
 async function removeAgreed(commerce: Parameters<typeof removePack>[0], record: InstallRecord, leftovers: readonly InstallRecord[], target: AlsoRemoving & { log: (line: string) => void; progress: (line: string) => void; website?: string }): Promise<HoldersRemoved> {
     const { agreed = [], fresh = commerce.get, log, progress } = target;
     const websites = removalWebsites([record, ...leftovers], target.website);

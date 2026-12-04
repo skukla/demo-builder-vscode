@@ -243,7 +243,8 @@ which lists every object the install made. It never removes by name.
     (`holderFamilies.ts`). Clears ask nothing more: their window lists everything they delete.
   - **What is deleted** is that list and nothing else, checked again on the store as it then is, through the
     clearing's own run (`runWipe`); then the uninstall runs as always. A thing added since, or one Commerce
-    refuses to delete, keeps its part, and the result says so. Uninstalling again finishes the job.
+    refuses to delete, keeps its part, and the result says so; what was agreed to goes all the same.
+    Uninstalling again finishes the job.
   - **What an earlier datapack left** (a switch that kept something) joins the record the next uninstall goes
     by (`takeInLeftovers`, `installRecordUpdate.ts`), so it goes with it, or is in the same question. Both
     Clears finish those records too (`packOnRecord`), also when the project names no datapack any more.
