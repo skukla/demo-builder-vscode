@@ -299,7 +299,7 @@ export interface AppBuilderComponentRunnerDeps extends TeardownDeps {
      * update trusts the clone as it did before the field existed.
      */
     readCloneCommit?: (componentPath: string) => Promise<string | undefined>;
-    /** Fast-forward a clone to its branch (integrationSourceUpdate); update only. */
+    /** Move a clone to its newest release or branch (integrationSourceUpdate); update only. */
     fetchComponentSource?: (componentPath: string, branch: string, repoUrl?: string) => Promise<SourceUpdateResult>;
     /** Whether a clone's branch has newer commits (integrationSourceUpdate); update check only. */
     checkComponentSource?: (componentPath: string, branch: string, repoUrl?: string) => Promise<UpdateCheckResult>;

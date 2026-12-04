@@ -11,17 +11,17 @@
  * is not a git command.
  */
 
-import { execFileSync, spawnSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import {
     checkCloneForUpdate,
-    fastForwardClone,
+    updateClone,
     readCloneCommit,
-    type GitRunner,
 } from '@/features/app-builder/services/integrationSourceUpdate';
 import { gitEnv } from '../../../helpers/realGit';
+import { realGitRunner } from './integrationSourceUpdate.testUtils';
 
 const REAL_GIT_TIMEOUT_MS = 60_000;
 
@@ -82,15 +82,9 @@ function publish(fx: Fixture, content = 'version 0.2.0\n'): string {
     return git(fx, fx.upstream, 'rev-parse', 'HEAD');
 }
 
-function realGit(fx: Fixture): jest.MockedFunction<GitRunner> {
-    return jest.fn(async (command: string, cwd: string) => {
-        if (!command.startsWith('git ')) throw new Error(`not a git command: ${command}`);
-        const run = spawnSync('/bin/bash', ['-c', command], { cwd, env: gitEnv(fx.home), encoding: 'utf8' });
-        return { code: run.status, stdout: run.stdout, stderr: run.stderr };
-    });
-}
+const realGit = (fx: Fixture) => realGitRunner(fx.home);
 
-describe('fastForwardClone', () => {
+describe('updateClone', () => {
     let fx: Fixture;
 
     beforeEach(() => {
@@ -104,7 +98,7 @@ describe('fastForwardClone', () => {
         const from = git(fx, fx.clone, 'rev-parse', 'HEAD');
         const to = publish(fx);
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result).toEqual({
             status: 'updated',
@@ -120,7 +114,7 @@ describe('fastForwardClone', () => {
         const head = git(fx, fx.clone, 'rev-parse', 'HEAD');
         const run = realGit(fx);
 
-        const result = await fastForwardClone(fx.clone, 'main', run);
+        const result = await updateClone(fx.clone, 'main', run);
 
         expect(result).toEqual({
             status: 'current',
@@ -136,11 +130,11 @@ describe('fastForwardClone', () => {
         write(fx.clone, 'app.commerce.config.ts', 'the SC changed this\n');
         const head = git(fx, fx.clone, 'rev-parse', 'HEAD');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result).toEqual({
             status: 'refused',
-            detail: 'The folder has changes of its own (app.commerce.config.ts). Commit or undo them, then update again.',
+            detail: 'The folder has changes of its own (app.commerce.config.ts). Save a copy of what you want to keep, undo the changes, then update again.',
         });
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(head);
         expect(fs.readFileSync(path.join(fx.clone, 'app.commerce.config.ts'), 'utf8')).toBe('the SC changed this\n');
@@ -156,7 +150,7 @@ describe('fastForwardClone', () => {
         // where it refused as "changes of its own" — our edit, blamed on the SC.
         write(fx.clone, 'app.config.yaml', 'application:\n  web: no-static-site\n  # comments dropped\n');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.status).toBe('updated');
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(to);
@@ -175,10 +169,10 @@ describe('fastForwardClone', () => {
             write(fx.clone, `${name}.js`, 'edited\n');
         }
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.detail).toBe(
-            'The folder has changes of its own (a.js, b.js, c.js, d.js, e.js and 2 more). Commit or undo them, then update again.',
+            'The folder has changes of its own (a.js, b.js, c.js, d.js, e.js and 2 more). Save a copy of what you want to keep, undo the changes, then update again.',
         );
     }, REAL_GIT_TIMEOUT_MS);
 
@@ -186,11 +180,23 @@ describe('fastForwardClone', () => {
         const to = publish(fx);
         write(fx.clone, '.node-version', '24\n');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.status).toBe('updated');
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(to);
         expect(fs.existsSync(path.join(fx.clone, '.node-version'))).toBe(true);
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it("fails with git's own words beside ours when another git command holds the folder", async () => {
+        publish(fx);
+        write(fx.clone, '.git/index.lock', '');
+        const head = git(fx, fx.clone, 'rev-parse', 'HEAD');
+
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
+
+        expect(result).toMatchObject({ status: 'failed', detail: 'Could not move the folder to the new version.' });
+        expect(result.agentDetail).toContain('index.lock');
+        expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(head);
     }, REAL_GIT_TIMEOUT_MS);
 
     it('refuses a clone with a commit of its own when the branch has nothing new', async () => {
@@ -199,11 +205,11 @@ describe('fastForwardClone', () => {
         git(fx, fx.clone, 'commit', '-q', '-m', 'local');
         const head = git(fx, fx.clone, 'rev-parse', 'HEAD');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.status).toBe('refused');
         expect(result.detail).toBe(
-            'The folder has commits that main on GitHub does not, so it cannot be updated in place.',
+            'The folder has commits of its own, so it was not updated. Save a copy of your work, take those commits out of the folder, then update again.',
         );
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(head);
     }, REAL_GIT_TIMEOUT_MS);
@@ -215,14 +221,14 @@ describe('fastForwardClone', () => {
         git(fx, fx.clone, 'commit', '-q', '-m', 'local');
         const head = git(fx, fx.clone, 'rev-parse', 'HEAD');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.status).toBe('refused');
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(head);
     }, REAL_GIT_TIMEOUT_MS);
 
     it("fails in our words when the branch does not exist, git's reason beside them", async () => {
-        const result = await fastForwardClone(fx.clone, 'no-such-branch', realGit(fx));
+        const result = await updateClone(fx.clone, 'no-such-branch', realGit(fx));
 
         expect(result.status).toBe('failed');
         expect(result.detail).toBe('Could not fetch no-such-branch from GitHub.');
@@ -234,7 +240,7 @@ describe('fastForwardClone', () => {
         async (branch) => {
             const run = realGit(fx);
 
-            const result = await fastForwardClone(fx.clone, branch, run);
+            const result = await updateClone(fx.clone, branch, run);
 
             expect(result).toEqual({
                 status: 'failed',
@@ -248,7 +254,7 @@ describe('fastForwardClone', () => {
         const plain = path.join(fx.root, 'plain');
         fs.mkdirSync(plain);
 
-        const result = await fastForwardClone(plain, 'main', realGit(fx));
+        const result = await updateClone(plain, 'main', realGit(fx));
 
         expect(result.status).toBe('failed');
         expect(result.detail).toBe('Could not read the integration folder.');
@@ -286,7 +292,7 @@ describe('a mesh on the branch, as projects on disk hold it', () => {
     it('moves that clone to the branch head', async () => {
         const to = git(fx, fx.upstream, 'rev-parse', 'HEAD');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.status).toBe('updated');
         expect(git(fx, fx.clone, 'rev-parse', 'HEAD')).toBe(to);
@@ -295,7 +301,7 @@ describe('a mesh on the branch, as projects on disk hold it', () => {
     it('does not take a rebuilt mesh.json for the SC\'s own edit', async () => {
         write(fx.clone, 'mesh.json', '{"built":2}\n');
 
-        const result = await fastForwardClone(fx.clone, 'main', realGit(fx));
+        const result = await updateClone(fx.clone, 'main', realGit(fx));
 
         expect(result.status).toBe('updated');
     });

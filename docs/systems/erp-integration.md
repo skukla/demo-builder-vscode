@@ -146,11 +146,11 @@ deployed before that field existed has none and trusts its folder. A card with a
 update reads **Update needed**, and **Update** leads its kebab — also on a card whose last
 deploy failed, since Update redeploys too. The pair updates as a unit from **either** card:
 the ERP first when it has newer code, then the integration when it does; a failed ERP update
-stops there. Each folder is fast-forwarded (never re-cloned), its dependencies installed, and
-the app redeployed. A folder that is current but holds code no deploy shipped is
+stops there. Each folder is moved to the new version (never re-cloned), also when its repository was made
+again with a new history, its dependencies installed, and the app redeployed. A folder that is current but holds code no deploy shipped is
 redeployed rather than answered "already up to date". The integration's redeploy
-upgrades it in Commerce. Update refuses, naming the files, when a folder holds the SC's own
-edits; **Redeploy** still deploys a folder as it is.
+upgrades it in Commerce. Update refuses when a folder holds the SC's own edits, naming the files, or
+commits made there; **Redeploy** still deploys a folder as it is.
 
 When Commerce will not upgrade the integration in place, the screen opens a confirmation
 offering **Reinstall in Commerce**: uninstall, then install the version already deployed.

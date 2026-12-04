@@ -13,7 +13,7 @@ import { promises as fsPromises } from 'fs';
 import * as path from 'path';
 import {
     checkCloneForUpdate,
-    fastForwardClone,
+    updateClone,
     gitFailed,
     readCloneCommit,
     unsafeBranch,
@@ -134,7 +134,7 @@ export async function checkComponentSource(
     return target.release ? { ...checked, version: target.release.version } : checked;
 }
 
-/** Move the clone to that code, keeping what the SC changed safe (`fastForwardClone`). */
+/** Move the clone to that code, keeping what the SC changed safe (`updateClone`). */
 export async function updateComponentSource(
     componentPath: string,
     branch: string,
@@ -151,7 +151,7 @@ export async function updateComponentSource(
     }
     const target = await targetOf(componentPath, branch, run, readRelease);
     if ('unread' in target) return { status: 'failed', detail: new ReleaseUnreadableError(target.unread).plain };
-    const updated = await fastForwardClone(componentPath, target.ref, run);
+    const updated = await updateClone(componentPath, target.ref, run);
     if (!target.release) return updated;
     const { version } = target.release;
     return updated.status === 'updated'
@@ -176,7 +176,7 @@ export async function moveCloneToRelease(
             ? recloneAtRelease(componentPath, repo, release, run)
             : { status: 'failed', detail: plain('This folder has no git history to update.') };
     }
-    const updated = await fastForwardClone(componentPath, `refs/tags/${release.tag}`, run);
+    const updated = await updateClone(componentPath, `refs/tags/${release.tag}`, run);
     return updated.status === 'updated'
         ? { ...updated, version: release.version, detail: plainLine`Updated to version ${plainName(release.version)}.` }
         : { ...updated, version: release.version };

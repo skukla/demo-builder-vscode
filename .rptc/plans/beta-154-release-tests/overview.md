@@ -419,6 +419,28 @@ one short check. The owner may strike it.
 
 **Result:**
 
+#### 9.2 An ERP whose repository was made again still updates (AB-95)
+
+No real repository is touched. The folder is put at a commit that shares no history with GitHub, which
+is what it holds after its repository was recreated. Use a throwaway project with the ERP integration
+deployed and nothing edited in its folders. The agent does step 1.
+
+1. In the project's `components/demo-erp` folder, put the folder at a commit with the same files and an
+   older date, written down the way an update writes it:
+
+   ```bash
+   old=$(GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z \
+     git commit-tree -m old "HEAD^{tree}")
+   git update-ref --create-reflog -m "reset: moving to FETCH_HEAD" HEAD "$old"
+   ```
+
+2. Open **Integrations**. Expect the ERP's card to say **Update needed**.
+3. Choose **Update** on the card. Expect an ordinary update: no question, no refusal, and the card ends
+   deployed. Before AB-95 it refused here.
+4. Open the ERP. Expect its records as they were.
+
+**Result:**
+
 ## 10. DI-24 follow-ups (PLACEHOLDER: on a branch, not on develop)
 
 Do not walk until merged. The labels below are drafted from the plan, not read from source. Read

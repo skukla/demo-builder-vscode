@@ -190,7 +190,7 @@ describe('ComponentUpdater — the snapshot and the rollback', () => {
     });
 
     it("reads no dropped connection into the name of an SC's own file", async () => {
-        const detail = 'The folder has changes of its own (src/network timeout.js). Commit or undo them, then update again.';
+        const detail = 'The folder has changes of its own (src/network timeout.js). Save a copy of what you want to keep, undo the changes, then update again.';
         h.moveToRelease.mockResolvedValueOnce({ status: 'refused', detail });
 
         await expect(h.updater.updateComponent(h.project, 'test-component', TAG, '1.0.0')).rejects.toThrow(detail);
@@ -200,7 +200,7 @@ describe('ComponentUpdater — the snapshot and the rollback', () => {
         // Nothing moved, so there is nothing to put back. A rollback here would delete a
         // folder holding the very edits the refusal exists to protect.
         const DETAIL =
-            'The folder has changes of its own (src/app.js). Commit or undo them, then update again.';
+            'The folder has changes of its own (src/app.js). Save a copy of what you want to keep, undo the changes, then update again.';
 
         let message: string;
 

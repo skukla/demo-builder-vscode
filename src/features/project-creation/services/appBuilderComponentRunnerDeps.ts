@@ -213,7 +213,7 @@ export function buildDefaultRunnerDeps(
             }),
         ...erpRunnerDeps(ctx, authFor, onProgress),
         readAppVersion: readAppManifestVersion,
-        // Update: fast-forward the clone, then the same dependency install the
+        // Update: move the clone to the newer code, then the same dependency install the
         // add path runs (ComponentManager, with the entry's Node version).
         // The commit every successful deploy records as shipped (AB-71).
         readCloneCommit: (componentPath) => readCloneCommit(componentPath, gitIn),

@@ -507,12 +507,12 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
         readOnly: false,
         description:
             'Update an integration or API mesh to its newest release (or, for a repository the ' +
-            'builder does not own, its GitHub branch): fetch it ' +
-            '(fast-forward only), install its dependencies, redeploy, and upgrade the app in ' +
+            'builder does not own, its GitHub branch): fetch it, ' +
+            'install its dependencies, redeploy, and upgrade the app in ' +
             'Commerce. An integration and its ERP update as a pair from either id: each with ' +
             'newer code is updated, the ERP first. Also works on one whose last deploy failed, and ' +
             'deploys code an earlier update fetched but did not deploy. ' +
-            'Refuses, and names the files, when the folder holds local edits. Use ' +
+            'Refuses when the folder holds local edits, naming the files, or local commits. Use ' +
             'check_integration_updates to see which integrations have an update.',
         map: dashboardHandlers,
         type: 'updateAppBuilderComponent',

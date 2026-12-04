@@ -163,7 +163,7 @@ describe('updateAppBuilderComponent', () => {
     it('stops at a refused fetch with its reason, deploying nothing', async () => {
         const refused: SourceUpdateResult = {
             status: 'refused',
-            detail: plain('The folder has changes of its own (a.js). Commit or undo them, then update again.'),
+            detail: plain('The folder has changes of its own (a.js). Save a copy of what you want to keep, undo the changes, then update again.'),
         };
         const deps = updateDeps(refused);
         const project = installedProject();
