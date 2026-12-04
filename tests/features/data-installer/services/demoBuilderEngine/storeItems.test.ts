@@ -14,6 +14,7 @@ import { holdsOf, leftOutOf, listStoreItems, seedsOf } from '@/features/data-ins
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceCompanyRow, CommerceCustomerGroup, CommerceProduct, CommerceProductAttribute, CommerceSharedCatalog } from '@/types/commerceWire';
 import { SANDBOX_CATEGORIES, TEST_SITE_CUSTOMERS, TEST_SITE_ID, TEST_SITE_PRODUCTS } from '../../../../helpers/commerceWipeFixtures';
+import { BODEA_COMPANY_ROW } from '../../../../helpers/commerceB2bFixtures';
 import { fakeContext } from './demoBuilderEngine.testUtils';
 
 const GIFT_CARD: CommerceProduct = { id: 910, sku: 'ZZ-GIFT', name: 'Gift card', type_id: 'giftcard', extension_attributes: { website_ids: [TEST_SITE_ID] } };
@@ -186,6 +187,13 @@ describe('holdsOf', () => {
 
         const item = (sku: string) => ({ id: sku, displayName: sku, key: sku });
         expect([holds(item('ZZ-ONLY-HERE')), holds(item('ZZ-JACKET-RED')), holds(item('ZZ-JACKET'))]).toEqual([true, true, false]);
+    });
+
+    it("holds a customer the pack names only as a company's admin, so a save never counts them as added by hand (DI-37)", () => {
+        const holds = holdsOf('customers', [], { customers: [], b2b_companies: [BODEA_COMPANY_ROW] });
+        const customer = (email: string) => ({ id: '52', displayName: email, key: email });
+
+        expect([holds(customer(BODEA_COMPANY_ROW.variables.input.company_admin.email)), holds(customer('someone@example.com'))]).toEqual([true, false]);
     });
 });
 

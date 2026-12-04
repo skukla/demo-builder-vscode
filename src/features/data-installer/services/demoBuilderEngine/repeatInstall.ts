@@ -21,6 +21,7 @@
  * A container that would take the SC's own things with it is kept too: a category with a
  * category in it, an attribute set with products in it, or a cart rule with coupons in it, that this engine did not make
  * (`decideRemovals` in `removers.ts`, which a whole-pack removal and the preview use as well).
+ * A company's admin is the pack's own, and stays while its company does (`companyAdmins.ts`).
  *
  * @module features/data-installer/services/demoBuilderEngine/repeatInstall
  */
@@ -29,8 +30,10 @@ import { dataTypeLabel } from '../../ui/dataTypeLabel';
 import { leaveAdopted } from './adoptedObjects';
 import { rowTakesOptions } from './attributeInputs';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, addMissingOptions, parseAttributeRows } from './attributesKind';
+import { CUSTOMER_KIND } from './b2bKeys';
 import { updateCartRule } from './cartRulesKind';
 import { updateCompany } from './companiesKind';
+import { comparedObjects, namedAsAdmin, withCompanyAdmins } from './companyAdmins';
 import { updateCoupon } from './couponsKind';
 import { updateCustomer, updateCustomerGroup } from './customerKinds';
 import { fingerprintRow } from './fingerprint';
@@ -46,7 +49,7 @@ import { tryRow } from './refusedRows';
 import { type RefusedRemoval, takeBackAll } from './removalRuns';
 import { type KeptContainer, decideRemovals } from './removers';
 import { counted } from './rowCount';
-import { READABLE_KINDS, packKindIn, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
+import { READABLE_KINDS, packKindIn, packRowsOf, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
 import { type OwnedChange, decideOwnedChange } from '@/core/utils/ownedChange';
 import {
     PlainError,
@@ -131,22 +134,25 @@ function refreshedOf(kind: string, object: CreatedObject, current: string | unde
     return { ...object, fingerprint: current, wrote };
 }
 
-async function planKind(ctx: KindContext, kind: string, recorded: CreatedObject[], records: unknown): Promise<Omit<KindPlan, 'packKind'>> {
+async function planKind(ctx: KindContext, kind: string, recorded: CreatedObject[], items: Items): Promise<Omit<KindPlan, 'packKind'>> {
     const copies = await readCopies(ctx, productLookups(ctx), kind, recorded);
-    const rows = rowsByKey(kind, records);
+    const rows = packRowsOf(kind, items);
+    // A customer the pack names only as a company's admin: made with its company, so never a row to add.
+    const own = kind === CUSTOMER_KIND ? rowsByKey(kind, items[kind]) : rows;
     const objects = recorded.map((object) => packKeyOf(kind, object, copies.get(object.id), rows));
     const planned = objects.map((object): PlannedObject => {
         const row = object.key === undefined ? undefined : rows.get(object.key);
         const copy = copies.get(object.id);
         const current = copy === undefined ? undefined : fingerprintRow(copy);
+        const asAdmin = row !== undefined && !own.has(object.key ?? '') && namedAsAdmin(row, copy);
         const refreshed = refreshedOf(kind, object, current, row);
         const fresh = refreshed ? { refreshed } : {};
         if (object.key === undefined || object.fingerprint === undefined) return { object, outcome: 'leave-not-ours', row, ...fresh };
-        const outcome = decideOwnedChange({ recorded: object.fingerprint, current, wanted: wantedOf(kind, object, row, copy, current) });
+        const outcome = decideOwnedChange({ recorded: object.fingerprint, current, wanted: asAdmin ? current : wantedOf(kind, object, row, copy, current) });
         return { object, outcome, row, ...fresh };
     });
     const known = new Set(objects.map((o) => o.key).filter((k): k is string => k !== undefined));
-    return { kind, objects: planned, added: [...rows.keys()].filter((key) => !known.has(key)) };
+    return { kind, objects: planned, added: [...own.keys()].filter((key) => !known.has(key)) };
 }
 
 /**
@@ -158,9 +164,9 @@ export async function planRepeat(ctx: KindContext, items: Items, created: readon
     const kinds = READABLE_KINDS.filter((kind) => packKindIn(kind, items) in items);
     const plans = await inLanes(kinds, async (kind): Promise<KindPlan> => {
         const packKind = packKindIn(kind, items);
-        return { ...(await planKind(ctx, kind, created.filter((o) => o.kind === kind), items[packKind])), packKind };
+        return { ...(await planKind(ctx, kind, comparedObjects(kind, items, created), items)), packKind };
     });
-    return [...plans.values()];
+    return withCompanyAdmins([...plans.values()], created);
 }
 
 const objectSlot = (object: CreatedObject): string => JSON.stringify([object.kind, object.id]);

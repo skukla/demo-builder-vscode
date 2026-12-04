@@ -14,9 +14,11 @@
 
 import { withoutCredentials } from '../packCredentials';
 import { rowTakesOptions } from './attributeInputs';
+import { COMPANY_KIND, CUSTOMER_KIND } from './b2bKeys';
 import { filterBy, filterIn } from './b2bReads';
 import { B2B_READERS, b2bRowsOf } from './b2bStoreCopies';
 import { CART_RULE_KIND, readRuleCopies } from './cartRulesKind';
+import { companyAdminRows } from './companyAdmins';
 import { COUPON_KIND, readCouponCopies } from './couponsKind';
 import { fingerprintRow } from './fingerprint';
 import type { CreatedObject } from './installRecord';
@@ -51,10 +53,11 @@ export function packKindOf(kind: string): string {
 /**
  * The pack kind a recorded kind's rows live under in these items: a product or gift card comes from
  * `product_export` (the service's import form, `productExportKind.ts`) when the pack carries its
- * products that way.
+ * products that way; a company's admin comes from `b2b_companies` when the items hold no customers.
  */
 export function packKindIn(kind: string, items: Record<string, unknown>): string {
     if ((kind === 'products' || kind === 'giftcards') && !(kind in items) && PRODUCT_EXPORT_KIND in items) return PRODUCT_EXPORT_KIND;
+    if (kind === CUSTOMER_KIND && !(kind in items) && COMPANY_KIND in items) return COMPANY_KIND;
     return packKindOf(kind);
 }
 
@@ -279,6 +282,15 @@ export function rowsByKey(kind: string, records: unknown): Map<string, unknown> 
         if (key) rows.set(key, row);
     }
     return rows;
+}
+
+/**
+ * Every row these items hold of a recorded kind, by the name the pack gives each: what the store and
+ * the record are compared with. A customer may be there only as a company's admin (`companyAdmins.ts`).
+ */
+export function packRowsOf(kind: string, items: Record<string, unknown>): Map<string, unknown> {
+    const rows = rowsByKey(kind, items[packKindIn(kind, items)]);
+    return kind === CUSTOMER_KIND ? new Map([...companyAdminRows(items), ...rows]) : rows;
 }
 
 /** Kinds a repeat install brings changes to; every other kind is only added or taken away. */

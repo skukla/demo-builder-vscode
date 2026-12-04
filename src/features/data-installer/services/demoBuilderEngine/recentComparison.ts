@@ -20,6 +20,7 @@
  */
 
 import { createHash } from 'crypto';
+import { withCompanyAdmins } from './companyAdmins';
 import type { CreatedObject, TargetCodes } from './installRecord';
 import type { KindPlan } from './repeatInstall';
 import type { EarlierPlans } from './runPack';
@@ -96,7 +97,8 @@ export function takeComparison(
         if (!match) return undefined;
         plans.push(match.plan);
     }
-    return { plans, ageMs: Date.now() - entry.at };
+    // A run of part of what was compared leaves out companies whose admins the comparison took with them.
+    return { plans: withCompanyAdmins(plans, created), ageMs: Date.now() - entry.at };
 }
 
 /**

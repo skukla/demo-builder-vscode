@@ -15,6 +15,7 @@
  */
 
 import type { CaptureResult } from './capture';
+import { comparedObjects } from './companyAdmins';
 import { fingerprintRow } from './fingerprint';
 import type { CreatedObject, ObjectUpdate } from './installRecord';
 import type { KindContext } from './kindContext';
@@ -23,7 +24,7 @@ import { GIFT_CARD_KIND } from './productKinds';
 import { type ProductLookups, productLookups } from './productLookups';
 import { inLanes } from './readLanes';
 import { STORE_CONFIG_KIND, rebasedSetting } from './storeConfigKind';
-import { type ProductsSeen, READABLE_KINDS, onceInventory, packKindIn, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
+import { type ProductsSeen, READABLE_KINDS, onceInventory, packKindIn, packRowsOf, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
 import { storeFormOfAttribute } from './swatchCarry';
 import type { CommerceProduct } from '@/types/commerceWire';
 
@@ -46,7 +47,7 @@ function hashed(kind: string, object: CreatedObject, copy: unknown, rows: Map<st
 function rowsOnce(items: Record<string, unknown>): (kind: string) => Map<string, unknown> {
     const indexed = new Map<string, Map<string, unknown>>();
     return (kind) => {
-        if (!indexed.has(kind)) indexed.set(kind, rowsByKey(kind, items[packKindIn(kind, items)]));
+        if (!indexed.has(kind)) indexed.set(kind, packRowsOf(kind, items));
         return indexed.get(kind) as Map<string, unknown>;
     };
 }
@@ -82,7 +83,8 @@ async function copiesByKind(ctx: KindContext, objects: readonly CreatedObject[],
  * @param items - the pack's rows, by kind, for the hash of the row each object was made from
  */
 export async function recordFingerprints(ctx: KindContext, items: Record<string, unknown>): Promise<CommerceProduct[]> {
-    const pending = ctx.recorder.created.filter((o) => o.fingerprint === undefined && packKindIn(o.kind, items) in items);
+    const kinds = [...new Set(ctx.recorder.created.map((o) => o.kind))].filter((kind) => packKindIn(kind, items) in items);
+    const pending = kinds.flatMap((kind) => comparedObjects(kind, items, ctx.recorder.created)).filter((o) => o.fingerprint === undefined);
     const read: CommerceProduct[] = [];
     const copies = await copiesByKind(ctx, pending, productLookups(ctx), (products) => void read.push(...products));
     const rowsOf = rowsOnce(items);

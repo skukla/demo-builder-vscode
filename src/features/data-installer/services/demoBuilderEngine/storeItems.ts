@@ -53,6 +53,7 @@ import { CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND, custome
 import { PUBLIC_CATALOG_TYPE, readCatalogs } from './b2bReads';
 import { COMMERCE_GROUPS } from './captureB2b';
 import { CART_RULE_KIND } from './cartRulesKind';
+import { companyAdminRows } from './companyAdmins';
 import type { CreatedObject } from './installRecord';
 import type { KindContext } from './kindContext';
 import { keyOf } from './packForm';
@@ -341,13 +342,13 @@ export async function leftOutOf(ctx: KindContext, items: Record<string, unknown>
 
 /**
  * Whether the pack being saved holds an item already: the install record lists it (by id or by
- * key), or the installed version names it.
+ * key), or the installed version names it, as a company's admin included.
  *
  * @param rows - the installed version's rows, by kind
  */
 export function holdsOf(kind: PickableKind, created: readonly CreatedObject[], rows: Record<string, unknown>): (item: StoreItem) => boolean {
     const own = created.filter((o) => o.kind === kind);
     const ids = new Set(own.map((o) => comparable(kind, o.id)));
-    const keys = new Set([...own.map((o) => o.key), ...rowsOf(kind, rows[kind]).map((row) => keyOf(kind, row as Row))].filter((k): k is string => k !== undefined).map((k) => comparable(kind, k)));
+    const keys = new Set([...own.map((o) => o.key), ...rowsOf(kind, rows[kind]).map((row) => keyOf(kind, row as Row)), ...(kind === CUSTOMER_KIND ? companyAdminRows(rows).keys() : [])].filter((k): k is string => k !== undefined).map((k) => comparable(kind, k)));
     return (item) => ids.has(comparable(kind, item.id)) || keys.has(comparable(kind, item.key));
 }

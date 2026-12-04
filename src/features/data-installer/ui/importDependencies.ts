@@ -61,6 +61,10 @@
  * "converts rule_id to rule_name for import compatibility", which is an
  * import-facing statement about needing the rules present.
  *
+ * READ FROM THE ENGINE (DI-37) — a company names its admin by email, and that admin is often one of the
+ * pack's own customers (Bodea's all are). Companies alone would make the admin with no password, and
+ * could not tell an admin the pack still has from one it dropped.
+ *
  * INFERRED — from the observed import order and the shape of the data. Weaker
  * than the rest; these are the first to re-check if the service ever answers
  * the question properly.
@@ -76,6 +80,8 @@ export const IMPORT_DEPENDENCIES: Readonly<Record<string, readonly string[]>> = 
     // inferred
     attribute_assign_to_set: ['attribute_sets', 'product_attributes'],
     customers: ['customer_groups'],
+    // read from the engine
+    b2b_companies: ['customers', 'customers_export'],
 };
 
 /** One type's dependencies, or none. */

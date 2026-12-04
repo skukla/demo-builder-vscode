@@ -8,6 +8,7 @@
 import { GRID, type configStore, row } from './storeConfig.testUtils';
 import { NOW, PACK, PROJECT, type memoryFiles } from './demoBuilderEngine.testUtils';
 import type { MemoryStore } from './memoryStore.testUtils';
+import { CREATE_COMPANY_QUERY } from '@/features/data-installer/services/demoBuilderEngine/companiesKind';
 import { openInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { resolveEngineTarget, sessionFor } from '@/features/data-installer/services/demoBuilderEngine/installTarget';
 import type { KindContext } from '@/features/data-installer/services/demoBuilderEngine/kindContext';
@@ -133,6 +134,44 @@ export const PACK_ROWS: PackItems = {
     store_config: [row(GRID, '24')],
 };
 
+/** A company as a pack holds it, its admin named and in no `customers` row (DI-37). */
+export const companyRow = (name: string, admin: { email: string; firstname: string; lastname: string }) => ({
+    query: CREATE_COMPANY_QUERY,
+    variables: {
+        input: {
+            company_name: name,
+            company_email: `office@${admin.email.split('@')[1]}`,
+            legal_address: {
+                street: ['1 Demo Way'],
+                city: 'Springfield',
+                country_id: 'US',
+                postcode: '12345',
+                telephone: '5550100',
+                region: { region_id: 12 },
+            },
+            company_admin: admin,
+        },
+    },
+});
+
+export const CLUB_ADMIN = { email: 'captain@club.example.com', firstname: 'Cap', lastname: 'Tain' };
+export const SHOP_ADMIN = { email: 'owner@shop.example.com', firstname: 'Own', lastname: 'Er' };
+
+/**
+ * A pack of customers, companies and shared catalogs. Neither company's admin is in its customers:
+ * the install makes them with their company, as the pack that showed DI-37 had it.
+ */
+export const B2B_ROWS: PackItems = {
+    categories: PACK_ROWS.categories,
+    customer_groups: [{ customer_group: { code: 'Cycle Club', tax_class_id: 3 } }],
+    products: [{ product: { sku: 'cycle-jersey', name: 'Cycle Jersey', type_id: 'simple', attribute_set_id: 'Default', price: 30 } }],
+    customers: [{ customer: { email: 'member@example.com', firstname: 'Mem', lastname: 'Ber', group_id: 'Cycle Club' } }],
+    b2b_shared_catalogs: [{ sharedCatalog: { name: 'Cycle Club', customer_group_id: 'Cycle Club', type: 0, store_id: 0, tax_class_id: 3 } }],
+    b2b_companies: [companyRow('Cycle Club', CLUB_ADMIN), companyRow('Cycle Shop', SHOP_ADMIN)],
+    b2b_shared_catalog_company_assignments: [{ assignment: { shared_catalog_name: 'Cycle Club', companies: [{ company_name: 'Cycle Club' }] } }],
+    b2b_shared_catalog_categories: { catalogs: [{ name: 'Cycle Club', categories: [{ id: 'cycle-racks' }] }] },
+    b2b_shared_catalog_products: { catalogs: [{ name: 'Cycle Club', products: [{ sku: 'cycle-jersey' }] }] },
+};
 
 /** Commerce with its settings beside it, as the engine's harness composes them. */
 export function commerce(
