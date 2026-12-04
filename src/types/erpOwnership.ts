@@ -23,7 +23,7 @@ export interface ErpOwnsRule {
     mode: ErpOwnsMode;
     /** Commerce website codes, for `websites`. */
     websites?: string[];
-    /** `code=value`, for `attribute`, e.g. `erp_owner=accuform`. */
+    /** `code=value`, for `attribute`, e.g. `erp_owner=wingtip`. */
     attribute?: string;
 }
 

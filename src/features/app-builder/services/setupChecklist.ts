@@ -56,7 +56,7 @@ const ERP_NAME = '<ERP name>';
 
 /**
  * A step's values with each ERP's own name filled in: one value per ERP for a value naming
- * the placeholder ("<ERP name> Warehouse" -> "Tailspin Warehouse", "Accuform Warehouse"),
+ * the placeholder ("<ERP name> Warehouse" -> "Tailspin Warehouse", "Wingtip Warehouse"),
  * the trailing "ERP" dropped as the ERP's list id drops it. The placeholder stays when the
  * integration has no ERP yet, which is still the instruction (owner, 2026-10-01).
  */

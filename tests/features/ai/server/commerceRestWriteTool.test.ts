@@ -322,7 +322,7 @@ describe('the signed write (args pinned)', () => {
         );
         const out = await serve().raw({
             method: 'POST',
-            path: 'products/ACC-1/media',
+            path: 'products/ALM-1/media',
             body: {},
             confirm: true,
         });

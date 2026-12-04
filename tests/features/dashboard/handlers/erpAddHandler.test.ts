@@ -416,7 +416,7 @@ describe('handleAddErp', () => {
     it('refuses an integration that is not in the current project, naming that project', async () => {
         const { mockContext } = setup({ name: 'zz-scratch', appBuilderComponents: {} });
 
-        const result = await handleAddErp(mockContext, { confirm: true, id: 'erp-integration', name: 'Accuform ERP' });
+        const result = await handleAddErp(mockContext, { confirm: true, id: 'erp-integration', name: 'Wingtip ERP' });
 
         expect(result).toStrictEqual({
             success: false,

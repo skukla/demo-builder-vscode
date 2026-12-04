@@ -8,9 +8,9 @@ describe('andList', () => {
     it.each([
         [[], ''],
         [['Tailspin ERP'], 'Tailspin ERP'],
-        [['Tailspin ERP', 'Accuform ERP'], 'Tailspin ERP and Accuform ERP'],
-        // The Reset ERPs confirm read "Tailspin ERP and Accuform ERP and Test ERP" (2026-10-28).
-        [['Tailspin ERP', 'Accuform ERP', 'Test ERP'], 'Tailspin ERP, Accuform ERP and Test ERP'],
+        [['Tailspin ERP', 'Wingtip ERP'], 'Tailspin ERP and Wingtip ERP'],
+        // The Reset ERPs confirm read "Tailspin ERP and Wingtip ERP and Test ERP" (2026-10-28).
+        [['Tailspin ERP', 'Wingtip ERP', 'Test ERP'], 'Tailspin ERP, Wingtip ERP and Test ERP'],
     ])('lists %j as "%s"', (items, words) => {
         expect(andList(items)).toBe(words);
     });

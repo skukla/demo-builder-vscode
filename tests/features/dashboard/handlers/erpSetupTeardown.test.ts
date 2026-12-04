@@ -32,11 +32,11 @@ jest.mock('@/features/app-builder/services/storePreparation/storePreparationEngi
     undoPreparation: (...a: unknown[]) => mockUndoPreparation(...a),
 }));
 jest.mock('@/features/dashboard/services/setupCheckReader', () => ({
-    erpNamesOf: () => ['Tailspin ERP', 'Accuform ERP'],
+    erpNamesOf: () => ['Tailspin ERP', 'Wingtip ERP'],
     setupCheckReader: async () => ({ read: jest.fn(), scope: { websiteCode: 'tailspin' } }),
 }));
 jest.mock('@/features/app-builder/services/erpList', () => ({
-    erpListIdOf: (_project: unknown, id: string) => ({ 'demo-erp': 'tailspin', 'demo-erp-2': 'accuform', 'demo-pim': 'someone-else' } as Record<string, string>)[id],
+    erpListIdOf: (_project: unknown, id: string) => ({ 'demo-erp': 'tailspin', 'demo-erp-2': 'wingtip', 'demo-pim': 'someone-else' } as Record<string, string>)[id],
 }));
 jest.mock('@/features/components/services/appBuilderComponentCatalogLoader', () => ({
     getAppBuilderComponentCatalog: () => [
@@ -69,7 +69,7 @@ function project() {
 
 const rows = [
     { sku: 'J1', owner: 'tailspin' },
-    { sku: 'A1', owner: 'accuform' },
+    { sku: 'A1', owner: 'wingtip' },
     { sku: 'O1', owner: 'someone-else' },
     { sku: 'N1', owner: '' },
 ];

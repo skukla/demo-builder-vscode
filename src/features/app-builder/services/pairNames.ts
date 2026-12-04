@@ -56,8 +56,8 @@ export function pairNames(
 }
 
 /**
- * A system's name ending in what it is: "Accuform" → "Accuform ERP", and
- * "Accuform erp" → "Accuform ERP". For a system added on its own (Add another ERP).
+ * A system's name ending in what it is: "Wingtip" → "Wingtip ERP", and
+ * "Wingtip erp" → "Wingtip ERP". For a system added on its own (Add another ERP).
  *
  * @param typed - the name the SC typed
  * @param systemWord - what the system is ("ERP")

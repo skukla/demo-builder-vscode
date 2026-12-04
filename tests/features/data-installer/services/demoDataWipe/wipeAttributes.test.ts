@@ -197,7 +197,7 @@ describe('removeEmptySet', () => {
  * A's uninstall, which Clear runs first, keeps it too: the same read decides both (`carriersOf`).
  */
 describe("an attribute another demo's product carries, the check and the removal agree", () => {
-    const theirs = { ...TAILSPIN_CAN, sku: 'JR-CAN-2', custom_attributes: [{ attribute_code: 'wiper_size', value: '1' }] };
+    const theirs = { ...TAILSPIN_CAN, sku: 'TS-CAN-2', custom_attributes: [{ attribute_code: 'wiper_size', value: '1' }] };
 
     it("is kept by Clear's check and by the datapack's removal", async () => {
         const store = sandbox({ ...NOTHING, products: [WIPER_1, theirs], instance: attributeInstance() });

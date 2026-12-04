@@ -29,7 +29,7 @@ export function fakeErp(options: FakeErpOptions = {}) {
     const link: WipeErpLink = {
         project: { displayName: 'Tailspin', name: 'tailspin' },
         integrationId: 'erp-integration',
-        erpNames: { tailspin: 'Tailspin ERP', accuform: 'Accuform ERP' },
+        erpNames: { tailspin: 'Tailspin ERP', wingtip: 'Wingtip ERP' },
         client: async () => (refusal ? { refusal } : client),
         refill,
     };

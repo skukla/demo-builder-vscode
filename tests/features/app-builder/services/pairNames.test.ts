@@ -39,9 +39,9 @@ describe('pairNames — the SC names the system; the integration keeps its own n
 
 describe('withSystemWord — a system added on its own', () => {
     it.each([
-        ['Accuform', 'Accuform ERP'],
-        ['Accuform erp', 'Accuform ERP'],
-        ['Accuform ERP', 'Accuform ERP'],
+        ['Wingtip', 'Wingtip ERP'],
+        ['Wingtip erp', 'Wingtip ERP'],
+        ['Wingtip ERP', 'Wingtip ERP'],
         ['ERP', 'ERP'],
         ['', ''],
         ['  ', ''],

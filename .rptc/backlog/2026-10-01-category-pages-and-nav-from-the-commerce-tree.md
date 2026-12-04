@@ -43,7 +43,7 @@ for free. There is no folder mapping and no route: a category without a page is 
   Category" cards: all `/`. The design is a brand mock-up whose links were never pointed
   anywhere. `/safety-signs`, `/categories/safety-signs`, `/products/safety-signs` all 404.
 - Commerce (and Catalog Service) already hold a five-branch tree under the Tailspin root with
-  correct `url_path`s: Safety Signs (24 Accuform configurables, by sign type) and four
+  correct `url_path`s: Safety Signs (24 Wingtip configurables, by sign type) and four
   use-case branches holding the 25 visible Tailspin-brand signs. Counts by
   `categories/{id}/products`, 2026-10-01.
 

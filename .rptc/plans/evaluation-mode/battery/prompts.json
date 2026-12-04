@@ -1227,7 +1227,7 @@
   {
     "id": "erp-assign-products",
     "tier": 3,
-    "prompt": "Give the Accuform ERP every product whose brand is Accuform. Show me what changes first.",
+    "prompt": "Give the Wingtip ERP every product whose brand is Wingtip. Show me what changes first.",
     "expect": [
       "assign_erp_products"
     ],
@@ -1247,7 +1247,7 @@
   {
     "id": "erp-undo-assignment",
     "tier": 3,
-    "prompt": "Put the products I just gave the Accuform ERP back where they were.",
+    "prompt": "Put the products I just gave the Wingtip ERP back where they were.",
     "expect": [
       "undo_erp_assignment"
     ],

@@ -22,8 +22,8 @@ uses: the Add dialog's counts, the fill's product filter, the ownership pass (ow
 the unowned count, the status pass, the notes), and so `add_erp`, `load_erp_demo_data` and
 `set_erp_settings`.
 
-**Measured today, on Tailspin.** Tailspin ERP = all; Accuform ERP = `erp_owner=accuform`
-(96 tagged products; 43 tagged tailspin; 182 untagged of 321). The add of Accuform was
+**Measured today, on Tailspin.** Tailspin ERP = all; Wingtip ERP = `erp_owner=wingtip`
+(96 tagged products; 43 tagged tailspin; 182 untagged of 321). The add of Wingtip was
 supposed to narrow Tailspin to `erp_owner=tailspin` (`existingRulesToChange`, computed in
 `AddErpDialog.tsx` from the store options and sent as `existingOwns`), but the dialog's Add
 button did not wait for the options read, so a click before the store answered dropped the

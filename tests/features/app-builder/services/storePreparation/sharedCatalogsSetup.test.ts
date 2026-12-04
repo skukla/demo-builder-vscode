@@ -20,7 +20,7 @@ const DEPS = { websiteCode: 'acme', erpNames: [] };
  * `run_commerce_rest`, read-only): `GET sharedCatalog/{id}/companies` answered the string
  * `["23"]` (a JSON-encoded list of ids inside a JSON string, as Magento's
  * `CompanyManagementInterface::getCompanies` declares), `/categories` a list of numbers
- * (`[119,135,…]`), `/products` a list of SKU strings (`["51BSCA-BLBK",…]`).
+ * (`[119,135,…]`), `/products` a list of SKU strings (`["CAB203-BLBK",…]`).
  */
 interface Lists {
     companies?: unknown;

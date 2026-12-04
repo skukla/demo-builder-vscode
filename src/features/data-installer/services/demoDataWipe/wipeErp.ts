@@ -238,7 +238,7 @@ export function erpProblemOf(plan: WipeErpPlan, closed: ErpClosed | undefined, r
     return why.length > 0 ? andList(why) : undefined;
 }
 
-/** " These websites' orders were removed from Tailspin ERP. Accuform ERP could not remove them (...).", or nothing. */
+/** " These websites' orders were removed from Tailspin ERP. Wingtip ERP could not remove them (...).", or nothing. */
 function removalSentence(closed: ErpClosed | undefined): string {
     if (!closed) return '';
     const from = closed.removedFrom.length > 0 ? ` These websites' orders were removed from ${andList(closed.removedFrom)}.` : '';

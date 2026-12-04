@@ -117,7 +117,7 @@ stocks rather than codes. Apply all lands on that view and needs nothing more fr
 
 **A new warehouse takes priority 1 beside the ERP that already has it.** The same apply
 linked `test_warehouse` to Tailspin Stock at priority 1, which `tailspin` already held
-(read back the same day: tailspin 1, accuform 2, test_warehouse 1). `warehouseSetup.apply`
+(read back the same day: tailspin 1, wingtip 2, test_warehouse 1). `warehouseSetup.apply`
 numbers the links it adds from 1 (`i + 1`); it should start after the stock's highest.
 
 ## Done when

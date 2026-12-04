@@ -23,7 +23,7 @@ question instead: the ERP held none of the three.)
 
 The lookup action (`src/commerce-extensibility-1/actions/erp/lookup/index.js`) has two SKU
 paths. With one ERP it reads the product through `getProduct`, which answers null on a 404.
-With several ERPs (Tailspin has two: its own and Accuform) it first decides which ERP owns
+With several ERPs (Tailspin has two: its own and Wingtip) it first decides which ERP owns
 the SKU, and that reads the product's attributes through `productAttributes`, which has no
 404 handling. A SKU Commerce lacks therefore threw before anything else was asked. The
 per-ERP test mocks `productAttributes` to always answer, so the case was never run.

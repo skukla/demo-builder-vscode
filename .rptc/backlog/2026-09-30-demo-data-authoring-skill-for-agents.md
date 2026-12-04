@@ -21,7 +21,7 @@ prompt that an SC can use to get to the result that they would need using an age
 ## What this session did by hand, and would be the skill
 
 Loading Person B's Tailspin spreadsheet (43 products, 15 categories, a variant attribute, images by
-asset URL) and making the AccuformNMC catalog (24 signs × 3 formats, drawn images) took three
+asset URL) and making the Wingtip catalog (24 signs × 3 formats, drawn images) took three
 Python scripts against `write_commerce_rest`, and cost three silent Commerce quirks before the
 first product landed (`reference_commerce_product_create_gotchas`): `category_links` need a
 `position`; a select attribute silently drops values unless it is in the product's attribute set;
@@ -43,7 +43,7 @@ belongs in an SC's head. It belongs in a skill the generated AI bundle ships, so
   file or a generated sign), a bulk-safe product write (the 300 s ACCS PUT latency is real), and a
   dry-run/plan step so the SC sees the shape before anything is written. Everything else is
   `run_commerce_rest` / `write_commerce_rest` already.
-- **A worked example** the skill cites: the Tailspin + AccuformNMC load (AB-52), scripts kept in
+- **A worked example** the skill cites: the Tailspin + Wingtip load (AB-52), scripts kept in
   the repo as the fixture, not in a scratchpad.
 - **The prompt** the owner wants: one sentence an SC pastes — "Build the demo data for
   <brand brief> on the <website> site; the <ERP> owns <lines>" — and the skill carries the rest.
@@ -52,7 +52,7 @@ Related: `ai-context-authoring` (four gate seams, AI_CONTEXT_VERSION bump); the 
 service owns DATAPACKS (published sample data); this is the authoring side that produces one.
 
 ## Shipped so far
-- 2026-09-30  2026-09-30, from loading the AccuformNMC catalog by hand: write_commerce_rest takes one product per call and ACCS saves a product in 13–23 s, so 96 creates + 43 tags ran ~35 min. Commerce's async bulk API (POST /async/bulk/V1/products, PUT /async/bulk/V1/products/bySku) is not reachable through the tool (it prefixes /V1) and is unverified on ACCS. First task for the demo-data skill: give the tool (or a sibling) the bulk prefix, prove it on the sandbox, and use it for product loads. Source items, stock links and shared catalogs already go in one call each.
+- 2026-09-30  2026-09-30, from loading the Wingtip catalog by hand: write_commerce_rest takes one product per call and ACCS saves a product in 13–23 s, so 96 creates + 43 tags ran ~35 min. Commerce's async bulk API (POST /async/bulk/V1/products, PUT /async/bulk/V1/products/bySku) is not reachable through the tool (it prefixes /V1) and is unverified on ACCS. First task for the demo-data skill: give the tool (or a sibling) the bulk prefix, prove it on the sandbox, and use it for product loads. Source items, stock links and shared catalogs already go in one call each.
 - 2026-09-30  Owner 2026-09-30: product-by-product loading 'doesn't bode well for a quick action for an end user'. The SC-shaped path is a DATAPACK through the Data Installer (bulk, versioned, removable with the existing tool); the bulk REST endpoint is the fallback for ad-hoc loads. Also learned: this ACCS instance refuses POST products/{sku}/media ('disabled by AEM Assets Integration') — product images go through the bound AEM Assets author, so a datapack for it must carry assets for AEM, not gallery entries.
 - 2026-10-01  2026-09-30 PROVEN on the ACCS sandbox: write_commerce_rest bulk:true PUT products/bySku with 43 request bodies — one 23 s call, bulk_uuid answered, all 43 operations status 1 (complete) within 15 s ('Service execution success ProductRepositoryInterface::save'). The ACCS route is V1/async/bulk/<path> (the PaaS order async/bulk/V1 404s empty at the gateway). So a 96-product load is one call plus a status poll, not 35 minutes. The datapack route remains the SC-shaped packaging; the bulk route is what it (or any ad-hoc load) should call.
 - 2026-10-01  Loader rule learned 2026-10-01: a REST product create leaves a Default Source row (qty 0, status 0) on every product; on a website served by another stock that row makes Catalog Service report the product out of stock (hypothesis under test on AB-53). A bulk load must either send no stock_item or delete the zero rows afterwards with one inventory/source-items-delete call.

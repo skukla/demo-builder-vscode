@@ -67,23 +67,23 @@ describe('ownsRuleOf — the rule an ERP holds, read off its resolved settings',
 
 describe('ownersAcross — who owns each product, by the integration\'s precedence', () => {
     const TAILSPIN: ErpOwnsEntry = { erp: 'tailspin', owns: { mode: 'all' } };
-    const ACCUFORM: ErpOwnsEntry = { erp: 'accuform', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
+    const WINGTIP: ErpOwnsEntry = { erp: 'wingtip', owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' } };
     const STORE: ErpOwnedProductRow[] = [
-        row({ sku: 'tagged', websiteCodes: ['base'], attributes: { erp_owner: 'accuform' } }),
+        row({ sku: 'tagged', websiteCodes: ['base'], attributes: { erp_owner: 'wingtip' } }),
         row({ sku: 'untagged', websiteCodes: ['base'], attributes: {} }),
         row({ sku: 'other-tag', websiteCodes: ['evo'], attributes: { erp_owner: 'tailspin' } }),
     ];
 
     it('an ERP on everything is the catch-all: it owns what no product rule claims, and never competes for a tagged product', () => {
-        expect(ownersAcross(STORE, [TAILSPIN, ACCUFORM])).toStrictEqual(
+        expect(ownersAcross(STORE, [TAILSPIN, WINGTIP])).toStrictEqual(
             new Map([
-                ['tagged', ['accuform']],
+                ['tagged', ['wingtip']],
                 ['untagged', ['tailspin']],
                 ['other-tag', ['tailspin']],
             ]),
         );
-        expect(ownedSkusAcross(STORE, [TAILSPIN, ACCUFORM], 'tailspin')).toStrictEqual(new Set(['untagged', 'other-tag']));
-        expect(ownedSkusAcross(STORE, [TAILSPIN, ACCUFORM], 'accuform')).toStrictEqual(new Set(['tagged']));
+        expect(ownedSkusAcross(STORE, [TAILSPIN, WINGTIP], 'tailspin')).toStrictEqual(new Set(['untagged', 'other-tag']));
+        expect(ownedSkusAcross(STORE, [TAILSPIN, WINGTIP], 'wingtip')).toStrictEqual(new Set(['tagged']));
     });
 
     it('a website rule comes last: it owns only what no product rule and no catch-all took', () => {
@@ -96,9 +96,9 @@ describe('ownersAcross — who owns each product, by the integration\'s preceden
             ]),
         );
         const narrowed: ErpOwnsEntry = { erp: 'tailspin', owns: { mode: 'websites', websites: ['base'] } };
-        expect(ownersAcross(STORE, [narrowed, ACCUFORM, byWebsite])).toStrictEqual(
+        expect(ownersAcross(STORE, [narrowed, WINGTIP, byWebsite])).toStrictEqual(
             new Map([
-                ['tagged', ['accuform']],
+                ['tagged', ['wingtip']],
                 ['untagged', ['tailspin']],
                 ['other-tag', ['evo']],
             ]),
@@ -108,12 +108,12 @@ describe('ownersAcross — who owns each product, by the integration\'s preceden
     it('a product no rule claims has no owner; two specific rules that both match both own it', () => {
         const byBrand: ErpOwnsEntry = { erp: 'brand', owns: { mode: 'attribute', attribute: 'brand=acme' } };
         const products = [
-            row({ sku: 'both', attributes: { erp_owner: 'accuform', brand: 'acme' } }),
+            row({ sku: 'both', attributes: { erp_owner: 'wingtip', brand: 'acme' } }),
             row({ sku: 'nobody', attributes: {} }),
         ];
-        expect(ownersAcross(products, [ACCUFORM, byBrand])).toStrictEqual(
+        expect(ownersAcross(products, [WINGTIP, byBrand])).toStrictEqual(
             new Map([
-                ['both', ['accuform', 'brand']],
+                ['both', ['wingtip', 'brand']],
                 ['nobody', []],
             ]),
         );

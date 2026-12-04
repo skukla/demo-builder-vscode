@@ -127,7 +127,7 @@ it('reads again when the project has gained an ERP', async () => {
 
     mockListedErps.mockReturnValue([
         { listId: 'nordwind', name: 'Nordwind' },
-        { listId: 'accuform', name: 'Accuform' },
+        { listId: 'wingtip', name: 'Wingtip' },
     ]);
     void readErpOwnershipOptionsShared(p, 'erp-integration', read);
 

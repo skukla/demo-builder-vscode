@@ -206,7 +206,7 @@ describe('every named form says what it acts on, from the argument that names it
         ['remove_block_from_library', { blockId: 'hero-banner' }, 'Removing the hero-banner block'],
         ['set_site_admin', { email: 'fake-user@example.com' }, "Changing fake-user@example.com's access"],
         // Named as the ERP will be: the add makes the name end in "ERP" (pairNames).
-        ['add_erp', { name: 'Accuform' }, 'Adding Accuform ERP'],
+        ['add_erp', { name: 'Wingtip' }, 'Adding Wingtip ERP'],
     ];
 
     it('covers every tool that has a named form', () => {
@@ -270,13 +270,13 @@ describe("the datapack tools narrate in the screen's words", () => {
 // fifteen minutes beside an action the SC ran, and nothing said which was which.
 describe('a call that acts in the open project can name it', () => {
     it('names the ERP being added and the project it goes into', () => {
-        expect(narrationForCall('add_erp', { id: 'erp-integration', name: 'Accuform ERP' }, 'Tailspin')).toBe(
-            'Adding Accuform ERP to Tailspin'
+        expect(narrationForCall('add_erp', { id: 'erp-integration', name: 'Wingtip ERP' }, 'Tailspin')).toBe(
+            'Adding Wingtip ERP to Tailspin'
         );
     });
 
     it('names the ERP alone when no project is open', () => {
-        expect(narrationForCall('add_erp', { name: 'Accuform' }, undefined)).toBe('Adding Accuform ERP');
+        expect(narrationForCall('add_erp', { name: 'Wingtip' }, undefined)).toBe('Adding Wingtip ERP');
     });
 
     it('keeps the tool phrase when the ERP has no name, whatever the project', () => {
