@@ -3,9 +3,9 @@
  * Cannot be undone: it removes things no install record lists and closes orders, so there is nothing
  * to put back.
  *
- * The plan is made again first, and the clearing goes ahead only when the new plan takes nothing
- * the shown one did not (`withinPlan`): what is gone or closed since (the pack's removal ran in
- * between) is fine, anything new is refused.
+ * The plan is made again first, looking at all the shown one meant to remove (`lookAgainAt`), and the
+ * clearing goes ahead only when it takes nothing the shown one did not (`withinPlan`): what is gone since
+ * (the pack's removal ran) is fine, anything new is refused, what now stays is said (`wipeStayed.ts`).
  *
  * **The order of writes:** orders, each with its note first and its returns closed inside its own
  * work (the one reset rule, `wipeOrders.ts` / `wipeOrderRun.ts`);
@@ -65,8 +65,9 @@ import { type OrderOutcome, closeOrder } from './wipeOrderRun';
 import { type WipeInputs, type WipePlan, planWipeFor } from './wipePlan';
 import { newSince, withinPlan } from './wipePlanCompare';
 import { putBackSettings } from './wipeSettings';
+import { couldNot, withStayed } from './wipeStayed';
 import { stepLine } from './wipeStepLine';
-import type { WipeUnfinished } from './wipeUnfinished';
+import { type WipeUnfinished, lookAgainAt } from './wipeUnfinished';
 import { andList } from '@/core/utils/andList';
 import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
 import { plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
@@ -290,8 +291,7 @@ function sentenceOf(check: Pick<ClearCheck, 'websites'>, removed: WipeCounts, or
     const did = parts.length > 0 ? `Removed ${andList(parts)} from ${where}.` : `Nothing was left to remove from ${where}.`;
     const off = removed.takenOff > 0 ? ` Took ${counted(removed.takenOff, 'product', 'products')} other websites also sell off the chosen websites.` : '';
     const rulesOff = removed.rulesTakenOff > 0 ? ` Took ${counted(removed.rulesTakenOff, 'cart rule', 'cart rules')} other websites also use off the chosen websites.` : '';
-    const not = failed.map((f) => ` Could not ${f.what.replace('1', String(f.count))} (${f.first}).`).join('');
-    return `${did}${ordersSentence(orders)}${off}${rulesOff}${settingsSentence(removed.settings)}${not}`;
+    return `${did}${ordersSentence(orders)}${off}${rulesOff}${settingsSentence(removed.settings)}${couldNot(failed)}`;
 }
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -390,9 +390,9 @@ function withErp(outcome: WipeOutcome, plan: WipePlan, closed: ErpClosed | undef
  */
 export async function clearShown(commerce: RemovalAccess, shown: WipePlan, inputs: WipeInputs, report: (stage: string, step?: string) => void = () => undefined): Promise<WipeOutcome> {
     const { erp } = inputs;
-    const now = await planWipeFor(commerce.get, shown.websiteCodes, inputs);
+    const now = await planWipeFor(commerce.get, shown.websiteCodes, { ...inputs, unfinished: lookAgainAt(shown, inputs.unfinished) });
     if (!withinPlan(shown, now)) throw new WipeChangedError(now.check, newSince(shown, now));
-    const outcome = await runWipe(commerce, now, report);
+    const outcome = withStayed(await runWipe(commerce, now, report), shown, now);
     await inputs.onWiped?.(outcome, now);
     const closed = await closeErpOrders(erp, now.erp, report);
     return withErp(outcome, now, closed, await refreshErp(erp, now.erp, report));

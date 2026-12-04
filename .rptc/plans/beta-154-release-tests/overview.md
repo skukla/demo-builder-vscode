@@ -168,6 +168,31 @@ Demo Data if anything stays).
 
 **Result:**
 
+#### 2.3 Installing the same B2B datapack again (DI-37)
+
+Needs a datapack whose companies' admins are not among its customers, installed by Demo Builder.
+
+1. Ask the agent for `preview_datapack_changes` on the datapack just installed. Expect nothing to update,
+   add, remove or keep, and no company admin named.
+2. Install it again. Expect "Up to Date" in the window. Through the agent, expect no line about customers
+   that weren't removed.
+3. In Commerce Admin, expect each company to have its admin still.
+4. Uninstall it. Expect the companies and their admins gone.
+
+**Result:**
+
+#### 2.4 The preview knows what the store already has (DI-36)
+
+1. On an instance that already holds a datapack's companies, customer groups and shared catalogs, put there
+   by something other than this project, open **Install** for that datapack (do not press it).
+2. Expect the table to leave out what the store has. `preview_datapack_changes` counts it under `inStore`.
+3. If the store has all of it, expect "Adds nothing new to the store. The demo starts using ..." and no
+   table.
+4. Install it. Expect the result to say the same records were already in the store and were left as
+   they are.
+
+**Result:**
+
 ## 3. Uninstall and Verify say what they left (DI-19, DI-20)
 
 Labels read from source 2026-11-30: **Uninstall** (`packMenu.ts`), "Verify Installation"
@@ -231,6 +256,18 @@ to Commerce. Ends back at zero.
 3. Expect the button **Clear Again**, not Retry. Press it. Expect the Clear window to open afresh
    with the current list. Confirm and expect a clean finish.
 4. Expect the reason to be in the Debug Logs only.
+
+**Result:**
+
+#### 4.4 Clear removes what the store had before the datapack (DI-35)
+
+1. On the test website, make the yes/no attribute `winter_tire` in Commerce Admin, then install Carvello.
+2. Run `check_demo_data` (or open **Clear Demo Data**). Expect `winter_tire` in the list of attributes.
+3. Clear. Expect the result to count the attribute, and the Attributes row to say Done.
+4. In Commerce Admin, expect `winter_tire` to be gone. A new check lists nothing.
+5. Make it again, install Carvello again, and put `winter_tire` in an attribute set of your own after the
+   list is shown and before you confirm. Expect the Attributes row in orange, saying 1 of the attributes
+   couldn't be removed, and the attribute still in the store.
 
 **Result:**
 
