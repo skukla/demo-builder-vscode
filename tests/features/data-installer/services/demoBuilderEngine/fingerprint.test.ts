@@ -32,6 +32,16 @@ describe('fingerprintRow', () => {
         expect(fingerprintRow({ name: 'VR Rack', sku: 'vrrack' })).toBe(sha256('{"name":"VR Rack","sku":"vrrack"}'));
     });
 
+    // DI-22: a save writes the name since 2026-12-04, so a record or a saved row from before still matches.
+    it.each(['ALL GROUPS', 'All Groups'])('is the same for a tier price of every group by its id and by the name %s', (name) => {
+        const tier = (group: unknown) => ({ product: { tier_prices: [{ customer_group_id: group, qty: 1, value: 9 }] } });
+
+        expect(fingerprintRow(tier(name))).toBe(fingerprintRow(tier(32000)));
+        expect(fingerprintRow(tier('VIP'))).not.toBe(fingerprintRow(tier(32000)));
+        // The hash a record from before holds.
+        expect(fingerprintRow(tier(name))).toBe(sha256('{"product":{"tier_prices":[{"customer_group_id":32000,"qty":1,"value":9}]}}'));
+    });
+
     it('changes when a value does', () => {
         expect(fingerprintRow({ price: 10 })).not.toBe(fingerprintRow({ price: 11 }));
     });

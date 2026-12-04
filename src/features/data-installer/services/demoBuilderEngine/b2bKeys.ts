@@ -16,6 +16,16 @@
  * @module features/data-installer/services/demoBuilderEngine/b2bKeys
  */
 
+/**
+ * Commerce's tier price group for every group (`Magento\Customer\Model\Group::CUST_GROUP_ALL`), and its
+ * name in a pack, as Commerce's export and Admin write it. No group has that id, so no lookup names it.
+ */
+export const ALL_GROUPS_ID = 32000;
+export const ALL_GROUPS = 'ALL GROUPS';
+
+/** Whether a pack's tier price names every group, in any capitals (DI-22). */
+export const namesAllGroups = (group: unknown): boolean => typeof group === 'string' && group.trim().toUpperCase() === ALL_GROUPS;
+
 export const CUSTOMER_GROUP_KIND = 'customer_groups';
 export const CUSTOMER_KIND = 'customers';
 export const CATALOG_KIND = 'b2b_shared_catalogs';

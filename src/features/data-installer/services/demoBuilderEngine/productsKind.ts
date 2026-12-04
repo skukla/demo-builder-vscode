@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { adoptedRow } from './adoptedObjects';
 import { OPTION_INPUTS } from './attributeInputs';
 import { ATTRIBUTE_OPTION_KIND } from './attributesKind';
+import { ALL_GROUPS_ID, namesAllGroups } from './b2bKeys';
 import { BULK_WAIT, type BulkRun, type BulkWait, createProductsInBulk, productIdsInStore, type ProductToMake } from './bulkProducts';
 import { amountsForStore, withoutAmounts } from './giftCardAmounts';
 import { deleteIfPresent, type KindContext, MissingNameError } from './kindContext';
@@ -178,13 +179,9 @@ async function extensionAttributes(lk: ProductLookups, row: ProductRow, websiteI
     return out;
 }
 
-/** Commerce's tier price group for every group (`Magento\Customer\Model\Group::CUST_GROUP_ALL`). */
-const ALL_GROUPS_ID = 32000;
-
-/** A tier price's group id; "ALL GROUPS", as Commerce's export and Admin name it, is every group (DI-22). */
+/** A tier price's group id; "ALL GROUPS" is every group (DI-22). */
 async function tierGroupId(lk: ProductLookups, group: unknown): Promise<number> {
-    const name = String(group);
-    return name.trim().toUpperCase() === 'ALL GROUPS' ? ALL_GROUPS_ID : lk.groupId(name);
+    return namesAllGroups(group) ? ALL_GROUPS_ID : lk.groupId(String(group));
 }
 
 /** The body Commerce is sent for one row. */

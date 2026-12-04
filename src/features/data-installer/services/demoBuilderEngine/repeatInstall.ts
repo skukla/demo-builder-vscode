@@ -37,7 +37,7 @@ import { updateCompany } from './companiesKind';
 import { comparedObjects, namedAsAdmin, withCompanyAdmins } from './companyAdmins';
 import { updateCoupon } from './couponsKind';
 import { updateCustomer, updateCustomerGroup } from './customerKinds';
-import { fingerprintRow } from './fingerprint';
+import { fingerprintRow, isFingerprintOf } from './fingerprint';
 import type { CreatedObject } from './installRecord';
 import { type KindContext, ownedId, ownedKey, segment } from './kindContext';
 import { keyOf } from './packForm';
@@ -105,15 +105,15 @@ function wantedOf(kind: string, object: CreatedObject, row: unknown, copy: unkno
     if (row === undefined) return undefined;
     if (kind === ATTRIBUTE_KIND && current !== undefined && !(rowTakesOptions(row) && rowTakesOptions(copy))) return current;
     const packed = packedFingerprint(kind, row);
-    return packed === object.wrote && current !== undefined ? current : packed;
+    const asInstalled = packed === object.wrote || (PRODUCT_KINDS.includes(kind) && isFingerprintOf(object.wrote, row));
+    return asInstalled && current !== undefined ? current : packed;
 }
 
 /**
  * The record's object under the pack's name for it. Two kinds were recorded by a store id until
- * 2026-11-06, an attribute in a set ("155/size", where the pack says "Top/size") and a stock's
- * source link ("7/east", where it says "Bodea Stock/east"), so a reinstall found no row and took
- * every one out. Any record whose name the pack does not use is matched by the name the store's
- * copy gives it, since taking out is the one decision that cannot be undone.
+ * 2026-11-06, an attribute in a set ("155/size", where the pack says "Top/size") and a stock's source
+ * link ("7/east", for "Bodea Stock/east"), so a reinstall found no row and took every one out. A record
+ * whose name the pack does not use is matched by the store's copy's: taking out cannot be undone.
  */
 function packKeyOf(kind: string, object: CreatedObject, copy: unknown, rows: ReadonlyMap<string, unknown>): CreatedObject {
     if (object.key === undefined || rows.has(object.key) || copy === undefined) return object;

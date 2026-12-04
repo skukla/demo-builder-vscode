@@ -34,6 +34,7 @@
 
 import { STORE_CONFIG_KIND } from '../datapackCatalog';
 import { withOwnYesNo } from './attributeInputs';
+import { ALL_GROUPS_ID } from './b2bKeys';
 import { captureB2b } from './captureB2b';
 import { capturePromotions } from './capturePromotions';
 import type { CreatedObject } from './installRecord';
@@ -323,7 +324,7 @@ export async function capturePack(
     const b2b = await captureB2b(ctx, lk, created, installed, {
         skus: products.map((p) => p.sku),
         categoryKeys: categoryUrlKeys(categories.records),
-        tierGroups: products.flatMap((p) => (p.tier_prices ?? []).map((t) => t.customer_group_id)),
+        tierGroups: products.flatMap((p) => (p.tier_prices ?? []).map((t) => t.customer_group_id)).filter((id) => Number(id) !== ALL_GROUPS_ID),
     });
     onPhase(6);
     // Cart rules and their coupons (step 11).

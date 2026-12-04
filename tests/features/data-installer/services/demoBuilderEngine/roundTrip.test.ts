@@ -45,6 +45,8 @@ const VR_RACK: CommerceProduct = {
         { attribute_code: 'category_ids', value: ['server-racks'] },
     ],
     extension_attributes: { category_links: [{ category_id: 'server-racks', position: 0 }] },
+    // Every group, by the name a pack gives it and Commerce holds as 32000 (DI-22).
+    tier_prices: [{ customer_group_id: 'ALL GROUPS', qty: 5, value: 450, extension_attributes: { website_id: 0 } }],
     options: [{ product_sku: 'VR-Rack', title: 'Engraving', type: 'drop_down', is_require: false, sort_order: 1, values: [{ title: 'Gold', price: 5, price_type: 'fixed', sort_order: 1 }] }],
 };
 

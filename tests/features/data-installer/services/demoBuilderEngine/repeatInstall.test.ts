@@ -10,7 +10,8 @@
  */
 
 import type { CreatedObject } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
+import { sha256 } from '@/core/utils/sha256';
+import { canonicalJson, fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import { attributePackForm } from '@/features/data-installer/services/demoBuilderEngine/packForm';
 import { keptLine, tookOutLine } from '@/features/data-installer/services/demoBuilderEngine/repeatInstall';
 import { installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
@@ -88,6 +89,29 @@ describe('installing a pack again', () => {
 
         expect(ctx.sent).toStrictEqual([]);
         expect(outcome.kept).toStrictEqual([]);
+    });
+
+    // DI-22 (review, 2026-12-04): before a save wrote "ALL GROUPS", a row naming it was hashed by the name
+    // and the store's copy by 32000. An install over such a record sends nothing, whichever the row holds.
+    it.each<[string, string | number]>([
+        ['names every group', 'ALL GROUPS'],
+        ['has its id, from a save before', 32000],
+    ])('writes nothing for an earlier record when the tier price row %s', async (_what, group) => {
+        const tier = (id: string | number) => ({ tier_prices: [{ customer_group_id: id, qty: 5, value: 450 }] });
+        const row = { product: { ...PACK_ROW.product, ...tier(group) } };
+        /** A row's hash as it was made until 2026-12-04: its group as the row has it. */
+        const before = (product: object, id: string | number) => sha256(canonicalJson({ product: { ...product, ...tier('WAS') } }).replace('"WAS"', JSON.stringify(id)));
+        // As in a real store, its copy says more than the datapack's row.
+        const earlier = recorded({ fingerprint: before({ ...AS_INSTALLED_ROW.product, status: 1 }, 32000), wrote: before(PACK_ROW.product, group) });
+        const ctx = await store({ ...AS_INSTALLED, status: 1, ...tier(32000) } as CommerceProduct, [earlier]);
+
+        const outcome = await installPack(ctx, { products: [row] });
+
+        expect(ctx.sent).toStrictEqual([]);
+        expect(outcome.kept).toStrictEqual([]);
+        // The control: a price that changed in the datapack still goes out.
+        await installPack(ctx, { products: [{ product: { ...row.product, price: 6900 } }] });
+        expect(writes(ctx.sent)).toEqual(['PUT products/vrrack']);
     });
 
     it('takes out a product the pack no longer has, when it is as it was left', async () => {
