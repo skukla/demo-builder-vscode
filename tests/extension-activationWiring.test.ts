@@ -1,7 +1,7 @@
 /**
  * What `activate()` actually WIRES — read past the workspace-trust gate.
  *
- * The two sibling activation suites stop at that gate: neither sets
+ * The sibling activation suites stop at that gate: none of them sets
  * `workspace.isTrusted`, so `!undefined` is true and activation returns at line
  * 322 with two thirds of its body unexecuted. That is what held this module at
  * 8.77% while its suites passed.
@@ -25,6 +25,8 @@ import {
     createActivationContext,
     mockHasProject,
     mockGetCurrentProject,
+    mockInitialize,
+    mockEveryWindow,
 } from './extension.testUtils';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
@@ -102,6 +104,21 @@ describe('activate() past the workspace-trust gate', () => {
             await activate(createActivationContext());
 
             expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+        });
+
+        it('a failed activation reads in our words, with the reason in the log (PL-124)', async () => {
+            mockInitialize.mockRejectedValueOnce(new Error('EACCES: state file unreadable'));
+
+            await activate(createActivationContext());
+
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Demo Builder activation failed.');
+            const { getLogger } = jest.requireMock<{ getLogger: jest.Mock<{ error: jest.Mock }> }>(
+                '@/core/logging/debugLogger',
+            );
+            const logged = getLogger.mock.results
+                .flatMap((result) => (result.type === 'return' ? result.value.error.mock.calls : []))
+                .map((args: unknown[]) => args.map(String).join(' '));
+            expect(logged.some((line: string) => line.includes('EACCES: state file unreadable'))).toBe(true);
         });
     });
 
@@ -290,11 +307,8 @@ describe('activate() past the workspace-trust gate', () => {
         });
 
         it('focuses the Demo Builder view on a cold start at the projects root', async () => {
-            const os = require('os');
-            // shouldAutoReopenProjectsList compares against the homedir base, which
-            // is NOT the DEMO_BUILDER_PROJECTS_DIR the re-home check uses — so this
-            // path reaches the cold-start branch without re-homing first.
-            setWorkspaceFolder(path.join(os.homedir(), '.demo-builder', 'projects'));
+            // Wherever the projects folder is (the suite moves it with DEMO_BUILDER_PROJECTS_DIR).
+            setWorkspaceFolder(resolveProjectsRoot());
 
             await activate(createActivationContext());
 
@@ -302,6 +316,17 @@ describe('activate() past the workspace-trust gate', () => {
             expect(mockExecuteCommand).toHaveBeenCalledWith(
                 'workbench.view.extension.demoBuilder',
             );
+            // Chats here have the tools, so there is nothing to offer.
+            expect(mockEveryWindow).not.toHaveBeenCalled();
+        });
+
+        // AI-84: the offer is made where it is true.
+        it.each(['/work/scratch', undefined])('looks whether to offer the tools in a window on %s', async (folder) => {
+            setWorkspaceFolder(folder);
+
+            await activate(createActivationContext());
+
+            expect(mockEveryWindow).toHaveBeenCalledTimes(1);
         });
     });
 });

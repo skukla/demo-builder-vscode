@@ -74,6 +74,26 @@ export function ruleFor(selectorList: string, css: string = allCss): string {
     throw new Error(`no rule for: ${selectorList}`);
 }
 
+/**
+ * What every `@media` block with exactly this condition holds, so `ruleFor` can read a rule in it:
+ * `ruleFor` alone takes the first rule of a block for the `@media` line. Throws when there is none.
+ */
+export function mediaBody(condition: string, css: string = allCss): string {
+    const opening = `@media ${condition} {`;
+    const bodies: string[] = [];
+    for (let at = css.indexOf(opening); at !== -1; at = css.indexOf(opening, at + 1)) {
+        const start = at + opening.length;
+        let end = start;
+        for (let depth = 1; depth > 0 && end < css.length; end++) {
+            if (css[end] === '{') depth++;
+            if (css[end] === '}') depth--;
+        }
+        bodies.push(css.slice(start, end - 1));
+    }
+    if (bodies.length === 0) throw new Error(`no @media block for: ${condition}`);
+    return bodies.join('\n');
+}
+
 /** The px number of a single-valued declaration inside a rule body. */
 export function pxOf(body: string, property: string): number {
     const m = new RegExp(`(?:^|[;{])\\s*${property}\\s*:\\s*(-?[\\d.]+)px`).exec(body);

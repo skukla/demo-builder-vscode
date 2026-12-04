@@ -12,6 +12,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { afterAccountSwitch } from '../helpers/switchedGitHubAccount';
+import { useGitHubAccountSwitch } from './useGitHubAccountSwitch';
 import { isMeshComponentId } from '@/core/constants';
 import { vscode } from '@/core/ui/utils/vscode-api';
 import {
@@ -42,6 +44,8 @@ interface StorefrontSetupRun {
     setupState: StorefrontSetupState;
     /** Start the run again from nothing, with the wizard's CURRENT selections. */
     handleRetry: () => void;
+    /** Switch the GitHub account a company manages for another, then start the run again with it. */
+    handleSwitchAccount: () => void;
     /** The install dialog saw AEM Code Sync arrive. */
     handleInstallDetected: () => void;
 }
@@ -180,6 +184,29 @@ export function useStorefrontSetup(
         state.selectedStack,
     ]);
 
+    // Nothing was made when GitHub refuses the account, so going on is the run from its start.
+    const switchAccount = useGitHubAccountSwitch({
+        login: state.edsConfig?.githubAuth?.user?.login,
+        onSwitched: (user) =>
+            updateState(
+                afterAccountSwitch(
+                    edsConfigRef.current,
+                    edsConfigRef.current?.githubAuth?.user?.login,
+                    user,
+                ),
+            ),
+        onResume: handleRetry,
+        // The failed screen again, still offering the switch.
+        onFailed: (failure) => setSetupState((prev) => applyError(prev, { message: prev.message, ...failure, code: prev.errorCode })),
+    });
+    const handleSwitchAccount = useCallback(() => {
+        // Drawn as the DA.live sign-in wait is.
+        setSetupState((prev) =>
+            applyProgress(prev, { phase: 'auth-recovery', message: 'Switching GitHub account', progress: prev.progress }),
+        );
+        switchAccount();
+    }, [switchAccount]);
+
     const handleInstallDetected = useCallback(() => {
         setSetupState(applyInstallDetected);
     }, []);
@@ -296,5 +323,5 @@ export function useStorefrontSetup(
         } satisfies StorefrontSetupStartPayload);
     }, []);
 
-    return { setupState, handleRetry, handleInstallDetected };
+    return { setupState, handleRetry, handleSwitchAccount, handleInstallDetected };
 }

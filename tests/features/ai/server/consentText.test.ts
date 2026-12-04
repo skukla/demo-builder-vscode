@@ -5,6 +5,7 @@
 
 import { buildConsentPrompt, renderTargetForConsent } from '@/features/ai/server/consentText';
 import { rememberShownClear } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import { plain } from '@/core/utils/plainText';
 
 describe('renderTargetForConsent', () => {
     it('shows a list of flat objects as their values, joined', () => {
@@ -25,7 +26,7 @@ describe('renderTargetForConsent', () => {
  * datapack's data from Commerce (step-05 S7). The dialog names the project AND shows the choice.
  */
 describe('buildConsentPrompt for a reset that can uninstall the datapack', () => {
-    const OPEN = 'Project: acme';
+    const OPEN = plain('Project: acme');
 
     it('names the open project and says the datapack is uninstalled, with the answer about the changes', () => {
         const prompt = buildConsentPrompt('reset_project', { confirm: true, removeData: true, changes: 'drop' }, OPEN);
@@ -47,10 +48,10 @@ describe('buildConsentPrompt for a reset that can uninstall the datapack', () =>
  * websites, and the warning when another project uses one (S3, owner review 2026-11-13).
  */
 describe('buildConsentPrompt for clear_demo_data', () => {
-    const OPEN = 'Project: zz-tester';
+    const OPEN = plain('Project: zz-tester');
 
     it("names the open project, the list's websites and the warning, from the plan the token names", () => {
-        const warning = 'The project Neighbour also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.';
+        const warning = plain('The project Neighbour also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.');
         rememberShownClear('tok-consent-1', { websites: ['tailspin_test_website', 'bodea'], warning });
 
         const prompt = buildConsentPrompt('clear_demo_data', { token: 'tok-consent-1', confirm: true }, OPEN);
@@ -84,7 +85,7 @@ describe('buildConsentPrompt for clear_demo_data', () => {
  * each project that keeps its datapack and data, and the answers by project name (step 06 C6).
  */
 describe('buildConsentPrompt for clear_commerce_instance', () => {
-    const OPEN = 'Project: zz-tester';
+    const OPEN = plain('Project: zz-tester');
     const PROJECTS = [
         { path: '/p/zz', name: 'Zz Tester', datapack: 'zz-test' },
         { path: '/p/nb', name: 'Neighbour Demo', datapack: 'nb-pack' },

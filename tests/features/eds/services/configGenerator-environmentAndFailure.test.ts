@@ -170,19 +170,27 @@ describe('configGenerator — environment fork and failure reporting', () => {
             },
         });
 
-        it('returns success:false carrying the thrown Error message', () => {
+        it('says what failed in our words, with the thrown message for an agent', () => {
             const result = generateConfigJson(
                 paramsThatThrow(new Error('manifest read failed')),
                 mockLogger
             );
 
-            expect(result).toEqual({ success: false, error: 'manifest read failed' });
+            expect(result).toEqual({
+                success: false,
+                error: "The storefront's settings (config.json) couldn't be built.",
+                agentDetail: 'manifest read failed',
+            });
         });
 
         it('stringifies a non-Error throw rather than reporting an empty reason', () => {
             const result = generateConfigJson(paramsThatThrow('template exploded'), mockLogger);
 
-            expect(result).toEqual({ success: false, error: 'template exploded' });
+            expect(result).toEqual({
+                success: false,
+                error: "The storefront's settings (config.json) couldn't be built.",
+                agentDetail: 'template exploded',
+            });
         });
     });
 
@@ -233,7 +241,7 @@ describe('configGenerator — environment fork and failure reporting', () => {
         });
 
         // REGRESSION (Tailspin, 2026-10-06): the catalog default became "true" in
-        // a578893d6 and the .env honoured it, but this read only saved values, so
+        // fa69883fa and the .env honoured it, but this read only saved values, so
         // a project that never touched the setting published
         // `commerce-assets-enabled: false`. The storefront then appended
         // Commerce resize params to AEM delivery URLs, and AEM answered 400 —

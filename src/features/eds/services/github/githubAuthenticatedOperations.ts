@@ -2,7 +2,7 @@
  * The authenticated Octokit the GitHub operations classes request through.
  *
  * One client per instance: built from the token service on the first request and
- * reused until `invalidateOctokit` drops it. `GitHubFileOperations`,
+ * reused until the stored sign-in changes. `GitHubFileOperations`,
  * `GitHubTreeCommits`, `GitHubRepoOperations` and `GitHubRepoLifecycle` extend this rather than each
  * carrying the same ten lines — the file and repository classes did carry them
  * verbatim until the 2026-10-08 split (a pinned clone pair), and a third copy for
@@ -12,37 +12,32 @@
  */
 
 import { Octokit } from '@octokit/core';
-import { createAuthenticatedOctokit, ERROR_MESSAGES } from './githubHelpers';
+import { createAuthenticatedOctokit, notSignedInToGitHub } from './githubHelpers';
 import type { GitHubTokenService } from './githubTokenService';
 
 export abstract class GitHubAuthenticatedOperations {
     protected tokenService: GitHubTokenService;
-    private octokit: InstanceType<typeof Octokit> | null = null;
+    private client: { token: string; octokit: InstanceType<typeof Octokit> } | null = null;
 
     protected constructor(tokenService: GitHubTokenService) {
         this.tokenService = tokenService;
     }
 
     /**
-     * Ensure we have an authenticated Octokit instance
+     * The client for the sign-in stored now. Rebuilt when that changes: these instances live as
+     * long as the window, and one built for the first account went on acting as it after a
+     * switch (AI-87).
      */
     protected async ensureAuthenticated(): Promise<InstanceType<typeof Octokit>> {
         const token = await this.tokenService.getToken();
         if (!token) {
-            throw new Error(ERROR_MESSAGES.NOT_AUTHENTICATED);
+            throw notSignedInToGitHub();
         }
 
-        if (!this.octokit) {
-            this.octokit = createAuthenticatedOctokit(token.token);
+        if (this.client?.token !== token.token) {
+            this.client = { token: token.token, octokit: createAuthenticatedOctokit(token.token) };
         }
 
-        return this.octokit;
-    }
-
-    /**
-     * Invalidate cached Octokit instance (call after token changes)
-     */
-    invalidateOctokit(): void {
-        this.octokit = null;
+        return this.client.octokit;
     }
 }

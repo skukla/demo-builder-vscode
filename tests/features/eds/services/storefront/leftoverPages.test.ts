@@ -132,7 +132,7 @@ describe('unpublishLeftoverPages', () => {
         expect(result.removed).toBe(0);
         expect(result.summary).toBe(
             `Pages from before the reset may still be live on ${HOST}: Helix could not list what is ` +
-                'published (Helix refused to list the published pages (HTTP 401)). Reset again to remove them.',
+                'published. Reset again to remove them.',
         );
     });
 
@@ -171,7 +171,9 @@ describe('unpublishLeftoverPages', () => {
         const result = await unpublishLeftoverPages(SITE, { republished: [], alsoPublished: [] }, { helix, logger: createMockLogger() });
 
         expect(result.status).toBe('some-left');
-        expect(result.summary).toContain('admin.hlx.page unreachable');
+        expect(result.summary).toBe(
+            `Couldn't take 1 page from before the reset off ${HOST}. Reset again to remove them.`,
+        );
     });
 
     it('says there was nothing to remove when every published page was republished', async () => {

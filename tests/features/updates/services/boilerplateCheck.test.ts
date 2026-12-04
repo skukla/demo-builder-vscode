@@ -20,6 +20,7 @@ import type { Project } from '@/types/base';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
+import { createMockStateManager } from '../../../helpers/stateManagerFake';
 
 const B2B = { owner: 'adobe-commerce', repo: 'boilerplate-b2b-template' };
 const B2B_LKG = { owner: 'skukla', repo: 'eds-demo-patches', lkgFile: 'b2b/last-known-good' };
@@ -58,7 +59,7 @@ function deps(overrides: Partial<BoilerplateCheckDeps> = {}) {
         secrets: createMockSecretStorage().secrets,
         logger: createMockLogger(),
         github,
-        save: jest.fn(async () => undefined),
+        stateManager: createMockStateManager(),
         readTested: jest.fn(async () => TESTED_SHA),
         compare: jest.fn(async () => ahead(73)),
         ...overrides,
@@ -93,7 +94,10 @@ describe('checkBoilerplate', () => {
         expect(d.logger.warn).toHaveBeenCalledTimes(1);
     });
 
-    it('records and saves a base found for the first time, and only then', async () => {
+    const FOUND = { ...BASE, found: 'built-with' as const };
+
+    /** A storefront whose demo says what it is built on, so the lookup answers without GitHub. */
+    function unrecorded(): Project {
         const project = storefront();
         project.demo = {
             kind: 'demo',
@@ -104,13 +108,30 @@ describe('checkBoilerplate', () => {
             storefrontKind: 'eds',
             builtWith: { template: B2B, lkg: BASE_SHA, extension: '1.0.0' },
         };
+        return project;
+    }
+
+    it('records a base found for the first time, and saves it once, on the project as it is on disk now', async () => {
+        const project = unrecorded();
+        const onDisk = { ...unrecorded(), name: 'renamed since' };
         const d = deps();
+        jest.mocked(d.stateManager.loadProjectFromPath).mockResolvedValue(onDisk);
 
         await checkBoilerplate([project], d);
         await checkBoilerplate([project], d);
 
-        expect(readBoilerplateBase(project)).toEqual({ ...BASE, found: 'built-with' });
-        expect(d.save).toHaveBeenCalledTimes(1);
+        expect(readBoilerplateBase(project)).toEqual(FOUND);
+        expect(readBoilerplateBase(onDisk)).toEqual(FOUND);
+        expect(jest.mocked(d.stateManager.saveProjectConfigOnly).mock.calls).toEqual([[onDisk]]);
+    });
+
+    it('leaves a base recorded while it looked: an update that ran meanwhile knows better', async () => {
+        const d = deps();
+        jest.mocked(d.stateManager.loadProjectFromPath).mockResolvedValue(storefront({ ...BASE, commit: TESTED_SHA }));
+
+        await checkBoilerplate([unrecorded()], d);
+
+        expect(d.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
     });
 
     // Why it does not qualify is the lookup's to say (boilerplateBase.test) and the report's
@@ -119,6 +140,6 @@ describe('checkBoilerplate', () => {
         const d = deps();
 
         await expect(checkBoilerplate([storefront()], d)).resolves.toStrictEqual([]);
-        expect(d.save).not.toHaveBeenCalled();
+        expect(d.stateManager.loadProjectFromPath).not.toHaveBeenCalled();
     });
 });

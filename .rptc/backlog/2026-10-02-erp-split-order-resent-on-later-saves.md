@@ -44,5 +44,5 @@ compare-before-write.
 
 ## Shipped so far
 - 2026-10-02  commerce-erp-integration 83cb0a0 (a part the ERP holds is never resent) + ce2cde4 (confirmation names the ERP); deployed; order 5000000007 history clean
-- 2026-10-02  docs(backlog): AB-56 built — a split order is no longer re-sent on later saves; proved live (`9cb558198`)
+- 2026-10-02  docs(backlog): AB-56 built — a split order is no longer re-sent on later saves; proved live (`c8412edd1`)
 - 2026-10-03  Shipped 2026-10-03 by the owner's finish line for work that lives only in the ERP and integration repositories: on their main branch and deployed (they carry no release tags). Any live proof this item still names is a check, not a reason to hold it open.

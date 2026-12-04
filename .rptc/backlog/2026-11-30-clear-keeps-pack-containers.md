@@ -56,3 +56,8 @@ additions in Commerce), so the SC is never asked about them. The owner decides w
   The products case already relied on this.
 - Live cycle on the test store (engine rule): install a B2B pack, add a buyer to its company, Clear
   Demo Data, check the company and buyer are gone.
+
+## Shipped so far
+
+- 2026-11-30  fix(datapacks): Clear finishes what other datapacks freed; every removal screen shows plain words (`0fcf2da05`)
+- 2026-11-30  fix(datapacks): Clear takes a datapack's container that holds only what Clear deletes (`e6e943531`)

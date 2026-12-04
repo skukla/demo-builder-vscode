@@ -20,7 +20,7 @@
  */
 
 import { findAuthoredPaths } from './authoredCategoryPages';
-import { messageOf, type StorefrontPages } from './ownedPages';
+import { problemOf, type PageProblem, type StorefrontPages } from './ownedPages';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import type { CategoryPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
 
@@ -38,14 +38,13 @@ export interface CategoryPageHost {
     remove(paths: string[]): Promise<CategoryPageRemovalResult>;
 }
 
-export interface PageFailure {
+export interface PageFailure extends PageProblem {
     path: string;
-    error: string;
 }
 
 export interface CategoryPublishOutcome {
     /** `published`, or why the sheet could not be — and then nothing else was. */
-    sheet: 'published' | { error: string };
+    sheet: 'published' | PageProblem;
     /** Category addresses DA.live holds a document for: the sheet's rows. */
     authored: string[];
     /** Category pages published through the overlay. */
@@ -65,12 +64,12 @@ const PUBLISH_BATCH = 5;
 const GONE: Array<CategoryPageRemovalResult['status']> = ['removed', 'live-only', 'nothing'];
 
 async function publishAll(host: CategoryPageHost, paths: string[]): Promise<{ done: string[]; failed: PageFailure[] }> {
-    const results = await runInBatches(paths, PUBLISH_BATCH, async (path): Promise<{ path: string; error?: string }> => {
+    const results = await runInBatches(paths, PUBLISH_BATCH, async (path): Promise<{ path: string } & Partial<PageProblem>> => {
         try {
             await host.publish(path);
             return { path };
         } catch (error) {
-            return { path, error: messageOf(error) };
+            return { path, ...problemOf(error) };
         }
     });
     return {
@@ -127,7 +126,7 @@ export async function publishCategoryPages(
     try {
         await host.publishAuthoredSheet(authoredList);
     } catch (error) {
-        const sheet = { error: messageOf(error) };
+        const sheet = problemOf(error);
         return { sheet, authored: authoredList, published: [], failed: [], categoryPaths: previous };
     }
 

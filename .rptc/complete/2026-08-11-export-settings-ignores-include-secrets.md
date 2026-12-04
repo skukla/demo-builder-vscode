@@ -11,7 +11,7 @@ priority: high
 
 > ## ✅ SHIPPED — archived 2026-08-13
 >
-> Fixed by **`12f4b802`** ("fix(settings): make includeSecrets actually remove secrets").
+> Fixed by **`345aa541`** ("fix(settings): make includeSecrets actually remove secrets").
 > Discovered still-open in the backlog on 2026-08-13 during a validation pass; the fixing
 > commit never touched `.rptc/`, so the item outlived its defect by weeks.
 >

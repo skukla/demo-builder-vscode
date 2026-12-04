@@ -13,13 +13,16 @@
  * @module features/eds/handlers/storefrontSetup/storefrontSetupHandlers
  */
 
-import * as vscode from 'vscode';
+import { companyManagedCode } from '../../services/github/companyManagedAccount';
 import { ensureDaLiveAuth, explainAbsentOverlay, resolveByomOverlayConfig } from '../edsHelpers';
 import { rehydratePackageDerivedConfig } from './storefrontSetupConfigRehydration';
 import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './storefrontSetupPhases';
 import { announceStop, removeWhatSetupMade } from './storefrontSetupStop';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { hasMeshInDependencies } from '@/core/constants';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { claimCreationStop } from '@/features/project-creation/handlers/creationStop';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
 import { ErrorCode } from '@/types/errorCodes';
@@ -33,6 +36,9 @@ import type { StorefrontSetupCancelPayload, StorefrontSetupStartPayload } from '
 // ==========================================================
 // Types
 // ==========================================================
+
+/** A setup that failed for a reason nothing here knows. */
+const NOT_SET_UP = plain("The storefront couldn't be set up.");
 
 // The request wire shapes live in @/types/webviewRequests — ONE declaration
 // shared with the wizard's StorefrontSetupStep (which used to carry its own
@@ -68,8 +74,8 @@ export async function handleCancelStorefrontSetup(
     context.logger.info('[Storefront Setup] Cancel requested');
 
     if (partialState?.repoCreated || partialState?.contentCopied) {
-        const confirm = await vscode.window.showWarningMessage(
-            'Cancelling will delete the GitHub repository and DA.live content created so far. Continue?',
+        const confirm = await showPlainWarning(
+            plain('Cancelling will delete the GitHub repository and DA.live content created so far. Continue?'),
             { modal: true },
             'Yes, Cancel',
         );
@@ -141,7 +147,7 @@ function recordedByCreation(result: StorefrontSetupResult): Partial<StorefrontSe
 }
 
 /** The caveats after the PDP ones: what the content pipeline could not do (EDS-55). */
-function otherCaveats(result: { pipelineWarnings?: string[] }): string[] {
+function otherCaveats(result: { pipelineWarnings?: PlainText[] }): PlainText[] {
     return [...(result.pipelineWarnings ?? [])];
 }
 
@@ -153,9 +159,9 @@ export async function handleStartStorefrontSetup(
         context.logger.error('[Storefront Setup] Missing required parameters');
         await context.sendMessage('storefront-setup-error', {
             message: 'Missing required parameters',
-            error: 'Project name and EDS config are required',
+            error: plain('Project name and EDS config are required'),
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: 'Missing required parameters' };
+        return { success: false, error: plain('Missing required parameters') };
     }
 
     // The project's creation stop: the one the agent's run already holds, or a new one, so
@@ -202,25 +208,29 @@ async function runStorefrontSetup(
             context.logger.error('[Storefront Setup] AuthenticationService not available');
             await context.sendMessage('storefront-setup-error', {
                 message: 'Authentication required',
-                error: 'Please authenticate with Adobe before starting storefront setup',
+                error: plain('Please authenticate with Adobe before starting storefront setup'),
             } satisfies StorefrontSetupErrorPayload);
-            return { success: false, error: 'AuthenticationService not available' };
+            return {
+                success: false,
+                error: plain('Adobe authentication required'),
+                agentDetail: 'AuthenticationService not available',
+            };
         }
 
         const adobeResult = await ensureAdobeIOAuth({
             authManager: context.authManager,
             logger: context.logger,
             logPrefix: '[Storefront Setup]',
-            warningMessage: 'Adobe sign-in required for storefront setup.',
+            warningMessage: plain('Adobe sign-in required for storefront setup.'),
         });
         if (!adobeResult.authenticated) {
             await context.sendMessage('storefront-setup-error', {
                 message: 'Authentication required',
                 error: adobeResult.cancelled
-                    ? 'Adobe sign-in was cancelled.'
-                    : 'Adobe sign-in failed. Please try again.',
+                    ? plain('Adobe sign-in was cancelled.')
+                    : plain('Adobe sign-in failed. Please try again.'),
             } satisfies StorefrontSetupErrorPayload);
-            return { success: false, error: 'Adobe authentication required' };
+            return { success: false, error: plain('Adobe authentication required') };
         }
     } else {
         context.logger.info('[Storefront Setup] No mesh selected — skipping Adobe I/O auth check');
@@ -234,10 +244,10 @@ async function runStorefrontSetup(
         await context.sendMessage('storefront-setup-error', {
             message: 'DA.live authentication expired',
             error: daLiveResult.cancelled
-                ? 'DA.live sign-in was cancelled.'
-                : daLiveResult.error || 'Your DA.live session has expired.',
+                ? plain('DA.live sign-in was cancelled.')
+                : daLiveResult.error || plain('Your DA.live session has expired.'),
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: 'DA.live authentication required' };
+        return { success: false, error: plain('DA.live authentication required') };
     }
 
     // Compose the BYOM overlay URL the Configuration Service will register.
@@ -312,16 +322,18 @@ async function runStorefrontSetup(
             } satisfies StorefrontSetupCompletePayload);
             return { success: true, data: result };
         } else {
-            throw new Error(result.error || 'Unknown error');
+            throw new PlainError(result.error ?? NOT_SET_UP, result.agentDetail);
         }
     } catch (error) {
-        const errorMessage = (error as Error).message;
-        context.logger.error(`[Storefront Setup] Failed: ${errorMessage}`);
+        const raw = (error as Error).message;
+        const said = knownCause(error) ?? NOT_SET_UP;
+        context.logger.error(`[Storefront Setup] Failed: ${raw}`);
         await context.sendMessage('storefront-setup-error', {
             message: 'Storefront setup failed',
-            error: errorMessage,
+            error: said,
+            ...companyManagedCode(error),
         } satisfies StorefrontSetupErrorPayload);
-        return { success: false, error: errorMessage };
+        return { success: false, error: said, ...agentDetailOf(error), ...companyManagedCode(error) };
     }
 }
 
@@ -338,8 +350,9 @@ async function stoppedAnswer(
     context.logger.info('[Storefront Setup] Stopped; removing what it made');
     const { left } = await removeWhatSetupMade(context, edsConfig, result, nobodyToAsk);
     if (left.length) context.logger.warn(`[Storefront Setup] Left after the stop: ${left.join('; ')}`);
+    // Joined with '; ' as before: plainJoin (a space) and plainList (a comma) would change the words.
     const error = left.length
-        ? `Storefront setup stopped. Not removed: ${left.join('; ')}`
-        : 'Storefront setup stopped. What it made was removed.';
+        ? plainLine`Storefront setup stopped. Not removed: ${left.reduce((all, one) => plainLine`${all}; ${one}`)}`
+        : plain('Storefront setup stopped. What it made was removed.');
     return { success: false, error, code: ErrorCode.CANCELLED, data: { left } };
 }

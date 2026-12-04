@@ -28,7 +28,8 @@ import type { CategoryPageHost } from './catalogMenuService';
 import type { CatalogMenuSite } from './catalogMenuStep';
 import { readStoreCategories, type CatalogQuery } from './categoryReader';
 import type { MenuLine } from './navSwitch';
-import { createStorefrontPages, type PageTransport } from './storefrontPageAdapter';
+import { createStorefrontPages, NOT_DELETED, NOT_SAVED, type PageTransport } from './storefrontPageAdapter';
+import { plain, PlainError, plainLine } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
 import { resolveCommerceRequest } from '@/features/ai/server/commerceQueryTool';
@@ -74,6 +75,9 @@ interface CatalogMenuSiteInput extends PageTransport {
     fetchImpl?: typeof fetch;
 }
 
+/** What an SC reads when Catalog Service refuses a query; its own words go to the log. */
+const CATALOG_SERVICE_FAILED = plain('Catalog Service returned an error');
+
 /** Catalog Service, asked the way `run_commerce_query` asks it on this project. */
 function catalogQuery(project: Project, fetchImpl: typeof fetch): CatalogQuery {
     return async (query, variables) => {
@@ -85,10 +89,15 @@ function catalogQuery(project: Project, fetchImpl: typeof fetch): CatalogQuery {
             body: JSON.stringify({ query, ...(variables ? { variables } : {}) }),
             signal: AbortSignal.timeout(TIMEOUTS.NORMAL),
         });
-        if (!response.ok) throw new Error(`Catalog Service returned HTTP ${response.status}`);
+        if (!response.ok) {
+            throw new PlainError(CATALOG_SERVICE_FAILED, `Catalog Service returned HTTP ${response.status}`);
+        }
         const body = (await response.json()) as { data?: unknown; errors?: Array<{ message?: string }> };
         if (body.errors?.length) {
-            throw new Error(`Catalog Service: ${body.errors.map((e) => e.message).join('; ')}`);
+            throw new PlainError(
+                CATALOG_SERVICE_FAILED,
+                `Catalog Service: ${body.errors.map((e) => e.message).join('; ')}`,
+            );
         }
         return body.data;
     };
@@ -117,15 +126,17 @@ function categoryPagesOf(input: CatalogMenuSiteInput): CategoryPageHost {
                 overwrite: true,
                 contentType: 'application/json',
             });
-            if (!written.success) throw new Error(written.error ?? `Could not write ${AUTHORED_SHEET_PATH}`);
+            if (!written.success) throw new PlainError(NOT_SAVED, written.error);
             await helix.previewAndPublishPage(org, site, AUTHORED_SHEET_PATH);
         },
         async removeAuthoredSheet() {
             if (!(await helix.unpublishPage(org, site, AUTHORED_SHEET_PATH))) {
-                throw new Error(`Could not unpublish ${AUTHORED_SHEET_PATH}; its source was left in place`);
+                throw new PlainError(
+                    plainLine`Could not unpublish ${plain(AUTHORED_SHEET_PATH)}; its source was left in place`,
+                );
             }
             const deleted = await daLive.deleteSource(org, site, sheetSource);
-            if (!deleted.success) throw new Error(deleted.error ?? `Could not delete ${AUTHORED_SHEET_PATH}`);
+            if (!deleted.success) throw new PlainError(NOT_DELETED, deleted.error);
         },
         publish: (path) => helix.previewAndPublishPage(org, site, path),
         remove: (paths) =>
@@ -149,5 +160,6 @@ export function createCatalogMenuSite(input: CatalogMenuSiteInput): CatalogMenuS
             menuLineOf((await github.getFileContent(target.repoOwner, target.repoName, CATALOG_MENU_CORE_FILE))?.content ?? null),
         overlay: input.overlay ?? resolveByomOverlayConfig(undefined, target.daLiveOrg, target.daLiveSite) !== undefined,
         categoryPages: categoryPagesOf(input),
+        logger: input.logger,
     };
 }

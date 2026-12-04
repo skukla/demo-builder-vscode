@@ -5,6 +5,7 @@
  */
 
 import type { PrerequisiteDefinition } from '../types';
+import { plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { InstallStep } from '@/types/prerequisites';
 
@@ -28,7 +29,7 @@ function toVersionedInstallStep(
 
     return {
         name: replaceVersion(templateStep.name) || `Install Node.js ${version}`,
-        message: replaceVersion(templateStep.message) || `Installing Node.js ${version}`,
+        message: plainName(replaceVersion(templateStep.message) || `Installing Node.js ${version}`),
         commandTemplate: replaceVersion(templateStep.commandTemplate),
         commands: templateStep.commands,
         progressStrategy: templateStep.progressStrategy || 'synthetic',

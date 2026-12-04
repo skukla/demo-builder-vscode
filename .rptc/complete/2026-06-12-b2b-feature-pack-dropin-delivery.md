@@ -11,13 +11,13 @@
 > overlay. So instead of vendoring b2b dropins onto a non-b2b base, we:
 >
 > 1. **Added a `citisignal-b2b` package** that brands the coherent `boilerplate-b2b-template`
->    base with the CitiSignal block library + content overlay (commit `134e0003`). Validated
+>    base with the CitiSignal block library + content overlay (commit `14ea8e4a`). Validated
 >    live on `new-citisignal`: dropins load (`preact-vendor.js` 200, all 6 b2b dropins + import
 >    map present), b2b features work, CitiSignal branding renders.
-> 2. **Removed the feature-pack mechanism entirely** (commit `49b3d6d1`, −1552 lines) — it was
+> 2. **Removed the feature-pack mechanism entirely** (commit `553a68f9`, −1552 lines) — it was
 >    the disproven additive path and `b2b-commerce` was its only pack.
 >
-> Patch ledger: `eds-demo-patches@citisignal-b2b` (`2c78fd9`). Merged to develop in `8d48c17f`.
+> Patch ledger: `eds-demo-patches@citisignal-b2b` (`2c78fd9`). Merged to develop in `60be7e14`.
 > The original additive design and research below are kept for the historical record.
 
 ## Provenance

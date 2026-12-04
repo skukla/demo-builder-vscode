@@ -271,7 +271,7 @@ describe('authenticationHandlers - Message Patterns', () => {
                     authenticated: false,
                     isAuthenticated: false,
                     isChecking: false,
-                    error: true,
+                    error: 'network',
                     code: 'NETWORK',
                     message: 'Connection problem',
                     subMessage: 'Can\'t reach Adobe services. Check your internet connection and try again.',
@@ -291,7 +291,7 @@ describe('authenticationHandlers - Message Patterns', () => {
                     authenticated: false,
                     isAuthenticated: false,
                     isChecking: false,
-                    error: true,
+                    error: 'network',
                     code: 'NETWORK',
                     message: 'Connection problem',
                     subMessage: 'Can\'t reach Adobe services. Check your internet connection and try again.',
@@ -337,13 +337,11 @@ describe('authenticationHandlers - Message Patterns', () => {
                 const internalError = new Error('State mismatch: auth=true but no token');
                 (mockContext.authManager!.isAuthenticated as jest.Mock).mockRejectedValue(internalError);
 
-                await handleAuthenticate(mockContext);
+                const result = await handleAuthenticate(mockContext);
 
-                // Should not expose internal state details
-                expect(mockContext.sendMessage).toHaveBeenCalledWith('authError', {
-                    error: 'Authentication failed',
-                    code: 'UNKNOWN',
-                });
+                // Should not expose internal state details: the answer carries only the code
+                expect(result).toStrictEqual({ success: false, code: 'UNKNOWN' });
+                expect(JSON.stringify((mockContext.sendMessage as jest.Mock).mock.calls)).not.toContain('State mismatch');
 
                 // Detailed error goes to logs only
                 expect(mockContext.logger.error).toHaveBeenCalled();
@@ -361,7 +359,7 @@ describe('authenticationHandlers - Message Patterns', () => {
                     authenticated: false,
                     isAuthenticated: false,
                     isChecking: false,
-                    error: true,
+                    error: 'network',
                     code: 'NETWORK',
                     message: 'Connection problem',
                     subMessage: 'Can\'t reach Adobe services. Check your internet connection and try again.',

@@ -1,7 +1,7 @@
 # Plain failure wording, everywhere (PL-102)
 
 Research pass, 2026-11-19. Hybrid: this codebase, plus outside practice. Read-only; the compiler
-probe ran on a throwaway copy of `fix/release-walk-fixes` at `37f85965c` and changed nothing in the
+probe ran on a throwaway copy of `fix/release-walk-fixes` at `754089fa3` and changed nothing in the
 working tree.
 
 **The question.** How do we make "a failure a person reads is in plain words" a rule the whole

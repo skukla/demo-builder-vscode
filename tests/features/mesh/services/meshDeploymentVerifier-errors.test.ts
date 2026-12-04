@@ -8,6 +8,7 @@ import {
     createDeployedStatusResponse,
     createEndpointTextResponse,
     createDefaultOptions,
+    createMockLogger,
 } from './meshDeploymentVerifier.testUtils';
 
 // Mock dependencies
@@ -154,9 +155,43 @@ describe('MeshDeploymentVerifier - Error Handling', () => {
             await jest.runAllTimersAsync();
             const result = await promise;
 
-            expect(result.error).toBe(
-                'Adobe API rate limit reached. Please wait a few minutes and try again.',
-            );
+            const said = 'Adobe API rate limit reached. Please wait a few minutes and try again.';
+            // Adobe's words stay beside the sentence: an agent reads them, creation's Retry is decided on them.
+            expect(result.error).toBe('rate limit exceeded');
+            expect(result.said).toBe(said);
+        });
+
+        it('logs Adobe\'s own words behind a known cause (PL-124 slice 2c)', async () => {
+            mockCommandManager.execute.mockResolvedValueOnce({
+                code: 0,
+                stdout: JSON.stringify({ meshStatus: 'error', error: 'HTTP 429 rate limit exceeded' }),
+                stderr: '',
+                duration: 0,
+            });
+            const logger = createMockLogger();
+
+            const promise = waitForMeshDeployment({ ...createDefaultOptions(), maxRetries: 1, logger });
+            await jest.runAllTimersAsync();
+            await promise;
+
+            const logged = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(logged.some((line) => line.includes('HTTP 429 rate limit exceeded'))).toBe(true);
+        });
+
+        it('CONTROL: an unknown failure keeps its raw line, and travels with no sentence', async () => {
+            mockCommandManager.execute.mockResolvedValueOnce({
+                code: 0,
+                stdout: JSON.stringify({ meshStatus: 'error', error: '💥 🕸️  Mesh - Boom Failed here' }),
+                stderr: '',
+                duration: 0,
+            });
+
+            const promise = waitForMeshDeployment({ ...createDefaultOptions(), maxRetries: 1 });
+            await jest.runAllTimersAsync();
+            const result = await promise;
+
+            expect(result.error).toBe('Boom Failed here');
+            expect(result.said).toBeUndefined();
         });
 
         it('falls back to the command output when the response carries no error field', async () => {
@@ -172,7 +207,8 @@ describe('MeshDeploymentVerifier - Error Handling', () => {
             await jest.runAllTimersAsync();
             const result = await promise;
 
-            expect(result.error).toContain('Could not connect to: 127.0.0.1:3000');
+            expect(result.said).toContain('Could not connect to: 127.0.0.1:3000');
+            expect(result.error).toContain('ECONNREFUSED 127.0.0.1:3000');
         });
     });
 });

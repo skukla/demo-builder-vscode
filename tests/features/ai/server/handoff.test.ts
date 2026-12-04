@@ -7,10 +7,11 @@
  */
 
 import { isHandoff, needsUser, type NeedsUser } from '@/features/ai/server/handoff';
+import { plain } from '@/core/utils/plainText';
 
 const SIGN_IN: NeedsUser = {
     reason: 'browser-oauth',
-    what: 'Sign in to Adobe',
+    what: plain('Sign in to Adobe'),
     where: { command: 'demoBuilder.signIn' },
     tellUser: 'Click Sign In in the Demo Builder panel and finish the Adobe login in your browser.',
     resumeWith: 'get_auth_status',

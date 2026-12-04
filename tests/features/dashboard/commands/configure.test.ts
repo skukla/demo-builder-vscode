@@ -1,8 +1,7 @@
 /**
  * ConfigureProjectWebviewCommand - Bundle Loading Tests
  *
- * Tests webpack bundle loading in correct order for configure webview.
- * Ensures all 4 bundles (runtime, vendors, common, configure) are loaded in sequence.
+ * Tests that the configure webview loads its single feature bundle.
  *
  * Target Coverage: 90%+
  */

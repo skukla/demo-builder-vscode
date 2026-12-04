@@ -162,6 +162,7 @@ describe('refreshLocalStorefront', () => {
         await expect(refreshLocalStorefront(runInLocal, request())).resolves.toEqual({
             kind: 'left',
             reason: 'it has commits GitHub does not have',
+            plain: 'it has commits GitHub does not have',
         });
 
         expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(head);
@@ -173,6 +174,7 @@ describe('refreshLocalStorefront', () => {
         await expect(refreshLocalStorefront(runInLocal, request())).resolves.toEqual({
             kind: 'left',
             reason: 'it is on experiment, not main',
+            plain: 'it is on experiment, not main',
         });
     }, REAL_GIT_TIMEOUT_MS);
 

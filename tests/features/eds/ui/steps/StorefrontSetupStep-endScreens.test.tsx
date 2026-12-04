@@ -20,6 +20,8 @@ import {
     resetDriver,
     startPayloads,
 } from './StorefrontSetupStep.driver.testUtils';
+import { plain } from '@/core/utils/plainText';
+import { ErrorCode } from '@/types/errorCodes';
 
 beforeEach(() => {
     resetDriver();
@@ -45,7 +47,7 @@ function endScreenBox(): { container: HTMLElement; box: HTMLElement; content: HT
 describe('StorefrontSetupStep — failed screen', () => {
     it('names the failure with a red alert', () => {
         const { container } = renderStep();
-        pushError({ message: 'Pipeline stopped', error: 'HTTP 502' });
+        pushError({ message: 'Pipeline stopped', error: plain('HTTP 502') });
 
         expect(screen.getByText('Storefront Setup Failed')).toBeInTheDocument();
         expect(iconClass(container)).toBe('text-negative');
@@ -53,25 +55,22 @@ describe('StorefrontSetupStep — failed screen', () => {
 
     it('shows the error detail instead of the message, centred', () => {
         renderStep();
-        pushError({ message: 'Publish failed', error: 'HTTP 502' });
+        pushError({ message: 'Publish failed', error: plain('HTTP 502') });
 
         expect(screen.getByText('HTTP 502')).toHaveClass('text-center');
         expect(screen.queryByText('Publish failed')).not.toBeInTheDocument();
     });
 
-    // The old view carried a third fallback ('An error occurred during setup.')
-    // that no push could reach: applyError always stores a message. This is
-    // the line the SC actually sees when the push carries neither.
-    it('says something when neither a detail nor a message arrived', () => {
+    it('offers the account switch in Retry\'s place when a company manages the account (AI-87)', () => {
         renderStep();
-        pushError({ message: '', error: '' });
+        pushError({ message: 'Failed', error: plain('A company account.'), code: ErrorCode.GITHUB_ACCOUNT_MANAGED });
 
-        expect(screen.getByText('An error occurred')).toBeInTheDocument();
+        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Switch GitHub Account']);
     });
 
     it('offers Cancel then Retry, and Cancel goes back without restarting', () => {
         const { onBack } = renderStep();
-        pushError({ message: 'Pipeline stopped', error: 'HTTP 502' });
+        pushError({ message: 'Pipeline stopped', error: plain('HTTP 502') });
         const startsBefore = startPayloads().length;
 
         const buttons = screen
@@ -89,7 +88,7 @@ describe('StorefrontSetupStep — failed screen', () => {
 
     it('Retry starts the run again and does not go back', () => {
         const { onBack } = renderStep();
-        pushError({ message: 'Pipeline stopped', error: 'HTTP 502' });
+        pushError({ message: 'Pipeline stopped', error: plain('HTTP 502') });
         const startsBefore = startPayloads().length;
 
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -121,7 +120,7 @@ describe('StorefrontSetupStep — published screen', () => {
         const { container } = renderStep();
         pushComplete({
             message: 'done',
-            warnings: ['Product pages will not render', 'Search is not configured'],
+            warnings: [plain('Product pages will not render'), plain('Search is not configured')],
         });
 
         expect(screen.getByText('Storefront Published, with Warnings')).toBeInTheDocument();
@@ -132,7 +131,7 @@ describe('StorefrontSetupStep — published screen', () => {
         renderStep();
         pushComplete({
             message: 'done',
-            warnings: ['Product pages will not render', 'Search is not configured'],
+            warnings: [plain('Product pages will not render'), plain('Search is not configured')],
         });
 
         const lines = [
@@ -152,7 +151,7 @@ describe('StorefrontSetupStep — published screen', () => {
 
 describe('StorefrontSetupStep — end screens centre in the pane', () => {
     const endings: Array<[string, () => void]> = [
-        ['failed', () => pushError({ message: 'Pipeline stopped', error: 'HTTP 502' })],
+        ['failed', () => pushError({ message: 'Pipeline stopped', error: plain('HTTP 502') })],
         ['published', () => pushComplete({ message: 'done' })],
     ];
 

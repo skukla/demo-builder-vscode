@@ -39,4 +39,4 @@ command is the shape. This item is only the fail-fast half.
 
 ## Shipped so far
 
-- 2026-08-27  Shipped same day (4ba68c8ea + 13644633d): strictInstall makes a refused npm install fatal with npm's own error; the redeploy failure path now persists errorOutcome like add always did (the deploying marker made the old silent return load-bearing). Live acceptance: the kit's persisted error is now the genuine upstream webpack failure, deploying visible for the whole run.
+- 2026-08-27  Shipped same day (c32e9d71d + 183564252): strictInstall makes a refused npm install fatal with npm's own error; the redeploy failure path now persists errorOutcome like add always did (the deploying marker made the old silent return load-bearing). Live acceptance: the kit's persisted error is now the genuine upstream webpack failure, deploying visible for the whole run.

@@ -5,6 +5,8 @@
  * Used by project creation, wizard helpers, and component updates.
  */
 
+import { PlainError, plainLine, plainName, type PlainText } from './plainText';
+
 export interface GitHubRepoInfo {
     owner: string;
     repo: string;
@@ -60,10 +62,15 @@ const GITHUB_NAME = /^[A-Za-z0-9._-]+$/;
 /** Safe git ref charset (branch names may contain slashes; `..` is rejected separately). */
 const GIT_REF = /^[A-Za-z0-9._/-]+$/;
 
+/** Whether an owner or repo name is inside the safe charset. */
+function isGitHubName(value: string): boolean {
+    return GITHUB_NAME.test(value) && value !== '.' && value !== '..';
+}
+
 /** Refuse an owner or repo name outside the safe charset. */
 export function assertGitHubName(value: string, label: string): void {
-    if (!GITHUB_NAME.test(value) || value === '.' || value === '..') {
-        throw new Error(`Invalid GitHub ${label}: "${value}"`);
+    if (!isGitHubName(value)) {
+        throw new PlainError(plainLine`Invalid GitHub ${plainName(label)}: "${plainName(value)}"`);
     }
 }
 
@@ -71,20 +78,17 @@ export function assertGitHubName(value: string, label: string): void {
  * Why an owner/repo pair is not a usable GitHub source, or undefined when it is.
  * The answer is this module's own sentence, so a handler can return it as is.
  */
-export function gitHubSourceProblem(owner: string, repo: string): string | undefined {
-    try {
-        assertGitHubName(owner, 'owner');
-        assertGitHubName(repo, 'repo');
-        return undefined;
-    } catch (error) {
-        return (error as Error).message;
-    }
+export function gitHubSourceProblem(owner: string, repo: string): PlainText | undefined {
+    // Only the refused name is not ours, so the sentence stays readable whatever it holds.
+    if (!isGitHubName(owner)) return plainLine`Invalid GitHub owner: "${plainName(owner)}"`;
+    if (!isGitHubName(repo)) return plainLine`Invalid GitHub repo: "${plainName(repo)}"`;
+    return undefined;
 }
 
 /** Refuse a git ref outside the safe charset. */
 export function assertGitRef(value: string): void {
     if (!GIT_REF.test(value) || value.includes('..')) {
-        throw new Error(`Invalid git branch: "${value}"`);
+        throw new PlainError(plainLine`Invalid git branch: "${plainName(value)}"`);
     }
 }
 

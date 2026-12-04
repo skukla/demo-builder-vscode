@@ -13,9 +13,12 @@
 
 import * as vscode from 'vscode';
 import { RUN_ONCE, type StepRunner } from './creationPause';
+import { EDIT_CANCELLED } from './creationStop';
 import { executeSampleDataPhase } from './executorDatapackPhase';
 import type { ProgressTracker } from './shared';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { PlainError, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
 import { type NameMemory, rememberedPackName } from '@/features/data-installer/services/packNames';
@@ -41,9 +44,6 @@ import type { ProjectCreationConfig } from '@/types/webviewRequests';
  */
 export type AskSwitchDatapack = (project: Project, next: string | undefined) => Promise<boolean>;
 
-/** Said when the SC cancels: the Edit stops before anything runs. */
-const CANCELLED = 'Saving changes was cancelled by user. Nothing was changed.';
-
 /**
  * The Switch question, in a VS Code dialog, in the Datapacks screen's words (decisions J8-1): one
  * datapack per project in beta.153, so another pack is "Switch to Bodea?" with Switch, and no pack
@@ -62,14 +62,16 @@ export async function askSwitchInDialog(project: Project, next: string | undefin
     // Only a pack Demo Builder installed has a record of what changed, so only it can save them first.
     const ours = await installedByDemoBuilder(project.path, { name: held.name, version: held.version });
     const verb = next ? 'Switch' : 'Uninstall';
-    const detail = [
-        next ? `Uninstalls ${old} first, then installs ${nameOf(next)}.` : 'Deletes what it installed in Commerce.',
-        ours ? 'Your changes are saved first.' : undefined,
-        'Can take several minutes.',
-    ].filter(Boolean).join(' ');
-    const title = next ? `Switch to ${nameOf(next)}?` : `Uninstall ${old}?`;
-    const answer = await vscode.window.showWarningMessage(title, { modal: true, detail }, { title: verb });
-    return answer?.title === verb;
+    const lines: PlainText[] = [
+        next
+            ? plainLine`Uninstalls ${plainName(old)} first, then installs ${plainName(nameOf(next))}.`
+            : plain('Deletes what it installed in Commerce.'),
+    ];
+    if (ours) lines.push(plain('Your changes are saved first.'));
+    lines.push(plain('Can take several minutes.'));
+    const title = next ? plainLine`Switch to ${plainName(nameOf(next))}?` : plainLine`Uninstall ${plainName(old)}?`;
+    const answer = await showPlainWarning(title, { modal: true, detail: plainJoin(lines) }, verb);
+    return answer === verb;
 }
 
 /** What the SC decided about the datapack, asked before anything runs. */
@@ -101,7 +103,7 @@ export async function planDatapackChange(
     if (!project.datapack) return { changes: true, removeOld: false };
     // Nothing of the old pack to uninstall (never installed here): the new choice is just recorded.
     if (!(await beginSampleDataRemovalCheck(project))) return { changes: true, removeOld: false };
-    if (!(await ask(project, next))) throw new Error(CANCELLED);
+    if (!(await ask(project, next))) throw new PlainError(EDIT_CANCELLED);
     return { changes: true, removeOld: true };
 }
 
@@ -111,16 +113,17 @@ export async function planDatapackChange(
  * first, naming the pack as the SC knows it (owner, 2026-11-14). A removal skipped because no
  * install target was ever recorded keeps nothing back (`noTarget`), so it is nothing to remove.
  *
- * @param name - the old pack's name as the SC knows it
+ * @param packName - the old pack's name as the SC knows it
  * @returns the line, or undefined when the Edit may switch the datapack
  */
-function datapackNotChanged(removal: DatapackRemoval, name: string): string | undefined {
-    const still = `so the datapack is still ${name}`;
-    const withWhy = (line: string, why: string | undefined): string => (why ? `${line}: ${why}` : `${line}.`);
-    if (removal.leftInStore) return withWhy(`Part of ${name} was left in Commerce, ${still}`, removalSays(removal));
+function datapackNotChanged(removal: DatapackRemoval, packName: string): PlainText | undefined {
+    const name = plainName(packName);
+    const still = plainLine`so the datapack is still ${name}`;
+    const withWhy = (line: PlainText, why: PlainText | undefined): PlainText => (why ? plainLine`${line}: ${why}` : plainLine`${line}.`);
+    if (removal.leftInStore) return withWhy(plainLine`Part of ${name} was left in Commerce, ${still}`, removalSays(removal));
     if (removal.kept === undefined) return undefined;
-    if (removal.partly) return withWhy(`Part of ${name} was uninstalled, ${still}`, removal.kept);
-    return withWhy(`${name} couldn't be uninstalled, ${still}`, removal.kept);
+    if (removal.partly) return withWhy(plainLine`Part of ${name} was uninstalled, ${still}`, removal.kept);
+    return withWhy(plainLine`${name} couldn't be uninstalled, ${still}`, removal.kept);
 }
 
 /**
@@ -150,7 +153,7 @@ export async function applyDatapackChange(
     progressTracker: ProgressTracker,
     storefrontResetFollows = false,
     runStep: StepRunner = RUN_ONCE,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!plan.changes) return undefined;
     if (plan.removeOld) {
         const report = (stage: string, step?: string) => progressTracker(stage, 90, step ?? '');

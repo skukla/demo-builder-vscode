@@ -13,6 +13,7 @@
 
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import type { RepoNodeChoice } from '@/core/shell/nodeRangeRule';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     buildCustomIntegrationEntry,
     getAppBuilderComponentCatalog,
@@ -120,13 +121,12 @@ function isCatalogRepo(source: { owner: string; repo: string }): boolean {
 export async function withCustomIntegrationNode(
     entry: AppBuilderComponentCatalogEntry,
     resolve: CustomIntegrationNodeResolver | undefined,
-): Promise<{ entry: AppBuilderComponentCatalogEntry } | { error: string }> {
+): Promise<{ entry: AppBuilderComponentCatalogEntry } | { error: PlainText }> {
     if (!resolve || entry.nodeVersion || isCatalogRepo(entry.source)) return { entry };
     const choice = await resolve(entry.source);
     if (!choice.ok) {
         return {
-            error: `${entry.source.owner}/${entry.source.repo} asks for Node ${choice.range}, and no Node release `
-                + 'satisfies it. Fix "engines.node" in its package.json, then add it again.',
+            error: plainLine`${plainName(`${entry.source.owner}/${entry.source.repo}`)} asks for Node ${plainName(choice.range)}, and no Node release satisfies it. Fix "engines.node" in its package.json, then add it again.`,
         };
     }
     return { entry: choice.major === demoBuilderNode() ? entry : { ...entry, nodeVersion: choice.major } };

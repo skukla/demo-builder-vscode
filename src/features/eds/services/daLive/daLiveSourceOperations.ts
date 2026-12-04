@@ -16,6 +16,8 @@
 import { DaLiveNetworkError, type DaLiveEntry, type DaLiveSourceResult } from '../types';
 import { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL, normalizePath } from './daLiveConstants';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -66,12 +68,12 @@ export class DaLiveSourceOperations {
             if (response.status === 429) {
                 const retryAfter = parseInt(response.headers.get('Retry-After') || '60', 10);
                 throw new DaLiveNetworkError(
-                    'Rate limited. Please wait before making more requests.',
+                    plain('Rate limited. Please wait before making more requests.'),
                     retryAfter,
                 );
             }
 
-            throw this.apiClient.createErrorFromResponse(response, 'list directory');
+            throw this.apiClient.createErrorFromResponse(response, plain('list directory'));
         }
 
         return response.json();
@@ -221,7 +223,14 @@ export class DaLiveSourceOperations {
         org: string,
         site: string,
         onProgress?: (info: { deleted: number; current: string }) => void,
-    ): Promise<{ success: boolean; deletedCount: number; deletedPaths: string[]; error?: string }> {
+    ): Promise<{
+        success: boolean;
+        deletedCount: number;
+        deletedPaths: string[];
+        /** The raw words, for the log; `said` is the cause in ours, when it is known. */
+        error?: string;
+        said?: PlainText;
+    }> {
         const filePaths: string[] = [];
         const dirPaths: string[] = [];
 
@@ -296,6 +305,7 @@ export class DaLiveSourceOperations {
                 deletedCount: filePaths.length,
                 deletedPaths: filePaths,
                 error: (error as Error).message,
+                said: knownCause(error),
             };
         }
     }

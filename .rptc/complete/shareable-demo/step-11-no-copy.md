@@ -182,7 +182,7 @@ of a demo.
 Delete: `tests/features/eds/services/sharedDemoCopy.test.ts` (after moving its
 `isAddedDemo` case), `tests/features/eds/services/github/githubRepoOperations-fork.test.ts`.
 
-Edit, per the inventory (case line numbers as of `53ccedabd`):
+Edit, per the inventory (case line numbers as of `bbedd63c0`):
 
 | Suite | Delete | Edit |
 |---|---|---|

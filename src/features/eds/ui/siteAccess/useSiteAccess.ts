@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 import { useVSCodeMessage } from '@/core/ui/hooks/useVSCodeMessage';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain, plainFailure } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 import { SITE_ACCESS_PROGRESS_MESSAGE } from '@/types/messages';
 import type {
@@ -47,13 +48,12 @@ export interface SiteAccessState {
 }
 
 function failureNotice(error: unknown): SiteAccessNotice {
-    const message = error instanceof Error ? error.message : String(error);
-    return { tone: 'error', message };
+    return { tone: 'error', message: plainFailure(error) };
 }
 
 async function ask<T>(type: string, payload?: unknown, timeout?: number): Promise<T> {
     const response = await webviewClient.request<HandlerResponse>(type, payload, timeout);
-    if (!response?.success) throw new Error(response?.error ?? 'The request did not succeed.');
+    if (!response?.success) throw new PlainError(response?.error ?? plain('The request did not succeed.'));
     return response.data as T;
 }
 

@@ -40,7 +40,6 @@ import {
     withoutSavingLabel,
 } from '../../../datapackWords';
 import { packLine } from '../../../packVersions';
-import { plain } from '@/core/utils/plainText';
 import { useDatapackJob, type DatapackJob } from '../../hooks/useDatapackJob';
 import { useRunColumns } from '../../hooks/useRunColumns';
 import { useVersionTypes } from '../../hooks/useVersionTypes';
@@ -59,6 +58,7 @@ import { type UpdatePicks, UpdateRecords, UpdateSummary, useUpdatePicks } from '
 import { SaveFirstWindow } from '@/core/ui/components/feedback/SaveFirstWindow';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 
@@ -86,7 +86,7 @@ export interface DatapackJobWindowProps {
 
 const NO_INSTANCE: ResultContent = {
     variant: 'warning',
-    title: 'No Commerce Instance',
+    title: plain('No Commerce Instance'),
     message: plain('Connect Commerce on the project dashboard first.'),
 };
 const NO_RECORDS: Record<string, string[]> = {};

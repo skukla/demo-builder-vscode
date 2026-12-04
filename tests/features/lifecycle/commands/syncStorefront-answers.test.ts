@@ -26,6 +26,7 @@ import {
     SyncStorefrontCommand,
     type SyncStorefrontOutcome,
 } from './syncStorefront.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { heldProgress } from '@/core/vscode/operationProgress';
 import * as operationPrompt from '@/core/vscode/operationPrompt';
 import type { OperationPrompt } from '@/types/webviewPayloads';
@@ -109,7 +110,7 @@ describe('execute — the outcome it answers', () => {
     });
 
     it("answers a failure carrying the rule's own diagnosis when a repository rule refused the push", async () => {
-        const diagnosis = 'Push declined: a secret was found in config.json';
+        const diagnosis = plain('Push declined: a secret was found in config.json');
         syncAndPublishMock.mockRejectedValueOnce(new PushRejectedError(diagnosis, 'ruleset'));
 
         expect(await runCommand()).toStrictEqual({ success: false, error: diagnosis });

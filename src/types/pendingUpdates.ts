@@ -41,7 +41,7 @@ export interface PendingUpdateRow {
     /** Whether it starts ticked: everything that can be applied from here does, but a redeploy. */
     ticked: boolean;
     /** Set when it cannot be applied from here; the row is shown unticked and locked. */
-    lockedReason?: string;
+    lockedReason?: PlainText;
 }
 
 /** A heading: Demo Builder itself, one project, or the template repositories. */
@@ -104,9 +104,9 @@ export function localCopyRowId(projectPath: string): string {
 /** `applyUpdates` — the answer (Pattern B). Each row's own outcome was pushed as it ended. */
 export interface ApplyUpdatesResponse {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** Set when some updates did not apply; the run still ended, and their rows say why. */
-    warning?: string;
+    warning?: PlainText;
     /**
      * How many rows the SC left unticked a fresh check still lists, when any: the window
      * then offers "Back to updates". A ticked row that did not apply is not counted.

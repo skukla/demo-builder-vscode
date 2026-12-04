@@ -52,8 +52,8 @@ dead code. No new user paths or UI, so the path-audit and component scans didn't
 
 ## Already fixed before this loop (records corrected, status "built")
 
-AI-72 (`9a9627fb6`), AI-73 (`15df43067`), PL-82 (`13cf5a4f2`, `6958aff36`, `9b2746e82`),
-AB-80 (`98f525c4b`), EDS-50 (`1b2e4f1aa`), EDS-51 (`1556e4104`). AB-69 and EDS-48 are built
+AI-72 (`ad233dc05`), AI-73 (`ecf06014e`), PL-82 (`bacf66af6`, `f3af32181`, `e0e5259e5`),
+AB-80 (`a526d70dd`), EDS-50 (`2c0439006`), EDS-51 (`3a1075333`). AB-69 and EDS-48 are built
 too, but each still needs one check by you (below).
 
 ## Handed off (done up to the point that needs you)

@@ -23,6 +23,7 @@ import {
     registerCloudResourceTools,
     resetCloudResourceMocks,
 } from './cloudResourceTools.testUtils';
+import { plain } from '@/core/utils/plainText';
 import {
     deleteStorefrontRepository,
     type StorefrontRepoDeletionDeps,
@@ -78,7 +79,7 @@ describe('delete_github_repo — the code removal it hands the delete to', () =>
     });
 
     it('carries the sentence when code may be left', async () => {
-        const summary = '1 of the site\'s 9 code files could not be removed from aem.live, so some of its code may still be served there.';
+        const summary = plain('1 of the site\'s 9 code files could not be removed from aem.live, so some of its code may still be served there.');
         deleteRepo.mockResolvedValue({
             code: { removed: 8, failed: [{ path: '/head.html', reason: '503' }], stillServing: 'unknown', summary },
         });
@@ -91,7 +92,7 @@ describe('delete_github_repo — the code removal it hands the delete to', () =>
 
     // Owner, 2026-10-28: once the repository is gone its code can never be listed for removal.
     it('says the repository was kept, not deleted, when there is no working DA.live sign-in', async () => {
-        const kept = 'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+        const kept = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
         deleteRepo.mockResolvedValue({ kept });
         const { server } = serve();
 
@@ -101,6 +102,7 @@ describe('delete_github_repo — the code removal it hands the delete to', () =>
             repo: 'acme/shop',
             error: kept,
         });
+        expect(await server.outcome('delete_github_repo', CONFIRMED)).toEqual({ kind: 'failed', text: kept, said: kept });
     });
 
     it('says nothing about code for a repository that was not a storefront', async () => {

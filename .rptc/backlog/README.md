@@ -151,12 +151,12 @@ draft  →  ready  →  active  →  shipped/dropped
 
 Verified merged to `develop` and moved out of `.rptc/plans/` during the 2026-06-19 reconciliation. Listed here only as a pointer; git history holds the record.
 
-- **Thin-layer storefront (ADR-006)** — code-patch engine v2, LKG-pinned create/reset, CitiSignal cutover to canonical; the two storefront forks are retired. (`7ddb6c3d`, `d5c2340c`, `5cfb5b68`, `8cee8984`)
-- **Content-copy completeness (ADR-010)** — follow document references so dropped content (e.g. `/customer/nav`) is copied; post-copy completeness audit. (`68165492`, `793a565f`, `0cd032ae`)
-- **Adobe org-context self-heal** — `ensureOrgContext` + proactive mismatch detection + forced-switch recovery; in-app org picker removed. (merge `493aef17`) — see residual below.
-- **IMS org-mismatch notification** — action-time org-context gate + Switch IMS Org feedback. (PR #51, `15bc2c2b`)
-- **Unify mesh deploy pipeline** — dashboard deploy delegates to the shared deploy core. (PR #52, `d7f993e2`, `b2f21a57`)
-- **PDP reversible SKU encoding (ADR-007)** — Helix-safe `_HH` encoding for PDP URLs. (merge `fb978281`)
+- **Thin-layer storefront (ADR-006)** — code-patch engine v2, LKG-pinned create/reset, CitiSignal cutover to canonical; the two storefront forks are retired. (`6e511081`, `b2907616`, `840df341`, `04d16487`)
+- **Content-copy completeness (ADR-010)** — follow document references so dropped content (e.g. `/customer/nav`) is copied; post-copy completeness audit. (`68165492`, `d5dc1383`, `dc993610`)
+- **Adobe org-context self-heal** — `ensureOrgContext` + proactive mismatch detection + forced-switch recovery; in-app org picker removed. (merge `ff0fe022`) — see residual below.
+- **IMS org-mismatch notification** — action-time org-context gate + Switch IMS Org feedback. (PR #51, `b1b50779`)
+- **Unify mesh deploy pipeline** — dashboard deploy delegates to the shared deploy core. (PR #52, `39279076`, `1053a1b0`)
+- **PDP reversible SKU encoding (ADR-007)** — Helix-safe `_HH` encoding for PDP URLs. (merge `2edcff21`)
 - **Experience Workspace default authoring** — per-project authoring experience as a Configure setting. (merge `92101734`)
 - **MCP affordance coverage** — all five agent-tool gaps closed 2026-07-11: `get_project_urls`, `deploy_mesh`, `deploy_integration`/`redeploy_integration`/`remove_integration`, `refresh_block_library`, and `export_project_settings` (write-a-file action; secrets to disk, not the response). ([`../complete/2026-07-11-mcp-affordance-coverage.md`](../complete/2026-07-11-mcp-affordance-coverage.md))
 - **Wizard org-context follow-ups** — 2026-07-13. Shipped the real residual: `testDeveloperPermissions` now targets the token org via `withOrgContext` + a defensive project omit on auth cache-miss ([`../complete/2026-07-01-wizard-org-project-mispairing.md`](../complete/2026-07-01-wizard-org-project-mispairing.md)). The multi-org guard item was **closed as overtaken** — its premise contradicts the canonical single-reachable-org model ([`../complete/2026-07-01-wizard-multi-org-selection-guard.md`](../complete/2026-07-01-wizard-multi-org-selection-guard.md)).
@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (59)
+### ai  (66)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -246,11 +246,18 @@ each item's own file; what has already landed against an item is in its
 | `AI-79` | chore | [Triage untriaged agent coverage handlers](2026-11-16-triage-untriaged-agent-coverage-handlers.md) | — | med | built |
 | `AI-82` | feature | [An agent can check whether a project without a storefront can be shared](2026-11-23-share-check-tool-for-projects-without-storefront.md) | — | med | backlog |
 | `AI-83` | feature | [An agent can check a settings file's datapack before creating from it](2026-11-23-recorded-datapack-check-tool.md) | — | low | backlog |
-| `AI-84` | fix | [Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register](2026-11-24-copilot-chat-finds-demo-builder-in-any-window.md) | — | high | backlog |
+| `AI-84` | fix | [Copilot chat in VS Code finds Demo Builder's tools in any window, with nothing to register](2026-11-24-copilot-chat-finds-demo-builder-in-any-window.md) | — | high | built |
+| `AI-85` | fix | [The prompt library opens without a project, and prompts are not tied to one](2026-11-30-prompt-library-needs-no-project.md) | — | high | built |
+| `AI-86` | fix | [Agents can name a project the way the wizard does, spaces included](2026-11-30-create-project-takes-a-display-name.md) | — | high | built |
+| `AI-87` | fix | [An agent can see that the GitHub account is wrong, and switch it](2026-11-30-agent-can-switch-github-account.md) | — | high | built |
+| `AI-88` | fix | [A failed create, delete or reset by an agent flashes "done" in the window](2026-12-03-agent-failed-answers-read-done.md) | — | med | built |
+| `AI-89` | fix | [A confirmed agent call refused before it starts still flashes "done"](2026-12-03-agent-refusals-without-an-outcome.md) | — | low | built |
+| `AI-90` | fix | [Three more agent refusals still flash "done"](2026-12-03-agent-updates-and-delete-refusals.md) | — | low | built |
+| `AI-91` | fix | [Many more agent answers still flash "done" when nothing was done](2026-12-03-agent-answers-with-an-error-and-no-outcome.md) | — | low | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (88)
+### eds  (103)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -329,21 +336,36 @@ each item's own file; what has already landed against an item is in its
 | `EDS-68` | fix | [The DA.live status still says signed in when IMS has cancelled the sign-in](2026-10-28-dalive-status-says-yes-for-a-cancelled-sign-in.md) | — | high | shipped |
 | `EDS-69` | fix | [A storefront delete carries on when AEM refuses the sign-in](2026-10-28-delete-carries-on-when-aem-refuses-the-sign-in.md) | — | high | shipped |
 | `EDS-70` | question | [Could one Adobe credential replace our separate DA.live and publishing sign-ins?](2026-11-03-eds-service-credential-question.md) | — | med | backlog |
-| `EDS-71` | feature | [The DA.live block library without Universal Editor's `component-definition.json`](2026-11-08-block-library-without-universal-editor.md) | — | high | planned |
+| `EDS-71` | feature | [The DA.live block library without Universal Editor's `component-definition.json`](2026-11-08-block-library-without-universal-editor.md) | — | high | active |
 | `EDS-72` | fix | [Importing a demo file gives the SC the project, not a template to build one from](2026-11-18-import-file-creates-the-project.md) | _the owner's live check: reset an imported project and see its own code come back_ | high | gated |
 | `EDS-73` | fix | [Deleting a storefront leaves its AEM Configuration Service site behind](2026-11-18-delete-leaves-config-service-site.md) | — | med | backlog |
 | `EDS-74` | fix | [Deleting a storefront leaves its publish key registered with the shared PDP action](2026-11-18-delete-leaves-publish-key-registration.md) | — | low | backlog |
 | `EDS-75` | fix | [A created storefront's sitemap is the template's, unchanged](2026-11-18-created-site-keeps-template-sitemap.md) | — | med | backlog |
-| `EDS-76` | fix | [Reset and creation record the storefront's state from what they published](2026-11-22-storefront-state-from-the-published-snapshot.md) | — | low | backlog |
-| `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | backlog |
-| `EDS-80` | fix | [Bodea's Circle Carousel hides its images](2026-11-24-bodea-circle-carousel-hides-images.md) | — | low | backlog |
-| `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | backlog |
+| `EDS-76` | fix | [Reset and creation record the storefront's state from what they published](2026-11-22-storefront-state-from-the-published-snapshot.md) | — | low | built |
+| `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | built |
+| `EDS-80` | fix | [Bodea's Circle Carousel hides its images](2026-11-24-bodea-circle-carousel-hides-images.md) | — | low | built |
+| `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | built |
 | `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | backlog |
 | `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | backlog |
 | `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | backlog |
+| `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | built |
+| `EDS-86` | fix | [A repair that stops on an unexpected error doesn't say which admins were lost](2026-12-02-repair-that-throws-drops-lost-admins.md) | — | low | built |
+| `EDS-87` | fix | [An AEM outage tells the SC to change their GitHub account](2026-12-03-aem-outage-blamed-on-github-sign-in.md) | — | low | built |
+| `EDS-88` | fix | [An AEM answer with no code status reads as "no response"](2026-12-03-aem-answer-without-a-status.md) | — | low | built |
+| `EDS-89` | fix | [Diagnostics says AEM can't be reached when it answered with something that is not JSON](2026-12-03-github-diagnostics-not-json.md) | — | low | built |
+| `EDS-90` | fix | [Diagnostics says a Code Sync check should succeed when AEM says it won't](2026-12-03-diagnostics-healthy-whatever-aem-says.md) | — | low | backlog |
+| `EDS-91` | fix | [A block library update never replaces a block the storefront already has](2026-12-03-library-update-never-replaces-a-changed-block.md) | — | high | built |
+| `EDS-92` | fix | [Small older faults in Bodea's blocks](2026-12-03-bodea-block-leftovers.md) | — | low | backlog |
+| `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | active |
+| `EDS-94` | fix | [Bodea's home page and examples have no photos, and two heroes have dead buttons](2026-12-03-bodea-pages-without-their-photos.md) | — | med | built |
+| `EDS-95` | fix | [A reset names lost site admins only in a progress line that moves on](2026-12-03-reset-says-lost-admins-only-in-passing.md) | — | low | built |
+| `EDS-96` | fix | [A site configuration written on a retry forgets the admins the first try lost](2026-12-03-site-config-retry-forgets-lost-admins.md) | — | low | built |
+| `EDS-110` | fix | [Bodea's home page is wider than the screen](2026-12-03-bodea-home-page-wider-than-screen.md) | — | med | built |
+| `EDS-112` | fix | [Should an agent's confirmed update replace library blocks when the setting is Ask First?](2026-12-03-agent-library-update-waits-on-ask-first.md) | — | med | built |
+| `EDS-113` | feature | [Should Apply Updates bring a brand's own files to an existing storefront?](2026-12-03-brand-files-never-updated.md) | — | med | built |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
-### app-builder  (138)
+### app-builder  (140)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -395,7 +417,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-48` | fix | └ [The key-map State lock is not exact, and its commit message says more than it does](2026-09-30-erp-key-map-lock-not-exact.md) | — | med | shipped |
 | `AB-51` | feature | └ [An ERP's list id is named for the ERP, not `erp` or a component id](2026-09-30-erp-list-ids-named-for-the-erp.md) | — | med | shipped |
 | `AB-52` | feature | └ [Bodea's demo data reflects the Tailspin picture: two brands, two ERPs, one cart](2026-09-30-tailspin-demo-data-two-brands-two-erps.md) | AB-51 | high | superseded |
-| `AB-88` | fix | └ [Move stock offers only the warehouses the selected products' ERP holds](2026-11-21-move-stock-only-the-erps-warehouses.md) | — | med | backlog |
+| `AB-88` | fix | └ [Move stock offers only the warehouses the selected products' ERP holds](2026-11-21-move-stock-only-the-erps-warehouses.md) | — | med | built |
 | `AB-89` | chore | └ [The several-ERPs plan describes the tabbed Admin page that shipped](2026-11-21-several-erps-plan-describes-shipped-admin-page.md) | — | low | built |
 | `AB-91` | feature | └ [A buyer sees each brand's promised delivery date for lines that ship later](2026-11-21-buyer-sees-promised-delivery-date.md) | — | med | backlog |
 | `AB-21` | feature | [An integration's settings live on its tile, not on Configure Project](2026-09-18-integration-settings-on-tile.md) | — | med | shipped |
@@ -461,7 +483,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-33` | fix | [Removing an integration reports Runtime packages left behind in a workspace it then deletes](2026-09-26-remove-integration-leaves-runtime-packages.md) | — | med | shipped |
 | `AB-34` | fix | [add_integration's answer names the catalog entry, not the name the SC gave](2026-09-26-add-integration-answer-names-catalog-entry.md) | — | low | shipped |
 | `AB-39` | question | [Loop branch labels use AB-16 sub-ids that are not their backlog items](2026-09-29-erp-branch-label-id-divergence.md) | — | low | shipped |
-| `AB-90` | fix | └ [Redeploying the ERP integration updates its Commerce event fields on existing projects](2026-11-21-redeploy-updates-existing-event-subscriptions.md) | — | med | backlog |
+| `AB-90` | fix | └ [Redeploying the ERP integration updates its Commerce event fields on existing projects](2026-11-21-redeploy-updates-existing-event-subscriptions.md) | — | med | built |
 | `AB-50` | chore | [Push the stranded docs commits; delete the two remote branches already on main](2026-09-30-erp-branches-housekeeping.md) | — | low | shipped |
 | `AB-53` | epic | [Tailspin from nothing: wipe the Adobe I/O project, rebuild on Person B's storefront, one data model](2026-09-30-tailspin-from-nothing-fresh-project-person-b-storefront.md) | AB-51 | high | shipped |
 | `AB-67` | fix | [An agent cannot name the first ERP when it adds the ERP integration](2026-10-04-add-integration-names-its-first-erp.md) | — | med | shipped |
@@ -481,12 +503,14 @@ each item's own file; what has already landed against an item is in its
 | `AB-82` | feature | [One place for store setup](2026-10-26-one-place-for-store-setup.md) | — | med | backlog |
 | `AB-83` | fix | [Undo leaves what changed since](2026-10-27-undo-leaves-what-changed-since.md) | — | med | backlog |
 | `AB-84` | feature | [The integration catalog row lives outside the extension](2026-11-04-integration-catalog-row-outside-the-extension.md) | AB-85 | med | backlog |
-| `AB-85` | fix | [Five generic paths treat every bound system as an ERP](2026-11-04-generic-paths-treat-every-system-as-an-erp.md) | — | high | backlog |
+| `AB-85` | fix | [Five generic paths treat every bound system as an ERP](2026-11-04-generic-paths-treat-every-system-as-an-erp.md) | — | high | built |
 | `AB-86` | feature | [Bulk selection on the Integrations screen](2026-11-05-integrations-bulk-selection.md) | — | med | backlog |
 | `AB-87` | fix | [Deleting a project leaves its mesh and App Builder integrations deployed](2026-11-18-delete-leaves-adobe-deployments.md) | — | med | backlog |
+| `AB-93` | feature | [Updating an integration and its ERP drops the ERP's raw reason](2026-12-02-pair-update-drops-erp-raw-reason.md) | — | low | backlog |
+| `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
-### data-installer  (23)
+### data-installer  (33)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -494,7 +518,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-2` | feature | [Instance wipe option — remove as much data as the service allows](2026-08-22-instance-wipe-option.md) | — | med | backlog |
 | `DI-4` | question | [Has the Data Installer superseded the ACO data ingestion tool?](2026-10-07-aco-ingestion-tool-vs-data-installer.md) | — | low | superseded |
 | `DI-5` | feature | [Demo Builder installs datapacks itself, beside the service](2026-10-27-demo-builder-installs-datapacks.md) | — | high | shipped |
-| `DI-6` | chore | [The Commerce secrets gathered for the Data Installer service are no longer needed](2026-10-28-datapack-credential-gathering-removed.md) | _the owner's live reset of an older project (Before finishing); the clean-up shipped in 90f494b15_ | med | gated |
+| `DI-6` | chore | [The Commerce secrets gathered for the Data Installer service are no longer needed](2026-10-28-datapack-credential-gathering-removed.md) | _the owner's live reset of an older project (Before finishing); the clean-up shipped in ee0a413a3_ | med | gated |
 | `DI-7` | feature | [Datapack images: how a pack carries its product images](2026-10-30-datapack-images.md) | — | low | backlog |
 | `DI-8` | feature | [`product_export`: the bulk product form Luma and Venia carry](2026-10-30-datapack-bulk-product-form.md) | — | med | shipped |
 | `DI-9` | fix | [A pack links products to categories by url key, which two categories can share](2026-10-30-datapack-category-links-by-url-key.md) | — | med | backlog |
@@ -505,15 +529,22 @@ each item's own file; what has already landed against an item is in its
 | `DI-14` | feature | [A reinstall misreads a pack that holds one thing in two forms](2026-11-06-datapack-reinstall-both-product-forms.md) | — | med | backlog |
 | `DI-17` | feature | [Update's Review Records: what Commerce holds now, and what each changed record was](2026-11-17-update-review-records-now-and-was.md) | — | low | backlog |
 | `DI-18` | feature | [Datapack installs: the smaller kinds through Commerce's bulk API](2026-11-22-datapack-bulk-for-the-small-kinds.md) | — | low | backlog |
-| `DI-19` | fix | [Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set](2026-11-24-datapack-verify-differ-says-nothing-actionable.md) | — | high | backlog |
-| `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | backlog |
-| `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | backlog |
+| `DI-19` | fix | [Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set](2026-11-24-datapack-verify-differ-says-nothing-actionable.md) | — | high | built |
+| `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | built |
+| `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | built |
 | `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | backlog |
-| `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | backlog |
+| `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | built |
 | `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | active |
 | `DI-25` | fix | [Uninstall leaves the datapack's containers behind for what the SC linked to them](2026-11-30-uninstall-asks-about-additions.md) | — | high | active |
-| `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | active |
-| `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | backlog |
+| `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | built |
+| `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | built |
+| `DI-28` | feature | [The result window's outcome line is the data installer's last unmarked sentence](2026-12-01-result-window-outcome-plain.md) | — | med | built |
+| `DI-29` | fix | [A copy to the Data Installer where every data type fails names no reason](2026-12-01-copy-all-failed-reasons.md) | — | med | built |
+| `DI-30` | fix | [A copy to the Data Installer where nothing landed leaves an empty datapack behind](2026-12-03-failed-copy-leaves-empty-datapack.md) | — | low | built |
+| `DI-31` | fix | [Add from File can leave an empty datapack in the Data Installer](2026-12-03-failed-load-leaves-empty-datapack.md) | — | low | built |
+| `DI-32` | fix | [Datapacks hold yes/no attributes whose only option is the word "string"](2026-12-03-yes-no-attribute-named-string.md) | — | high | active |
+| `DI-33` | fix | [A failed install's reason is squeezed to about one word per line](2026-12-03-failed-install-reason-one-word-per-line.md) | — | med | built |
+| `DI-34` | fix | [A project's datapack install says the service holds no data when the Data Installer was never asked](2026-12-03-installer-off-reads-as-empty-datapack.md) | — | low | built |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
 | `DI-3` | question | └ [Spike: export a pack to the service through the item APIs, end to end](2026-09-11-spike-export-a-pack-through-the-item-apis.md) | — | low | superseded |
@@ -527,7 +558,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (126)
+### platform  (136)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -646,7 +677,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-99` | chore | [Finished items still naming work](2026-11-16-finished-items-still-naming-work.md) | — | low | built |
 | `PL-100` | fix | [A project name that starts with a number loses it, and nothing says why](2026-11-17-project-name-drops-leading-number.md) | — | low | backlog |
 | `PL-101` | feature | [What a run left to finish: one list, each item with its fix](2026-11-17-what-a-run-left-to-finish.md) | _before the beta.153 cut (owner, 2026-11-17)_ | high | backlog |
-| `PL-102` | fix | [Failure text a person reads, in plain words, everywhere outside the datapack windows](2026-11-17-plain-failure-wording-everywhere.md) | — | high | active |
+| `PL-102` | fix | [Failure text a person reads, in plain words, everywhere outside the datapack windows](2026-11-17-plain-failure-wording-everywhere.md) | — | high | built |
 | `PL-103` | chore | [One Adobe sign-in handler for a screen's Sign In button](2026-11-18-one-screen-sign-in-handler.md) | — | med | active |
 | `PL-104` | chore | [Make the drifted doors of 13 user actions agree](2026-11-18-entry-point-drift-fixes.md) | — | high | shipped |
 | `PL-105` | chore | [After beta.153 ships: clear out the owner's unused demo resources](2026-11-18-post-release-cloud-cleanup.md) | — | low | backlog |
@@ -657,8 +688,16 @@ each item's own file; what has already landed against an item is in its
 | `PL-110` | fix | [Remove the router's pre-filter entries for the rules that moved to the plugin](2026-11-20-retire-router-rules-moved-to-plugin.md) | — | low | built |
 | `PL-111` | chore | [Live checks and decisions the owner owes, from the 2026-11-21 reconciliation](2026-11-21-owner-checks-from-reconciliation.md) | — | med | backlog |
 | `PL-122` | feature | [Demo Builder has a process map the pipeline checks](2026-11-21-demo-builder-process-map.md) | — | med | backlog |
-| `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | backlog |
-| `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | backlog |
+| `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | active |
+| `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | built |
+| `PL-125` | feature | [No Hand-Maintained Counts](2026-12-01-no-hand-maintained-counts.md) | — | med | built |
+| `PL-126` | feature | [Teach the Hand-Count Scanner the Words It Misses](2026-12-01-hand-count-scanner-test-nouns.md) | PL-125 | med | built |
+| `PL-127` | fix | [Move the testing tool's `tar` to a patched version](2026-12-02-tar-8-security-fixes.md) | — | med | built |
+| `PL-128` | fix | [A failed Adobe project delete says too much, and names a workspace by its id](2026-12-02-failed-adobe-project-delete-words.md) | — | low | built |
+| `PL-129` | fix | [Two wizard failures show the SC nothing](2026-12-03-wizard-failures-nobody-sees.md) | — | med | built |
+| `PL-130` | fix | [A failed prerequisite install leaves Install and Recheck switched off](2026-12-03-failed-install-locks-recheck.md) | — | med | built |
+| `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | built |
+| `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | built |
 
 <!-- END GENERATED registry -->
 
@@ -807,7 +846,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*395 item(s) sit outside the A–G chain.*
+*445 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
@@ -825,7 +864,7 @@ All three legs shipped — visibility 2026-08-23 (`agentOperationNotifier`), tra
 - **Webview channel typing** — converted to a standing rule 2026-08-23: "type the channel you touch, one per slice" is not finishable work and could never leave a backlog. The rule + slice discipline + worked examples now live in the `webview-command-handler` skill (loaded exactly when someone touches a channel); the cast-cluster leads stay in the archived item ([`../complete/2026-08-21-webview-push-channels-are-untyped.md`](../complete/2026-08-21-webview-push-channels-are-untyped.md))
 - **`executeEdsPipeline` step-list rewrite** — closed 2026-08-23 exactly as designed: gating in PIPELINE_STEPS data, shared locals as an explicit context, per-step error semantics declared on the descriptors, complexity 27 → a loop (the eslint warning is gone; whole-repo lint now 0 warnings). Live-validated on all three consumer paths (refresh, reset, create) against real resources — and the first live run caught the beta.138 reset-breaking daLiveSite regression, vindicating the item's live-runs bar ([`../complete/2026-08-19-eds-pipeline-orchestrator-complexity.md`](../complete/2026-08-19-eds-pipeline-orchestrator-complexity.md))
 - **Audit: project-level facts stored per-component** — closed 2026-08-23 via the item's own preferred fix (mechanism, not per-key). The one reachable write/read divergence post-reconcile was ORPHANED entries: component removal never deleted `componentConfigs[id]`, and configGenerator's sweep gives mesh entries override priority — so a removed mesh's stale `ADOBE_COMMERCE_URL` could outvote the backend's fresh value (the 2026-08-10 failure shape, open for all 11 non-scope keys). Removal now deletes the entry + `stripOrphanedComponentConfigs` sweeps existing manifests on load; none of the 11 keys needs per-key single-sourcing. ACO keys classified out of reach (no config surface walks addons/tools) ([`../complete/2026-08-11-project-level-facts-stored-per-component.md`](../complete/2026-08-11-project-level-facts-stored-per-component.md))
-- **DX follow-through — verification pipeline + guidance freshness** — closed 2026-08-23, all four items shipped or found shipped: the secret-file guard BUILT as router rule `20-secret-files` (hard-stop; .env* + high-confidence secret content bound for the public repo; router now parses Write/Edit content; 10 RED-first pins); guidance freshness BUILT as a path-drift section in `doc-drift.sh` (continuous, deterministic existed-vs-illustrative split — first run found 25 real stale refs, 23 fixed same turn); gate evidence + fresh-context review found already shipped (gate's extracted-lines discipline + RPTC automatic verify); webpack devDeps shipped `4bb0197b6` ([`../complete/2026-07-03-dx-verification-pipeline.md`](../complete/2026-07-03-dx-verification-pipeline.md))
+- **DX follow-through — verification pipeline + guidance freshness** — closed 2026-08-23, all four items shipped or found shipped: the secret-file guard BUILT as router rule `20-secret-files` (hard-stop; .env* + high-confidence secret content bound for the public repo; router now parses Write/Edit content; 10 RED-first pins); guidance freshness BUILT as a path-drift section in `doc-drift.sh` (continuous, deterministic existed-vs-illustrative split — first run found 25 real stale refs, 23 fixed same turn); gate evidence + fresh-context review found already shipped (gate's extracted-lines discipline + RPTC automatic verify); webpack devDeps shipped `c43d1bbe7` ([`../complete/2026-07-03-dx-verification-pipeline.md`](../complete/2026-07-03-dx-verification-pipeline.md))
 - **PDP empty-data redirect to native /404 (warm path)** — closed 2026-08-23. The investigate-first gate resolved cheaply: `fetchProductData` returns null for an unknown SKU (pinned in the vendored bundle) and the boilerplate initializer holds that null right before mounting — the fix is a 3-line guard using the file's own `loadErrorPage()` (= the native-404 redirect this item decided). Shipped as code patch `pdp-empty-data-redirect` (b2b + citisignal-b2b ledgers, LKG-gate verified), wired into all 6 `codePatches` arrays, and proven live on the bodea demo: fake-SKU PDP published (RED: empty block), guard synced (GREEN: redirect to the native 404), throwaway page deleted ([`../complete/2026-06-09-pdp-graceful-empty-state.md`](../complete/2026-06-09-pdp-graceful-empty-state.md))
 - **Decouple project from VS Code workspace folder** — closed 2026-08-23: the goal had already shipped via the always-root home model (in-place dashboard rendering off the persisted pointer; `shouldReHomeToRoot` re-homes stray project-anchored windows), and the item's acceptance criteria — removing the `.115` dual-listen MCP shim — executed after verifying nothing targets the secondary socket (every `.mcp.json` pins the root socket; cwd-derived proxies fall back to live-socket discovery). `secondarySocketPath`, `mcpSocketBindings`, four dual-listen tests, and their describe are gone; ADR-012 amended, mcp-server.md socket section rewritten. One deliberate deviation: `bindSocket()` stays a method (it since grew the rename + first-window-wins machinery) ([`../complete/2026-05-30-decouple-project-from-workspace.md`](../complete/2026-05-30-decouple-project-from-workspace.md))
 - **Retire `legacyLookupKey` infrastructure** — closed 2026-08-23 under the user-decided Option A: repair now runs the storefront name migration BEFORE re-registering (same migration reset runs; a failed migration aborts the repair instead of repairing into the broken name), which made the legacy branch dead on every path — so `legacyLookupKey`, its params field, and `cleanUpLegacyRegistration` are deleted, `buildSiteConfigParams` is 4-arg, and the manifest's `daLiveSite` is stripped on load ONLY when it equals the repo name (an unequal value stays — it is the migration net's detection signal and the pointer to where the DA content lives; readers fall back to the repo name). Repair surfaces now say they can rename a DA site ([`../complete/2026-06-08-rename-existing-da-content-to-repo-name.md`](../complete/2026-06-08-rename-existing-da-content-to-repo-name.md))
@@ -835,8 +874,8 @@ All three legs shipped — visibility 2026-08-23 (`agentOperationNotifier`), tra
 - **Legacy / soft-deprecation cleanup** — CLOSED 2026-08-23 with its last item: the `stalenessDetector.ts` service class (a pure delegation wrapper, zero production callers, only its own DI test instantiated it) deleted; the function surface is the one public surface, 222 mesh tests green untouched ([`../complete/2026-05-21-legacy-soft-deprecation.md`](../complete/2026-05-21-legacy-soft-deprecation.md))
 - **AI surface coverage — phase 4** — found EXECUTED when re-measured 2026-08-23: every group (1–8) landed or was explicitly decided against in the plan's own annotations; the tool surface is 103 (57 direct + 46 descriptor rows), not the filed 58; the two example gaps (data-installer writes, prerequisites) are both closed. The backlog file predated execution and was never updated. **The other phases were verified and the whole program closed 2026-08-24** — phase 6 shipped the bundle's first PreToolUse hook (the aio-global guard) and, by design, zero agents; the annotated plan moved to [`../complete/ai-surface/`](../complete/ai-surface/overview.md) ([`../complete/ai-surface-coverage/overview.md`](../complete/ai-surface-coverage/overview.md))
 - **Data Installer — MCP write tools** — found SHIPPED when re-measured 2026-08-23: 8 of the 9 named handlers are descriptor-row tools (`start_datapack_import`, `validate_datapack_import`, `reset_datapack`, `start_datapack_export`, + the four target/scope/status/export-list reads); `delete-datapack` and `async-process-status` stay deliberately withheld. One-line residue: `provision-accs-credentials` is still handler-only — expose or decline it next time this surface is touched ([`../complete/2026-08-16-data-installer-mcp-write-tools.md`](../complete/2026-08-16-data-installer-mcp-write-tools.md))
-- **Code Sync detection limits** — archived 2026-08-23 as pure reference: its one proposal (gate Continue on the install-link click) was BUILT 2026-08-20 (`d70ef9b5`) and deliberately REVERTED the same day (`28c385b7`, reasoning now in `repoSelectionInline.helpers.tsx` — a forced click on an unreliable inference bought friction, not safety); `siteUnknownReason.ts`, which the item cites as load-bearing, was deleted `111fc968`. The reference half (two-level status semantics, GitHub API dead ends) re-measured current and lives on in code docblocks ([`../complete/2026-08-19-code-sync-detection-limits.md`](../complete/2026-08-19-code-sync-detection-limits.md))
-- **Adobe org-context — residual workstreams** — index entry retired 2026-08-23 after re-measure: facet B's concurrency risk was dissolved (per-invocation `withOrgContext` env targeting + `ResourceLocker.executeExclusive` wired through `commandExecutor`), the typed non-retryable `ORG_MISMATCH` shipped end-to-end (error code + `non_retryable: true` + the proxy refusing to retry it + AGENTS.md guidance), and the human org-picker was built and deliberately withdrawn (`e552f503` → `66f2888e`). The item file was already in `complete/`; only its live index entry survived it ([`../complete/2026-06-15-adobe-org-context-self-heal-consolidation.md`](../complete/2026-06-15-adobe-org-context-self-heal-consolidation.md))
+- **Code Sync detection limits** — archived 2026-08-23 as pure reference: its one proposal (gate Continue on the install-link click) was BUILT 2026-08-20 (`fcb39d19`) and deliberately REVERTED the same day (`5d9a0f10`, reasoning now in `repoSelectionInline.helpers.tsx` — a forced click on an unreliable inference bought friction, not safety); `siteUnknownReason.ts`, which the item cites as load-bearing, was deleted `547d159a`. The reference half (two-level status semantics, GitHub API dead ends) re-measured current and lives on in code docblocks ([`../complete/2026-08-19-code-sync-detection-limits.md`](../complete/2026-08-19-code-sync-detection-limits.md))
+- **Adobe org-context — residual workstreams** — index entry retired 2026-08-23 after re-measure: facet B's concurrency risk was dissolved (per-invocation `withOrgContext` env targeting + `ResourceLocker.executeExclusive` wired through `commandExecutor`), the typed non-retryable `ORG_MISMATCH` shipped end-to-end (error code + `non_retryable: true` + the proxy refusing to retry it + AGENTS.md guidance), and the human org-picker was built and deliberately withdrawn (`babbc78f` → `1f8fa280`). The item file was already in `complete/`; only its live index entry survived it ([`../complete/2026-06-15-adobe-org-context-self-heal-consolidation.md`](../complete/2026-06-15-adobe-org-context-self-heal-consolidation.md))
 - **MCP tools for Configuration Service site access** — found ALREADY SHIPPED when picked up 2026-08-23: AI-surface phase 4 (Group 6) delivered the whole scope in `siteTools.ts` — `get_site_access`, `set_site_admin` (grant/revoke merged, confirm-gated), `repair_site_configuration` — wired, tested (36), documented, in the bundle; every filed constraint honored, one deliberate deviation (unmasked emails, rationale in the module docstring). The item aged out in nine days without its death being visible — the index's re-measure-before-pickup rule caught the picker, not the filer ([`../complete/mcp-site-access-tools.md`](../complete/mcp-site-access-tools.md))
 - **App Builder attach — Model A seed** — archived 2026-08-23 during a whole-backlog review: everything in the item is shipped, declined, or superseded. The seed's five "build new" gaps all exist on develop via the ADR-011 track (`deployAppComponent`, the keyed `appBuilderComponents` map, the dashboard integrations grid, per-integration package renaming, `getProvidedEnvVars`); Effort 1 shipped long ago; Effort 2 stays declined. Adjacent remainders live in their own items ([`../complete/2026-06-15-integration-service-cleanup-and-discovery-token.md`](../complete/2026-06-15-integration-service-cleanup-and-discovery-token.md))
 - **Jest worker force-exit warning** — closed 2026-08-23, diagnosed to the mechanism. A live-handle audit of all 1130 suites found and fixed the only two real leaks: two `commerceStoreDiscovery` error-path tests under-mocked a `Promise.all` fan-out (calls 2–3 fell through the fetch spy to REAL fetches whose DNS+TLS handles lived for seconds), and `componentManager-install-git-clone`'s install-by-tag test hit the LIVE GitHub API (its 404 fell back to the configured tag, so it passed while touching the network). The residual warning is NOT a test leak: jest-worker's hardcoded 500ms end-of-run deadline racing twelve simultaneous worker teardowns — a SIGTERM dump on a warned run never even executed, proving the laggard's loop was blocked in teardown/GC, not idling on a handle. Machine-state-sensitive (~44% before and after); recurrence is not a regression unless the handle audit (recipe in `tests/README.md`) shows a leak ([`../complete/2026-06-09-jest-worker-force-exit.md`](../complete/2026-06-09-jest-worker-force-exit.md))
@@ -850,14 +889,14 @@ All three legs shipped — visibility 2026-08-23 (`agentOperationNotifier`), tra
 - **Storefronts are hardcoded to `main`** — closed 2026-08-20 on scope, not on a platform rule: this tool builds throwaway demo storefronts from a `main` boilerplate, so a storefront living on `master` does not arise. Whether Adobe serves `.aem.live` from a non-`main` ref stays deliberately unresolved, and the item corrects a misattribution — the original Helix 404 was never about the ref (`admin.hlx.page` 401s for a known site on any ref) ([`../complete/2026-08-20-storefront-branch-is-hardcoded-main.md`](../complete/2026-08-20-storefront-branch-is-hardcoded-main.md))
 - **Data Installer access requires an Adobe I/O project** — decided 2026-08-16 and split in two: Option 1 (one shared `demo-builder-s2s` pair served from the discovery service) shipped to develop the same day, proven end to end including a write (`../complete/data-installer-credential-broker/`); everything else lives in the active [`per-sc-io-project.md`](per-sc-io-project.md). The two smaller defects it carried also shipped (`11dea998`): reset resolves credentials before prompting, and the auto-credentials offer is gated on a real workspace binding ([`../complete/2026-08-16-data-installer-requires-adobe-io-project.md`](../complete/2026-08-16-data-installer-requires-adobe-io-project.md))
 - **`create_project` demands a mesh workspace for mesh-free packages** — shipped 2026-08-18. `createHeadless` already asked `getResolvedMeshRequirement`; `createEds` did not, so the tool refused EVERY EDS creation an agent attempted (all EDS packages except BuildRight declare `requiresMesh: false`). Now conditional, with `adobe` optional through the three consumers that read it. Sibling guards audited and correctly scoped — `repoName`/`daLiveOrg`/`daLiveSite` apply to all EDS, `accsEndpoint` is already conditional on `-accs`. The forced-mesh half is a separate, undesigned item ([`../complete/2026-08-18-force-the-mesh-a-package-requires.md`](../complete/2026-08-18-force-the-mesh-a-package-requires.md)) ([`../complete/2026-08-18-create-project-tool-demands-a-mesh-workspace.md`](../complete/2026-08-18-create-project-tool-demands-a-mesh-workspace.md))
-- **`delete_mesh` deletes whatever the CLI last selected** — shipped in `v1.0.0-beta.132` (`b7769f16`). All three filed parts landed: the delete is wrapped in `withOrgContext` with `workspaceId` feeding `buildOrgTargetFromProjectAdobe`, so the validated argument now targets the delete instead of being discarded; and `ORG_SCOPED_AIO` matches the space form (`api-mesh[:\s]+`), so the guard no longer shares the blind spot its own tests had. Never reproduced live, and now cannot be ([`../complete/mesh-delete-untargeted.md`](../complete/mesh-delete-untargeted.md))
-- **Catalog prewarm 401s on every new storefront** — Fix A shipped 2026-08-15 (`3d73419b`); the runtime self-heal the entry called "designed, not built" shipped in `v1.0.0-beta.130` as `f9d757e3` (mint + register), `c69b175e` (re-mint on every path that destroys the key) and `0b544ed7` (30-day renewal sweep). Verified live 2026-08-18: a creation minted and registered a key and prewarm reported `Enumerated 30 SKUs … 30/30 succeeded`, against the filed symptom of `0/39` ([`../complete/pdp-prewarm-401-after-admin-pinning.md`](../complete/pdp-prewarm-401-after-admin-pinning.md))
+- **`delete_mesh` deletes whatever the CLI last selected** — shipped in `v1.0.0-beta.132` (`ed47288e`). All three filed parts landed: the delete is wrapped in `withOrgContext` with `workspaceId` feeding `buildOrgTargetFromProjectAdobe`, so the validated argument now targets the delete instead of being discarded; and `ORG_SCOPED_AIO` matches the space form (`api-mesh[:\s]+`), so the guard no longer shares the blind spot its own tests had. Never reproduced live, and now cannot be ([`../complete/mesh-delete-untargeted.md`](../complete/mesh-delete-untargeted.md))
+- **Catalog prewarm 401s on every new storefront** — Fix A shipped 2026-08-15 (`0d8ca651`); the runtime self-heal the entry called "designed, not built" shipped in `v1.0.0-beta.130` as `5d7c40b4` (mint + register), `8c8ec642` (re-mint on every path that destroys the key) and `73ff0378` (30-day renewal sweep). Verified live 2026-08-18: a creation minted and registered a key and prewarm reported `Enumerated 30 SKUs … 30/30 succeeded`, against the filed symptom of `0/39` ([`../complete/pdp-prewarm-401-after-admin-pinning.md`](../complete/pdp-prewarm-401-after-admin-pinning.md))
 - **Reset sample-data ordering** — the data step now runs BEFORE the storefront pipeline, so catalog pre-warming is not spent on products about to be deleted (measured: 30 PDP pages published, then those products removed). The RESTORE half of that item was built and withdrawn before release — it tripled the tail of a three-minute operation and made "reset" mean two things depending on a button; reset removes sample data or leaves it, as it always did. Also unresolved and worth knowing: a removal is pack-scoped, and whether it can clear hand-created data is UNVERIFIED ([`../complete/2026-08-17-reset-should-restore-sample-data.md`](../complete/2026-08-17-reset-should-restore-sample-data.md))
 
 Pointers only; `../complete/` holds each writeup and git history holds the implementation.
 
-- **Tier the AI-bundle refresh (watch both staleness axes)** — shipped 2026-08-14 on `feature/tiered-ai-refresh`, merged `d2cb8e85`: composition axis + ADR-013 hash-and-skip seam, tier split, silent activation sweep, Playwright-skill gating, one v8 bump — the last bump that prompts anyone ([`../complete/2026-08-13-tier-the-ai-bundle-refresh.md`](../complete/2026-08-13-tier-the-ai-bundle-refresh.md))
-- **Nothing typechecks test files** — shipped 2026-08-13/14 across twelve commits (`f49ab5e2..b1d6411f`): `tsconfig.test.json` + `npm run typecheck:tests` took 802 naive / 711 real errors to **0**, wired into CI and the `gate` skill §3/§6; full suite stayed green throughout (12,803 tests — one dead test deleted deliberately) ([`../complete/2026-08-13-test-files-are-not-typechecked.md`](../complete/2026-08-13-test-files-are-not-typechecked.md))
+- **Tier the AI-bundle refresh (watch both staleness axes)** — shipped 2026-08-14 on `feature/tiered-ai-refresh`, merged `0614c4bd`: composition axis + ADR-013 hash-and-skip seam, tier split, silent activation sweep, Playwright-skill gating, one v8 bump — the last bump that prompts anyone ([`../complete/2026-08-13-tier-the-ai-bundle-refresh.md`](../complete/2026-08-13-tier-the-ai-bundle-refresh.md))
+- **Nothing typechecks test files** — shipped 2026-08-13/14 across twelve commits (`9e6e5ac2..1e7d9b19`): `tsconfig.test.json` + `npm run typecheck:tests` took 802 naive / 711 real errors to **0**, wired into CI and the `gate` skill §3/§6; full suite stayed green throughout (12,803 tests — one dead test deleted deliberately) ([`../complete/2026-08-13-test-files-are-not-typechecked.md`](../complete/2026-08-13-test-files-are-not-typechecked.md))
 - **Mesh deployment state: one fact, five readers, two writers** ([`../complete/2026-08-04-mesh-deployment-state-one-accessor.md`](../complete/2026-08-04-mesh-deployment-state-one-accessor.md))
 - **One status vocabulary, three tables** ([`../complete/2026-08-04-two-status-vocabularies-one-grid.md`](../complete/2026-08-04-two-status-vocabularies-one-grid.md))
 - **Storefront staleness misses the two PaaS endpoints** ([`../complete/2026-08-04-storefront-staleness-misses-paas-endpoints.md`](../complete/2026-08-04-storefront-staleness-misses-paas-endpoints.md))
@@ -875,11 +914,11 @@ Five items were sitting in this index describing defects that no longer existed.
 fixing commits touched `.rptc/`, which is exactly how they survived. Each archived file carries
 an outcome banner with the verifying evidence.
 
-- **`export_project_settings` ignores `includeSecrets`** — fixed by `12f4b802`; `stripSecretValues()` at the single emit site, the ambiguous default removed (now a required parameter), tests assert the value's absence ([`../complete/2026-08-11-export-settings-ignores-include-secrets.md`](../complete/2026-08-11-export-settings-ignores-include-secrets.md))
-- **PDP routing silently broken two ways** — both halves fixed by one commit, `3843b6be`: `rehydratePackageDerivedConfig()` restores package-derived config in edit mode and the guard now logs instead of returning silently; `writeDelayedJsWithStaleShaRetry()` re-reads and retries once, on SHA mismatch only ([`../complete/2026-07-29-code-patches-not-rehydrated-in-edit-mode.md`](../complete/2026-07-29-code-patches-not-rehydrated-in-edit-mode.md) · [`../complete/2026-07-29-pdp404-stale-sha-conflict.md`](../complete/2026-07-29-pdp404-stale-sha-conflict.md))
+- **`export_project_settings` ignores `includeSecrets`** — fixed by `345aa541`; `stripSecretValues()` at the single emit site, the ambiguous default removed (now a required parameter), tests assert the value's absence ([`../complete/2026-08-11-export-settings-ignores-include-secrets.md`](../complete/2026-08-11-export-settings-ignores-include-secrets.md))
+- **PDP routing silently broken two ways** — both halves fixed by one commit, `b7725806`: `rehydratePackageDerivedConfig()` restores package-derived config in edit mode and the guard now logs instead of returning silently; `writeDelayedJsWithStaleShaRetry()` re-reads and retries once, on SHA mismatch only ([`../complete/2026-07-29-code-patches-not-rehydrated-in-edit-mode.md`](../complete/2026-07-29-code-patches-not-rehydrated-in-edit-mode.md) · [`../complete/2026-07-29-pdp404-stale-sha-conflict.md`](../complete/2026-07-29-pdp404-stale-sha-conflict.md))
 - **Reset consent only when there is something to lose** — the "UI wiring remains" status was stale; all four readiness kinds are live in `repoStorefrontReadiness.ts`, and `not-a-storefront` refuses rather than offers ([`../complete/2026-07-29-reset-consent-only-when-there-is-something-to-lose.md`](../complete/2026-07-29-reset-consent-only-when-there-is-something-to-lose.md))
 - **Generated diagnosis skill** — premise dead: `templates/skills/diagnose-demo.md` exists and ships in the always-on bundle ([`../complete/2026-08-11-generated-diagnosis-skill.md`](../complete/2026-08-11-generated-diagnosis-skill.md))
-- **Integrations host contract** — fixed by `0b9f0f6d`; `showIntegrations.ts` enumerates both handler maps via `getRegisteredTypes()`, so the hand-list that drifted is gone (measured: 0 references, down from the claimed 19) ([`../complete/integrations-host-contract/overview.md`](../complete/integrations-host-contract/overview.md))
+- **Integrations host contract** — fixed by `5e94f4ed`; `showIntegrations.ts` enumerates both handler maps via `getRegisteredTypes()`, so the hand-list that drifted is gone (measured: 0 references, down from the claimed 19) ([`../complete/integrations-host-contract/overview.md`](../complete/integrations-host-contract/overview.md))
 
 ### Archived 2026-08-13, second sweep — the items that ANNOUNCED they were done
 
@@ -892,7 +931,7 @@ Each was re-verified against `src/` before moving, not taken from its own claim.
 
 - **Mesh create-vs-update remote probe** — said SHIPPED since 2026-07-15 and sat here four weeks. Retry-as-update live in `meshDeployment.ts` behind an `/already has a mesh/i` probe; `errorFormatter.ts` present ([`../complete/2026-07-15-mesh-create-vs-update-remote-probe.md`](../complete/2026-07-15-mesh-create-vs-update-remote-probe.md))
 - **Shell instancing** — `feature/shell-instancing` no longer exists on the remote and the instancing services are in `develop`. Its execution plan had already been archived while the item stayed here, so one job had two records in two lifecycle states; they are now one directory ([`../complete/shell-instancing/item.md`](../complete/shell-instancing/item.md))
-- **App Builder deploy spine (slice 1)** — the file still said "Status: READY" while the index said "✅ LANDED". `20fae62f` confirmed an ancestor of `develop` ([`../complete/2026-06-17-appbuilder-app-deploy-spine.md`](../complete/2026-06-17-appbuilder-app-deploy-spine.md))
+- **App Builder deploy spine (slice 1)** — the file still said "Status: READY" while the index said "✅ LANDED". `c3f6ec81` confirmed an ancestor of `develop` ([`../complete/2026-06-17-appbuilder-app-deploy-spine.md`](../complete/2026-06-17-appbuilder-app-deploy-spine.md))
 - **App Builder scaffold-and-author (slice 4)** — RETIRED 2026-07-16, subsumed by shell instancing. A retired item in the active backlog is soft deprecation ([`../complete/2026-06-17-appbuilder-app-scaffold-author.md`](../complete/2026-06-17-appbuilder-app-scaffold-author.md))
 - **Deterministic integrations** — discharged: Layers 1 and 2 shipped and Layer 3 was scoped out to its own item, which the file says itself. An item whose entire remainder lives in another item is done ([`../complete/2026-07-13-deterministic-integrations.md`](../complete/2026-07-13-deterministic-integrations.md))
 

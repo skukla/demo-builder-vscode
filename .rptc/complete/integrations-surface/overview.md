@@ -2,7 +2,7 @@
 
 > **Status: APPROVED (direction) 2026-07-30 — no code written yet.** Supersedes the hosting
 > decision in `.rptc/plans/integrations-grid/overview.md` (steps 1–8), shipped on
-> `feature/integrations-grid` @ `d4c4d193`. Most of that plan's components are reused; the
+> `feature/integrations-grid` @ `8ffc1494`. Most of that plan's components are reused; the
 > Drawer primitive is superseded (see decision 1).
 >
 > Decided by rendering two comparison prototypes side by side rather than arguing in prose:
@@ -61,7 +61,7 @@ evidence, not skipped. See "Decisions to confirm" #0.
      (`position: fixed; top: 0; right: 0; height: 100%; width: 392px` + scrim).
 
    **Consequence:** `Drawer.tsx` and `Drawer.test.tsx` are RESTORED (`git show
-   25ec2327:src/features/dashboard/ui/components/integrations/Drawer.tsx`) rather than rebuilt —
+   718c25d7:src/features/dashboard/ui/components/integrations/Drawer.tsx`) rather than rebuilt —
    the scrim, Esc-when-not-`defaultPrevented`, focus capture/restore and minimal Tab wrap were
    all already test-pinned, and a flyout needs every one of them. The interim master/detail pass
    was not wasted: it kept the CONTENT (`IntegrationDetailPanel`) separate from its host, so the
@@ -79,7 +79,7 @@ evidence, not skipped. See "Decisions to confirm" #0.
 3. **Destination banner → RESTORE.** The integrations-grid plan cut it as YAGNI because the
    "workspace name [is] not in init payload". That premise is stale — `.demo-builder.json`
    carries `adobe.projectTitle` and `adobe.workspaceTitle` (verified on `demo-builder-test`:
-   "Kukla Mesh" / "Stage"). Renders once above the grid with a Change affordance, and repeats as
+   "Acme Mesh" / "Stage"). Renders once above the grid with a Change affordance, and repeats as
    a `Destination` row in the detail panel.
 
 ## What to do with `feature/integrations-grid`
@@ -90,7 +90,7 @@ snapshot channel), the card model, the card, the add modal, and both hooks are a
 are gated green. The dashboard grid it lands is strictly better than the stacked list it
 replaces, and it is a short-lived intermediate state. `Drawer.tsx` lands and is then deleted by
 this plan — accepted churn, and cheaper than a long-lived stale branch.
-Merge develop into it first (that clears the 28 vendored-fixture lint errors via `7c6d620c`).
+Merge develop into it first (that clears the 28 vendored-fixture lint errors via `6cd3406d`).
 
 ## NOT in scope — and why
 

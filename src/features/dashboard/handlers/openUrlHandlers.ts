@@ -12,6 +12,7 @@ import * as vscode from 'vscode';
 import { hasAdobeWorkspaceContext, hasAdobeProjectContext } from './meshStatusHelpers';
 import { openInIncognito } from '@/core/utils/browserUtils';
 import { openCommerceAdmin, resolveAdminPanelUrl } from '@/core/utils/commerceAdmin';
+import { plain } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import {
     validateOrgId,
@@ -31,6 +32,9 @@ import {
     getEdsLiveUrl,
     getProjectFrontendPort,
 } from '@/types/typeGuards';
+
+const INVALID_URL = plain('Invalid URL');
+const INVALID_ADOBE_ID = plain('Invalid Adobe resource ID');
 
 /**
  * Handle 'openBrowser' message - Open demo in browser (non-EDS projects)
@@ -60,7 +64,7 @@ export const handleOpenLiveSite: MessageHandler = async (context, data) => {
     const url = payload?.url;
     if (!url) {
         context.logger.warn('[Dashboard] openLiveSite called without URL');
-        return { success: false, error: 'No URL provided', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('No URL provided'), code: ErrorCode.CONFIG_INVALID };
     }
 
     // Validate URL before opening (security: prevents malicious URL injection)
@@ -71,7 +75,7 @@ export const handleOpenLiveSite: MessageHandler = async (context, data) => {
             '[Dashboard] Live site URL validation failed',
             validationError as Error,
         );
-        return { success: false, error: 'Invalid URL', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: INVALID_URL, code: ErrorCode.CONFIG_INVALID };
     }
 
     // Incognito keeps the demo clean — no cached content, nobody signed in — and
@@ -91,7 +95,7 @@ export const handleOpenDaLive: MessageHandler = async (context, data) => {
 
     if (!payload?.url) {
         context.logger.warn('[Dashboard] openDaLive called without URL');
-        return { success: false, error: 'No URL provided', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('No URL provided'), code: ErrorCode.CONFIG_INVALID };
     }
 
     // Validate URL before opening (security: prevents malicious URL injection)
@@ -99,7 +103,7 @@ export const handleOpenDaLive: MessageHandler = async (context, data) => {
         validateURL(payload.url);
     } catch (validationError) {
         context.logger.error('[Dashboard] DA.live URL validation failed', validationError as Error);
-        return { success: false, error: 'Invalid URL', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: INVALID_URL, code: ErrorCode.CONFIG_INVALID };
     }
 
     await vscode.env.openExternal(vscode.Uri.parse(payload.url));
@@ -146,7 +150,7 @@ export const handleOpenAdminPanel: MessageHandler<{ notify?: boolean }> = async 
 
     if (opening.outcome === 'invalid') {
         context.logger.error('[Dashboard] Admin panel URL validation failed', opening.error as Error);
-        return { success: false, error: 'Invalid URL', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: INVALID_URL, code: ErrorCode.CONFIG_INVALID };
     }
 
     context.logger.debug('[Dashboard] Opened admin panel');
@@ -225,7 +229,7 @@ export const handleOpenAemAssets: MessageHandler = async (context) => {
             '[Dashboard] AEM Assets URL validation failed',
             validationError as Error,
         );
-        return { success: false, error: 'Invalid URL', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: INVALID_URL, code: ErrorCode.CONFIG_INVALID };
     }
 
     context.logger.debug('[Dashboard] Opening AEM Assets');
@@ -278,7 +282,7 @@ export const handleOpenDevConsole: MessageHandler<{ componentId?: string }> = as
             );
             return {
                 success: false,
-                error: 'Invalid Adobe resource ID',
+                error: INVALID_ADOBE_ID,
                 code: ErrorCode.CONFIG_INVALID,
             };
         }
@@ -298,7 +302,7 @@ export const handleOpenDevConsole: MessageHandler<{ componentId?: string }> = as
             );
             return {
                 success: false,
-                error: 'Invalid Adobe resource ID',
+                error: INVALID_ADOBE_ID,
                 code: ErrorCode.CONFIG_INVALID,
             };
         }
@@ -315,7 +319,7 @@ export const handleOpenDevConsole: MessageHandler<{ componentId?: string }> = as
         validateURL(consoleUrl);
     } catch (validationError) {
         context.logger.error('[Dev Console] URL validation failed', validationError as Error);
-        return { success: false, error: 'Invalid URL', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: INVALID_URL, code: ErrorCode.CONFIG_INVALID };
     }
 
     await vscode.env.openExternal(vscode.Uri.parse(consoleUrl));
@@ -365,7 +369,7 @@ function resolveDevConsoleUrl(
 export const handleGetProjectUrls: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const urls: Record<string, string> = {};

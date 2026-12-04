@@ -225,7 +225,7 @@ order follows the data dependency **Backend → Integrations → Storefront** (s
 ### LOCKED design v3 — nested timeline (PM-confirmed 2026-06-22; supersedes v1 group-paced + v2 tiles-everywhere)
 > **SUPERSEDED by LOCKED design v6 (below).** v3's sequenced tabs + Architecture-header are replaced by the
 > decomposed + guided-accordion + summary-column model. Kept for history. The nested shell (slice 1, committed
-> `507bf062`) and the per-area rail still hold.
+> `1ec3a842`) and the per-area rail still hold.
 
 After F5 review of the shipped R1 (group-paced steps) and R1b (tiles+modals), BOTH were rejected: per-step
 groups gave no sense of the whole project, and tiles-everywhere left single-component steps as a lone tile.

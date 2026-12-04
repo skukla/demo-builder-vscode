@@ -14,6 +14,7 @@ import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import type { ProgressTracker } from './shared';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain, plainLine, plainName, plainOf } from '@/core/utils/plainText';
 import { reportProjectCreated } from '@/features/project-creation/services/projectFinalizationService';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
@@ -184,9 +185,9 @@ async function performAtomicComponentSwap(
         context.logger.info('[Project Edit] Component swap completed successfully');
     } catch (error) {
         context.logger.error('[Project Edit] Failed to swap components', error as Error);
-        throw new Error(
-            `Failed to apply component changes: ${(error as Error).message}. ` +
-                `The project's original components have been preserved.`,
+        throw new PlainError(
+            plainOf(error) ?? plain('The new components could not be put in place.'),
+            `Failed to apply component changes: ${(error as Error).message}`,
         );
     }
 }
@@ -264,7 +265,8 @@ async function swapComponentsDirectory(
                 logger.info('[Project Edit] Restored components from backup');
             } catch (restoreError) {
                 logger.error('[Project Edit] Failed to restore backup', restoreError as Error);
-                throw new Error(
+                throw new PlainError(
+                    plainLine`The new components could not be put in place. The original ones could not be put back either, and are in the folder ${plainName(backupDir)}.`,
                     `Component swap failed and rollback failed. ` +
                         `Original components may be at: ${backupDir}. ` +
                         `Error: ${(error as Error).message}`,

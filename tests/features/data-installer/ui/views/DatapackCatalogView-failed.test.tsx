@@ -17,6 +17,7 @@ import {
     mockRequest,
 } from './DatapackCatalogView.testUtils';
 import type { DatapackSummary, ImportJobRecord } from '@/features/data-installer/types';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackInstallFailed, ProjectDatapack } from '@/types/datapack';
 
 const MY_LUMA = makeSummary('my-luma', '20261112-120000', { displayName: 'My Luma', store: 'library', mine: true });
@@ -73,7 +74,7 @@ async function openFlyout(): Promise<void> {
 
 describe('the card of a failed install', () => {
     it('shows the error dot and "Install failed", with no check and no accent border', async () => {
-        store({ current: { reason: REASON, retries: 0 } });
+        store({ current: { shown: plain(REASON), retries: 0 } });
         await openScreen();
 
         const failed = card('my-luma');
@@ -94,7 +95,7 @@ describe('the card of a failed install', () => {
 
 describe('the flyout of a failed install', () => {
     it('shows the label and the reason under the title, and Retry as its main button', async () => {
-        store({ current: { reason: REASON, retries: 0 } });
+        store({ current: { shown: plain(REASON), retries: 0 } });
         await openFlyout();
 
         expect(inFlyout().getByText('Install failed')).toBeInTheDocument();
@@ -104,7 +105,7 @@ describe('the flyout of a failed install', () => {
     });
 
     it('Retry starts the install to the project’s instance and opens the run, watching the job', async () => {
-        store({ current: { reason: REASON, retries: 0 } });
+        store({ current: { shown: plain(REASON), retries: 0 } });
         await openFlyout();
 
         await press(await inFlyout().findByRole('button', { name: 'Retry' }));
@@ -122,7 +123,7 @@ describe('the flyout of a failed install', () => {
     });
 
     it('reads the project again as the run closes: a Retry that worked returns the card to installed', async () => {
-        const failure: { current: DatapackInstallFailed | undefined } = { current: { reason: REASON, retries: 0 } };
+        const failure: { current: DatapackInstallFailed | undefined } = { current: { shown: plain(REASON), retries: 0 } };
         store(failure);
         await openFlyout();
         await press(await inFlyout().findByRole('button', { name: 'Retry' }));
@@ -137,7 +138,7 @@ describe('the flyout of a failed install', () => {
     });
 
     it('offers Fix with AI in Retry’s place once two retries have not helped', async () => {
-        store({ current: { reason: REASON, retries: 2 } });
+        store({ current: { shown: plain(REASON), retries: 2 } });
         await openFlyout();
 
         await press(await inFlyout().findByRole('button', { name: 'Fix with AI' }));

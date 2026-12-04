@@ -57,7 +57,7 @@ that had been fixed on 2026-08-15 and cost two wrong designs to rule out.
 `HelixService` appears in 13 rows — the single largest cluster in the queue — and
 is stateless. Its credentials arrive at construction and are never mutated. The
 "missing credential" hazard D-3 built its case on does not exist in production:
-`extension.ts` registers one DA.live token source at activation (`cbcb927db`,
+`extension.ts` registers one DA.live token source at activation (`79a6b2d18`,
 the day of the incident) and every instance falls back to it.
 
 So the biggest cluster in the queue was the one with the least to fix, and the

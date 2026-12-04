@@ -31,9 +31,10 @@
  * @module features/app-builder/services/storePreparation/sharedCatalogsSetup
  */
 
-import { errorText, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
+import { notItsRecord, refusalsOf, refuse, type Refusals, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import type {
@@ -87,7 +88,7 @@ export const sharedCatalogsSetup: StepSetup = {
     async apply(deps): Promise<SetupApplied> {
         const { get, send } = deps.commerce;
         const changes: string[] = [];
-        const rejected: string[] = [];
+        const refused: Refusals = { rejected: [] };
         const record: SharedCatalogsStepRecord = { kind: 'shared-catalogs', catalogs: [] };
         for (const company of await readNeeding(get)) {
             const name = catalogName(company);
@@ -95,9 +96,9 @@ export const sharedCatalogsSetup: StepSetup = {
             try {
                 const body: { sharedCatalog: CommerceSharedCatalog } = { sharedCatalog: { name, type: CUSTOM_CATALOG, store_id: 0, tax_class_id: RETAIL_TAX_CLASS } };
                 id = Number(await send('POST', 'sharedCatalog', body));
-                if (!Number.isInteger(id)) throw new Error('Commerce did not return the new catalog id.');
+                if (!Number.isInteger(id)) throw new PlainError(plain('Commerce did not return the new catalog id.'));
             } catch (error) {
-                rejected.push(`Create the shared catalog ${name}: ${errorText(error)}`);
+                refuse(refused, plainLine`Couldn't create the shared catalog ${plainName(name)}`, error);
                 continue;
             }
             try {
@@ -105,24 +106,25 @@ export const sharedCatalogsSetup: StepSetup = {
                 changes.push(`Created the shared catalog ${name} and assigned ${nameOf(company)} to it`);
             } catch (error) {
                 changes.push(`Created the shared catalog ${name}`);
-                rejected.push(`Assign ${nameOf(company)} to ${name}: ${errorText(error)}`);
+                refuse(refused, plainLine`Couldn't assign ${plainName(nameOf(company))} to ${plainName(name)}`, error);
             }
             // A failed read-back records no `held`: the undo then counts only the company as the setup's.
             const held = await readHeld(get, id).catch(() => undefined);
             record.catalogs.push({ id, name, companyId: company.id, companyName: nameOf(company), ...(held ? { held } : {}) });
         }
-        return { changes, rejected, ...(record.catalogs.length > 0 ? { record } : {}) };
+        return { changes, ...refusalsOf(refused), ...(record.catalogs.length > 0 ? { record } : {}) };
     },
     async undo(deps, record: StorePreparationStepRecord): Promise<SetupUndone> {
-        if (record.kind !== 'shared-catalogs') return { changes: [], rejected: [`The record is not a shared-catalog record (${record.kind}).`] };
+        if (record.kind !== 'shared-catalogs') return notItsRecord(record.kind);
+        const refused: Refusals = { rejected: [] };
         let present: Set<number | undefined>;
         try {
             present = new Set((((await deps.commerce.get(CATALOGS_PATH)) as CommerceSharedCatalogList | null)?.items ?? []).map((c) => c.id));
         } catch (error) {
-            return { changes: [], rejected: [`Read the shared catalogs: ${errorText(error)}`] };
+            refuse(refused, plain("Couldn't read the shared catalogs"), error);
+            return { changes: [], ...refusalsOf(refused) };
         }
         const changes: string[] = [];
-        const rejected: string[] = [];
         const kept: string[] = [];
         const remaining: SharedCatalogsStepRecord = { kind: 'shared-catalogs', catalogs: [] };
         // A catalog no longer in the list was deleted since: nothing left to undo.
@@ -136,12 +138,12 @@ export const sharedCatalogsSetup: StepSetup = {
                     remaining.catalogs.push(catalog);
                 }
             } catch (error) {
-                rejected.push(`Undo the shared catalog ${catalog.name}: ${errorText(error)}`);
+                refuse(refused, plainLine`Couldn't undo the shared catalog ${plainName(catalog.name)}`, error);
             }
         }
         return {
             changes,
-            rejected,
+            ...refusalsOf(refused),
             ...(kept.length > 0 ? { kept: kept.join(' ') } : {}),
             ...(remaining.catalogs.length > 0 ? { remaining } : {}),
         };
@@ -150,10 +152,11 @@ export const sharedCatalogsSetup: StepSetup = {
 
 type RecordedCatalog = SharedCatalogsStepRecord['catalogs'][number];
 
-const unread = (what: string) => new Error(`Commerce answered the catalog's ${what} in a shape Demo Builder does not read.`);
+const unread = (what: PlainText) =>
+    new PlainError(plainLine`Commerce answered the catalog's ${what} in a shape Demo Builder does not read.`);
 
 /** Ids from a catalog list: Magento answers its companies JSON-encoded in a string, its categories as numbers. */
-function idsIn(answer: unknown, what: string): number[] {
+function idsIn(answer: unknown, what: PlainText): number[] {
     let list = answer;
     if (typeof answer === 'string') {
         try {
@@ -169,11 +172,11 @@ function idsIn(answer: unknown, what: string): number[] {
 
 /** SKUs from a catalog's product list: SKUs, or rows carrying one. */
 function skusIn(answer: unknown): string[] {
-    if (!Array.isArray(answer)) throw unread('products');
+    if (!Array.isArray(answer)) throw unread(plain('products'));
     const skus: string[] = [];
     for (const row of answer) {
         const sku: unknown = typeof row === 'string' ? row : (row as { sku?: unknown } | null)?.sku;
-        if (typeof sku !== 'string') throw unread('products');
+        if (typeof sku !== 'string') throw unread(plain('products'));
         skus.push(sku);
     }
     return skus;
@@ -185,9 +188,9 @@ function skusIn(answer: unknown): string[] {
  */
 export async function readHeld(get: CommerceGet, id: number): Promise<SharedCatalogHeld> {
     return {
-        companies: idsIn(await get(`sharedCatalog/${id}/companies`), 'companies'),
+        companies: idsIn(await get(`sharedCatalog/${id}/companies`), plain('companies')),
         products: skusIn(await get(`sharedCatalog/${id}/products`)),
-        categories: idsIn(await get(`sharedCatalog/${id}/categories`), 'categories'),
+        categories: idsIn(await get(`sharedCatalog/${id}/categories`), plain('categories')),
     };
 }
 

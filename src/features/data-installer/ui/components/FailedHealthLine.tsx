@@ -13,11 +13,10 @@
  */
 
 import React from 'react';
-import { plainFailure } from '../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import type { HeldFailure } from '../hooks/useProjectHolding';
 import { IntegrationStatusLabel, type IntegrationStatusLabelProps } from '@/core/ui/components/integrations/IntegrationStatusLabel';
 import { getDatapackStatusDisplay, severityToDot } from '@/core/ui/utils/statusVocabulary';
+import { type PlainText } from '@/core/utils/plainText';
 
 /** The label's model, from the vocabulary; a vocabulary without the entry fails at load. */
 function failedModel(): IntegrationStatusLabelProps['model'] {
@@ -87,7 +86,7 @@ export function StatusHead({ failed, newer = false, close, children }: { failed:
         <div className="db-drawer-head integration-panel-head">
             <div className="integration-panel-heading">
                 {children}
-                {failed ? <FailedHealthLine reason={plainFailure(failed.reason)} /> : <NewerHealthLine />}
+                {failed ? <FailedHealthLine reason={failed.shown} /> : <NewerHealthLine />}
             </div>
             {close}
         </div>

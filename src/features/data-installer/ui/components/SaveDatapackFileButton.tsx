@@ -15,6 +15,7 @@
 import { Button } from '@adobe/react-spectrum';
 import React, { useCallback } from 'react';
 import { useDataInstallerRequest } from '../hooks/useDataInstallerRequest';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 /** What `save-datapack-zip` answers. */
@@ -73,7 +74,7 @@ export function SaveDatapackFileButton({
 /** Where it went, or why not. Nothing for a dismissed dialog or before the first save. */
 function renderSaveNote(
     value: SaveResult | null,
-    error: string | undefined,
+    error: PlainText | undefined,
 ): React.JSX.Element | null {
     if (error) {
         return <p className="dialog-problem text-negative">The file could not be saved: {error}</p>;

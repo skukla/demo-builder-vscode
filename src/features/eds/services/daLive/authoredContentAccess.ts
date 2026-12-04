@@ -25,6 +25,7 @@
  */
 
 import { DA_LIVE_BASE_URL } from './daLiveConstants';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 import type { AuthoredContentAccess } from '@/types/webviewRequests';
@@ -81,12 +82,8 @@ export async function probeAuthoredContentAccess(
 export function authoredAccessWarning(
     access: AuthoredContentAccess,
     target: { org: string; site: string },
-): string | undefined {
+): PlainText | undefined {
     if (access.level !== 'published-only') return undefined;
-    const who = access.reader ?? 'you';
-    return (
-        "You can copy this demo's published pages only. To copy its block library and unpublished " +
-        `pages too, ask the owner of ${target.org} on DA.live to let ${who} read ${target.site}. ` +
-        'In Demo Builder that is Manage Site Access, then "Let someone read the authored content".'
-    );
+    const who = access.reader ? plainName(access.reader) : plain('you');
+    return plainLine`You can copy this demo's published pages only. To copy its block library and unpublished pages too, ask the owner of ${plainName(target.org)} on DA.live to let ${who} read ${plainName(target.site)}. In Demo Builder that is Manage Site Access, then "Let someone read the authored content".`;
 }

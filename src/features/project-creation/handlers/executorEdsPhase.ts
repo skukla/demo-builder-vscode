@@ -11,12 +11,13 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as vscode from 'vscode';
 import type { ProgressTracker } from './shared';
 import { COMPONENT_IDS } from '@/core/constants';
 import { andList } from '@/core/utils/andList';
 import { parseGitHubUrl } from '@/core/utils/githubUrlParser';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { catalogMenuSiteFor } from '@/features/ai/server/storefrontPages';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
@@ -236,6 +237,8 @@ export async function syncEdsConfigToRemote(
     isEdsStack: boolean,
     edsComponentPath: string,
     progressTracker: ProgressTracker,
+    /** The settings config.json was generated from, never the project's as they are now (EDS-76). */
+    publishedConfigs: Record<string, unknown>,
 ): Promise<void> {
     const edsSetupCompleteForSync = !!typedConfig.edsConfig?.preflightComplete;
 
@@ -291,10 +294,14 @@ export async function syncEdsConfigToRemote(
     });
 
     if (!syncResult.success) {
-        throw new Error(
+        throw new PlainError(
+            plain(
+                'Commerce configuration failed: Could not sync config.json to GitHub. The storefront is live but Commerce features will not work.',
+            ),
             `Commerce configuration failed: Could not sync config.json to GitHub. ` +
                 `The storefront is live but Commerce features will not work. ` +
-                `Error: ${syncResult.error}`,
+                // The raw words: creation's pause offers Retry by them (`classifyTransience`).
+                `Error: ${syncResult.agentDetail ?? syncResult.error}`,
         );
     }
 
@@ -306,12 +313,7 @@ export async function syncEdsConfigToRemote(
     const { updateStorefrontState } = await import(
         '@/features/eds/services/storefront/storefrontStalenessDetector'
     );
-    // NOTE: passes the project's CURRENT configs, not a snapshot from when
-    // config.json was generated earlier in this run. Same latent pattern the
-    // republish path hit on 2026-08-10 (see updateStorefrontState) — narrower
-    // window here, but fixing it means threading the snapshot through the
-    // pipeline. Tracked as backlog EDS-76.
-    updateStorefrontState(project, project.componentConfigs || {});
+    updateStorefrontState(project, publishedConfigs);
     project.edsStorefrontStatusSummary = 'published';
     await context.stateManager.saveProject(project);
 }
@@ -339,7 +341,8 @@ function logPhase5SkipReason(
 function validateConfigJson(edsComponentPath: string): void {
     const configJsonPath = path.join(edsComponentPath, 'config.json');
     if (!fs.existsSync(configJsonPath)) {
-        throw new Error(
+        throw new PlainError(
+            plain('Commerce configuration failed: config.json was not written.'),
             `Commerce configuration failed: config.json not found at ${configJsonPath}. ` +
                 `Config generation may have failed in Phase 4.`,
         );
@@ -349,7 +352,8 @@ function validateConfigJson(edsComponentPath: string): void {
         const configContent = fs.readFileSync(configJsonPath, 'utf-8');
         JSON.parse(configContent);
     } catch (parseError) {
-        throw new Error(
+        throw new PlainError(
+            plain('Commerce configuration failed: config.json is invalid JSON.'),
             `Commerce configuration failed: config.json is invalid JSON. ` +
                 `Error: ${(parseError as Error).message}`,
         );
@@ -388,12 +392,11 @@ export async function setupEdsContent(
             typedConfig.components?.backend,
         );
         if (commerceEndpoint && (await detectB2bReadiness(commerceEndpoint)) === 'disabled') {
-            const msg =
-                'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. ' +
-                'The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until ' +
-                'B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).';
+            const msg = plain(
+                'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).',
+            );
             context.logger.warn(`[Phase 5b] ${msg}`);
-            void vscode.window.showWarningMessage(msg);
+            void showPlainWarning(msg);
         }
     }
 
@@ -442,5 +445,6 @@ export async function setupEdsContent(
     }
 }
 
-const CONTENT_NOT_COPIED =
-    "The storefront's pages could not be copied. Check that DA.live and GitHub are signed in, then try again.";
+const CONTENT_NOT_COPIED = plain(
+    "The storefront's pages could not be copied. Check that DA.live and GitHub are signed in, then try again.",
+);

@@ -27,6 +27,7 @@ import {
     resetEdsProjectWithUI,
     vscode,
 } from './edsResetUI.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { GitHubAppService } from '@/features/eds/services/github/githubAppService';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -150,7 +151,7 @@ beforeEach(() => {
 
 describe('resetEdsProjectWithUI — before anything runs', () => {
     it('returns the extraction error and asks nothing when the params cannot be read', async () => {
-        mockedParams.mockReturnValueOnce({ success: false, error: 'no repo recorded' });
+        mockedParams.mockReturnValueOnce({ success: false, error: plain('no repo recorded') });
 
         const result = await run(createProject());
 

@@ -144,7 +144,7 @@ What survived the retirement, and why it matters when reading the code:
 
 - **`src/mcp-server.ts` still exists**, but only as a **shared, `vscode`-free
   tool-registration module.** Its `registerProjectTools(server, projectsDir)`
-  registers the file-based tools (ten today), and the in-extension server
+  registers the file-based tools, and the in-extension server
   calls it (see §6). The standalone *bootstrap* (the `StdioServerTransport`
   process entry) is gone.
 - Only **`dist/mcp-proxy.js`** is built as a standalone artifact now (see
@@ -168,8 +168,8 @@ When Claude Code starts a session in a Demo Builder project:
    catalog over it.
 
 When the entry carries **no** `DEMO_BUILDER_MCP_SOCKET` — the global
-`~/.claude.json` entry written by the **Demo Builder: Register Global MCP**
-command — the proxy resolves its own target
+`~/.claude.json` entry written by **Demo Builder: Turn On AI Tools in Every
+Window** — the proxy resolves its own target
 (`src/features/ai/server/mcpSocketDiscovery.ts`): the cwd-derived socket if its
 file exists, else a newest-mtime-first liveness sweep of the socket directory
 that connects to a running extension window (several open windows tiebreak to
@@ -218,7 +218,7 @@ Wiring lives in `src/extension.ts`:
 Tool registration on each connection happens in two layers:
 
 1. `registerProjectTools(server, projectsDir)` — the shared file-based
-   tools from `src/mcp-server.ts` (ten as of EDS-71 step 4c; the name-by-name pin
+   tools from `src/mcp-server.ts` (the name-by-name pin
    is `inExtensionMcpServer.test.ts`).
 2. A `registerExtraTools` callback (injected by `extension.ts` so the server
    module stays free of `vscode`/handler imports) that calls every other
@@ -362,12 +362,17 @@ model so it can self-correct and retry with different arguments.
 
 `asText` sets it from the answer's own top-level `success`, because handlers already
 answer `{ success, … }` (Pattern B) — so the fact is present and this only restates it
-in the protocol's vocabulary. `asRawText` takes a string and therefore has to be TOLD:
+in the protocol's vocabulary. An answer with an `error` has failed too, unless it says it did
+something (`{ reset: true, error }`, and the same with `created`, `deleted`, `migrated`, `published`,
+`renamed` and `written`) or that someone stopped it (`stopped: true`). What the window then shows is
+`agentOutcome.ts`'s reading: done, failed, waiting on the user, or nothing, as for a call that is not
+confirmed yet. `writeToolRefusals.test.ts` asks every write tool where nothing can be done, and fails
+when one reads as done (AI-91). `asRawText` takes a string and therefore has to be TOLD:
 `asRawText(text, { isError: true })`. The descriptor registrar does both — the handler's
 failure branch and the confirm refusal, which is an input-validation error an agent
 corrects by calling again with `confirm: true`.
 
-**Only the top-level `success` counts.** Cancellation is
+**Only the top level counts.** Cancellation is
 `{ success: true, data: { success: false, error: 'cancelled' } }` — a handler that ran
 correctly and is reporting that the user backed out. Marking that as a tool failure
 would tell an agent to retry something a person just declined.
@@ -387,7 +392,7 @@ confirm-refusal and preflight early returns), bespoke tools at the source level
 (a registrar module must import a builder and must not hand-roll the envelope).
 The source scan covers `src/features/ai/server/` **and** `src/mcp-server.ts` —
 the second is listed by name, because the first version of the guard scanned the
-directory alone and the ten file-based project tools escaped it.
+directory alone and the file-based project tools escaped it.
 
 **Confirmation gating for destructive ops.** A tool requires an explicit
 `confirm: true` when its effect is hard to walk back: it deletes something, or it
@@ -545,10 +550,11 @@ storefront) and, when the Updates window that kept the clash is still showing th
 by flipping its row (`fixEndedNotice.ts`, EDS-56). The answer's `scNotified` is the
 sentence the user was shown, so the agent need not send them to look.
 
-**Extra-strict gating for irreversible ops.** Three tools require a `confirmName`
+**Extra-strict gating for irreversible ops.** Some tools require a `confirmName`
 that exactly echoes the resource, so an agent can't destroy the wrong one on a
-fuzzy match: `delete_project` (project name), `delete_github_repo` (`owner/repo`),
-and `cleanup_dalive_site` (`org/site`).
+fuzzy match — `delete_project`, `delete_github_repo`, `delete_adobe_project` and
+`delete_adobe_workspace` among them. Each tool's description says what it echoes; the generated
+[`mcp-tools.md`](mcp-tools.md) lists them (search it for `confirmName`).
 
 **Whether a deleted storefront is really down.** `cleanup_dalive_site` and
 `delete_project` (with `deleteDaLiveSite`) run the storefront teardown. It unpublishes
@@ -581,7 +587,9 @@ note; step-07 D1). The user's changes in it are settled as
 theirs, the call answers `code: CHANGES_NEED_ANSWER` and deletes nothing until `changes` is `keep`
 with `saveAs`, or `drop`. `changes: drop` loses the user's changes in any pack, their own included, as the window's Without Saving answer does (step-05 S1). It is off unless the call asks, `deleteAll` never turns it on (it writes to
 a store), and `localOnly` refuses it with a `note`. `datapackData.removed` in the answer says whether
-it went; a project with no datapack Demo Builder installed answers `removed: false` with a `note`.
+it went; a project with no datapack Demo Builder installed answers `removed: false` with a `note`. A
+`removed: true` answer can carry a `note` too: the user's own datapack the changes were saved into
+first, and what was taken out of the datapack's shared catalog and stays in the store (DI-25).
 Deleting a datapack itself is the library's job (`delete_library_datapack`); a project delete never
 does it (the `deletePack` argument, which deleted every version of the project's pack, was removed
 the same day).
@@ -660,6 +668,12 @@ consent dialog shows the Uninstall Datapack choice under the open project's name
 
 ### A creation's name, and a creation that fails (2026-10-16)
 
+The `projectName` a creating tool takes is the name as the user says it, spaces included. It
+becomes the title and the folder name is made from it (`projectNaming`, which the rename uses
+too); the answer has both, as `title` and `name`. A tool that takes an existing project takes
+either, in any letter case (`projectByName`). A title two projects have is refused, with both
+folder names (AI-86).
+
 `runProjectCreation` — which `create_project`, `create_project_from_file` and
 `copy_project` all end in — first runs the wizard's own name check
 (`projectNameProblem`): an unsafe name, or one a project already has, is refused before
@@ -698,7 +712,8 @@ creation step, not storefront setup before it, which has its own 30-minute wait 
 AEM Code Sync GitHub App; Stop ends that wait.
 
 A step that fails pauses the creation rather than ending it (F307), as the wizard's
-creation screen does. The call answers `paused: true` with the step, the reason and the
+creation screen does. The call answers `paused: true` with the step, the reason (plain words), the
+run's own words behind it as `agentDetail` when there are any (PL-124), and the
 answers it can give (`Retry` or `Check Again`, and `Skip This Step` once a fix attempt
 has failed too and the project's code is on disk), every step before it done, while the run waits. The agent fixes the
 cause with its tools and answers with `continue_project_creation`, which hands the answer
@@ -879,7 +894,8 @@ datapack"), and since step-07 A3 (owner answer Q5) so do the tool names: `instal
 `mark_demo_builder_datapack`, whose argument is `demoBuilder`. There are no aliases for the old names.
 A creation install that does not end in success, a partly installed one included, is recorded on
 the project (step-04 S7, `installFailure.ts`), and `get_datapack_import_target` answers
-`installFailed: {reason, retries}` while the project names that datapack. A later
+`installFailed: {shown, retries, agentDetail?}` while the project names that datapack (`shown` in plain
+words; `agentDetail` the run's own words, when they differ from it, PL-124 DI-27). A later
 `install_datapack` of it clears the record on success and adds one to `retries` on failure;
 the project naming another datapack, or none, drops it. A project file never carries it.
 A project's datapack records the store that holds it (`installer` or `library`): creation, a copy
@@ -898,8 +914,9 @@ it through the catalog's unassign route, then goes, and the note says "Took 1 pr
 shared catalog Gold; it stays in the store." (`catalogDetach.ts`). A catalog kept for any other reason
 is left exactly as it was; an unassign Commerce refuses part of is put back, and only when that is
 refused too does the note say what is no longer in the kept catalog. Review Records decides the same
-way, writing nothing. Reset, Delete and Clear Demo Data show the line too. A company assigned to the catalog is not unassigned (that moves it and its
-customers to General), and the pack's companies, customer groups and categories are still kept while
+way, writing nothing. Reset and Delete show the line too; Clear Demo Data and Clear Commerce Instance
+show it without "it stays in the store", since the rest of a clearing may delete it. A
+company assigned to the catalog is not unassigned (that moves it and its customers to General), and the pack's companies, customer groups and categories are still kept while
 they hold anything it did not make. A clearing takes out nothing its wipe deletes next. A `uninstall_datapack`
 clears the project's datapack only when the removal finishes having taken everything out: one that
 stops, or keeps a container holding the SC's things, leaves the project naming the pack, so the
@@ -1528,6 +1545,15 @@ extension-side in `agentOperationNotifier.ts`:
   function a screen's Sign In button and the palette's Sign In command run in person
   mode; it never forces. `tests/templates/spine-chokepoints.test.ts` pins that only it,
   the in-flow guard (`ensureAdobeIOAuth`) and the org switch start an Adobe sign-in.
+- **`sign_in(provider:"github")` signs in, or switches the account.** It answers the
+  account it ended on (`login`, and whether it `changed`). `switchAccount: true` runs the
+  same change-account flow as the GitHub card's Change. github.com signs in whoever the
+  browser is signed in as, so the SC signs in there as the right account first.
+- **A company-managed GitHub account can't create a storefront.** GitHub refuses to let one
+  generate from a public template. `get_auth_status` shows `github.enterpriseManaged: true`,
+  and `create_project` answers `{ needsAuth: 'github', enterpriseManaged: true, login,
+  needsUser, next }` before it creates anything (`companyManagedAccount.ts`). Signing in again
+  without `switchAccount` brings the same account back.
 - **A forced Adobe sign-in signs out of DA.live** (measured 2026-10-28). When an agent's
   `sign_in(provider:"adobe")` falls back to the forced sign-in and that ends a working
   DA.live sign-in, the result carries `notices` and `next` instead of a dialog; any other
@@ -1637,7 +1663,7 @@ config when a project is created (and on "Regenerate AI files"):
   (AI_CONTEXT_VERSION 21) for every project that gets the App Builder tooling
   (`projectNeedsAppBuilderTooling`) and unconditionally for the home Chat. It
   blocks the commerce-extensibility MCP's `aio-configure-global`, `aio-app-use`
-  and `aio-where` — the three tools that write/read the `aio` CLI's
+  and `aio-where` — the tools that write/read the `aio` CLI's
   process-global org selection, which the extension deliberately stopped using
   in favour of per-operation `withOrgContext` (`orgContextEnv.ts`). An unwrapped
   path once deployed a mesh into a DELETED project for two days. The command is
@@ -1648,12 +1674,13 @@ config when a project is created (and on "Regenerate AI files"):
 - All three are added to the project's **`.gitignore`** — they contain
   machine-specific absolute paths and must not be committed.
 
-Additionally, the **Demo Builder: Register Global MCP** palette command
+Additionally, the **Demo Builder: Turn On AI Tools in Every Window** palette command
 (`src/features/project-creation/services/aiBundle/globalMcpRegistration.ts`) upserts a
 `demo-builder` entry into the user-scope config of every agent that keeps one
 (`GLOBAL_MCP_CONFIGS`: `~/.claude.json` and `~/.copilot/mcp-config.json`) — same
 command/args but **no** socket env, so the proxy discovers a running window at
-launch (see §5). Explicit opt-in only; it merge-preserves everything else in the
+launch (see §5). Explicit opt-in only (asked once, AI-84), and **Turn Off AI Tools in Every
+Window** takes the entry out again; it merge-preserves everything else in the
 file and refuses to overwrite a malformed one.
 
 **Which agent reads what** (ADR-025). The window is homed at the projects root,

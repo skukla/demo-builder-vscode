@@ -2,6 +2,7 @@ import React from 'react';
 import { renderWithProviders, screen } from "../../../../helpers/react-test-utils";
 import userEvent from '@testing-library/user-event';
 import { FormField } from '@/core/ui/components/forms/FormField';
+import { plain } from '@/core/utils/plainText';
 
 describe('FormField', () => {
     describe('Text Field', () => {
@@ -201,7 +202,7 @@ describe('FormField', () => {
                     type="text"
                     value="invalid"
                     onChange={handleChange}
-                    error="Invalid email format"
+                    error={plain('Invalid email format')}
                     showError={true}
                 />
             );
@@ -217,7 +218,7 @@ describe('FormField', () => {
                     type="text"
                     value="invalid"
                     onChange={handleChange}
-                    error="Invalid email format"
+                    error={plain('Invalid email format')}
                     showError={false}
                 />
             );

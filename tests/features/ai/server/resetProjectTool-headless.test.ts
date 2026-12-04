@@ -45,12 +45,13 @@ jest.mock('@/core/utils/agentPhaseChannel', () => ({
 }));
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { runWithAdobeTarget } from '@/features/ai/server/adobeTargetStore';
 import { executeEdsReset } from '@/features/eds/services/reset/edsResetService';
 import { executeProjectReset } from '@/features/lifecycle/services/projectResetService';
 import type { Project } from '@/types/base';
 import { createMockProject } from '../../../helpers/projectFake';
-import { callResetProject as call, getCurrentProject, logger } from './resetProjectTool.testUtils';
+import { callResetProject as call, getCurrentProject, logger, resetProjectOutcome } from './resetProjectTool.testUtils';
 
 const executeProjectResetMock = executeProjectReset as jest.Mock;
 
@@ -149,6 +150,21 @@ describe('reset_project on a headless project', () => {
         expect(mockReportPhase).toHaveBeenCalledWith(`${OPERATION_STAGES.downloadingComponents.label} (3 of 5)`);
     });
 
+    it("hands the agent the mesh deploy's own words beside the warning", async () => {
+        executeProjectResetMock.mockResolvedValue({
+            success: true,
+            error: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
+            agentDetail: 'aio exited 1',
+            meshRedeployed: false,
+        });
+
+        expect(await call({ confirm: true })).toMatchObject({
+            reset: true,
+            warning: "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.",
+            agentDetail: 'aio exited 1',
+        });
+    });
+
     it.each(['running', 'starting'] as const)(
         'refuses a %s demo and names stop_demo, rather than stopping it unasked',
         async (status) => {
@@ -157,10 +173,19 @@ describe('reset_project on a headless project', () => {
             const res = await call({ confirm: true });
 
             expect(res.error).toContain('stop_demo');
-            expect(res).toMatchObject({ project: 'headless-demo' });
+            expect(res).toMatchObject({ reset: false, project: 'headless-demo' });
             expect(executeProjectResetMock).not.toHaveBeenCalled();
         },
     );
+
+    // AI-89: "Resetting the project, done" used to show after each of these.
+    it('a reset refused before it starts reads as failed in the window, and says why', async () => {
+        getCurrentProject.mockResolvedValue(headlessProject({ status: 'running' }));
+        expect(await resetProjectOutcome({ confirm: true })).toMatchObject({ kind: 'failed', said: '"headless-demo" is running.' });
+
+        getCurrentProject.mockResolvedValue(undefined);
+        expect(await resetProjectOutcome({ confirm: true })).toMatchObject({ kind: 'failed', said: 'No project is open.' });
+    });
 
     it('hands off to Adobe sign-in when the project has a mesh and Adobe is not signed in', async () => {
         getCurrentProject.mockResolvedValue(
@@ -208,6 +233,16 @@ describe('reset_project on a headless project', () => {
             project: 'headless-demo',
             error: 'No components found for this project stack',
         });
+    });
+
+    // AI-88: "Agent: Resetting the project, done" used to show after a reset that failed.
+    it('a reset that failed reads as failed in the window, in our words only', async () => {
+        const said = plain('No components found for this project stack');
+        executeProjectResetMock.mockResolvedValueOnce({ success: false, error: said });
+        expect(await resetProjectOutcome({ confirm: true })).toEqual({ kind: 'failed', text: said, said });
+
+        executeProjectResetMock.mockRejectedValueOnce(new Error('fatal: could not read Username'));
+        expect(await resetProjectOutcome({ confirm: true })).toEqual({ kind: 'failed', text: 'The reset did not finish.' });
     });
 
     it('answers a thrown failure as re-runnable and never passes the raw text on', async () => {

@@ -24,6 +24,7 @@ import {
     resetCloudResourceMocks,
     runWithAdobeTarget,
 } from './cloudResourceTools.testUtils';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { AdobeOrgMismatchError } from '@/features/authentication/services/authenticationErrors';
 import { expectWithinCeiling } from './responseCeilings';
 
@@ -176,6 +177,16 @@ describe('cloud-resource tools (GitHub)', () => {
                 }),
             }).call('create_github_repo', ARGS);
             expect(res).toEqual({ created: false, error: 'name already exists' });
+        });
+
+        // AI-88: GitHub's own words stay with the agent; the window says ours, or that it failed.
+        it.each([
+            [new Error('name already exists'), {}],
+            [new PlainError(plain('A repository with this name already exists.'), 'HTTP 422'), { said: 'A repository with this name already exists.' }],
+        ])('a creation that failed reads as failed in the window (%s)', async (thrown, said) => {
+            const server = serve({ createFromTemplate: jest.fn().mockRejectedValue(thrown) });
+
+            expect(await server.outcome('create_github_repo', ARGS)).toEqual({ kind: 'failed', text: thrown.message, ...said });
         });
     });
 

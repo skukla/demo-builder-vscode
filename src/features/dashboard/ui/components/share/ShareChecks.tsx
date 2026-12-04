@@ -14,6 +14,7 @@ import { SHARE_COPY } from './shareCopy';
 import type { ShareDatapackFix } from './useShareDatapack';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { DialogButton } from '@/core/ui/components/ui/Modal';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import type { DemoPackageCheck } from '@/types/webviewRequests';
 
 /** The notice's line: why its fix failed, when it did, else the check's sentence under its title. */
@@ -71,7 +72,7 @@ export function ShareChecks({
         <>
             {fix.shared ? (
                 <InlineNotice tone="success" title={SHARE_COPY.datapackShared} testId="package-check-datapack-shared">
-                    {`Colleagues can use ${fix.shared} now.`}
+                    {plainLine`Colleagues can use ${plainName(fix.shared)} now.`}
                 </InlineNotice>
             ) : null}
             {open.map((check) => (

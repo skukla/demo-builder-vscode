@@ -19,6 +19,7 @@
 
 import type { StorefrontSetupResult } from './storefrontSetupTypes';
 import { OPERATION_STAGES, detailFor } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { performEdsCleanup } from '@/features/projects-dashboard/services/edsExternalCleanup';
 import type { HandlerContext } from '@/types/handlers';
@@ -29,9 +30,12 @@ const PROGRESS = 'storefront-setup-progress';
 
 type EdsConfig = StorefrontSetupStartPayload['edsConfig'];
 
-/** What the stopped run could not remove, one sentence each; empty when it left nothing. */
+/**
+ * What the stopped run could not remove, one sentence each; empty when it left nothing. The raw
+ * reasons are in the log, where each cleanup step failed.
+ */
 export interface SetupStopOutcome {
-    left: string[];
+    left: PlainText[];
 }
 
 /** The repository the run worked on, `owner/repo`, once it existed. */
@@ -96,9 +100,8 @@ export async function removeWhatSetupMade(
         results,
         report,
     );
-    const left = results
-        .filter((row) => !row.success)
-        .map((row) => `${row.name}: ${row.error ?? 'not removed'}`);
+    const failed = results.filter((row) => !row.success);
+    const left = failed.map((row) => plainLine`${plainName(row.name)}: ${row.error ?? plain('not removed')}`);
     if (outcome.stopped && !left.some((line) => line.endsWith(outcome.stopped ?? ''))) {
         left.push(outcome.stopped);
     }

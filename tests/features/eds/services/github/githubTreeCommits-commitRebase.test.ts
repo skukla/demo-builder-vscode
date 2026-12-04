@@ -83,6 +83,25 @@ describe('commitTreeToBranch', () => {
         expect(sha).toBe('commit-on-tree-from-tree-1');
     });
 
+    it('asks the caller about every head before building on it, and stops when the caller refuses', async () => {
+        const { treeBases } = stubGitHub({
+            heads: [{ commitSha: 'head-1', treeSha: 'tree-1' }, { commitSha: 'head-2', treeSha: 'tree-2' }],
+            refResults: [staleRef(), undefined],
+        });
+        const ops = new GitHubTreeCommits(tokenService);
+        const asked: string[] = [];
+
+        await expect(
+            ops.commitTreeToBranch('me', 'shop', 'main', ENTRIES, 'chore: x', async (head) => {
+                asked.push(head);
+                if (head === 'head-2') throw new Error('edited since');
+            }),
+        ).rejects.toThrow('edited since');
+
+        expect(asked).toEqual(['head-1', 'head-2']);
+        expect(treeBases).toEqual(['tree-1']);
+    });
+
     // Owner, 2026-11-20: a repository adopted as it was gained a commit that changed nothing.
     it('makes no commit when the entries change nothing, and answers the head as it was', async () => {
         stubGitHub({ heads: [{ commitSha: 'head-1', treeSha: 'tree-1' }], refResults: [undefined], unchanged: true });

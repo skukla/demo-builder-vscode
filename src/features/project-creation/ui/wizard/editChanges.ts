@@ -97,7 +97,6 @@ const EDS_FIELDS: Record<keyof EDSConfig, Kind> = {
     customerGroup: 'choice',
     dataSource: 'choice',
     accsValidated: 'screen',
-    accsValidationError: 'screen',
     githubOwner: 'choice',
     githubAuth: 'screen',
     repoMode: 'choice',
@@ -108,7 +107,6 @@ const EDS_FIELDS: Record<keyof EDSConfig, Kind> = {
     resetToTemplate: 'choice',
     daLiveOrg: 'choice',
     daLiveOrgVerified: 'screen',
-    daLiveOrgError: 'screen',
     daLiveSite: 'choice',
     // Compared by id, for the same reason.
     selectedSite: 'choice',

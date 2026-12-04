@@ -16,7 +16,7 @@ publishes PDP paths on behalf of every storefront and publishes anonymously, so 
 401s. Its other caller is JavaScript in the visitor's browser, which can never hold a
 credential — so the action itself must authenticate.
 
-Fix A (shipped, `3d73419b`) routes the setup-time prewarm through the extension's own
+Fix A (shipped, `0d8ca651`) routes the setup-time prewarm through the extension's own
 authenticated Helix path. This research covers what remains: the RUNTIME path, and how
 whatever credential it uses stays valid.
 

@@ -22,6 +22,8 @@
 
 import { z } from 'zod';
 import { adoptedRow } from './adoptedObjects';
+import { OPTION_INPUTS } from './attributeInputs';
+import { ATTRIBUTE_OPTION_KIND } from './attributesKind';
 import { BULK_WAIT, type BulkRun, type BulkWait, createProductsInBulk, productIdsInStore, type ProductToMake } from './bulkProducts';
 import { amountsForStore, withoutAmounts } from './giftCardAmounts';
 import { deleteIfPresent, type KindContext, MissingNameError } from './kindContext';
@@ -31,10 +33,8 @@ import { additionalAsCustom, importRowLookups, importRowOf } from './productImpo
 import { GIFT_CARD_KIND, PRODUCT_KIND, PRODUCT_KINDS } from './productKinds';
 import { isNumeric, type ProductLookups, productLookups } from './productLookups';
 import { tryRow } from './refusedRows';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { CommerceSend } from '@/types/commerceWire';
-
-/** Inputs whose values a pack writes as option labels. */
-const OPTION_INPUTS = new Set(['select', 'multiselect']);
 
 /**
  * Fields only Commerce's own storefront reads, never an Edge Delivery or headless one. A value
@@ -72,7 +72,10 @@ type CustomAttribute = NonNullable<ProductRow['custom_attributes']>[number];
 export function parseProductRows(records: unknown): ProductRow[] {
     const parsed = rowsSchema.safeParse(records);
     if (!parsed.success) {
-        throw new Error(`The datapack's products are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`);
+        throw new PlainError(
+            plain("The datapack's products are not in the shape Commerce takes."),
+            `The datapack's products are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
+        );
     }
     return parsed.data.map((row) => row.product);
 }
@@ -83,14 +86,15 @@ const labels = (value: unknown): string[] =>
 /**
  * The option id for one value: by label (or the option's own id) first, and a number Commerce has no
  * option for kept as it was, an id from the store the pack came from. A number used to be taken as an
- * id outright, so Luma's size "32" set option 32 where its option was "Size 32" (2026-11-06).
+ * id outright, so Luma's size "32" set option 32 where its option was "Size 32" (2026-11-06). One this
+ * install skipped is no such id: the row needing it is skipped. A cart rule's conditions read it too.
  */
-async function optionOf(lk: ProductLookups, code: string, label: string): Promise<string> {
+export async function optionOf(lk: ProductLookups, code: string, label: string): Promise<string> {
     if (!isNumeric(label)) return lk.optionId(code, label);
     try {
         return await lk.optionId(code, label);
     } catch (error) {
-        if (error instanceof MissingNameError) return label;
+        if (error instanceof MissingNameError && error.kind !== ATTRIBUTE_OPTION_KIND) return label;
         throw error;
     }
 }
@@ -243,7 +247,7 @@ async function createSingle(ctx: KindContext, kind: string, product: ProductToMa
  */
 export async function installProducts(ctx: KindContext, rows: readonly ProductRow[], kind = PRODUCT_KIND, wait: BulkWait = BULK_WAIT): Promise<void> {
     const websiteId = ctx.session.websiteId;
-    if (websiteId === undefined) throw new Error('The install target names no website, so the datapack\'s products have nowhere to be sold.');
+    if (websiteId === undefined) throw new PlainError(plain('The install target names no website, so the datapack\'s products have nowhere to be sold.'));
     const lk = productLookups(ctx);
     const told = new Set<string>();
     const leftAtDefault: LeftAtDefault = (code, value) => {

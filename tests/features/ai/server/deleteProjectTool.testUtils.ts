@@ -14,6 +14,7 @@
  */
 
 import * as vscode from 'vscode';
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
@@ -80,6 +81,11 @@ export function fakeServer() {
         },
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await tools.get('delete_project')!(args)).content[0].text);
+        },
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(args?: unknown): Promise<AgentOutcome> {
+            const confirmed = (args as { confirm?: boolean } | undefined)?.confirm === true;
+            return outcomeOf(await tools.get('delete_project')!(args), { confirmed, waits: true });
         },
     };
 }

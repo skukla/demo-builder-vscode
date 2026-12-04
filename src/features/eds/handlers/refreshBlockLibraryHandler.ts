@@ -10,6 +10,7 @@
  */
 
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 import { refreshBlockLibraryHeadless } from '@/features/eds/services/refreshBlockLibraryHeadless';
 import { ErrorCode } from '@/types/errorCodes';
 import type { MessageHandler } from '@/types/handlers';
@@ -22,12 +23,12 @@ import { isEdsProject } from '@/types/typeGuards';
 export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project loaded', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project loaded'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     if (!isEdsProject(project)) {
         return {
             success: false,
-            error: 'Block library refresh applies to EDS projects only',
+            error: plain('Block library refresh applies to EDS projects only'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -45,5 +46,9 @@ export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context)
     if (result.success) {
         return { success: true, data: { libraryPaths: result.libraryPaths ?? [] } };
     }
-    return { success: false, error: result.error || 'Block library refresh failed' };
+    return {
+        success: false,
+        error: result.error ?? plain('Block library refresh failed'),
+        ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+    };
 };

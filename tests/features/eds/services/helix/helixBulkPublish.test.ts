@@ -214,7 +214,10 @@ describe('HelixBulkPublish', () => {
         ])('%s: any other failure names the status and its text', async (_name, run) => {
             mockFetch.mockResolvedValueOnce(res(503, undefined, 'Service Unavailable'));
 
-            await expect(run(bulk)).rejects.toThrow(/503 Service Unavailable/);
+            await expect(run(bulk)).rejects.toMatchObject({
+                plain: 'The Helix service is temporarily unavailable. Please try again in a few minutes.',
+                message: expect.stringMatching(/503 Service Unavailable/),
+            });
         });
     });
 

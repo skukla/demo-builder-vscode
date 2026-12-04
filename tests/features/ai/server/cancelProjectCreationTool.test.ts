@@ -70,10 +70,26 @@ describe('cancel_project_creation', () => {
         expect(await failure).toMatchObject({ code: ErrorCode.CANCELLED });
     });
 
+    it('finds it by the title it was given too', async () => {
+        (executeProjectCreation as jest.Mock).mockImplementation(
+            (_context: HandlerContext, _config: unknown, signal: AbortSignal) =>
+                new Promise<void>((_resolve, reject) => {
+                    signal.addEventListener('abort', () => reject(creationCancelledError()));
+                })
+        );
+        const failure = runCreation(freshContext(), { projectName: 'agent-built' }).catch(
+            (error: unknown) => error
+        );
+
+        expect(await serve().call({ projectName: 'Agent Built', confirm: true })).toMatchObject({ stopped: true });
+        expect(await failure).toMatchObject({ code: ErrorCode.CANCELLED });
+    });
+
     it('says so when no creation of that name is running', async () => {
         const res = await serve().call({ projectName: 'nothing-running', confirm: true });
 
-        expect(res.stopped).toBe(false);
+        // `success: false` is what the window reads as failed; it said done (AI-91).
+        expect(res).toMatchObject({ stopped: false, success: false });
         expect(res.message).toContain('nothing-running');
     });
 

@@ -14,6 +14,7 @@ import {
     renderPrerequisiteMessage,
 } from '@/features/prerequisites/ui/steps/hooks/prerequisiteRenderers';
 import { html, makeCheck, text } from './prerequisiteRenderers.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 
 describe('renderNodeVersionSuccess', () => {
@@ -114,7 +115,7 @@ describe('renderPrerequisiteMessage', () => {
         const rendered = renderPrerequisiteMessage(makeCheck({
             name: 'Node.js',
             status: 'success',
-            message: '20.11.0, 22.1.0',
+            message: plain('20.11.0, 22.1.0'),
             nodeVersionStatus: [{ version: 'Node 20', component: 'backend', installed: true }],
         }));
 
@@ -125,7 +126,7 @@ describe('renderPrerequisiteMessage', () => {
         const rendered = renderPrerequisiteMessage(makeCheck({
             name: 'Node.js',
             status: 'success',
-            message: '20.11.0 (backend), 22.1.0 (frontend)',
+            message: plain('20.11.0 (backend), 22.1.0 (frontend)'),
         }));
 
         expect(text(rendered)).toBe('20.11.0 (backend)22.1.0 (frontend)');
@@ -133,19 +134,19 @@ describe('renderPrerequisiteMessage', () => {
 
     it('shows a single Node.js version as plain text, since there is no comma to split on', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            name: 'Node.js', status: 'success', message: '20.11.0',
+            name: 'Node.js', status: 'success', message: plain('20.11.0'),
         })))).toBe('20.11.0');
     });
 
     it('does not use the Node.js presentation for another tool with a comma in its message', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            name: 'Git', status: 'success', message: 'a, b',
+            name: 'Git', status: 'success', message: plain('a, b'),
         })))).toBe('a, b');
     });
 
     it('does not use the Node.js presentation for a FAILED Node.js check', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            name: 'Node.js', status: 'error', message: '20.11.0, 22.1.0',
+            name: 'Node.js', status: 'error', message: plain('20.11.0, 22.1.0'),
         })))).toBe('20.11.0, 22.1.0');
     });
 
@@ -153,7 +154,7 @@ describe('renderPrerequisiteMessage', () => {
         const rendered = renderPrerequisiteMessage(makeCheck({
             name: 'Adobe I/O CLI',
             status: 'error',
-            message: 'Adobe I/O CLI is missing in Node 20 and Node 22',
+            message: plain('Adobe I/O CLI is missing in Node 20 and Node 22'),
         }));
 
         expect(text(rendered)).toBe('Node 20Node 22');
@@ -163,25 +164,25 @@ describe('renderPrerequisiteMessage', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
             name: 'Adobe I/O CLI',
             status: 'error',
-            message: 'Node versions could not be read',
+            message: plain('Node versions could not be read'),
         })))).toBe('Node versions could not be read');
     });
 
     it('does not use the Adobe I/O CLI presentation for a message with no "Node" in it', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            name: 'Adobe I/O CLI', status: 'error', message: 'not installed',
+            name: 'Adobe I/O CLI', status: 'error', message: plain('not installed'),
         })))).toBe('not installed');
     });
 
     it('does not use the Adobe I/O CLI presentation for another tool', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            name: 'Git', status: 'error', message: 'missing in Node 20',
+            name: 'Git', status: 'error', message: plain('missing in Node 20'),
         })))).toBe('missing in Node 20');
     });
 
     it('does not use the Adobe I/O CLI presentation for a SUCCESSFUL check', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            name: 'Adobe I/O CLI', status: 'success', message: 'installed in Node 20',
+            name: 'Adobe I/O CLI', status: 'success', message: plain('installed in Node 20'),
         })))).toBe('installed in Node 20');
     });
 
@@ -198,12 +199,12 @@ describe('renderPrerequisiteMessage', () => {
     });
 
     it('styles a failure message with the error class', () => {
-        expect(html(renderPrerequisiteMessage(makeCheck({ status: 'error', message: 'Not installed' }))))
+        expect(html(renderPrerequisiteMessage(makeCheck({ status: 'error', message: plain('Not installed') }))))
             .toContain('prerequisite-message-error');
     });
 
     it('styles every non-failure message with the default class', () => {
-        expect(html(renderPrerequisiteMessage(makeCheck({ status: 'warning', message: 'Optional' }))))
+        expect(html(renderPrerequisiteMessage(makeCheck({ status: 'warning', message: plain('Optional') }))))
             .toContain('prerequisite-message-default');
     });
 
@@ -214,21 +215,21 @@ describe('renderPrerequisiteMessage', () => {
     it('renders nothing once a successful check has plugin rows to show instead', () => {
         expect(renderPrerequisiteMessage(makeCheck({
             status: 'success',
-            message: 'Installed',
+            message: plain('Installed'),
             plugins: [{ id: 'api-mesh', name: 'API Mesh', installed: true }],
         }))).toBeNull();
     });
 
     it('still shows the message for a successful check whose plugin list is empty', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
-            status: 'success', message: 'Installed', plugins: [],
+            status: 'success', message: plain('Installed'), plugins: [],
         })))).toBe('Installed');
     });
 
     it('still shows the message for a FAILED check that has plugins', () => {
         expect(text(renderPrerequisiteMessage(makeCheck({
             status: 'error',
-            message: 'Not installed',
+            message: plain('Not installed'),
             plugins: [{ id: 'api-mesh', name: 'API Mesh', installed: false }],
         })))).toBe('Not installed');
     });

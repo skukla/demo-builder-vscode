@@ -61,17 +61,17 @@
 
 ## Status
 
-**The user-facing migration shipped in commits `23efd831` and `b2169699`** (2026-06-08). New projects always satisfy `daLiveSite === repoName`, and existing projects auto-migrate on their next reset (copy DA → re-register Helix at new URL → patch manifest → delete old DA site). The original Phase 2 plan called for that migration plus a follow-up cleanup batch; the migration is done, this entry is now scoped to the cleanup batch.
+**The user-facing migration shipped in commits `938dddc7` and `fb3fa60e`** (2026-06-08). New projects always satisfy `daLiveSite === repoName`, and existing projects auto-migrate on their next reset (copy DA → re-register Helix at new URL → patch manifest → delete old DA site). The original Phase 2 plan called for that migration plus a follow-up cleanup batch; the migration is done, this entry is now scoped to the cleanup batch.
 
 ## Provenance
 
-When `23efd831` shipped, three pieces of "legacy compatibility" infrastructure were left in the codebase to support storefronts that hadn't yet been reset on a post-migration build:
+When `938dddc7` shipped, three pieces of "legacy compatibility" infrastructure were left in the codebase to support storefronts that hadn't yet been reset on a post-migration build:
 
-- `SiteRegistrationParams.legacyLookupKey` and the `cleanUpLegacyRegistration` branch in `ConfigurationService.updateSiteConfig` (commit `85a7f288`) — deletes the orphan registration at the legacy DA-keyed URL during reset.
+- `SiteRegistrationParams.legacyLookupKey` and the `cleanUpLegacyRegistration` branch in `ConfigurationService.updateSiteConfig` (commit `c8d37d60`) — deletes the orphan registration at the legacy DA-keyed URL during reset.
 - The four-argument `buildSiteConfigParams(repoOwner, repoName, daLiveOrg, daLiveSite, ...)` signature — passes the DA coords separately even though they now always match the repo coords.
 - The `daLiveSite` field on `eds-storefront` instance metadata in the project manifest — duplicates `githubRepo` since the names are locked together.
 
-All three become dead code once every active storefront has been reset at least once on a post-`23efd831` build. Until then they remain load-bearing for the heal-on-first-reset path.
+All three become dead code once every active storefront has been reset at least once on a post-`938dddc7` build. Until then they remain load-bearing for the heal-on-first-reset path.
 
 ## Goal / Scope
 
@@ -95,7 +95,7 @@ Run when:
 - Telemetry shows zero `storefrontNameMigration` activations across the SC team for at least 30 days (no one is hitting the heal path anymore), OR
 - A clean-codebase pass needs to retire transitional infrastructure (e.g., a structural baseline cycle).
 
-The amount of "carried" code is small — Batch 5 is a single-day commit, not a feature. It's pure deletion, with no behavior change for any storefront that's already on the post-`23efd831` model.
+The amount of "carried" code is small — Batch 5 is a single-day commit, not a feature. It's pure deletion, with no behavior change for any storefront that's already on the post-`938dddc7` model.
 
 ## Execution Plan
 
@@ -108,4 +108,4 @@ Single batch. All-or-nothing — partial cleanups create more dead code than the
 
 ## Kickoff prompt
 
-> Pick up the `2026-06-08-rename-existing-da-content-to-repo-name` backlog item — Batch 5 cleanup only (the user-facing migration already shipped in `23efd831` + `b2169699`). Retire `SiteRegistrationParams.legacyLookupKey`, the `cleanUpLegacyRegistration` branch in `ConfigurationService.updateSiteConfig`, the fourth argument to `buildSiteConfigParams`, and the `daLiveSite` field on `eds-storefront` manifest metadata. Add a one-time loader-side strip so on-disk manifests don't keep the dead field. Read the full item; the execution plan is a single batch. Hold the work until telemetry confirms no `storefrontNameMigration` activations for 30+ days.
+> Pick up the `2026-06-08-rename-existing-da-content-to-repo-name` backlog item — Batch 5 cleanup only (the user-facing migration already shipped in `938dddc7` + `fb3fa60e`). Retire `SiteRegistrationParams.legacyLookupKey`, the `cleanUpLegacyRegistration` branch in `ConfigurationService.updateSiteConfig`, the fourth argument to `buildSiteConfigParams`, and the `daLiveSite` field on `eds-storefront` manifest metadata. Add a one-time loader-side strip so on-disk manifests don't keep the dead field. Read the full item; the execution plan is a single batch. Hold the work until telemetry confirms no `storefrontNameMigration` activations for 30+ days.

@@ -43,6 +43,7 @@ jest.mock('@/features/dashboard/services/configureBlockLibraryWork', () => ({
 
 import * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { PlainError, plain } from '@/core/utils/plainText';
 import blockLibraries from '@/features/components/config/block-libraries.json';
 import { runPendingBlockLibraryWork } from '@/features/dashboard/commands/configureBlockLibraryExecutor';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
@@ -263,7 +264,7 @@ describe('runPendingBlockLibraryWork', () => {
         ]);
     });
 
-    it('says the same when the refresh throws', async () => {
+    it('keeps a raw throw off the line: it says what failed, and what to do', async () => {
         mockApply.mockResolvedValue({ storefrontChanged: true, lines: [] });
         mockRefresh.mockRejectedValue(new Error('network down'));
 
@@ -273,8 +274,57 @@ describe('runPendingBlockLibraryWork', () => {
             {
                 level: 'warning',
                 text:
+                    // A raw throw goes to the log, never the line (PL-124 slice 5).
+                    'The storefront files were changed, but the DA.live block list was not refreshed. ' +
+                    'Run Refresh Block Library from the dashboard.',
+            },
+        ]);
+    });
+
+    it('says a cause the core knows when a raw throw carries one', async () => {
+        mockApply.mockResolvedValue({ storefrontChanged: true, lines: [] });
+        mockRefresh.mockRejectedValue(new Error('fetch failed'));
+
+        const answered = await runPendingBlockLibraryWork(withInstallPending(), makeParts(), jest.fn());
+
+        expect(answered).toEqual([
+            {
+                level: 'warning',
+                text:
                     'The storefront files were changed, but the DA.live block list was not refreshed ' +
-                    '(network down). Run Refresh Block Library from the dashboard.',
+                    '(No answer came in time). Run Refresh Block Library from the dashboard.',
+            },
+        ]);
+    });
+
+    it('says the line with no reason when the refresh fails and gives none', async () => {
+        mockApply.mockResolvedValue({ storefrontChanged: true, lines: [] });
+        mockRefresh.mockResolvedValue({ success: false });
+
+        const answered = await runPendingBlockLibraryWork(withInstallPending(), makeParts(), jest.fn());
+
+        expect(answered).toEqual([
+            {
+                level: 'warning',
+                text:
+                    'The storefront files were changed, but the DA.live block list was not refreshed. ' +
+                    'Run Refresh Block Library from the dashboard.',
+            },
+        ]);
+    });
+
+    it('keeps a sentence of ours a throw carries, inside the line without a second full stop', async () => {
+        mockApply.mockResolvedValue({ storefrontChanged: true, lines: [] });
+        mockRefresh.mockRejectedValue(new PlainError(plain('Your DA.live sign-in has expired.')));
+
+        const answered = await runPendingBlockLibraryWork(withInstallPending(), makeParts(), jest.fn());
+
+        expect(answered).toEqual([
+            {
+                level: 'warning',
+                text:
+                    'The storefront files were changed, but the DA.live block list was not refreshed ' +
+                    '(Your DA.live sign-in has expired). Run Refresh Block Library from the dashboard.',
             },
         ]);
     });

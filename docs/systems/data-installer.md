@@ -337,11 +337,11 @@ Luma's 2,046 would have taken hours. Now:
 
 ## What agents are not given
 
-Six read tools. Three groups are held back deliberately — the most reviewable
+Three groups are held back deliberately — the most reviewable
 judgement in this feature:
 
-- **Changing or deleting a pack.** The catalog is shared infrastructure with 23
-  entries other teams depend on, `delete-datapack` cascades, there is no undo and no
+- **Changing or deleting a pack.** The catalog is shared infrastructure (23
+  entries other teams depended on, 2026-10-01), `delete-datapack` cascades, there is no undo and no
   ownership guard. One agent typo removes a colleague's demo. Writing into it at all is not
   offered to agents (D7, datapack-simplification Phase 8): our accounts cannot write there, and the
   screen hides it too (`INSTALLER_WRITES_SHOWN`). `create_datapack` saves into the SC's own
@@ -473,8 +473,8 @@ per kind (products, gift cards, categories, cart rules, customers, companies, cu
 catalogs, attributes, attribute sets), and clicking one opens that kind's checklist. Each kind is listed when first opened,
 from the project's store with its own credential (`list-datapack-export-items`, `storeItems.ts`),
 scoped to its website where Commerce scopes the thing, Commerce's own left out. The cards show at
-once, and a kind with none is greyed out without a click: `count-datapack-export-items` reads all ten
-kinds' `total_count` at once (`pageSize=1`, `storeItems.ts`), reads only, with no agent tool since
+once, and a kind with none is greyed out without a click: `count-datapack-export-items` reads every
+kind's `total_count` at once (`pageSize=1`, `storeItems.ts`), reads only, with no agent tool since
 `list_datapack_export_items` answers per kind. Only a count of none is shown or acted on. Cart rules
 and companies are scoped in code after their read, so theirs count the whole store and grey only when
 the whole store has none; a failed count says nothing. Any other card stays clickable until its list
@@ -544,10 +544,19 @@ three things differed:
 
 A data type the service has no schema for, store configuration, is refused before any write too.
 
+**A copy or a file load where nothing landed takes its empty datapack away again** (DI-30 and DI-31;
+owner, 2026-12-03: yes for the copy, in that case only, and yes for the file load, under the same
+rules). It is the one thing Demo Builder deletes from the Data Installer, in
+`removeEmptyInstallerCopy` (`emptyInstallerCopy.ts`), and only when this run created the datapack, the
+store itself refused every data type, and the store, asked again, says it holds nothing. A gateway's
+timeout, an answer that does not say, or a read that fails leaves the datapack there, and the SC reads
+that it may still be in the Data Installer. The service cannot delete on a condition, so data someone
+else adds between that read and the delete would go with it.
+
 **Not offered on screen yet** (owner, 2026-11-06): the Data Installer does not let our accounts write
-to it, so Copy to the Data Installer would fail every time. The button is off
-(`COPY_TO_INSTALLER_SHOWN` in `PackActions.tsx`, one line to turn on once access exists). The agent
-tools stay, and a refusal for who we are (401 or 403) answers in plain words
+to it, so writing there would fail every time. Copy to the Data Installer, and the Data Installer as Add
+from File's destination, are off (`INSTALLER_WRITES_SHOWN` in `installerWrites.ts`, one line to turn on
+once access exists), and agents have neither. A refusal for who we are (401 or 403) answers in plain words
 (`INSTALLER_WRITE_REFUSED`) rather than the service's.
 
 ### An ACO pack from a Commerce store
@@ -754,6 +763,9 @@ store yet; the step 14 plan's live-test script covers them.
 | Rows | What happens |
 |---|---|
 | Swatch attributes (`swatch_visual`, `swatch_text`) | made in the service's two steps: the attribute, then each option with its swatch as its value |
+| Options of a yes/no attribute, or of any but a dropdown, multi-select or swatch, in the pack or in the store | never sent, counted or compared: Commerce has Yes and No of its own and lists no other (DI-32) |
+| An option Commerce does not list back | skipped with the products that need it, and the install goes on; nothing of it is recorded, and the next install tries it again |
+| An attribute's flag that says "string" (an API reference's sample text) | left out, so Commerce uses its own default |
 | A company region named by `region_code` or by name | turned into its region id from the country's regions; a region the country lacks stops the install, naming it, before anything is made for that company |
 | Shared-catalog product SKUs | the spaces around them are trimmed; their case is kept |
 | A product's `additional_attributes` object | turned into custom attributes; the row's own custom attribute of the same code wins |

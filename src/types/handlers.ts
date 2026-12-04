@@ -14,6 +14,7 @@ import type { CreationPauseNotice } from './webview';
 import type { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
 import type { ErrorLogger } from '@/core/logging/errorLogger';
 import type { StepLogger } from '@/core/logging/stepLogger';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ProgressUnifier } from '@/core/utils/progressUnifier/ProgressUnifier';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import type { ComponentRegistryManager } from '@/features/components/services/ComponentRegistryManager';
@@ -236,8 +237,14 @@ export type MessageHandler<P = unknown, R = HandlerResponse> = (
 export interface HandlerResponse {
     success: boolean;
     data?: unknown;
-    error?: string;
+    error?: PlainText;
     message?: string;
+    /**
+     * For agents only (PL-124): raw text and words meant only for an agent ("Call again with
+     * changes:\"drop\""). No webview reads it (`tests/sop/agent-detail-off-screen.test.ts`), and
+     * an agent's failure warning shows `error` only (`agentOutcome.ts`).
+     */
+    agentDetail?: string;
     [key: string]: unknown;
 }
 

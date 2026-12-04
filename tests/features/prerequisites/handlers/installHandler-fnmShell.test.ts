@@ -167,7 +167,7 @@ describe('Install Handler - FNM Shell Options', () => {
         // Should send install-complete message
         expect(mockContext.sendMessage).toHaveBeenCalledWith(
             'prerequisite-install-complete',
-            expect.objectContaining({ index: 0, continueChecking: true })
+            { index: 0, continueChecking: true, nothingToInstall: true }
         );
     });
 
@@ -195,7 +195,7 @@ describe('Install Handler - FNM Shell Options', () => {
             expect.objectContaining({
                 index: 0,
                 status: 'error',
-                message: expect.stringContaining('fnm command failed'),
+                message: 'The installation failed.',
             })
         );
     });

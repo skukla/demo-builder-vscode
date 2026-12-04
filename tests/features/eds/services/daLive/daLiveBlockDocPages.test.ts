@@ -11,6 +11,7 @@
 
 import { DaLiveBlockDocPages } from '@/features/eds/services/daLive/daLiveBlockDocPages';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { DaLiveApiClient } from '@/features/eds/services/daLive/daLiveApiClient';
 import type { DaLiveSourceOperations } from '@/features/eds/services/daLive/daLiveSourceOperations';
 import { createMockLogger } from '../../../../helpers/loggerFake';
@@ -89,7 +90,7 @@ describe('getBlocksWithDocs', () => {
 
     it('lets a DaLiveAuthError the request throws through', async () => {
         const { apiClient, fetchWithRetry } = client([]);
-        fetchWithRetry.mockRejectedValue(new DaLiveAuthError('Not authenticated.'));
+        fetchWithRetry.mockRejectedValue(new DaLiveAuthError(plain('Not authenticated.')));
 
         await expect(docPages(apiClient).getBlocksWithDocs('org', 'site', blocks(['a'])))
             .rejects.toBeInstanceOf(DaLiveAuthError);

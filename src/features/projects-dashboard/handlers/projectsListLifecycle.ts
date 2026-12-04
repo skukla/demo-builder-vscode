@@ -9,6 +9,8 @@
 
 import * as vscode from 'vscode';
 import { resolveProjectFromPath } from './projectFromPath';
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { renameProjectCore } from '@/features/projects-dashboard/services/projectRenameService';
 import { extractSettingsFromProject } from '@/features/projects-dashboard/services/settingsSerializer';
@@ -93,7 +95,7 @@ export const handleEditProject: MessageHandler<{ projectPath: string }> = async 
         context.logger.error('Failed to edit project', error instanceof Error ? error : undefined);
         return {
             success: false,
-            error: 'Failed to edit project',
+            error: plain('Failed to edit project'),
         };
     }
 };
@@ -114,7 +116,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
     if (!payload?.projectPath || !payload?.newName) {
         return {
             success: false,
-            error: 'Project path and new name are required',
+            error: plain('Project path and new name are required'),
         };
     }
 
@@ -123,7 +125,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
     } catch {
         return {
             success: false,
-            error: 'Invalid project path',
+            error: plain('Invalid project path'),
         };
     }
 
@@ -133,7 +135,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
     if (!project) {
         return {
             success: false,
-            error: 'Project not found',
+            error: PROJECT_NOT_FOUND,
         };
     }
 
@@ -151,7 +153,7 @@ export const handleRenameProject: MessageHandler<{ projectPath: string; newName:
  *
  * Pinned projects render first on the projects dashboard (alphabetical
  * within the pinned and unpinned groups). The flag is persisted to the
- * project's `.demo-builder.json` manifest via `stateManager.saveProject`.
+ * project's `.demo-builder.json` manifest via `saveProjectConfigOnly`.
  */
 export const handleSetProjectPinned: MessageHandler<{
     projectPath: string;
@@ -161,13 +163,13 @@ export const handleSetProjectPinned: MessageHandler<{
     payload?: { projectPath: string; pinned: boolean },
 ): Promise<HandlerResponse> => {
     if (!payload?.projectPath || typeof payload.pinned !== 'boolean') {
-        return { success: false, error: 'projectPath and pinned (boolean) are required' };
+        return { success: false, error: plain('Choose a project to pin.'), agentDetail: 'projectPath and pinned (boolean) are required' };
     }
 
     try {
         validateProjectPath(payload.projectPath);
     } catch {
-        return { success: false, error: 'Invalid project path' };
+        return { success: false, error: plain('Invalid project path') };
     }
 
     try {
@@ -175,7 +177,7 @@ export const handleSetProjectPinned: MessageHandler<{
             payload.projectPath,
         );
         if (!project) {
-            return { success: false, error: 'Project not found' };
+            return { success: false, error: PROJECT_NOT_FOUND };
         }
         // Use saveProjectConfigOnly — saveProject would replace currentProject
         // and fire onProjectChanged, side effects we don't want from the
@@ -194,17 +196,17 @@ export const handleSetProjectPinned: MessageHandler<{
             pinned: { projectPath: payload.projectPath, pinned: payload.pinned },
             // NAME the confirming read. The tier-2 battery run (2026-08-28)
             // measured an agent burning 13 shell calls looking for this state
-            // on DISK after a successful pin — it lives in extension storage,
-            // where ls can never see it, and nothing said so.
+            // on disk after a successful pin, because nothing said where it is:
+            // in the project's manifest, which list_projects reads back.
             verify:
-                'Confirmed. Pinned state lives in extension storage (not a file) — ' +
-                're-check with list_projects, never the filesystem.',
+                "Confirmed. Whether a project is pinned is saved in its manifest (.demo-builder.json). " +
+                'To check, call list_projects: it shows pinned only on a pinned project.',
         };
     } catch (error) {
         context.logger.error(
             'Failed to set project pinned state',
             error instanceof Error ? error : undefined,
         );
-        return { success: false, error: 'Failed to set project pinned state' };
+        return { success: false, error: plain('Failed to set project pinned state') };
     }
 };

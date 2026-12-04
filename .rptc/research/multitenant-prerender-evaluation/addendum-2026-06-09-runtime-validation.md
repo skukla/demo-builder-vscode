@@ -1,6 +1,6 @@
 # Addendum: Runtime validation against develop (2026-06-09)
 
-**Captured**: 2026-06-09 (after `e07daca9` landed on develop)
+**Captured**: 2026-06-09 (after `113c259d` landed on develop)
 **Tester**: live curl probes against `skukla/citisignal-b2b` — a storefront created earlier the same day on current `develop` with the overlay registered (`byom.enabled` default true, default overlay URL).
 **Purpose**: validate three claims from the original research before any Phase 1 implementation: (a) the overlay-at-runtime model in §0, (b) the open §3.1 item on server-side `/config.json` fetchability, (c) whether case-sensitivity (not addressed in the original) is a real gap.
 

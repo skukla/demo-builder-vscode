@@ -27,6 +27,7 @@ import {
     SyncStorefrontCommand,
     type SyncStorefrontOutcome,
 } from './syncStorefront.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { StateManager } from '@/core/state/stateManager';
 import {
     answerOperationPrompt,
@@ -319,7 +320,7 @@ describe('the push that follows a clean rebase', () => {
     });
 
     it('a Helix failure after the push is a warning, not an error', async () => {
-        syncAndPublishMock.mockRejectedValueOnce(new HelixApiError('preview 500', 500));
+        syncAndPublishMock.mockRejectedValueOnce(new HelixApiError(plain("Adobe couldn't preview the page."), 'preview 500', 500));
 
         await runCommand();
 

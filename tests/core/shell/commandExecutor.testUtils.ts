@@ -50,8 +50,8 @@ export interface MockExecaResult {
  * `MockExecaSubprocess` is an EventEmitter carrying the eight members
  * `CommandExecutor` actually touches; `ExecaChildProcess` is a much larger type no
  * object literal can satisfy. Every call site therefore wrote
- * `mockReturnValue(subprocess)` — 49 of them across 8 suites, each switching
- * off checking of the whole statement to get past one assignment.
+ * `mockReturnValue(subprocess)` — 49 of them across 8 suites on 2026-09-01, each
+ * switching off checking of the whole statement to get past one assignment.
  *
  * The intersection puts that cast HERE, once, and names what it is pretending to be.
  * Call sites need no cast at all: they still reach `.stdout.emit(...)` through the

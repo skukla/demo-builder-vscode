@@ -1,6 +1,6 @@
 # Plan: Edit applies only what changed (PL-75)
 
-Written 2026-10-13 from two read-only maps of the code at `9107c703b`. Owner's direction:
+Written 2026-10-13 from two read-only maps of the code at `e487c310b`. Owner's direction:
 "when they change an existing project, they expect more of an edit behavior", and "a
 backend switch is rare". Background and the rejected directions:
 `.rptc/research/edit-configure-architecture/research.md`, `.rptc/backlog/2026-10-12-edit-applies-only-what-changed.md`.

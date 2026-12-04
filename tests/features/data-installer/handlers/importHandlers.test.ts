@@ -74,7 +74,9 @@ describe('start-datapack-import', () => {
 
         expect(startImport).not.toHaveBeenCalled();
         expect(result.success).toBe(false);
-        expect(result.error).toMatch(/Must provide one of/);
+        // The service's own words go to agents; the SC reads ours (PL-124 slice 5).
+        expect(result.error).toBe('The Data Installer rejected this install request.');
+        expect(result.agentDetail).toMatch(/Must provide one of/);
     });
 
     it('returns the activation id once accepted', async () => {

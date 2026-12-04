@@ -44,6 +44,7 @@ import { StoreConfigurationRow } from './StoreConfigurationRow';
 import { StageWait } from '@/core/ui/components/feedback/StageWait';
 import { Drawer } from '@/core/ui/components/ui/Drawer';
 import { PanelRow } from '@/core/ui/components/ui/PanelRow';
+import type { PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { DatapackId } from '@/types/datapack';
 
@@ -85,7 +86,7 @@ export interface DatapackDetailPanelProps {
      * Rename the SC's own library pack (datapack-engine step 07), through the house
      * `InlineRenameField`: resolve null on success, or the reason to show inline.
      */
-    onRename?: (id: DatapackId, displayName: string) => Promise<string | null>;
+    onRename?: (id: DatapackId, displayName: string) => Promise<PlainText | null>;
     /** The warning a delete carries when this SC shared the pack in a project file. */
     sharedInFile?: string;
     /** The SC's own pack was shared or stopped being shared (owner, 2026-10-30). Stable. */

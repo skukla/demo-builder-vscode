@@ -66,6 +66,7 @@ describe('the whole summary', () => {
             'MCP Server (in-extension):',
             '  Reachable: Yes (1 tool)',
             '  sign_in tool: ✅ present',
+            "  Tools in every window's chats: claude, copilot",
             '',
             'Settings you have set that this extension NO LONGER READS:',
             '  ⚠️  demoBuilder.eds.defaultOrg',
@@ -123,6 +124,7 @@ describe('the whole summary', () => {
             'MCP Server (in-extension):',
             '  Reachable: Yes (1 tool)',
             '  sign_in tool: \u2705 present',
+            "  Tools in every window's chats: claude, copilot",
             '',
             'GitHub / AEM credential:',
             '  Signed in as: sc',
@@ -228,33 +230,46 @@ describe('the MCP section', () => {
     // silently elided mid-string, which reads as a corrupted tool name. The
     // count plus the sign_in check is the actionable part.
     it('counts the tools instead of listing them', () => {
-        expect(mcpSection({ running: true, tools: ['sign_in', 'get_current_project'], hasSignIn: true })).toStrictEqual([
+        expect(mcpSection({ running: true, everyWindow: ['claude', 'copilot'], tools: ['sign_in', 'get_current_project'], hasSignIn: true })).toStrictEqual([
             'MCP Server (in-extension):',
             '  Reachable: Yes (2 tools)',
             '  sign_in tool: ✅ present',
+            "  Tools in every window's chats: claude, copilot",
         ]);
     });
 
     // A server that answered with no tools is a real and different state from
     // a server that did not answer, and it must not be inflated into one.
     it('reports zero tools when the server listed none', () => {
-        expect(mcpSection({ running: true, hasSignIn: false })).toStrictEqual([
+        expect(mcpSection({ running: true, everyWindow: ['claude', 'copilot'], hasSignIn: false })).toStrictEqual([
             'MCP Server (in-extension):',
             '  Reachable: Yes (0 tools)',
             '  sign_in tool: ❌ missing',
+            "  Tools in every window's chats: claude, copilot",
         ]);
     });
 
     it('carries the probe’s reason when the server is not running', () => {
-        expect(mcpSection({ running: false, error: 'socket not found' })).toStrictEqual([
+        expect(mcpSection({ running: false, everyWindow: ['claude', 'copilot'], error: 'socket not found' })).toStrictEqual([
             'MCP Server (in-extension):',
             '  Reachable: No',
             '  Reason: socket not found',
+            "  Tools in every window's chats: claude, copilot",
         ]);
     });
 
     it('says "unknown" rather than nothing when the probe gave no reason', () => {
-        expect(mcpSection({ running: false })[2]).toBe('  Reason: unknown');
+        expect(mcpSection({ running: false, everyWindow: ['claude', 'copilot'] })[2]).toBe('  Reason: unknown');
+    });
+
+    it.each([
+        [['claude'] as const, 'claude'],
+        [[] as const, 'none'],
+    ])('says which agents have it in every window, and what turns on the rest (AI-84): %j', (agents, said) => {
+        expect(mcpSection({ running: true, everyWindow: [...agents], hasSignIn: true }).at(-1)).toBe(
+            `  Tools in every window's chats: ${said}` +
+                ' (to turn on: "Demo Builder: Turn On AI Tools in Every Window")',
+        );
     });
 });
 

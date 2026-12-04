@@ -16,6 +16,7 @@
  * @module features/dashboard/handlers/demoPackageHandlers
  */
 
+import { plain } from '@/core/utils/plainText';
 import { packReadsFor } from '@/features/data-installer/handlers/recordedPackHandlers';
 import { availabilityOf } from '@/features/data-installer/services/recordedPack';
 import { getGitHubServices } from '@/features/eds/handlers/edsHelpers';
@@ -51,8 +52,9 @@ import type {
     ShareDatapackChecks,
 } from '@/types/webviewRequests';
 
-export const EDS_ONLY =
-    'Only an Edge Delivery project can become a demo package from here. A headless demo is handed over by pushing your clone to a repository and sending the link.';
+export const EDS_ONLY = plain(
+    'Only an Edge Delivery project can become a demo package from here. A headless demo is handed over by pushing your clone to a repository and sending the link.',
+);
 
 function linkFor(storefront: OwnStorefront): string {
     return `https://github.com/${storefront.owner}/${storefront.repo}`;
@@ -103,7 +105,7 @@ async function candidate(
 ): Promise<{ project: Project; storefront: OwnStorefront } | { response: HandlerResponse }> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { response: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND } };
+        return { response: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND } };
     }
     const storefront = ownStorefrontOf(project);
     if (!storefront) {
@@ -142,7 +144,7 @@ function checkDeps(context: HandlerContext): PackageCheckDeps {
  */
 export const handleGetShareDatapackCheck: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
-    if (!project) return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+    if (!project) return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     // With each custom integration's: a file names its repository, not its code (walk F240).
     const deps = checkDeps(context);
     const checks = [...(await datapackChecks(project, deps.datapackAvailability)), ...(await customIntegrationChecks(project, deps))];

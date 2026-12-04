@@ -20,6 +20,7 @@
 import { z } from 'zod';
 import { needsUser } from './handoff';
 import type { ToolDescriptor } from './toolDescriptors';
+import { plain } from '@/core/utils/plainText';
 import { prerequisitesHandlers } from '@/features/prerequisites/handlers/prerequisitesHandlers';
 import { projectCreationHandlers } from '@/features/project-creation/handlers/ProjectCreationHandlerRegistry';
 
@@ -138,7 +139,7 @@ export const STATUS_DESCRIPTORS: ToolDescriptor[] = [
             args.backendType === 'paas'
                 ? needsUser({
                       reason: 'secret-entry',
-                      what: 'Enter the Commerce admin username and password',
+                      what: plain('Enter the Commerce admin username and password'),
                       where: { command: 'demoBuilder.configureProject' },
                       tellUser:
                           'PaaS store discovery signs in with your Commerce admin credentials. ' +

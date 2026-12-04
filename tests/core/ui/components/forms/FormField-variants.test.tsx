@@ -20,6 +20,7 @@ import { Item, Picker, TextField } from '@adobe/react-spectrum';
 import { FieldHelpButton } from '@/core/ui/components/forms/FieldHelpButton';
 import { FormField, type FormFieldProps } from '@/core/ui/components/forms/FormField';
 import { renderWithProviders } from '../../../../helpers/react-test-utils';
+import { plain } from '@/core/utils/plainText';
 
 jest.mock('@adobe/react-spectrum', () => ({
     Provider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
@@ -68,7 +69,7 @@ describe('FormField defaults', () => {
     beforeEach(() => jest.clearAllMocks());
 
     it('leaves a field optional, unerrored and unmarked when only the basics are given', () => {
-        renderWithProviders(field({ error: 'Invalid URL' }));
+        renderWithProviders(field({ error: plain('Invalid URL') }));
 
         const props = lastProps(textField);
         expect(props.isRequired).toBe(false);
@@ -78,7 +79,7 @@ describe('FormField defaults', () => {
     });
 
     it('marks the field required and shows the error once asked to', () => {
-        renderWithProviders(field({ required: true, error: 'Invalid URL', showError: true }));
+        renderWithProviders(field({ required: true, error: plain('Invalid URL'), showError: true }));
 
         const props = lastProps(textField);
         expect(props.isRequired).toBe(true);

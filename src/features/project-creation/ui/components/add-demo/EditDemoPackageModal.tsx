@@ -20,6 +20,8 @@ import React, { useState } from 'react';
 import { COPY } from './addDemoFlow';
 import { FormDialog } from '@/core/ui/components/ui/FormDialog';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { AddedDemo } from '@/types/projectFile';
 import type { EditAddedDemoRequest, EditAddedDemoResult } from '@/types/webviewRequests';
 
@@ -35,7 +37,7 @@ const EDIT_COPY = {
     title: 'Edit Demo Package',
     save: 'Save',
     failed: "Couldn't Save the Changes",
-    fallback: 'Try again.',
+    fallback: plain('Try again.'),
     repository: 'GitHub Repository',
     repositoryWhy: 'To use a different repository, remove this demo package and add it again.',
 } as const;
@@ -44,7 +46,7 @@ function Journey({ demo, onClose, onSaved }: EditDemoPackageModalProps & { demo:
     const [name, setName] = useState(demo.name);
     const [description, setDescription] = useState(demo.description ?? '');
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<PlainText | undefined>(undefined);
 
     const save = async (): Promise<void> => {
         setSaving(true);
@@ -55,7 +57,7 @@ function Journey({ demo, onClose, onSaved }: EditDemoPackageModalProps & { demo:
                 name,
                 description,
             };
-            const answer = await webviewClient.request<{ success: boolean; error?: string; result?: EditAddedDemoResult }>(
+            const answer = await webviewClient.request<{ success: boolean; error?: PlainText; result?: EditAddedDemoResult }>(
                 'edit-added-demo',
                 request,
             );
@@ -69,7 +71,7 @@ function Journey({ demo, onClose, onSaved }: EditDemoPackageModalProps & { demo:
             onSaved(answer.result.demo);
             onClose();
         } catch (failure) {
-            setError((failure as Error).message || EDIT_COPY.fallback);
+            setError(failureSentence(plain("Saving the changes didn't finish"), failure));
             setSaving(false);
         }
     };

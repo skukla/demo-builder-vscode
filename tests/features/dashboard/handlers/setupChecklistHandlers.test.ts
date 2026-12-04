@@ -86,17 +86,17 @@ describe('getSetupChecklist', () => {
     // integration's own workspace when it has one, else the project's.
     it("names the integration's Adobe project and workspace in the App Management step", async () => {
         const { context, project } = setup();
-        project.adobe = { ...project.adobe, projectTitle: 'Kukla Tailspin', workspaceTitle: 'Production' };
+        project.adobe = { ...project.adobe, projectTitle: 'Acme Tailspin', workspaceTitle: 'Production' };
         const listing = async () => {
             const result = await handleGetSetupChecklist(context, { id: 'erp-integration' });
             const items = (result.data as { items: Array<{ id: string; enter?: string[] }> }).items;
             return items.find((item) => item.id === 'app-management-listing')?.enter;
         };
-        expect(await listing()).toStrictEqual(['Kukla Tailspin', 'Production']);
+        expect(await listing()).toStrictEqual(['Acme Tailspin', 'Production']);
 
         const component = project.appBuilderComponents?.['erp-integration'];
         if (component) component.workspace = { id: '1', name: 'TailspinERP1', title: 'Tailspin ERP' };
-        expect(await listing()).toStrictEqual(['Kukla Tailspin', 'Tailspin ERP']);
+        expect(await listing()).toStrictEqual(['Acme Tailspin', 'Tailspin ERP']);
     });
 });
 
@@ -201,15 +201,16 @@ describe('checkSetupSteps', () => {
     });
 
     it('leaves the state alone when Adobe sign-in is missing, and says why', async () => {
-        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.' });
+        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe again.' });
         const { context, saved } = setup({ 'company-catalogs': { state: 'done' } });
-        await handleCheckSetupSteps(context, { id: 'erp-integration' });
+        const result = await handleCheckSetupSteps(context, { id: 'erp-integration' });
+        expect(result.agentDetail).toContain('Error: Adobe sign-in required.');
         expect(mockSendRest).not.toHaveBeenCalled();
         expect(
             saved()?.appBuilderComponents?.['erp-integration'].setupSteps?.['company-catalogs']
         ).toMatchObject({
             state: 'done',
-            note: 'Could not check: Adobe sign-in required.',
+            note: 'Could not check: Sign in to Adobe again.',
         });
     });
 
@@ -324,7 +325,7 @@ describe('prepareSetupChecks', () => {
     });
 
     it('says not ready when the sign-in is refused, without failing', async () => {
-        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.' });
+        mockResolveRestTarget.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe again.' });
         const { context } = setup();
         expect(await handlePrepareSetupChecks(context, { id: 'erp-integration' })).toStrictEqual({
             success: true,

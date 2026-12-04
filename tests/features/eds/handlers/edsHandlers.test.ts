@@ -74,7 +74,7 @@ describe('edsHandlers', () => {
             expect(hasHandler(edsHandlers, 'get-store-structure')).toBe(true);
         });
 
-        it('should have exactly 15 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             // Given: edsHandlers object
             // When: Getting registered types
             const types = getRegisteredTypes(edsHandlers);

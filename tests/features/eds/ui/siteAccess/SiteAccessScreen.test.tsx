@@ -19,6 +19,7 @@ import { asDisplayName } from '@/core/utils/projectDisplayName';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { SITE_ACCESS_PROGRESS_MESSAGE } from '@/types/messages';
 import type { SiteAccessChangeResult, SiteAccessView } from '@/types/webviewPayloads';
+import { plain } from '@/core/utils/plainText';
 
 const VIEW: SiteAccessView = {
     admins: {
@@ -124,7 +125,7 @@ describe('SiteAccessScreen', () => {
 
     it('confirms a removal before sending it, and shows what happened', async () => {
         const after: SiteAccessChangeResult = {
-            notice: { tone: 'success', message: 'owner@x.example is no longer a configuration admin.' },
+            notice: { tone: 'success', message: plain('owner@x.example is no longer a configuration admin.') },
             view: { ...VIEW, admins: { ...VIEW.admins!, people: [] } },
         };
         answer({
@@ -153,7 +154,7 @@ describe('SiteAccessScreen', () => {
 
     it('gives content access by default from the Give Access dialog', async () => {
         const after: SiteAccessChangeResult = {
-            notice: { tone: 'success', message: 'new@x.example can now read this content.' },
+            notice: { tone: 'success', message: plain('new@x.example can now read this content.') },
             view: VIEW,
         };
         answer({
@@ -206,7 +207,7 @@ describe('SiteAccessScreen', () => {
                 people: [],
                 notice: {
                     tone: 'warning',
-                    message: 'You hold no admin role on acme/shop.',
+                    message: plain('You hold no admin role on acme/shop.'),
                     links: [{ id: 'code-sync-app', label: 'Open Code Sync App' }],
                     offerWait: true,
                 },

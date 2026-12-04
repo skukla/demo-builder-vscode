@@ -19,3 +19,7 @@ opening the dialog.
 
 The repo is not ours, so this is a report to its owner: import the default and pass it the
 fragment's content, or export an `openModal` from the modal block.
+
+## Shipped so far
+
+- 2026-12-03  Still there at b1065ca, and it comes from Adobe's template (EDS-93). Fix tried in a local copy; a message for Isle5's owner is written for the owner to send.

@@ -22,7 +22,7 @@
  */
 
 import { type Dispatch, useCallback, useReducer } from 'react';
-import type { ImportJobRecord } from '../../types';
+import type { ImportJobRecord, ValidationResult } from '../../types';
 import type { ResultContent } from '../components/importResult';
 import {
     datapackJob,
@@ -41,6 +41,7 @@ import { type StartExtra, useJobStart } from './useJobStart';
 import { useJobStatus } from './useJobStatus';
 import { type JobSwitch, useJobSwitch } from './useJobSwitch';
 import { restoreQuestionOf, useRestoreCheck } from './useRestoreCheck';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import type { DatapackRecordsResult, RestoreQuestion } from '@/types/webviewRequests';
 
@@ -79,7 +80,7 @@ export interface DatapackJob {
     running: boolean;
     retries: number;
     /** Fix with AI had nothing to fix: the extension's refusal, for the window's problem line (step-07 P5). */
-    fixProblem?: string;
+    fixProblem?: PlainText;
     switching: JobSwitch;
     /** Restore's question, once its check answered one (J9-5 to J9-7). */
     restoreQuestion: RestoreQuestion | null;
@@ -131,7 +132,7 @@ export function useDatapackJob(args: DatapackJobArgs): DatapackJob {
     const [state, dispatch] = useReducer(datapackJob, args.kind, startJob);
     const checks = useJobReads(args);
     const { target, table, pack } = checks;
-    const dry = useDataInstallerRequest<{ valid: boolean; reason?: string }>('validate-datapack-import');
+    const dry = useDataInstallerRequest<ValidationResult>('validate-datapack-import');
     const records = useDataInstallerRequest<DatapackRecordsResult>('get-datapack-records');
     const watch = useJobStatus(state);
     const body = useRequestBody(args, target.value, pack);

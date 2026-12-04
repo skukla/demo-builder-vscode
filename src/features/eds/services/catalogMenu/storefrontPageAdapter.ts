@@ -9,6 +9,7 @@
  */
 
 import type { StorefrontPages } from './ownedPages';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { resolveDaPath } from '@/features/eds/services/daLive/daLiveContentHelpers';
 import { listDaLivePages } from '@/features/eds/services/daLive/daLivePageWalk';
 import type { DaLiveSourceOperations } from '@/features/eds/services/daLive/daLiveSourceOperations';
@@ -19,6 +20,10 @@ export interface PageTransport {
     daLive: Pick<DaLiveSourceOperations, 'readSource' | 'createSource' | 'deleteSource' | 'listDirectory'>;
     helix: Pick<HelixService, 'previewAndPublishPage' | 'unpublishPage'>;
 }
+
+/** What DA.live refusing a write or a delete means; its own words go to the log. */
+export const NOT_SAVED = plain("DA.live didn't save it");
+export const NOT_DELETED = plain("DA.live didn't delete it");
 
 /** DA source path for a web path — `/nav` → `nav.html`. The content pipeline's own rule. */
 function sourcePathOf(webPath: string): string {
@@ -82,24 +87,27 @@ export function createStorefrontPages(
             const res = await transport.daLive.readSource(org, site, sourcePathOf(path), Number.POSITIVE_INFINITY);
             if (res.status === 404) return null;
             if (res.status < 200 || res.status >= 300) {
-                throw new Error(`Could not read ${path}: HTTP ${res.status}`);
+                throw new PlainError(
+                    plainLine`Could not read ${plainName(path)}`,
+                    `Could not read ${path}: HTTP ${res.status}`,
+                );
             }
-            if (res.truncated) throw new Error(`Could not read all of ${path}`);
+            if (res.truncated) throw new PlainError(plainLine`Could not read all of ${plainName(path)}`);
             return res.body;
         },
         async write(path, html) {
             const written = await transport.daLive.createSource(org, site, sourcePathOf(path), html, {
                 overwrite: true,
             });
-            if (!written.success) throw new Error(written.error ?? `Could not write ${path}`);
+            if (!written.success) throw new PlainError(NOT_SAVED, written.error);
             await transport.helix.previewAndPublishPage(org, site, path);
         },
         async remove(path) {
             if (!(await transport.helix.unpublishPage(org, site, path))) {
-                throw new Error(`Could not unpublish ${path}; its source was left in place`);
+                throw new PlainError(plainLine`Could not unpublish ${plainName(path)}; its source was left in place`);
             }
             const deleted = await transport.daLive.deleteSource(org, site, sourcePathOf(path));
-            if (!deleted.success) throw new Error(deleted.error ?? `Could not delete ${path}`);
+            if (!deleted.success) throw new PlainError(NOT_DELETED, deleted.error);
         },
     };
 }

@@ -3,7 +3,7 @@
 - **Date:** 2026-07-16
 - **Type:** Codebase + history research (three parallel agents) + product audit
 - **Status:** Complete. Decision taken so far: **remove the edit-DRAFT subsystem** (the
-  autosave-while-editing feature, shipped 2026-07-15 `bb489a0e`) — removed same-day. The
+  autosave-while-editing feature, shipped 2026-07-15 `2656630c`) — removed same-day. The
   **parent question** (remove Edit Project entirely) is an OPEN product decision; this doc is
   its decision record.
 
@@ -31,8 +31,8 @@ cracks" — **inverts cause and effect**. The founding docs
 NOTHING was changeable post-creation. What the memory reflects: after edit existed, it became
 the primary **detector** of persistence cracks — the only flow that round-trips the manifest
 into wizard state and rebuilds from it. Five "field silently lost" incidents were discovered
-through edit (`patches` c111de06, `repoUrl` a7bcb739, `selectedFeaturePacks` e918d844,
-`selectedPackage` 04487686, the mesh dual-flow key dd4e202a).
+through edit (`patches` b4b47704, `repoUrl` 32b022b9, `selectedFeaturePacks` dde36dfd,
+`selectedPackage` 04487686, the mesh dual-flow key 7983fc78).
 
 ### The amplifier property (the load-bearing finding)
 Edit's Finish rebuilds the manifest from whatever the wizard rehydrated
@@ -111,7 +111,7 @@ LOC) + ~520 test LOC + 2 registry handlers (`save-edit-draft`/`clear-edit-draft`
    cancellable; warn-on-close is unimplementable).
 2. **One week of live history: the hazard fired, the benefit never did.** A stale pre-fix
    draft carrying `selectedOptionalDependencies: []` silently overrode the mesh-seeding fix
-   (dd4e202a review, Tier-2 finding) — the draft MASKED a bug fix. No restore-saved-work event
+   (7983fc78 review, Tier-2 finding) — the draft MASKED a bug fix. No restore-saved-work event
    on record.
 3. **The hazard is structural: silent stale snapshot beats fresh truth.** No staleness/hash
    guard (documented accepted risk); dashboard-side changes under an open draft silently
@@ -123,7 +123,7 @@ LOC) + ~520 test LOC + 2 registry handlers (`save-edit-draft`/`clear-edit-draft`
 round-trips are the at-risk sessions), reintroduce WITH the staleness guard designed in: store
 the seeded baseline in the draft; on restore, if the project's current seeded baseline no
 longer matches, drop the draft silently — fresh always wins. Design record:
-`.rptc/complete/edit-incremental-save/` + git history (`bb489a0e` in, removal commit out).
+`.rptc/complete/edit-incremental-save/` + git history (`2656630c` in, removal commit out).
 
 ---
 

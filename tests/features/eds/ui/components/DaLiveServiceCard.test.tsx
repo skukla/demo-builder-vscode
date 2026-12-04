@@ -15,6 +15,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { TestWrapper } from './DaLiveServiceCard.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 describe('DaLiveServiceCard', () => {
     let mockOnSetup: jest.Mock;
@@ -317,7 +318,7 @@ describe('DaLiveServiceCard', () => {
                         isAuthenticating={false}
                         isAuthenticated={false}
                         showInput={true}
-                        error="Invalid token"
+                        error={plain('Invalid token')}
                         onSetup={mockOnSetup}
                         onSubmit={mockOnSubmit}
                         onReset={mockOnReset}
@@ -400,7 +401,7 @@ describe('DaLiveServiceCard', () => {
                         isAuthenticating={false}
                         isAuthenticated={false}
                         showInput={false}
-                        error="Connection failed"
+                        error={plain('Connection failed')}
                         onSetup={mockOnSetup}
                         onSubmit={mockOnSubmit}
                         onReset={mockOnReset}

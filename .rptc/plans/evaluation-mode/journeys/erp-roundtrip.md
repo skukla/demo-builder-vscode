@@ -42,7 +42,7 @@ future pass: paste the prompt into the bodea Chat and answer as a producer.
 
 - bodea's components: `eds-storefront` (ready) + `commerce-integration-starter-kit`
   (deployed, v4.0.0) — the pre-existing starter kit must SURVIVE untouched.
-- Adobe: org 285361, project KuklaBodeaMesh, workspace Stage.
+- Adobe: org 285361, project AcmeBodeaMesh, workspace Stage.
 
 After the run, the same fields must match, and anything the journey created
 in Adobe Console must be gone.

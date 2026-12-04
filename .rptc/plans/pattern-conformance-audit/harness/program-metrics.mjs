@@ -31,7 +31,7 @@ m.testLines = Number(sh(`git ls-files 'tests/**/*.ts' 'tests/**/*.tsx' | xargs w
 // ── Architecture debt (the program's primary target) ────────────────────────
 // TWO ledgers since 2026-08-29: ADR-015 rules the extension host, ADR-017 the
 // webviews, and the split moved `hookRefs` from the first to the second
-// (cf49e8fbd). This file kept reading `arch.hookRefs` and crashed on undefined
+// (c6b847553). This file kept reading `arch.hookRefs` and crashed on undefined
 // — for as long as it took someone to run it, which was days, because nothing
 // did. Registered in tests/sop/toolingRegistry.ts now so that cannot recur.
 const arch = JSON.parse(readFileSync(`${ROOT}/tests/sop/architecture-rules.exemptions.json`, 'utf8'));

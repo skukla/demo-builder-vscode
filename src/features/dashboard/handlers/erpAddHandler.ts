@@ -37,12 +37,16 @@ import {
 } from './appBuilderComponentHandlers';
 import { previewErpAddAnswer } from './erpAddPreviewAnswer';
 import { giveAddedErpItsOwnTheme, type ErpAddTheme } from './erpAddTheme';
-import { sentence } from './erpCall';
+import { stoppedWith } from './erpCall';
+import { logOwnershipReasons } from './ownershipReasons';
 import { replaceDeployedElsewhere } from './replaceDeployedElsewhere';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { thenKnownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
+import type { RestRefusal } from '@/features/ai/server/commerceRestClient';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
@@ -109,12 +113,14 @@ interface OwnsSaid {
 }
 
 type AddOutcome = GuardableResult & {
+    /** The raw words behind a stop, for an agent (`stoppedWith`). */
+    agentDetail?: string;
     listed?: string[];
     filled?: boolean;
     /** What the add could not do though it stood: the answer's warning, and the progress window's. */
-    warning?: string;
+    warning?: PlainText;
     /** Prices still being published after the fill: said as a plain success. */
-    note?: string;
+    note?: PlainText;
     /** The website mappings the new ERP's fill filled and kept (AB-26y). */
     mapping?: ErpMappingReport;
     owns?: OwnsSaid;
@@ -149,7 +155,7 @@ function unfinishedNamed(project: Project, integrationId: string, system: AppBui
 }
 
 /** Why the rule in the payload cannot be saved (AB-64). */
-function ownsPayloadProblem(payload: AddErpRequestPayload | undefined): string | undefined {
+function ownsPayloadProblem(payload: AddErpRequestPayload | undefined): PlainText | undefined {
     return payload?.owns ? ownsProblem(payload.owns) : undefined;
 }
 
@@ -165,16 +171,16 @@ function servingIntegration(
     // told the integration "does not serve several ERPs", which sent the owner looking at the
     // wrong thing.
     if (!integration) {
-        const error = `"${integrationId}" is not in the current project (${project.name}). Open the project that has it.`;
+        const error = plainLine`"${plainName(integrationId)}" is not in the current project (${plainName(project.name)}). Open the project that has it.`;
         return { error: { success: false, error, code: ErrorCode.PROJECT_NOT_FOUND } };
     }
     const system = listedSystemOf(integration.catalogId ?? integrationId, catalog);
     if (integration.kind !== 'integration' || !system) {
-        const error = `"${integration.name ?? integrationId}" does not serve several ERPs.`;
+        const error = plainLine`"${plainName(integration.name ?? integrationId)}" does not serve several ERPs.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     if (integration.status !== 'deployed') {
-        const error = `"${integration.name ?? integrationId}" must be deployed before another ERP is added to it.`;
+        const error = plainLine`"${plainName(integration.name ?? integrationId)}" must be deployed before another ERP is added to it.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     return { system };
@@ -225,7 +231,7 @@ async function ownershipToSave(
     listId: string,
     auth: AppManagementAuth,
     authManager: AuthenticationService,
-): Promise<ErpOwnsEntry[] | { refusal: string }> {
+): Promise<ErpOwnsEntry[] | RestRefusal> {
     const owns = plan.owns ?? defaultOwnsRule({ listId });
     if (owns.mode !== 'websites') return [{ erp: listId, owns }];
     const options = await readErpOwnershipOptionsForProject(plan.project, plan.integrationId, auth, authManager, plan.credentials);
@@ -234,18 +240,18 @@ async function ownershipToSave(
     return [{ erp: listId, owns }, ...existingRulesToChange({ websites: options.websites, erps }, owns)];
 }
 
-/** Save each rule onto its ERP's list entry; the reason when the integration refused one. */
-async function saveOwnership(
-    plan: ErpAddPlan,
-    entries: ErpOwnsEntry[],
-    auth: AppManagementAuth,
-): Promise<string | undefined> {
+/** Why the rules were not saved, as a whole sentence of ours; the raw words behind it for the log. */
+type NotSaved = { notSaved: PlainText; reason?: string };
+
+/** Save each rule onto its ERP's list entry; why, when the integration refused one. */
+async function saveOwnership(plan: ErpAddPlan, entries: ErpOwnsEntry[], auth: AppManagementAuth): Promise<NotSaved | undefined> {
     const integration = plan.project.appBuilderComponents?.[plan.integrationId];
     try {
         await saveErpOwnership(new ErpIntegrationClient(integration?.deployedUrls, auth), entries);
         return undefined;
     } catch (error) {
-        return error instanceof Error ? error.message : String(error);
+        const notSaved = thenKnownCause(plain("The integration didn't take them."), error);
+        return { notSaved, reason: error instanceof Error ? error.message : String(error) };
     }
 }
 
@@ -258,14 +264,13 @@ async function saveOwnershipStep(
     plan: ErpAddPlan,
     auth: AppManagementAuth | undefined,
     authManager: AuthenticationService,
-): Promise<{ entries: ErpOwnsEntry[] } | { notSaved: string }> {
-    if (!auth) return { notSaved: 'Adobe sign-in required.' };
+): Promise<{ entries: ErpOwnsEntry[] } | NotSaved> {
+    if (!auth) return { notSaved: plain('Adobe sign-in required.') };
     const { project, entry } = plan;
     const listId = erpListIdOf(project, entry.id, getAppBuilderComponentCatalog()) ?? entry.id;
     const entries = await ownershipToSave(plan, listId, auth, authManager);
-    if ('refusal' in entries) return { notSaved: entries.refusal };
-    const notSaved = await saveOwnership(plan, entries, auth);
-    return notSaved ? { notSaved } : { entries };
+    if ('refusal' in entries) return { notSaved: entries.shown, reason: entries.refusal };
+    return (await saveOwnership(plan, entries, auth)) ?? { entries };
 }
 
 /** What the answer says about the rules saved: each in words. */
@@ -276,9 +281,9 @@ function ownsSaid(entries: ErpOwnsEntry[]): Pick<AddOutcome, 'owns' | 'existingO
 }
 
 /** A fill that did not finish, named by its ERP; Fill ERPs from Commerce on the integration's card runs it again. */
-function fillFailures(fills: ErpFillOutcomes): string[] {
+function fillFailures(fills: ErpFillOutcomes): PlainText[] {
     return fills.flatMap((fill) =>
-        fill.status === 'failed' ? [`Demo data did not load into ${fill.name}: ${sentence(fill.detail)} Use Fill ERPs from Commerce on the integration's card.`] : [],
+        fill.status === 'failed' ? [plainLine`Demo data did not load into ${plainName(fill.name)}: ${fill.detail} Use Fill ERPs from Commerce on the integration's card.`] : [],
     );
 }
 
@@ -370,19 +375,15 @@ async function listAndFill(
     );
     const listed = await syncErpList(project, integrationId, auth, { readCredential });
     if (listed.status === 'failed') {
-        return {
-            success: false,
-            error: `${plan.name} is deployed, but the integration was not told about it: ${sentence(listed.detail)} Add it again with the same name to finish.`,
-        };
+        const error = plainLine`${plainName(plan.name)} is deployed, but the integration was not told about it: ${listed.detail} Add it again with the same name to finish.`;
+        return stoppedWith(context, error, listed.reason);
     }
     // Which products it owns, saved before the fill reads it (AB-64).
     report(OPERATION_STAGES.adding.label, 'Saving which products each ERP owns');
     const saved = await saveOwnershipStep(plan, auth, authManager);
     if ('notSaved' in saved) {
-        return {
-            success: false,
-            error: `${plan.name} is deployed and listed, but ${sentence(saved.notSaved)} Add it again with the same name to finish.`,
-        };
+        const error = plainLine`${plainName(plan.name)} is deployed and listed, but which products each ERP owns was not saved. ${saved.notSaved} Add it again with the same name to finish.`;
+        return stoppedWith(context, error, saved.reason);
     }
     const { owns, existingOwns } = ownsSaid(saved.entries);
     // Ownership applied across every ERP (AB-70): each filled with what it now owns, what an
@@ -393,9 +394,9 @@ async function listAndFill(
         { authManager, credentials: plan.credentials, getAuth: async () => auth, onProgress: (step) => report(OPERATION_STAGES.loadingErpDemoData.label, step) },
         'add',
     );
-    // A credential the list could not carry (AB-16a) and a pass that did not finish are
-    // both said, and the add stands.
-    const notes = [...(themed.warning ? [themed.warning] : []), ...listed.warnings];
+    logOwnershipReasons(context, applied);
+    // A credential the list could not carry (AB-16a) and an unfinished pass are said; the add stands.
+    const notes: PlainText[] = [...(themed.warning ? [themed.warning] : []), ...listed.warnings];
     const offer = assignOffer(plan, applied);
     if (applied.status === 'applied') {
         // The offer says the new ERP owns nothing yet, so its note would say it twice, and as
@@ -407,15 +408,15 @@ async function listAndFill(
         // Prices not published after a fill (AB-26z).
         notes.push(...applied.fills.flatMap((fill) => (fill.status === 'filled' && fill.warning ? [fill.warning] : [])));
     } else {
-        notes.push(`Demo data did not load: ${sentence(applied.detail)} Use Fill ERPs from Commerce on the integration's card.`);
+        notes.push(plainLine`Demo data did not load: ${applied.detail} Use Fill ERPs from Commerce on the integration's card.`);
     }
     const filled = applied.status === 'applied' && applied.fills.some((fill) => fill.erp === entry.id && fill.status === 'filled');
-    const warning = notes.length ? { warning: notes.join(' ') } : {};
+    const warning = notes.length ? { warning: plainJoin(notes) } : {};
     // Prices still being published after a fill: something to know, nothing to do.
     const stillPublishing = applied.status === 'applied'
         ? applied.fills.flatMap((fill) => (fill.status === 'filled' && fill.note ? [fill.note] : []))
         : [];
-    const note = stillPublishing.length ? { note: stillPublishing.join(' ') } : {};
+    const note = stillPublishing.length ? { note: plainJoin(stillPublishing) } : {};
     const merged = applied.status === 'applied' ? mergeMappings(applied.fills.map((fill) => (fill.status === 'filled' ? fill.mapping : undefined))) : undefined;
     const mapping = merged ? { mapping: merged } : {};
     const theme = themed.theme ? { theme: themed.theme } : {};
@@ -474,7 +475,7 @@ export const handleAddErp: MessageHandler<AddErpRequestPayload> = narrateOutcome
         );
         await postComponentsSnapshot(context);
         await refreshProjectStatus(context);
-        if (outcome.blocked || !outcome.success) return { success: false, error: outcome.error, code: outcome.code };
+        if (outcome.blocked || !outcome.success) return { success: false, error: outcome.error, code: outcome.code, ...(outcome.agentDetail ? { agentDetail: outcome.agentDetail } : {}) };
         return {
             success: true,
             data: {

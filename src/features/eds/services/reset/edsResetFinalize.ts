@@ -9,10 +9,11 @@
  */
 
 import { verifyCdnResources } from '../configSyncService';
-import { updateStorefrontState } from '../storefront/storefrontStalenessDetector';
+import { statusAfterPublish, updateStorefrontState } from '../storefront/storefrontStalenessDetector';
 import { redeployApiMesh, type MeshRedeployDeps } from './edsResetMeshHelper';
 import type { EdsResetParams, EdsResetResult } from './edsResetParams';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, plainJoin } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import { writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import { recordPatchesReleaseOn } from '@/features/updates/services/templateSyncRelease';
@@ -59,9 +60,9 @@ export function recordBoilerplate(project: Project, boilerplate: StorefrontBoile
 }
 
 /** What the SC reads when step 7 could not write the site configuration. */
-const CONFIG_NOT_WRITTEN =
-    'The site configuration could not be written, so product detail pages ' +
-    'will not load. Run "Demo Builder: Repair Site Configuration" to finish it.';
+const CONFIG_NOT_WRITTEN = plain(
+    'The site configuration could not be written, so product detail pages will not load. Run "Demo Builder: Repair Site Configuration" to finish it.',
+);
 
 /**
  * Final steps: optional CDN verification, optional mesh redeploy, and state persistence.
@@ -75,8 +76,13 @@ export async function finalizeReset(
     deps: MeshRedeployDeps,
     /** False when step 7 could not write the site config — see below. */
     configWritten: boolean,
+    /** The settings config.json was generated from, never the project's as they are now (EDS-76). */
+    publishedConfigs: Record<string, unknown>,
 ): Promise<EdsResetResult> {
     const { repoOwner, repoName, project, verifyCdn = false, redeployMesh = false } = params;
+    // Before the mesh: one that can't be redeployed ends the reset, and config.json is published by now.
+    updateStorefrontState(project, publishedConfigs);
+    project.edsStorefrontStatusSummary = statusAfterPublish(project);
 
     if (verifyCdn) {
         report(RESET_STEP.checkingSettings, 'Checking the settings');
@@ -106,17 +112,12 @@ export async function finalizeReset(
         // Partial success. A config write that also failed rides on its error: it used to
         // be dropped here, and the reset said only that the mesh was not redeployed.
         if (meshResult) {
-            return configWritten ? meshResult : { ...meshResult, error: [meshResult.error, CONFIG_NOT_WRITTEN].filter(Boolean).join(' ') };
+            if (configWritten) return meshResult;
+            const error = meshResult.error ? plainJoin([meshResult.error, CONFIG_NOT_WRITTEN]) : CONFIG_NOT_WRITTEN;
+            return { ...meshResult, error };
         }
     }
 
-    // NOTE: passes the project's CURRENT configs, not a snapshot from when
-    // config.json was generated earlier in this run. Same latent pattern the
-    // republish path hit on 2026-08-10 (see updateStorefrontState) — narrower
-    // window here, but fixing it means threading the snapshot through the
-    // pipeline. Tracked as backlog EDS-76.
-    updateStorefrontState(project, project.componentConfigs || {});
-    project.edsStorefrontStatusSummary = 'published';
     await context.stateManager.saveProject(project);
     context.logger.info('[EdsReset] EDS project reset successfully');
     // Rides out on a SUCCESSFUL result, like MESH_REDEPLOY_FAILED: the reset did

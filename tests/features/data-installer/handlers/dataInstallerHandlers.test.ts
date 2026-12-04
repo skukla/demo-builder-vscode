@@ -93,15 +93,23 @@ describe('dataInstallerHandlers', () => {
          * settings every single time.
          */
         describe('every config refusal leaves a trace and says how to fix it', () => {
-            it('logs the unset base URL by name', async () => {
-                setupSettings({ apiBaseUrl: '' });
+            /**
+             * Off and never set up are the SC's choice, and one opened screen asks
+             * several times: a warning there buried the real ones (DI-23).
+             */
+            it.each<[string, Parameters<typeof setupSettings>[0], string]>([
+                ['never set up', { apiBaseUrl: '' }, 'apiBaseUrl'],
+                ['turned off', { enabled: false }, 'demoBuilder.dataInstaller.enabled'],
+            ])('logs a Data Installer %s at debug, not as a warning', async (_, settings, words) => {
+                setupSettings(settings);
                 const context = makeAccessContext();
 
                 const access = await resolveDataInstallerAccess(context);
 
                 expect(access.ok).toBe(false);
-                const logged = JSON.stringify((context.logger.warn as jest.Mock).mock.calls);
-                expect(logged).toContain('apiBaseUrl');
+                expect(context.logger.warn).not.toHaveBeenCalled();
+                const logged = JSON.stringify((context.logger.debug as jest.Mock).mock.calls);
+                expect(logged).toContain(words);
             });
 
             it('logs the unusable base URL by name', async () => {
@@ -463,14 +471,16 @@ describe('dataInstallerHandlers', () => {
             });
         });
 
-        it('surfaces other API failures without an auth code', async () => {
+        // PL-124 slice 5: the service's own words go to agents; the SC reads what failed.
+        it('surfaces other API failures without an auth code, the service words for agents', async () => {
             MockedClient.prototype.findDatapacks = jest
                 .fn()
                 .mockRejectedValue(new DataInstallerApiError('boom', 500, 'find-datapacks'));
             const res = await dataInstallerHandlers['find-datapacks'](makeAccessContext(), {});
             expect(res.success).toBe(false);
             expect(res.code).not.toBe(ErrorCode.AUTH_REQUIRED);
-            expect(res.error).toContain('boom');
+            expect(res.error).toBe('Could not list the datapack store.');
+            expect(res.agentDetail).toContain('boom');
         });
 
         it('never lets a thrown error escape as an unhandled rejection', async () => {

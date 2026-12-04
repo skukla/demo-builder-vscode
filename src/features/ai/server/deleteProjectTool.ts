@@ -28,6 +28,9 @@ import { CHANGES_DESCRIPTION, changesAnswer, changesNeedAnswer, type DatapackAns
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { projectByName } from '@/core/utils/projectByName';
 import type { AskSaveAsName } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { type SharedOnline, sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
@@ -54,12 +57,12 @@ export function registerDeleteProjectTool(
             description:
                 `Permanently delete a project: its local files, optionally (removeData:true) its datapack's data in Commerce first, which datapackData reports (the user's changes in it are saved into their own pack; when the pack is not theirs it answers code CHANGES_NEED_ANSWER and deletes nothing until changes is keep with saveAs, or drop; changes:"drop" loses the user's changes in any pack, their own included; a removal that does not finish, or that leaves part in Commerce, deletes nothing and error names what was left), and optionally its GitHub repo and DA.live site (which also unpublishes the storefront and removes its product pages; productPages in the result says what happened to them; daLiveSite.publishSummary says whether the pages are gone, checked on the live host, or that it could not tell). When the pages are still live it stops: nothing else is deleted, the project is kept, and stopped says why. Irreversible. Requires confirm:true and confirmName="<project name>".`,
             inputSchema: {
-                name: z.string().describe('Name of the project to delete'),
+                name: z.string().describe('The project to delete: its folder name or its title (from list_projects)'),
                 confirm: z.boolean().optional().describe('Must be true to proceed'),
                 confirmName: z
                     .string()
                     .optional()
-                    .describe('Must equal the project name exactly — guards this irreversible deletion'),
+                    .describe('Must equal `name` exactly — guards this irreversible deletion'),
                 deleteGithubRepo: z
                     .boolean()
                     .optional()
@@ -89,25 +92,40 @@ export function registerDeleteProjectTool(
         async (args: any) => {
             const name = String(args?.name ?? '').trim();
             if (!name) {
-                return asText({ error: 'name is required' });
+                return asText(
+                    { deleted: false, error: 'name is required' },
+                    plain('The agent did not say which project to delete.'),
+                );
             }
             if (args?.confirm !== true || args?.confirmName !== name) {
-                return asText({
-                    error: `delete_project permanently deletes the local project "${name}". To proceed, call again with confirm:true and confirmName:"${name}".`,
-                    irreversible: true,
-                });
+                return asText(
+                    {
+                        // Confirmed under another name is a refusal; not confirmed yet is a question (AI-90).
+                        ...(args?.confirm === true ? { deleted: false } : {}),
+                        error: `delete_project permanently deletes the local project "${name}". To proceed, call again with confirm:true and confirmName:"${name}".`,
+                        irreversible: true,
+                    },
+                    plainLine`The agent did not confirm the name of the project, "${plainName(name)}".`,
+                );
             }
 
             const ctx = ctxFactory();
             const summaries = await ctx.stateManager.getAllProjects();
-            const match = summaries.find((p) => p.name === name);
-            if (!match) {
-                return asText({ error: `No project named "${name}"`, projects: summaries.map((p) => p.name) });
+            const found = projectByName(summaries, name);
+            if ('said' in found) {
+                return asText(
+                    { deleted: false, error: found.said, projects: summaries.map((p) => p.name) },
+                    found.said,
+                );
             }
 
-            const project = await ctx.stateManager.loadProjectFromPath(match.path);
+            const folder = found.project.name;
+            const project = await ctx.stateManager.loadProjectFromPath(found.project.path);
             if (!project) {
-                return asText({ error: `Failed to load project "${name}"` });
+                return asText(
+                    { deleted: false, error: `Failed to load project "${name}"` },
+                    plainLine`The project "${plainName(name)}" could not be opened.`,
+                );
             }
 
             // Left out is not "no": the setting decides (AI-71). A word is not a tick either.
@@ -120,18 +138,18 @@ export function registerDeleteProjectTool(
             const { choice, kept } = keepShared(asked, await sharedOnlineOf(ctx.stateManager, extractEdsMetadata(project), [project.path]));
             const removable = choice.removeData === true && (await hasRemovableData(project));
             const ran = await runAgentDelete(ctx, project, choice, { removable, args });
-            if ('stop' in ran) return asText({ deleted: false, name, ...ran.stop });
+            if ('stop' in ran) return asText({ deleted: false, name: folder, ...ran.stop }, ran.said);
 
             const data = choice.removeData ? { datapackData: dataOutcome(removable, ran.run) } : {};
             const cloud = agentCloudOutcome(project, ran.run, ran.results);
             // Stopped: the data was not all removed, or pages are still live (EDS-65). The
             // project is how a second try finds what is left.
             if (ran.run.stopped) {
-                return asText({ deleted: false, name, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped });
+                return asText({ deleted: false, name: folder, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped }, ran.run.stopped);
             }
             return asText({
                 deleted: true,
-                name,
+                name: folder,
                 ...data,
                 ...cloud,
                 ...(kept.length > 0 ? { kept } : {}),
@@ -141,8 +159,10 @@ export function registerDeleteProjectTool(
     );
 }
 
-/** What the agent's delete hands back: the button delete's run and rows, or why it answered early. */
-type AgentDelete = { run: ProjectDeleteRun; results: CleanupResultItem[] } | { stop: Record<string, unknown> };
+/** What the agent's delete hands back: the button delete's run and rows, or why it answered early (`said`: for the SC). */
+type AgentDelete =
+    | { run: ProjectDeleteRun; results: CleanupResultItem[] }
+    | { stop: Record<string, unknown>; said?: PlainText };
 
 /**
  * The button's own delete (`runProjectDelete`, PL-104 fix 6): the datapack's data first, then
@@ -180,7 +200,7 @@ async function runAgentDelete(
         return { run, results };
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
-        return { stop: { ...agentCloudOutcome(project, {}, results), error } };
+        return { stop: { ...agentCloudOutcome(project, {}, results), error }, said: knownCause(err) };
     }
 }
 
@@ -215,7 +235,7 @@ const NO_DATA =
 function dataOutcome(removable: boolean, run: ProjectDeleteRun): { removed: boolean; note?: string } {
     if (!removable) return { removed: false, note: NO_DATA };
     if (run.nothingInstalled) return { removed: false, note: NOTHING_INSTALLED };
-    return run.saved ? { removed: true, note: run.saved } : { removed: true };
+    return run.note ? { removed: true, note: run.note } : { removed: true };
 }
 
 /** A checkbox argument: a boolean as given, anything else left for the setting to decide. */

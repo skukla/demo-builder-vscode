@@ -42,6 +42,8 @@ import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { deployMeshComponent } from '@/features/mesh/services/meshDeployment';
 import { updateMeshState } from '@/features/mesh/services/meshDeployBaseline';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { plain, plainOf } from '@/core/utils/plainText';
+import { stepFailureOfError } from '@/features/project-creation/services/stepFailure';
 
 import { createMockAuthenticationService } from '../../../helpers/authenticationServiceFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
@@ -61,8 +63,11 @@ const updateMeshStateMock = updateMeshState as jest.Mock;
 /** How far the deploy fake advances the clock, in milliseconds. */
 const DEPLOY_MS = 3000;
 
-/** The formatted form of a mesh failure, as `formatMeshDeploymentError` writes it. */
+/** The formatted form of a mesh failure, as `formatMeshDeploymentError` writes it: the raw message. */
 const formatted = (detail: string) => `Failed to deploy Adobe Commerce API Mesh:\n${detail}`;
+
+/** What the SC reads for a mesh failure nothing names (PL-124 slice 2c). */
+const NOT_DEPLOYED = "Couldn't deploy the API Mesh.";
 
 describe('meshSetupService deployNewMesh', () => {
     let project: Project;
@@ -422,7 +427,7 @@ describe('meshSetupService deployNewMesh', () => {
             deployMock
                 .mockImplementationOnce(async () => {
                     clock.now += DEPLOY_MS;
-                    return { success: false, error: 'boom' };
+                    return { success: false, error: NOT_DEPLOYED, agentDetail: 'boom' };
                 })
                 .mockImplementationOnce(async () => {
                     clock.now += DEPLOY_MS;
@@ -439,7 +444,7 @@ describe('meshSetupService deployNewMesh', () => {
                     attempt: 1,
                     maxAttempts: 3,
                     elapsedSeconds: DEPLOY_MS / 1000,
-                    errorMessage: formatted('boom'),
+                    errorMessage: NOT_DEPLOYED,
                     message: 'Mesh deployment failed',
                 },
             ]);
@@ -454,7 +459,7 @@ describe('meshSetupService deployNewMesh', () => {
 
         it('should stop with a cancellation error when the user declines the retry', async () => {
             waitForMeshDecision.mockResolvedValue('cancel');
-            deployAnswers({ success: false, error: 'boom' });
+            deployAnswers({ success: false, error: NOT_DEPLOYED, agentDetail: 'boom' });
 
             await expect(deployNewMesh(buildContext({ waitForMeshDecision }), {})).rejects.toThrow(
                 'Mesh deployment cancelled by user'
@@ -463,7 +468,7 @@ describe('meshSetupService deployNewMesh', () => {
         });
 
         it('should throw the formatted error at once when there is no retry channel', async () => {
-            deployAnswers({ success: false, error: 'boom' });
+            deployAnswers({ success: false, error: NOT_DEPLOYED, agentDetail: 'boom' });
 
             await expect(deployNewMesh(buildContext(), {})).rejects.toThrow(formatted('boom'));
             expect(deployMock).toHaveBeenCalledTimes(1);
@@ -473,7 +478,7 @@ describe('meshSetupService deployNewMesh', () => {
                     attempt: 1,
                     maxAttempts: 3,
                     elapsedSeconds: DEPLOY_MS / 1000,
-                    errorMessage: formatted('boom'),
+                    errorMessage: NOT_DEPLOYED,
                     message: 'Mesh deployment failed',
                 },
             ]);
@@ -483,13 +488,13 @@ describe('meshSetupService deployNewMesh', () => {
             deployAnswers({ success: false });
 
             await expect(deployNewMesh(buildContext(), {})).rejects.toThrow(
-                formatted('Mesh deployment failed')
+                formatted(NOT_DEPLOYED)
             );
         });
 
         it('should report the exhausted message after three failed attempts', async () => {
             waitForMeshDecision.mockResolvedValue('retry');
-            deployAnswers({ success: false, error: 'boom' });
+            deployAnswers({ success: false, error: NOT_DEPLOYED, agentDetail: 'boom' });
 
             await expect(deployNewMesh(buildContext({ waitForMeshDecision }), {})).rejects.toThrow(
                 formatted('boom')
@@ -501,9 +506,47 @@ describe('meshSetupService deployNewMesh', () => {
                 attempt: 3,
                 maxAttempts: 3,
                 elapsedSeconds: (DEPLOY_MS * 3) / 1000,
-                errorMessage: formatted('boom'),
+                errorMessage: NOT_DEPLOYED,
                 message: 'Mesh deployment failed after 3 attempts',
             });
+        });
+    });
+
+    describe('what the SC reads, and what the log keeps (PL-124 slice 2c)', () => {
+        it('a known cause reads in plain words; the thrown failure carries it, the CLI text behind it', async () => {
+            deployAnswers({
+                success: false,
+                error: 'Adobe API rate limit reached. Please wait a few minutes and try again.',
+                agentDetail: 'Adobe I/O: 429 Too Many Requests',
+            });
+
+            const thrown = await deployNewMesh(buildContext(), {}).catch((error: unknown) => error);
+
+            const said = 'Adobe API rate limit reached. Please wait a few minutes and try again.';
+            expect(phasesOfStatus('error')[0].errorMessage).toBe(said);
+            expect(plainOf(thrown)).toBe(said);
+            expect((thrown as Error).message).toBe(formatted('Adobe I/O: 429 Too Many Requests'));
+            // The raw words reach Debug Logs with the attempt that failed.
+            const logged = (setupContext.logger.error as jest.Mock).mock.calls.map(([, error]) => (error as Error).message);
+            expect(logged).toContain('Adobe I/O: 429 Too Many Requests');
+        });
+
+        it("an unreachable source names its address, and the raw words behind it still offer Retry", async () => {
+            const line = 'Could not connect to: 127.0.0.1:8080\nCheck that the server is running and the URL is correct.';
+            deployAnswers({ success: false, error: line, agentDetail: 'connect ECONNREFUSED 127.0.0.1:8080' });
+
+            const thrown = await deployNewMesh(buildContext(), {}).catch((error: unknown) => error);
+
+            expect(phasesOfStatus('error')[0].errorMessage).toBe(line);
+            expect(stepFailureOfError(thrown, plain('The step failed'))).toMatchObject({ reason: line, retryable: true });
+        });
+
+        it('a sentence the deploy said in our words is kept word for word', async () => {
+            const said = plain('Mesh deployment verification timed out. The mesh may still be deploying - check the Developer Console.');
+            deployAnswers({ success: false, error: said });
+
+            await expect(deployNewMesh(buildContext(), {})).rejects.toThrow(formatted(said));
+            expect(phasesOfStatus('error')[0].errorMessage).toBe(said);
         });
     });
 });

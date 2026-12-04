@@ -13,6 +13,8 @@
  * @module core/ui/utils/validationState
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * Get the Spectrum TextField validationState.
  *
@@ -25,7 +27,7 @@
  * @returns 'invalid', 'valid', or undefined for Spectrum TextField validationState
  */
 export function getValidationState(
-    error: string | undefined,
+    error: PlainText | undefined,
     isValid: boolean | undefined,
 ): 'invalid' | 'valid' | undefined {
     if (error) {

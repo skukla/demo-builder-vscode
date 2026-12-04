@@ -25,6 +25,9 @@ npm run typecheck:tests  # Typecheck tests/ (tsconfig.test.json) — CI gates on
 npx jest --no-coverage > "$SCRATCH/jest-output.txt" 2>&1   # Full suite (~20s, see below)
 ```
 
+While you work, use the `quick_check` toolbox tool instead of typing these: `["check"]` typechecks
+and lints what changed, `["test", PATH, ...]` runs tests and shows only the failures.
+
 `$SCRATCH` is your session scratchpad directory (the harness names it at session
 start). The redirect order and the destination are both load-bearing — see
 Test-Command Gotchas below.
@@ -75,7 +78,7 @@ name, a stage Runtime endpoint and two live activation ids.
 
 They left `.rptc/` on 2026-08-30. `.rptc/` holds RPTC WORK — research, plans,
 backlog, completed records — all of which is transient. The SOPs are standing
-guidance cited by five permanent enforcer suites, two skills and ADR-016, so
+guidance cited by permanent enforcer suites, skills and ADR-016, so
 filing them here miscategorised them. It had a cost: the documentation reference
 check excludes `.rptc/` precisely because it is work tracking, so 5,257 lines of
 live guidance went unchecked and 31% of their file citations had rotted.

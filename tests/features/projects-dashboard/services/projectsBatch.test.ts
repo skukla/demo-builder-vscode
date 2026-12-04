@@ -17,7 +17,7 @@ jest.mock('@/features/data-installer/handlers/libraryWriter', () => ({
     heldDisplayName: jest.fn(async (_context: unknown, held: { name: string }) => held.name),
 }));
 
-import { plain } from '@/core/utils/plainText';
+import { PlainError, plain } from '@/core/utils/plainText';
 import * as vscode from 'vscode';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -278,7 +278,7 @@ describe('runDeleteBatch', () => {
                 report('Deleting the repository');
                 return {};
             })
-            .mockResolvedValueOnce({ stopped: 'Pages are still live.' })
+            .mockResolvedValueOnce({ stopped: plain('Pages are still live.') })
             .mockRejectedValueOnce(new Error('disk full'));
         const told: ProjectsBatchRowStatus[] = [];
         const answer = (p: Project) => ({ path: p.path, deleteGitHubRepo: true, deleteDaLiveSite: false, removeDatapackData: false });
@@ -312,11 +312,27 @@ describe('runDeleteBatch', () => {
     it('says where the changes were saved on a delete done row', async () => {
         const a = withData('a');
         const told: ProjectsBatchRowStatus[] = [];
-        mockedDelete.mockResolvedValue({ saved: 'Saved to My Luma.' });
+        mockedDelete.mockResolvedValue({ note: plain('Saved to My Luma.') });
 
         await runDeleteBatch(contextWith(a), [{ path: a.path, deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: true }], (s) => told.push(s), jest.fn());
 
         expect(told.at(-1)).toStrictEqual({ path: a.path, state: 'done', message: 'Saved to My Luma.' });
+    });
+
+    // PL-124 2e: a delete that throws our own sentence shows it on the row, its raw words in the log.
+    it("ends a delete that threw our own sentence with that sentence, the raw words logged", async () => {
+        const a = storefront('a');
+        const context = contextWith(a);
+        const told: ProjectsBatchRowStatus[] = [];
+        mockedDelete.mockRejectedValueOnce(
+            new PlainError(plain('Failed to delete project.'), 'Failed to delete project: EACCES permission denied'),
+        );
+
+        await runDeleteBatch(context, [{ path: a.path, deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: false }], (s) => told.push(s), jest.fn());
+
+        expect(told.at(-1)).toStrictEqual({ path: a.path, state: 'failed', message: 'Failed to delete project.' });
+        const logged = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('EACCES permission denied'))).toBe(true);
     });
 
     // The save question's answer goes in up front: the removal asks nothing in the window (walk F96).

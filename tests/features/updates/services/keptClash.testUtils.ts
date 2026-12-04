@@ -32,7 +32,7 @@ jest.mock('@/features/eds/handlers/edsServiceCache', () => ({
 }));
 
 export const REAL_GIT_TIMEOUT_MS = 60_000;
-export const SC_REPO = 'skukla/kukla-tailspin';
+export const SC_REPO = 'skukla/acme-tailspin';
 export const TEMPLATE = { owner: 'adobe-commerce', repo: 'boilerplate-b2b-template' };
 
 export const HEADER_BASE = "// nav start\nconst dropDown = 'drop-down line';\n// nav end\n";

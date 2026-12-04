@@ -18,9 +18,9 @@ import { filterBy } from '@/features/data-installer/services/demoBuilderEngine/b
 import { type CreatedObject, openInstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { detachedLine } from '@/features/data-installer/services/demoBuilderEngine/catalogDetach';
 import { removeRecordedPack } from '@/features/data-installer/services/demoBuilderEngine/engineRemoval';
-import { removePack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
-import { NOW, PACK, PROJECT, fakeContext, memoryFiles, page } from './demoBuilderEngine.testUtils';
+import { NOW, PACK, PROJECT, by, fakeContext, memoryFiles, page } from './demoBuilderEngine.testUtils';
 
 const obj = (kind: string, id: string, extra: Partial<CreatedObject> = {}): CreatedObject => ({ kind, id, ...extra });
 
@@ -32,6 +32,9 @@ interface CatalogHolds {
     categories: number[];
     companies: string[];
 }
+
+/** The products in a category, as the removal's decision asks for them. */
+const productsIn = (categoryId: string) => page('products', `${by('category_id', categoryId)}&fields=total_count,items[sku]`);
 
 /** A store whose catalog 41 holds these, and drops what an unassign names, as Commerce does. */
 async function storeWithCatalog(holds: CatalogHolds, more: Record<string, unknown> = {}, refuse: readonly string[] | ((call: { path: string; body: unknown }) => boolean) = []) {
@@ -166,8 +169,7 @@ describe('what is not taken out', () => {
     it("keeps the pack's category holding a product the store had, and never deletes the product", async () => {
         const ctx = await fakeContext({
             'categories/41': { id: 41, name: 'Server Racks', path: '1/2/41', children: '' },
-            [`products?searchCriteria[currentPage]=1&searchCriteria[pageSize]=100&searchCriteria[filterGroups][0][filters][0][field]=category_id&searchCriteria[filterGroups][0][filters][0][value]=41&fields=total_count,items[sku]`]:
-                { items: [{ sku: 'old-sku' }], total_count: 1 },
+            [productsIn('41')]: { items: [{ sku: 'old-sku' }], total_count: 1 },
         });
 
         const { result } = await remove(ctx, [obj('categories', '41')]);
@@ -178,13 +180,20 @@ describe('what is not taken out', () => {
 });
 
 describe('a record with no shared catalog the pack made', () => {
-    it('reads nothing to take out: the removal is as it was before DI-25', async () => {
-        const ctx = await fakeContext({});
+    /** The shared-catalog reads a removal of this record makes. */
+    async function catalogReads(created: CreatedObject[]): Promise<string[]> {
+        const ctx = await storeWithCatalog({ products: [], categories: [], companies: [] });
         const get = jest.fn(ctx.get);
+        await removePack({ get, send: ctx.send }, await recordOf(created), { projectPath: PROJECT, pack: PACK });
+        return get.mock.calls.map(([path]) => String(path)).filter((path) => path.startsWith('sharedCatalog'));
+    }
 
-        await removePack({ get, send: ctx.send }, await recordOf([obj('products', 'pack-sku'), obj('b2b_shared_catalogs', '41', { adopted: true })]), { projectPath: PROJECT, pack: PACK });
+    it('reads nothing to take out: the removal is as it was before DI-25', async () => {
+        expect(await catalogReads([obj('products', 'pack-sku'), obj('b2b_shared_catalogs', '41', { adopted: true })])).toStrictEqual([]);
+    });
 
-        expect(get.mock.calls.map(([path]) => path).filter((path) => String(path).startsWith('sharedCatalog'))).toStrictEqual([]);
+    it('CONTROL: a catalog the pack made is read', async () => {
+        expect(await catalogReads([obj('products', 'pack-sku'), CATALOG])).toContain('sharedCatalog/41/products');
     });
 });
 
@@ -205,6 +214,24 @@ describe('what the SC reads', () => {
         // Carried apart too, so Reset, Delete and Clear say only this after a clean removal.
         expect(removal.detached).toBe('Took 1 product and 1 category out of the shared catalog Gold; they stay in the store.');
         expect(removal.leftInStore).toBe(false);
+    });
+
+    // Review, 2026-12-03: Clear Commerce Instance then runs the other packs' removals, which may delete
+    // the very category this one took out, so it never says that it stays.
+    it('says in a clearing only what was taken out, never that it stays', async () => {
+        const ctx = await storeWithCatalog({ products: [], categories: [7], companies: [] });
+
+        const removal = await removeRecordedPack(
+            { get: ctx.get, send: ctx.send },
+            await recordOf([CATALOG]),
+            { projectPath: PROJECT, pack: PACK, log: () => undefined, progress: () => undefined, alsoLeaving: {} },
+        );
+
+        expect(removal.detached).toBe('Took 1 category out of the shared catalog Gold.');
+        expect(removal.scLines).toEqual(['Took 1 category out of the shared catalog Gold.']);
+        expect(detachedLine([{ name: 'Gold', products: 2, categories: 0, halfDone: true }], true)).toBe(
+            'Took 2 products out of the shared catalog Gold, then the rest failed and could not all be put back; they are no longer in that catalog.',
+        );
     });
 
     it('says one thing in the singular', () => {
@@ -257,7 +284,7 @@ describe('a catalog kept for another reason, holding a product the store had', (
 
 describe('a refusal part way through', () => {
     it('puts the products back when the categories are refused, and keeps the catalog with nothing half done', async () => {
-        const holds = { products: ['old-sku'], categories: [7], companies: [] as string[] };
+        const holds: CatalogHolds = { products: ['old-sku'], categories: [7], companies: [] };
         const ctx = await storeWithCatalog(holds, {}, ['unassignCategories']);
 
         const { result } = await remove(ctx, [CATALOG]);
@@ -278,6 +305,63 @@ describe('a refusal part way through', () => {
             'Took 1 product out of the shared catalog Gold, then the rest failed and could not all be put back; it stays in the store but is no longer in that catalog.',
         );
         expect(removal.leftInStore).toBe(true);
+        expect(sent(ctx, 'DELETE')).toStrictEqual([]);
+    });
+
+    // The closing review, 2026-11-30: an unassign that timed out may have gone through, and its
+    // put-back may be refused. What the catalog holds says which.
+    it('says what went with no answer when putting that back is refused, read from the catalog itself', async () => {
+        const holds: CatalogHolds = { products: ['old-sku'], categories: [7], companies: [] };
+        const ctx = await storeWithCatalog(holds, {}, (call) => {
+            if (call.path === 'sharedCatalog/41/unassignCategories') holds.categories = [];
+            return call.path.endsWith('signCategories');
+        });
+
+        const { result } = await remove(ctx, [CATALOG]);
+
+        expect(sent(ctx)).toEqual(['POST sharedCatalog/41/unassignProducts', 'POST sharedCatalog/41/unassignCategories', 'POST sharedCatalog/41/assignCategories', 'POST sharedCatalog/41/assignProducts']);
+        expect(holds.products).toEqual(['old-sku']);
+        expect(result.detached).toEqual([{ name: 'Gold', products: 0, categories: 1, halfDone: true }]);
+        expect(result.kept.map((k) => k.name)).toEqual(['Gold']);
+    });
+
+    it('says it plainly, not as half done, when all of it had gone and the catalog then goes', async () => {
+        const holds: CatalogHolds = { products: ['old-sku'], categories: [], companies: [] };
+        const ctx = await storeWithCatalog(holds, {}, (call) => {
+            if (call.path === 'sharedCatalog/41/unassignProducts') holds.products = [];
+            return call.path.endsWith('signProducts');
+        });
+
+        const { result } = await remove(ctx, [CATALOG]);
+
+        expect(result.detached).toEqual([{ name: 'Gold', products: 1, categories: 0 }]);
+        expect(sent(ctx, 'DELETE')).toEqual(['DELETE sharedCatalog/41']);
+    });
+
+    it('says nothing when the put-back of the batch that failed is refused and it never went', async () => {
+        const ctx = await storeWithCatalog({ products: ['old-sku'], categories: [], companies: [] }, {}, ['unassignProducts', 'assignProducts']);
+
+        const { result } = await remove(ctx, [CATALOG]);
+
+        expect(result.detached).toBeUndefined();
+        expect(result.kept.map((k) => k.name)).toEqual(['Gold']);
+    });
+});
+
+describe('a removal that stops after the catalog was emptied', () => {
+    it('has already logged what it took out, since its result never gets to say it', async () => {
+        const logged: string[] = [];
+        const ctx = await storeWithCatalog({ products: ['old-sku'], categories: [], companies: [] }, {}, () => false);
+        const send: typeof ctx.send = async (method, path, body) => {
+            if (method === 'DELETE') throw new CommerceReadError('Commerce answered 503', 503);
+            return ctx.send(method, path, body);
+        };
+
+        await expect(
+            removePack({ get: ctx.get, send }, await recordOf([CATALOG]), { projectPath: PROJECT, pack: PACK, log: (line) => void logged.push(line) }),
+        ).rejects.toThrow('503');
+
+        expect(logged).toContain('[Data Installer] Out of shared catalog Gold, still in the store: 1 products, 0 categories');
     });
 });
 
@@ -327,13 +411,10 @@ describe('a gift card the pack made, in its catalog without its link on the reco
 // category taken out of the catalog that the removal then keeps (it holds a product the store had)
 // is still in the store, so it is said, no longer in that catalog.
 describe('a pack category taken out of the catalog that the removal then keeps', () => {
-    const PRODUCTS_IN_7 =
-        'products?searchCriteria[currentPage]=1&searchCriteria[pageSize]=100&searchCriteria[filterGroups][0][filters][0][field]=category_id&searchCriteria[filterGroups][0][filters][0][value]=7&fields=total_count,items[sku]';
-
     it('is said to stay', async () => {
         const ctx = await storeWithCatalog(
             { products: [], categories: [7], companies: [] },
-            { 'categories/7': { id: 7, name: 'Racks', path: '1/2/7', children: '' }, [PRODUCTS_IN_7]: { items: [{ sku: 'store-sku' }], total_count: 1 } },
+            { 'categories/7': { id: 7, name: 'Racks', path: '1/2/7', children: '' }, [productsIn('7')]: { items: [{ sku: 'store-sku' }], total_count: 1 } },
         );
 
         const { result } = await remove(ctx, [obj('categories', '7'), CATALOG]);

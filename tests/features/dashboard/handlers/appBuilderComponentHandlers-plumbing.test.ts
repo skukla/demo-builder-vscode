@@ -1,7 +1,7 @@
 /**
  * appBuilderComponentHandlers — the shared plumbing under every handler.
  *
- * The three handler suites drive whole operations; these are the pieces each of
+ * The handler suites drive whole operations; these are the pieces each of
  * them passes through and none of them isolates: the guard chain and its typed
  * refusals, the payload → catalog-entry resolution both the button and the MCP
  * tool must reach the same verdict from, the four push channels, and the
@@ -42,6 +42,8 @@ import {
     vscodeMock,
     withComponentProgress,
 } from './appBuilderComponentHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
+import { PERMISSION_DENIED_MESSAGE } from '@/features/authentication/services/organizationValidator';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import { ErrorCode } from '@/types/errorCodes';
 
@@ -117,22 +119,19 @@ describe('runGuards — auth, then org, then permission', () => {
         await expect(runGuards(mockContext, mockProject)).resolves.toBeUndefined();
     });
 
-    it('surfaces the permission service own reason when it gives one', async () => {
+    // One wording for every App Builder door: the permission check's own sentence.
+    it('answers with the permission refusal every App Builder door uses', async () => {
         const { mockContext, mockProject } = setupMocks();
-        mockTestDeveloperPermissions(false, 'Your role is Viewer in this org.');
+        mockTestDeveloperPermissions(false, PERMISSION_DENIED_MESSAGE);
 
-        await expect(runGuards(mockContext, mockProject)).resolves.toEqual({
-            error: 'Your role is Viewer in this org.',
-        });
+        await expect(runGuards(mockContext, mockProject)).resolves.toEqual({ error: PERMISSION_DENIED_MESSAGE });
     });
 
-    it('falls back to the generic reason when the service gives none', async () => {
+    it('says the same when the service gives no reason', async () => {
         const { mockContext, mockProject } = setupMocks();
         mockTestDeveloperPermissions(false);
 
-        await expect(runGuards(mockContext, mockProject)).resolves.toEqual({
-            error: 'Developer or System Admin role required for App Builder.',
-        });
+        await expect(runGuards(mockContext, mockProject)).resolves.toEqual({ error: PERMISSION_DENIED_MESSAGE });
     });
 });
 
@@ -359,8 +358,10 @@ describe('resolveComponentTarget', () => {
             ok: false,
             error: {
                 success: false,
-                error: 'AppBuilderComponent id is required',
+                error: 'No integration was named, so nothing was done.',
                 code: ErrorCode.CONFIG_INVALID,
+                // The field name is for the agent that left it out, never the screen.
+                agentDetail: 'AppBuilderComponent id is required: pass the integration id as `id`.',
             },
         });
         expect(mockContext.stateManager.getCurrentProject).not.toHaveBeenCalled();
@@ -456,7 +457,7 @@ describe('withComponentProgress', () => {
         await expect(
             withComponentProgress(
                 { title: 'Adding', id: 'x', label: 'X', noun: 'Integration', logger },
-                async () => ({ success: false, error: 'no auth', blocked: true })
+                async () => ({ success: false, error: plain('no auth'), blocked: true })
             )
         ).resolves.toEqual({ success: false, error: 'no auth', blocked: true });
     });

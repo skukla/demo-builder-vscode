@@ -83,6 +83,7 @@ describe('merging a template update from the recorded version (real git)', () =>
             success: false,
             strategy: 'merge',
             syncedCommit: '',
+            said: expect.stringMatching(/^The update stopped on 1 file/),
             conflicts: ['A.txt'],
             // The change that clashed, so it can be applied again where the clash is kept (EDS-57).
             clash: {
@@ -245,7 +246,7 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
         expect(mockReadLkgSha).not.toHaveBeenCalled();
     }, REAL_GIT_TIMEOUT_MS);
 
-    it('re-applies a fix in the SAME commit as the update, and says which it could not', async () => {
+    it('re-applies a fix in the SAME commit as the update, and says which it could not, never one not released yet', async () => {
         // Patch targets must sit under scripts/ or blocks/ (patchTargetPolicy).
         fx = buildFixture((work) => {
             fs.mkdirSync(path.join(work, 'scripts'));
@@ -256,7 +257,7 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
             { id: 'fix-a', target: 'scripts/app.js', description: '', precondition: 'const shown = false;', replacement: 'const shown = true;' },
             { id: 'fix-gone', target: 'scripts/app.js', description: '', precondition: 'not in the file', replacement: 'x' },
         ]);
-        mockStorefront.mockReturnValue({ codePatches: ['fix-a', 'fix-gone'], codePatchSource: PATCH_SOURCE });
+        mockStorefront.mockReturnValue({ codePatches: ['fix-a', 'fix-gone', 'fix-not-released'], codePatchSource: PATCH_SOURCE });
         const before = commitsOnOrigin(fx);
 
         const result = await merge(fx, fx.t1, 'merge', true);
@@ -266,7 +267,10 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
         expect(originFile(fx, 'scripts/app.js')).toBe('const shown = true;');
         expect(commitsOnOrigin(fx)).toBe(before + 1);
         expect(result.notes).toEqual([
-            expect.stringMatching(/^A Demo Builder fix could not be put back: fix-gone \(/),
+            {
+                line: 'A Demo Builder fix could not be put back.',
+                raw: expect.stringMatching(/^A Demo Builder fix could not be put back: fix-gone \(/),
+            },
         ]);
     }, REAL_GIT_TIMEOUT_MS);
 

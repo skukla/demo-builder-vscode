@@ -71,7 +71,7 @@ interface ComponentRepoConfig {
 private readonly COMPONENT_REPOS: Record<string, string | ComponentRepoConfig> = {
     'citisignal-nextjs': 'skukla/citisignal-nextjs',
     'commerce-mesh': 'skukla/commerce-mesh',
-    'integration-service': 'skukla/kukla-integration-service',
+    'integration-service': 'skukla/acme-integration-service',
     'demo-inspector': 'skukla/demo-inspector',
 };
 ```

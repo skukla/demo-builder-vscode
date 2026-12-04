@@ -103,7 +103,8 @@ describe('executeEdsPipeline - step gating', () => {
             const result = await executeEdsPipeline(params, services);
 
             expect(result.success).toBe(false);
-            expect(result.error).toBe('Content source is required when skipContent is false');
+            expect(result.error).toBe("The content couldn't be copied to DA.live.");
+            expect(result.agentDetail).toBe('Content source is required when skipContent is false');
         });
 
         it('does not rebuild the block library', async () => {

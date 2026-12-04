@@ -156,7 +156,7 @@ Frescopa
 
 ## Follow-on changes to single reset and delete (decided)
 
-1. **Done 2026-11-04 (`aeb110743`): reset's Save As name is required, and every Save As name
+1. **Done 2026-11-04 (`95d741c7f`): reset's Save As name is required, and every Save As name
    starts empty.** Today a blank name silently drops the changes
    (`edsResetSampleData.ts:222`, "leave it empty to lose them"), unlike Create Datapack and the
    Datapacks removal dialog, where losing the changes is its own explicit choice. Fix first.

@@ -1,0 +1,17 @@
+# Resolution of review pl124-slice4-popups-core
+
+Date: 2026-12-01
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: scripts/lib/ownSentenceGaps.js, scripts/lib/ownSentenceProgram.js, scripts/lib/ownSentences.js, scripts/mutation-equivalents.ledger.json, src/commands/ResetAiOnboardingCommand.ts, src/commands/ResetAllCommand.ts, src/commands/commandManager.ts, src/commands/migrateStorefrontNames.ts, src/commands/openInClaude.ts, src/commands/openModernizationAgent.ts, src/commands/refreshBlockLibrary.ts, src/commands/repairSiteConfiguration.ts, src/core/base/baseCommand.ts, src/core/logging/errorLogger.ts, src/core/vscode/operationBackgroundNotice.ts, src/core/vscode/operationPrompt.ts, src/core/vscode/plainNotice.ts, src/extension.ts, tests/core/base/baseCommand.notifications.test.ts, tests/core/vscode/plainNotice.test.ts, tests/features/eds/services/reset/resetSaveAsQuestion.test.ts, tests/features/project-creation/handlers/executorEditDatapack.test.ts, tests/sop/own-sentences.ledger.json, tests/sop/own-sentences.test.ts, tests/sop/plain-notices.test.ts, tests/sop/plain-text-debt.test.ts, tests/sop/progress-surface.ledger.json, tests/sop/user-facing-errors.ledger.json
+
+6 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| F1 | medium | Request: askDuringOperation wraps a question's whole title and message, which are sentences of ours, in notYetPlain (lines 143, 163, 166), against the request's rules 'never notYetPlain around a whole sentence of ours' and 'helpers whose every value is ours are typed PlainText at the source'. | PROPOSE FIX | Done: Question.title and message are PlainText at their declaration; the three wraps are gone, and every caller of askDuringOperation (17 files) and of adobeAuthGuard's warningMessage (13 callers) passes plain words, with notYetPlain on a raw piece only. |
+| F2 | low | Correctness: the new comment 'The agent's own words, so not yet plain' is false; askAsModal shows the question our code wrote, and an agent's call only triggers it. | PROPOSE FIX | Done: the false comment is deleted. |
+| F3 | low | Correctness: the enforcer detects only property-access uses, so a destructured or bracketed showErrorMessage/showWarningMessage gets past the one-door rule. | PROPOSE FIX | Done: the rule test also catches a destructured name (renamed or not) and a bracketed string access; both are planted in the control. |
+| F4 | low | Correctness: the positive control reads the door file directly, not through workingTreeFiles('src'), so an empty file list would let the main assertion pass with nothing scanned while the control still passes. | PROPOSE FIX | Done: the door control reads through workingTreeFiles(src), asserting the door is in that list and that scanning it finds a use. |
+| F5 | low | Fit: the doc comments for showPlainError and showPlainWarning (lines 45 and 82) name a `rest` parameter that the functions they document do not take (they take `...items`, or `options` and `...items`). | PROPOSE FIX | Done: the doc comments name message, options and items. |
+| F6 | low | Fit: plainJoin, documented as joining plain lines into one paragraph, is used to split a single sentence in the middle (also at ResetAiOnboardingCommand.ts:31), unlike the single-plainLine sentences elsewhere in the same change. | PROPOSE FIX | Done: one plain or plainLine per sentence; the words are byte-identical. |

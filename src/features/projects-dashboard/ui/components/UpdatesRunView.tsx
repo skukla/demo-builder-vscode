@@ -35,7 +35,7 @@ import { WorkRow } from '@/core/ui/components/feedback/WorkRow';
 import { useAutoScroll } from '@/core/ui/hooks/useAutoScroll';
 import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plainJoin } from '@/core/utils/plainText';
+import { plainJoin, type PlainText } from '@/core/utils/plainText';
 import { localCopyRowId, type PendingUpdateRow, type UpdateRowState, type UpdateRowStatus } from '@/types/pendingUpdates';
 import type { UnifiedProgress } from '@/types/webview';
 import type { OperationPosition, OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
@@ -187,7 +187,7 @@ function RunRow({ row, statuses, live, place, localCopy }: { row: PendingUpdateR
 }
 
 /** What a failed row says in place of why, while it is being fixed: the AI's, or its refusal. */
-function noteWhileFixing(fix: { withAi: boolean; problem?: string }): string | undefined {
+function noteWhileFixing(fix: { withAi: boolean; problem?: PlainText }): string | undefined {
     if (fix.problem) return fix.problem;
     return fix.withAi ? AI_HAS_IT : undefined;
 }

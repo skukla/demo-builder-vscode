@@ -10,7 +10,8 @@
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import { filterBy } from '@/features/data-installer/services/demoBuilderEngine/b2bReads';
 import { installRecordPath, openInstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import { installPack, removePack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import type { CommerceCompany, CommerceCustomer } from '@/types/commerceWire';
 import {
     BODEA_COMPANY_ROW,

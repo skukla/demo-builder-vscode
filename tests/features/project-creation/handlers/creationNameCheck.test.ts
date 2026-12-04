@@ -47,6 +47,15 @@ describe('projectNameProblem', () => {
         });
     });
 
+    // On macOS and Windows both names are one folder, which creation would remove (AI-86).
+    it('refuses a name another project has in other letters', async () => {
+        const state = listing({ name: 'Acme-Demo', path: '/p/Acme-Demo' });
+
+        const problem = await projectNameProblem(state, { projectName: 'acme-demo' });
+
+        expect(problem?.takenBy).toBe('/p/Acme-Demo');
+    });
+
     it('lets an edit keep its own project name', async () => {
         const state = listing({ name: 'demo', path: '/p/demo' });
 

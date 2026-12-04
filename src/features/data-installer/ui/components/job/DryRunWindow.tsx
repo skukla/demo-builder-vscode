@@ -16,6 +16,7 @@ import type { ResultContent } from '../importResult';
 import type { ActionButton } from '@/core/ui/components/ui/Modal';
 import { ResultWindow } from '@/core/ui/components/ui/ResultDialog';
 import { FIX_WITH_AI, FIX_WITH_AI_HINT } from '@/core/utils/fixWithAi';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface DryRunWindowProps {
     result: ResultContent;
@@ -26,7 +27,7 @@ export interface DryRunWindowProps {
     onFix: () => void;
     onClose: () => void;
     /** Fix with AI had nothing to fix: the extension's refusal, on the problem line (step-07 P5). */
-    problem?: string;
+    problem?: PlainText;
 }
 
 type MainActions = Pick<DryRunWindowProps, 'onInstall' | 'onRetry' | 'onFix'>;

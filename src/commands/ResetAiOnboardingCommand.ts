@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { resetAiOnboardingState } from './openInClaude';
 import { BaseCommand } from '@/core/base/baseCommand';
+import { plain, plainJoin } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 
 /**
@@ -19,16 +21,18 @@ export class ResetAiOnboardingCommand extends BaseCommand {
         try {
             const isDevelopment = this.context.extensionMode === vscode.ExtensionMode.Development;
             if (!isDevelopment) {
-                vscode.window.showWarningMessage(
-                    'Reset AI Onboarding is only available in development mode.',
+                showPlainWarning(
+                    plain('Reset AI Onboarding is only available in development mode.'),
                 );
                 return;
             }
 
-            const confirm = await vscode.window.showWarningMessage(
-                'Reset the AI onboarding state? Clears the clipboard-fallback tip flag and the '
-                + 'pending-launch record, plus legacy flags and settings from the retired extension '
-                + 'surface. Projects, Adobe auth, and other settings are untouched.',
+            const confirm = await showPlainWarning(
+                plainJoin([
+                    plain('Reset the AI onboarding state?'),
+                    plain('Clears the clipboard-fallback tip flag, the offer of the tools in every window and the pending-launch record, plus legacy flags and settings from the retired extension surface.'),
+                    plain('Projects, Adobe auth, and other settings are untouched.'),
+                ]),
                 { modal: true },
                 'Yes, Reset AI Onboarding',
                 'Cancel',
@@ -43,7 +47,7 @@ export class ResetAiOnboardingCommand extends BaseCommand {
             // A success: a ✅ line that goes by itself (owner, 2026-10-15).
             showSuccessInStatusBar('AI onboarding reset. Click an AI prompt to see the first run again');
         } catch (error) {
-            await this.showError('Failed to reset AI onboarding', error as Error);
+            await this.showError(plain('Failed to reset AI onboarding'), error as Error);
         }
     }
 }

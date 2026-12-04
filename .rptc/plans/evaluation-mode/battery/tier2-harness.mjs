@@ -15,8 +15,7 @@
  *             runs), then PROVE the scope through the real proxy started in the
  *             scratch folder: get_current_project must answer battery-scratch,
  *             scoped to the session's directory. Anything else THROWS, because
- *             export_project_settings writes SECRETS from whatever project is
- *             current (tier2-design.md finding 1).
+ *             several of the allowed tools write to whatever project is current.
  *   restore:  reset the scratch content. Never throws; it reports.
  */
 

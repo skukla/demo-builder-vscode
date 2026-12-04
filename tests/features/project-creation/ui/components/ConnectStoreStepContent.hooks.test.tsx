@@ -2,7 +2,7 @@
  * ConnectStoreStepContent — Part 4: what the component TELLS its hooks, and
  * what it recomputes when its inputs move.
  *
- * The other three suites render and read the DOM. The decisions below are only
+ * The other suites render and read the DOM. The decisions below are only
  * visible in the arguments a hook receives and in what happens on the SECOND
  * render: a memo whose dependency list is empty still produces the right answer
  * on mount and the wrong one forever after, which no single-render test can

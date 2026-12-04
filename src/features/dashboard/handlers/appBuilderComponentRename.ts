@@ -17,6 +17,7 @@ import {
     listAppBuilderComponents,
     setAppBuilderComponent,
 } from '@/core/state/appBuilderComponentState';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import {
     sendAppBuilderComponentStatusUpdate,
@@ -38,14 +39,14 @@ import type { MessageHandler } from '@/types/handlers';
  * `InlineRenameField` cancels an empty value before any host commit runs, so
  * only THIS path — a VS Code input box, with no such guard — must reject it.
  */
-function validateRenameInput(value: string, takenNames: string[]): string | undefined {
+function validateRenameInput(value: string, takenNames: string[]): PlainText | undefined {
     const trimmed = value.trim();
     if (trimmed === '') {
-        return 'Enter a name.';
+        return plain('Enter a name.');
     }
     const lowered = trimmed.toLowerCase();
     if (takenNames.some((taken) => taken.trim().toLowerCase() === lowered)) {
-        return 'That name is already used by another integration.';
+        return plain('That name is already used by another integration.');
     }
     return undefined;
 }
@@ -68,7 +69,7 @@ async function resolveRenameName(
     payloadName: string | undefined,
     currentLabel: string,
     takenNames: string[],
-): Promise<{ name: string } | { error: string } | { cancelled: true }> {
+): Promise<{ name: string } | { error: PlainText } | { cancelled: true }> {
     if (payloadName !== undefined) {
         const error = validateRenameInput(payloadName, takenNames);
         return error ? { error } : { name: payloadName.trim() };
@@ -106,7 +107,7 @@ export const handleRenameAppBuilderComponent: MessageHandler<{
     if (!entry || entry.kind !== 'integration') {
         return {
             success: false,
-            error: 'Only integrations can be renamed',
+            error: plain('Only integrations can be renamed'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -122,7 +123,7 @@ export const handleRenameAppBuilderComponent: MessageHandler<{
     if (catalogEntry !== undefined && !catalogEntry.nameFromEnvVar) {
         return {
             success: false,
-            error: 'Pre-built catalog integrations cannot be renamed',
+            error: plain('Pre-built catalog integrations cannot be renamed'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }

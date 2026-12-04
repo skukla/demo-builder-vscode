@@ -14,6 +14,7 @@
  * @module features/projects-dashboard/services/datapackDataRemoval
  */
 
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
@@ -23,7 +24,7 @@ import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
 /** The delete's stop when the removal left part of the datapack in the store on purpose. */
-const LEFT_IN_COMMERCE = 'Part of its datapack was left in Commerce, so the project was kept';
+const LEFT_IN_COMMERCE = plain('Part of its datapack was left in Commerce, so the project was kept');
 
 /**
  * Whether a delete of this project may remove datapack data: not when the project has no datapack,
@@ -36,11 +37,11 @@ export async function hasRemovableData(project: Project): Promise<boolean> {
     return installedByDemoBuilder(project.path, { name: held.name, version: held.version });
 }
 
-/** What the removal before a delete says: why the delete stops, or where the changes went first. */
+/** What the removal before a delete says: why the delete stops, or its note. */
 export interface DeleteDataRemoval {
-    stopped?: string;
+    stopped?: PlainText;
     /** The batch row's line: where the changes went first, and what the uninstall took out of a shared catalog (DI-25). */
-    saved?: string;
+    note?: PlainText;
     /** Nothing ran: no install record and no website and store view, so nothing was installed. */
     nothingInstalled?: true;
 }
@@ -50,8 +51,9 @@ export interface DeleteDataRemoval {
  *
  * @param askName - the SC's answer about a pack that is not theirs: asked in the window, or
  *   given up front (a batch, an agent)
- * @returns `stopped`, why the data was not all removed, so the delete stops; `saved`, the line for a
- *   save into the SC's own pack first, for the batch row (owner, 2026-11-14). A removal that stopped
+ * @returns `stopped`, why the data was not all removed, so the delete stops; `note`, for the batch row
+ *   (owner, 2026-11-14): where the changes went first, and what stays in the store, out of a shared
+ *   catalog (DI-25). A removal that stopped
  *   partway says part of it came out (step-05 S7), never "was not uninstalled"; one that left part
  *   in Commerce on purpose names what, in its plain words; `nothingInstalled` when nothing ran,
  *   since nothing of the pack was ever installed (an agent must not read it as removed).
@@ -61,20 +63,20 @@ export async function removeDataBeforeDelete(context: HandlerContext, project: P
     const stopped = stopOf(removal);
     if (stopped) return { stopped };
     if (removal.noTarget) return { nothingInstalled: true };
-    // The row's line: where the changes went first, then what the uninstall took out of a shared
-    // catalog, which stays in the store (DI-25).
-    const line = datapackNote(removal);
-    return line ? { saved: line } : {};
+    const note = datapackNote(removal);
+    return note ? { note } : {};
 }
 
 /** Why the delete stops, or undefined when the data all came out. */
-function stopOf(removal: DatapackRemoval): string | undefined {
+function stopOf(removal: DatapackRemoval): PlainText | undefined {
     const { kept, partly, leftInStore } = removal;
     // Part left in Commerce on purpose: deleting the files would leave it with no project naming it (step-07 D1).
     if (leftInStore) {
         const says = removalSays(removal);
-        return says ? `${LEFT_IN_COMMERCE}: ${says}` : `${LEFT_IN_COMMERCE}.`;
+        return says ? plainLine`${LEFT_IN_COMMERCE}: ${says}` : plainLine`${LEFT_IN_COMMERCE}.`;
     }
     if (kept === undefined) return undefined;
-    return partly ? `Part of its datapack was uninstalled, so the project was kept: ${kept}` : `Its datapack was not uninstalled, so the project was kept: ${kept}`;
+    return partly
+        ? plainLine`Part of its datapack was uninstalled, so the project was kept: ${kept}`
+        : plainLine`Its datapack was not uninstalled, so the project was kept: ${kept}`;
 }

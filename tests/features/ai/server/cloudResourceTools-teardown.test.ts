@@ -31,6 +31,7 @@ import {
     registerCloudResourceTools,
     resetCloudResourceMocks,
 } from './cloudResourceTools.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { HelixService } from '@/features/eds/services/helix/helixService';
 import { projectsSharingRepo } from '@/features/eds/services/storefront/sharedRepoProjects';
 import {
@@ -49,7 +50,7 @@ const DOWN: StorefrontTeardownResult = {
     unpublishedPages: 12,
     stillPublished: false,
     publishState: 'down',
-    publishSummary: 'The pages are off the CDN.',
+    publishSummary: plain('The pages are off the CDN.'),
 };
 
 const CONFIRMED = { org: 'acme', site: 'shop', confirm: true, confirmName: 'acme/shop' };
@@ -157,7 +158,7 @@ describe('cleanup_dalive_site — what it answers from the teardown’s result',
                 found: 3,
                 liveRemoved: 3,
                 previewRemoved: 3,
-                summary: 'Removed 3 product pages.',
+                summary: plain('Removed 3 product pages.'),
             },
         });
         const { server } = registered();
@@ -197,7 +198,7 @@ describe('cleanup_dalive_site — what it answers from the teardown’s result',
             ...DOWN,
             stillPublished: true,
             publishState: 'still-live',
-            publishSummary: 'Some pages still answer.',
+            publishSummary: plain('Some pages still answer.'),
         });
         const { server } = registered();
 
@@ -228,16 +229,26 @@ describe('cleanup_dalive_site — what it answers from the teardown’s result',
         expect(res.note).toContain('githubRepo:"owner/repo"');
     });
 
-    it('passes on the teardown’s own error', async () => {
+    it('passes on the teardown’s own error and the raw words behind it', async () => {
         tearDown.mockResolvedValue({
             ...DOWN,
             contentDeleted: false,
-            error: 'DA.live answered 500',
+            error: plain("The site's content couldn't be deleted from DA.live."),
+            agentDetail: 'DA.live answered 500',
         });
         const { server } = registered();
 
         const res = await server.call('cleanup_dalive_site', CONFIRMED);
 
-        expect(res).toMatchObject({ deleted: false, error: 'DA.live answered 500' });
+        expect(res).toMatchObject({
+            deleted: false,
+            error: "The site's content couldn't be deleted from DA.live.",
+            agentDetail: 'DA.live answered 500',
+        });
+        // AI-88: the window says it failed, and why.
+        expect(await server.outcome('cleanup_dalive_site', CONFIRMED)).toMatchObject({
+            kind: 'failed',
+            said: "The site's content couldn't be deleted from DA.live.",
+        });
     });
 });

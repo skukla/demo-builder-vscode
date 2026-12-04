@@ -87,7 +87,7 @@ export function useSelectedComponents({
         });
 
         // No appBuilder branch: the wire has no `componentsData.appBuilder`
-        // bucket since c98e5125 removed the appBuilderApps mechanism. App
+        // bucket since 720aa8cd removed the appBuilderApps mechanism. App
         // Builder env fields flow via `appBuilderComponentCatalog` (bucket 3),
         // so resurrecting the bucket here would double-render them.
 

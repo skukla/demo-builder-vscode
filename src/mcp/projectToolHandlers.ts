@@ -29,11 +29,10 @@ import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
 /**
  * Produce a token-lean view of a project manifest for `getProject`.
  *
- * The full manifest can carry large arrays (saved AI prompts, per-library block
- * ID lists) and per-component metadata blobs that an agent rarely needs up front.
+ * The full manifest can carry large arrays (per-library block ID lists) and per-component
+ * metadata blobs that an agent rarely needs up front.
  * The summary keeps every top-level scalar/object but collapses the known
  * unbounded fields:
- *   - `aiPrompts`            → a count placeholder
  *   - `installedBlockLibraries` → name + source + blockCount (drops the blockIds list)
  *   - `componentInstances`   → id → { path } (drops the metadata blob)
  *
@@ -41,10 +40,6 @@ import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
  */
 export function summarizeManifest(manifest: Record<string, unknown>): Record<string, unknown> {
     const summary: Record<string, unknown> = { ...manifest };
-
-    if (Array.isArray(manifest.aiPrompts)) {
-        summary.aiPrompts = `[${manifest.aiPrompts.length} prompt(s) — pass full:true to expand]`;
-    }
 
     // The AI-bundle drift map: one SHA per generated file. Measured live
     // 2026-08-16 it was 4,479 bytes of a 9,895-byte "summary" — 45% — on a real
@@ -96,6 +91,48 @@ export function paginate<T>(items: T[], offset?: number, limit?: number): T[] {
     return items.slice(start, end);
 }
 
+/** One project as `list_projects` answers it. `title` only when there is one: older projects have none. */
+interface ListedProject {
+    name: string;
+    title?: string;
+    path: string;
+    pinned?: boolean;
+}
+
+/** Every project under the projects root, in directory order; a folder with no readable project file is not one. */
+export async function readProjects(projectsDir: string): Promise<ListedProject[]> {
+    let entries: Array<{ name: string; isDirectory: () => boolean }>;
+    try {
+        entries = await fsPromises.readdir(projectsDir, { withFileTypes: true });
+    } catch {
+        return [];
+    }
+    const projects: ListedProject[] = [];
+    for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        const dirPath = path.join(projectsDir, entry.name);
+        const manifestPath = path.join(dirPath, '.demo-builder.json');
+        try {
+            await fsPromises.stat(manifestPath);
+            const raw = await fsPromises.readFile(manifestPath, 'utf-8');
+            const manifest = JSON.parse(raw);
+            projects.push({
+                name: manifest.name ?? entry.name,
+                ...(manifest.title ? { title: manifest.title } : {}),
+                path: dirPath,
+                // Only when SET. `set_project_pinned` was a write nothing could
+                // confirm — no read reported pinned state anywhere — and a write
+                // with no read is a write an agent has to take on faith. Omitted
+                // when false/absent so the common case costs no tokens.
+                ...(manifest.pinned ? { pinned: true } : {}),
+            });
+        } catch {
+            // Skip directories without valid .demo-builder.json
+        }
+    }
+    return projects;
+}
+
 /** The project-file tool handlers (spread into `toolHandlers` in mcp-server). */
 export const projectToolHandlers = {
     async listProjects(
@@ -106,12 +143,6 @@ export const projectToolHandlers = {
         // caller — still got the whole list. 300 projects measured 18,191 bytes.
         limit: number = DEFAULT_LIST_LIMIT,
     ): Promise<string> {
-        let entries: Array<{ name: string; isDirectory: () => boolean }>;
-        try {
-            entries = await fsPromises.readdir(projectsDir, { withFileTypes: true });
-        } catch {
-            return JSON.stringify([]);
-        }
         // NO `status` FIELD, deliberately (2026-08-27). It read
         // `manifest.status ?? 'unknown'`, and `writeManifest` builds the manifest
         // from an explicit field list that has never included `status` — it is a
@@ -124,29 +155,7 @@ export const projectToolHandlers = {
         // project while get_current_project reports the project the agent's tools act on, so
         // after set_current_project the two named different projects. One question, one
         // tool: get_current_project answers which project, and says why.
-        const projects: Array<{ name: string; path: string; pinned?: boolean }> = [];
-        for (const entry of entries) {
-            if (!entry.isDirectory()) continue;
-            const dirPath = path.join(projectsDir, entry.name);
-            const manifestPath = path.join(dirPath, '.demo-builder.json');
-            try {
-                await fsPromises.stat(manifestPath);
-                const raw = await fsPromises.readFile(manifestPath, 'utf-8');
-                const manifest = JSON.parse(raw);
-                projects.push({
-                    name: manifest.name ?? entry.name,
-                    path: dirPath,
-                    // Only when SET. `set_project_pinned` was a write nothing could
-                    // confirm — no read reported pinned state anywhere — and a write
-                    // with no read is a write an agent has to take on faith. Omitted
-                    // when false/absent so the common case costs no tokens.
-                    ...(manifest.pinned ? { pinned: true } : {}),
-                });
-            } catch {
-                // Skip directories without valid .demo-builder.json
-            }
-        }
-        return JSON.stringify(paginate(projects, offset, limit));
+        return JSON.stringify(paginate(await readProjects(projectsDir), offset, limit));
     },
 
     async getProject(projectsDir: string, projectName: string, full = false): Promise<string> {

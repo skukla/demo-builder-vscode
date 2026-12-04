@@ -1823,33 +1823,6 @@
             "openGaps": 0,
             "recorded": "2026-10-10T01:36:28.043Z"
         },
-        "src/core/ui/hooks/useAsyncData.ts": {
-            "score": 95.24,
-            "killed": 60,
-            "survived": 3,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {
-                "other": 3
-            },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 3,
-            "openGaps": 0
-        },
-        "src/core/ui/hooks/useAsyncOperation.ts": {
-            "score": 100,
-            "killed": 24,
-            "survived": 0,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {},
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 0,
-            "openGaps": 0,
-            "recorded": "2026-10-10T01:30:35.746Z"
-        },
         "src/core/ui/hooks/useAutoScroll.ts": {
             "score": 100,
             "killed": 53,
@@ -1910,20 +1883,6 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
-        },
-        "src/core/ui/hooks/useLoadingState.ts": {
-            "score": 87.1,
-            "killed": 27,
-            "survived": 4,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {
-                "other": 4
-            },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 4,
             "openGaps": 0
         },
         "src/core/ui/hooks/useSearchFilter.ts": {
@@ -4948,21 +4907,6 @@
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 8,
-            "equivalent": 10,
-            "openGaps": 0
-        },
-        "src/core/ui/hooks/usePollingWithTimeout.ts": {
-            "score": 82.14,
-            "killed": 46,
-            "survived": 10,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {
-                "branch": 9,
-                "other": 1
-            },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 9,
             "equivalent": 10,
             "openGaps": 0
         },

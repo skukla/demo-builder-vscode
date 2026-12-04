@@ -1,5 +1,4 @@
 import * as fsPromises from 'fs/promises';
-import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ConfigureCommand } from './configure';
@@ -12,11 +11,13 @@ import { RepairSiteConfigurationCommand } from './repairSiteConfiguration';
 import { ResetAiOnboardingCommand } from './ResetAiOnboardingCommand';
 import { ResetAllCommand } from './ResetAllCommand';
 import { ShowPromptsPickerCommand } from './showPromptsPicker';
+import { turnOffInEveryWindow, turnOnInEveryWindow } from './toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { openUrl } from '@/core/utils/browserUtils';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { formatMinutes } from '@/core/utils/timeFormatting';
-import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { signInToAdobe } from '@/features/authentication/handlers/signInToAdobe';
 import { ConfigureProjectWebviewCommand } from '@/features/dashboard/commands/configure';
 import { ShowAiCommand } from '@/features/dashboard/commands/openAi';
@@ -32,7 +33,6 @@ import { SyncStorefrontCommand } from '@/features/lifecycle/commands/syncStorefr
 import { ViewStatusCommand } from '@/features/lifecycle/commands/viewStatus';
 import { DeployMeshCommand } from '@/features/mesh/commands/deployMesh';
 import { CreateProjectWebviewCommand } from '@/features/project-creation/commands/createProject';
-import { registerGlobalMcp } from '@/features/project-creation/services/aiBundle/globalMcpRegistration';
 import { ShowProjectsListCommand } from '@/features/projects-dashboard/commands/showProjectsList';
 import { CheckUpdatesCommand } from '@/features/updates/commands/checkUpdates';
 import { Project } from '@/types/base';
@@ -153,8 +153,8 @@ export class CommandManager {
             // Check if current project has a running demo
             const currentProject = await this.stateManager.getCurrentProject();
             if (currentProject && currentProject.status === 'running') {
-                const action = await vscode.window.showWarningMessage(
-                    `Demo is currently running for "${currentProject.name}". Stop it before switching projects?`,
+                const action = await showPlainWarning(
+                    plainLine`Demo is currently running for "${plainName(currentProject.name)}". Stop it before switching projects?`,
                     'Stop & Switch',
                     'Cancel',
                 );
@@ -179,7 +179,7 @@ export class CommandManager {
                 this.logger.info(`[LoadProject] Loaded project: ${project.name}`);
                 vscode.commands.executeCommand('demoBuilder.showProjectDashboard');
             } else {
-                vscode.window.showErrorMessage(`Failed to load project from ${projectPath}`);
+                showPlainError(plainLine`Failed to load project from ${plainName(projectPath)}`);
             }
         });
 
@@ -419,8 +419,8 @@ export class CommandManager {
             const { success: ok } = await signInToAdobe(auth, this.logger, 'person', { fresh });
             // Success is announced by the sign-in itself (extension.ts, onDidSignIn).
             if (!ok) {
-                void vscode.window.showWarningMessage(
-                    'Adobe sign-in did not complete.',
+                void showPlainWarning(
+                    plain('Adobe sign-in did not complete.'),
                 );
             }
         });
@@ -438,11 +438,10 @@ export class CommandManager {
                 context: this.context,
                 logger: this.logger,
             });
-            // Success is announced by the sign-in flow itself (daLiveSignedInMessage).
+            // Success is announced by the sign-in flow itself (daLiveSignedInMessage). Its reason is
+            // already in the log and, when the token was refused, already shown by the flow.
             if (!result.success && !result.cancelled) {
-                void vscode.window.showWarningMessage(
-                    `DA.live sign-in failed${result.error ? `: ${result.error}` : ''}.`,
-                );
+                void showPlainWarning(plain('DA.live sign-in failed.'));
             }
         });
 
@@ -480,8 +479,8 @@ export class CommandManager {
             if ('login' in outcome) return;
             // A cancel is the SC's own choice; only a failure is worth a warning.
             if (!outcome.cancelled) {
-                void vscode.window.showWarningMessage(
-                    `GitHub sign-in did not complete: ${outcome.error}.`,
+                void showPlainWarning(
+                    plainLine`GitHub sign-in did not complete: ${outcome.error}.`,
                 );
             }
         });
@@ -499,34 +498,13 @@ export class CommandManager {
             try {
                 await auth.logout();
             } catch {
-                void vscode.window.showWarningMessage('Adobe sign-out did not complete.');
+                void showPlainWarning(plain('Adobe sign-out did not complete.'));
             }
         });
 
-        // Global MCP registration (~/.claude.json) — explicit opt-in. The entry
-        // points at the proxy with no pinned socket, so it discovers a running
-        // extension window from any cwd (global ops like create_project work
-        // without an open project). Per-project .mcp.json remains the default.
-        this.registerCommand('demoBuilder.registerGlobalMcp', async () => {
-            try {
-                const written = await registerGlobalMcp(
-                    path.join(this.context.extensionPath, 'dist'),
-                );
-                this.logger.info(`[MCP] global registration written to ${written.join(', ')}`);
-                // Just the files, by the paths an SC recognises: the longer sentence this
-                // replaced was cut off in the toast before the second path (2026-10-22).
-                const files = written.map((file) => file.replace(os.homedir(), '~')).join(' and ');
-                // A success: a ✅ line that goes by itself (owner, 2026-10-15).
-                showSuccessInStatusBar(`Registered in ${files}`);
-            } catch (error) {
-                this.logger.error('[MCP] global registration failed', error as Error);
-                void vscode.window.showErrorMessage(
-                    `Could not register the global MCP entry: ${
-                        error instanceof Error ? error.message : String(error)
-                    }`,
-                );
-            }
-        });
+        // Demo Builder's tools in every window's AI chat, and back (AI-84).
+        this.registerCommand('demoBuilder.registerGlobalMcp', () => turnOnInEveryWindow(this.context, this.logger));
+        this.registerCommand('demoBuilder.unregisterGlobalMcp', () => turnOffInEveryWindow(this.context, this.logger));
 
         // Data Installer surface (palette-opened). Deliberately NOT a tab
         // replacement: the datapack catalog is global to the service rather than
@@ -554,7 +532,7 @@ export class CommandManager {
             await dataInstaller.openClearWindow('instance');
         });
 
-        // One-shot storefront name migration (heals pre-`164fd251` storefronts
+        // One-shot storefront name migration (heals pre-`7979493b` storefronts
         // without requiring a destructive reset).
         const migrateStorefrontNames = new MigrateStorefrontNamesCommand(
             this.context,
@@ -615,15 +593,15 @@ export class CommandManager {
                 }
 
                 if (!project?.componentInstances?.[componentId]) {
-                    vscode.window.showErrorMessage(`Component ${componentId} not found`);
+                    showPlainError(plainLine`Component ${plainName(componentId)} not found`);
                     return;
                 }
 
                 const component = project.componentInstances[componentId];
 
                 if (!component.path) {
-                    vscode.window.showErrorMessage(
-                        `Component ${component.name} has no local files`,
+                    showPlainError(
+                        plainLine`Component ${plainName(component.name)} has no local files`,
                     );
                     return;
                 }
@@ -664,9 +642,8 @@ export class CommandManager {
                 this.logger.info(`[OpenComponent] Opened ${component.name} in Explorer`);
             } catch (error) {
                 this.logger.error('[OpenComponent] Failed to open component', error as Error);
-                vscode.window.showErrorMessage(
-                    `Failed to open component: ${error instanceof Error ? error.message : String(error)}`,
-                );
+                // The reason is in the log above.
+                showPlainError(plain('Failed to open component.'));
             }
         });
     }

@@ -12,12 +12,16 @@
 import { useCallback, useState } from 'react';
 import { edsConfigStringDefaults, type WizardEdsConfig } from '../helpers/edsConfigDefaults';
 import type { RepoCreationState } from '../steps/repoSelectionInline.helpers';
+import { useGitHubAccountSwitch } from './useGitHubAccountSwitch';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import {
     isValidRepositoryName,
     getRepositoryNameError,
     normalizeRepositoryName,
 } from '@/core/validation/normalizers';
+import { ErrorCode } from '@/types/errorCodes';
 import type { GitHubRepoItem } from '@/types/webview';
 import type { BaseStepProps } from '@/types/wizard';
 
@@ -32,11 +36,11 @@ export interface UseRepoCreationOptions extends Pick<BaseStepProps, 'state' | 'u
 }
 
 /** Why Create makes nothing for an imported project: setup makes its repository from the bundle (EDS-72). */
-const FROM_THE_IMPORT = 'An imported project gets its repository from the imported demo when the storefront is set up.';
+const FROM_THE_IMPORT = plain('An imported project gets its repository from the imported demo when the storefront is set up.');
 
 /** What the picker renders and wires. */
 export interface UseRepoCreationResult {
-    repoNameError: string | undefined;
+    repoNameError: PlainText | undefined;
     /** The field's text: what was typed while it still derives the stored name. */
     repoNameInput: string;
     repoCreationState: RepoCreationState;
@@ -47,6 +51,8 @@ export interface UseRepoCreationResult {
     handleRepoNameChange: (value: string) => void;
     handleRepoNameBlur: () => void;
     handleCreateRepository: () => Promise<void>;
+    /** Switch the GitHub account a company manages for another, then create the repository with it. */
+    handleSwitchAccount: () => void;
 }
 
 /**
@@ -64,11 +70,11 @@ export function useRepoCreation({
 }: UseRepoCreationOptions): UseRepoCreationResult {
     const edsConfig = state.edsConfig;
 
-    const [repoNameError, setRepoNameError] = useState<string | undefined>();
+    const [repoNameError, setRepoNameError] = useState<PlainText | undefined>();
     // What the SC typed, kept as typed: the field shows it and the line beneath
     // shows the GitHub name derived from it, as the project-name field does.
-    // Normalizing under the cursor turned "Kukla Tailspin" into
-    // "kukla-tailspin" mid-word. The typed text is shown only while it still
+    // Normalizing under the cursor turned "Acme Blue Door" into
+    // "acme-blue-door" mid-word. The typed text is shown only while it still
     // derives the stored name, so a name set from anywhere else wins.
     const [typedRepoName, setTypedRepoName] = useState(repoName);
     const repoNameInput =
@@ -116,7 +122,7 @@ export function useRepoCreation({
             setRepoCreationState({
                 isCreating: false,
                 isCreated: false,
-                error: 'Template configuration not available. Please check your stack settings.',
+                error: plain('Template configuration not available. Please check your stack settings.'),
             });
             return;
         }
@@ -132,7 +138,8 @@ export function useRepoCreation({
             const result = await webviewClient.request<{
                 success: boolean;
                 data?: { owner: string; name: string; url: string; fullName: string };
-                error?: string;
+                error?: PlainText;
+                code?: ErrorCode;
             }>('create-github-repo', {
                 repoName,
                 templateOwner,
@@ -143,7 +150,13 @@ export function useRepoCreation({
             });
 
             if (!result.success || !result.data) {
-                throw new Error(result.error || 'Failed to create repository');
+                setRepoCreationState({
+                    isCreating: false,
+                    isCreated: false,
+                    error: result.error ?? plain('The repository was not created.'),
+                    ...(result.code === ErrorCode.GITHUB_ACCOUNT_MANAGED ? { accountManaged: true } : {}),
+                });
+                return;
             }
 
             // The new repository becomes the SELECTED repository, in the list, first.
@@ -194,10 +207,24 @@ export function useRepoCreation({
             setRepoCreationState({
                 isCreating: false,
                 isCreated: false,
-                error: (err as Error).message,
+                error: failureSentence(plain("Creating the repository didn't finish"), err),
             });
         }
     }, [repoName, edsConfig, state.githubReposCache, state.demo, state.importedFrom, updateState]);
+
+    const switchAccount = useGitHubAccountSwitch({
+        login: edsConfig?.githubAuth?.user?.login,
+        // The switch dropped the old account's list, and the open picker asks only once. Asked for
+        // after the creation, so a list read before it can't replace one that has the new repository.
+        onResume: () => void handleCreateRepository().then(() => webviewClient.postMessage('get-github-repos')),
+        onFailed: (failure) =>
+            setRepoCreationState({ isCreating: false, isCreated: false, ...failure, accountManaged: true }),
+    });
+    const handleSwitchAccount = useCallback(() => {
+        // Busy until the sign-in answers; the creation it goes on to keeps it so.
+        setRepoCreationState({ isCreating: true, isCreated: false });
+        switchAccount();
+    }, [switchAccount]);
 
     return {
         repoNameError,
@@ -208,5 +235,6 @@ export function useRepoCreation({
         handleRepoNameChange,
         handleRepoNameBlur,
         handleCreateRepository,
+        handleSwitchAccount,
     };
 }

@@ -7,13 +7,14 @@
  * This helper converts error/verified boolean pairs to Spectrum TextField validationState.
  */
 
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getValidationState } from '@/core/ui/utils/validationState';
 
 describe('getValidationState', () => {
     describe('getValidationState', () => {
         it('should return "invalid" when error is truthy', () => {
             // Given: An error message exists (error is truthy)
-            const error = 'Repository not found';
+            const error = plain('Repository not found');
             const verified = false;
 
             // When: Getting the validation state
@@ -25,7 +26,7 @@ describe('getValidationState', () => {
 
         it('should return "invalid" when error is truthy even if verified is true', () => {
             // Given: Error exists AND verified is true (edge case - error takes precedence)
-            const error = 'Some error occurred';
+            const error = plain('Some error occurred');
             const verified = true;
 
             // When: Getting the validation state
@@ -73,7 +74,7 @@ describe('getValidationState', () => {
 
         it('should treat empty string error as falsy', () => {
             // Given: Error is empty string (falsy) and verified is true
-            const error = '';
+            const error = plain('');
             const verified = true;
 
             // When: Getting the validation state
@@ -85,7 +86,7 @@ describe('getValidationState', () => {
 
         it('should treat null error as falsy', () => {
             // Given: Error is null (falsy) and verified is true
-            const error = null as unknown as string | undefined;
+            const error = null as unknown as PlainText | undefined;
             const verified = true;
 
             // When: Getting the validation state
@@ -97,7 +98,7 @@ describe('getValidationState', () => {
 
         it('should return undefined when both error and verified are falsy', () => {
             // Given: Both error and verified are falsy (initial state)
-            const error = '';
+            const error = plain('');
             const verified = false;
 
             // When: Getting the validation state

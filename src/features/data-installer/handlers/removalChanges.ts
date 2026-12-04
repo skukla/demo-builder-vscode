@@ -21,7 +21,7 @@ import { changesOnRemoval } from '../services/dataInstallerConfig';
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
 import { addedSinceInstall } from '../services/demoBuilderEngine/demoAdditions';
 import { InstallRecordError, nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
-import { kindsOnRecord } from '../services/demoBuilderEngine/runPack';
+import { kindsOnRecord } from '../services/demoBuilderEngine/packRemoval';
 import { previewChanges } from '../services/demoBuilderEngine/storeChanges';
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
 import { installedElsewhere } from './installedElsewhere';
@@ -32,6 +32,7 @@ import { readWebsiteName } from '@/core/utils/commerceNames';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
+import { plain, plainLine, plainName, type PlainText, rawBehind } from '@/core/utils/plainText';
 import { pushOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -55,7 +56,7 @@ export interface RemovalChangesRequest {
 export interface SavedFirst {
     id: DatapackId;
     dataTypes: string[];
-    note: string;
+    note: PlainText;
     /** The pack saved into, as the SC knows it; a reset's row names it (owner, 2026-11-14). */
     displayName?: string;
 }
@@ -100,7 +101,7 @@ async function readChanges(context: HandlerContext, project: Project, pack: Data
             ...(websiteName ? { websiteName } : {}),
         };
     } catch (error) {
-        return { response: failure(context, error, 'Commerce could not be read.') };
+        return { response: failure(context, error, plain('Commerce could not be read.')) };
     }
 }
 
@@ -135,7 +136,7 @@ async function movedOn(project: Project, pack: DatapackId): Promise<HandlerRespo
     if (!(await hasRecord(project, held))) return undefined;
     return {
         success: false,
-        error: `What this datapack put in Commerce was saved to ${held.name}@${held.version}, the datapack this demo now uses, so uninstall that one instead. Nothing was uninstalled.`,
+        error: plainLine`What this datapack put in Commerce was saved to ${plainName(held.name)}@${plainName(held.version)}, the datapack this demo now uses, so uninstall that one instead. Nothing was uninstalled.`,
         code: ErrorCode.INVALID_OPERATION,
     };
 }
@@ -164,8 +165,10 @@ function notSaved(response: HandlerResponse): HandlerResponse {
 function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     return {
         success: false,
-        error:
-            `${changes.sentence} Nothing was uninstalled. Tell the user, then call again with changes:"keep" to save them first ` +
+        error: changes.sentence ? plainLine`${changes.sentence} Nothing was uninstalled.` : plain('Nothing was uninstalled.'),
+        // How to answer: words only an agent reads.
+        agentDetail:
+            'Tell the user, then call again with changes:"keep" to save them first ' +
             `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack of theirs: also send saveAs with the name the user gives it'}), ` +
             'or changes:"drop" to lose them.',
         code: ErrorCode.CHANGES_NEED_ANSWER,
@@ -177,13 +180,20 @@ function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     };
 }
 
-/** A read that failed is never "nothing changed". */
+/**
+ * A read that failed is never "nothing changed". The person reads why, in plain words: every
+ * response `readChanges` answers is already plain (the store-read `failure`, the org guard, the
+ * write-access gate), and some say what to do ("Use Switch IMS Org"). The instruction meant only
+ * for an agent goes in `agentDetail` (PL-124 slice 3). The sentence is marked plain: its own words,
+ * and the plain error it carries.
+ */
 function couldNotCheck(response: HandlerResponse): HandlerResponse {
     return {
         ...response,
-        error:
-            `Could not check what changed since this datapack was installed: ${response.error ?? 'no reason given.'} Nothing was uninstalled. ` +
-            'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
+        error: response.error
+            ? plainLine`Couldn't check what changed since this datapack was installed. ${response.error} Nothing was uninstalled.`
+            : plain("Couldn't check what changed since this datapack was installed. Nothing was uninstalled."),
+        agentDetail: 'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
     };
 }
 
@@ -276,7 +286,8 @@ export const removalChangesHandlers = defineHandlers({
         try {
             return { success: true, data: await removalScope(await context.stateManager.getCurrentProject(), input.pack, payload?.removal === true) };
         } catch (error) {
-            if (error instanceof InstallRecordError) return { success: false, error: error.message };
+            // Its own sentence; the raw words behind it (a file path) are for agents.
+            if (error instanceof InstallRecordError) return { success: false, error: error.plain, agentDetail: rawBehind(error) };
             throw error;
         }
     },
@@ -284,7 +295,7 @@ export const removalChangesHandlers = defineHandlers({
         const input = readPayload(payload);
         if ('error' in input) return { success: false, error: input.error };
         const project = await context.stateManager.getCurrentProject();
-        if (!project) return { success: false, error: 'Open a project before uninstalling a datapack.' };
+        if (!project) return { success: false, error: plain('Open a project before uninstalling a datapack.') };
         const changes = await readChanges(context, project, input.pack, input.source, payload?.added === true);
         return 'response' in changes ? changes.response : { success: true, data: changes };
     },

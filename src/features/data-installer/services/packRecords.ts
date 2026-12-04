@@ -15,9 +15,9 @@
  */
 
 import { ROOT_KEY } from './demoBuilderEngine/packForm';
-import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
 import type { PackItems } from './demoBuilderEngine/runPack';
 import { rowsByKey } from './demoBuilderEngine/storeCopies';
+import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
 
 /** The root category's own name, for the row the pack keys `(root)`. */
 function rootName(records: unknown): string | undefined {

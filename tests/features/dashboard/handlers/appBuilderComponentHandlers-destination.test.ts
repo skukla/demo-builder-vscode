@@ -2,7 +2,7 @@
  * handleAddAppBuilderComponent — the destination an add's own steps chose.
  *
  * 2026-10-15: on a storefront-only project (no Adobe project recorded) the SC created
- * "Kukla Commerce Demo" in the add's destination steps. The add ran without it: its
+ * "Acme Commerce Demo" in the add's destination steps. The add ran without it: its
  * workspace was made in the project cached from earlier — Tailspin's — and the next
  * step failed for want of a project id. The add now records the chosen destination
  * before anything is made, and only when the project had none.
@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 const CHOSEN = {
-    project: { id: 'proj-new', name: 'KuklaCommerceDeESmX', title: 'Kukla Commerce Demo' },
+    project: { id: 'proj-new', name: 'AcmeCommerceDeESmX', title: 'Acme Commerce Demo' },
     workspace: { id: 'ws-new', name: 'Production', title: 'Production' },
 };
 
@@ -42,7 +42,7 @@ describe('handleAddAppBuilderComponent — a destination the add chose', () => {
         expect(mockProject.adobe).toMatchObject({
             organization: 'org-1',
             projectId: 'proj-new',
-            projectTitle: 'Kukla Commerce Demo',
+            projectTitle: 'Acme Commerce Demo',
             workspace: 'ws-new',
         });
         expect(mockContext.stateManager.saveProject).toHaveBeenCalledWith(mockProject);

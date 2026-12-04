@@ -22,4 +22,4 @@ it was decided.
 
 ## Shipped so far
 
-- 2026-11-23  docs(several-erps): the Admin page section describes the tabbed page that shipped (`0562cac60`)
+- 2026-11-23  docs(several-erps): the Admin page section describes the tabbed page that shipped (`ad4b63901`)

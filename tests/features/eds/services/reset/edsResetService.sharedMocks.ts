@@ -1,10 +1,10 @@
 /**
- * The two walls the three edsResetService suites install identically.
+ * The two walls the edsResetService suites named below install identically.
  *
  * `customBlockLibraries`, `daLiveReauth` and `meshAuth` agree on these two
- * (bodies compared with comments stripped, 2026-09-02). Two other reset suites
- * in this directory carry DIFFERENT versions of both, which is why this file is
- * imported by three and not by five.
+ * (bodies compared with comments stripped, 2026-09-02). Other reset suites in
+ * this directory carry DIFFERENT versions of both, which is why only those
+ * suites import this file and not every reset suite.
  *
  * `edsPipeline` is deliberately absent even though two of the three share it:
  * `daLiveReauth` needs a different one, and the imported wall wins over a
@@ -33,7 +33,7 @@ jest.mock('@/features/eds/services/blockCollectionHelpers', () => ({
  * reads, which is cheaper than two near-identical walls — and the handle has to
  * live here, exported, because the wall closes over it.
  *
- * `customBlockLibraries` and the three other reset suites carry genuinely
+ * `customBlockLibraries` and the other reset suites carry genuinely
  * different versions of this module and are not consumers.
  */
 export const mockEnsureDaLiveAuth = jest.fn().mockResolvedValue({ authenticated: true });

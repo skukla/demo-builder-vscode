@@ -15,7 +15,8 @@ import {
 } from '@/features/ai/server/adobeTargetStore';
 import { getActiveOrgContext } from '@/core/shell/orgContextEnv';
 import { ErrorCode } from '@/types/errorCodes';
-import { AdobeOrgMismatchError } from '@/features/authentication/services/authenticationErrors';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
+import { AdobeOrgMismatchError, DIFFERENT_ORG } from '@/features/authentication/services/authenticationErrors';
 import { expectWithinCeiling } from './responseCeilings';
 import { ctxFactoryWith, fakeServer, makeAuth, withToken } from './adobeTools.testUtils';
 
@@ -304,12 +305,12 @@ describe('registerAdobeTools', () => {
         });
         const server = fakeServer();
         registerAdobeTools(server, ctxFactoryWith(auth));
-        setAdobeTarget({ orgId: 'org-1', projectId: 'proj-gone', projectName: 'Kukla Mesh Test' });
+        setAdobeTarget({ orgId: 'org-1', projectId: 'proj-gone', projectName: 'Acme Mesh Test' });
 
         const out = await server.call('list_workspaces');
 
         expect(String(out.error)).toMatch(/not found.*deleted/i);
-        expect(out.selected).toBe('Kukla Mesh Test');
+        expect(out.selected).toBe('Acme Mesh Test');
         expect(String(out.recovery)).toMatch(/list_adobe_projects/);
     });
 
@@ -368,6 +369,11 @@ describe('orgMismatchResult', () => {
         });
         expect(typeof parsed.action_required).toBe('string');
         expect(parsed.action_required.length).toBeGreaterThan(0);
+    });
+
+    // AI-89: a write refused for the wrong organization used to read as done.
+    it('reads as failed in the window, and says why', () => {
+        expect(outcomeOf(orgMismatchResult())).toMatchObject({ kind: 'failed', said: DIFFERENT_ORG });
     });
 
     it('includes target_org when a target is supplied', () => {

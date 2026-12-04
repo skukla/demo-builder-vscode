@@ -54,6 +54,7 @@ import { createRecorded } from './pendingCreates';
 import { type ProductLookups, productLookups } from './productLookups';
 import { causeOf, isRowRefusal, needsUnskipped, reasonOf, skipRow, tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceSend, CommerceSharedCatalog } from '@/types/commerceWire';
 import type { SharedCatalogHeld } from '@/types/storePreparation';
 
@@ -84,18 +85,18 @@ const catalogProducts = z.object({ catalogs: z.array(z.object({ name: z.string()
 
 export type CatalogRows = z.infer<typeof catalogRows>;
 
-export const parseCatalogRows = (records: unknown): CatalogRows => parseRows(catalogRows, records, 'shared catalogs');
+export const parseCatalogRows = (records: unknown): CatalogRows => parseRows(catalogRows, records, plain('shared catalogs'));
 
 /** Each assignment kind's pack rows, as pairs. */
 const PAIRS_OF: Record<AssignmentKind, (records: unknown) => FlatAssignment[]> = {
     [CATALOG_COMPANIES_KIND]: (records) =>
-        parseRows(companyAssignmentRows, records, 'shared catalog companies').flatMap(({ assignment: a }) =>
+        parseRows(companyAssignmentRows, records, plain('shared catalog companies')).flatMap(({ assignment: a }) =>
             a.companies.map((c) => ({ catalog: a.shared_catalog_name, member: c.company_name })),
         ),
     [CATALOG_CATEGORIES_KIND]: (records) =>
-        parseRows(catalogCategories, records, 'shared catalog categories').catalogs.flatMap((c) => c.categories.map((m) => ({ catalog: c.name, member: m.id }))),
+        parseRows(catalogCategories, records, plain('shared catalog categories')).catalogs.flatMap((c) => c.categories.map((m) => ({ catalog: c.name, member: m.id }))),
     [CATALOG_PRODUCTS_KIND]: (records) =>
-        parseRows(catalogProducts, records, 'shared catalog products').catalogs.flatMap((c) => c.products.map((m) => ({ catalog: c.name, member: m.sku }))),
+        parseRows(catalogProducts, records, plain('shared catalog products')).catalogs.flatMap((c) => c.products.map((m) => ({ catalog: c.name, member: m.sku }))),
 };
 
 /** A pack's assignment rows as one row per pair, each pair once (Bodea lists `racks` twice). */
@@ -186,7 +187,7 @@ async function installCatalog(ctx: KindContext, lk: ProductLookups, row: Catalog
                 return [];
             }
             const id = Number(answer);
-            if (!Number.isInteger(id)) throw new Error(`Commerce did not return the new shared catalog ${row.name}'s id.`);
+            if (!Number.isInteger(id)) throw new PlainError(plainLine`Commerce did not return the new shared catalog ${plainName(row.name)}'s id.`);
             // A failed read-back records no `held`: removal then counts everything in it as not the pack's.
             const held = await readHeld(ctx.get, id).catch(() => undefined);
             return [{ kind: CATALOG_KIND, id: String(id), key: row.name, ...(held ? { previous: { held } } : {}) }];
@@ -219,7 +220,7 @@ async function memberRef(ctx: KindContext, kind: AssignmentKind, member: string)
     if (kind === CATALOG_PRODUCTS_KIND) return member;
     if (kind === CATALOG_CATEGORIES_KIND) return productLookups(ctx).categoryId(member);
     const company = await companyByName(ctx.get, member);
-    if (!company) throw new MissingNameError(COMPANY_KIND, member, `Commerce has no company named ${member}.`);
+    if (!company) throw new MissingNameError(COMPANY_KIND, member, plainLine`Commerce has no company named ${plainName(member)}.`);
     return String(company.id);
 }
 
@@ -248,7 +249,7 @@ async function assignToCatalog(ctx: KindContext, kind: AssignmentKind, name: str
     const catalog = catalogs.find((c) => c.name === name) ?? catalogs.find((c) => standIn !== undefined && c.id === standIn);
     if (catalog?.id === undefined) {
         // Step 14 item 3: a catalog the store lacks (or this install skipped) skips what goes in it, by name.
-        skipPairs(ctx, kind, ofCatalog, new MissingNameError(CATALOG_KIND, name, `Commerce has no shared catalog named ${name}.`));
+        skipPairs(ctx, kind, ofCatalog, new MissingNameError(CATALOG_KIND, name, plainLine`Commerce has no shared catalog named ${plainName(name)}.`));
         return;
     }
     const held = new Set((await readHeld(ctx.get, catalog.id))[route.list].map(String));

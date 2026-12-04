@@ -5,7 +5,7 @@ description: Route an Adobe documentation question to the source that actually h
 
 # Adobe Docs Lookup
 
-Five sources reach Adobe documentation and they cover **different corpora**. Picking wrong
+Several sources reach Adobe documentation and they cover **different corpora**. Picking wrong
 does not fail loudly — it returns confident, plausible, off-target results. The first search
 for `aio app undeploy` came back with Commerce deployment best-practices, AEM namespace
 priority, and a 2020 community thread, none of which answer the question. The authoritative
@@ -54,7 +54,7 @@ PUBLIC GitHub repo, so internal detail must not land in code comments, docs, or 
 
 ## Route first, then decide whether to corroborate
 
-This is a ROUTER, not a fan-out. Querying all five sources for every question is slow
+This is a ROUTER, not a fan-out. Querying every source for every question is slow
 and mostly noise — most questions have exactly one right corpus, and the table above
 names it.
 

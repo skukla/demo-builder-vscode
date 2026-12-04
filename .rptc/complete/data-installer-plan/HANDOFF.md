@@ -11,7 +11,7 @@ Read this, then [`overview.md`](overview.md) for the design and the verified API
 
 **Stages 1, 2 and 4 have SHIPPED and Stage 2 is VERIFIED LIVE end to end**
 (import, watch, reset, targeting — see the DoD list below). Stage 1 merged to
-`develop` as `a3c07420`. **Stage 3 (export) is BLOCKED on the service**, not on
+`develop` as `568599e1`. **Stage 3 (export) is BLOCKED on the service**, not on
 us: `docs/systems/data-installer.md` §6b.
 
 > **2026-08-23: the service is effectively LOCKED.** Its owner has retired —
@@ -55,19 +55,19 @@ Expect roughly **30 suites / 485 tests** green (counts move; the shape is what m
 
 | Commit | What |
 |---|---|
-| `63fb7be3` | 15 sanitized fixtures captured from the live API |
-| `974db1bd` | settings read + error taxonomy |
-| `a387aac9` | wire→domain containment layer (the parsers) |
-| `6ba2a897` | read client |
-| `cf9202ba` | handler map (6 read types) + access guard |
-| `8c3414c5` | panel command + esbuild/package.json/commandManager wiring |
-| `6a00ded0` | `Drawer` promoted to `core/ui` |
-| `ce03bede` | catalog grouping + version ordering |
-| `1fe051e3` | catalog UI — card grid, art fallback chain, version picker |
-| `5369d015` | guard test: the shipped endpoint default carries no credential |
-| `d9d73151` | catalog moved into the house page layout |
-| `734941ae` | detail flyout + installed + activity views |
-| `a3c07420` | six MCP read tools + `docs/systems/data-installer.md` |
+| `edf84dfd` | 15 sanitized fixtures captured from the live API |
+| `82fef92c` | settings read + error taxonomy |
+| `804b8c1e` | wire→domain containment layer (the parsers) |
+| `2729b3be` | read client |
+| `1daf337e` | handler map (6 read types) + access guard |
+| `077e34ce` | panel command + esbuild/package.json/commandManager wiring |
+| `292182f0` | `Drawer` promoted to `core/ui` |
+| `4770f736` | catalog grouping + version ordering |
+| `c9d94728` | catalog UI — card grid, art fallback chain, version picker |
+| `99b9e3d7` | guard test: the shipped endpoint default carries no credential |
+| `be2ddbf9` | catalog moved into the house page layout |
+| `08a168d9` | detail flyout + installed + activity views |
+| `568599e1` | six MCP read tools + `docs/systems/data-installer.md` |
 
 **The panel works end to end and has been visually confirmed by the user.** All four
 surfaces render: catalog, detail flyout, installed, activity.

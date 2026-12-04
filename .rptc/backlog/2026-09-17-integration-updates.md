@@ -27,16 +27,16 @@ Filed 2026-09-17.
 
 ## Shipped so far
 
-- 2026-09-17  docs(plans): updating an installed integration (AB-13); AB-11 narrowed to an optional note (`6639e5f7e`)
-- 2026-09-17  feat(app-builder): an App Management install says what it did — installed, upgraded, already current or refused — and records the version (`f72c4a9b7`)
-- 2026-09-17  feat(app-builder): updating an integration fetches its newer code, installs it and redeploys, keeping the SC's edits (`73cfc8204`)
-- 2026-09-17  feat(app-builder): an integration Commerce will not upgrade in place can be reinstalled, only then (`100cac2c0`)
-- 2026-09-17  feat(app-builder): Update fetches an integration's newer code, and the card says when there is some (`e3bebf76a`)
-- 2026-09-17  test(app-builder): the update handler suite loads its shared mocks before the handler (`602ee0094`)
-- 2026-09-17  fix(updates): an update is no longer refused over a file the extension itself rewrote (`34e5f23dc`)
-- 2026-09-18  fix(integrations): a failed card with newer code offers Update, not Retry (`0b2357b3d`)
-- 2026-09-18  feat(integrations): an integration and its ERP update together, from either card (`6a4ba391b`)
+- 2026-09-17  docs(plans): updating an installed integration (AB-13); AB-11 narrowed to an optional note (`2a9b2fe6d`)
+- 2026-09-17  feat(app-builder): an App Management install says what it did — installed, upgraded, already current or refused — and records the version (`b2236b5f0`)
+- 2026-09-17  feat(app-builder): updating an integration fetches its newer code, installs it and redeploys, keeping the SC's edits (`7a6d8cb9e`)
+- 2026-09-17  feat(app-builder): an integration Commerce will not upgrade in place can be reinstalled, only then (`1591d9748`)
+- 2026-09-17  feat(app-builder): Update fetches an integration's newer code, and the card says when there is some (`bcb9ddada`)
+- 2026-09-17  test(app-builder): the update handler suite loads its shared mocks before the handler (`028ffb108`)
+- 2026-09-17  fix(updates): an update is no longer refused over a file the extension itself rewrote (`937507cd8`)
+- 2026-09-18  fix(integrations): a failed card with newer code offers Update, not Retry (`694eb1d51`)
+- 2026-09-18  feat(integrations): an integration and its ERP update together, from either card (`bb7236226`)
 - 2026-09-18  fix(integrations): an update shows each card's own state, and redeploys what failed (`860123220`)
-- 2026-09-18  fix(integrations): a pair update also redeploys a member whose last deploy failed (`86d2ba451`)
+- 2026-09-18  fix(integrations): a pair update also redeploys a member whose last deploy failed (`2c1571659`)
 - 2026-09-28  2026-09-28 status tidy (owner: yes): built. All five plan steps built 09-17/18; an upgrade removing a deleted webhook measured live (integration 977e5f9). Left: release.
 - 2026-11-20  Released in v1.0.0-beta.153

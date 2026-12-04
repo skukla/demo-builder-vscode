@@ -131,9 +131,8 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace', () => {
 
         const result = await ops.deleteWorkspace('ws-1', TARGET);
 
-        expect(result).toEqual({
-            error: expect.stringContaining('not a developer on every product profile'),
-        });
+        const said = expect.stringContaining('not a developer on every product profile');
+        expect(result).toEqual({ error: said, said });
         expect(JSON.stringify(result)).toMatch(/read-only for you/);
     });
 });

@@ -17,6 +17,7 @@
 
 import { Checkbox } from '@adobe/react-spectrum';
 import React from 'react';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface CheckboxRowProps {
     /** The name, in the primary register. */
@@ -26,7 +27,7 @@ export interface CheckboxRowProps {
     /** A sentence on what the box does, on its own line under the name. */
     help?: string;
     /** Why the row cannot change, shown after the detail. */
-    reason?: string;
+    reason?: PlainText;
     isSelected: boolean;
     /** Some, not all, of what the row stands for is ticked (a website with some of its stores). */
     isIndeterminate?: boolean;

@@ -45,8 +45,9 @@ export interface SampleDataResult {
     /** Why it did not run, or did not finish cleanly. Never a credential. */
     reason?: string;
     /**
-     * Why it did not run, when Demo Builder said it in its own sentence (`refusedBecause`, or a
-     * `PlainError` it threw before the job started): plain words a screen shows as they are.
+     * Why it did not run or stopped, when Demo Builder said it in its own sentence (`refusedBecause`,
+     * a `PlainError` it threw before the job started, or the engine's own stop, `shown`): plain
+     * words a screen shows as they are.
      */
     said?: PlainText;
     /** A removal left part of the pack in the store on purpose (`ImportJobResult.leftInStore`). */
@@ -100,8 +101,11 @@ export function typesToInstall(declared: string[], stored: string[]): string[] {
 
 /** What the phase needs, injected so every branch is testable without a service. */
 export interface SampleDataDeps {
-    /** The types the store that holds this pack actually stores for it. */
-    inventory: (pack: DatapackLocation) => Promise<string[]>;
+    /**
+     * The types the store that holds this pack actually stores for it, or why that store could not be
+     * asked, in its own sentence (DI-34): the Data Installer is turned off, or has no usable address.
+     */
+    inventory: (pack: DatapackLocation) => Promise<string[] | { said: PlainText }>;
     /**
      * Typed with the write client's OWN request shape, so the literal built
      * below is checked against it. This boundary shipped a wrong-shape request
@@ -126,6 +130,8 @@ export interface SampleDataDeps {
         outcome: string;
         perType: Record<string, DataTypeStatus>;
         reason?: string;
+        /** Why it stopped in Demo Builder's own plain words, when they were ours (`ImportJobResult.shown`). */
+        shown?: PlainText;
         leftInStore?: boolean;
         note?: string;
         scLines?: PlainText[];
@@ -163,7 +169,7 @@ async function targetOf(project: ProjectLike, deps: SampleDataDeps, mode: 'insta
     const now = resolveInstallTarget(project);
     if (now) return now;
     if (record) return refusedBecause(NO_RECORDED_TARGET);
-    return { ran: false, skipped: true, noTarget: true, reason: 'No website and store view were recorded for this project.' };
+    return { ran: false, skipped: true, noTarget: true, reason: plain('No website and store view were recorded for this project.') };
 }
 
 /**
@@ -217,6 +223,7 @@ async function runSampleDataJob(
     const source = recorded.store;
     try {
         const stored = await deps.inventory({ ...id, ...(source ? { store: source } : {}) });
+        if ('said' in stored) return refusedBecause(stored.said);
         const dataTypes = typesToInstall(stored, stored);
         if (dataTypes.length === 0) return refusedBecause(plain('The service holds no data for this datapack.'));
 
@@ -249,13 +256,15 @@ async function runSampleDataJob(
 
         // The run's reason travels too: a failed creation install records it (step-04 S7).
         const reason = watched.reason ? { reason: watched.reason } : {};
+        // The same in Demo Builder's own plain words, when the engine's stop was one of ours (PL-124 2a).
+        const said = watched.shown ? { said: watched.shown } : {};
         // A reset reads it to decide whether the project still names the pack (step-05 R1).
         const left = watched.leftInStore ? { leftInStore: true } : {};
         // What it left and why: a delete that stops names it (step-07 D1).
         const note = watched.note ? { note: watched.note } : {};
         const lines = watched.scLines?.length ? { scLines: watched.scLines } : {};
         const detached = watched.detached ? { detached: watched.detached } : {};
-        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...left, ...note, ...lines, ...detached };
+        return { ran: true, outcome: watched.outcome, perType: watched.perType, ...reason, ...said, ...left, ...note, ...lines, ...detached };
     } catch (error) {
         // Swallowed on purpose — see the module docstring. A build must not fail
         // over optional content, least of all after the instance is already

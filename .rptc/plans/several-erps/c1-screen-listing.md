@@ -8,7 +8,7 @@ Observations are marked as such.
 
 | Repo | Checkout and branch |
 |---|---|
-| Demo Builder | `demo-builder-vscode.worktrees/feature/erp-integration` (HEAD `b8c60d0bc`) |
+| Demo Builder | `demo-builder-vscode.worktrees/feature/erp-integration` (HEAD `23e70bbf7`) |
 | Integration | `commerce-erp-integration` on `loop/2026-09-24-erp-programme` (HEAD `a926063`) |
 | Mock ERP | `demo-erp` on `loop/2026-09-24-erp-programme` (HEAD `1e65217`) |
 

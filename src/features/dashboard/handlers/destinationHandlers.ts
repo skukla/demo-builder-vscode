@@ -17,17 +17,20 @@
  * @module features/dashboard/handlers/destinationHandlers
  */
 
-import * as vscode from 'vscode';
 import { postComponentsSnapshot, runGuards } from './appBuilderComponentHandlers';
 import { recordDestination } from './projectDestinationRecord';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DESTINATION_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainClause, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { moveAppBuilderComponentsToDestination } from '@/features/app-builder/services/appBuilderComponentRelocation';
 import { ownWorkspaceGroups } from '@/features/app-builder/services/componentRelocation';
+import { componentNameOf } from '@/features/app-builder/services/integrationPairUpdate';
+import { destinationLabel, destinationProjectName } from '@/features/dashboard/services/destinationLabel';
 import {
     sendAppBuilderComponentStatusUpdate,
     sendMeshStatusUpdate,
@@ -39,7 +42,7 @@ import {
 } from '@/features/project-creation/services/appBuilderComponentRunnerDeps';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
-import { defineHandlers, type HandlerContext, type MessageHandler } from '@/types/handlers';
+import type { HandlerContext, MessageHandler } from '@/types/handlers';
 import type {
     DestinationRef,
     SetProjectDestinationRequestPayload as SetProjectDestinationPayload,
@@ -74,7 +77,7 @@ export const handleSetProjectDestination: MessageHandler<SetProjectDestinationPa
             if (!project) {
                 return {
                     success: false,
-                    error: 'No project found',
+                    error: plain('No project found'),
                     code: ErrorCode.PROJECT_NOT_FOUND,
                 };
             }
@@ -84,12 +87,12 @@ export const handleSetProjectDestination: MessageHandler<SetProjectDestinationPa
             if (!nextProject?.id || !nextWorkspace?.id) {
                 return {
                     success: false,
-                    error: 'A destination needs both an Adobe project and a workspace.',
+                    error: plain('A destination needs both an Adobe project and a workspace.'),
                     code: ErrorCode.CONFIG_INVALID,
                 };
             }
 
-            const target = `${nextProject.title ?? nextProject.name}, ${nextWorkspace.title ?? nextWorkspace.name}`;
+            const target = destinationLabel(nextProject, nextWorkspace);
             return withOperationProgress(
                 {
                     // No card options: the destination is PROJECT-scoped, so no single card
@@ -132,7 +135,7 @@ export async function applyDestination(
     // narrowing does not survive the function boundary on its own.
     nextProject: DestinationRef & { id: string },
     nextWorkspace: DestinationRef & { id: string },
-    target: string,
+    target: PlainText,
     report: ReportStage,
     askToLeave: (project: Project, next: DestinationRef & { id: string }) => Promise<boolean> =
         confirmLeavingAdobeProject,
@@ -157,15 +160,13 @@ export async function applyDestination(
     // The machine name is not decoration: an App Management install sends it, and a
     // destination stored without one leaves the project unable to install any such
     // integration. The failure surfaces days later as "missing workspaceName", naming
-    // a field the SC has never seen (Kukla Bodea, moved 2026-09-18, found 2026-09-20).
+    // a field the SC has never seen (a Bodea project, moved 2026-09-18, found 2026-09-20).
     // Refused here rather than resolved, so the caller that omitted it is the thing
     // that gets fixed.
     if (!nextWorkspace.name) {
         return {
             success: false,
-            error:
-                'That workspace was given without its name, so the destination was not ' +
-                'changed. Choose the workspace again.',
+            error: plain('That workspace was given without its name, so the destination was not changed. Choose the workspace again.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -186,7 +187,7 @@ export async function applyDestination(
     // project removes each integration with a workspace of its own from it (AB-23,
     // owner 2026-09-21).
     if (!(await askToLeave(project, nextProject))) {
-        return { success: false, cancelled: true, error: 'The destination was not changed.' };
+        return { success: false, cancelled: true, error: plain('The destination was not changed.') };
     }
     const movingIds = Object.keys(project.appBuilderComponents ?? {});
 
@@ -209,7 +210,7 @@ export async function applyDestination(
     const at = (id: string): { index: number; total: number; name: string } => ({
         index: Math.max(1, movingIds.indexOf(id) + 1),
         total: movingIds.length,
-        name: project.appBuilderComponents?.[id]?.name ?? id,
+        name: componentNameOf(project, id),
     });
     let moving = movingIds[0] ?? '';
     report(OPERATION_STAGES.movingIntegrations.label, undefined, at(moving));
@@ -249,15 +250,17 @@ export async function applyDestination(
         // The migration pointed the project back; the header must follow, or it
         // keeps naming a destination the project no longer uses.
         if (project.adobe) await sendProjectDestinationUpdate(project.adobe);
-        const cause = move.failed.map((f) => `${f.id} (${f.error})`).join(', ');
+        const nameOf = (id: string): PlainText => plainName(componentNameOf(project, id));
+        const cause = plainList(move.failed.map((f) => plainLine`${nameOf(f.id)} (${plainClause(f.error)})`));
         // Once an integration's old side is gone the project is NOT pointed back,
         // and there is no previous destination still serving it to point at.
         if (!move.rolledBack && previous) {
+            const redeploy = move.failed.length > 1
+                ? plain('Redeploy them to try again: they are')
+                : plain('Redeploy it to try again: it is');
             return {
                 success: false,
-                error:
-                    `Moved to ${target}, but ${cause} did not finish. Redeploy it to try ` +
-                    'again: it is already set up in the new Adobe project.',
+                error: plainLine`Moved to ${target}, but ${cause} did not finish. ${redeploy} already set up in the new Adobe project.`,
                 data: { destination: project.adobe, previous, move },
             };
         }
@@ -266,13 +269,11 @@ export async function applyDestination(
         // it. The components that DID land at the new destination stay there, and
         // saying so beats implying the run left no trace.
         const landed = move.moved.length
-            ? ` ${move.moved.join(', ')} did reach it and were left in place.`
-            : '';
+            ? plainLine` ${plainList(move.moved.map(nameOf))} reached the new destination and stayed there.`
+            : plain('');
         return {
             success: false,
-            error:
-                `Could not move ${cause}. Your integrations are all still running at the` +
-                ` previous destination, which is unchanged.${landed}`,
+            error: plainLine`Could not move ${cause}. Your integrations are all still running at the previous destination, which is unchanged.${landed}`,
             data: { destination: project.adobe, previous, move },
         };
     }
@@ -310,25 +311,19 @@ export async function confirmLeavingAdobeProject(
     const groups = current && current !== nextProject.id ? ownWorkspaceGroups(project) : [];
     if (groups.length === 0) return true;
 
-    const from =
-        project.adobe?.projectTitle ?? project.adobe?.projectName ?? 'the previous Adobe project';
-    const to = nextProject.title ?? nextProject.name ?? nextProject.id;
-    const names = groups.map((group) => group.workspace.title ?? group.workspace.name).join(', ');
-    const theirs = groups.length > 1 ? 'their workspaces' : 'its workspace';
-    const title = `Move this project to ${to}?`;
-    const detail =
-        `${names} will be removed from ${from} — uninstalled from Commerce and ` +
-        `${theirs} deleted — then added again in ${to}.`;
+    const fromName = project.adobe?.projectTitle ?? project.adobe?.projectName;
+    const from = fromName ? plainName(fromName) : plain('the previous Adobe project');
+    const to = destinationProjectName(nextProject);
+    const names = plainList(groups.map((group) => plainName(group.workspace.title ?? group.workspace.name)));
+    const theirs = groups.length > 1 ? plain('their workspaces') : plain('its workspace');
+    const title = plainLine`Move this project to ${to}?`;
+    const detail = plainLine`${names} will be removed from ${from} — uninstalled from Commerce and ${theirs} deleted — then added again in ${to}.`;
     if (modalIsAsking()) {
         return (await askDuringOperation({ title, message: detail }, 'Move', 'Cancel')) === 'Move';
     }
-    const choice = await vscode.window.showWarningMessage(title, { modal: true, detail }, 'Move');
+    const choice = await showPlainWarning(title, { modal: true, detail }, 'Move');
     return choice === 'Move';
 }
-
-export const destinationHandlers = defineHandlers({
-    setProjectDestination: handleSetProjectDestination,
-});
 
 /**
  * Send one component's status to the channel ITS card actually reads.
@@ -347,7 +342,7 @@ async function routeCardStatus(
     project: { appBuilderComponents?: Record<string, { kind?: string }> },
     id: string,
     status: 'deploying' | 'deployed' | 'error',
-    message?: string,
+    message?: PlainText,
 ): Promise<void> {
     if (project.appBuilderComponents?.[id]?.kind === 'mesh') {
         await sendMeshStatusUpdate(status, message);

@@ -45,6 +45,7 @@ import { ProgressDialog, type ProgressAction } from '@/core/ui/components/ui/Pro
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { promptAnswerLabels, promptCloseLabel } from '@/core/ui/utils/promptButtons';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { type PlainText } from '@/core/utils/plainText';
 import type { OperationOffer, OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
 import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 
@@ -66,9 +67,9 @@ export interface ProgressModalOperation {
      */
     subject?: string;
     /** The failure view's title: "Couldn't redeploy ERP integration". */
-    failureTitle: string;
+    failureTitle: PlainText;
     /** The success view's title: "ERP integration redeployed". */
-    successTitle: string;
+    successTitle: PlainText;
     /** Which run this is; a new run starts the modal clean. */
     run: number;
     /** Reopened mid-run: ask where it is now, since earlier pushes were missed. */
@@ -176,7 +177,7 @@ function failureButtons(failed: boolean, onRetry: () => void, instead: ProgressM
 }
 
 /** A success can name itself ("No Changes to Save", walk F89) where the operation's title would not fit. */
-function successTitleOf(progress: OperationProgressPayload | null | undefined, succeeded: boolean, fallback: string): string {
+function successTitleOf(progress: OperationProgressPayload | null | undefined, succeeded: boolean, fallback: PlainText): PlainText {
     return (succeeded && progress?.title) || fallback;
 }
 

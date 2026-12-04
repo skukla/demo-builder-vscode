@@ -11,6 +11,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 // Below the mock on purpose (see useDataInstallerRequest's suite).
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { useProjectHolding } from '@/features/data-installer/ui/hooks/useProjectHolding';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackInstallFailed } from '@/types/datapack';
 
 const mockRequest = webviewClient.request as jest.Mock;
@@ -136,7 +137,7 @@ describe('useProjectHolding', () => {
         const SCOPE = { websiteCode: 'base', storeCode: 'default' };
 
         it('reports the failure with the project’s instance and scope', async () => {
-            const installFailed: DatapackInstallFailed = { reason: 'Products could not be installed.', retries: 1 };
+            const installFailed: DatapackInstallFailed = { shown: plain('Products could not be installed.'), retries: 1 };
             answer({ 'get-datapack-import-target': { ...PROJECT, scope: SCOPE, installFailed }, 'list-installed-datapacks': { items: [] } });
 
             const { result } = renderHook(() => useProjectHolding(false));
@@ -146,7 +147,7 @@ describe('useProjectHolding', () => {
         });
 
         it('has none once a read answers without it (a Retry worked)', async () => {
-            const installFailed: DatapackInstallFailed = { reason: 'Products could not be installed.', retries: 0 };
+            const installFailed: DatapackInstallFailed = { shown: plain('Products could not be installed.'), retries: 0 };
             answer({ 'get-datapack-import-target': { ...PROJECT, installFailed }, 'list-installed-datapacks': { items: [] } });
             const { result } = renderHook(() => useProjectHolding(false));
             await waitFor(() => expect(result.current.failed).toBeDefined());

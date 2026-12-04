@@ -33,6 +33,7 @@ import { Text, Section, Item } from '@adobe/react-spectrum';
 import React, { useCallback, useMemo } from 'react';
 import { CardActionsMenu } from '@/core/ui/components/ui/CardActionsMenu';
 import { renderMenuIcon } from '@/core/ui/components/ui/menuIcons';
+import type { PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { isEdsProject } from '@/types/typeGuards';
 
@@ -82,7 +83,7 @@ export interface ProjectActions {
      * Commit an inline rename (consumed by the CARD's InlineRenameField, not
      * by this menu): resolve null on success or an error message to show inline.
      */
-    onRenameSubmit?: (project: Project, newName: string) => Promise<string | null>;
+    onRenameSubmit?: (project: Project, newName: string) => Promise<PlainText | null>;
     /** The menu's Rename: starts that field. The tile wires it, when the project can be renamed. */
     onRename?: () => void;
     onExport?: (project: Project) => void;

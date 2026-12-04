@@ -6,7 +6,7 @@
 
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import { plainFailure } from '@/features/data-installer/plainFailure';
-import { plain } from '@/core/utils/plainText';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { plainRefusedRemovals, plainRowNote, plainSkipped } from '@/features/data-installer/plainRows';
 import type { SkippedRowRecord } from '@/features/data-installer/types';
 
@@ -17,6 +17,15 @@ const answered = (status: number, route: string, body: object | string): Commerc
     );
 
 describe('plainFailure: why an install stopped', () => {
+    it("keeps Demo Builder's own sentence word for word, whatever raw text it carries (PL-124 2a)", () => {
+        const error = new PlainError(
+            plain("The datapack's settings file isn't valid."),
+            'Commerce answered 400 for V1/store/x: {"message":"bad"}'
+        );
+
+        expect(plainFailure(error, { kind: 'products' })).toBe("The datapack's settings file isn't valid.");
+    });
+
     it('says Commerce stopped answering, and while what, with no route', () => {
         const error = new CommerceReadError('Commerce did not respond to V1/products: timed out');
 
@@ -82,10 +91,12 @@ describe('plainFailure: why an install stopped', () => {
         ).toBe('Another category already uses its web address.');
     });
 
-    it('keeps a sentence Demo Builder wrote, which is already plain', () => {
+    // PL-124 slice 5: only a PlainError carries a sentence of ours; a bare Error's words are unknown.
+    it("reads the fallback for a sentence that reached it as a bare Error, not as Demo Builder's own", () => {
         expect(
             plainFailure(new Error('Choose the website and store view to install into first.'))
-        ).toBe('Choose the website and store view to install into first.');
+        ).toBe("Demo Builder couldn't tell what went wrong.");
+        expect(plainFailure('start blew up')).toBe("Demo Builder couldn't tell what went wrong.");
     });
 
     it('never passes on text that still looks raw: a route, a status code, a JSON body', () => {
@@ -176,6 +187,26 @@ describe('plainSkipped: what was not added, grouped by reason', () => {
         ).toStrictEqual([
             "2 products weren't added: they need the attribute set Coolers, which wasn't added.",
             "Coupon SPRING10 wasn't added: it needs the cart rule Spring, which Commerce doesn't have.",
+        ]);
+    });
+
+    it('names an attribute option by its label first, and the rows that needed it by the same name', () => {
+        const needsNylon = (key: string): SkippedRowRecord => ({
+            kind: 'products',
+            key,
+            reason: 'x',
+            cause: { by: 'needs', kind: 'attribute_options', name: 'bodea_fabric/Nylon' },
+        });
+        const option: SkippedRowRecord = {
+            kind: 'attribute_options',
+            key: 'bodea_fabric/Nylon',
+            reason: 'Commerce did not keep it',
+            cause: { by: 'commerce', message: 'Commerce did not keep it' },
+        };
+
+        expect(plainSkipped([option, needsNylon('tarp'), needsNylon('tent')])).toStrictEqual([
+            "2 products weren't added: they need the attribute option Nylon (bodea_fabric), which wasn't added.",
+            "Attribute option Nylon (bodea_fabric) wasn't added: Commerce didn't accept it.",
         ]);
     });
 

@@ -134,8 +134,11 @@ describe('handleListRuntimeActivations', () => {
             includeTriggers: true,
         });
 
-        expect(await handleListRuntimeActivations(context, { since: 'yesterday' })).toMatchObject({
+        // The shape the tool wants is for the agent; the sentence is ours (PL-124).
+        expect(await handleListRuntimeActivations(context, { since: 'yesterday' })).toEqual({
             success: false,
+            error: 'The start time is not a date and time Demo Builder can read.',
+            agentDetail: '`since` is an ISO 8601 time, e.g. 2026-09-25T13:00:00Z.',
             code: ErrorCode.CONFIG_INVALID,
         });
     });
@@ -171,6 +174,7 @@ describe('handleListRuntimeActivations', () => {
         expect(result).toEqual({
             success: false,
             error: "Could not read this project's Adobe Runtime namespace.",
+            agentDetail: 'An AUTH key must be specified',
         });
     });
 });
@@ -210,6 +214,12 @@ describe('handleReadRuntimeActivation', () => {
             });
         }
         expect(mockRuntimeNamespaceEnv).not.toHaveBeenCalled();
+        expect(await handleReadRuntimeActivation(context, { activationId: 'abc' })).toEqual({
+            success: false,
+            error: 'Name the activation by its 32-character id.',
+            agentDetail: 'Take the id from list_runtime_activations.',
+            code: ErrorCode.CONFIG_INVALID,
+        });
     });
 });
 
@@ -322,6 +332,30 @@ describe('handleInvokeRuntimeAction', () => {
         expect(mockInvokeWebAction).not.toHaveBeenCalled();
     });
 
+    it('a web action that throws is said in our words; the raw reason goes to an agent and the log (PL-124)', async () => {
+        const project = createMockProject({
+            appBuilderComponents: {
+                'erp-integration': {
+                    kind: 'integration',
+                    status: 'deployed',
+                    source: { owner: 'skukla', repo: 'commerce-erp-integration' },
+                    deployedUrls: { 'runtime/webhook/discounts': 'https://ns.adobeioruntime.net/api/v1/web/webhook/discounts' },
+                },
+            },
+        });
+        mockResolveAppManagementAuth.mockResolvedValue({ accessToken: 'fake-test-token-not-a-secret', imsOrgId: 'ORG@AdobeOrg' });
+        mockInvokeWebAction.mockRejectedValue(new Error('getaddrinfo ENOTFOUND ns.adobeioruntime.net'));
+        const context = contextWith(project);
+        const result = await handleInvokeRuntimeAction(context, { componentId: 'erp-integration', action: 'webhook/discounts' });
+        expect(result).toEqual({
+            success: false,
+            error: 'The web action did not respond.',
+            agentDetail: 'getaddrinfo ENOTFOUND ns.adobeioruntime.net',
+        });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('ENOTFOUND'))).toBe(true);
+    });
+
     it('runs with an empty payload when none is given, and says so when a successful direct run kept no lines', async () => {
         mockInvokeRuntimeAction.mockResolvedValue({ ...INVOKED, logs: [] });
         const result = await handleInvokeRuntimeAction(contextWith(createMockProject()), { action: 'erp/refresh-job' });
@@ -344,6 +378,10 @@ describe('handleInvokeRuntimeAction', () => {
         ]) {
             expect(await handleInvokeRuntimeAction(context, payload)).toMatchObject({ success: false, code: ErrorCode.CONFIG_INVALID });
         }
+        expect(await handleInvokeRuntimeAction(context, { action: 'webhook/item-prices', payload: [1] as unknown as Record<string, unknown> })).toMatchObject({
+            error: "The action's parameters are not in a form Demo Builder can send.",
+            agentDetail: '`payload` is a JSON object of the action\'s parameters.',
+        });
         expect(mockRuntimeNamespaceEnv).not.toHaveBeenCalled();
         expect(mockInvokeRuntimeAction).not.toHaveBeenCalled();
     });
@@ -360,6 +398,7 @@ describe('handleInvokeRuntimeAction', () => {
         expect(await handleInvokeRuntimeAction(contextWith(createMockProject()), { action: 'erp/refresh-job' })).toEqual({
             success: false,
             error: "Could not read this project's Adobe Runtime namespace.",
+            agentDetail: 'An AUTH key must be specified',
         });
     });
 });

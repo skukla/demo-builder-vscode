@@ -3,7 +3,7 @@
 # sweep.sh — the release-cut FULL-COVERAGE run (AI-1q's third done-condition).
 #
 # Runs every unattended-safe prompt: the full tier-1/skills set (read-only
-# allowlist), then the tier-2 batch (scratch project + pointer choreography).
+# allowlist), then the tier-2 batch (run inside the scratch project).
 # Tier 3 never runs here BY DESIGN — the named floor in
 # unprompted-baseline.json documents each exclusion, and the coverage test
 # enforces that every floor entry stays reasoned.

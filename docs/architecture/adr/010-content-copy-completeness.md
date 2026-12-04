@@ -90,7 +90,7 @@ completeness after** the copy.
 - Live finding: the B2B account menu is the `/customer/nav` fragment, referenced by
   the account page via the fragment-block convention, and absent from the content
   index (`.rptc/research/content-copy-completeness`,
-  `docs/research` lineage; commit `ac280dc8`).
+  `docs/research` lineage; commit `690b5069`).
 - After the fix, create/reset copy `/customer/nav` from canonical and the
   completeness audit reports zero dropped references for the B2B account chrome.
 

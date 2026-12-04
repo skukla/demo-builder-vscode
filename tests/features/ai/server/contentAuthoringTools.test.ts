@@ -504,6 +504,22 @@ describe('delete_page', () => {
         expect(res).toMatchObject({ deleted: false, unpublished: false });
         expect(res.error).toMatch(/left in place/i);
     });
+
+    // AI-88: each half that fails reads as failed in the window, in a sentence of ours.
+    it('a page that was not deleted reads as failed in the window', async () => {
+        helix.unpublishPage.mockResolvedValueOnce(false);
+        expect(await register().outcome('delete_page', { path: '/about', confirm: true })).toMatchObject({
+            kind: 'failed',
+            said: "The page couldn't be unpublished, so it was left in DA.live.",
+        });
+
+        daOps.deleteSource.mockResolvedValueOnce({ success: false, error: 'HTTP 500' });
+        expect(await register().outcome('delete_page', { path: '/about', confirm: true })).toEqual({
+            kind: 'failed',
+            text: 'HTTP 500',
+            said: "The page was unpublished, but its content couldn't be deleted from DA.live.",
+        });
+    });
 });
 
 // ─── read_published_page ─────────────────────────────────────────────────────

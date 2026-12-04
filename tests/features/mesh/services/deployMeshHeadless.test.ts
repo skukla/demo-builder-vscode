@@ -28,6 +28,7 @@ import { getActiveOrgContext, type OrgContextTarget } from '@/core/shell/orgCont
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { createMockAuthenticationService } from '../../../helpers/authenticationServiceFake';
+import { plain } from '@/core/utils/plainText';
 
 describe('deployMeshHeadless', () => {
     beforeEach(arrangeSuccessfulDeploy);
@@ -36,10 +37,10 @@ describe('deployMeshHeadless', () => {
     // targeting. `aio`'s org/project/workspace selection is a process-global the
     // extension deliberately stopped writing (Phase 4a), so an untargeted `aio`
     // child falls back to whatever some earlier session left in `aio console
-    // where` — here a deleted project, "Kukla Mesh Test". The CLI reported it
+    // where` — here a deleted project, "Acme Mesh Test". The CLI reported it
     // plainly in stdout:
     //
-    //     Selected project: Kukla Mesh Test
+    //     Selected project: Acme Mesh Test
     //     The specified organization, project, and workspace combination is
     //     invalid or disabled.
     //
@@ -51,33 +52,32 @@ describe('deployMeshHeadless', () => {
     // The card said MESH ERROR for two days and could not say why: the failure
     // persisted `status: 'error'` and nothing else, so the reason lived only in
     // the logs at the moment it happened.
-    it('persists WHY a deploy failed, redacted and first-line only', async () => {
+    it('persists WHY a deploy failed, as our sentence, and hands the raw words to an agent', async () => {
         mockDeploy.mockResolvedValue({
             success: false,
-            error: 'The specified organization, project, and workspace combination is invalid\nstack line',
+            error: plain('Adobe API rate limit reached. Please wait a few minutes and try again.'),
+            agentDetail: '429 Too Many Requests\nstack line',
         });
         const d = deps();
 
-        await deployMeshHeadless(d);
+        const result = await deployMeshHeadless(d);
 
+        expect(result.agentDetail).toBe('429 Too Many Requests\nstack line');
         const entry = d.project.appBuilderComponents?.['commerce-mesh'];
         expect(entry?.status).toBe('error');
         expect(entry?.error).toBe(
-            'The specified organization, project, and workspace combination is invalid'
+            'Adobe API rate limit reached. Please wait a few minutes and try again.'
         );
     });
 
     it('does not persist a home path from raw CLI output', async () => {
-        mockDeploy.mockResolvedValue({
-            success: false,
-            error: 'failed reading /Users/someone/.demo-builder/projects/p/mesh.json',
-        });
+        mockDeploy.mockRejectedValue(new Error('failed reading /Users/someone/.demo-builder/projects/p/mesh.json'));
         const d = deps();
 
         await deployMeshHeadless(d);
 
         const entry = d.project.appBuilderComponents?.['commerce-mesh'];
-        expect(entry?.error).not.toContain('/Users/someone');
+        expect(entry?.error).toBe("Couldn't deploy the API Mesh.");
     });
 
     describe('org-context targeting', () => {
@@ -267,11 +267,11 @@ describe('deployMeshHeadless', () => {
     });
 
     it('returns a failure result without writing the endpoint state when the deploy fails', async () => {
-        mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+        mockDeploy.mockResolvedValue({ success: false, error: plain('It did not deploy.') });
         const onStatus = jest.fn();
         const result = await deployMeshHeadless(deps({ onStatus }));
         expect(result.success).toBe(false);
-        expect(result.error).toBe('boom');
+        expect(result.error).toBe('It did not deploy.');
         expect(mockUpdateMeshState).not.toHaveBeenCalled();
         expect(onStatus).toHaveBeenLastCalledWith('error', expect.any(String));
     });
@@ -282,7 +282,7 @@ describe('deployMeshHeadless', () => {
     // greeted a broken mesh with "Mesh Deployed" and a green dot. Starts from
     // 'deployed' because a fresh-but-unset summary would pass either way.
     it('MOVES meshStatusSummary off a prior success when the deploy fails', async () => {
-        mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+        mockDeploy.mockResolvedValue({ success: false, error: plain('It did not deploy.') });
         const p = project();
         p.meshStatusSummary = 'deployed';
         const d = deps({ project: p });
@@ -357,7 +357,7 @@ describe('deployMeshHeadless', () => {
         });
 
         it('writes keyed status error when the deploy fails, preserving prior fields', async () => {
-            mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+            mockDeploy.mockResolvedValue({ success: false, error: plain('It did not deploy.') });
             const p = project();
             p.appBuilderComponents = {
                 'commerce-mesh': {

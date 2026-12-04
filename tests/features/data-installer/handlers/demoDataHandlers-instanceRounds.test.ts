@@ -121,6 +121,45 @@ describe('clear-commerce-instance: the extra removals for packs that kept part (
         expect(warned.some((line) => line.includes('Commerce answered 503.'))).toBe(true);
     });
 
+    // DI-25: what a removal took out of its pack's shared catalog, in a clearing's words. The result says it
+    // however the pack's own removal ended, and a further removal, which finds it gone, does not lose it.
+    describe('what a removal took out of a shared catalog', () => {
+        const GOLD = plain('Took 1 product out of the shared catalog Gold.');
+        const OF_OPEN = 'Of zz-test (Zz Tester), took 1 product out of the shared catalog Gold.';
+
+        it('is said after a removal that took everything out, and its row is plain done', async () => {
+            const made = instanceSetUp({ detaches: { [NB.path]: GOLD } });
+            const { token } = await shown(made);
+
+            const res = await made.handlers['clear-commerce-instance'](made.context, consent(token));
+
+            expect(res.success).toBe(true);
+            expect(res.note).toContain('first. Of nb-pack (Neighbour Demo), took 1 product out of the shared catalog Gold.');
+            const rows = (res as { rows?: OperationRow[] }).rows ?? [];
+            expect(rows.filter((r) => r.label.startsWith('Uninstall')).map((r) => r.status)).toEqual(['success', 'success']);
+        });
+
+        it('is still said when a further removal then takes the rest', async () => {
+            const made = acmeSetUp({ detaches: { [OPEN.path]: GOLD } });
+            const { token } = await shown(made);
+
+            const res = await made.handlers['clear-commerce-instance'](made.context, consent(token));
+
+            expect(made.seen.paths).toEqual([OPEN.path, NB.path, OPEN.path]);
+            expect(res.note).toContain(OF_OPEN);
+            expect(res.note).not.toMatch(/kept the company Acme/i);
+        });
+
+        it('is still said when a further removal takes part and stops', async () => {
+            const made = acmeSetUp({ detaches: { [OPEN.path]: GOLD }, againFails: { [OPEN.path]: { kept: plain('Commerce answered 503.'), partly: true } } });
+            const { token } = await shown(made);
+
+            const res = await made.handlers['clear-commerce-instance'](made.context, consent(token));
+
+            expect(res.note).toContain(`${OF_OPEN} Part of zz-test (Zz Tester) stayed in Commerce.`);
+        });
+    });
+
     // Third review: a Save As moves the open project's record to the new pack's name. Its removal keeps
     // the shopper (70) it made, for Tailspin's buyer (80). The neighbour's removal must still be told
     // the shopper stays, read from the record where it is now, not under the name the list showed.

@@ -15,8 +15,9 @@
  *    afterwards, as the Updates window says what is still waiting (2026-10-22).
  *
  * It refuses to apply while the demo is running (the apply does not stop it; the
- * Updates modal asks the SC instead). Block libraries on the 'ask' sync behavior
- * are deferred to the safe 'disabled' action — see updateApplyService.
+ * Updates modal asks the SC instead). The SC's confirmation of the call also
+ * answers for a block library whose setting is Ask First (EDS-112); with the setting
+ * Off no block changes. See updateApplyService.
  */
 
 import { z } from 'zod';
@@ -24,13 +25,20 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import {
     integrationUpdateProbe,
     updateIntegrationPairFor,
 } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { describePendingInstall } from '@/features/updates/services/blockLibraryInstall';
 import { describeIntegrationUpdate } from '@/features/updates/services/integrationUpdates';
-import { describeStopped, stoppedUpdates } from '@/features/updates/services/updateApplyResult';
+import {
+    describeStopped,
+    stoppedUpdates,
+    type ApplyUpdatesResult,
+    type StoppedUpdate,
+} from '@/features/updates/services/updateApplyResult';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import {
     computeProjectUpdateSelections,
@@ -86,6 +94,20 @@ async function stillAvailable(ctx: HandlerContext): Promise<number | undefined> 
 }
 
 /**
+ * Why an apply that applied nothing did not, for the SC; undefined when it did something. A clash kept
+ * in the local copy is what the call asked for, so it is something.
+ */
+function whyNothingApplied(result: ApplyUpdatesResult, stopped: StoppedUpdate[]): PlainText | undefined {
+    if (result.totalApplied > 0 || stopped.some((one) => one.keptIn)) return undefined;
+    const categories = [
+        result.forkSync, result.template, result.boilerplate, result.finish, result.component,
+        result.adobeMcp, result.addon, result.blockLibraryInstall, result.integration,
+    ];
+    const why = [...categories.flatMap((one) => one.errors), ...categories.flatMap((one) => one.deferred ?? [])];
+    return why[0] ?? plain('No update was applied.');
+}
+
+/**
  * Register the apply_updates tool on `server`.
  *
  * @param server     McpServer (typed `any`; see registerProjectTools docstring).
@@ -100,8 +122,9 @@ export function registerApplyUpdatesTool(
         {
             needsAuth: ['github'],
             annotations: { readOnlyHint: false, destructiveHint: true },
+            // rejected-words: not on screen (only an agent reads it)
             description:
-                'Check and (with confirm:true) apply available updates for the current project — fork sync, template, components, Adobe MCP, block libraries, inspector SDK, and deployed integrations and their ERPs (the same pair update as update_integration, ERPs first) — and install any block library the project has selected (configure_project blockLibraries) whose blocks are not in its storefront repository yet. Without confirm, reports what is available. An integration pair whose project uses a different Adobe organization is listed, not deployed: categories.integration.deferred says to open that project. A template update brings a storefront built on Demo Builder\'s tested boilerplate (most are) to that tested version, never Adobe\'s latest, and puts its fixes back; categories.template.applied names any it could not. A storefront update never clashes with Demo Builder\'s own additions (its code fixes and Quick Edit wiring are set aside around Adobe\'s change and put back; a block library\'s block folders are left to the library\'s own update). An update that clashes with somebody\'s edits stops, changes nothing on GitHub, and is listed FIRST in the response: top-level stopped (project, update, files, edits saying whose edit each file holds, pushed:false) and message; check stopped before reading applied. The same clash is under categories.template.clashes or categories.boilerplate.clashes; onClash:keep leaves the clash in the project\'s local storefront copy for you to fix, and onClash:reset applies over the files, never on a tested-boilerplate storefront, whose way through a clash is reset_project. On a storefront built from a colleague\'s demo, template follows the colleague\'s repository, and categories.boilerplate brings its Adobe half to the same tested version when the Adobe commit it started from is known; it never resets, so a clash stops (or, with onClash:keep, is kept) and names the files. A template whose colleague\'s demo was reset to its template since the storefront last took it (summary.templateSourceReset) replaces the storefront with that reset, so confirm:true leaves it out: pass includeSourceReset:true only when the user has explicitly chosen it. A block library update copies block folders only, and never puts back a block folder it copied that the user removed by hand from the storefront; categories.addon.leftOut names any it left out. After applying, remaining is how many updates the same check still finds for the project (one that failed, a pair in another organization, a clash that stopped): 0 means nothing is left.',
+                'Check and (with confirm:true) apply available updates for the current project — fork sync, template, components, Adobe MCP, block libraries, inspector SDK, and deployed integrations and their ERPs (the same pair update as update_integration, ERPs first) — and install any block library the project has selected (configure_project blockLibraries) whose blocks are not in its storefront repository yet. Without confirm, reports what is available. An integration pair whose project uses a different Adobe organization is listed, not deployed: categories.integration.deferred says to open that project. A template update brings a storefront built on Demo Builder\'s tested boilerplate (most are) to that tested version, never Adobe\'s latest, and puts its fixes back; categories.template.applied says when one could not be, and agentDetail names it. A storefront update never clashes with Demo Builder\'s own additions (its code fixes and Quick Edit wiring are set aside around Adobe\'s change and put back; a block library\'s block folders are left to the library\'s own update). An update that clashes with somebody\'s edits stops, changes nothing on GitHub, and is listed FIRST in the response: top-level stopped (project, update, files, edits saying whose edit each file holds, pushed:false) and message; check stopped before reading applied. The same clash is under categories.template.clashes or categories.boilerplate.clashes; onClash:keep leaves the clash in the project\'s local storefront copy for you to fix, and onClash:reset applies over the files, never on a tested-boilerplate storefront, whose way through a clash is reset_project. On a storefront built from a colleague\'s demo, template follows the colleague\'s repository, and categories.boilerplate brings its Adobe half to the same tested version when the Adobe commit it started from is known; it never resets, so a clash stops (or, with onClash:keep, is kept) and names the files. A template whose colleague\'s demo was reset to its template since the storefront last took it (summary.templateSourceReset) replaces the storefront with that reset, so confirm:true leaves it out: pass includeSourceReset:true only when the user has explicitly chosen it. A block library update adds its new blocks and replaces, in one commit, the blocks nobody has changed; a block the user edited, or one that can\'t be compared, stays as it is, and a block folder the user removed by hand is not put back. The update of a brand\'s own library (Bodea Blocks) also brings the brand\'s files (its theme, scripts and data, and their links in head.html) by the same rule, adding one the storefront never had. categories.addon.applied says how many blocks were replaced and names each file; categories.addon.leftOut names every block and file left, and why. When the user\'s Block Libraries setting is Ask First, their confirmation of this call in VS Code is enough for that (with those confirmations turned off, nobody was asked and the blocks stay); when it is Off no block changes. categories.addon.deferred names a library left for either reason. A library whose repository can\'t be found fails alone, named under its category\'s errors; remove_custom_block_library takes a custom one off the project. After applying, remaining is how many updates the same check still finds for the project (one that failed, a pair in another organization, a clash that stopped): 0 means nothing is left.',
             inputSchema: {
                 confirm: z
                     .boolean()
@@ -134,7 +157,7 @@ export function registerApplyUpdatesTool(
             const ctx = ctxFactory();
             const project = await ctx.stateManager.getCurrentProject();
             if (!project) {
-                return asText({ error: 'No current project is open' });
+                return asText({ success: false, error: 'No current project is open' }, plain('No project is open.'));
             }
 
             const selections = await computeProjectUpdateSelections(project, ctx, integrationUpdateProbe(ctx));
@@ -154,11 +177,15 @@ export function registerApplyUpdatesTool(
             }
 
             if (project.status === 'running') {
-                return asText({
-                    error: 'Stop the running demo before applying updates (the headless updater will not stop it for you).',
-                    available,
-                    summary,
-                });
+                return asText(
+                    {
+                        success: false,
+                        error: 'Stop the running demo before applying updates (the headless updater will not stop it for you).',
+                        available,
+                        summary,
+                    },
+                    plainLine`"${plainName(project.name)}" is running.`,
+                );
             }
 
             const phases: string[] = [];
@@ -191,15 +218,19 @@ export function registerApplyUpdatesTool(
                     sayStep(stage);
                 },
                 // `args` is present here: a call without confirm:true returned above.
-                { templateConflicts: args.onClash ?? 'stop' },
+                // VS Code asked the SC before this ran, unless they turned that off.
+                { templateConflicts: args.onClash ?? 'stop', librariesConfirmed: agentConsentRequired() },
             );
 
             const remaining = await stillAvailable(ctx);
             // A clash at the TOP, before the counts: until 2026-10-30 it sat only under
             // categories.<template|boilerplate>.clashes, and an agent read the run as done.
             const stopped = stoppedUpdates(result);
+            const nothing = whyNothingApplied(result, stopped);
             return asText({
                 ...(stopped.length > 0 ? { stopped, message: describeStopped(stopped) } : {}),
+                // Read as a failure by the window, which said "done" without it (AI-91).
+                ...(nothing ? { success: false } : {}),
                 applied: result.totalApplied,
                 failed: result.totalFailed,
                 ...(remaining === undefined ? {} : { remaining }),
@@ -215,7 +246,7 @@ export function registerApplyUpdatesTool(
                     integration: result.integration,
                 },
                 phases,
-            });
+            }, nothing);
         },
     );
 }

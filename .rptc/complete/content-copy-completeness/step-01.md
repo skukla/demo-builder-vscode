@@ -65,7 +65,7 @@ In `daLiveContentOperations.ts`:
 > retained as the design rationale that moved to Tier 2 (`.rptc/plans/hybrid-storefront-model/`).
 
 - **`citisignal-b2b` — intent established from history; inclusion is a PM scope call.** Intent is
-  evidenced (not name-based): commit `134e000` ("Deliver a CitiSignal-branded EDS storefront **with
+  evidenced (not name-based): commit `14ea8e4` ("Deliver a CitiSignal-branded EDS storefront **with
   B2B features**"), the package description enumerates account-based features (company/quotes/POs/
   requisition lists), tags include `b2b`, base is `boilerplate-b2b-template`. It shares the **exact**
   content source with the non-B2B `citisignal` package (`accs-citisignal`) and no content patch

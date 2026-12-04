@@ -24,4 +24,4 @@ identical in every travelling field. Copy vs Import: same file, same wire.
 ## Shipped so far
 
 - 2026-10-04  2026-10-04 night3-a (staged, not committed): staleness - Copy and Edit already used the export's writer but never the reader, so Copy carried the source's credentials and storefront and Edit opened with no datapack or store structure; now Copy opens the wizard with copySeedFromProject (the export read back by readProjectFile, same file and same creation wire as Import, no credential, own repository) and Edit with that file plus its own values and storefront (sign-ins re-checked), seeding datapack and store structure as Import does; pinned by projectCopyEditRoundTrip.test.tsx and copySettingsFromProject.test.ts; the one real project on this machine (tailspin) reads through.
-- 2026-11-20  Released in v1.0.0-beta.152 (361bbe56f); found at the beta.153 reconcile
+- 2026-11-20  Released in v1.0.0-beta.152 (ce2bf1b07); found at the beta.153 reconcile

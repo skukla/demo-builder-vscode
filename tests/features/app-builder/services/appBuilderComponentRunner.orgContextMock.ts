@@ -1,14 +1,14 @@
 /**
- * The `withOrgContext` wall six of the seven runner suites install identically.
+ * The `withOrgContext` wall most of the runner suites install identically.
  *
  * `withOrgContext` wraps every Adobe-facing operation the runner performs, so
- * every suite has to let it through — and all six spell that the same way, with
+ * every suite has to let it through — and six of them spelled that the same way, with
  * the same passthrough and the same `requireActual` spread so the module's other
  * exports stay real (bodies compared with comments stripped, 2026-09-02).
  *
  * THE HANDLE LIVES HERE TOO, and is exported, because the wall closes over it
  * and a wall in a shared file cannot reach a handle its consumer declares.
- * Three suites assert `toHaveBeenCalled()` on it, so it has to be reachable.
+ * Some suites assert `toHaveBeenCalled()` on it, so it has to be reachable.
  * Re-establish the passthrough in a `beforeEach` — `clearAllMocks` clears calls
  * but `mockReset` elsewhere would drop the implementation.
  *
@@ -16,7 +16,7 @@
  * of the module it appears in, not across modules. Pinned by
  * `tests/sop/mock-wall-import-order.test.ts`.
  *
- * `appConfigPackages` is deliberately NOT here: all seven suites mock it and no
+ * `appConfigPackages` is deliberately NOT here: every runner suite mocks it and no
  * two agree on what it answers.
  */
 

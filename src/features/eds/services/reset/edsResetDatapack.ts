@@ -13,13 +13,15 @@ import type { DatapackRemoval } from './resetDatapackStep';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
-import { plain, plainName } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { saveFirstLabel, withoutSavingLabel } from '@/features/data-installer/datapackWords';
 import { knownPackName } from '@/features/data-installer/handlers/libraryWriter';
 import { removalLine } from '@/features/data-installer/importSteps';
 import { plainFailure } from '@/features/data-installer/plainFailure';
+import type { DatapackRemovalChanges } from '@/features/data-installer/removalChanges';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
@@ -75,7 +77,7 @@ export type SaveAsAnswer = { saveAs: string } | 'drop' | undefined;
  * 2026-11-04), as in Create Datapack and the Datapacks screen's removal. The reset's own question
  * was already asked.
  */
-export type AskSaveAsName = (asked: { sentence?: string }) => Promise<SaveAsAnswer>;
+export type AskSaveAsName = (asked: { sentence?: PlainText }) => Promise<SaveAsAnswer>;
 
 /**
  * The answer given before anything runs: a batch's save question (step-05 S1, J7-2). It goes with
@@ -129,13 +131,13 @@ async function settleBeforeReset(
     // A given answer was already sent; only an unanswered read asks.
     const askName = given.answer === undefined ? askerOf(answering) : undefined;
     if ('response' in settled && settled.response.code === ErrorCode.CHANGES_NEED_ANSWER && askName) {
-        const asked = settled.response.data as { sentence?: string } | undefined;
+        // The answer's data is the removal's changes (`askFor`, `removalChanges.ts`): plain words.
+        const asked = settled.response.data as Pick<DatapackRemovalChanges, 'sentence'> | undefined;
         const chosen = await askName(asked?.sentence ? { sentence: asked.sentence } : {});
         if (chosen === undefined) {
             context.logger.info('[EdsReset] Sample data kept: the changes in it were not answered.');
-            // The changes sentence is Demo Builder's own (`removalChanges`): the translator keeps it.
             const kept = asked?.sentence
-                ? plainFailure(`${asked.sentence} They were not answered.`)
+                ? plainLine`${asked.sentence} They were not answered.`
                 : plain('The changes in it were not answered.');
             return { kept, unanswered: true };
         }
@@ -143,9 +145,10 @@ async function settleBeforeReset(
         settled = await settleChangesBeforeRemoval(forProject, { ...request, ...answer }, (stage) => report(stage));
     }
     if ('response' in settled) {
-        const reason = settled.response.error ?? 'Its changes could not be saved.';
+        const reason = settled.response.error ?? plain('Its changes could not be saved.');
         context.logger.error(`[EdsReset] Sample data was NOT removed: ${reason}`);
-        return { kept: plainFailure(reason) };
+        // The answer is plain words already (`HandlerResponse.error`).
+        return { kept: reason };
     }
     // Into the SC's own pack: the run's row names it (owner, 2026-11-14).
     const saved = settled.saved;
@@ -216,9 +219,12 @@ export async function removeProjectSampleDataOutcome(
             context.logger.error(
                 `[EdsReset] Sample data was NOT removed: ${result.reason ?? 'no reason given'}`,
             );
-            // The job's reason as the Datapacks screen words it (`importJobWatch`): Commerce's words
-            // translated; the raw line is logged above (DI-24).
-            const kept = result.reason ? plainFailure(result.reason) : plain('The datapack was not all uninstalled.');
+            // The engine's own stop in its plain words (`said`, PL-124 2a); else the job's reason as the
+            // Datapacks screen words it (`importJobWatch`), Commerce's words translated. The raw line is
+            // logged above (DI-24).
+            const kept =
+                result.said ??
+                (result.reason ? plainFailure(result.reason) : plain('The datapack was not all uninstalled.'));
             return anyRemoved(result.perType) ? { kept, partly: true, ...saved } : { kept, ...saved };
         }
         if (!result.ran) {
@@ -238,7 +244,12 @@ export async function removeProjectSampleDataOutcome(
         // engine's raw note is for the Debug Logs; the doors show only its plain lines (DI-24).
         if (result.leftInStore) {
             if (result.note) context.logger.info(`[EdsReset] Part of the datapack was left in Commerce: ${result.note}`);
-            return { leftInStore: true, ...(result.scLines ? { scLines: result.scLines } : {}), ...saved };
+            return {
+                leftInStore: true,
+                ...(result.scLines ? { scLines: result.scLines } : {}),
+                ...(result.detached ? { detached: result.detached } : {}),
+                ...saved,
+            };
         }
         await forgetRemovedPack(project, context);
         // All of it came out. Of its lines, only what it took out of the pack's shared catalogs, which
@@ -305,7 +316,7 @@ const NAME_REQUIRED = 'Datapack name is required';
  * In the reset's progress window: the name field, empty as Create Datapack's starts, and both
  * answers; an empty name is asked again.
  */
-async function askInWindow(sentence: string | undefined): Promise<SaveAsAnswer> {
+async function askInWindow(sentence: PlainText | undefined): Promise<SaveAsAnswer> {
     let value = '';
     let missing = false;
     for (;;) {
@@ -323,9 +334,9 @@ async function askInWindow(sentence: string | undefined): Promise<SaveAsAnswer> 
     }
 }
 
-/** With no window to ask in: the two answers, then the name, which the box will not take empty. */
-async function askInDialogs(vscode: typeof import('vscode'), sentence: string | undefined): Promise<SaveAsAnswer> {
-    const chosen = await vscode.window.showWarningMessage(sentence ?? NAME_LABEL, { modal: true }, SAVE, DROP);
+/** No window: the two answers via the pop-up door, then the name; `vscode` is for the input box only. */
+async function askInDialogs(vscode: typeof import('vscode'), sentence: PlainText | undefined): Promise<SaveAsAnswer> {
+    const chosen = await showPlainWarning(sentence ?? plain(NAME_LABEL), { modal: true }, SAVE, DROP);
     if (chosen === DROP) return 'drop';
     if (chosen !== SAVE) return undefined;
     const name = await vscode.window.showInputBox({

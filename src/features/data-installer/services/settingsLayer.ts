@@ -12,6 +12,7 @@
 import type { DatapackSummary, PackDetailLayer } from '../types';
 import type { DataInstallerClient } from './dataInstallerClient';
 import { STORE_CONFIG_KIND, isSettingsLayer, newestVersion, settingsLayerName } from './datapackCatalog';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** A pack's settings layer as the library holds it. */
@@ -48,7 +49,7 @@ export async function findSettingsLayer(reads: LayerReads, packName: string): Pr
     const row = newestVersion(await layerRows(reads, packName));
     if (!row) return undefined;
     const item = await reads.getDataItem(row.id, STORE_CONFIG_KIND);
-    if (item.records === undefined) throw new Error(`The stored settings of ${row.id.name}@${row.id.version} are not valid JSON.`);
+    if (item.records === undefined) throw new PlainError(plainLine`The stored settings of ${plainName(row.id.name)}@${plainName(row.id.version)} are not valid JSON.`);
     return {
         id: row.id,
         displayName: row.displayName,
@@ -65,8 +66,10 @@ export async function myLayerVersions(reads: Pick<LayerReads, 'findDatapacks'>, 
 }
 
 /** Why a layer was not looked at, in the words the three surfaces share. */
-export function layerNotAskedLine(consequence: string): string {
-    return `My Datapacks couldn't be read, so this datapack's store configuration, if any, ${consequence}.`;
+export function layerNotAskedLine(
+    consequence: 'was not applied' | 'is not counted here' | 'is not in this file',
+): PlainText {
+    return plainLine`My Datapacks couldn't be read, so this datapack's store configuration, if any, ${plain(consequence)}.`;
 }
 
 /** A row of a layer as the flyout shows it; anything else in the rows is not shown. */

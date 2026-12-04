@@ -4,7 +4,7 @@
 >
 > Re-measured at user prompting ("I think this may be shipped?") — correct.
 > This overview predates execution and its status block had gone false three
-> ways: D3 is MERGED (5d6f4956, 2026-07-15), D2 Track A is WIRED (the mesh
+> ways: D3 is MERGED (10931d04, 2026-07-15), D2 Track A is WIRED (the mesh
 > handlers call the API subscriber through `apiSubscriberClientAdapter.ts` —
 > verified today), and step 09 happened (`MeshErrorDialog` no longer exists
 > in src). The "Gaps to resolve" list is shipped nearly end to end: the
@@ -20,7 +20,7 @@
 >
 > Verified 2026-08-13 against `src/` and ADR-011, whose status note reads: *"D1 (keyed state +
 > catalog + kind-dispatch runner + two-path subscriber) and D2 (live mesh subscribe + selection
-> UX) shipped first; **D3 shipped 2026-07-15**"* (merged as `5d6f4956`).
+> UX) shipped first; **D3 shipped 2026-07-15**"* (merged as `10931d04`).
 >
 > The `d2-track-a/`, `d2-track-b/` and `d3/` step files describe a codebase that no longer
 > exists. All nine substantive D3 steps fail against current source:
@@ -28,8 +28,8 @@
 > | Step | Its premise | Reality now |
 > |---|---|---|
 > | 01 | `writeManifest` omits the keyed map | `projectConfigWriter` references it |
-> | 02, 03, 04 | route `deployAppHeadless` | module DELETED (`9bb3b820`) |
-> | 05, 07 | retire `appComponentManager` | module DELETED (`4c85a15d`) |
+> | 02, 03, 04 | route `deployAppHeadless` | module DELETED (`3ead5c03`) |
+> | 05, 07 | retire `appComponentManager` | module DELETED (`1a185406`) |
 > | 06 | move mesh onto the keyed model | `appBuilderComponentState` already keyed |
 > | 08 | `AppBuilderComponentsList` unwired | file gone |
 > | 09 | build migration | `appBuilderComponentMigration.ts` exists |

@@ -6,6 +6,7 @@
  * either port fails here at compile time rather than in each suite's own copy.
  */
 
+import { plain, plainLine } from '@/core/utils/plainText';
 import type { CategoryPageHost } from '@/features/eds/services/catalogMenu/catalogMenuService';
 import type { StorefrontPages } from '@/features/eds/services/catalogMenu/ownedPages';
 
@@ -108,8 +109,8 @@ export function fakeCategoryHelix(
             paths.forEach((path) => live.delete(path));
             const counts = { found: paths.length, liveRemoved: paths.length, previewRemoved: paths.length };
             return paths.length === 0
-                ? { status: 'nothing', ...counts, summary: 'Helix lists no category pages published on me/shop.' }
-                : { status: 'removed', ...counts, summary: `Removed ${paths.length} category pages from me/shop, live and preview.` };
+                ? { status: 'nothing', ...counts, summary: plain('Helix lists no category pages published on me/shop.') }
+                : { status: 'removed', ...counts, summary: plainLine`Removed ${paths.length} category pages from me/shop, live and preview.` };
         },
     };
     return fake;

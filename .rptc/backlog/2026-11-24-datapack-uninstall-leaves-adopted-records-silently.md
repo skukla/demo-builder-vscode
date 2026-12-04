@@ -74,4 +74,5 @@ Filed 2026-11-24 from a colleague's bug report. Related: [[DI-21]], [[DI-19]].
 
 ## Shipped so far
 
-- 2026-11-30  fix(datapacks) 512d0155d on fix/di-22-bodea-install (pushed, not merged): uninstall says how many records it left because the store had them first and that Clear Demo Data can remove them; install says so up front; replacing a pack does not; log no longer says 'took everything back' over a refusal. Four Opus reviews, all findings fixed; full checks green. Left: live check (install over existing Bodea data, then Uninstall).
+- 2026-11-30  fix(datapacks) 92f476656 on fix/di-22-bodea-install (pushed, not merged): uninstall says how many records it left because the store had them first and that Clear Demo Data can remove them; install says so up front; replacing a pack does not; log no longer says 'took everything back' over a refusal. Four Opus reviews, all findings fixed; full checks green. Left: live check (install over existing Bodea data, then Uninstall).
+- 2026-11-29  docs(backlog): DI-19, DI-20, DI-21 built; DI-22 records the pack fix and what is left (`8ef157225`)

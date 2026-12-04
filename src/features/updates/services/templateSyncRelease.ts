@@ -6,6 +6,7 @@
 
 import { lkgSourceOf } from './thinLayerUpdate';
 import { refOfSource, ReleaseUnreadableError } from '@/core/releases/componentRelease';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
 import { readPatchesRelease } from '@/features/eds/services/patches/lkgReader';
@@ -19,7 +20,7 @@ export async function releaseCommitOf(
     target: { templateOwner: string; templateRepo: string; templateBranch?: string },
     fileOperations: Pick<GitHubFileOperations, 'getRefCommit'>,
     logger: Logger,
-): Promise<{ commit?: string } | { refusal: string }> {
+): Promise<{ commit?: string } | { refusal: PlainText }> {
     const { templateOwner, templateRepo, templateBranch = 'main' } = target;
     try {
         const { version, ref } = await refOfSource(
@@ -28,7 +29,7 @@ export async function releaseCommitOf(
         );
         return { commit: version ? await fileOperations.getRefCommit(templateOwner, templateRepo, ref) : undefined };
     } catch (unread) {
-        if (unread instanceof ReleaseUnreadableError) return { refusal: unread.message };
+        if (unread instanceof ReleaseUnreadableError) return { refusal: unread.plain };
         throw unread;
     }
 }

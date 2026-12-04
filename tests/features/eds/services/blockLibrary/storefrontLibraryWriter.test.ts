@@ -342,7 +342,7 @@ describe('writeStorefrontBlockLibrary', () => {
                 blocksCount: 1,
                 paths: ['/.da/library/blocks.json', '/.da/library/blocks/cards'],
                 needsExample: [],
-                error: 'The block palette in DA.live will be empty: the site configuration did not take the Blocks list (config 403).',
+                error: 'The block palette in DA.live will be empty: the site configuration did not take the Blocks list.',
             });
         });
     });

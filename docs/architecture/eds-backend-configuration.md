@@ -27,7 +27,7 @@ the rest. Do not add a branch that writes the derived variable directly.
 ## What the declarations drive
 
 > The resolver engine that once computed a missing-service set was deleted
-> (`serviceResolver.ts`, `b5c1256cb`). `resolveServices`, `providedServices` and
+> (`serviceResolver.ts`, `b3e1da662`). `resolveServices`, `providedServices` and
 > `missingServices` do not exist. See
 > [service-resolution-pattern.md](service-resolution-pattern.md).
 

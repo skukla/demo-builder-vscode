@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { CommandManager } from '@/commands/commandManager';
+import { offerInEveryWindow } from '@/commands/toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { describeBuildInfo, readBuildInfo } from '@/core/build/buildInfo';
 import { registerBuildStamp } from '@/core/build/buildStampUi';
@@ -18,11 +19,13 @@ import { sweepManifestFormat } from '@/core/state/manifestFormatSweep';
 import { StateManager } from '@/core/state/stateManager';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
 import { resolveMcpSocketPath } from '@/core/utils/mcpSocketPath';
+import { plain, plainLine, plainList, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import { EnvFileWatcherService } from '@/core/vscode/envFileWatcherService';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { withProgressRegister } from '@/core/vscode/progressRegister';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { WorkspaceWatcherManager } from '@/core/vscode/workspaceWatcherManager';
@@ -91,7 +94,7 @@ import {
     screenAfterClose,
     shouldAutoReopenProjectsList,
 } from '@/features/dashboard/commands/showDashboard';
-import { seedDefaultAiPrompts } from '@/features/dashboard/services/defaultPromptsSeeder';
+import { fillPromptLibrary } from '@/features/dashboard/services/defaultPromptsSeeder';
 import { sendAuthoringExperienceUpdate } from '@/features/dashboard/services/projectPanelPushes';
 import { cleanupDaLiveSitesCommand } from '@/features/eds/commands/cleanupDaLiveSites';
 import { manageGitHubReposCommand } from '@/features/eds/commands/manageGitHubRepos';
@@ -273,7 +276,7 @@ export async function activate(context: vscode.ExtensionContext) {
         //
         // Still fire-and-forget as a pair: activation never waits on either.
         void (async () => {
-            await refreshAiBundlesOnActivation(context.extensionPath, logger);
+            await refreshAiBundlesOnActivation(context.extensionPath, logger, { loader: { loadProject: (p, terminals) => stateManager.loadProjectFromPath(p, terminals) } });
             await sweepPublishKeyRenewals(context);
             // The ordering buys nothing structural: each sweep re-loads from disk
             // independently, and the ones before it write manifests as well. The
@@ -296,12 +299,12 @@ export async function activate(context: vscode.ExtensionContext) {
             logger.warn(`[Activation] Project upkeep sweep failed: ${(error as Error).message}`);
         });
 
-        // Seed built-in AI prompts into the global store once (starter recipes that
-        // surface in every project's prompt library). Idempotent and non-fatal.
+        // The prompt library: the built-in prompts, once, and any still in project files from
+        // before beta.154 (AI-85). Idempotent and non-fatal.
         try {
-            await seedDefaultAiPrompts(context.globalState);
+            await fillPromptLibrary(context.globalState, stateManager);
         } catch (err) {
-            logger.error('Failed to seed default AI prompts', err);
+            logger.error('Failed to fill the prompt library', err);
         }
 
         // Initialize context variables for view switching
@@ -368,8 +371,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
         // Check workspace trust
         if (!vscode.workspace.isTrusted) {
-            vscode.window.showWarningMessage(
-                'Demo Builder requires a trusted workspace to function properly.',
+            showPlainWarning(
+                plain('Demo Builder requires a trusted workspace to function properly.'),
             );
             return;
         }
@@ -530,7 +533,7 @@ export async function activate(context: vscode.ExtensionContext) {
             registerThirdPartyToolingSettingListener(
                 ServiceLocator.getCommandExecutor(),
                 context.extensionPath,
-                logger,
+                logger, (projectPath) => stateManager.loadProjectFromPath(projectPath, () => []),
             ),
         );
 
@@ -553,10 +556,6 @@ export async function activate(context: vscode.ExtensionContext) {
         // Note: Update checks are triggered when the sidebar is first activated
         // (see SidebarProvider.resolveWebviewView)
 
-        // Global MCP registration is consent-gated and triggered after first
-        // project creation completes (see executor.ts). The user is asked once;
-        // the choice persists in globalState. No activation-time auto-write.
-
         // Always-root home model: the VS Code window must stay homed at the
         // projects root so the home `.mcp.json` there reaches the root MCP socket
         // and one home Chat can address any project by name. If this window opened
@@ -574,20 +573,18 @@ export async function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // Cold start always lands on the projects list as the home screen. For a
-        // root-anchored (or non-project) workspace, focus the Demo Builder
-        // Activity Bar so the sidebar webview resolves; its visibility handler
-        // (SidebarProvider.resolveWebviewView) then opens the projects list.
+        // Cold start lands on the projects list as the home screen: focus the Activity Bar so the
+        // sidebar resolves; its visibility handler (resolveWebviewView) opens the list. In any
+        // other window, AI chats can't reach Demo Builder yet (AI-84).
         if (shouldAutoReopenProjectsList(ws, false)) {
             await vscode.commands.executeCommand('workbench.view.extension.demoBuilder');
-        }
+        } else void offerInEveryWindow(context, stateManager, logger);
 
         logger.info('[Extension] Ready');
     } catch (error) {
         logger.error(`Failed to activate extension: ${error}`);
-        vscode.window.showErrorMessage(
-            `Demo Builder activation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        );
+        // The reason is in the log above.
+        showPlainError(plain('Demo Builder activation failed.'));
     }
 }
 
@@ -1007,14 +1004,17 @@ async function sweepDemoBuilderNode(context: vscode.ExtensionContext): Promise<v
         });
         if (!result.ran) return;
         if (result.nodeError) {
-            void vscode.window.showWarningMessage(`Demo Builder could not prepare Node ${node}. It will try again the `
-                + 'next time VS Code starts.');
+            void showPlainWarning(
+                plainLine`Demo Builder could not prepare Node ${plainName(node)}. It will try again the next time VS Code starts.`,
+            );
             return;
         }
         vscode.window.setStatusBarMessage(`$(check) Demo Builder now runs on Node ${node}`, TIMEOUTS.STATUS_BAR_SUCCESS);
         if (result.failed.length > 0) {
-            void vscode.window.showWarningMessage(`Could not move ${result.failed.map((f) => f.component).join(', ')} `
-                + `to Node ${node}. They still run on their old Node.`);
+            const stuck = plainList(result.failed.map((f) => plainName(f.component)));
+            void showPlainWarning(
+                plainLine`Could not move ${stuck} to Node ${plainName(node)}. They still run on their old Node.`,
+            );
         }
     } catch (error) {
         logger.debug(`[Node] Sweep skipped: ${(error as Error).message}`);

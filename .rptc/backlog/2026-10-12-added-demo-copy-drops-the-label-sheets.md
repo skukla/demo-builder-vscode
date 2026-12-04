@@ -57,23 +57,23 @@ the way the three sheets above are copied. Content then shadows the stub, which 
 ## Fixed the same day
 
 `/placeholders/company-switcher.json` was requested and stubbed nowhere, so it 404ed. It is
-in the stub list now (`ea374381d`).
+in the stub list now (`d3026cf2b`).
 
 ## Shipped so far
 
 - 2026-10-12  docs(backlog): file EDS-40, the added-demo copy drops the label sheets; AI-15 gains the 2026-10-12 incident (`137798659`)
-- 2026-10-12  docs(eds): say where the company-switcher sheet request comes from (`07ea0a816`)
-- 2026-10-12  fix(eds): a storefront copied from a published site keeps the source's label sheets (`5bc8251b1`)
-- 2026-10-12  docs(research): what a storefront copied from a colleague's demo is missing (`8c9e1cd4a`)
-- 2026-10-12  Merge branch 'fix/eds-40-sheets-that-work' into loop/2026-10-05-release-candidate (`5c6e04192`)
-- 2026-10-12  fix(eds): sheets are copied as sheets, published, and the label stubs answer (`98b5c88b0`)
-- 2026-10-12  feat(eds): a storefront copy carries what its code loads, and says what is missing (`8cd987437`)
-- 2026-10-12  docs(research): the live test on bodea; a stub blocks the copied sheet at its path (`cc306f47c`)
-- 2026-10-12  fix(eds): the page check covers everything the copy carried; enrichment pages are published (`ffbd41b52`)
-- 2026-10-12  docs(research): the complete copy, proven on bodea; two enrichment pages still unpublished (`65833f045`)
-- 2026-10-19  fix(eds): creation's own content copy reads the storefront's code paths (`32615a1a2`)
-- 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`c75b52793`)
-- 2026-11-21  Reconciled 2026-11-21: the title goal is done and in v1.0.0-beta.153 (5bc8251b1, 98b5c88b0, 8cd987437, 32615a1a2). Left: stub areas chosen from the storefront's own code rather than PLACEHOLDER_STUB_PATHS, and keep-current-content resets with the source unreachable (placeholderStubs.ts still stubs every area).
+- 2026-10-12  docs(eds): say where the company-switcher sheet request comes from (`54a412c1d`)
+- 2026-10-12  fix(eds): a storefront copied from a published site keeps the source's label sheets (`cfb3ba667`)
+- 2026-10-12  docs(research): what a storefront copied from a colleague's demo is missing (`d40e2610e`)
+- 2026-10-12  Merge branch 'fix/eds-40-sheets-that-work' into loop/2026-10-05-release-candidate (`24c9fee3e`)
+- 2026-10-12  fix(eds): sheets are copied as sheets, published, and the label stubs answer (`45321201e`)
+- 2026-10-12  feat(eds): a storefront copy carries what its code loads, and says what is missing (`f5cd14853`)
+- 2026-10-12  docs(research): the live test on bodea; a stub blocks the copied sheet at its path (`9b759c3c6`)
+- 2026-10-12  fix(eds): the page check covers everything the copy carried; enrichment pages are published (`626f3c7ed`)
+- 2026-10-12  docs(research): the complete copy, proven on bodea; two enrichment pages still unpublished (`caa3adfc3`)
+- 2026-10-19  fix(eds): creation's own content copy reads the storefront's code paths (`97a9d8870`)
+- 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`9a83d0c7e`)
+- 2026-11-21  Reconciled 2026-11-21: the title goal is done and in v1.0.0-beta.153 (cfb3ba667, 45321201e, f5cd14853, 97a9d8870). Left: stub areas chosen from the storefront's own code rather than PLACEHOLDER_STUB_PATHS, and keep-current-content resets with the source unreachable (placeholderStubs.ts still stubs every area).
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-23. Where it stopped is the 2026-11-21 reconcile line above.
 
 ## The stub list cannot know an added demo's code (owner, 2026-10-12)
@@ -119,7 +119,7 @@ sheet then shadows the stub of the same path. The destination will serve a SINGL
 to read both, and that was not checked against the 4.0.1 code.
 
 Superseded the same day by the two sections below: the table posted as HTML never became
-a sheet (fixed in `98b5c88b0`), and the stub turned out to block the copied sheet.
+a sheet (fixed in `45321201e`), and the stub turned out to block the copied sheet.
 
 ## Built 2026-10-12, second pass: the stub rule, and a copy that reads the code
 

@@ -143,7 +143,7 @@ describe('validateSettingsChange', () => {
         expect(validateSettingsChange(INTEGRATION, CATALOG, {
             values: { ERP_DISPLAY_NAME: 'Nordwind' },
             secrets: {},
-        })).toBe('The name is fixed when the pair is added. To use a different name, remove it and add it again.');
+        })?.shown).toBe('The name is fixed when the pair is added. To use a different name, remove it and add it again.');
     });
 
     it("refuses the integration's own name, which changes by a rename", () => {
@@ -156,10 +156,14 @@ describe('validateSettingsChange', () => {
             ],
         };
 
+        // The tool name is for an agent; the screen names the pencil.
         expect(validateSettingsChange(named, CATALOG, {
             values: { INTEGRATION_DISPLAY_NAME: 'Bodea ERP Hub' },
             secrets: {},
-        })).toBe("The integration's name changes by renaming it (the pencil beside its name, or rename_integration).");
+        })).toEqual({
+            shown: "The integration's name changes by renaming it (the pencil beside its name).",
+            agentDetail: 'Rename the integration with rename_integration.',
+        });
     });
 
     it.each([
@@ -171,18 +175,18 @@ describe('validateSettingsChange', () => {
         ['a blank secret', { values: {}, secrets: { ERP_API_KEY: '' } }, '"API key" cannot be empty.'],
         ['nothing at all', { values: {}, secrets: {} }, 'Nothing to save.'],
     ])('refuses %s', (_label, change, message) => {
-        expect(validateSettingsChange(INTEGRATION, CATALOG, change)).toContain(message);
+        expect(validateSettingsChange(INTEGRATION, CATALOG, change)?.shown).toContain(message);
     });
 
     it('refuses a value that is not a string, or too long', () => {
         const notText = { values: { ERP_REGION: 42 as unknown as string }, secrets: {} };
-        expect(validateSettingsChange(INTEGRATION, CATALOG, notText)).toBe('"Region" must be text.');
+        expect(validateSettingsChange(INTEGRATION, CATALOG, notText)?.shown).toBe('"Region" must be text.');
         const long = { values: { ERP_REGION: 'x'.repeat(MAX_SETTING_LENGTH + 1) }, secrets: {} };
-        expect(validateSettingsChange(INTEGRATION, CATALOG, long)).toContain('longer than');
+        expect(validateSettingsChange(INTEGRATION, CATALOG, long)?.shown).toContain('longer than');
     });
 
     it("refuses the ERP's name on the ERP itself too", () => {
-        expect(validateSettingsChange(SYSTEM, CATALOG, { values: { ERP_DISPLAY_NAME: 'x' }, secrets: {} }))
+        expect(validateSettingsChange(SYSTEM, CATALOG, { values: { ERP_DISPLAY_NAME: 'x' }, secrets: {} })?.shown)
             .toContain('The name is fixed');
     });
 });

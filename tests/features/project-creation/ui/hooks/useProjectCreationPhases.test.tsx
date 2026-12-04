@@ -125,7 +125,7 @@ describe('useProjectCreationPhases', () => {
             expect(route.count('get-workspaces')).toBe(0);
         });
 
-        it('a create rejection fails at "creating" with the thrown message', async () => {
+        it('a create rejection fails at "creating" without the thrown message', async () => {
             const route = routeDeferred();
             const hook = renderPhases();
 
@@ -138,7 +138,7 @@ describe('useProjectCreationPhases', () => {
 
             expect(hook.result.current.phase).toBe('failed');
             expect(hook.result.current.failedPhase).toBe('creating');
-            expect(hook.result.current.error).toBe('socket closed');
+            expect(hook.result.current.error).toBe("Creating the project didn't finish.");
         });
     });
 
@@ -334,7 +334,7 @@ describe('useProjectCreationPhases', () => {
             expect(hook.result.current.error).toBe('Could not enable API access.');
         });
 
-        it('an enable rejection fails at "enabling" with the thrown message', async () => {
+        it('an enable rejection fails at "enabling" without the thrown message', async () => {
             const route = routeDeferred();
             const hook = renderPhases();
 
@@ -345,7 +345,7 @@ describe('useProjectCreationPhases', () => {
 
             expect(hook.result.current.phase).toBe('failed');
             expect(hook.result.current.failedPhase).toBe('enabling');
-            expect(hook.result.current.error).toBe('timeout');
+            expect(hook.result.current.error).toBe("Enabling API access didn't finish.");
         });
     });
 

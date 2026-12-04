@@ -98,9 +98,8 @@ describe('OpenModernizationAgentCommand', () => {
 
         await cmd.execute();
 
-        expect(vscode.window.showErrorMessage).toHaveBeenCalled();
-        const errorText = (vscode.window.showErrorMessage as jest.Mock).mock.calls[0]?.[0] as string;
-        expect(errorText.toLowerCase()).toContain('modernization');
+        // Our sentence only; the browser's own words go to the log (next test, PL-124).
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to open Modernization Agent.');
     });
 
     it('logs the failure with the underlying error message', async () => {

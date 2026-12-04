@@ -10,13 +10,14 @@
 
 import { useEffect, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ErpAssignOptions, ErpAssignOptionsResult } from '@/types/erpAssign';
 
 export interface ErpAssignOptionsState {
     /** Null until read, and when the read failed. */
     options: ErpAssignOptions | null;
     /** Why the read did not go through, in the extension's words. */
-    error: string | null;
+    error: PlainText | null;
     loading: boolean;
 }
 
@@ -24,7 +25,7 @@ async function ask(id: string, erp: string): Promise<ErpAssignOptionsResult> {
     try {
         return await webviewClient.request<ErpAssignOptionsResult>('getErpAssignOptions', { id, erp });
     } catch {
-        return { success: false, error: 'No answer came back from Commerce.' };
+        return { success: false, error: plain('No answer came back from Commerce.') };
     }
 }
 
@@ -42,7 +43,7 @@ export function useErpAssignOptions(integrationId: string, erp: string): ErpAssi
         void ask(integrationId, erp).then((result) => {
             if (!live) return;
             if (result.success) setState({ options: result.data, error: null, loading: false });
-            else setState({ options: null, error: result.error ?? 'Could not read Commerce.', loading: false });
+            else setState({ options: null, error: result.error ?? plain('Could not read Commerce.'), loading: false });
         });
         return () => {
             live = false;

@@ -15,6 +15,7 @@ import {
     wrongKindMessage,
 } from '@/features/project-creation/ui/components/add-demo/addDemoFlow';
 import type { SharedDemoRead } from '@/types/webviewRequests';
+import { plain } from '@/core/utils/plainText';
 
 const READ: SharedDemoRead = {
     outcome: 'read',
@@ -45,7 +46,7 @@ describe('isBuildable', () => {
         expect(isBuildable(READ)).toBe(true);
         expect(isBuildable({ ...READ, kind: 'headless' })).toBe(true);
         expect(isBuildable({ ...READ, kind: 'not-a-storefront' })).toBe(false);
-        expect(isBuildable({ outcome: 'unreadable', reason: 'x' })).toBe(false);
+        expect(isBuildable({ outcome: 'unreadable', reason: plain('x') })).toBe(false);
         expect(isBuildable({ outcome: 'shipped', shippedPackageId: 'starter', fullName: 'a/b' })).toBe(false);
         expect(isBuildable(undefined)).toBe(false);
     });

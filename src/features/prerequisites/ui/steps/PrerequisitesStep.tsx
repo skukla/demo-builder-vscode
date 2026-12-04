@@ -1,6 +1,7 @@
 import { View, Flex, Text, Button } from '@adobe/react-spectrum';
 import React, { useRef, useCallback, useMemo } from 'react';
 import { isMeshComponentId } from '@/core/constants';
+import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { StepProgressBar } from '@/core/ui/components/feedback/StepProgressBar';
 import { StepStatusIcon } from '@/core/ui/components/feedback/StepStatusIcon';
 import { cn } from '@/core/ui/utils/classNames';
@@ -42,6 +43,7 @@ export function PrerequisitesStep({ state, setCanProceed, currentStep }: Prerequ
     // State management hook
     const {
         checks,
+        checkFailure,
         isChecking,
         installingIndex,
         checkInProgressRef,
@@ -71,6 +73,12 @@ export function PrerequisitesStep({ state, setCanProceed, currentStep }: Prerequ
             <Text marginBottom="size-200" UNSAFE_className={cn('text-gray-700', 'text-md')}>
                 Checking required tools. Missing tools can be installed automatically.
             </Text>
+
+            {checkFailure && (
+                <InlineNotice title={checkFailure} testId="prerequisites-check-failed">
+                    Click Recheck to try again.
+                </InlineNotice>
+            )}
 
             <div ref={scrollContainerRef} className={cn('prerequisites-container', 'step-tiles')}>
                 <Flex direction="column" gap="size-150">

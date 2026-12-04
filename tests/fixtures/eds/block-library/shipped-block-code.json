@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-11-24",
+  "readAt": "2026-12-03",
   "how": "npm run block-examples:render -- --update-fixture (scripts/block-examples/render-check.mjs)",
   "blocks": {
     "template/carousel": {
@@ -369,8 +369,8 @@
     },
     "bodea-blocks/blog-post": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -379,8 +379,8 @@
     },
     "bodea-blocks/cards-list": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -389,8 +389,8 @@
     },
     "bodea-blocks/catalog-highlights": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -399,8 +399,8 @@
     },
     "bodea-blocks/circle-carousel": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -409,8 +409,8 @@
     },
     "bodea-blocks/commerce-account-hub": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -419,8 +419,8 @@
     },
     "bodea-blocks/customer-segment-personalization-block": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [
@@ -431,8 +431,8 @@
     },
     "bodea-blocks/embed": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [
@@ -444,8 +444,8 @@
     },
     "bodea-blocks/features-grid": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -454,8 +454,8 @@
     },
     "bodea-blocks/form": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -464,8 +464,8 @@
     },
     "bodea-blocks/guided-selling-luxe": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -474,8 +474,8 @@
     },
     "bodea-blocks/hero-3": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -484,8 +484,8 @@
     },
     "bodea-blocks/hero-5": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -494,8 +494,8 @@
     },
     "bodea-blocks/hero-6": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -504,8 +504,8 @@
     },
     "bodea-blocks/hero-cta": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -514,8 +514,8 @@
     },
     "bodea-blocks/how-it-works-stats": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -524,8 +524,8 @@
     },
     "bodea-blocks/luxury-configurator": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -534,8 +534,8 @@
     },
     "bodea-blocks/newsletter": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -544,8 +544,8 @@
     },
     "bodea-blocks/product-highlights": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -554,8 +554,8 @@
     },
     "bodea-blocks/product-teaser": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [],
@@ -564,8 +564,8 @@
     },
     "bodea-blocks/promotional-hero": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -574,8 +574,8 @@
     },
     "bodea-blocks/quote": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -584,8 +584,8 @@
     },
     "bodea-blocks/search": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [
@@ -596,8 +596,8 @@
     },
     "bodea-blocks/search-bar": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -606,8 +606,8 @@
     },
     "bodea-blocks/table": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [
@@ -620,8 +620,8 @@
     },
     "bodea-blocks/tabs": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -630,8 +630,8 @@
     },
     "bodea-blocks/top-banner": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 2,
       "variants": [],
@@ -640,8 +640,8 @@
     },
     "bodea-blocks/triptych": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 2,
       "columns": 1,
       "variants": [],
@@ -650,8 +650,8 @@
     },
     "bodea-blocks/video": {
       "repo": "skukla/bodea-source",
-      "ref": "v1.0.0-beta.1",
-      "commit": "2fd511e60695ad59df589418a05e8dfa873d2fcc",
+      "ref": "v1.0.0-beta.2",
+      "commit": "0daf9d10d2e83897dabf5ca95636687efe3be8d4",
       "rows": 1,
       "columns": 1,
       "variants": [

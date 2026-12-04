@@ -8,6 +8,8 @@
  * @module core/ui/utils/resultWords
  */
 
+import { plainSlice, type PlainText } from '@/core/utils/plainText';
+
 /** A word left dangling once the thing is taken off the end: "Couldn't Republish the", "Saved as". */
 const TRAILING_LINK = / (?:the|as|to|for)$/u;
 
@@ -23,13 +25,15 @@ const LEADING_LINK = /^Is /u;
  * @param thing - what the result is about, the window's title: "My Luma"
  * @returns the outcome for the body: "Installed"
  */
-export function resultOutcome(sentence: string, thing: string | undefined): string {
+export function resultOutcome(sentence: PlainText, thing: string | undefined): PlainText {
     if (!thing || sentence === thing) return sentence;
     if (sentence.startsWith(`${thing} `)) {
-        return sentence.slice(thing.length + 1).replace(LEADING_LINK, '');
+        const rest = plainSlice(sentence, thing.length + 1);
+        return plainSlice(rest, LEADING_LINK.exec(rest)?.[0].length ?? 0);
     }
     if (sentence.endsWith(` ${thing}`)) {
-        return sentence.slice(0, sentence.length - thing.length - 1).replace(TRAILING_LINK, '');
+        const rest = plainSlice(sentence, 0, sentence.length - thing.length - 1);
+        return plainSlice(rest, 0, TRAILING_LINK.exec(rest)?.index);
     }
     return sentence;
 }

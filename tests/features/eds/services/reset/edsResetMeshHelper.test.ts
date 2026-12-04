@@ -119,13 +119,14 @@ async function run(project: Project = makeProject()) {
 }
 
 /** The partial-success result the step returns when the mesh could not be redeployed. */
-function partial(error: string) {
+function partial(error: string, agentDetail?: string) {
     return {
         success: true,
         filesReset: 1,
         contentCopied: 2,
         meshRedeployed: false,
         error,
+        ...(agentDetail ? { agentDetail } : {}),
         errorType: 'MESH_REDEPLOY_FAILED',
     };
 }
@@ -304,17 +305,20 @@ describe('redeployApiMesh — the targeted deploy', () => {
     });
 });
 
+const NOT_DEPLOYED = "Reset completed but mesh redeployment failed: Couldn't deploy the API Mesh.";
+
 describe('redeployApiMesh — partial results', () => {
     it('returns the deploy error as a partial result when the deploy reports failure', async () => {
         mockDeployMeshComponent.mockResolvedValue({
             success: false,
-            error: 'aio api-mesh:update exited 1',
+            error: "Couldn't deploy the API Mesh.",
+            agentDetail: 'aio api-mesh:update exited 1',
         });
 
         const { result, context } = await run();
 
         expect(result).toStrictEqual(
-            partial('Reset completed but mesh redeployment failed: aio api-mesh:update exited 1')
+            partial(NOT_DEPLOYED, 'aio api-mesh:update exited 1')
         );
         expect(mockUpdateMeshState).not.toHaveBeenCalled();
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
@@ -326,7 +330,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result } = await run();
 
         expect(result).toStrictEqual(
-            partial('Reset completed but mesh redeployment failed: Mesh deployment failed')
+            partial(NOT_DEPLOYED)
         );
     });
 
@@ -339,7 +343,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result, context } = await run();
 
         expect(result).toStrictEqual(
-            partial('Reset completed but mesh redeployment failed: Mesh deployment failed')
+            partial(NOT_DEPLOYED)
         );
         expect(mockUpdateMeshState).not.toHaveBeenCalled();
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
@@ -351,7 +355,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result } = await run();
 
         expect(result).toStrictEqual(
-            partial('Reset completed but mesh redeployment failed: Mesh deployment failed')
+            partial(NOT_DEPLOYED)
         );
     });
 
@@ -361,7 +365,7 @@ describe('redeployApiMesh — partial results', () => {
         const { result } = await run();
 
         expect(result).toStrictEqual(
-            partial('Reset completed but mesh redeployment failed: spawn aio ENOENT')
+            partial(NOT_DEPLOYED, 'spawn aio ENOENT')
         );
     });
 });

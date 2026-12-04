@@ -23,6 +23,12 @@ If nothing changed, say so and stop.
 
 ## 2. Jest (scoped) — NEVER pipe through tail/head/grep
 
+**Use the `quick_check` toolbox tool**: `["test", "<file or folder>", ...]`, with `-t NAME` for one
+test. It keeps the log in `reports/quick-check/`, prints the totals and each failure, and never
+calls a run with no tests a pass. To prove a test catches a bug, `["mutate", FILE, "--old", X,
+"--new", Y, "<test file>"]` plants it, runs the tests and puts the file back. By hand, only when
+the tool cannot do it:
+
 Jest emits huge output; piping buffers it and looks hung. ALWAYS redirect to a file, then read it.
 
 **Redirect order matters.** Jest writes its results to STDERR. `cmd 2>&1 > file` points
@@ -52,6 +58,9 @@ When production code changed, locate and run its complementary tests (test-code 
 
 ## 3. tsc — both configs
 
+**`quick_check` with `["check"]` does this step and step 4 in one go** (`--fix` for `eslint --fix`),
+and shows each changed file's size against its limit. By hand:
+
 ```bash
 npx tsc --noEmit 2>&1 | tail -15          # src/ (tsconfig.json excludes tests)
 npm run typecheck:tests 2>&1 | tail -15   # tests/ (tsconfig.test.json) — CI runs this too
@@ -61,7 +70,7 @@ npm run typecheck:tests 2>&1 | tail -15   # tests/ (tsconfig.test.json) — CI r
 a green tsc is only as good as its file set, and tsc's include globs keep one file
 per basename (.ts beats .tsx): an `index.tsx` beside an `index.ts` barrel is
 silently NEVER typechecked. That gap hid a dead wire read in the dashboard entry
-for months (fixed 20f45f8f). CI runs this on every push; locally it only matters
+for months (fixed c320169c). CI runs this on every push; locally it only matters
 when the file set changed:
 
 ```bash
@@ -74,7 +83,7 @@ exit 0. The second one exists because `tsconfig.json` excludes test files and
 can invent shapes the suite then agrees with (the 2026-08-13 `prepareImport` bug).
 NOT `test:typecheck` — that older script checks only `src/`.
 
-## 4. eslint — changed files only
+## 4. eslint — changed files only (part of `quick_check` `["check"]`)
 
 ```bash
 echo "<changed ts/tsx files>" | xargs npx eslint

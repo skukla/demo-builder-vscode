@@ -23,12 +23,13 @@ import { resolveComponentTarget } from './appBuilderComponentHandlers';
 import {
     callOwnErp,
     erpsOf,
-    errorText,
     openErpCall,
     shapeErpRow,
     type ErpCallPayload,
 } from './erpCall';
+import { failedInWords } from './failedInWords';
 import { openPrivateBrowser } from '@/core/utils/browserUtils';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import { catalogEntryFor } from '@/features/app-builder/services/componentEntry';
 import {
@@ -53,7 +54,7 @@ export const handleGetErpStatus: MessageHandler<ErpCallPayload> = async (
     context,
     payload,
 ): Promise<HandlerResponse> => {
-    const call = await openErpCall(context, payload, 'read the ERP status');
+    const call = await openErpCall(context, payload, plain('read the ERP status'));
     if ('error' in call) return call.error;
     const listId =
         payload?.erp && call.erp
@@ -78,7 +79,7 @@ export const handleGetErpStatus: MessageHandler<ErpCallPayload> = async (
             },
         };
     } catch (error) {
-        return { success: false, error: `Could not read the ERP status: ${errorText(error)}` };
+        return failedInWords(context, plain('Could not read the ERP status'), error);
     }
 };
 
@@ -102,22 +103,23 @@ export const handleOpenErpScreen: MessageHandler<ErpCallPayload> = async (
         ? catalogEntryFor(project, erpId, getAppBuilderComponentCatalog())
         : undefined;
     if (!systemEntry || !erp) {
-        const which = payload?.erp ? ` "${payload.erp}"` : '';
         return {
             success: false,
-            error: `"${id}" has no ERP${which} in this project.`,
+            error: payload?.erp
+                ? plainLine`"${plainName(id)}" has no ERP "${plainName(payload.erp)}" in this project.`
+                : plainLine`"${plainName(id)}" has no ERP in this project.`,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
-    const name = erp.name ?? systemEntry.name;
+    const name = plainName(erp.name ?? systemEntry.name);
     const screenUrl = deriveScreenUrl(systemEntry, erp.deployedUrls);
     if (!screenUrl) {
-        const error = `${name} has no screen deployed. Redeploy it to add one.`;
+        const error = plainLine`${name} has no screen deployed. Redeploy it to add one.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const key = await readScreenKey(context.context.secrets, project.path, systemEntry);
     if (!key) {
-        const error = `${name} was deployed without a screen key from this machine. Redeploy it to open its screen.`;
+        const error = plainLine`${name} was deployed without a screen key from this machine. Redeploy it to open its screen.`;
         return { success: false, error, code: ErrorCode.INVALID_OPERATION };
     }
     const link = screenLink(screenUrl, key);
@@ -126,7 +128,7 @@ export const handleOpenErpScreen: MessageHandler<ErpCallPayload> = async (
     } catch {
         return {
             success: false,
-            error: `${name}'s screen address is not a valid URL.`,
+            error: plainLine`${name}'s screen address is not a valid URL.`,
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -168,25 +170,25 @@ export const handleLookupErpRecord: MessageHandler<LookupErpRecordPayload> = asy
     if ((sku === undefined) === (company === undefined)) {
         return {
             success: false,
-            error: 'Name ONE record: a sku or a company id.',
+            error: plain('Name ONE record: a sku or a company id.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
     if (sku !== undefined && !SKU.test(sku)) {
         return {
             success: false,
-            error: 'That is not a SKU Commerce allows.',
+            error: plain('That is not a SKU Commerce allows.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
     if (company !== undefined && !COMPANY_ID.test(company)) {
         return {
             success: false,
-            error: 'A company is looked up by its numeric Commerce id.',
+            error: plain('A company is looked up by its numeric Commerce id.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
-    const call = await openErpCall(context, payload, 'look up a record');
+    const call = await openErpCall(context, payload, plain('look up a record'));
     if ('error' in call) return call.error;
     try {
         const client = new ErpIntegrationClient(call.integration.deployedUrls, call.auth);
@@ -195,7 +197,7 @@ export const handleLookupErpRecord: MessageHandler<LookupErpRecordPayload> = asy
         );
         return { success: true, data: { id: call.id, erp: shapeErpRow(call.erp), lookup } };
     } catch (error) {
-        return { success: false, error: `Could not look up the record: ${errorText(error)}` };
+        return failedInWords(context, plain('Could not look up the record'), error);
     }
 };
 
@@ -212,11 +214,11 @@ export const handleFollowErpOrder: MessageHandler<{ id?: string; orderNumber?: s
     if (!orderNumber || !ORDER_NUMBER.test(orderNumber)) {
         return {
             success: false,
-            error: 'Name the order to follow by its Commerce order number.',
+            error: plain('Name the order to follow by its Commerce order number.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
-    const call = await openErpCall(context, payload, 'follow an order');
+    const call = await openErpCall(context, payload, plain('follow an order'));
     if ('error' in call) return call.error;
     try {
         const trace = await new ErpIntegrationClient(
@@ -228,7 +230,7 @@ export const handleFollowErpOrder: MessageHandler<{ id?: string; orderNumber?: s
             data: { id: call.id, erp: shapeErpRow(call.erp), orderNumber, trace },
         };
     } catch (error) {
-        return { success: false, error: `Could not follow the order: ${errorText(error)}` };
+        return failedInWords(context, plain('Could not follow the order'), error);
     }
 };
 
@@ -253,13 +255,13 @@ async function callErpRoute(
     context: HandlerContext,
     payload: (ErpCallPayload & { path?: string; body?: unknown }) | undefined,
     method: ImsCallMethod,
-    verb: string,
+    verb: PlainText,
 ): Promise<HandlerResponse> {
     const route = payload?.path?.trim();
     if (!route) {
         return {
             success: false,
-            error: 'Name the ERP route, e.g. "partners" or "orders/0000001003".',
+            error: plain('Name the ERP route, e.g. "partners" or "orders/0000001003".'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -289,7 +291,7 @@ async function callErpRoute(
 export const handleReadErpApi: MessageHandler<ErpCallPayload & { path?: string }> = (
     context,
     payload,
-) => callErpRoute(context, payload, 'GET', 'read the ERP');
+) => callErpRoute(context, payload, 'GET', plain('read the ERP'));
 
 /**
  * Handle 'writeErpApi' — POST, PUT, PATCH or DELETE one of the ERP's own routes: the
@@ -305,9 +307,10 @@ export const handleWriteErpApi: MessageHandler<
     if (!ERP_WRITE_METHODS.includes(method)) {
         return Promise.resolve({
             success: false,
-            error: 'method must be POST, PUT, PATCH or DELETE. For reads use run_erp_rest.',
+            error: plain('Choose POST, PUT, PATCH or DELETE.'),
+            agentDetail: 'method must be POST, PUT, PATCH or DELETE. For reads use run_erp_rest.',
             code: ErrorCode.CONFIG_INVALID,
         });
     }
-    return callErpRoute(context, payload, method, 'change the ERP');
+    return callErpRoute(context, payload, method, plain('change the ERP'));
 };

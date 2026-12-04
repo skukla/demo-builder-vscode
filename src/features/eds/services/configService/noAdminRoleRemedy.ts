@@ -38,6 +38,8 @@
  * @module features/eds/services/configService/noAdminRoleRemedy
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+
 /** Where a GitHub App installation is removed — the step the app's own page cannot offer. */
 export const GITHUB_APP_SETTINGS_URL = 'https://github.com/settings/installations';
 
@@ -61,15 +63,7 @@ export const NO_ADMIN_ROLE_REMEDY_SHORT =
  * @param org - the GitHub owner whose repositories must be re-granted, when known
  * @returns one paragraph a person can follow without reading anything else
  */
-export function describeNoAdminRoleRemedy(org?: string): string {
-    const repositories = org ? `every ${org} repository` : 'every repository';
-    return (
-        'Reinstalling the AEM Code Sync GitHub App grants it to you. First check ' +
-        'github.com/settings/emails: the role goes to whichever address is your PRIMARY ' +
-        'email when the app is installed, so make that the address you sign in to Adobe ' +
-        'with. Then uninstall AEM Code Sync completely and install it again, re-granting ' +
-        `${repositories} — the selection is rebuilt from scratch. Removing and re-adding a ` +
-        'single repository is NOT enough: it mints a short-lived key and leaves the role ' +
-        'untouched, while reporting the same success.'
-    );
+export function describeNoAdminRoleRemedy(org?: string): PlainText {
+    const repositories = org ? plainLine`every ${plainName(org)} repository` : plain('every repository');
+    return plainLine`Reinstalling the AEM Code Sync GitHub App grants it to you. First check github.com/settings/emails: the role goes to whichever address is your PRIMARY email when the app is installed, so make that the address you sign in to Adobe with. Then uninstall AEM Code Sync completely and install it again, re-granting ${repositories} — the selection is rebuilt from scratch. Removing and re-adding a single repository is NOT enough: it mints a short-lived key and leaves the role untouched, while reporting the same success.`;
 }

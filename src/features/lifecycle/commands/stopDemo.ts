@@ -20,6 +20,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { ProcessCleanup } from '@/core/shell/processCleanup';
 import { ExecutionLock } from '@/core/utils/executionLock';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getComponentInstancesByType } from '@/types/typeGuards';
@@ -108,10 +109,10 @@ export class StopDemoCommand extends BaseCommand {
     public async execute(projectPath?: unknown): Promise<void> {
         // The project a screen or agent named, else the current one (AI-15).
         const state = this.stateFor(projectPath);
-        // Prevent duplicate concurrent execution
+        // Never two stops, as StartDemoCommand.
         if (StopDemoCommand.lock.isLocked()) {
             this.logger.debug('[Stop Demo] Already in progress');
-            return;
+            return StopDemoCommand.lock.whenFree(TIMEOUTS.NORMAL);
         }
 
         await StopDemoCommand.lock.run(async () => {
@@ -157,8 +158,8 @@ export class StopDemoCommand extends BaseCommand {
                         this.logger.debug(`[Stop Demo] Demo stopped on port ${port}`);
                     } catch (error: unknown) {
                         if (error instanceof Error && (error as NodeJS.ErrnoException).code === 'EPERM') {
-                            await this.showError(
-                                `Permission denied killing process ${pid}. Try running VS Code as administrator or stop the process manually.`,
+                            void this.showError(
+                                plainLine`Permission denied killing process ${plainName(String(pid))}. Try running VS Code as administrator or stop the process manually.`,
                             );
                             // Don't update state - process still running
                             // Dispose terminal anyway (attempt cleanup)
@@ -167,7 +168,7 @@ export class StopDemoCommand extends BaseCommand {
                         }
                         // Log error but continue - show error and don't update state
                         this.logger.warn(`[Stop Demo] Error killing process:`, error as Error);
-                        await this.showError('Failed to stop demo process', error instanceof Error ? error : new Error(String(error)));
+                        void this.showError(plain('Failed to stop demo process'), error instanceof Error ? error : new Error(String(error)));
                         // Dispose terminal anyway (attempt cleanup)
                         this.disposeTerminal(terminalName);
                         return;
@@ -209,7 +210,7 @@ export class StopDemoCommand extends BaseCommand {
             this.showStatusMessage('Demo stopped');
 
             } catch (error) {
-                await this.showError('Failed to stop demo', error as Error);
+                void this.showError(plain('Failed to stop demo'), error as Error);
             }
         });
     }

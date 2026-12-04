@@ -83,7 +83,7 @@ describe('OperationProgressBody, a run with rows', () => {
     // (walk F222): the window keeps the run's size, so its "Took …" stays under the sentence.
     it('ends a clean run on its outcome and sentence, no rows, with Took', () => {
         const ended = ROWS.map((row) => ({ ...row, status: 'success' as const, line: 'Done' }));
-        render(<OperationProgressBody failed={false} succeeded onTyped={jest.fn()} ending={{ status: 'success', outcome: 'Saved' }} successMessage="Saved a new version of My Luma." progress={{ id: 'x', state: 'succeeded', rows: ended, tookMs: 240_000 }} />);
+        render(<OperationProgressBody failed={false} succeeded onTyped={jest.fn()} ending={{ status: 'success', outcome: plain('Saved') }} successMessage="Saved a new version of My Luma." progress={{ id: 'x', state: 'succeeded', rows: ended, tookMs: 240_000 }} />);
 
         expect(screen.getByText('Saved')).toHaveClass('result-outcome');
         expect(screen.getByText('Saved a new version of My Luma.')).toHaveClass('result-reason');
@@ -148,14 +148,14 @@ describe('OperationProgressBody, a run with rows', () => {
 // the body, the wizard's way: a large mark, the outcome in bold, the reason under it.
 describe('OperationProgressBody, how it ended', () => {
     it('draws the outcome under its large mark', () => {
-        const { container } = render(<OperationProgressBody failed={false} succeeded onTyped={jest.fn()} ending={{ status: 'success', outcome: 'Republished' }} progress={{ id: 'x', state: 'succeeded' }} />);
+        const { container } = render(<OperationProgressBody failed={false} succeeded onTyped={jest.fn()} ending={{ status: 'success', outcome: plain('Republished') }} progress={{ id: 'x', state: 'succeeded' }} />);
 
         expect(container.querySelector('.result-mark')).toHaveAttribute('data-status', 'success');
         expect(screen.getByText('Republished')).toHaveClass('result-outcome');
     });
 
     it('draws a failure red, its reason centred under the outcome', () => {
-        const { container } = render(<OperationProgressBody failed succeeded={false} onTyped={jest.fn()} ending={{ status: 'error', outcome: "Couldn't Republish" }} progress={{ id: 'x', state: 'failed', error: plain('Adobe refused this.') }} />);
+        const { container } = render(<OperationProgressBody failed succeeded={false} onTyped={jest.fn()} ending={{ status: 'error', outcome: plain("Couldn't Republish") }} progress={{ id: 'x', state: 'failed', error: plain('Adobe refused this.') }} />);
 
         expect(container.querySelector('.result-mark')).toHaveAttribute('data-status', 'error');
         expect(screen.getByText("Couldn't Republish")).toHaveClass('result-outcome');
@@ -163,10 +163,10 @@ describe('OperationProgressBody, how it ended', () => {
     });
 
     it('frames the end with the thing as the title and the outcome for the body', () => {
-        const base = { title: 'Republishing Storefront', thing: 'Storefront', successTitle: 'Storefront Republished', failureTitle: "Couldn't Republish the Storefront", ending: { rows: [] } };
+        const base = { title: 'Republishing Storefront', thing: 'Storefront', successTitle: plain('Storefront Republished'), failureTitle: plain("Couldn't Republish the Storefront"), ending: { rows: [] } };
 
-        expect(progressFrame({ ...base, failed: false, succeeded: true })).toEqual({ title: 'Storefront', status: 'success', outcome: 'Republished' });
-        expect(progressFrame({ ...base, failed: true, succeeded: false })).toEqual({ title: 'Storefront', status: 'error', outcome: "Couldn't Republish" });
+        expect(progressFrame({ ...base, failed: false, succeeded: true })).toEqual({ title: 'Storefront', status: 'success', outcome: plain('Republished') });
+        expect(progressFrame({ ...base, failed: true, succeeded: false })).toEqual({ title: 'Storefront', status: 'error', outcome: plain("Couldn't Republish") });
         expect(progressFrame({ ...base, failed: false, succeeded: false })).toEqual({ title: 'Republishing Storefront' });
     });
 });

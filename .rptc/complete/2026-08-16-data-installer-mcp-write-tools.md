@@ -58,7 +58,7 @@ to describe and filter READS — the type says the write surface was always inte
 
 **The credential blocker moved.** Actions were withheld partly because a datapack import needs an
 OAuth S2S credential that only exists inside an Adobe I/O project. Develop has since landed the
-shared-credential broker (ADR-014, `66da3b9f`/`b076a751`/`6b446d99`), and research established
+shared-credential broker (ADR-014, `e3b329ac`/`9863958f`/`9c8995c6`), and research established
 that **one Commerce credential reaches every instance in its org**
 (`.rptc/research/data-installer-credential-home/`). The reason for the exclusion should be
 re-tested against that before it is inherited.

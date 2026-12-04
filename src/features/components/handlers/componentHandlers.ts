@@ -16,7 +16,8 @@ import {
     toDependencyData,
     withEnvVarKeys,
 } from '../services/componentTransforms';
-import { extractErrorMessage } from '@/core/errors';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import {
     ComponentRegistryManager,
@@ -83,7 +84,8 @@ export const handleGetComponentsData: MessageHandler = async (context: HandlerCo
         context.logger.error('Failed to load component configurations:', error);
         return {
             success: false,
-            error: extractErrorMessage(error),
+            error: failureSentence(plain('Failed to load component configurations'), error),
+            ...agentDetailOf(error),
             // DELIBERATE, not inferred from the message text. Nothing consumes a
             // code from these handlers -- checked 2026-09-11, the only consumers of
             // TIMEOUT/NETWORK codes are on the auth surface -- so guessing one from
@@ -122,7 +124,7 @@ export const handleCheckCompatibility: MessageHandler = async (
     try {
         const stack = readStackPayload(payload);
         if (!stack) {
-            return { success: false, error: 'Invalid payload' };
+            return { success: false, error: plain('Invalid payload') };
         }
         const { frontend, backend } = stack;
         const registryManager = createRegistryManager(context);
@@ -138,7 +140,8 @@ export const handleCheckCompatibility: MessageHandler = async (
         context.logger.error('Failed to check compatibility:', error);
         return {
             success: false,
-            error: extractErrorMessage(error),
+            error: failureSentence(plain('Failed to check compatibility'), error),
+            ...agentDetailOf(error),
             // DELIBERATE, not inferred from the message text. Nothing consumes a
             // code from these handlers -- checked 2026-09-11, the only consumers of
             // TIMEOUT/NETWORK codes are on the auth surface -- so guessing one from
@@ -161,7 +164,7 @@ export const handleLoadDependencies: MessageHandler = async (
     try {
         const stack = readStackPayload(payload);
         if (!stack) {
-            return { success: false, error: 'Invalid payload' };
+            return { success: false, error: plain('Invalid payload') };
         }
         const { frontend, backend } = stack;
         const dependencyResolver = createDependencyResolver(context);
@@ -182,7 +185,8 @@ export const handleLoadDependencies: MessageHandler = async (
         context.logger.error('Failed to load dependencies:', error);
         return {
             success: false,
-            error: extractErrorMessage(error),
+            error: failureSentence(plain('Failed to load dependencies'), error),
+            ...agentDetailOf(error),
             // DELIBERATE, not inferred from the message text. Nothing consumes a
             // code from these handlers -- checked 2026-09-11, the only consumers of
             // TIMEOUT/NETWORK codes are on the auth surface -- so guessing one from
@@ -205,11 +209,11 @@ export const handleValidateSelection: MessageHandler = async (
     try {
         const stack = readStackPayload(payload);
         if (!stack) {
-            return { success: false, error: 'Invalid payload' };
+            return { success: false, error: plain('Invalid payload') };
         }
         const { dependencies } = payload as { dependencies?: string[] };
         if (!Array.isArray(dependencies)) {
-            return { success: false, error: 'Invalid payload' };
+            return { success: false, error: plain('Invalid payload') };
         }
         const { frontend, backend } = stack;
         const dependencyResolver = createDependencyResolver(context);
@@ -231,7 +235,8 @@ export const handleValidateSelection: MessageHandler = async (
         context.logger.error('Failed to validate selection:', error);
         return {
             success: false,
-            error: extractErrorMessage(error),
+            error: failureSentence(plain('Failed to validate selection'), error),
+            ...agentDetailOf(error),
             // DELIBERATE, not inferred from the message text. Nothing consumes a
             // code from these handlers -- checked 2026-09-11, the only consumers of
             // TIMEOUT/NETWORK codes are on the auth surface -- so guessing one from

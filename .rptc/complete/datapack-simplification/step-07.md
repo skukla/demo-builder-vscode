@@ -3,7 +3,7 @@
 Written 2026-11-13 from a read-only mapping pass (architect agent) and saved by the session.
 Sources: `decisions.md` "Owner walk of the loop's questions (2026-11-13)"; the loop report
 `.rptc/handoff/2026-11-12-loop-report.md`; step-03 to step-06; `prototype-conventions.md`; the code
-at `abb904886`. Where they differ, `decisions.md` wins. Symbols are cited, not line numbers.
+at `7cd4248d2`. Where they differ, `decisions.md` wins. Symbols are cited, not line numbers.
 Spot-checked by the session: `forgetRemovedPack` exists and is called on reset; `datapackDataRemoval.ts`
 has no `leftInStore` handling; `AGENT_PREFIX = 'Agent ·'`.
 
@@ -241,7 +241,7 @@ Live cycle owed (update, restore to original, restore to last saved).
 
 ## D6 (owner 2026-11-14): removals go where the data went
 - The removal target is the install record's website/store view first, today's codes only as fallback
-  (E-group built it the other way round, bb2d03e27).
+  (E-group built it the other way round, 32ea241e6).
 - The install record notes the Commerce instance (the backend's identity, from the project's commerce
   config); a removal on a different instance stops with "Luma is installed on another Commerce instance.
   Switch the project back to remove it." Older records without it keep today's behaviour.
@@ -259,11 +259,11 @@ dialog with the same words.
 
 ## Built (2026-11-14)
 Every slice committed, each through the full gate; store-writing groups reviewed independently first:
-D1-D5 2a7ab54c9; E1/E2 bb2d03e27; D6 02571298f; U1 02e089000; I1-I3 c05614c05; F1/F2 34425b608;
-P1/P3-P5/A1/A2 0243361d6; W1/P6 5bc1f4b29; A4 + clickable step + screen mark 742fbd56c; A3 cc86048f1 and
-18a2b80a2; Win1-Win5 4aaa357d4 and fc07b2d10; af1d6622d (empty dialogs over the projects list, found by
-the visual baseline). Visual baseline vs the last push (b79801c87): 8 surfaces x 2 themes x 3 widths,
-zero differences at af1d6622d. Owed: push (owner go), live cycles, screenshots.
+D1-D5 831e77f25; E1/E2 32ea241e6; D6 3f58091d9; U1 6d713e92d; I1-I3 5ea35d947; F1/F2 7deb56ed5;
+P1/P3-P5/A1/A2 39b9ff7f2; W1/P6 baed56b91; A4 + clickable step + screen mark 6a763364b; A3 b38997b55 and
+59f54d9dd; Win1-Win5 83284d2ea and a5b5c7f76; 664586cf7 (empty dialogs over the projects list, found by
+the visual baseline). Visual baseline vs the last push (a8d2f0224): 8 surfaces x 2 themes x 3 widths,
+zero differences at 664586cf7. Owed: push (owner go), live cycles, screenshots.
 
 ## Risks
 - Cloud operations: E1, E2, F2's install half; live cycles with the owner's go, through MCP tools.

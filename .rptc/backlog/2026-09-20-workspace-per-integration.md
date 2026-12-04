@@ -75,7 +75,7 @@ is a workspace recorded PER COMPONENT and read by the target resolver.
 ## Existing projects: no migration is built
 
 **There is no migration feature** (owner, 2026-09-20, correcting a draft of this item that
-designed one). Moving Kukla Bodea onto the model is a TESTING step done by hand, not a
+designed one). Moving Acme Bodea onto the model is a TESTING step done by hand, not a
 capability the extension ships.
 
 An earlier version of this section specified a dashboard action, an MCP tool, a handler and
@@ -252,7 +252,7 @@ append 4 random ones. So a workspace titled "ERP Integration" gets the machine n
 
 - **Name each workspace after the integration it serves.** The workspace machine name
   becomes part of the Runtime namespace — a real one observed this session was
-  `285361-kuklabodeamesh5ngv-stage`, which is org id + project machine name + workspace
+  `285361-acmebodeamesh5ngv-stage`, which is org id + project machine name + workspace
   machine name, lowercased. So the workspace name reaches every action URL for that
   integration, and it is the only label an SC sees in Developer Console. It is also what
   makes a delete confirmable by a person.
@@ -309,7 +309,7 @@ Adobe gives a workspace two fields, and they answer two different questions.
 So the relationship is 1:1 with the component **id**, not with the name the SC typed.
 
 **Why the machine name must not follow a rename.** It reaches the Runtime namespace —
-a real one is `285361-kuklabodeamesh5ngv-stage`, which is org id + project machine name
+a real one is `285361-acmebodeamesh5ngv-stage`, which is org id + project machine name
 + workspace machine name. Renaming it has two possible outcomes and both are bad: either
 the namespace follows, and every deployed action moves to a new URL while the mesh,
 storefront and Commerce config still point at the old one; or it does not, and Console
@@ -392,7 +392,7 @@ its own I/O Events provider.
 ### What that means for the plan
 
 `boundTo` was where this started, and it was built inside this item rather than
-as a follow-on (`b7de86803`, `1e255fde4`). Sequence it after the workspace spine lands — the spine is what makes
+as a follow-on (`4c4ac3f6d`, `7c85a4ab2`). Sequence it after the workspace spine lands — the spine is what makes
 instance pairing worth building — but keep it inside this item, because "two of the
 same integration" is the capability an SC actually asks for and two DIFFERENT
 integrations is only half of it.
@@ -458,61 +458,61 @@ and re-adding an integration — no migration code ships.
 
 ## Shipped so far
 
-- 2026-09-20  fix(ai): point delete_adobe_workspace at a tool that exists (`e6e5ca096`)
-- 2026-09-20  docs(research): the Commerce-profile row cited a function that is gone (`97cde4033`)
-- 2026-09-20  docs(backlog): one workspace per add, so a pair shares one (`01b00deba`)
-- 2026-09-20  docs(backlog): two of the same integration is in scope, not a later item (`37b44ef52`)
-- 2026-09-20  docs(backlog): the id names the workspace, the SC name titles it (`551fc7133`)
-- 2026-09-20  docs(backlog): how workspaces are made and named today (`eb422d0a9`)
-- 2026-09-20  fix(destination): a workspace without its machine name is refused (`4eb80a1e5`)
-- 2026-09-20  docs(backlog): AB-23's real open checks, and what Console will show (`ebad37812`)
-- 2026-09-20  fix(adobe): nothing provisions Runtime except this sweep (`da0f625d4`)
-- 2026-09-20  docs(backlog): AB-23's live checks are closed, and a deploy trap named (`eb042cab7`)
-- 2026-09-20  feat(app-builder): a component can record the workspace it deploys into (`446e6556b`)
-- 2026-09-20  feat(app-builder): an added component gets its own Adobe workspace (`614a09e70`)
-- 2026-09-20  docs(backlog): no migration is built — moving Bodea is a testing step (`c9cc8478e`)
-- 2026-09-20  docs(backlog): the migration deletes itself, and says when (`1dca6660d`)
-- 2026-09-20  docs(backlog): moving existing projects is part of AB-23, not a later item (`ee53cef66`)
-- 2026-09-20  feat(app-builder): removing a component deletes its workspace (`0af3ac9f6`)
-- 2026-09-21  feat(app-builder): subscribe a component's own APIs, not the project's union (`9b08d6757`)
+- 2026-09-20  fix(ai): point delete_adobe_workspace at a tool that exists (`53af73929`)
+- 2026-09-20  docs(research): the Commerce-profile row cited a function that is gone (`be715fd39`)
+- 2026-09-20  docs(backlog): one workspace per add, so a pair shares one (`8276fe268`)
+- 2026-09-20  docs(backlog): two of the same integration is in scope, not a later item (`c051773e8`)
+- 2026-09-20  docs(backlog): the id names the workspace, the SC name titles it (`04b4c29a6`)
+- 2026-09-20  docs(backlog): how workspaces are made and named today (`c285c1662`)
+- 2026-09-20  fix(destination): a workspace without its machine name is refused (`9df2ee223`)
+- 2026-09-20  docs(backlog): AB-23's real open checks, and what Console will show (`75396a993`)
+- 2026-09-20  fix(adobe): nothing provisions Runtime except this sweep (`17193b673`)
+- 2026-09-20  docs(backlog): AB-23's live checks are closed, and a deploy trap named (`f15d53efa`)
+- 2026-09-20  feat(app-builder): a component can record the workspace it deploys into (`8adedeebf`)
+- 2026-09-20  feat(app-builder): an added component gets its own Adobe workspace (`20ab336b7`)
+- 2026-09-20  docs(backlog): no migration is built — moving Bodea is a testing step (`85499e917`)
+- 2026-09-20  docs(backlog): the migration deletes itself, and says when (`597d067fd`)
+- 2026-09-20  docs(backlog): moving existing projects is part of AB-23, not a later item (`269a797ac`)
+- 2026-09-20  feat(app-builder): removing a component deletes its workspace (`f7a5ac095`)
+- 2026-09-21  feat(app-builder): subscribe a component's own APIs, not the project's union (`e70d26fba`)
 - 2026-09-21  fix(apis): never add a Commerce API without its product profile (`837395477`)
-- 2026-09-21  feat(dashboard): Manage APIs edits the component's own workspace (`aeb6530ac`)
-- 2026-09-21  docs(state): cite what makes the merge claim true (`e5c1982b4`)
-- 2026-09-21  feat(app-builder): App Management uses the integration's own workspace (`8303d84f3`)
-- 2026-09-21  perf(apis): a subscribe asks Adobe for only the APIs it needs (`b9257483c`)
-- 2026-09-21  fix(app-builder): an added component really deploys into its own workspace (`258ba1735`)
-- 2026-09-21  fix(integrations): the ERP pair's remove line says it plainly (`e903d7119`)
-- 2026-09-21  feat(app-builder): list_runtime_packages can read one integration's workspace (`131cbb365`)
-- 2026-09-21  fix(app-builder): removal also clears the timers and rules an app leaves (`d4591e81f`)
-- 2026-09-21  fix(app-builder): an add's progress says each thing once, under its own name (`232944b98`)
-- 2026-09-21  fix(app-builder): a pair's workspace is the integration's; Destination names the project (`ea4e67423`)
-- 2026-09-21  fix(app-builder): a removal says what each phase is doing; a slow workspace delete is waited for (`5f05a7007`)
-- 2026-09-21  feat(integrations): Open on an integration goes to its Adobe workspace in the Console (`fc3321d5e`)
-- 2026-09-21  fix(app-builder): a workspace is named from its title; a pair after its ERP (`47059ba98`)
-- 2026-09-21  fix(app-builder): a workspace's name is bare unless it is taken (`5b85b12f1`)
-- 2026-09-21  fix(app-builder): a workspace name keeps the title's spaces as dashes (`c240493e2`)
-- 2026-09-21  fix(app-builder): a taken workspace name is numbered, not scrambled (`b96d15c27`)
-- 2026-09-21  feat(ai): AGENTS.md names the workspace each integration lives in (`c16265275`)
-- 2026-09-21  fix(apis): add_console_apis can reach one integration's own workspace (`d8fcfc4c3`)
-- 2026-09-21  fix(reset): a project reset never touches an integration (`e9abcfcf6`)
-- 2026-09-21  fix(destination): a move within one Adobe project leaves own workspaces alone (`001f15040`)
-- 2026-09-21  feat(destination): a move into another Adobe project takes each integration along (`5cf0fa515`)
-- 2026-09-21  fix(apis): the project's workspace no longer gets other workspaces' APIs (`cec358cc0`)
-- 2026-09-21  feat(ai): the agent surface describes per-integration workspaces (`305bf6f15`)
-- 2026-09-22  feat(integrations): a second copy reads, opens and subscribes as what it is (`4d86e6f47`)
-- 2026-09-22  feat(integrations): adding a kind the project has adds a numbered copy (`05df923c3`)
-- 2026-09-22  feat(app-builder): each half of a pair finds ITS partner, not the first of its kind (`1e255fde4`)
-- 2026-09-21  feat(app-builder): a component can record which catalog entry it came from (`b7de86803`)
-- 2026-09-22  fix(app-builder): a workspace name is letters and digits, never a dash (`a9e1e8eb0`)
-- 2026-09-22  fix(app-builder): an add that stops half-way says so and can be retried (`2d425f7f8`)
-- 2026-09-22  fix(state): a project holding a half-written record still opens (`e9934f441`)
-- 2026-09-22  fix(state): the healed record carries a source GitHub would accept (`c2d8265ef`)
-- 2026-09-22  fix(state): heal a source that is present and unusable, not only a missing one (`293fac931`)
-- 2026-09-22  fix(integrations): a pair that never stored its link is still a pair (`aade1e06c`)
+- 2026-09-21  feat(dashboard): Manage APIs edits the component's own workspace (`cf6564a81`)
+- 2026-09-21  docs(state): cite what makes the merge claim true (`7585e9242`)
+- 2026-09-21  feat(app-builder): App Management uses the integration's own workspace (`71e1fd74c`)
+- 2026-09-21  perf(apis): a subscribe asks Adobe for only the APIs it needs (`c24b9681a`)
+- 2026-09-21  fix(app-builder): an added component really deploys into its own workspace (`956874a17`)
+- 2026-09-21  fix(integrations): the ERP pair's remove line says it plainly (`58684a60a`)
+- 2026-09-21  feat(app-builder): list_runtime_packages can read one integration's workspace (`731bb69d6`)
+- 2026-09-21  fix(app-builder): removal also clears the timers and rules an app leaves (`d8fee77c5`)
+- 2026-09-21  fix(app-builder): an add's progress says each thing once, under its own name (`67a291eed`)
+- 2026-09-21  fix(app-builder): a pair's workspace is the integration's; Destination names the project (`0f3ca4e75`)
+- 2026-09-21  fix(app-builder): a removal says what each phase is doing; a slow workspace delete is waited for (`b3488f4ff`)
+- 2026-09-21  feat(integrations): Open on an integration goes to its Adobe workspace in the Console (`525385133`)
+- 2026-09-21  fix(app-builder): a workspace is named from its title; a pair after its ERP (`55d44e072`)
+- 2026-09-21  fix(app-builder): a workspace's name is bare unless it is taken (`1a9c24672`)
+- 2026-09-21  fix(app-builder): a workspace name keeps the title's spaces as dashes (`8f7cebb22`)
+- 2026-09-21  fix(app-builder): a taken workspace name is numbered, not scrambled (`7d27c9b08`)
+- 2026-09-21  feat(ai): AGENTS.md names the workspace each integration lives in (`03217fac7`)
+- 2026-09-21  fix(apis): add_console_apis can reach one integration's own workspace (`a5bd9fa14`)
+- 2026-09-21  fix(reset): a project reset never touches an integration (`a0fc3ff58`)
+- 2026-09-21  fix(destination): a move within one Adobe project leaves own workspaces alone (`3ff078d11`)
+- 2026-09-21  feat(destination): a move into another Adobe project takes each integration along (`3108d9de9`)
+- 2026-09-21  fix(apis): the project's workspace no longer gets other workspaces' APIs (`da1b9e4ef`)
+- 2026-09-21  feat(ai): the agent surface describes per-integration workspaces (`76963232b`)
+- 2026-09-22  feat(integrations): a second copy reads, opens and subscribes as what it is (`9740798bc`)
+- 2026-09-22  feat(integrations): adding a kind the project has adds a numbered copy (`ec7ce849e`)
+- 2026-09-22  feat(app-builder): each half of a pair finds ITS partner, not the first of its kind (`7c85a4ab2`)
+- 2026-09-21  feat(app-builder): a component can record which catalog entry it came from (`4c4ac3f6d`)
+- 2026-09-22  fix(app-builder): a workspace name is letters and digits, never a dash (`695f0d704`)
+- 2026-09-22  fix(app-builder): an add that stops half-way says so and can be retried (`a876f17ae`)
+- 2026-09-22  fix(state): a project holding a half-written record still opens (`5921c77fd`)
+- 2026-09-22  fix(state): the healed record carries a source GitHub would accept (`a330dca33`)
+- 2026-09-22  fix(state): heal a source that is present and unusable, not only a missing one (`779a11033`)
+- 2026-09-22  fix(integrations): a pair that never stored its link is still a pair (`2b1b6ea10`)
 - 2026-09-28  2026-09-28 status tidy (owner: yes): built. A second pair added live 09-22, each in its own workspace; remove_integration took records and workspace away (AB-26 log, 09-24). Left: release.
-- 2026-10-28  fix(integrations): any project can add its first integration (`a4e409d5d`)
-- 2026-10-28  fix(integrations): the last project or workspace row is no longer cut off (`4d1f62d3e`)
-- 2026-10-28  fix(integrations): filtering keeps the selected project in view (`507291f05`)
-- 2026-10-28  docs(release-test): row 4.28 passes (`78ea55502`)
-- 2026-10-28  fix(ui): integration names wrap; destination modal title stays short (`f58270feb`)
+- 2026-10-28  fix(integrations): any project can add its first integration (`73fdb9a7b`)
+- 2026-10-28  fix(integrations): the last project or workspace row is no longer cut off (`b1d0a2ba6`)
+- 2026-10-28  fix(integrations): filtering keeps the selected project in view (`1dce75900`)
+- 2026-10-28  docs(release-test): row 4.28 passes (`d826165db`)
+- 2026-10-28  fix(ui): integration names wrap; destination modal title stays short (`a4cb284c0`)
 - 2026-11-20  Released in v1.0.0-beta.153

@@ -30,7 +30,7 @@ import {
 } from '../../../helpers/placeholderLabelFixtures';
 
 const CHECKOUT = 'placeholders/checkout.json';
-const NOTE = "Fixed the checkout page's labels.";
+const NOTE = { line: "Fixed the checkout page's labels." };
 
 /** The storefront's checkout label file is `checkout`; every other file as the fakes have it. */
 function storefrontCheckout(checkout: string): void {

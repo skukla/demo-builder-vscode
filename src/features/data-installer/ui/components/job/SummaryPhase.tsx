@@ -11,11 +11,12 @@ import { DRY_RUN, INSTALL, installTitle } from '../../../datapackWords';
 import type { DatapackJob } from '../../hooks/useDatapackJob';
 import type { Opened } from './jobOpened';
 import { JobSummaryWindow } from './JobSummaryWindow';
+import { plain } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 
-const CHANGES_UNCHECKED = "Your changes couldn't be checked.";
-const PREVIEW_UNREAD = "What installing would change couldn't be read.";
-const RECORD_UNREAD = "What the datapack installed couldn't be read.";
+const CHANGES_UNCHECKED = plain("Your changes couldn't be checked.");
+const PREVIEW_UNREAD = plain("What installing would change couldn't be read.");
+const RECORD_UNREAD = plain("What the datapack installed couldn't be read.");
 
 /**
  * The Switch question's one line, over the table of what the new datapack adds (walk F146, owner

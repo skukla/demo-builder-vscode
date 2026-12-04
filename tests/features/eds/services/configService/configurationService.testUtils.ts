@@ -1,8 +1,8 @@
 /**
- * Shared setup for the three ConfigurationService suites.
+ * Shared setup for the ConfigurationService suites.
  *
- * Both open with the same fourteen lines: the timeout mock, a logger, a token
- * provider, and the IMS token they hand it. Both then spy on `global.fetch` in
+ * Each opens with the same fourteen lines: the timeout mock, a logger, a token
+ * provider, and the IMS token they hand it. Each then spies on `global.fetch` in
  * `beforeEach` and restore it in `afterEach` — the same nine lines again.
  *
  * The suites import the service FROM HERE. `jest.mock` hoists above the imports

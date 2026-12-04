@@ -14,6 +14,7 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { createMockLogger } from '../../helpers/loggerFake';
@@ -35,11 +36,11 @@ class TestCommand extends BaseCommand {
         return this.withProgress(title, task);
     }
 
-    public runShowError(message: string, error?: Error): Promise<void> {
+    public runShowError(message: PlainText, error?: Error): Promise<void> {
         return this.showError(message, error);
     }
 
-    public runShowWarning(message: string): Promise<void> {
+    public runShowWarning(message: PlainText): Promise<void> {
         return this.showWarning(message);
     }
 
@@ -122,14 +123,14 @@ describe('BaseCommand notification helpers', () => {
 
     describe('the three message helpers', () => {
         it('shows an error with an OK button and logs it', async () => {
-            await command.runShowError('Deploy failed', new Error('boom'));
+            await command.runShowError(plain('Deploy failed'), new Error('boom'));
 
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Deploy failed', 'OK');
             expect(logger.error).toHaveBeenCalledTimes(1);
         });
 
         it('shows a warning with an OK button and logs it', async () => {
-            await command.runShowWarning('Nothing to deploy');
+            await command.runShowWarning(plain('Nothing to deploy'));
 
             expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
                 'Nothing to deploy',

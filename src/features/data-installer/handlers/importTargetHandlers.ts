@@ -20,6 +20,7 @@ import {
 } from '../services/importScopeDiscovery';
 import { installFailedOf } from '../services/installFailure';
 import { heldDisplayName } from './libraryWriter';
+import { plain } from '@/core/utils/plainText';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import { discoverStoreStructure } from '@/features/eds/services/commerceStoreDiscovery';
 import type { Project } from '@/types/base';
@@ -137,7 +138,8 @@ export const importTargetHandlers = defineHandlers({
 
         const result = await discoverStoreStructure(params);
         if (!result.success) {
-            return { success: false, error: result.error };
+            // The discovery's own words go to the agent; the SC reads what could not be read.
+            return { success: false, error: plain("This project's websites and store views could not be read."), agentDetail: result.error };
         }
         return { success: true, data: { websites: groupStoreViewsByWebsite(result.data) } };
     },

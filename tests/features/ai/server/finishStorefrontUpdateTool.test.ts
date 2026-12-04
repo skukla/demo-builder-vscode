@@ -18,6 +18,7 @@ jest.mock('@/features/updates/handlers/fixEndedNotice', () => ({
     tellFixEnded: jest.fn(() => 'what the SC was shown'),
 }));
 
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerFinishStorefrontUpdateTool } from '@/features/ai/server/finishStorefrontUpdateTool';
 import { callRequestsConsent } from '@/features/ai/server/inExtensionMcpServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -44,6 +45,8 @@ function fakeServer() {
             handler = h;
         },
          
+        answer: (args?: unknown) => handler(args),
+
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await handler(args)).content[0].text);
         },
@@ -86,6 +89,12 @@ describe('finish_storefront_update', () => {
         expect(previewMock).toHaveBeenCalledWith(expect.objectContaining({ name: 'tailspin' }), expect.anything());
     });
 
+    it('finds it by its title too', async () => {
+        getAllProjects.mockResolvedValue([{ ...TAILSPIN, title: 'Tailspin Toys', lastModified: new Date() }]);
+
+        expect(await server().call({ project: 'tailspin toys' })).toMatchObject({ project: 'tailspin', ...PREVIEW });
+    });
+
     it('without confirm, previews and changes nothing', async () => {
         const out = await server().call({ project: 'tailspin' });
 
@@ -104,7 +113,13 @@ describe('finish_storefront_update', () => {
     });
 
     it('finishes through the one finishing path, with the deps built for it', async () => {
-        finishMock.mockResolvedValue({ kind: 'finished', commit: 'c'.repeat(40), files: PREVIEW.files, notes: [], localCopyClean: true });
+        finishMock.mockResolvedValue({
+            kind: 'finished',
+            commit: 'c'.repeat(40),
+            files: PREVIEW.files,
+            notes: [{ line: 'A Demo Builder fix could not be put back.', raw: 'fix-gone (gone)' }, { line: "Fixed the checkout page's labels." }],
+            localCopyClean: true,
+        });
 
         const out = await server().call({ project: 'tailspin', confirm: true });
 
@@ -112,7 +127,7 @@ describe('finish_storefront_update', () => {
             expect.objectContaining({ name: 'tailspin' }),
             { builtFrom: expect.objectContaining({ extensionPath: '/ext' }) },
         );
-        expect(out).toMatchObject({ project: 'tailspin', kind: 'finished' });
+        expect(out).toMatchObject({ project: 'tailspin', kind: 'finished', notes: ['fix-gone (gone)', "Fixed the checkout page's labels."] });
     });
 
     // Owner, 2026-10-30: the AI finished and the SC was never told. The agent is told the SC
@@ -147,6 +162,19 @@ describe('finish_storefront_update', () => {
         expect(out).not.toHaveProperty('scNotified');
     });
 
+    // AI-91: the window said done for both.
+    it.each([
+        ['not fixed yet', { kind: 'not-fixed', reason: 'a.js still has conflict markers' }, { kind: 'askedAgent' }],
+        ['failed', { kind: 'failed', reason: 'GitHub refused the push' }, { kind: 'failed', said: 'GitHub refused the push' }],
+        ['nothing to finish', { kind: 'nothing' }, { kind: 'done' }],
+    ])('reads right in the window when it is %s', async (_label, finished, outcome) => {
+        finishMock.mockResolvedValue(finished);
+
+        const answer = await server().answer({ project: 'tailspin', confirm: true });
+
+        expect(outcomeOf(answer, { confirmed: true, waits: true })).toMatchObject(outcome);
+    });
+
     it('drops the fix on leave, never finishes, and tells the SC', async () => {
         const out = await server().call({ project: 'tailspin', confirm: true, leave: true });
 
@@ -172,7 +200,7 @@ describe('finish_storefront_update', () => {
     });
 
     it('refuses an unknown project', async () => {
-        await expect(server().call({ project: 'nope' })).resolves.toEqual({ error: 'No project named "nope"' });
+        await expect(server().call({ project: 'nope' })).resolves.toEqual({ error: 'There is no project named "nope".' });
         expect(previewMock).not.toHaveBeenCalled();
     });
 });

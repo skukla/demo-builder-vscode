@@ -52,7 +52,7 @@ export const STOREFRONT_CHANGES: readonly StorefrontChange[] = [
         since: '2026-09-15',
         what: 'Creation and reset write images, fonts and executable scripts as exact bytes.',
         evidence:
-            'Commit d33bb1481 (2026-09-15). CHANGELOG 1.0.0-beta.148: "Repositories reset before this ' +
+            'Commit 16496b79f (2026-09-15). CHANGELOG 1.0.0-beta.148: "Repositories reset before this ' +
             'still hold the corrupted files until their next reset."',
     },
     {
@@ -60,14 +60,14 @@ export const STOREFRONT_CHANGES: readonly StorefrontChange[] = [
         since: '2026-10-06',
         what: 'Product links use the address the publishing service writes; the retired _HH encoding is taken out.',
         evidence:
-            'Commit 833c1857b (2026-10-06, ADR-024). CHANGELOG Unreleased: "Existing storefronts get ' +
+            'Commit b933b7907 (2026-10-06, ADR-024). CHANGELOG Unreleased: "Existing storefronts get ' +
             'direct links after a storefront reset." The retired-patches repair undoes the old code at reset.',
     },
     {
         id: 'not-found-import-map',
         since: '2026-10-15',
         what: "The 404 page's import map carries every dropin head.html loads.",
-        evidence: 'Commit e9e76c948 (2026-10-15, EDS-45): "Existing storefronts get it on Reset."',
+        evidence: 'Commit 976fda9e7 (2026-10-15, EDS-45): "Existing storefronts get it on Reset."',
     },
     {
         id: 'checkout-labels',
@@ -82,7 +82,7 @@ export const STOREFRONT_CHANGES: readonly StorefrontChange[] = [
         since: '2026-10-23',
         what: "Creation and reset put every live patch in the shipped ledgers into any storefront's code it fits.",
         evidence:
-            'Commit c75b52793 (2026-10-23, EDS-64). Measured on Tailspin the same day: 4 of the 6 fit and were ' +
+            'Commit 9a83d0c7e (2026-10-23, EDS-64). Measured on Tailspin the same day: 4 of the 6 fit and were ' +
             'missing, and only the build step (creation, reset) applies them.',
     },
 ];

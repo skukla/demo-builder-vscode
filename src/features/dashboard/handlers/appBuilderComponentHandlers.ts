@@ -44,6 +44,7 @@ import { postComponentsSnapshot, refreshProjectStatus } from './appBuilderCompon
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { deployAppBuilderComponent } from '@/features/app-builder/services/appBuilderRedeployRun';
 import { getAppBuilderComponentCatalog } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -80,7 +81,7 @@ export { handleRenameAppBuilderComponent } from './appBuilderComponentRename';
  * left it behind (`strandedSystem`): it would run with nothing to talk to, under the
  * default name. Undefined for anything else.
  */
-function strandedRefusal(project: Project, id: string, displayName: string): string | undefined {
+function strandedRefusal(project: Project, id: string, displayName: string): PlainText | undefined {
     const catalog = getAppBuilderComponentCatalog();
     const stranded = strandedSystem(project, id, catalog);
     if (!stranded) return undefined;
@@ -137,14 +138,14 @@ async function deployById(
     await sendAppBuilderComponentStatusUpdate(
         id,
         status,
-        result.success ? undefined : result.error || 'Deployment failed',
+        result.success ? undefined : result.error || plain('Deployment failed'),
     );
     // Terminal either way — the persisted status changed; refresh the grid map.
     await postComponentsSnapshot(context);
     await refreshProjectStatus(context);
     return result.success
-        ? answerWithWarnings({}, result.warnings ?? [], progress)
-        : { success: false, error: result.error };
+        ? answerWithWarnings({}, result.warnings ?? [], progress, result.agentDetail)
+        : { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
 }
 
 /** Handle 'deployAppBuilderComponent' — deploy the given appBuilderComponent's tail. */

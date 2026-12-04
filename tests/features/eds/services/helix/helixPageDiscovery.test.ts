@@ -8,6 +8,7 @@
 
 import { HelixPageDiscovery } from '@/features/eds/services/helix/helixPageDiscovery';
 import { DaLiveAuthError, type DaLiveEntry } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
 const file = (path: string, ext = 'html'): DaLiveEntry => ({
@@ -144,7 +145,7 @@ describe('HelixPageDiscovery.listAllPages', () => {
     it('an expired DA.live sign-in fails the whole listing, even from a subfolder', async () => {
         listDirectory
             .mockResolvedValueOnce([folder('/org/site/products'), file('/org/site/home.html')])
-            .mockRejectedValueOnce(new DaLiveAuthError('Authentication expired. Please log in again.'));
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('Authentication expired. Please log in again.')));
 
         await expect(discovery.listAllPages('org', 'site')).rejects.toBeInstanceOf(DaLiveAuthError);
     });

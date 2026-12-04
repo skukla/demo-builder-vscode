@@ -26,7 +26,7 @@ import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapac
 import type { Project } from '@/types/base';
 import type { ClearCheck, ClearInstanceRequest } from '@/types/demoDataWipe';
 import type { HandlerContext } from '@/types/handlers';
-import { plain } from '@/core/utils/plainText';
+import { type PlainText, plain } from '@/core/utils/plainText';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
@@ -97,6 +97,11 @@ export interface How {
      * and not said to be leaving.
      */
     holds?: Array<{ path: string; container: string; member: string }>;
+    /**
+     * Per project path, what its first removal takes out of its pack's shared catalog and says (DI-25):
+     * a later one finds it gone and says nothing of it, as the engine's does.
+     */
+    detaches?: Record<string, PlainText>;
     /** What a project's removal answers from its second call on, instead of removing anything. */
     againFails?: Record<string, DatapackRemoval>;
     /**
@@ -142,6 +147,7 @@ export function removal(store: Store, files: Files, seen: Seen, how: How) {
         leaving: AlsoLeaving
     ): Promise<DatapackRemoval> => {
         const again = seen.paths.includes(project.path) ? how.againFails?.[project.path] : undefined;
+        const detached = seen.paths.includes(project.path) ? undefined : how.detaches?.[project.path];
         seen.paths.push(project.path);
         seen.objects.push(project);
         seen.given.push(given);
@@ -164,11 +170,12 @@ export function removal(store: Store, files: Files, seen: Seen, how: How) {
         if (kept.size > 0) {
             files.data.set(path, JSON.stringify({ ...record, created: record.created.filter((o) => kept.has(o.id)) }));
             // The same words however many it keeps: whether a round took something is read off the record.
-            return { leftInStore: true, scLines: [plain('Kept the company Acme: it holds 1 customer you added.')] };
+            const line = plain('Kept the company Acme: it holds 1 customer you added.');
+            return { leftInStore: true, scLines: detached ? [detached, line] : [line], ...(detached ? { detached } : {}) };
         }
         files.data.delete(path);
         await forgetRemovedPack(project, context);
-        return {};
+        return detached ? { detached } : {};
     };
 }
 
@@ -176,7 +183,7 @@ export const NB_CHANGES: DatapackRemovalChanges = {
     count: 2,
     kinds: [],
     alwaysSave: false,
-    sentence: 'You changed 2 products.',
+    sentence: plain('You changed 2 products.'),
 };
 
 export interface Options extends How {

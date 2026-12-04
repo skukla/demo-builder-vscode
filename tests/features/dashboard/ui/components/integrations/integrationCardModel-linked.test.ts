@@ -14,6 +14,7 @@ import {
 
 import type { LinkedCard } from '@/core/ui/components/integrations/integrationCardModel.types';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
+import { plain } from '@/core/utils/plainText';
 
 const CATALOG: AppBuilderComponentCatalogEntry[] = [
     {
@@ -75,13 +76,19 @@ describe('deriveSystemCard', () => {
         ]);
     });
 
+    // AB-85: an ERP's verbs are an ERP's, however the system is listed.
+    it('CONTROL: a system of another type is offered no downtime and no products', () => {
+        const pim = [{ ...CATALOG[0], systemType: 'PIM', listedAs: { envVar: 'PIM_ID', adapter: 'demo-pim' } }];
+        expect(deriveSystemCard(erp(), undefined, usedBy(), pim).menuActions).toEqual(['open', 'redeploy', 'remove']);
+    });
+
     it('offers no load or reset while its integration is not deployed', () => {
         const card = deriveSystemCard(erp(), undefined, usedBy('error'), CATALOG);
         expect(card.menuActions).toEqual(['open', 'redeploy', 'remove']);
     });
 
     it('shows its OWN failure, and no reset', () => {
-        const card = deriveSystemCard(erp({ status: 'error', error: 'database not provisioned' }), undefined, usedBy(), CATALOG);
+        const card = deriveSystemCard(erp({ status: 'error', error: plain('database not provisioned') }), undefined, usedBy(), CATALOG);
         expect(card.status).toBe('error');
         expect(card.statusLabel).toBe('Deploy failed');
         expect(card.message).toBe('database not provisioned');
@@ -147,6 +154,12 @@ describe('deriveIntegrationCard with systems', () => {
     it('offers Add another ERP only while the ERP integration is deployed, and on no other integration', () => {
         expect(deriveIntegrationCard(pairIntegration({ status: 'error' })).menuActions).not.toContain('add-erp');
         expect(deriveIntegrationCard(integration({ id: 'sfdc-connector' })).menuActions).not.toContain('add-erp');
+    });
+
+    it('CONTROL: an integration whose listed systems are not ERPs has none of the ERP verbs (AB-85)', () => {
+        const { menuActions } = deriveIntegrationCard(integration({ id: 'pim-integration' }));
+        expect(menuActions).toContain('redeploy');
+        for (const verb of ['add-erp', 'load-demo-data', 'reset-records']) expect(menuActions).not.toContain(verb);
     });
 
     it('an ERP added from the card is marked to be removed on its own; the brought one is not', () => {
@@ -231,7 +244,7 @@ describe('buildIntegrationCards with a system', () => {
     });
 
     it('a stranded system that failed offers no retry either', () => {
-        const [card] = buildIntegrationCards([erp({ status: 'error', error: '401' })], {}, CATALOG);
+        const [card] = buildIntegrationCards([erp({ status: 'error', error: plain('401') })], {}, CATALOG);
         expect(card.menuActions).toEqual(['open', 'remove']);
     });
 

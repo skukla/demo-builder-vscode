@@ -2,7 +2,7 @@
 
 > ## ✅ SHIPPED — archived 2026-08-13
 >
-> Fixed by **`3843b6be`** ("fix(eds): restore package settings in edit mode and survive a
+> Fixed by **`b7725806`** ("fix(eds): restore package settings in edit mode and survive a
 > stale delayed.js SHA") — one commit that closed this AND its sibling
 > [`2026-07-29-pdp404-stale-sha-conflict.md`](2026-07-29-pdp404-stale-sha-conflict.md).
 > Found still-open on 2026-08-13 during a validation pass.

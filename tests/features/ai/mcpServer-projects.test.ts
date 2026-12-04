@@ -383,21 +383,12 @@ describe('toolHandlers.getProject', () => {
         const manifestWithLargeFields = JSON.stringify({
             name: 'test-project',
             status: 'ready',
-            aiPrompts: [{ title: 'a' }, { title: 'b' }, { title: 'c' }],
             installedBlockLibraries: [
                 { name: 'Lib A', source: { owner: 'o', repo: 'r' }, blockIds: ['x', 'y', 'z'] },
             ],
             componentInstances: {
                 'eds-storefront': { path: '/p/storefront', metadata: { huge: 'blob', more: 'data' } },
             },
-        });
-
-        it('collapses aiPrompts to a count placeholder', async () => {
-            (fsProm.readFile as jest.Mock).mockResolvedValue(manifestWithLargeFields);
-
-            const parsed = JSON.parse(await toolHandlers.getProject(PROJECTS_DIR, PROJECT_NAME));
-
-            expect(parsed.aiPrompts).toContain('3 prompt');
         });
 
         it('replaces installedBlockLibraries blockIds with a blockCount', async () => {
@@ -426,7 +417,6 @@ describe('toolHandlers.getProject', () => {
 
             const parsed = JSON.parse(await toolHandlers.getProject(PROJECTS_DIR, PROJECT_NAME, true));
 
-            expect(parsed.aiPrompts).toHaveLength(3);
             expect(parsed.installedBlockLibraries[0].blockIds).toEqual(['x', 'y', 'z']);
             expect(parsed.componentInstances['eds-storefront'].metadata).toEqual({ huge: 'blob', more: 'data' });
         });

@@ -7,6 +7,7 @@
  * the tool.
  */
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import { registerResetProjectTool } from '@/features/ai/server/resetProjectTool';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
@@ -28,8 +29,8 @@ export const ctxFactory = () =>
         logger,
     });
 
-/** Call reset_project once with `args`, and parse what it answered. */
-export async function callResetProject(args?: unknown): Promise<Record<string, unknown>> {
+/** One call through the registered handler, its envelope as the server gets it. */
+async function answerOf(args?: unknown): ReturnType<ToolHandler> {
     const tools = new Map<string, ToolHandler>();
     registerResetProjectTool(
         {
@@ -38,5 +39,15 @@ export async function callResetProject(args?: unknown): Promise<Record<string, u
         },
         ctxFactory
     );
-    return JSON.parse((await tools.get('reset_project')!(args)).content[0].text);
+    return tools.get('reset_project')!(args);
+}
+
+/** Call reset_project once with `args`, and parse what it answered. */
+export async function callResetProject(args?: unknown): Promise<Record<string, unknown>> {
+    return JSON.parse((await answerOf(args)).content[0].text);
+}
+
+/** The same call, as the window reports it (`agentOutcome`). */
+export async function resetProjectOutcome(args?: unknown): Promise<AgentOutcome> {
+    return outcomeOf(await answerOf(args));
 }

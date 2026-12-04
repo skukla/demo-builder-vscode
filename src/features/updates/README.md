@@ -72,7 +72,7 @@ The extension watches project files, so its own update writes would fire change
 notifications and tell the user their project drifted the moment it finished
 updating. The updater suppresses its own writes for that window.
 
-## Three updaters
+## The updaters
 
 | | |
 |---|---|

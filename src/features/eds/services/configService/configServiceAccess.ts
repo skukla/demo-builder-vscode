@@ -51,6 +51,7 @@
 import type { TokenProvider } from '../daLive/daLiveApiClient';
 import { HELIX_ADMIN_URL } from '../helix/helixApiClient';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -152,7 +153,7 @@ async function call(
     // Flagged, not spelled: `classify` used to detect this by substring-matching
     // the message, so any fetch rejection mentioning "credential" was misread as
     // a missing session.
-    if (!token) return { status: 0, error: 'no DA.live credential', noCredential: true };
+    if (!token) return { status: 0, error: plain('no DA.live credential'), noCredential: true };
 
     try {
         const response = await fetch(`${HELIX_ADMIN_URL}${path}`, {
@@ -186,6 +187,11 @@ async function call(
     } catch (error) {
         return { status: 0, error: (error as Error).message };
     }
+}
+
+/** The server's own words, already masked and cut, for the end of a log line. */
+function detailOf(error: string | undefined): string {
+    return error ? ` - ${error}` : '';
 }
 
 /** Map an HTTP status onto the typed outcome. 403 is never a retryable failure. */
@@ -257,7 +263,7 @@ export async function readSiteAccess(
     const status = classify(result.status, result.noCredential);
 
     if (status !== 'ok') {
-        logger.debug(`[ConfigAccess] Site access read for ${org}/${site}: ${status}`);
+        logger.debug(`[ConfigAccess] Site access read for ${org}/${site}: ${status}${detailOf(result.error)}`);
         return { status, error: result.error, httpStatus: result.status };
     }
 
@@ -279,7 +285,7 @@ export async function readSiteAccess(
             `[ConfigAccess] ${org}/${site}: site access response had no role map — ` +
                 'treating as unreadable rather than empty',
         );
-        return { status: 'failed', error: 'site access response had no role map' };
+        return { status: 'failed', error: plain('site access response had no role map') };
     }
     return { status: 'ok', roles: role };
 }
@@ -319,7 +325,7 @@ async function grantSiteAdmin(
     if (status === 'ok') {
         logger.info(`[ConfigAccess] Granted admin on ${org}/${site} to ${emails.length} user(s)`);
     } else {
-        logger.warn(`[ConfigAccess] Grant on ${org}/${site} failed: ${status} (${result.status})`);
+        logger.warn(`[ConfigAccess] Grant on ${org}/${site} failed: ${status} (${result.status})${detailOf(result.error)}`);
     }
     return { status, error: result.error };
 }
@@ -442,7 +448,7 @@ export async function revokeSiteAdmin(
             `[ConfigAccess] ${org}/${site}: refusing to remove the last admin — ` +
                 'the site would have no one able to grant access back',
         );
-        return { status: 'invalid', error: 'cannot remove the last admin' };
+        return { status: 'invalid', error: plain('cannot remove the last admin') };
     }
 
     const result = await grantSiteAdmin(tokenProvider, org, site, remaining, logger);

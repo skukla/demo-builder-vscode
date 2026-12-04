@@ -46,7 +46,7 @@ const STEP_SETUP: Record<J6StepWindow, { view: J6View; flyout?: true; retries: n
 export const isJ6Window = (w: StepWindow): w is J6StepWindow => w in STEP_SETUP;
 
 /** The project the dashboard belongs to (overview.md Phase 6's example name). */
-const PROJECT = 'Kukla Luma';
+const PROJECT = 'Acme Luma';
 
 /** The status the card and the flyout share: the integration card's own label. */
 const FailedLabel = (): React.ReactElement => <IntegrationStatusLabel model={{ dotVariant: 'error', status: 'error', statusLabel: INSTALL_FAILED }} />;

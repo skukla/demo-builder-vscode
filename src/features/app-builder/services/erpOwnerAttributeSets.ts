@@ -22,6 +22,7 @@
  */
 
 import { andList } from '@/core/utils/andList';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type {
     CommerceAttributeGroupList,
     CommerceAttributeSetList,
@@ -56,7 +57,7 @@ export async function readProductSets(get: CommerceGet): Promise<ProductSetRow[]
             '&fields=items[sku,attribute_set_id],total_count';
         const answer = (await get(query)) as CommerceProductSetPage | null;
         if (typeof answer?.total_count !== 'number') {
-            throw new Error('Commerce did not say how many products it has.');
+            throw new PlainError(plain('Commerce did not say how many products it has.'));
         }
         const items = answer.items ?? [];
         rows.push(...items.map((item) => ({ sku: String(item.sku ?? ''), attributeSetId: Number(item.attribute_set_id) })));
@@ -146,14 +147,35 @@ export function pickAttributeGroup(groups: readonly AttributeGroup[]): Attribute
 /** The group a new attribute goes in, by {@link pickAttributeGroup}. */
 export async function groupFor(get: CommerceGet, setId: number): Promise<number> {
     const pick = pickAttributeGroup(await readSetGroups(get, setId));
-    if (!pick) throw new Error(`Attribute set ${setId} has no attribute group to put erp_owner in.`);
+    if (!pick) {
+        throw new PlainError(
+            plain('It has no attribute group to put erp_owner in.'),
+            `Attribute set ${setId} has no attribute group to put erp_owner in.`,
+        );
+    }
     return Number(pick.attribute_group_id);
 }
 
-/** What an add or a removal did: the sets it changed, and why it stopped when it did. */
+/**
+ * What an add or a removal did: the sets it changed, and why it stopped when it did: `error` in
+ * Commerce's words ("<set name>: <reason>", for an agent and the log), `stoppedAt` the set's name
+ * for a screen's own sentence, and `cause` what was thrown, for the cause when it is known.
+ */
 export interface SetsChanged {
     changed: Array<{ id: number; name: string }>;
     error?: string;
+    stoppedAt?: string;
+    cause?: unknown;
+}
+
+/** The set a run stopped at, in a sentence: "the attribute set Phones". */
+export function stoppedSet({ stoppedAt: name }: SetsChanged): PlainText {
+    return name ? plainLine`the attribute set ${plainName(name)}` : plain('an attribute set');
+}
+
+/** The stop at one set: its name and Commerce's words. */
+function stoppedAt(changed: SetsChanged['changed'], name: string, error: unknown): SetsChanged {
+    return { changed, error: `${name}: ${error instanceof Error ? error.message : String(error)}`, stoppedAt: name, cause: error };
 }
 
 /**
@@ -177,7 +199,7 @@ export async function addOwnerToSets(
             });
             changed.push({ id: set.id, name: set.name });
         } catch (error) {
-            return { changed, error: `${set.name}: ${error instanceof Error ? error.message : String(error)}` };
+            return stoppedAt(changed, set.name, error);
         }
     }
     return { changed };
@@ -194,7 +216,7 @@ export async function removeOwnerFromSets(
             await send('DELETE', `products/attribute-sets/${set.id}/attributes/${OWNER_CODE}`, undefined);
             changed.push({ id: set.id, name: set.name });
         } catch (error) {
-            return { changed, error: `${set.name}: ${error instanceof Error ? error.message : String(error)}` };
+            return stoppedAt(changed, set.name, error);
         }
     }
     return { changed };

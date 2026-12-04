@@ -16,6 +16,7 @@
 
 import type { CodePatch } from './codePatchRegistry';
 import { checkPatchTarget } from './patchTargetPolicy';
+import { plain } from '@/core/utils/plainText';
 
 /** A patch the ledger retired: its fields while live, the commit that retired it, and why. */
 export interface RetiredCodePatch extends CodePatch {
@@ -46,8 +47,8 @@ function blocker(files: ReadonlyMap<string, string>, patch: CodePatch): string |
     // An empty replacement is in every file; it can never prove the fix is ours.
     if (content === undefined || !patch.replacement || !content.includes(patch.replacement)) return 'absent';
     const policy = checkPatchTarget(patch.target);
-    if (!policy.allowed) return policy.reason ?? 'Target refused';
-    if (occurrences(content, patch.replacement) > 1) return 'The fix appears more than once';
+    if (!policy.allowed) return policy.reason ?? plain('Target refused');
+    if (occurrences(content, patch.replacement) > 1) return plain('The fix appears more than once');
     return undefined;
 }
 
@@ -106,7 +107,7 @@ export function undoPatchGroups(
         if (stuck.length > 0) {
             for (const { patch, reason } of reasons) {
                 const why = reason === undefined || reason === 'absent'
-                    ? 'Part of the same fix was changed, so none of it was taken out'
+                    ? plain('Part of the same fix was changed, so none of it was taken out')
                     : reason;
                 result.skipped.push({ patchId: patch.id, reason: why });
             }

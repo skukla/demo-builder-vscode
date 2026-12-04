@@ -158,7 +158,7 @@ finds the count stuck at the one-job floor is DONE, and says so, rather than inv
    service many things reach is hundreds of suites, each re-run per mutant. On 2026-10-08
    that turned a three-minute measurement of `helixSiteContent.ts` into one that had to be
    killed after twenty: 335 suites selected, because its tests still carried the old
-   `helixService` name. More than about 20 suites in the printed list is a finding to
+   `helixService` name. A printed list of more than 20 suites or so is a finding to
    report, not a run to start.
    The old file usually has a row in `reports/mutation/baseline.json` already; that row IS
    the "before", so do not re-measure the unsplit file (on 2026-10-08 one such run took 15
@@ -179,9 +179,8 @@ finds the count stuck at the one-job floor is DONE, and says so, rather than inv
 5. **The bookkeeping that moves with the code** — check each, every time:
    - `tests/sop/architecture-rules.exemptions.json`: `godFileCandidates` and `godFileCoupled`
      lowered by what was achieved, each `_note` prefixed with a dated sentence.
-   - `scripts/mutation-equivalents.ledger.json`, `tests/sop/user-facing-errors.ledger.json` and
-     `tests/sop/progress-surface.ledger.json`: re-key rows with the ledger tool (the toolbox's
-     `ledger`, or `npm run ledger -- move <mutation|errors|progress> ...`; `check` names what moved),
+   - `scripts/mutation-equivalents.ledger.json` and `tests/sop/progress-surface.ledger.json`: re-key rows with the ledger tool (the toolbox's
+     `ledger`: `move <mutation|progress> ...`; `check` names what moved),
      never by hand: it keeps each file's format, which a hand re-dump has broken.
    - `tests/sop/derived-fields` keys: `file:line` (by hand; the ledger tool does not cover it).
    - `tests/core/utils/operationStages.test.ts` `STAGE_REPORTERS`; `test-family-setup`; the

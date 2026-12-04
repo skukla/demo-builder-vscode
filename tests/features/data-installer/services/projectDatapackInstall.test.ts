@@ -35,7 +35,8 @@ import {
     removeSampleData,
 } from '@/features/data-installer/services/projectDatapackInstall';
 import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
-import { RESULT_LEFT_IN_STORE, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
+import { plain } from '@/core/utils/plainText';
+import { RESULT_DETACHED, RESULT_LEFT_IN_STORE, WATCHED_DETACHED, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 
 const ACCS = 'adobe-commerce-accs';
 
@@ -208,6 +209,18 @@ describe('installSampleData', () => {
         expect(result).toStrictEqual({ ran: true, outcome: 'partial', perType: { products: 'error' }, reason: 'Products refused.' });
     });
 
+    // PL-124 slice 2a: the engine's own stop in its plain words travels as `said`, every door's field.
+    it("carries the engine's own plain words for a stop as said, beside the raw reason", async () => {
+        const shown = plain('Choose the website and store view to install into first.');
+        const d = deps({
+            watch: jest.fn().mockResolvedValue({ outcome: 'error', perType: { products: 'error' }, reason: 'raw', shown }),
+        });
+
+        const result = await installSampleData(project(), d);
+
+        expect(result).toStrictEqual({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'raw', said: shown });
+    });
+
     describe('the cases where it does nothing at all', () => {
         it('skips a project that chose no pack', async () => {
             const d = deps();
@@ -318,6 +331,19 @@ describe('removeSampleData', () => {
         await removeSampleData(project(), d);
 
         expect(d.startDelete).toHaveBeenCalled();
+        expect(d.startImport).not.toHaveBeenCalled();
+    });
+
+    // DI-34: both said "The service holds no data for this datapack." about a service never asked.
+    it.each([
+        ['removal', removeSampleData],
+        ['install', installSampleData],
+    ])("a %s says the Data Installer's own reason when it could not be asked", async (_, job) => {
+        const said = plain('The Data Installer is turned off. Turn it on in Settings.');
+        const d = deps({ inventory: jest.fn().mockResolvedValue({ said }) });
+
+        expect(await job(project(), d)).toEqual({ ran: false, skipped: true, reason: said, said });
+        expect(d.startDelete).not.toHaveBeenCalled();
         expect(d.startImport).not.toHaveBeenCalled();
     });
 
@@ -434,6 +460,13 @@ describe('removeSampleData', () => {
         const result = await removeSampleData(project(), deps({ watch }));
 
         expect(result).toStrictEqual(RESULT_LEFT_IN_STORE);
+    });
+
+    // DI-25: what Reset, Delete and Clear say after a clean removal.
+    it("carries what it took out of the datapack's shared catalog", async () => {
+        const watch = jest.fn().mockResolvedValue(WATCHED_DETACHED);
+
+        expect(await removeSampleData(project(), deps({ watch }))).toStrictEqual(RESULT_DETACHED);
     });
 
     it('CONTROL: says nothing of it when the removal took everything', async () => {

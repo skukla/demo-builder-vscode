@@ -34,7 +34,7 @@ credential or anything else.
 
 ## Cause
 
-**Not our subscription.** An earlier draft of this item guessed that `17759e61f`
+**Not our subscription.** An earlier draft of this item guessed that `1b4517faf`
 (2026-09-16, the ERP integration's `ACCS-REST-API` subscription) attached the 38 profiles.
 The owner confirmed it had nothing to do with it (2026-09-17). How the profiles came to be
 on the project is not recorded here. The owner has since learned that Adobe is moving to a
@@ -63,9 +63,9 @@ extension cannot tear it down.
 
 ## Shipped so far
 
-- 2026-09-17  docs(backlog): AB-18 — the Commerce subscription can make an SC's project read-only (`2046ae5e6`)
+- 2026-09-17  docs(backlog): AB-18 — the Commerce subscription can make an SC's project read-only (`f19a6c5c7`)
 - 2026-09-20  Owner, 2026-09-20: no longer a blocker — deleting a workspace works today. The CAUSE of the 2026-09-17 read-only failure is not recorded; the evidence in AB-17 is left as it stands so a later reader can tell 'fixed' from 'never explained'.
 - 2026-09-20  Verified 2026-09-20, NOT just taken on word: a create+delete round trip in Bodea's CURRENT project returned HTTP 200 in 3s and removed the Runtime namespace too. But the read-only project from 2026-09-17 still holds both undeleted spike workspaces — the condition was moved away from, not shown fixed. Keep this item.
-- 2026-10-03  Reconciled 2026-10-03 (second pass): fix step 2 relied on PL-61, which is dropped (2026-10-03). Step 1 is partly done by c8f8e30ae (beta.148) for deploys, not teardown.
-- 2026-10-03  2026-10-03 (worktree night2-b, uncommitted): the read-only-project and missing-licence refusals now read in plain words on workspace delete (removal, move, delete_workspace), Console project teardown and a removal's Commerce clean-up, via explainMissingDeveloperAccess beside c8f8e30ae's helper; fix step 2 dropped with PL-61.
+- 2026-10-03  Reconciled 2026-10-03 (second pass): fix step 2 relied on PL-61, which is dropped (2026-10-03). Step 1 is partly done by 07fdb7c1a (beta.148) for deploys, not teardown.
+- 2026-10-03  2026-10-03 (worktree night2-b, uncommitted): the read-only-project and missing-licence refusals now read in plain words on workspace delete (removal, move, delete_workspace), Console project teardown and a removal's Commerce clean-up, via explainMissingDeveloperAccess beside 07fdb7c1a's helper; fix step 2 dropped with PL-61.
 - 2026-11-20  Released in v1.0.0-beta.153

@@ -92,7 +92,7 @@ describe('MigrateStorefrontNamesCommand — the progress notification', () => {
 
 describe('MigrateStorefrontNamesCommand — lost site grants', () => {
     // The migration re-registers the site config, which REPLACES its role list.
-    // These are the pre-164fd251 storefronts, the ones most likely to have
+    // These are the pre-7979493b storefronts, the ones most likely to have
     // several admins, and nothing in the app can restore them.
     it('warns about admins the re-registration dropped', async () => {
         migrateMock.mockResolvedValue({
@@ -104,6 +104,21 @@ describe('MigrateStorefrontNamesCommand — lost site grants', () => {
         await migrateCommand(projectsOnDisk({ '/a': mismatchedProject('a-store') })).execute();
 
         expect(warningMessages().join('\n')).toContain('someone.else@example.com');
+        expect(warningMessages().join('\n')).toContain('the storefront was migrated, but');
+    });
+
+    it('does not say it was migrated when the migration failed after dropping them', async () => {
+        migrateMock.mockResolvedValue({
+            skipped: false,
+            migrated: false,
+            error: 'Not registered again.',
+            lostGrants: ['someone.else@example.com'],
+        });
+
+        await migrateCommand(projectsOnDisk({ '/a': mismatchedProject('a-store') })).execute();
+
+        expect(warningMessages().join('\n')).toContain('the old site configuration was removed, but');
+        expect(warningMessages().join('\n')).not.toContain('was migrated, but');
     });
 
     it('says nothing when the re-registration dropped none', async () => {

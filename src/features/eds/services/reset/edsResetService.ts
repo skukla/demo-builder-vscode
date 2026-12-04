@@ -33,6 +33,7 @@ import { ConfigurationService } from '../configService/configurationService';
 import { lostGrantsMessage } from '../configService/lostGrantsMessage';
 import { DaLiveContentOperations } from '../daLive/daLiveContentOperations';
 import type { TokenProvider } from '../daLive/daLiveOrgOperations';
+import { knownGitHubPlain } from '../errorFormatters';
 import { brokenLinksSentence } from '../storefront/brokenLinksRecord';
 import { replaceFinishSetup } from '../storefront/codeStepRecord';
 import { recordStorefrontBuilt } from '../storefront/storefrontChanges';
@@ -51,24 +52,38 @@ import type { EdsResetParams, EdsResetProgress, EdsResetResult } from './edsRese
 import { takeOutProductPages, withLeftoverPages, withPageSentences } from './edsResetProductPages';
 import { resetRepoToTemplate } from './edsResetRepoHelper';
 import { forImportedProject } from './importedProjectReset';
-import { RESET_BASE_STEPS } from '@/core/utils/resetStages';
+import { withLostAdmins } from './resetCaveats';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { RESET_BASE_STEPS, RESET_STEP, resetStageLabel } from '@/core/utils/resetStages';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 
+/**
+ * What a reset that threw says: the step it stopped at, as its progress named it, then the cause when
+ * it is known. Only the first step is GitHub's alone, so only there is GitHub's table read.
+ */
+function stoppedAt(step: number, error: unknown): PlainText {
+    const label = resetStageLabel(step);
+    const where = label ? plainLine`The reset stopped at "${plainName(label)}".` : plain("The reset couldn't start.");
+    return step === RESET_STEP.resettingCode
+        ? thenKnownCause(where, error, knownGitHubPlain)
+        : thenKnownCause(where, error);
+}
+
 /** Map an unknown caught error to a structured EdsResetResult. */
-function handleResetError(error: unknown, logger: Logger): EdsResetResult {
+function handleResetError(error: unknown, step: number, logger: Logger): EdsResetResult {
     if (error instanceof GitHubAppNotInstalledError) {
         logger.info(`[EdsReset] GitHub App not installed: ${error.message}`);
         return {
             success: false,
-            error: error.message,
+            error: error.plain,
             errorType: 'GITHUB_APP_NOT_INSTALLED',
             errorDetails: { owner: error.owner, repo: error.repo, installUrl: error.installUrl },
         };
     }
-    const errorMessage = (error as Error).message;
     logger.error('[EdsReset] Reset failed', error as Error);
-    return { success: false, error: errorMessage };
+    return { success: false, error: stoppedAt(step, error), ...agentDetailOf(error) };
 }
 
 /**
@@ -102,7 +117,9 @@ export async function executeEdsReset(
 
     const baseSteps = RESET_BASE_STEPS;
     const totalSteps = redeployMesh ? baseSteps + 1 : baseSteps;
+    let atStep = 0;
     const report = (step: number, message: string) => {
+        atStep = step;
         onProgress?.({ step, totalSteps, message });
     };
 
@@ -112,10 +129,13 @@ export async function executeEdsReset(
 
     let filesReset = 0;
     let contentCopied = 0;
+    // Said at the end, however the reset ends: nothing in the app can give these admins back.
+    const lost: string[] = [];
+    let configWritten = false;
 
     try {
         // Step 0: One-time DA/repo name migration for storefronts created on
-        // pre-`164fd251` builds where the DA site name doesn't match the
+        // pre-`7979493b` builds where the DA site name doesn't match the
         // GitHub repo name. No-op when they already match. Mutates
         // params.daLiveSite and project metadata in place when it runs so
         // the rest of the pipeline uses the new (matching) name.
@@ -131,16 +151,15 @@ export async function executeEdsReset(
             configServiceForMigration,
             context.logger,
         );
+        lost.push(...(migrationResult.lostGrants ?? []));
         if (migrationResult.error) {
-            return {
-                success: false,
-                error: migrationResult.error,
-            };
+            const { error, agentDetail } = migrationResult;
+            return withLostAdmins({ success: false, error, ...(agentDetail ? { agentDetail } : {}) }, lost, configWritten);
         }
         if (migrationResult.lostGrants?.length) {
             report(
                 0,
-                `⚠️ ${lostGrantsMessage(migrationResult.lostGrants, 'Storefront name migration completed')}`,
+                `⚠️ ${lostGrantsMessage(migrationResult.lostGrants, plain('Storefront name migration completed'))}`,
             );
         }
 
@@ -157,7 +176,7 @@ export async function executeEdsReset(
             report,
         );
 
-        const { configWritten } = await publishConfigAndRegisterSite(
+        const siteConfig = await publishConfigAndRegisterSite(
             params,
             githubTokenService,
             tokenProvider,
@@ -165,6 +184,8 @@ export async function executeEdsReset(
             report,
             services,
         );
+        configWritten = siteConfig.configWritten;
+        lost.push(...(siteConfig.lostGrants ?? []));
         // The first publish failed; the site is registered now (owner, 2026-10-22).
         const codeNotPublished = await republishCodeIfMissed(
             params,
@@ -222,6 +243,7 @@ export async function executeEdsReset(
             contentCopied,
             deps,
             configWritten,
+            repoResetResult.publishedConfigs,
         );
         const sentences = { catalogMenu, productPages };
         const withSentences = withPageSentences(result, sentences);
@@ -229,12 +251,12 @@ export async function executeEdsReset(
         const warned = content.pipelineWarnings.length > 0
             ? { ...withSentences, pipelineWarnings: content.pipelineWarnings }
             : withSentences;
-        const notOnSite = [codeNotPublished, served.sentence].filter(Boolean).join(' ');
+        const notOnSite = plainJoin([codeNotPublished, served.sentence].filter((line) => line !== undefined));
         const withCode = notOnSite ? { ...warned, codeNotPublished: notOnSite } : warned;
         const linksNote = brokenLinksSentence(content.brokenLinks);
         const withLinks = linksNote ? { ...withCode, brokenLinks: linksNote } : withCode;
-        return withLeftoverPages(withLinks, content.leftoverPages);
+        return withLostAdmins(withLeftoverPages(withLinks, content.leftoverPages), lost, configWritten);
     } catch (error) {
-        return handleResetError(error, context.logger);
+        return withLostAdmins(handleResetError(error, atStep, context.logger), lost, configWritten);
     }
 }

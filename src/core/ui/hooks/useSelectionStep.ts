@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useDebouncedLoading } from '@/core/ui/hooks/useDebouncedLoading';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import { WizardSessionState, WizardState } from '@/types/webview';
 
@@ -128,7 +129,7 @@ export interface UseSelectionStepOptions<T extends { id: string }> {
   searchFields?: ReadonlyArray<keyof T>;
 
   /** Optional: Custom validation before loading */
-  validateBeforeLoad?: () => { valid: boolean; error?: string };
+  validateBeforeLoad?: () => { valid: boolean; error?: PlainText };
 }
 
 /**
@@ -156,7 +157,7 @@ export interface UseSelectionStepResult<T extends { id: string }> {
   hasLoadedOnce: boolean;
 
   /** Error message, if any */
-  error: string | null;
+  error: PlainText | null;
 
   /** Typed error code for programmatic error handling */
   errorCode: ErrorCode | null;
@@ -291,7 +292,7 @@ export function useSelectionStep<T extends { id: string }>(
   const [isRefreshing, setIsRefreshing] = useState(false); // Track refresh vs initial load
   const [hasLoadedOnce, setHasLoadedOnce] = useState(!!state[cacheKey]); // Track if we've ever loaded data
   const [loadRequested, setLoadRequested] = useState(!!state[cacheKey]); // Prevent StrictMode double-load
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PlainText | null>(null);
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
   const [searchQuery, setSearchQuery] = useState(
     searchFilterKey && typeof state[searchFilterKey] === 'string'
@@ -314,7 +315,7 @@ export function useSelectionStep<T extends { id: string }>(
     if (validate) {
       const validation = validate();
       if (!validation.valid) {
-        setError(validation.error || 'Validation failed');
+        setError(validation.error || plain('Validation failed'));
         setIsLoading(false);
         return;
       }
@@ -363,7 +364,7 @@ export function useSelectionStep<T extends { id: string }>(
         syncSelectedItem(typedData, selectedItem, select);
       } else if (data && typeof data === 'object' && 'error' in data) {
         // Backend sends structured error (including timeout)
-        const errorData = data as { error: string; code?: ErrorCode };
+        const errorData = data as { error: PlainText; code?: ErrorCode };
         setError(errorData.error);
         setErrorCode(errorData.code ?? null);
         setIsLoading(false);
@@ -372,8 +373,8 @@ export function useSelectionStep<T extends { id: string }>(
     });
 
     const unsubscribeError = webviewClient.onMessage(errorMessageType, (data) => {
-      const errorData = data as { error?: string; code?: ErrorCode };
-      setError(errorData.error || 'Failed to load items');
+      const errorData = data as { error?: PlainText; code?: ErrorCode };
+      setError(errorData.error || plain('Failed to load items'));
       setErrorCode(errorData.code ?? null);
       setIsLoading(false);
       setIsRefreshing(false);

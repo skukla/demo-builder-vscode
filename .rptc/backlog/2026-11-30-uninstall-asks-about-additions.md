@@ -31,9 +31,9 @@ The live cycle that releases it, on the new test store, through the MCP tools, w
 4. Install again; assign a store product AND a company the store already had to the catalog.
    `uninstall_datapack`: the catalog is kept (the note names it), the product is still assigned to it,
    exactly as it was, and there is no "Took … out" line.
-5. Repeat step 3 through Reset with Uninstall Datapack ticked (`reset_project` with `removeData`): the
-   same result, and the reset's row says "Its datapack was uninstalled. Took … out of the shared
-   catalog <name>; …".
+5. Repeat step 3 through a reset that uninstalls the datapack (`reset_project` with `removeData`): the
+   same result, and the answer's `datapack` says "Its datapack was uninstalled. Took … out of the shared
+   catalog <name>; …". In the Reset window, with Uninstall Datapack ticked, the row says only "Took …".
 
 Questions the live cycle must also answer (re-review, 2026-11-30):
 
@@ -50,7 +50,8 @@ Questions the live cycle must also answer (re-review, 2026-11-30):
 - A reinstall's own removals (`repeatInstall.applyRemovals`) do not detach: a catalog the pack no
   longer has that holds the SC's things is kept there, as before (its comments now say so).
 
-Walk section 11 of `.rptc/plans/beta-154-release-tests/overview.md` is not walkable until this merges.
+Section 11 of `.rptc/plans/beta-154-release-tests/overview.md` is this cycle as tests. It is walked on
+this branch's build, before the merge.
 
 ## The problem (owner, 2026-11-30)
 
@@ -85,7 +86,7 @@ what the pack did not make from a pack container that would then go, while those
 - **All or nothing:** if Commerce refuses part of the unassign, what was taken out is assigned back.
   Only if that is refused too does the note say plainly what is no longer in the kept catalog.
 - **Every door says it:** the Datapacks screen's result, the agent's note, Reset's row, Delete's row and
-  Clear Demo Data's result. Edit and Configure have no line for a clean removal, so they do not say it
+  the results of Clear Demo Data and Clear Commerce Instance. Edit and Configure have no line for a clean removal, so they do not say it
   yet (open, below). Review Records decides the same way, writing nothing.
 - **The question is unchanged:** it asks about changes only, as before DI-25. Detaching needs no answer,
   since nothing is lost, so an additions count would only add noise.
@@ -130,24 +131,28 @@ the new test store once the owner confirms it. Nothing here has been run live.
   (`removers.ts`, 2026-11-09), so a second decision over a large pack is a real cost. A record with no
   catalog the pack made, or a catalog holding nothing to take out, decides once, as before.
 
-- **Fix before merge** (closing review, 2026-11-30; the branch was committed for backup with these
-  open):
-  - Clear Commerce Instance's result drops the catalog line of a clean removal: `sentenceOf` passes
-    only removals that kept part (`demoDataInstanceClear.ts` ~273). Send clean removals' lines too.
-  - No test carries the `detached` field through the engine (`engine.ts`), `importJobRunner.ts`,
-    `projectDatapackInstallDeps.ts` and `projectDatapackInstall.ts`; door tests mock it in. Add one
-    test per layer so a dropped copy can't silence Reset, Delete and Clear.
-  - Both Clear screens' per-datapack rows omit the line after a clean removal (decide: row note, or the
-    result sentence is enough).
-  - `saved` on Delete's removal (`datapackDataRemoval.ts`, `projectDeletionService.ts`) now also
-    carries the catalog line: rename it `note`.
-  - `engine.ts` ~288 and ~372: one assignment per line, like the code around them.
-  - `docs/systems/mcp-server.md` delete_project paragraph: a `removed: true` answer can carry a `note`.
-  - `catalogDetach.test.ts`: cover a refused put-back of the batch that failed (today it can say
-    nothing though the unassign may have applied); assert a half-done detach keeps the catalog and puts
-    the batch back; pair the "no reads" test with a positive control; build the category-products URL
-    with `page()`; type the holds literal as `CatalogHolds` instead of a cast.
-- Live cycle for what shipped, also waiting on the new test store (engine rule, with the owner's go):
-  install a B2B pack, assign a product
-  the store already had to its shared catalog, uninstall, check the catalog is gone, the product is still
-  there and the note says it was taken out.
+- A removal that stops after the catalog was emptied (Commerce fails later on) says why it stopped, not
+  what it took out of the catalog. Uninstalling again finishes the job, and by then there is nothing
+  left to take out to say. Nothing is lost: the things stay in the store, and the Debug Logs have the
+  line ("Out of shared catalog Gold, still in the store: …").
+
+## Brought up to date (2026-12-03)
+
+The owner said yes on 2026-12-03 to bringing this up to date on its own branch, so the live cycle can
+run. Develop was merged in, and the closing review's "Fix before merge" list is done:
+
+- Clear Commerce Instance says the catalog line after a clean removal too: "Of nb-pack, took 1 product
+  out of the shared catalog Gold." Both Clears leave out "it stays in the store": the rest of the
+  clearing may delete it (review, 2026-12-03).
+- Found beside it: when Clear Commerce Instance uninstalls a datapack a second time, the line from the
+  first time was lost. It is kept and said (`demoDataInstanceRounds.ts`).
+- The Clear screens' rows stay plain "Done" after a clean removal. Decided: the result's sentence is
+  enough. A row's only way to say more there turns it amber, and nothing went wrong.
+- Each layer that carries `detached` has its own test: the engine, `importJobRunner`,
+  `projectDatapackInstallDeps`, `projectDatapackInstall`.
+- Delete's removal calls its line `note`, no longer `saved`.
+- An unassign that fails with no answer, and whose put-back is refused, is now judged by what the
+  catalog holds (`outNow`): it used to say nothing though the things may have been out.
+- The removal moved out of `runPack.ts` into `packRemoval.ts`, since the two jobs together passed the
+  size limit.
+- The rest of the list (one assignment per line, the `delete_project` doc, the `catalogDetach` tests).

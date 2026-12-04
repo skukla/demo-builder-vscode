@@ -15,7 +15,7 @@ filed against are innocent.
 
 ## The measurement
 
-Tree clean at `1a66f939`, 16 cores, `maxWorkers: '75%'` unchanged throughout:
+Tree clean at `d909e007`, 16 cores, `maxWorkers: '75%'` unchanged throughout:
 
 | Condition | Runs | Runs with failures | Failed suites |
 |---|---|---|---|
@@ -71,7 +71,7 @@ the collision window narrower, leaving the actual cause in place.
   default cache under `$TMPDIR`, shared with every other checkout.
 - **`scripts/validate-jest-config.js`** — was failing on `develop` and wired into
   no CI job, so nobody saw it. It pinned `maxWorkers` to an exact 50%; the value
-  moved to 75% in `3c17791e` and the check never followed. Now reads the real
+  moved to 75% in `99c5ac39` and the check never followed. Now reads the real
   config object and asserts the invariants with a documented failure mode
   (`workerIdleMemoryLimit` at 256MB, cache declared per-project, maxWorkers a
   percentage within range) rather than pinning a tuning knob.

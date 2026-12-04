@@ -18,6 +18,7 @@
  * @module features/data-installer/services/demoBuilderEngine/removalRuns
  */
 
+import { nounOf } from '../../plainFailure';
 import { dataTypeLabel } from '../../ui/dataTypeLabel';
 import { ASSIGNMENT_KINDS, type AssignmentKind } from './b2bKeys';
 import { type BulkRemovalAccess, removeProductsInBulk } from './bulkRemoval';
@@ -29,6 +30,7 @@ import { TakeBackRefused, takeBack } from './removers';
 import { removeAssignmentPairs } from './sharedCatalogKinds';
 import { LINK_KIND, removeStockSourceLinks } from './stockKinds';
 import { andList } from '@/core/utils/andList';
+import { PlainError, plainLine } from '@/core/utils/plainText';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceSend } from '@/types/commerceWire';
 
@@ -71,9 +73,13 @@ async function inOneCall(
             run.map((o) => o.id),
         );
     } catch (error) {
+        // rejected-words: not on screen (raw detail for the log)
         const what = `Could not take back ${run.length} ${run[0].kind}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
-        throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        throw new PlainError(
+            plainLine`Could not uninstall ${run.length} ${nounOf(run[0].kind, run.length)}.`,
+            `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        );
     }
 }
 

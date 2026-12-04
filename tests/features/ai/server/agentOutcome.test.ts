@@ -8,6 +8,7 @@
 import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { asRawText, asText } from '@/features/ai/server/mcpToolResult';
 import { needsUser } from '@/features/ai/server/handoff';
+import { plain } from '@/core/utils/plainText';
 
 describe('outcomeOf', () => {
     it('reads a sign-in hand-back as waiting on the user, naming the service', () => {
@@ -25,7 +26,7 @@ describe('outcomeOf', () => {
         const result = asText(
             needsUser({
                 reason: 'approval',
-                what: 'Install the AEM Code Sync app',
+                what: plain('Install the AEM Code Sync app'),
                 where: { command: 'demoBuilder.showDashboard' },
                 tellUser: 'Install the app, then tell me.',
                 resumeWith: 'check_github_app',
@@ -45,10 +46,44 @@ describe('outcomeOf', () => {
         expect(outcomeOf({ ...json, isError: true })).toEqual({ kind: 'askedAgent' });
     });
 
+    // AI-91: only "requires confirm:true" was read, and some tools word it another way.
+    describe('a call that is not confirmed yet', () => {
+        const REFUSAL = asText({ error: 'delete_project deletes "a". To proceed, call again with confirm:true and confirmName:"a".' });
+
+        it('is a question to the agent, however the tool words it', () => {
+            expect(outcomeOf(REFUSAL, { confirmed: false, waits: true })).toEqual({ kind: 'askedAgent' });
+        });
+
+        it('is one too when the tool answers what it would do', () => {
+            const preview = asText({ available: 2, message: '2 update(s) available.' });
+
+            expect(outcomeOf(preview, { confirmed: false, waits: true })).toEqual({ kind: 'askedAgent' });
+            expect(outcomeOf(preview, { confirmed: true, waits: true })).toEqual({ kind: 'done' });
+        });
+
+        it('is done for a tool that acts without it, unless it asks to be called again', () => {
+            expect(outcomeOf(asText({ success: true, id: 'demo' }), { waits: false })).toEqual({ kind: 'done' });
+            const asks = asText({ success: true, data: { next: 'Show the user, then call again with confirm: true.' } });
+            expect(outcomeOf(asks, { waits: false })).toEqual({ kind: 'askedAgent' });
+        });
+
+        it('CONTROL: a real failure is still one, and so is a confirm under the wrong name', () => {
+            expect(outcomeOf(asText({ error: 'No project is open' }), { confirmed: false, waits: true }).kind).toBe('failed');
+            expect(outcomeOf(REFUSAL, { confirmed: true, waits: true }).kind).toBe('failed');
+        });
+    });
+
     it('reads a removal waiting on what to do about changes as a question to the agent', () => {
         const result = asText({ error: 'You changed 1 thing. Nothing was removed.', code: 'CHANGES_NEED_ANSWER' });
 
         expect(outcomeOf({ ...result, isError: true })).toEqual({ kind: 'askedAgent' });
+    });
+
+    // Confirmed, it starts nothing without `to` and asks which point (restoreDatapack.ts).
+    it('reads a question a handler answered as data as a question to the agent', () => {
+        const result = asRawText(JSON.stringify({ asks: true, displayName: 'Bodea' }));
+
+        expect(outcomeOf(result, { confirmed: true, waits: true })).toEqual({ kind: 'askedAgent' });
     });
 
     it('CONTROL: a failure that merely mentions confirming is still a failure', () => {
@@ -61,6 +96,32 @@ describe('outcomeOf', () => {
         const result = asText({ success: false, error: 'Mesh ID mismatch' });
 
         expect(outcomeOf(result)).toEqual({ kind: 'failed', text: 'Mesh ID mismatch' });
+    });
+
+    // PL-124 slice 3: `agentDetail` holds raw text and words meant only for the agent; the
+    // person's warning says the plain `error` and never reads it.
+    it("names a failure by its error, never by its agentDetail", () => {
+        const result = asText({
+            success: false,
+            error: "Couldn't check what changed. Nothing was uninstalled.",
+            agentDetail: 'ENOENT: no such file /tmp/x. Call again with changes:"drop".',
+        });
+
+        expect(outcomeOf({ ...result, isError: true })).toEqual({
+            kind: 'failed',
+            text: "Couldn't check what changed. Nothing was uninstalled.",
+        });
+    });
+
+    it('carries the sentence the tool gave for the SC, beside the answer the agent reads', () => {
+        const said = plain('The app could not be deployed.');
+
+        expect(outcomeOf(asText({ success: false, error: 'aio exited 1' }, said))).toEqual({ kind: 'failed', text: 'aio exited 1', said });
+        expect(outcomeOf(asRawText('{"error":"aio exited 1"}', { isError: true, said }))).toEqual({ kind: 'failed', text: 'aio exited 1', said });
+    });
+
+    it('CONTROL: an answer that did not fail carries no sentence', () => {
+        expect(outcomeOf(asText({ success: true }, plain('Never shown.')))).toEqual({ kind: 'done' });
     });
 
     it('reads a failed prose answer by its text', () => {

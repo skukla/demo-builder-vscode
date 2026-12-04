@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
+import { plain } from '@/core/utils/plainText';
 import { Project } from '@/types/base';
 import { getComponentInstancesByType } from '@/types/typeGuards';
 
@@ -9,7 +10,7 @@ export class ConfigureCommand extends BaseCommand {
         try {
             const project = await this.stateManager.getCurrentProject();
             if (!project) {
-                await this.showWarning('No project found to configure.');
+                await this.showWarning(plain('No project found to configure.'));
                 return;
             }
 
@@ -63,7 +64,7 @@ export class ConfigureCommand extends BaseCommand {
             }
             
         } catch (error) {
-            await this.showError('Configuration failed', error as Error);
+            await this.showError(plain('Configuration failed'), error as Error);
         }
     }
 
@@ -89,7 +90,7 @@ export class ConfigureCommand extends BaseCommand {
         // Find frontend component dynamically by type (not hardcoded ID)
         const frontendComponent = getComponentInstancesByType(project, 'frontend')[0];
         if (!frontendComponent) {
-            await this.showWarning('Frontend component not found in project');
+            await this.showWarning(plain('Frontend component not found in project'));
             return;
         }
 
@@ -119,7 +120,9 @@ export class ConfigureCommand extends BaseCommand {
                         // The one restart, for the project whose port changed (PL-104 fix 12).
                         await vscode.commands.executeCommand('demoBuilder.restartDemo', project.path);
                     } catch (error) {
-                        await this.showError(`Failed to restart demo: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                        // The reason goes to the log with the sentence (showError).
+                        const reason = error instanceof Error ? error : new Error(String(error));
+                        await this.showError(plain('Failed to restart demo.'), reason);
                     }
                 }
             }
@@ -132,7 +135,7 @@ export class ConfigureCommand extends BaseCommand {
             const document = await vscode.workspace.openTextDocument(configPath);
             await vscode.window.showTextDocument(document);
         } catch {
-            await this.showWarning('Configuration file not found');
+            await this.showWarning(plain('Configuration file not found'));
         }
     }
 }

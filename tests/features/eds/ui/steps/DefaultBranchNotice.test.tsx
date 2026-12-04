@@ -13,10 +13,10 @@ import type { GitHubRepoItem } from '@/types/webview';
 
 function repoOn(defaultBranch?: string): GitHubRepoItem {
     return {
-        id: 'skukla/kukla-bodea',
-        name: 'kukla-bodea',
-        fullName: 'skukla/kukla-bodea',
-        htmlUrl: 'https://github.com/skukla/kukla-bodea',
+        id: 'skukla/acme-bodea',
+        name: 'acme-bodea',
+        fullName: 'skukla/acme-bodea',
+        htmlUrl: 'https://github.com/skukla/acme-bodea',
         defaultBranch,
     };
 }
@@ -36,7 +36,7 @@ describe('DefaultBranchNotice', () => {
         const notice = screen.getByTestId('default-branch-notice');
         expect(notice).toHaveTextContent('This repository uses a different default branch');
         expect(notice).toHaveTextContent(
-            'Demo Builder builds storefronts from main, and skukla/kukla-bodea defaults to master.',
+            'Demo Builder builds storefronts from main, and skukla/acme-bodea defaults to master.',
         );
     });
 

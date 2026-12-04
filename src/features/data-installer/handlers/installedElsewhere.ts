@@ -15,14 +15,15 @@ import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngin
 import { deriveImportInstance } from '../services/importInstance';
 import { onAnotherInstance } from '../services/instanceKey';
 import { heldDisplayName } from './libraryWriter';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
 /** The stop, by the pack's display name. */
-export function installedElsewhereLine(displayName: string): string {
-    return `${displayName} is installed on another Commerce instance. Switch the project back to remove it.`;
+export function installedElsewhereLine(displayName: string): PlainText {
+    return plainLine`${plainName(displayName)} is installed on another Commerce instance. Switch the project back to remove it.`;
 }
 
 /**

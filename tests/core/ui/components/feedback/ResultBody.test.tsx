@@ -10,10 +10,11 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { ResultBody } from '@/core/ui/components/feedback/ResultBody';
+import { plain } from '@/core/utils/plainText';
 
 describe('ResultBody', () => {
     it('draws the status as a large mark, then the outcome under it', () => {
-        const { container } = render(<ResultBody status="success" outcome="Up to Date" />);
+        const { container } = render(<ResultBody status="success" outcome={plain("Up to Date")} />);
 
         const mark = container.querySelector('.result-mark');
         expect(mark).toHaveAttribute('data-status', 'success');
@@ -24,7 +25,7 @@ describe('ResultBody', () => {
     });
 
     it.each(['error', 'warning'] as const)('marks a %s in its own colour', (status) => {
-        const { container } = render(<ResultBody status={status} outcome="Couldn't Install" />);
+        const { container } = render(<ResultBody status={status} outcome={plain("Couldn't Install")} />);
 
         expect(container.querySelector('.result-mark')).toHaveAttribute('data-status', status);
     });
@@ -33,7 +34,7 @@ describe('ResultBody', () => {
         render(
             <ResultBody
                 status="error"
-                outcome="Couldn't Install"
+                outcome={plain("Couldn't Install")}
                 lines={['Commerce refused the products.']}
             />
         );
@@ -46,7 +47,7 @@ describe('ResultBody', () => {
         render(
             <ResultBody
                 status="warning"
-                outcome="Installed"
+                outcome={plain("Installed")}
                 lines={['3 products were skipped.', 'Open the log to see why.']}
             />
         );
@@ -62,7 +63,7 @@ describe('ResultBody', () => {
 
     it('keeps rows under the outcome, in the same block', () => {
         render(
-            <ResultBody status="warning" outcome="Couldn't Reset">
+            <ResultBody status="warning" outcome={plain("Couldn't Reset")}>
                 <ul data-testid="rows" />
             </ResultBody>
         );
@@ -73,13 +74,13 @@ describe('ResultBody', () => {
     });
 
     it('says how long a run of a minute or more took, under the rest', () => {
-        render(<ResultBody status="success" outcome="Installed" tookMs={185_000} />);
+        render(<ResultBody status="success" outcome={plain("Installed")} tookMs={185_000} />);
 
         expect(screen.getByText('Took 3 minutes, 5 seconds')).toBeInTheDocument();
     });
 
     it('draws no mark when the end is neither good nor bad', () => {
-        const { container } = render(<ResultBody outcome="Running in Background" />);
+        const { container } = render(<ResultBody outcome={plain("Running in Background")} />);
 
         expect(container.querySelector('.result-mark')).toBeNull();
         expect(screen.getByText('Running in Background')).toHaveClass('result-outcome');

@@ -133,11 +133,10 @@ describe('OpenInClaudeCommand', () => {
 
             await command.execute(makeOpenInClaudeProject() as Project);
 
-            expect(logger.error).toHaveBeenCalled();
-            const errorShown =
-                mocks.showErrorMessageMock.mock.calls.length > 0 ||
-                mocks.showWarningMessageMock.mock.calls.length > 0;
-            expect(errorShown).toBe(true);
+            // Our sentence on screen, naming the engine; the terminal's own words in the log (PL-124).
+            expect(mocks.showErrorMessageMock).toHaveBeenCalledWith('Failed to open Claude Code.');
+            const logged = (logger.error as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(logged.some((line) => line.includes('terminal denied'))).toBe(true);
         });
     });
 
@@ -318,6 +317,7 @@ describe('resetAiOnboardingState', () => {
         const cleared = globalState.update.mock.calls.map((c) => c[0]);
         expect(cleared).toEqual([
             'demoBuilder.ai.clipboardFallbackTipShown',
+            'demoBuilder.ai.everyWindowAsked',
             'demoBuilder.ai.pendingClaudeLaunch',
             'demoBuilder.ai.extensionAvailableOfferShown',
             'demoBuilder.ai.extensionMismatchWarningShown',

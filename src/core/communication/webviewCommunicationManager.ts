@@ -1,8 +1,10 @@
 import { randomUUID } from 'crypto';
 import * as vscode from 'vscode';
 import { getLogger } from '@/core/logging/debugLogger';
+import { COULDNT_TELL, PlainError, plainFailure } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { Message, PendingRequest } from '@/types/messages';
 
 /**
@@ -70,6 +72,11 @@ const REQUEST_TIMEOUTS: Record<string, number> = {
     // followed it, unseen.
     'get-datapack-removal-changes': TIMEOUTS.VERY_LONG, // 300s - reads every object the pack made
     'reset-datapack': TIMEOUTS.EXTENDED, // 600s - that read, then the library write, then the start
+
+    // The prerequisites check runs a command per tool and Node version, and answers only at the end;
+    // each row arrives on its own meanwhile.
+    'check-prerequisites': TIMEOUTS.EXTENDED, // 10min - the whole check
+    'continue-prerequisites': TIMEOUTS.EXTENDED, // 10min - the rest of the check after an install
 
     // Project/workspace selection (validate reachability + ack; no global aio mutation)
     'select-project': TIMEOUTS.NORMAL, // 30s - validate project reachable, then ack
@@ -155,10 +162,10 @@ const REQUEST_TIMEOUTS: Record<string, number> = {
  * What this manager needs from the thing it talks to.
  *
  * It only ever touches `.webview` — to listen and to post. A `WebviewPanel`
- * (the seven editor surfaces) and a `WebviewView` (the sidebar) both satisfy
+ * (every editor surface) and a `WebviewView` (the sidebar) both satisfy
  * that, and they are otherwise unrelated VS Code types. Naming the shape rather
  * than one of the two is what lets ADR-017 §4's "one channel per bundle" cover
- * all EIGHT bundles instead of seven.
+ * every bundle, the sidebar included.
  */
 export type WebviewHost = Pick<vscode.WebviewPanel, 'webview'>;
 
@@ -368,7 +375,7 @@ export class WebviewCommunicationManager {
                 this.pendingRequests.delete(message.responseToId);
 
                 if (message.error) {
-                    pending.reject(new Error(message.error));
+                    pending.reject(new PlainError(message.error));
                 } else {
                     pending.resolve(message.payload);
                 }
@@ -420,6 +427,10 @@ export class WebviewCommunicationManager {
                     });
                 }
             } catch (error) {
+                // A screen shows what a request rejects with: our own words, never the thrown ones,
+                // which are logged here, every line of them (PL-124 step 6).
+                const raw = error instanceof Error ? error.message : String(error);
+                this.logger.error(`[WebviewComm] '${message.type}' failed: ${sanitizeLinesForLogging(raw)}`);
                 if (message.id && message.expectsResponse) {
                     this.sendRawMessage({
                         id: randomUUID(),
@@ -428,7 +439,7 @@ export class WebviewCommunicationManager {
                         timestamp: Date.now(),
                         isResponse: true,
                         responseToId: message.id,
-                        error: error instanceof Error ? error.message : 'Unknown error',
+                        error: plainFailure(error),
                     });
                 }
             }
@@ -439,9 +450,8 @@ export class WebviewCommunicationManager {
             // nothing in the logs naming the cause. It shipped four times in one day
             // on the integrations panel alone (2026-07-31).
             //
-            // Fail loudly instead. A named error in the UI and the log points at the
-            // real fault (an unregistered type on THIS panel) in seconds, where a
-            // hang points nowhere.
+            // Fail loudly instead. The request ends, and the log points at the real fault
+            // (an unregistered type on THIS panel) in seconds, where a hang points nowhere.
             this.logger.error(
                 `[WebviewComm] No handler registered for '${message.type}' on this panel. ` +
                     'The webview sent it but nothing answers it — register it in the ' +
@@ -455,7 +465,7 @@ export class WebviewCommunicationManager {
                     timestamp: Date.now(),
                     isResponse: true,
                     responseToId: message.id,
-                    error: `No handler registered for '${message.type}' on this panel.`,
+                    error: COULDNT_TELL,
                 });
             }
         }

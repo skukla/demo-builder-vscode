@@ -37,7 +37,7 @@ import type { DaLiveCopyResult } from '../types';
 import type { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL } from './daLiveConstants';
 import { resolveDaPath } from './daLiveContentHelpers';
-import type { CopySingleFile } from './daLiveFileCopy';
+import { COPY_FAILED, type CopySingleFile } from './daLiveFileCopy';
 import type { ContentPatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
 
@@ -122,7 +122,7 @@ export async function overlayAccountChrome(
             discoveredPaths,
         );
         if (ok) copiedFiles.push(path);
-        else failedFiles.push({ path, error: 'Copy failed' });
+        else failedFiles.push({ path, error: COPY_FAILED });
     }
 
     // Follow references (pulls /customer/nav + any sub-fragments) from the account source.

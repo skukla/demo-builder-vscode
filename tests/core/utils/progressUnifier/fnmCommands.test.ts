@@ -6,10 +6,11 @@ import { resolveCommands, resolveStepName, spawnCommand } from '@/core/utils/pro
 import type { IProcessSpawner } from '@/core/utils/progressUnifier/types';
 import { nodeFolderPath } from '@/core/shell/nodeFolder';
 import type { InstallStep } from '@/types/prerequisites';
+import { plain } from '@/core/utils/plainText';
 
 const step = (overrides: Partial<InstallStep>): InstallStep => ({
     name: 'Install for Node {version}',
-    message: 'Installing...',
+    message: plain('Installing...'),
     progressStrategy: 'immediate',
     ...overrides,
 });

@@ -13,7 +13,7 @@
  *
  * What is NOT shared is each suite's `jest.mock` preamble, and it cannot be: a
  * `jest.mock` only hoists above the imports of the file it appears in, so moving
- * one here would register it too late. The two suites also mock genuinely
+ * one here would register it too late. The suites also mock genuinely
  * different collaborators — the runner and its deps factory on one side, the
  * org-context wrapper and runtime provisioning on the other.
  *

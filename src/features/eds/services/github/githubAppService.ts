@@ -161,7 +161,7 @@ export class GitHubAppService {
                 helixError: result.helixError,
             };
         } catch (error) {
-            // Network errors, fetch aborts, JSON parse failures, and the like are
+            // Network errors, fetch aborts, and the like are
             // transient — the caller can decide whether to retry before treating
             // this as a definitive "App not installed" signal.
             this.logger.debug(
@@ -233,7 +233,12 @@ export class GitHubAppService {
         // Does a 200 status answer carry a reason for an inner 400? Logged to find
         // out (2026-09-30): it does not — six reads in twenty minutes, no x-error.
         const statusXError = response.headers?.get?.('x-error') ?? undefined;
-        const data = await response.json();
+        // An answer that is not JSON is still an answer, with no status in it.
+        const data = await response.json().catch((error: unknown) => {
+            if (!(error instanceof SyntaxError)) throw error;
+            this.logger.debug(`[GitHub App] Status answer for ${owner}/${repo} is not JSON: ${error.message}`);
+            return undefined;
+        });
         const codeStatus = data?.code?.status;
 
         this.logger.debug(
@@ -251,11 +256,12 @@ export class GitHubAppService {
 
         if (codeStatus === undefined) {
             // Response shape was unrecognized — don't conclude "not installed"
-            // from an answer Helix didn't give. Flag transient so the caller retries.
+            // from an answer Helix didn't give. Flag transient so the caller retries. The answer's
+            // own status goes along: without one the SC reads "no response" (EDS-88).
             this.logger.info(
                 `[GitHub App] Unable to determine app status for ${owner}/${repo} (no code.status in response)`,
             );
-            return { isInstalled: false, transient: true };
+            return { isInstalled: false, transient: true, httpStatus: response.status };
         }
 
         let isInstalled: boolean;
@@ -271,7 +277,7 @@ export class GitHubAppService {
         // inside an HTTP 200 body, so the outer classification never sees it.
         //
         // 400 is NOT an answer. It used to be read as "installed, initializing".
-        // Measured on skukla/kukla-tailspin (EDS-23): 400 on 2026-09-30 while the
+        // Measured on skukla/acme-tailspin (EDS-23): 400 on 2026-09-30 while the
         // App did not cover the repository — the code endpoint said `[admin] github
         // bot not installed on repository.` — and STILL 400 after the owner added
         // the repository and its code served 200. So it tells you neither state.

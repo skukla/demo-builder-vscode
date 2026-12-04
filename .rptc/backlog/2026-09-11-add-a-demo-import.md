@@ -60,31 +60,31 @@ unchanged from there: the Storefront area shows the frontend piece as fixed by t
 
 ## Shipped so far
 
-- 2026-09-12  5fc236f40 Step: look up a project's storefront in one place — resolver, eight sites moved, chokepoint pin
-- 2026-09-12  6a49396ca Step: the Custom brand is Starter (id and label); the package icon removed
-- 2026-09-12  79edc51ee Step: read a colleague's repository - probe-shared-demo, markers verified against three real repos
-- 2026-09-12  c768db042 Step: the Add a demo card and dialog - probe, fork on add, remembered demos as cards
+- 2026-09-12  560c2b1c0 Step: look up a project's storefront in one place — resolver, eight sites moved, chokepoint pin
+- 2026-09-12  f18b41b23 Step: the Custom brand is Starter (id and label); the package icon removed
+- 2026-09-12  4e0505d5f Step: read a colleague's repository - probe-shared-demo, markers verified against three real repos
+- 2026-09-12  75e0928f2 Step: the Add a demo card and dialog - probe, fork on add, remembered demos as cards
 - 2026-09-12  792564379 Step: create a project from an added demo - row on the wire, repo by template flag, dry check, wizard seeding, one field list, site-address links
-- 2026-09-12  feat(eds): reset, update, change the source of and forget an added demo (`40144edcc`)
-- 2026-09-12  chore(backlog): log the create-from-demo step on the add-a-demo item (`962143a7e`)
-- 2026-09-12  chore(backlog): log the Add a demo dialog on the add-a-demo item (`4d10cfd41`)
-- 2026-09-12  chore(backlog): log the repository probe on the add-a-demo item (`fd0421ba2`)
-- 2026-09-12  chore(backlog): log the Starter rename on the add-a-demo item (`dab889ec4`)
-- 2026-09-12  chore(backlog): log the resolver commit on the add-a-demo item; it is active (`df2fc6b7c`)
-- 2026-09-12  feat(ai): the agent's demo actions, and one place for the content index path (`f534fd89e`)
-- 2026-09-12  chore(backlog): log the after-creation step on the add-a-demo item (`c7c1d9863`)
-- 2026-09-13  fix(ai): what the live run found — the agent's create path, the probe's fstab, DA.live's token, and one voice for its notifications (`eb8c1ec15`)
-- 2026-09-12  chore(backlog): log the agent-actions step on the add-a-demo item (`c1e471ab2`)
-- 2026-09-13  chore(backlog): log the live-run fixes on the add-a-demo item (`a9268f79f`)
-- 2026-09-13  fix(eds): the probe names the site and the repository when only the site answers (`39f1d6679`)
-- 2026-09-13  feat(eds): a storefront arrives as a zip, a demo leaves as a link or a file (`6b67cf95c`)
-- 2026-09-14  docs(research): patches and the pre-render on saved demo packages and third-party storefronts (`58f378e77`)
-- 2026-09-14  feat(add-demo): two ways in, one form at a time, and a warning where the structure is known (`64c9f1f38`)
-- 2026-09-14  feat(add-demo): Add a demo package, with a description, a loading state and Edit (`b7d964ad1`)
-- 2026-09-14  refactor(integrations): the mesh flyout's Commerce scope lines are one component (`0d548a497`)
-- 2026-09-14  fix(add-demo): the spinner stays up while a dialog closes after a successful commit (`2b804909f`)
-- 2026-09-14  fix(add-demo): a zip import that outlasts 30 seconds, and says what it is doing (`ae3689398`)
-- 2026-09-15  feat(add-demo)!: no copy of an added demo; Remove deletes only a zip's repository (`171db9442`)
-- 2026-09-15  fix(add-demo): Change source reaches a headless project; the dialog's name and description read as editable (`b4136c7ac`)
-- 2026-09-15  fix(add-demo): Edit shows the repository in a read-only field; a taken zip name is a warning (`191dc85b5`)
-- 2026-09-15  feat(add-demo): Remove recognises a zip import's repository by its commit (`bd0fd7c70`)
+- 2026-09-12  feat(eds): reset, update, change the source of and forget an added demo (`7edcc9d6a`)
+- 2026-09-12  chore(backlog): log the create-from-demo step on the add-a-demo item (`05c3ebde1`)
+- 2026-09-12  chore(backlog): log the Add a demo dialog on the add-a-demo item (`95bece2ae`)
+- 2026-09-12  chore(backlog): log the repository probe on the add-a-demo item (`2f1c1e476`)
+- 2026-09-12  chore(backlog): log the Starter rename on the add-a-demo item (`857e35576`)
+- 2026-09-12  chore(backlog): log the resolver commit on the add-a-demo item; it is active (`f88326273`)
+- 2026-09-12  feat(ai): the agent's demo actions, and one place for the content index path (`121468d3b`)
+- 2026-09-12  chore(backlog): log the after-creation step on the add-a-demo item (`1e1e22878`)
+- 2026-09-13  fix(ai): what the live run found — the agent's create path, the probe's fstab, DA.live's token, and one voice for its notifications (`0b3417c16`)
+- 2026-09-12  chore(backlog): log the agent-actions step on the add-a-demo item (`e23df22fa`)
+- 2026-09-13  chore(backlog): log the live-run fixes on the add-a-demo item (`6d0c2769b`)
+- 2026-09-13  fix(eds): the probe names the site and the repository when only the site answers (`8dad9e3fc`)
+- 2026-09-13  feat(eds): a storefront arrives as a zip, a demo leaves as a link or a file (`00b6e233b`)
+- 2026-09-14  docs(research): patches and the pre-render on saved demo packages and third-party storefronts (`a7702a41f`)
+- 2026-09-14  feat(add-demo): two ways in, one form at a time, and a warning where the structure is known (`bdf24ed9f`)
+- 2026-09-14  feat(add-demo): Add a demo package, with a description, a loading state and Edit (`93258d500`)
+- 2026-09-14  refactor(integrations): the mesh flyout's Commerce scope lines are one component (`8b217df27`)
+- 2026-09-14  fix(add-demo): the spinner stays up while a dialog closes after a successful commit (`e0e8581d4`)
+- 2026-09-14  fix(add-demo): a zip import that outlasts 30 seconds, and says what it is doing (`cb1b92fe6`)
+- 2026-09-15  feat(add-demo)!: no copy of an added demo; Remove deletes only a zip's repository (`325e3b807`)
+- 2026-09-15  fix(add-demo): Change source reaches a headless project; the dialog's name and description read as editable (`413a73203`)
+- 2026-09-15  fix(add-demo): Edit shows the repository in a read-only field; a taken zip name is a warning (`67b9c4db6`)
+- 2026-09-15  feat(add-demo): Remove recognises a zip import's repository by its commit (`fc3b4f196`)

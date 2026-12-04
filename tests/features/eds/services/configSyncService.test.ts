@@ -220,7 +220,8 @@ describe('syncConfigToRemote', () => {
             expect(result.githubPushed).toBe(false);
             expect(result.cdnPublished).toBe(false);
             expect(result.cdnVerified).toBe(false);
-            expect(result.error).toContain('Local config.json not found');
+            expect(result.error).toBe("The storefront's settings file (config.json) is missing from this project.");
+            expect(result.agentDetail).toContain('Local config.json not found');
         });
 
         it('returns error if GitHub push fails', async () => {
@@ -241,7 +242,8 @@ describe('syncConfigToRemote', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.githubPushed).toBe(false);
-            expect(result.error).toContain('Failed to push config.json to GitHub');
+            expect(result.error).toBe("The storefront's settings couldn't be saved to GitHub.");
+            expect(result.agentDetail).toContain('GitHub API error');
         });
 
         it('reports a failure raised before the GitHub step as a sync failure', async () => {
@@ -257,7 +259,8 @@ describe('syncConfigToRemote', () => {
 
             expect(result.success).toBe(false);
             expect(result.githubPushed).toBe(false);
-            expect(result.error).toBe('Config sync failed: no secret storage');
+            expect(result.error).toBe("The storefront's settings couldn't be saved to GitHub.");
+            expect(result.agentDetail).toBe('no secret storage');
         });
 
         it('returns partial success if CDN publish fails but GitHub succeeds', async () => {
@@ -282,7 +285,8 @@ describe('syncConfigToRemote', () => {
             expect(result.githubPushed).toBe(true);
             expect(result.cdnPublished).toBe(false);
             expect(result.cdnVerified).toBe(false);
-            expect(result.cdnError).toBe('CDN API error');
+            expect(result.cdnError).toBe("Adobe didn't publish the new settings.");
+            expect(result.agentDetail).toBe('CDN API error');
             // No error set because GitHub (critical part) succeeded
             expect(result.error).toBeUndefined();
         });

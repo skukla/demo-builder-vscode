@@ -21,6 +21,7 @@ import {
 import { deleteProjectFiles } from './projectFilesDeletion';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import type { PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
@@ -41,13 +42,12 @@ export interface AnsweredDelete {
 }
 
 /**
- * What the delete did: why it stopped, where the changes went first and what the uninstall took out of a
- * shared catalog (`saved`, DI-25), whether the datapack
- * had nothing installed to remove, and the storefront teardown's and site code's results.
+ * What the delete did: why it stopped, the datapack removal's note, whether the datapack had nothing
+ * installed to remove, and the storefront teardown's and site code's results.
  */
-export interface ProjectDeleteRun extends Omit<EdsCleanupOutcome, 'stopped'> {
-    stopped?: string;
-    saved?: string;
+export interface ProjectDeleteRun extends EdsCleanupOutcome {
+    /** Where the changes went first, and what the uninstall took out of a shared catalog (DI-25). */
+    note?: PlainText;
     /** Removing the datapack's data found nothing of it ever installed (`removeDataBeforeDelete`). */
     nothingInstalled?: true;
 }
@@ -75,7 +75,7 @@ export async function runProjectDelete(
         const removal = await removeDataBeforeDelete(context, project, report, askName);
         if (removal.stopped) return { stopped: removal.stopped };
         data = {
-            ...(removal.saved ? { saved: removal.saved } : {}),
+            ...(removal.note ? { note: removal.note } : {}),
             ...(removal.nothingInstalled ? { nothingInstalled: true as const } : {}),
         };
     }
@@ -105,6 +105,5 @@ export async function runProjectDelete(
 
     // Local deletion (stop demo, remove files, drop from recent, clear current).
     await deleteProjectFiles(context, project);
-    // Where the changes went first, for the batch row (owner, 2026-11-14).
     return { ...data, ...online };
 }

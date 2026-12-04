@@ -30,6 +30,7 @@ jest.mock('@/features/data-installer/handlers/dataInstallerHandlers', () => {
 jest.mock('@/features/data-installer/services/datapackStoreWriter');
 
 import { makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { exportHandlers } from '@/features/data-installer/handlers/exportHandlers';
@@ -64,10 +65,12 @@ function project(): Partial<Project> {
 const RECORD: InstallRecord = { format: 1, pack: BODEA, engine: 'demo-builder', startedAt: '2026-10-30T00:00:00.000Z', created: [] };
 
 function saved(target: { saveAs: { id: { name: string; version: string } } }): SaveResult {
-    return { saved: target.saveAs.id, counts: { products: 1 }, sentence: 'Saved to the acme pack.', unnamed: [], details: [], leftOut: [] };
+    return { saved: target.saveAs.id, counts: { products: 1 }, sentence: plain('Saved to the acme pack.'), unnamed: [], details: [], leftOut: [] };
 }
 
 const PICKS = { products: { sku: ['VR-Rack'] }, cart_rules: { rule_id: [7] } };
+/** What the SC reads when an agent's picks are not in the shape a save takes (PL-124 slice 5). */
+const PICKS_UNREAD = 'The items picked to save could not be read.';
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -100,7 +103,13 @@ describe('save-store-changes-to-pack with picks', () => {
     it('refuses picks with a datapack named, saving nothing', async () => {
         const result = await storeChangesHandlers['save-store-changes-to-pack'](makeImportHarness(project()).context, { datapackName: 'bodea', version: 'main', selections: PICKS, saveAs: SAVE_AS, confirm: true });
 
-        expect(result).toMatchObject({ success: false, code: ErrorCode.INVALID_OPERATION, error: expect.stringMatching(/selections cannot be sent/u) });
+        // The SC reads what was refused; the fields to send are the agent's (PL-124 slice 5).
+        expect(result).toMatchObject({
+            success: false,
+            code: ErrorCode.INVALID_OPERATION,
+            error: 'A save from a datapack takes everything this demo uses, so nothing can be picked for it.',
+            agentDetail: expect.stringMatching(/selections and wholeKinds cannot be sent/u),
+        });
         expect(mockedSave).not.toHaveBeenCalled();
     });
 
@@ -116,7 +125,7 @@ describe('save-store-changes-to-pack with picks', () => {
     it('refuses a kind that cannot be picked, asking nothing of the store', async () => {
         const result = await storeChangesHandlers['save-store-changes-to-pack'](makeImportHarness(project()).context, { selections: { orders: { id: [1] } }, confirm: true });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/^orders cannot be picked/u) });
+        expect(result).toMatchObject({ success: false, error: PICKS_UNREAD, agentDetail: expect.stringMatching(/^orders cannot be picked/u) });
         expect(mockedSave).not.toHaveBeenCalled();
     });
 
@@ -156,14 +165,14 @@ describe('save-store-changes-to-pack with whole kinds', () => {
     it('refuses a kind that cannot be picked, naming those that can, saving nothing', async () => {
         const result = await save({ wholeKinds: ['orders'] });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/^orders cannot be picked/u) });
+        expect(result).toMatchObject({ success: false, error: PICKS_UNREAD, agentDetail: expect.stringMatching(/^orders cannot be picked/u) });
         expect(mockedSave).not.toHaveBeenCalled();
     });
 
     it('refuses wholeKinds that is not a list of kinds', async () => {
         const result = await save({ wholeKinds: 'products' });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/wholeKinds is a list/u) });
+        expect(result).toMatchObject({ success: false, error: PICKS_UNREAD, agentDetail: expect.stringMatching(/wholeKinds is a list/u) });
         expect(mockedSave).not.toHaveBeenCalled();
     });
 
@@ -228,7 +237,11 @@ describe('the export door with Demo Builder engine', () => {
     it("refuses the service's fields, which would name a pack this save never writes", async () => {
         const result = await exportHandlers['start-datapack-export'](makeImportHarness(project()).context, { datapackName: 'mine', version: '1', selections: PICKS, confirm: true });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/datapackName, version cannot be sent/u) });
+        expect(result).toMatchObject({
+            success: false,
+            error: "A save goes into My Datapacks under this project's datapack or a new name, so it can't name another datapack.",
+            agentDetail: expect.stringMatching(/datapackName, version cannot be sent/u),
+        });
         expect(mockedSave).not.toHaveBeenCalled();
     });
 
@@ -246,7 +259,11 @@ describe('the export door with Demo Builder engine', () => {
     it('refuses a kind that cannot be listed for picking, naming those that can', async () => {
         const result = await exportHandlers['list-datapack-export-items'](makeImportHarness(project()).context, { dataType: 'orders' });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringMatching(/^Choose what to list: one of products, giftcards, categories/u) });
+        expect(result).toMatchObject({
+            success: false,
+            error: "That data type can't be listed for picking.",
+            agentDetail: expect.stringMatching(/^Choose what to list: one of products, giftcards, categories/u),
+        });
         expect(mockedList).not.toHaveBeenCalled();
     });
 });
@@ -301,7 +318,7 @@ describe('count-datapack-export-items', () => {
     });
 
     it("answers a failure when the store cannot be opened, for the list's read to report", async () => {
-        mockedCount.mockRejectedValue(new StoreChangesError('Choose the website and store view to install into first.'));
+        mockedCount.mockRejectedValue(new StoreChangesError(plain('Choose the website and store view to install into first.')));
 
         const result = await exportHandlers['count-datapack-export-items'](makeImportHarness(project()).context, {});
 

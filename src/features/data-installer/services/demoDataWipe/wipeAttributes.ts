@@ -40,6 +40,7 @@ import { carriersOf } from '../demoBuilderEngine/attributeHolds';
 import { removeAttributeSet } from '../demoBuilderEngine/attributeSetsKind';
 import { readOrNull, segment } from '../demoBuilderEngine/kindContext';
 import { type RemovalAccess, productsWhere } from '../demoBuilderEngine/removers';
+import { PlainError, plainLine } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import { ERP_ATTRIBUTE_CODES } from '@/features/app-builder/services/storePreparation/erpAttributesSetup';
 import type { CommerceRuleCondition, CommerceSalesRule } from '@/types/commerceSalesRule';
@@ -195,6 +196,6 @@ export async function decideAttributes(get: CommerceGet, inputs: AttributeInputs
  */
 export async function removeEmptySet(commerce: RemovalAccess, set: GoingSet): Promise<void> {
     const still = await productsWhere(commerce.get, 'attribute_set_id', String(set.id));
-    if (still.length > 0) throw new Error(`${still.length} products are still in it, and removing it would delete them`);
+    if (still.length > 0) throw new PlainError(plainLine`${still.length} products are still in it, and removing it would delete them`);
     await removeAttributeSet(commerce.send, String(set.id));
 }

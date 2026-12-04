@@ -173,6 +173,14 @@ describe('a dense row', () => {
         expect(container.querySelector('.work-row-text')?.children).toHaveLength(1);
     });
 
+    // DI-33: the text was as wide as the row's name, so a reason shown whole under "Products" broke
+    // to about one word a line. jsdom lays nothing out, so this reads the stylesheet.
+    it('gives a reason the whole row to wrap in, not the width of the name', () => {
+        const text = ruleFor('.work-row--dense .work-row-text');
+        expect(text).toMatch(/flex:\s*1;/);
+        expect(text).toMatch(/min-width:\s*0;/);
+    });
+
     it('never wraps or cuts a line short, and holds room for the second line in every column', () => {
         expect(ruleFor('.work-row--dense .work-row-text')).toMatch(/white-space:\s*nowrap/);
         expect(ruleFor('.work-row--dense .work-row-text')).not.toMatch(/overflow|ellipsis/);

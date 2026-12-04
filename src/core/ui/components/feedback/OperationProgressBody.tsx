@@ -25,7 +25,7 @@ import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { cn } from '@/core/ui/utils/classNames';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
 import { endStatus, endsClean, type RunEnding } from '@/core/ui/utils/runEnding';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { PREPARING, rowsLines } from '@/core/utils/runStage';
 import { stageLine } from '@/core/utils/stageLine';
 import type { OperationChange, OperationPrompt, OperationProgressPayload, OperationRow } from '@/types/webviewPayloads';
@@ -48,10 +48,10 @@ export interface OperationProgressBodyProps {
 /** How a run ended, as its body draws it: the mark and the words under it. */
 export interface RunOutcome {
     status?: ModalStatus;
-    outcome: string;
+    outcome: PlainText;
 }
 
-const NO_OUTCOME: RunOutcome = { outcome: '' };
+const NO_OUTCOME: RunOutcome = { outcome: plain('') };
 
 /** The one row that changes: a question, a failure, or where the work has got to. */
 /**
@@ -248,7 +248,7 @@ export interface ProgressFrame {
     title: string;
     status?: ModalStatus;
     /** Once it ended: what happened, for the body under the mark. */
-    outcome?: string;
+    outcome?: PlainText;
 }
 
 /**
@@ -262,8 +262,8 @@ export function progressFrame(a: {
     title: string;
     /** What the run is about: the end's title ("Storefront", "My Luma"). */
     thing: string;
-    successTitle: string;
-    failureTitle: string;
+    successTitle: PlainText;
+    failureTitle: PlainText;
     prompt?: OperationPrompt;
     failed: boolean;
     succeeded: boolean;

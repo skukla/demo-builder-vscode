@@ -12,7 +12,9 @@ import { DataResult } from '@/types/results';
  *
  * BREAKING CHANGE: Now uses canonical DataResult<T> type.
  * - On success: data contains { meshId, endpoint }
- * - On failure: error field contains error message
+ * - On failure: `error` is the sentence a person reads and `agentDetail` the CLI's own words. A
+ *   caller that throws it on passes both (`new PlainError(error, agentDetail)`): Retry is decided on
+ *   the raw words.
  *
  * @example Success
  * { success: true, data: { meshId: 'abc', endpoint: 'https://...' } }

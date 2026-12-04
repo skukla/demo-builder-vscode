@@ -26,6 +26,7 @@
  * @module features/project-creation/ui/components/commerceSectionValidity
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import {
     filterGroupsForSection,
     type ConnectStoreSection,
@@ -36,6 +37,7 @@ export {
     filterGroupsForSection,
     isConnectionGroup,
 } from '@/features/components/config/storeFieldHelpers';
+
 export type { ConnectStoreSection } from '@/features/components/config/storeFieldHelpers';
 
 /** Per-section verdicts. A section with no fields is valid, not unfinished. */
@@ -64,7 +66,7 @@ const SECTIONS: ConnectStoreSection[] = [
  */
 export function computeCommerceSectionValidity(
     serviceGroups: ServiceGroup[],
-    validationErrors: Record<string, string>,
+    validationErrors: Record<string, PlainText>,
 ): CommerceSectionValidity {
     const validity = {} as CommerceSectionValidity;
 

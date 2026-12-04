@@ -208,13 +208,17 @@ describe('SetupGuideModal', () => {
     it('shows a failed check, and one that could not tell, as an amber banner with what it found', async () => {
         await renderGuide([
             step({ id: 'p', title: 'Step P', checkable: true, note: 'Payment on Account is off for the acme website.', lastCheck: 'failed' }),
-            step({ id: 'q', title: 'Step Q', checkable: true, note: 'Could not check: Commerce REST answered HTTP 503.', lastCheck: 'unknown' }),
+            step({ id: 'q', title: 'Step Q', checkable: true, note: 'Could not check: Sign in to Adobe again.', lastCheck: 'unknown' }),
+            step({ id: 'r', title: 'Step R', checkable: true, note: 'Could not check.', lastCheck: 'unknown' }),
         ]);
         expect(says()).toBe('Not set upPayment on Account is off for the acme website.');
         expect(status()).not.toHaveClass('inline-notice--info');
         fireEvent.click(screen.getByRole('tab', { name: 'Step Q' }));
         // The check's own "Could not check:" lead is not repeated beside the badge that says it.
-        expect(says()).toBe("Couldn't checkCommerce REST answered HTTP 503.");
+        expect(says()).toBe("Couldn't checkSign in to Adobe again.");
+        // With no cause to add, the banner's title says it all.
+        fireEvent.click(screen.getByRole('tab', { name: 'Step R' }));
+        expect(says()?.trim()).toBe("Couldn't check");
     });
 
     it('says only Not set up before a check has run, and Skipped on a skipped step', async () => {

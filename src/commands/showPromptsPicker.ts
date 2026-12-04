@@ -1,9 +1,8 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { showWebviewQuickPick } from '@/core/utils/quickPickUtils';
-import { readMergedAiPrompts } from '@/features/dashboard/handlers/aiHandlers';
+import { listAiPrompts } from '@/features/dashboard/handlers/aiPromptHandlers';
 import type { AiPrompt } from '@/types/base';
-import type { HandlerContext } from '@/types/handlers';
 
 /** Max characters of a prompt body shown inline (as the row description). */
 const PROMPT_PREVIEW_MAX_LENGTH = 70;
@@ -37,9 +36,9 @@ export class ShowPromptsPickerCommand extends BaseCommand {
     public async execute(): Promise<void> {
         const project = (await this.stateManager.getCurrentProject()) ?? undefined;
 
-        const prompts = readMergedAiPrompts(this.handlerContext(), project);
+        const prompts = listAiPrompts({ context: this.context }, project);
         const selected = await showWebviewQuickPick<PromptPickerItem>(this.buildItems(prompts), {
-            title: `Prompts: ${project?.name ?? 'No project'}`,
+            title: 'Prompts',
             placeholder: PICKER_PLACEHOLDER,
             matchOnDescription: true,
         });
@@ -50,7 +49,7 @@ export class ShowPromptsPickerCommand extends BaseCommand {
     }
 
     /**
-     * Build the menu: prompt rows (pinned first via the merge) → "Manage
+     * Build the menu: prompt rows (the pinned first) → "Manage
      * prompts…". Creating, editing, deleting, and pinning all live in the
      * prompt library, reached via "Manage prompts…".
      */
@@ -91,15 +90,5 @@ export class ShowPromptsPickerCommand extends BaseCommand {
         return text.length > PROMPT_PREVIEW_MAX_LENGTH
             ? `${text.slice(0, PROMPT_PREVIEW_MAX_LENGTH)}…`
             : text;
-    }
-
-    /**
-     * The one field `readMergedAiPrompts` declares (its parameter is a
-     * `Pick<HandlerContext, 'context'>`), so no widening cast — and if the
-     * helper ever grows a new dependency, this stops compiling instead of
-     * handing it `undefined`.
-     */
-    private handlerContext(): Pick<HandlerContext, 'context'> {
-        return { context: this.context };
     }
 }

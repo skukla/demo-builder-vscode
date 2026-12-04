@@ -13,6 +13,7 @@
  * (`prewarmCatalog`, wired by the deps factory and asserted there).
  */
 
+import { plain, PlainError } from '@/core/utils/plainText';
 import { COMPONENT_IDS } from '@/core/constants';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { applyCatalogMenuStep, type CatalogMenuSite } from '@/features/eds/services/catalogMenu/catalogMenuStep';
@@ -49,6 +50,7 @@ function project(overrides: Partial<Project> = {}): Project {
     return createMockProject({
         name: 'shop',
         path: '/p/shop',
+        selectedStack: 'eds-accs',
         componentSelections: { backend: 'adobe-commerce-accs' },
         componentConfigs: { 'adobe-commerce-accs': { ACCS_WEBSITE_CODE: 'citisignal' } },
         commerceStoreStructure: {
@@ -96,6 +98,7 @@ async function setUp(
         menuLine: async () => 'commerce' as const,
         overlay: true,
         categoryPages: helix.host,
+        logger: createMockLogger(),
     };
     await applyCatalogMenuStep(p, catalogMenu);
     s.written.length = 0;
@@ -116,6 +119,7 @@ async function setUp(
             pages: s.port,
             hasBlock: async () => true,
             readCategories: async () => NEW_STORE,
+            logger,
             menuLine: async () => 'commerce' as const,
             overlay: true,
             categoryPages: {
@@ -161,6 +165,16 @@ describe('replaceStoreScopePages', () => {
         expect(result.lines).toStrictEqual([]);
         expect(p.edsStorefrontState?.catalogPagesPending).toBeUndefined();
         expect(p.edsStorefrontStatusSummary).toBe('published');
+    });
+
+    it('leaves the storefront out of date when a setting was saved since the publish began (EDS-76)', async () => {
+        const p = project({ componentConfigs: { 'adobe-commerce-accs': { ACCS_WEBSITE_CODE: 'saved-since' } } });
+        const { deps } = await setUp(p);
+
+        await replaceStoreScopePages(p, deps);
+
+        expect(p.edsStorefrontState?.catalogPagesPending).toBeUndefined();
+        expect(p.edsStorefrontStatusSummary).toBe('stale');
     });
 
     it('hands the removal the Helix site by GitHub owner and repo', async () => {
@@ -229,7 +243,7 @@ describe('replaceStoreScopePages', () => {
                 succeeded: 0,
                 failed: 0,
                 skipped: true,
-                skipReason: 'empty catalog',
+                skipReason: plain('empty catalog'),
             })),
         });
 
@@ -245,21 +259,22 @@ describe('replaceStoreScopePages', () => {
         const p = project();
         const { deps } = await setUp(p, {
             publishProductPages: jest.fn(async () => {
-                throw new Error('Catalog Service timed out');
+                throw new Error('ETIMEDOUT 10.0.0.1:443');
             }),
             persist: jest.fn(async () => {
                 throw new Error('disk full');
             }),
         });
         deps.catalogMenu.readCategories = async () => {
-            throw new Error('Catalog Service returned HTTP 503');
+            throw new PlainError(plain('Catalog Service returned an error'), 'Catalog Service returned HTTP 503');
         };
 
         const result = await replaceStoreScopePages(p, deps);
 
         expect(result.sentence).toContain('30 old product pages removed.');
-        expect(result.sentence).toContain('Category pages not published (Catalog Service returned HTTP 503).');
-        expect(result.sentence).toContain('Product pages were not published (Catalog Service timed out).');
+        expect(result.sentence).toContain('Category pages not published (Catalog Service returned an error).');
+        expect(result.sentence).toContain('Product pages were not published');
+        expect(result.sentence).not.toMatch(/ETIMEDOUT|503/);
     });
 
     // Named as the same jobs are everywhere else (progress vocabulary slice 3, owner

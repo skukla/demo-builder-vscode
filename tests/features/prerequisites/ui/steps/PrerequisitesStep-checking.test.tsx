@@ -7,7 +7,7 @@ import '@testing-library/jest-dom';
 import {
     baseState,
     baseStateWithSelectedStack,
-    mockPostMessage,
+    mockRequest,
     resetAllMocks,
     setupMessageCallbacks,
     setupScrollMock,
@@ -68,7 +68,7 @@ describe('PrerequisitesStep - Happy Path Checking', () => {
             </Provider>
         );
 
-        expect(mockPostMessage).toHaveBeenCalledWith('check-prerequisites', {
+        expect(mockRequest).toHaveBeenCalledWith('check-prerequisites', {
             isRecheck: false,
             selectedStack: undefined,
             selectedOptionalDependencies: [],
@@ -91,7 +91,7 @@ describe('PrerequisitesStep - Happy Path Checking', () => {
 
         // Handler derives componentSelection from selectedStack via stacks.json,
         // and honors the user's optional-dependency picks (mesh, etc.)
-        expect(mockPostMessage).toHaveBeenCalledWith('check-prerequisites', {
+        expect(mockRequest).toHaveBeenCalledWith('check-prerequisites', {
             isRecheck: false,
             selectedStack: 'headless-paas',
             selectedOptionalDependencies: [],

@@ -158,7 +158,7 @@ describe('an install that ended with a problem, on its steps', () => {
     it('says where Install stopped, keeps the reason on the type, and leaves Verify not run', () => {
         const shown = ended({
             variant: 'error',
-            title: "Couldn't Install Luma",
+            title: plain("Couldn't Install Luma"),
             run: RUN,
             tookMs: 182_000,
         });
@@ -179,7 +179,7 @@ describe('an install that ended with a problem, on its steps', () => {
         };
         const shown = ended({
             variant: 'warning',
-            title: 'Luma Installed',
+            title: plain('Luma Installed'),
             run,
             lead: plain('Luma is in Tailspin Test Store.'),
         });
@@ -198,7 +198,7 @@ describe('an install that ended with a problem, on its steps', () => {
     it('ends Verify on what the check found when the record has one', () => {
         const shown = ended({
             variant: 'warning',
-            title: 'Luma Installed',
+            title: plain('Luma Installed'),
             run: { ...ALL_IN, check: CHECK },
         });
 
@@ -213,8 +213,9 @@ describe('an install that ended with a problem, on its steps', () => {
             perType: { categories: 'error', products: 'error', source_items: 'error' },
             stoppedAt: undefined,
             reason: 'Choose the website and store view to install into first.',
+            shown: plain('Choose the website and store view to install into first.'),
         };
-        const shown = ended({ variant: 'error', title: "Couldn't Install Luma", run });
+        const shown = ended({ variant: 'error', title: plain("Couldn't Install Luma"), run });
 
         const reason = shown.getByText('Choose the website and store view to install into first.');
         expect(reason.closest('.work-row')).toHaveTextContent('Install ZZ Test Root DB12, 1');
@@ -234,14 +235,14 @@ describe('the window size', () => {
     });
 
     it('stays small for a clean end', () => {
-        renderRun({ ended: { variant: 'success', title: 'Luma Installed', finished: true } });
+        renderRun({ ended: { variant: 'success', title: plain('Luma Installed'), finished: true } });
 
         expect(size()).toBe('S');
     });
 
     it('is large for an end that lists its steps', () => {
         const run: ImportJobRecord = { ...RECORD, outcome: 'partial', stoppedAt: 'products', perType: { products: 'error' } };
-        renderRun({ ended: { variant: 'error', title: "Couldn't Install Luma", run } });
+        renderRun({ ended: { variant: 'error', title: plain("Couldn't Install Luma"), run } });
 
         expect(size()).toBe('L');
     });
@@ -250,7 +251,7 @@ describe('the window size', () => {
 // Step 03, S7 (decisions J5-2): an uninstall is drawn as steps, never a spinner.
 describe('an uninstall', () => {
     const UNINSTALL = {
-        title: 'Uninstalling My Luma',
+        title: plain('Uninstalling My Luma'),
         installing: { name: 'My Luma', version: 'v1' },
     };
     const RUNNING: ImportJobRecord = {
@@ -296,13 +297,14 @@ describe('an uninstall', () => {
             ...RUNNING,
             outcome: 'error',
             reason: 'Commerce refused the category Gear.',
+            shown: plain('Commerce refused the category Gear.'),
         };
         const shown = renderRun({
             ...UNINSTALL,
-            title: "Couldn't Uninstall My Luma",
+            title: plain("Couldn't Uninstall My Luma"),
             ended: {
                 variant: 'error',
-                title: "Couldn't Uninstall My Luma",
+                title: plain("Couldn't Uninstall My Luma"),
                 run,
                 action: 'retry',
                 tookMs: 61_000,
@@ -321,7 +323,7 @@ describe('an uninstall', () => {
 // in the corner mid-install. It takes the run window over, as the house progress window's do.
 describe('a question the run is paused on', () => {
     const QUESTION = {
-        title: "One Step in the Admin to Show Frescopa's Categories",
+        title: plain("One Step in the Admin to Show Frescopa's Categories"),
         message: 'In Stores > All Stores > Tailspin Test Store, set Root Category to Frescopa, then Save Store.',
         actions: ['Open Admin', "I've Done It", 'Skip for Now'],
     };

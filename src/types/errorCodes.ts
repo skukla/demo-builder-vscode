@@ -42,6 +42,8 @@ export enum ErrorCode {
     AUTH_INVALID = 'AUTH_INVALID',
     /** User lacks required permissions */
     AUTH_FORBIDDEN = 'AUTH_FORBIDDEN',
+    /** The GitHub account is one a company manages, which can't do this: switch accounts */
+    GITHUB_ACCOUNT_MANAGED = 'GITHUB_ACCOUNT_MANAGED',
     /** No App Builder access for this org */
     AUTH_NO_APP_BUILDER = 'AUTH_NO_APP_BUILDER',
     /** Organization validation failed */
@@ -187,6 +189,7 @@ export function getErrorTitle(code: ErrorCode): string {
         [ErrorCode.AUTH_EXPIRED]: 'Session expired',
         [ErrorCode.AUTH_INVALID]: 'Authentication failed',
         [ErrorCode.AUTH_FORBIDDEN]: 'Access denied',
+        [ErrorCode.GITHUB_ACCOUNT_MANAGED]: 'Wrong GitHub account',
         [ErrorCode.AUTH_NO_APP_BUILDER]: 'App Builder access required',
         [ErrorCode.AUTH_ORG_INVALID]: 'Organization unavailable',
         [ErrorCode.ORG_MISMATCH]: 'Wrong organization',

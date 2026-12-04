@@ -17,6 +17,7 @@
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { openUrl } from '@/core/utils/browserUtils';
 import { maskEmail } from '@/core/utils/maskEmail';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsServiceCache';
 import { waitForConfigAccess } from '@/features/eds/services/configService/configAccessRecovery';
@@ -79,7 +80,7 @@ function ok(data: SiteAccessView | SiteAccessChangeResult): HandlerResponse {
     return { success: true, data };
 }
 
-function refuse(error: string): HandlerResponse {
+function refuse(error: PlainText): HandlerResponse {
     return { success: false, error };
 }
 
@@ -131,10 +132,10 @@ function cleanEmail(payload?: EmailPayload): string | undefined {
 async function change(
     context: HandlerContext,
     payload: EmailPayload | undefined,
-    run: (email: string, project: Project | undefined) => Promise<SiteAccessNotice | string>,
+    run: (email: string, project: Project | undefined) => Promise<SiteAccessNotice | PlainText>,
 ): Promise<HandlerResponse> {
     const email = cleanEmail(payload);
-    if (!email) return refuse('That is not an email address.');
+    if (!email) return refuse(plain('That is not an email address.'));
     const project = await storefrontProject(context);
     const outcome = await run(email, project);
     if (typeof outcome === 'string') return refuse(outcome);
@@ -146,8 +147,8 @@ function logChange(context: HandlerContext, notice: SiteAccessNotice, loggable: 
     if (notice.tone === 'success') context.logger.info(`[Site Access] ${loggable}`);
 }
 
-const NO_STOREFRONT = 'This project has no Edge Delivery storefront to manage.';
-const NO_TARGET = 'Name the DA.live organization and site first.';
+const NO_STOREFRONT = plain('This project has no Edge Delivery storefront to manage.');
+const NO_TARGET = plain('Name the DA.live organization and site first.');
 
 export const siteAccessHandlers = defineHandlers({
     getSiteAccess: async (context: HandlerContext, payload?: TargetPayload): Promise<HandlerResponse> =>
@@ -157,7 +158,7 @@ export const siteAccessHandlers = defineHandlers({
         change(context, payload, async (email, project) => {
             if (!project) return NO_STOREFRONT;
             const result = await addSiteAdmin(project, email, context.context, context.logger);
-            const notice = adminChangeNotice(result, `${email} can now administer this site.`);
+            const notice = adminChangeNotice(result, plainLine`${plainName(email)} can now administer this site.`);
             logChange(context, notice, `${maskEmail(email)} can now administer this site.`);
             return notice;
         }),
@@ -166,7 +167,7 @@ export const siteAccessHandlers = defineHandlers({
         change(context, payload, async (email, project) => {
             if (!project) return NO_STOREFRONT;
             const result = await removeSiteAdmin(project, email, context.context, context.logger);
-            const notice = adminChangeNotice(result, `${email} is no longer a configuration admin.`);
+            const notice = adminChangeNotice(result, plainLine`${plainName(email)} is no longer a configuration admin.`);
             logChange(context, notice, `${maskEmail(email)} is no longer a configuration admin.`);
             return notice;
         }),
@@ -176,8 +177,8 @@ export const siteAccessHandlers = defineHandlers({
             const target = readerTarget(project, payload);
             if (!target) return NO_TARGET;
             const result = await addContentReader(target, email, context.context, context.logger);
-            const landed = `can now read ${target.site}'s content on DA.live.`;
-            const notice = readerChangeNotice(result, `${email} ${landed}`);
+            const landed = plainLine`can now read ${plainName(target.site)}'s content on DA.live.`;
+            const notice = readerChangeNotice(result, plainLine`${plainName(email)} ${landed}`);
             logChange(context, notice, `${maskEmail(email)} ${landed}`);
             return notice;
         }),
@@ -187,8 +188,8 @@ export const siteAccessHandlers = defineHandlers({
             const target = readerTarget(project, payload);
             if (!target) return NO_TARGET;
             const result = await removeContentReader(target, email, context.context, context.logger);
-            const landed = `no longer reads ${target.site}'s content.`;
-            const notice = readerChangeNotice(result, `${email} ${landed}`);
+            const landed = plainLine`no longer reads ${plainName(target.site)}'s content.`;
+            const notice = readerChangeNotice(result, plainLine`${plainName(email)} ${landed}`);
             logChange(context, notice, `${maskEmail(email)} ${landed}`);
             return notice;
         }),
@@ -224,7 +225,7 @@ export const siteAccessHandlers = defineHandlers({
         payload?: { id?: SiteAccessLink['id'] },
     ): Promise<HandlerResponse> => {
         const id = payload?.id;
-        if (!id || !Object.prototype.hasOwnProperty.call(LINK_URLS, id)) return refuse('Unknown link.');
+        if (!id || !Object.prototype.hasOwnProperty.call(LINK_URLS, id)) return refuse(plain('Unknown link.'));
         await openUrl(LINK_URLS[id]);
         return { success: true };
     },

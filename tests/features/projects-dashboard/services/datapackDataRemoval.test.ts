@@ -101,6 +101,6 @@ describe('removing it before the delete', () => {
     it("names the SC's own pack the changes were saved into, and lets the delete go on", async () => {
         mockedRemove.mockResolvedValue({ savedInto: plain('My Luma') });
 
-        await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({ saved: 'Saved to My Luma.' });
+        await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({ note: 'Saved to My Luma.' });
     });
 });

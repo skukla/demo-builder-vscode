@@ -5,10 +5,9 @@ owner's dev host, and marked with its result and date. The cut waits until every
 **passed**, or the owner has moved it out by name.
 
 Filed 2026-11-29, extended 2026-11-30 to cover everything on develop since beta.153. Build under
-test: develop at `2a4ad10f2` (EDS-71 merged in `1f8dee6c3`). Sections 10 and 11 cover the DI-24
-follow-ups (merged in `ec8524745`) and DI-25, which is held on its branch `fix/di-25-uninstall-additions`
-and not merged until the owner confirms the new Commerce instance and its live cycle runs (DI-25,
-"Held"). Section 10 walks on develop; section 11 waits for DI-25 to merge. Live testing is paused until the owner confirms the new Commerce instance. Labels for section 1 read from the source on 2026-11-29: the dashboard's **Refresh Blocks** and **Draft Examples**
+test: develop at `ce27bf2a2` (EDS-71 merged in `901fc15f2`). Section 10 is a placeholder for
+an item still on a branch (DI-24 follow-ups): it is not on this build and is not walked until it
+merges. Section 11 (DI-25) is walked on its own branch's build, before it merges. Labels for section 1 read from the source on 2026-11-29: the dashboard's **Refresh Blocks** and **Draft Examples**
 (`StorefrontZone.tsx`), the "How to use:" paragraph (`shippedBlockExamples.ts`), the promote refusal
 (`commercePages.ts`, `blockToolHandlers.ts`).
 
@@ -21,6 +20,24 @@ and not merged until the owner confirms the new Commerce instance and its live c
 - A failure is written here with what was seen, then fixed, then the test is walked again.
 
 Mark each test's **Result** line: `passed 2026-MM-DD`, or `failed 2026-MM-DD: what happened`.
+
+## Steps at the cut, beside `cut-release`
+
+**Release the pop-up links fix (EDS-93; owner 2026-12-03: "Yes, with beta.154").** The patch
+`modal-links-open` waits on the branch `fix/pop-up-links` of `skukla/eds-demo-patches`. Don't merge it
+before the cut: a push to that repository's `main` that changes a patch list publishes a release by
+itself, and that release reaches SCs at once.
+
+1. Publish beta.154 as `cut-release` says.
+2. The same day, merge `fix/pop-up-links` into `main` of `eds-demo-patches` and push.
+3. Wait for its **LKG drift gate** run: green, and a new release published.
+4. Wait for the **Patch canary** run that follows: `modal-links-open` says "works".
+5. Walk test 15.1.
+
+Why after the release and not before: only because the owner tied the two together. Nothing breaks
+the other way round. Creation, reset and a storefront update put in every released patch that fits,
+whether `demo-packages.json` names it or not (`storefrontRepairs.ts`, in beta.153 too). So after step 3
+an SC still on beta.153 gets the fix as well.
 
 ## Found during the walk
 
@@ -302,88 +319,404 @@ one short check. The owner may strike it.
 
 **Result:**
 
-## 10. Clear finishes what other datapacks freed; removal screens use plain words (DI-24 follow-ups)
+## 10. DI-24 follow-ups (PLACEHOLDER: on a branch, not on develop)
 
-Merged in `ec8524745`. Code: `demoDataInstanceRounds.ts`, `engineRemoval.ts`, `clearDemoDataWords.ts`,
-`resetDatapackStep.ts`. Starts on the owner's go. Writes to Commerce. Ends back at zero.
+Do not walk until merged. The labels below are drafted from the plan, not read from source. Read
+them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.ts`,
+`batchWords.ts`). Starts on the owner's go. Writes to Commerce. Ends back at zero.
 
-#### 10.1 Clear Commerce Instance takes a company another datapack emptied
+#### 10.1 Clear Commerce Instance clears a datapack that kept something
 
-1. Two throwaway projects on one Commerce instance, each with its own B2B datapack installed. In
-   Admin, move a customer that project B's datapack made into a company project A's datapack made.
-2. Run **Clear Commerce Instance** on their websites.
-3. Expect both datapacks uninstalled, A's company gone (it is uninstalled again once B's datapack has
-   taken the customer out), and the websites empty.
-
-**Result:**
-
-#### 10.2 Inside Clear, a refused delete words Clear's own retry
-
-1. Hard to force live; if Commerce refuses part of an uninstall inside Clear Demo Data, read the
-   result.
-2. Expect "Clearing again tries again." and not "Uninstalling the datapack again tries again."
-   Expect no "Put back" settings line and no "Clear Demo Data can remove them" inside Clear.
+1. With a datapack that kept a record (for example the SC's buyer in its company), run **Clear
+   Commerce Instance**.
+2. Expect a second uninstall pass for that datapack, then the wipe. Expect the datapack's company
+   and the buyer gone at the end.
 
 **Result:**
 
-#### 10.3 Every removal screen shows plain words
+#### 10.2 A refused uninstall inside Clear offers Clear Again
 
-1. Run Reset (and, on another throwaway project, Delete) where the datapack removal keeps something
-   or stops.
-2. Expect only plain sentences on the row and in the result: no error codes, routes or Commerce's
-   own words. Demo Builder's own refusals show word for word (for example, signed in to the wrong
-   organization: "Project uses a different Adobe organization. Use "Switch IMS Org" to continue.").
+1. Make the uninstall inside Clear refuse (change the store while the window is open).
+2. Expect the button **Clear Again**, not "uninstall again". Press it and expect a clean finish.
 
 **Result:**
 
-## 11. Uninstall takes the SC's things out of the datapack's shared catalog (DI-25)
+#### 10.3 Reset and Delete use plain words
 
-**Not walkable yet: held.** `fix/di-25-uninstall-additions` is held, not merged, until the owner confirms
-the new test Commerce instance and the engine's live cycle runs on it (DI-25, "Held"). Walk this once
-it merges. What it ships: the shared-catalog detach only. An uninstall never deletes
-what the datapack did not make; the datapack's companies, customer groups and categories that hold the
-SC's things are still kept, as before (parked in DI-25, waiting on a test-store probe).
-
-Labels read from source 2026-11-30: **Uninstall** (`packMenu.ts`); the question "Uninstall My Luma?"
-and, with changes, "Save Your Changes First?" with **Uninstall Without Saving** and **Save and
-Uninstall** (`SaveFirstWindow.tsx`, `datapackWords.ts`); the clean end "My Luma" over "Uninstalled"
-(`importResult.ts`); the line "Took 1 product out of the shared catalog Gold; it stays in the
-store." (`catalogDetach.ts`). Starts on the owner's go. Writes to Commerce. Ends back at zero.
-
-#### 11.1 A product the store already had, assigned to the datapack's shared catalog
-
-1. Install a B2B datapack that makes a shared catalog. In Commerce Admin, assign to that catalog one
-   product the store had before the install, and one category.
-2. Open the datapack's menu and pick **Uninstall**. Expect the question unchanged from beta.153: it
-   names only changes to the datapack's own records, nothing about what was assigned.
-3. Confirm. Expect the end "My Luma" over "Uninstalled", with the line "Took 1 product and 1 category
-   out of the shared catalog <name>; they stay in the store."
-4. In Commerce Admin, expect the shared catalog gone, and the product and the category still there.
+1. Run Reset on a project whose datapack removal fails or stops, then Delete on another.
+2. Expect plain wording in the result. Expect none of Commerce's raw words (error codes, field
+   names, "Unknown Error").
 
 **Result:**
 
-#### 11.2 What is still kept
+## 11. Uninstall takes your things out of the datapack's shared catalog (DI-25)
+
+**Held on its branch.** Walk this on a build of `fix/di-25-uninstall-additions`, not on develop. It
+merges only after 11.1 to 11.4 pass. Starts on the owner's go. Writes to Commerce. Ends back at zero.
+
+What changes for the SC: you put a product or a category of your own in a shared catalog the datapack
+made. Before, Uninstall kept that catalog. Now Uninstall takes your things out of it first, the catalog
+goes, and your things stay in the store.
+
+Labels read from the source on 2026-12-03: **Uninstall** (`packMenu.ts`), "Uninstall <datapack>?" with
+**Review Records** and a red **Uninstall** (`JobSummaryWindow.tsx`), the end "<datapack>" over
+"Uninstalled" (`importResult.ts`), **Uninstall Datapack** (`datapackWords.ts`), and the "Took …" line
+(`catalogDetach.ts`).
+
+Needs a store with a product, a category and a company that were there before the datapack, and a B2B
+datapack that makes a shared catalog. Below, "the catalog" is that shared catalog.
+
+#### 11.1 Install, then install again
+
+1. Ask the agent to install the datapack (`install_datapack`). Expect its check to say everything
+   matches.
+2. Ask it to preview installing the same datapack again (`preview_datapack_changes`). Expect nothing to
+   add, update or remove.
+3. Install it again. Expect no "Took out" line in the note and no `leftOut` in the check.
+
+**Result:**
+
+#### 11.2 Your product and category stay, the catalog goes
+
+1. Have the agent read what the catalog holds (`run_commerce_rest`, `sharedCatalog/<id>/products` and
+   `sharedCatalog/<id>/categories`). Note both lists here.
+2. In Commerce Admin, assign your own product to the catalog. Then have the agent assign your own
+   category by itself (`write_commerce_rest`, `POST sharedCatalog/<id>/assignCategories`). The category
+   must hold a product that is not in the catalog.
+3. Read both lists again. Note whether assigning the category also brought its products in.
+4. Have the agent send the same category assignment again. Expect no error and the same lists.
+5. Have the agent unassign the category (`unassignCategories`) and read both lists, then unassign it
+   once more. Note whether products left with it, and what Commerce answers the second time. Then assign
+   it again.
+6. Open the datapack's menu in **Datapacks** and pick **Uninstall**. Expect "Uninstall <datapack>?" with
+   nothing in it about your product or category. Open **Review Records**. Expect the catalog under what
+   goes.
+7. Press **Uninstall**. Expect "Uninstalled", with "Took 1 product and 1 category out of the shared
+   catalog <name>; they stay in the store." If step 3 showed products coming in with the category, expect
+   them counted too. Note how long the uninstall took.
+8. In Commerce Admin, expect the catalog gone, and your product and your category still there.
+
+**Result:**
+
+#### 11.3 A catalog that stays is left exactly as it was
+
+1. Install the datapack again. In Commerce Admin, assign your own product and your own company to the
+   catalog.
+2. Ask the agent to uninstall the datapack (`uninstall_datapack`). Expect its note to name the catalog as
+   kept, and no "Took … out of the shared catalog" line.
+3. In Commerce Admin, expect the catalog still there with your product and your company in it.
+4. Back to zero: take your company out of the catalog in Commerce Admin, then uninstall again. Expect
+   "Took 1 product out of the shared catalog <name>; it stays in the store." and the catalog gone.
+
+**Result:**
+
+#### 11.4 Reset does the same
+
+1. Install the datapack in a throwaway project, and assign your own product and category to the catalog.
+2. Ask the agent to reset the project and uninstall its datapack (`reset_project` with `removeData`).
+   Expect its answer to say "Its datapack was uninstalled. Took 1 product and 1 category out of the
+   shared catalog <name>; they stay in the store."
+3. In Commerce Admin, expect the catalog gone, and your product and category still there.
+4. Repeat step 1. On the projects list, pick **Reset** for the project and tick **Uninstall Datapack**.
+   Expect a green row that says "Took 1 product and 1 category out of the shared catalog <name>; they
+   stay in the store."
+
+**Result:**
+
+#### 11.5 Delete says it too
+
+1. Repeat step 1 of 11.4. On the projects list, pick **Delete** for the project and tick **Uninstall
+   Datapack**.
+2. Expect the project deleted, and its row to say the same "Took …" line as in 11.4.
+3. In Commerce Admin, expect the catalog gone, and your product and category still there.
+
+**Result:**
+
+#### 11.6 What still stays
 
 1. Install the datapack again. In Commerce Admin, add your own buyer to the datapack's company.
-2. Pick **Uninstall**. Expect the company kept, named in the result ("Kept the company <name> ...: it
-   holds 1 customer you added."), and the buyer still there, never deleted.
+2. Pick **Uninstall**. Expect the result to name the company as kept, and the buyer still in it.
+3. Back to zero: delete your buyer in Commerce Admin, then uninstall again. Expect "Uninstalled", and the
+   company gone.
 
 **Result:**
 
-#### 11.3 A catalog kept for another reason is left exactly as it was
+## 12. A datapack over a store that already has its yes/no attributes (DI-32)
 
-1. Install the datapack again. In Commerce Admin, assign a product the store already had to the
-   datapack's shared catalog, and also assign a company the store already had to it.
-2. Pick **Uninstall**. Expect the catalog kept (the result names it), no "Took … out of the shared
-   catalog" line, and in Commerce Admin the product still assigned to the catalog, exactly as before.
+Labels as in sections 2 and 3. Needs the new Commerce instance, with nothing of Carvello in it. Starts
+on the owner's go. Writes to Commerce. Ends back at zero, with the Data Installer's own data removed in
+12.3.
+
+Not checked live before this: that Commerce does not keep an option sent to a yes/no attribute, and that
+the packs corrected in the library on 2026-12-03 install over a Data Installer store.
+
+#### 12.1 Carvello into an empty store, then again
+
+1. Install Carvello from My Datapacks. Expect a plain "Installed", with no rows "not added".
+2. In Commerce Admin, open the attribute **Winter Tire?** Expect a Yes/No attribute. Open a tire
+   and expect its Winter Tire? value as the datapack has it.
+3. Ask the agent to preview installing Carvello again (`preview_datapack_changes`). Expect nothing
+   to add, update or remove, and no attribute options counted.
+4. Install Carvello again. Expect "Installed", no "Took out" line, and nothing not added.
+5. **Uninstall** it. Expect "Uninstalled", and Winter Tire? gone from Commerce Admin.
 
 **Result:**
 
-#### 11.4 Reset and Delete say it too
+#### 12.2 Carvello over a store the Data Installer filled
 
-1. Repeat step 1 of 11.1 in a throwaway project, then Reset it with Uninstall Datapack ticked. Expect
-   the row to say "Its datapack was uninstalled. Took 1 product … out of the shared catalog <name>; …".
-2. Repeat on another throwaway project with Delete and Uninstall Datapack ticked. Expect the row to say
-   the same line.
+1. Install Carvello with the Data Installer service, into the same store.
+2. Install Carvello from My Datapacks. Expect it to finish. Before this fix it stopped at
+   Attributes over the option "string".
+3. Expect no row "not added" because of an attribute or an option. Expect the products the store
+   already had to be counted apart.
+4. In Commerce Admin, open Winter Tire? Expect it unchanged.
 
 **Result:**
+
+#### 12.3 The old form of the datapack, then uninstall
+
+1. Add the copy of Carvello kept from before the correction as a datapack of its own (its attributes
+   still have the option "string"), and install it over the same store.
+2. Expect it to finish as 12.2 did, with no option counted in the preview.
+3. Have the agent send the option "string" to Winter Tire? by itself (`write_commerce_rest`,
+   `POST products/attributes/winter_tire/options`), then read the attribute's options. Expect Yes and
+   No only. Note here what Commerce answered.
+4. **Uninstall** both datapacks. Expect "Uninstalled", and Winter Tire? still in Commerce Admin,
+   since the Data Installer made it.
+5. Remove the Data Installer's data with **Clear Demo Data**. Expect the store back at zero.
+
+**Result:**
+
+## 13. Screens with the chat open (PL-123, DI-33)
+
+On develop. Look only, no cloud calls, except 13.2. Walk with the chat panel open beside the editor,
+then drag the editor between narrow (about 700 pixels) and wide. The pictures these are checked
+against came from a test browser on a Mac, so check a real window, and a Windows one if there is one.
+
+#### 13.1 The tabs take a second line
+
+1. Start a new project and go to **Build Your Project** with an ACCS backend, so there are six
+   Commerce tabs. Narrow the editor until they do not fit.
+2. Expect the last tabs (Catalog, Datapacks) on a second line, all whole, and no scrollbar under the
+   tabs. Expect the COMMERCE label beside the first line.
+3. Widen the editor. Expect one line again, looking as before.
+4. Open **Configure** on a project with a storefront and do the same. Expect Storefront always on
+   screen.
+
+**Result:**
+
+#### 13.2 A failed install's reason can be read (DI-33)
+
+Starts on the owner's go. Writes to Commerce. Can be walked with any install that fails in this plan.
+
+1. Install a datapack and make it stop part way (turn the network off while products install).
+2. Expect the red reason under the data type that stopped, in lines as wide as its column, not one
+   word per line. Expect the rest of the list still in the window.
+
+**Result:**
+
+#### 13.3 The dashboard keeps one row of tiles
+
+Pictures to compare with: `dashboard-built-*.png` in `.rptc/plans/chat-open-layouts/`.
+
+1. Open a storefront project's dashboard with the chat closed and the editor wide. Expect the Open row
+   as it was in beta.153: icon beside the words, five tiles in one row.
+2. Open the chat, and drag the editor slowly down to about 700 pixels. Expect the five tiles always in
+   one row, in the same order. Expect each title whole, on one line. Expect no tile taller than an
+   icon, a title and one more line.
+3. Keep going until the second lines go away (under about 900 pixels). Hover **Manage Commerce**.
+   Expect "The Commerce Admin" above it. Hover **Datapacks**. Expect the datapack's whole name.
+4. Drag narrower than about 680 pixels. Expect the tiles to wrap, as they did in beta.153.
+5. Open a local demo's dashboard, stopped, chat open, then chat closed at about 1280 pixels. Expect an
+   empty place at the right end of the row, for Restart.
+6. Start it. Expect Restart to appear, and the other tiles to keep their size and shape. Stop it, and
+   expect the same the other way.
+7. Make something due (change a setting so Integrations or Restart wears its dot). Expect the dot
+   beside the icon, and its words on hover.
+
+**Result:**
+
+#### 13.4 The Prompt Library with the chat open
+
+1. Open the **Prompt Library** with the editor wide. Expect three cards across, as in beta.153.
+2. Narrow the editor to about 700 pixels. Expect two cards across, and names that were cut before
+   whole now.
+3. Search for a prompt. Expect the same two columns.
+
+**Result:**
+
+## 14. The colleague reports fixed for beta.154
+
+Built 2026-12-03 on `fix/beta-154-sc-reports`. Labels read from the source on that day.
+
+#### 14.1 Opening Datapacks with the Data Installer turned off (DI-23)
+
+1. In VS Code's settings, switch off `demoBuilder.dataInstaller.enabled`.
+2. Open **Datapacks**, then look at the **Demo Builder: Debug Logs** output.
+3. Expect the datapacks listed as before, and no `[warning]` line that says "the Data Installer is
+   turned off". A line with `[debug]` saying it is fine.
+4. Switch the setting back.
+
+**Result:**
+
+#### 14.2 A custom block library whose repository is gone (EDS-85)
+
+Use a throwaway storefront project. Applying writes to its GitHub repository, so this starts on the
+owner's go.
+
+1. In Settings, add a GitHub address that doesn't exist to `demoBuilder.blockLibraries.custom`, for
+   example `https://github.com/skukla/no-such-blocks`. Tick it in the project's **Configure**, save, and
+   answer **Later**.
+2. Run **Check for Updates** on the project and apply everything. Expect that library's row to fail with
+   "Its GitHub repository, skukla/no-such-blocks, can't be found, or has no main branch. Remove the
+   library from this project in Configure, or get access to the repository.", and every other row to go
+   ahead.
+3. Take the address out of the setting and open **Configure**. Expect the library still listed and ticked.
+4. Ask the agent: "Take the no-such-blocks library off this project." Expect VS Code to ask first, then
+   the library gone from Configure, and Check for Updates no longer offering it.
+
+**Result:**
+
+#### 14.3 A GitHub account your company manages (AI-87)
+
+Needs a company-managed GitHub account (its name ends in `_` and the company) and a personal one. Nothing
+is created before step 4.
+
+1. Sign in to github.com with the company-managed account, then connect Demo Builder to it from the
+   wizard's GitHub card. Expect the card to say the company manages the account, so it can't create the
+   storefront's repository.
+2. Ask the agent: "Which GitHub account is Demo Builder using?" Expect the account's name, and that it is
+   company-managed.
+3. Ask the agent to create a storefront project. Expect it to stop before anything is created, name the
+   account, and ask you to sign in to github.com with the personal one.
+4. Do that, then let the agent go on. Expect VS Code to ask which account first, then the project created
+   under the personal account.
+5. Connect the company-managed account again. In the wizard, go past the card and choose **Create** for a
+   new repository. Expect the refusal under the name, and **Switch GitHub Account** in Create's place.
+   Press it. Expect the repository created under the account you switch to, with no second press.
+
+**Result:**
+
+#### 14.4 An agent's project has a name with spaces (AI-86)
+
+Headless, with a stack that deploys nothing, so no cloud calls. Ends by deleting the project.
+
+1. Ask the agent: "Create a headless project called Walk Demo 154." Expect it to go ahead with that name.
+2. Expect the projects list to show "Walk Demo 154", and the project's folder to be `walk-demo-154`.
+3. Ask the agent: "Which package does Walk Demo 154 use?" Expect an answer, not "no such project".
+4. Ask the agent to delete Walk Demo 154. Expect VS Code to ask first, then the project gone.
+
+**Result:**
+
+#### 14.5 One prompt list for every project (AI-85)
+
+Look only, no cloud calls. Best on a machine that had beta.153 with prompts saved in two projects, one of
+them pinned. Before the update, note the prompts in each project.
+
+1. Install the release and reload. Close any open project, then run **Demo Builder: Manage AI Prompts**.
+   Expect the **Prompt Library** to open with "No project open", holding the prompts of both projects,
+   each once, the pinned ones first.
+2. Add a prompt. Open a project, then the library again. Expect the new prompt there.
+3. Edit a pinned prompt and save. Expect it still pinned. Unpin it. Expect it still in the list, further down.
+4. Delete one that came from a project and reload the window. Expect it still gone.
+5. Open a storefront project. Expect "Draft Block Examples" in the list, and not with a headless project.
+6. Run **Export Project Settings** on a project and open the file. Expect no prompts in it.
+
+**Result:**
+
+## 15. Pop-up links on B2B storefronts (EDS-93)
+
+Walked after the cut, once the patch's release is out (see "Steps at the cut"). Starts on the owner's
+go. Writes to GitHub and DA.live. Ends with both throwaway projects deleted.
+
+#### 15.1 A new storefront, and one from before
+
+1. Before step 2 of "Steps at the cut", create a throwaway **Starter (B2B + B2C)** storefront: the old
+   one.
+2. After step 4, create a second one: the new one.
+3. On each, add a page `/modals/size-guide` with a heading and a sentence in DA.live, and a link to
+   `/modals/size-guide` on the home page. Publish both pages.
+4. On the new one, click the link. Expect the page in a pop-up. Close it with the X and click again.
+   Expect it to open again.
+5. On the old one, click the link. Expect nothing: it does not have the fix yet.
+6. Open **Updates**. Expect a storefront update for the old one, though Adobe's template has not moved.
+   Apply it, wait for the site, and click the link. Expect the pop-up.
+7. On either, change the link to a page that does not exist under `/modals/`. Expect the click to open
+   that address as a normal page.
+
+**Result:**
+
+## 16. A block library's update replaces its blocks (EDS-91)
+
+Use a throwaway **Bodea** storefront project. It writes to that project's GitHub repository, so it starts
+on the owner's go. Ends with the project deleted.
+
+#### 16.1 Untouched blocks are replaced, edited ones stay
+
+1. Create the project. Then make it look like one an earlier Demo Builder had "updated": in its GitHub
+   repository put `blocks/triptych`, `blocks/hero-5` and `blocks/hero-6` back to the files at commit
+   `1a20868` of `skukla/bodea-source`, and change one color in `blocks/hero-6/hero-6.css`. Close the
+   project and delete the `blocksCommit` line of Bodea Blocks from its `.demo-builder.json`.
+2. Run **Check for Updates**. Expect Bodea Blocks offered, though its version has not moved.
+3. Apply it. With the setting on **Ask First**, expect the question to say a block you edited stays as it
+   is. Choose **Replace Blocks**.
+4. Expect the report to say 2 blocks were replaced with the new version, and that 1 was left as it is:
+   "hero-6 (changed since it was added)".
+5. On GitHub, expect one new commit on `main`, "chore: update Bodea Blocks (2 blocks)", with files only
+   under `blocks/triptych` and `blocks/hero-5`. Look at both blocks on the site.
+6. Run **Check for Updates** again. Expect Bodea Blocks not offered.
+7. Revert that commit on GitHub. Expect the two blocks back as they were: that is the undo.
+
+#### 16.2 The same through the agent (EDS-112)
+
+1. Delete the `blocksCommit` line again. Set **Block Libraries: Sync Behavior** to **Off**.
+2. Ask the agent: "Apply the updates for this project." Expect VS Code to ask you first, saying library
+   blocks and brand files you haven't changed are replaced. Confirm. Expect no commit on GitHub, and the agent to say
+   Bodea Blocks was left alone because the setting is Off.
+3. Set it to **Ask First** and ask again. Confirm. Expect no second question, 2 blocks replaced, and hero-6
+   named as left because it was changed.
+
+#### 16.3 A brand's theme and other files (EDS-113)
+
+1. In the project's GitHub repository put `styles/bodea-theme.css` back to its file at `v1.0.0-beta.2` of
+   `skukla/bodea-source`, change one line of `scripts/bodea-customer-group.js`, and delete
+   `scripts/submit-json.js`.
+2. Run **Check for Updates**. Expect Bodea Blocks offered, though no block is older.
+3. Apply it and choose **Replace Blocks**. Expect "1 file brought up to date: styles/bodea-theme.css", and
+   "Left 2 files as they are" naming the customer group script (changed) and submit-json (removed).
+4. Expect one commit on `main`, "chore: update Bodea Blocks (1 file)". Look at the home page on a laptop
+   screen: no sideways scroll, and every icon in the header.
+5. Run **Check for Updates** again. Expect Bodea Blocks not offered.
+6. On the owner's `bodea` project, after the owner's go: expect 8 blocks and 2 files,
+   `styles/bodea-theme.css` and `scripts/submit-json.js` (it never had that one), and nothing left alone.
+   This is what the read-only check on 3 December said.
+
+**Result:**
+
+### 14.6 Demo Builder's tools in every window (AI-84)
+
+Needs a project, and `demo-builder` not yet in `~/.copilot/mcp-config.json` (run **Demo Builder: Turn
+Off AI Tools in Every Window** if it is, then **Reset AI Onboarding** in a development window, or use
+a profile that was never asked).
+
+1. Open VS Code on any folder that is not a Demo Builder project. It asks once: "Use Demo
+   Builder from AI chats in every window, not only its own?"
+2. Press **Turn On**. The status bar says the tools are on in every window.
+3. Start a new Copilot chat in that window, in agent mode, and ask for your projects. It lists them
+   through Demo Builder.
+4. Run **Demo Builder: Turn Off AI Tools in Every Window** and start a new chat. The tools are gone.
+5. Reload the window. It does not ask again. **Demo Builder: Diagnostics** says the tools in every
+   window's chats are on for none, and names the command that turns them on.
+
+### 14.7 An agent's call that did nothing does not say "done" (AI-91)
+
+In Demo Builder's own window, with the AI chat open. Watch the window's notifications and status bar,
+not the chat.
+
+1. With no project open, ask the AI to start the demo. The window says starting it failed because no
+   project is open. It does not say "done", and no question about creating a project opens.
+2. Ask it to delete one of your projects, and say no when it asks you to confirm. The window says
+   nothing: no "failed" and no "done".
+3. On a headless project, ask it to start the demo, then to stop it. Each ends with "done" once the
+   demo is up, or down.
+4. With updates waiting, ask it what updates there are. The window says nothing about applying them.

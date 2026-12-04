@@ -22,7 +22,7 @@ pages however they like, and the menu and category pages follow.
 - **Product addresses are Adobe's:** `/products/<url key>/<SKU>`, in both boilerplates
   (`scripts/commerce.js`). Category addresses come from the SC's catalog (Commerce joins the
   url keys down the tree).
-- **Shipped 2026-10-29 (`719652e5c`):** no generated page for a category the menu links to the
+- **Shipped 2026-10-29 (`80dca0d57`):** no generated page for a category the menu links to the
   SC's own page elsewhere. Bodea's republish went from 8 failures to 2.
 
 ## What is still wrong
@@ -48,7 +48,7 @@ pages however they like, and the menu and category pages follow.
 
 ## Steps
 
-Step 2 shipped in beta.153 (`c1d6ec45d`); the work was paused 2026-11-22 (backlog EDS-61).
+Step 2 shipped in beta.153 (`203b2a3e4`); the work was paused 2026-11-22 (backlog EDS-61).
 
 | # | Step | Status |
 |---|---|---|

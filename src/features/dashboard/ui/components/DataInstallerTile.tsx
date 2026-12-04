@@ -90,6 +90,7 @@ export function DataInstallerTile(): React.ReactElement {
         <DashboardTile
             label="Datapacks"
             description={line?.line}
+            descriptionCanBeCut
             icon={<Box size="L" />}
             onPress={() => webviewClient.postMessage('openDataInstaller')}
             action="dataInstaller"

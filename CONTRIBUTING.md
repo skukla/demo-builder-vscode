@@ -28,9 +28,8 @@ where work lands. Feature work uses `feature/*`, `fix/*` or `refactor/*`.
 
 ## Before you push: `npm run gate`
 
-One command runs everything CI checks, in order, stopping at the first failure:
-whole-repo lint, `tsc` over `src/` and over the test tree, the file-set validator,
-the full suite, and the dead-code scan.
+One command runs everything CI checks, in order, stopping at the first failure. The
+steps are the `gate` script in `package.json`; read them there, not from a copy here.
 
 ```bash
 npm run gate
@@ -38,7 +37,7 @@ npm run gate
 
 Run it rather than the individual commands. The lint CI runs is **whole-repo**, so a
 scoped local lint can pass while CI fails on a file you never touched — and a
-sequence of six commands is a memory test that has already been failed twice here.
+string of commands run in order is a memory test that has already been failed twice here.
 
 ## Commits
 
@@ -78,8 +77,8 @@ silenced type error, and it has hidden four real defects here: each produced a s
 no-op in production that every test agreed with.
 
 Where code goes, and the conventions the build enforces, are in
-[the handbook](docs/development/handbook.md) — 150 of them, 147 with an enforcer.
-Read it once.
+[the handbook](docs/development/handbook.md), and indexed with their enforcers in the
+generated [conventions list](docs/development/conventions.md). Read the handbook once.
 
 ## Tests
 

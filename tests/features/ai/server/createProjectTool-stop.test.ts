@@ -80,7 +80,10 @@ describe('create_project — a running creation can be stopped', () => {
             finishStep();
             const res = await answer;
 
-            expect(res).toMatchObject({ created: false });
+            // Someone's stop, not a failure: no warning in the window, no retry for the agent (AI-88).
+            expect(res).toMatchObject({ created: false, stopped: true });
+            expect(res).not.toHaveProperty('rerunSafe');
+            expect(String(res.hint)).not.toContain('Call create_project again');
             expect(res.error).toContain('cancelled');
             expect(events).toEqual(['step ended', 'cleanup']);
         }

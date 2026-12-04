@@ -21,7 +21,6 @@ import {
 } from './extension.testUtils';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
-import * as os from 'os';
 import * as path from 'path';
 
 /**
@@ -36,13 +35,8 @@ jest.mock('@/features/project-creation/services/aiBundle/aiToolingGate', () => (
 
 const mockExecuteCommand = vscode.commands.executeCommand as jest.Mock;
 
-/**
- * `shouldAutoReopenProjectsList` compares against ~/.demo-builder/projects — the
- * literal it computes from homedir, NOT the DEMO_BUILDER_PROJECTS_DIR override
- * the re-home check uses. A path built from the other one reads as "outside the
- * base" and the reopen never fires.
- */
-const REOPEN_BASE = path.join(os.homedir(), '.demo-builder', 'projects');
+/** The one projects folder: the reopen and the re-home check both read it. */
+const REOPEN_BASE = resolveProjectsRoot();
 
 function setWorkspaceFolder(fsPath: string | undefined): void {
     (vscode.workspace as unknown as { workspaceFolders?: { uri: { fsPath: string } }[] })

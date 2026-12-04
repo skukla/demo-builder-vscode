@@ -1,6 +1,8 @@
 import { HandlerContext } from '@/types/handlers';
 import { validateProjectNameSecurity } from '@/core/validation/validators/ProjectNameValidator';
+import { CREATION_TIMED_OUT } from '@/features/project-creation/handlers/creationRun';
 import * as executor from '@/features/project-creation/handlers/executor';
+import { PlainError, plainName } from '@/core/utils/plainText';
 import { TimeoutError } from '@/core/utils/timeoutError';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import * as vscode from 'vscode';
@@ -115,8 +117,9 @@ export function setupDefaultMocks(): MockCommandExecutor {
  * Configures mocks for a validation error scenario
  */
 export function mockValidationError(errorMessage: string): void {
+    // The validator throws its sentence as a PlainError.
     (validateProjectNameSecurity as jest.Mock).mockImplementation(() => {
-        throw new Error(errorMessage);
+        throw new PlainError(plainName(errorMessage));
     });
 }
 
@@ -126,7 +129,7 @@ export function mockValidationError(errorMessage: string): void {
 export function mockTimeout(): void {
     // The run's own limit ran out (`creationLimit.ts`): the run rejects with its TimeoutError.
     (executor.executeProjectCreation as jest.Mock).mockRejectedValue(
-        new TimeoutError('Project creation', 30 * 60 * 1000),
+        new TimeoutError(CREATION_TIMED_OUT, 30 * 60 * 1000),
     );
 }
 

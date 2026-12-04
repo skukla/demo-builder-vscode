@@ -44,7 +44,7 @@ import {
     syncCodeAndPermissions,
 } from '@/features/eds/services/reset/edsResetCodeSyncStep';
 import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
-import { ADMIN_API_401_MESSAGE } from '@/features/eds/services/helix/helixAdminErrors';
+import { adminApi401 } from '@/features/eds/services/helix/helixAdminErrors';
 import type { EdsResetParams } from '@/features/eds/services/reset/edsResetParams';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -188,7 +188,7 @@ describe('republishCodeIfMissed — after the site is registered', () => {
 
     it('waits out a 401 from a site whose admins were just restored', async () => {
         mockPreviewCode
-            .mockRejectedValueOnce(new Error(ADMIN_API_401_MESSAGE))
+            .mockRejectedValueOnce(adminApi401())
             .mockResolvedValue(undefined);
 
         const { sentence } = await republish('config for site not found');
@@ -203,7 +203,8 @@ describe('republishCodeIfMissed — after the site is registered', () => {
         const { sentence, steps } = await republish('config for site not found');
 
         expect(sentence).toMatch(/could not be published/);
-        expect(sentence).toMatch(/helix 503/);
+        expect(sentence).toMatch(/Helix service is temporarily unavailable/);
+        expect(sentence).not.toMatch(/503/);
         expect(sentence).toMatch(/Republish/);
         expect(steps).toContainEqual([RESET_STEP.publishingCodeAndSettings, `⚠️ ${sentence}`]);
     });

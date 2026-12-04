@@ -22,6 +22,7 @@ import {
     describePushProtectionBlock,
     describeRejectionDiagnostics,
     isRulesetRejection,
+    pushProtectionError,
 } from '@/features/eds/services/github/githubWriteRejection';
 
 /** The shape octokit raises for a 422 ruleset rejection. */
@@ -42,6 +43,51 @@ function rulesetError(topLine: string, errorsDetail?: string): Error {
 /** The exact shape from the 2026-08-11 report. */
 const reportedError = () =>
     rulesetError('Repository rule violations found\n\nSecret detected in content');
+
+/** What the SC reads (PL-124): the file and the kind of secret, none of GitHub's other words. */
+describe('pushProtectionError', () => {
+    it('names the blocked file, with the full line kept as its message', () => {
+        const refused = pushProtectionError(reportedError(), 'fstab.yaml');
+
+        expect(refused?.plain).toBe(
+            'GitHub blocked writing fstab.yaml: it found a secret in the content. Nothing was written.'
+        );
+        expect(refused?.message).toBe(describePushProtectionBlock(reportedError(), 'fstab.yaml'));
+    });
+
+    it('names the kind of secret when GitHub does, so the SC can find it', () => {
+        const named = Object.assign(reportedError(), {
+            response: {
+                data: {
+                    metadata: {
+                        secret_scanning: { bypass_placeholders: [{ token_type: 'GitHub Personal Access Token' }] },
+                    },
+                },
+            },
+        });
+
+        const refused = pushProtectionError(named, 'scripts/delayed.js');
+
+        expect(refused?.plain).toBe(
+            'GitHub blocked writing scripts/delayed.js: it found a secret in the content (GitHub Personal Access Token). Nothing was written.'
+        );
+    });
+
+    it("says the repository's rules refused it when no secret was found", () => {
+        const refused = pushProtectionError(
+            rulesetError('Repository rule violations found\n\nChanges must be made through a pull request'),
+            'fstab.yaml'
+        );
+
+        expect(refused?.plain).toBe(
+            "GitHub blocked writing fstab.yaml: the repository's rules don't allow it. Nothing was written."
+        );
+    });
+
+    it('is undefined for any other failure, so the caller throws that one', () => {
+        expect(pushProtectionError(new Error('Not Found'), 'fstab.yaml')).toBeUndefined();
+    });
+});
 
 describe('describePushProtectionBlock', () => {
     it('names the file that was blocked', () => {

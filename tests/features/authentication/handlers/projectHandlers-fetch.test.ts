@@ -7,6 +7,8 @@
  * - Error handling for fetch operations
  */
 
+import { PlainError } from '@/core/utils/plainText';
+import { ORG_OUT_OF_REACH, SIGN_IN_EXPIRED } from '@/features/authentication/services/authenticationErrors';
 import { handleGetProjects } from '@/features/authentication/handlers/projectHandlers';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import {
@@ -293,11 +295,13 @@ describe('projectHandlers - Fetch', () => {
 
         describe('which failure message reaches the user', () => {
             it.each([
-                ['an AUTH_EXPIRED failure', 'AUTH_EXPIRED: Your session has expired', 'Your session has expired'],
-                ['an organization failure', 'No organization selected', 'No organization selected'],
-            ])('%s passes its own wording through, prefix stripped', async (_what, raised, shown) => {
+                ['an expired sign-in', new PlainError(SIGN_IN_EXPIRED, `AUTH_EXPIRED: ${SIGN_IN_EXPIRED}`), SIGN_IN_EXPIRED],
+                ['an organization out of reach', new PlainError(ORG_OUT_OF_REACH, 'Adobe refused (401)'), ORG_OUT_OF_REACH],
+                // Raw words are never shown, not even ones that name an organization.
+                ['raw words', new Error('403: organization 123 denied'), 'Failed to load projects. Please try again.'],
+            ])('%s', async (_what, raised, shown) => {
                 entityServicesOf(mockContext.authManager).resolver.getCurrentOrganization.mockResolvedValue(mockOrganization);
-                mockContext.authManager.getProjects.mockRejectedValue(new Error(raised));
+                mockContext.authManager.getProjects.mockRejectedValue(raised);
 
                 const result = await handleGetProjects(mockContext);
 

@@ -15,14 +15,20 @@
 import * as vscode from 'vscode';
 import { resolveOrgContext, sendOrgMismatch } from './projectHandlers';
 import { BASELINE_API } from '@/core/constants';
+import { inBrackets } from '@/core/utils/failureSentence';
+import { PlainError, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
+import { AUTH_NOT_AVAILABLE, INVALID_PROJECT_ID } from '@/features/authentication/services/authenticationErrors';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import {
     teardownConsoleProject,
+    teardownItemName,
     type ConsoleProjectTeardownResult,
     type TeardownDeps,
+    type TeardownItem,
     type TeardownTarget,
 } from '@/features/authentication/services/consoleProjectTeardown';
 import { IoEventsClient } from '@/features/authentication/services/ioEventsClient';
@@ -90,13 +96,36 @@ export function createTeardownDeps(authService: AuthenticationService): Teardown
         getAccessToken: async () => {
             const inspection = await authService.getTokenManager().inspectToken();
             if (!inspection.valid || !inspection.token) {
-                throw new Error('Adobe sign-in required — no valid access token available.');
+                throw new PlainError(plain('Adobe sign-in required — no valid access token available.'));
             }
             return inspection.token;
         },
         isProjectOwner: (target) => verifyProjectOwnership(authService, target),
         createEventsClient: (auth) => new IoEventsClient(auth),
     };
+}
+
+/**
+ * Refuse ids Adobe could not have made: they flow into Adobe Console/Events API paths (SECURITY).
+ * Shared with the rename handler. Undefined when both are valid.
+ */
+export function refuseInvalidIds(
+    context: HandlerContext,
+    ids: { orgId: string; projectId: string },
+): HandlerResponse | undefined {
+    try {
+        validateOrgId(ids.orgId);
+        validateProjectId(ids.projectId);
+        return undefined;
+    } catch (validationError) {
+        context.logger.error('[Project] Invalid Adobe resource ID', validationError as Error);
+        return {
+            success: false,
+            error: INVALID_PROJECT_ID,
+            agentDetail: (validationError as Error).message,
+            code: ErrorCode.PROJECT_INVALID,
+        };
+    }
 }
 
 /** Validate the payload; returns a shaped failure or undefined when valid. */
@@ -107,24 +136,16 @@ function validateDeletePayload(
     if (!payload?.projectId || !payload?.orgId) {
         return {
             success: false,
-            error: 'projectId and orgId are required to delete an Adobe project.',
+            error: plain('Choose a project to delete.'),
+            agentDetail: 'projectId and orgId are required to delete an Adobe project.',
             code: ErrorCode.PROJECT_INVALID,
         };
     }
-    // SECURITY: these ids flow into Adobe Console/Events API paths.
-    try {
-        validateOrgId(payload.orgId);
-        validateProjectId(payload.projectId);
-    } catch (validationError) {
-        context.logger.error('[Project] Invalid Adobe resource ID', validationError as Error);
-        return {
-            success: false,
-            error: `Invalid Adobe resource ID: ${(validationError as Error).message}`,
-            code: ErrorCode.PROJECT_INVALID,
-        };
-    }
-    return undefined;
+    return refuseInvalidIds(context, payload);
 }
+
+const DELETE_DETAIL_WHAT = plain('Permanently deletes this Adobe I/O project, its event registrations, ');
+const DELETE_DETAIL_WHERE = plain('and event providers from Adobe Developer Console. This cannot be undone.');
 
 /**
  * Native modal confirmation; resolves true only on an explicit "Delete Project".
@@ -132,13 +153,11 @@ function validateDeletePayload(
  * verify WHAT gets deleted even if the (webview-supplied) title were misleading.
  */
 async function confirmDeletion(title: string, projectId: string): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-        `Delete "${title}"?`,
+    const choice = await showPlainWarning(
+        plainLine`Delete "${plainName(title)}"?`,
         {
             modal: true,
-            detail: 'Permanently deletes this Adobe I/O project, its event registrations, '
-                + 'and event providers from Adobe Developer Console. This cannot be undone.'
-                + `\n\nProject ID: ${projectId}`,
+            detail: plainLine`${DELETE_DETAIL_WHAT}${DELETE_DETAIL_WHERE}\n\nProject ID: ${plainName(projectId)}`,
         },
         DELETE_CONFIRM_LABEL,
     );
@@ -193,23 +212,31 @@ function describeRemoved(result: ConsoleProjectTeardownResult): string {
     return `${registrations} event registration(s) and ${providers} event provider(s) removed`;
 }
 
+// Never "the project was not deleted": a delete that got no answer may still finish at Adobe (PL-128).
+const FAILURE_ADVICE = plain('Already-removed items stay removed; run Delete again to retry.');
+
+/** What each kind of item is called. */
+const ITEM_NOUN: Record<TeardownItem['kind'], PlainText> = {
+    registration: plain('event registration'),
+    provider: plain('event provider'),
+    workspace: plain('workspace'),
+    project: plain('project'),
+};
+
 /**
- * Failure warning: names every failed item WITH Adobe's reason for it; the delete is
- * safely retryable. The reason was collected per item and dropped here until
- * 2026-10-09, when "Read-only project cannot be deleted" reached the owner as
- * `Failed: project "Kukla Bodea Mesh"` and nothing else.
+ * Failure warning: names every failed item WITH the reason for it, in our words, when it is
+ * known; the delete is safely retryable. The reason was collected per item and dropped here
+ * until 2026-10-09, when "Read-only project cannot be deleted" reached the owner as
+ * `Failed: project "Acme Bodea Mesh"` and nothing else. Adobe's words are in the log.
  */
-function buildFailureMessage(result: ConsoleProjectTeardownResult, title: string): string {
-    const failed = result.items
-        .filter((item) => item.outcome === 'failed')
-        .map((item) => {
-            const name = `${item.kind} "${item.label ?? item.id}"`;
-            return item.error ? `${name} (${item.error})` : name;
-        })
-        .join(', ');
-    return `Could not delete Adobe project "${title}". Failed: ${failed}. `
-        + 'The project was NOT deleted. Already-removed items stay removed; '
-        + 'run Delete again to retry.';
+function buildFailureMessage(result: ConsoleProjectTeardownResult, title: string): PlainText {
+    const failed = plainList(
+        result.items
+            .filter((item) => item.outcome === 'failed')
+            .map((item) =>
+                plainLine`${ITEM_NOUN[item.kind]} "${plainName(teardownItemName(item))}"${inBrackets(item.said)}`),
+    );
+    return plainLine`Could not delete Adobe project "${plainName(title)}". Failed: ${failed}. ${FAILURE_ADVICE}`;
 }
 
 /** Post-teardown finalization: refresh and outcome toast. */
@@ -226,7 +253,11 @@ async function finalizeTeardown(
         context.debugLogger.debug(`[Project] Deleted Adobe project "${target.title}": ${describeRemoved(result)}`);
         showSuccessInStatusBar(`Deleted Adobe project "${target.title}"`);
     } else {
-        void vscode.window.showWarningMessage(buildFailureMessage(result, target.title));
+        const reasons = result.items
+            .filter((item) => item.outcome === 'failed')
+            .map((item) => `${item.kind} ${item.id}: ${item.error}`);
+        context.logger.warn(`[Project] Could not delete Adobe project ${target.projectId}: ${reasons.join('; ')}`);
+        void showPlainWarning(buildFailureMessage(result, target.title));
     }
 }
 
@@ -247,7 +278,7 @@ export async function handleDeleteAdobeProject(
         return invalid;
     }
     if (!context.authManager) {
-        return { success: false, error: 'Authentication not available' };
+        return { success: false, error: AUTH_NOT_AVAILABLE };
     }
 
     const { projectId, orgId, projectTitle } = payload;
@@ -295,7 +326,7 @@ export async function handleDeleteAdobeProject(
         context.logger.error('[Project] Delete Adobe project failed unexpectedly:', error as Error);
         return {
             success: false,
-            error: 'Failed to delete the Adobe project. Check the logs for details.',
+            error: plain('Failed to delete the Adobe project. Check the logs for details.'),
             code: ErrorCode.UNKNOWN,
         };
     }

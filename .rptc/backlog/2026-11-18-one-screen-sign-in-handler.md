@@ -45,7 +45,7 @@ sign-in.
 ## Shipped so far
 
 - 2026-11-18 (walk F248): merged. One message, `authenticate`, and one handler, registered on the wizard, Add Integration, the dashboard and Integrations; it runs the one Sign In (`signInToAdobe`, never forced) or, for the wizard's force, the org switch's sign-in. `reAuthenticate` and `handleReAuthenticate` deleted; the dashboard and Integrations re-read status themselves after the sign-in. The palette's Sign In and the agent's `sign_in` run the same function; the creation mesh step moved onto `ensureAdobeIOAuth`. Pinned by "adobe SIGN-IN entry points" in `tests/templates/spine-chokepoints.test.ts`. Not yet checked live: whether a refused token still needs a forced sign-in (the third "Verify before merging" point).
-- 2026-11-18  refactor(integrations): the Add Integration window owns its sign-in (F248) (`cbf302a26`)
-- 2026-11-18  refactor(auth): Adobe sign-in starts from three entry points, and a pin keeps it so (F248) (`c32cfdd79`)
-- 2026-11-18  fix(auth): a sign-in Adobe refused counts as signed out, and Sign In makes a new one (F246, F247) (`756f3382a`)
-- 2026-11-21  Reconciled 2026-11-21: one sign-in door, no reAuthenticate message left (c32cfdd79, cbf302a26). Left: the live check whether a refused token still needs a forced sign-in after F247, and two webview callbacks still named handleReAuthenticate.
+- 2026-11-18  refactor(integrations): the Add Integration window owns its sign-in (F248) (`4fe0e0653`)
+- 2026-11-18  refactor(auth): Adobe sign-in starts from three entry points, and a pin keeps it so (F248) (`9bd92c926`)
+- 2026-11-18  fix(auth): a sign-in Adobe refused counts as signed out, and Sign In makes a new one (F246, F247) (`eddba848f`)
+- 2026-11-21  Reconciled 2026-11-21: one sign-in door, no reAuthenticate message left (9bd92c926, 4fe0e0653). Left: the live check whether a refused token still needs a forced sign-in after F247, and two webview callbacks still named handleReAuthenticate.

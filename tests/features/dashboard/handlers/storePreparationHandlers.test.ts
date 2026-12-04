@@ -12,6 +12,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager, makeStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { ProjectConfigWriter } from '@/core/state/projectConfigWriter';
 import { ProjectFileLoader } from '@/core/state/projectFileLoader';
 import type { AppBuilderComponentState, Project } from '@/types/base';
@@ -21,15 +22,17 @@ import type { CommerceConfigPrevious, StorePreparationRecord } from '@/types/sto
 import type { SetCommerceConfigRequestPayload } from '@/types/webviewRequests';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 import type { PreparationDeps } from '@/features/app-builder/services/storePreparation/storePreparationEngine';
+import type { RestRefusal } from '@/features/ai/server/commerceRestClient';
 
 const COMMERCE = { get: jest.fn(), send: jest.fn() };
+const mockOpenCommerce = jest.fn();
 jest.mock('@/features/dashboard/handlers/appBuilderComponentHandlers', () => ({
     ...jest.requireActual('@/features/dashboard/handlers/appBuilderComponentHandlers'),
     guardOrBlock: jest.fn(async () => undefined),
     postComponentsSnapshot: jest.fn(async () => undefined),
 }));
 jest.mock('@/features/project-creation/services/erpAssignProducts', () => ({
-    openCommerce: async () => COMMERCE,
+    openCommerce: (...a: unknown[]) => mockOpenCommerce(...a),
 }));
 const mockRunCheck = jest.fn();
 jest.mock('@/features/app-builder/services/setupChecks', () => ({
@@ -86,6 +89,7 @@ const endPush = (context: HandlerContext): OperationProgressPayload | undefined 
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockOpenCommerce.mockResolvedValue(COMMERCE);
     mockRunCheck.mockResolvedValue({ done: true, note: 'Catalog Price Scope is Website.' });
     mockPreview.mockResolvedValue({ reports: [{ ...APPLIED_REPORT, state: 'applicable' }], checks: {} });
     mockApply.mockResolvedValue({ reports: [APPLIED_REPORT], record: RECORD, checks: {} });
@@ -226,6 +230,49 @@ describe('prepareCommerceStore', () => {
         const result = await handlePrepareCommerceStore(signedOut, { id: 'erp-integration' });
         expect(result).toMatchObject({ success: false, code: ErrorCode.AUTH_REQUIRED });
     });
+
+    it("a Commerce store that cannot be opened is said in our words; the agent's words go to agentDetail (PL-124)", async () => {
+        const refused: RestRefusal = {
+            refusal: 'Error: no Commerce URL. Use get_commerce_endpoints.',
+            shown: plain('No Commerce store is set for this project.'),
+        };
+        mockOpenCommerce.mockResolvedValue(refused);
+        const { context } = setup();
+        const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
+        expect(result).toEqual({
+            success: false,
+            error: 'No Commerce store is set for this project.',
+            agentDetail: 'Error: no Commerce URL. Use get_commerce_endpoints.',
+            code: ErrorCode.CONFIG_INVALID,
+        });
+    });
+
+    it('a preview that fails is said in plain words, and the reason reaches the log (PL-124)', async () => {
+        mockPreview.mockRejectedValue(new Error('Commerce answered 500 for store/storeConfigs'));
+        const { context } = setup();
+        const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not read what the store needs.',
+            agentDetail: 'Commerce answered 500 for store/storeConfigs',
+        });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 500 for store/storeConfigs'))).toBe(true);
+    });
+
+    it("a sentence of ours thrown as a PlainError reaches the answer after our stem (PL-124)", async () => {
+        const ours = plain('Commerce has no website with the code acme.');
+        mockPreview.mockRejectedValue(new PlainError(ours, 'Commerce answered 404 for store/websites'));
+        const { context } = setup();
+        const result = await handlePrepareCommerceStore(context, { id: 'erp-integration' });
+        expect(result).toEqual({
+            success: false,
+            error: `Could not read what the store needs: ${ours}`,
+            agentDetail: 'Commerce answered 404 for store/websites',
+        });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 404 for store/websites'))).toBe(true);
+    });
 });
 
 describe('undoCommerceStorePreparation', () => {
@@ -233,7 +280,10 @@ describe('undoCommerceStorePreparation', () => {
         const { context } = setup();
         expect(await handleUndoCommerceStorePreparation(context, { id: 'erp-integration', confirm: true })).toMatchObject({ success: false, code: ErrorCode.INVALID_OPERATION });
         const recorded = setup({ storePreparation: RECORD });
-        expect(await handleUndoCommerceStorePreparation(recorded.context, { id: 'erp-integration', stepId: 'returns', confirm: true })).toMatchObject({ success: false });
+        expect(await handleUndoCommerceStorePreparation(recorded.context, { id: 'erp-integration', stepId: 'returns', confirm: true })).toMatchObject({
+            success: false,
+            error: 'Demo Builder has no preparation of the step "returns" to undo.',
+        });
     });
 
     it('without confirm, answers what is recorded', async () => {
@@ -302,9 +352,25 @@ describe('setCommerceConfig', () => {
         mockConfigFix.undo.mockResolvedValue({ changes: ['catalog/price/scope at the default scope: 1 → 0 (restored)'], rejected: [] });
     });
 
+    it("a write that throws is said in our words; Commerce's own go to agentDetail (PL-124)", async () => {
+        mockConfigFix.apply.mockRejectedValueOnce(new Error('Commerce answered 400: path not allowed'));
+        const { context } = setup();
+        const result = await handleSetCommerceConfig(context, { items: ITEMS, confirm: true });
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not change the settings.',
+            agentDetail: 'Commerce answered 400: path not allowed',
+        });
+    });
+
     it('validates the items', async () => {
         const { context } = setup();
-        expect(await handleSetCommerceConfig(context, { items: [] })).toMatchObject({ success: false, code: ErrorCode.CONFIG_INVALID });
+        expect(await handleSetCommerceConfig(context, { items: [] })).toEqual({
+            success: false,
+            error: 'No settings were named to change.',
+            agentDetail: 'Give one or more items, each { path, value, scope }.',
+            code: ErrorCode.CONFIG_INVALID,
+        });
         expect(await handleSetCommerceConfig(context, { items: [{ path: 'bad', value: '1', scope: 'default' }] })).toMatchObject({ success: false, error: expect.stringContaining('not a setting path') });
         // A wrong scope as the wire would carry it: parsed, not typed, so no cast silences the compiler.
         const storeScoped = JSON.parse('{"items":[{"path":"a/b/c","value":"1","scope":"store"}]}') as SetCommerceConfigRequestPayload;

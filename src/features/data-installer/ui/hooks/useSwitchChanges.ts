@@ -27,6 +27,7 @@ import { countedRows, type TypeRow } from '../components/job/installRows';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
@@ -49,7 +50,7 @@ export interface SwitchedFrom {
 export interface SaveAsField {
     name: string;
     /** Why the name cannot be used: the save button waits. */
-    problem?: string;
+    problem?: PlainText;
     onName: (name: string) => void;
 }
 

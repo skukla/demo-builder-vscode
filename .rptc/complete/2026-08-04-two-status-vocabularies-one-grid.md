@@ -3,7 +3,7 @@
 **Filed:** 2026-08-04 · **Updated:** 2026-08-04 — the WORDING half shipped; this item is now
 purely structural.
 **Origin:** Parallel-implementation audit (the same sweep that produced the three divergences
-fixed in `12f82063`).
+fixed in `79ae3725`).
 **Severity:** Medium — three encodings of one fact, agreeing by coincidence.
 **Present in:** `integrationCardModel.ts`, `core/ui/utils/meshStatusDisplay.ts`.
 

@@ -15,6 +15,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import '@testing-library/jest-dom';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 import { InlineRenameField } from '@/core/ui/components/forms/InlineRenameField';
 
@@ -247,10 +248,10 @@ describe('InlineRenameField', () => {
             // Real browsers drop focus when the focused input is disabled during
             // the pending request — simulate the focus loss explicitly so the
             // refocus mechanism (post-render effect) is what this pin exercises.
-            let resolveRename!: (value: string | null) => void;
+            let resolveRename!: (value: PlainText | null) => void;
             const onRename = jest.fn(
                 () =>
-                    new Promise<string | null>((res) => {
+                    new Promise<PlainText | null>((res) => {
                         resolveRename = res;
                     })
             );
@@ -265,7 +266,7 @@ describe('InlineRenameField', () => {
             decoy.focus();
             expect(screen.getByRole('textbox')).not.toHaveFocus();
 
-            resolveRename('taken');
+            resolveRename(plain('taken'));
             await waitFor(() => {
                 expect(screen.getByText('taken')).toBeInTheDocument();
             });
@@ -277,10 +278,10 @@ describe('InlineRenameField', () => {
         // `commit`. Enter does — nothing guards the keydown path — which makes this
         // the only route to `commit`'s own re-entry guard.
         it('a second Enter while a commit is in flight never double-commits', async () => {
-            let resolveRename!: (value: string | null) => void;
+            let resolveRename!: (value: PlainText | null) => void;
             const onRename = jest.fn(
                 () =>
-                    new Promise<string | null>((res) => {
+                    new Promise<PlainText | null>((res) => {
                         resolveRename = res;
                     })
             );
@@ -298,10 +299,10 @@ describe('InlineRenameField', () => {
         });
 
         it('a blur while a commit is in flight never double-commits (busy guard)', async () => {
-            let resolveRename!: (value: string | null) => void;
+            let resolveRename!: (value: PlainText | null) => void;
             const onRename = jest.fn(
                 () =>
-                    new Promise<string | null>((res) => {
+                    new Promise<PlainText | null>((res) => {
                         resolveRename = res;
                     })
             );
@@ -321,10 +322,10 @@ describe('InlineRenameField', () => {
 
     describe('pending and error states', () => {
         it('disables the input while the rename is in flight', async () => {
-            let resolveRename!: (value: string | null) => void;
+            let resolveRename!: (value: PlainText | null) => void;
             const onRename = jest.fn(
                 () =>
-                    new Promise<string | null>((res) => {
+                    new Promise<PlainText | null>((res) => {
                         resolveRename = res;
                     })
             );
@@ -443,10 +444,10 @@ describe('InlineRenameField', () => {
 // spinner sits where the pencil does while it saves, the house wait for a small control.
 describe('InlineRenameField while it saves', () => {
     it('shows a small spinner beside the name until the save answers', async () => {
-        let resolveRename!: (value: string | null) => void;
+        let resolveRename!: (value: PlainText | null) => void;
         const onRename = jest.fn(
             () =>
-                new Promise<string | null>((res) => {
+                new Promise<PlainText | null>((res) => {
                     resolveRename = res;
                 })
         );

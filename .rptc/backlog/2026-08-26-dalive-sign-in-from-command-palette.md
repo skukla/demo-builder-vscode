@@ -51,7 +51,7 @@ Filed 2026-08-26.
 
 ## Shipped so far
 
-- 2026-08-26  docs(backlog): settle the sign-in question — two commands, not a picker (`faea7a40a`)
-- 2026-08-26  docs(backlog): PL-5 and EDS-9 — sign-in is not in the command palette (`b45ceae5c`)
+- 2026-08-26  docs(backlog): settle the sign-in question — two commands, not a picker (`5bddd9917`)
+- 2026-08-26  docs(backlog): PL-5 and EDS-9 — sign-in is not in the command palette (`b3f69a763`)
 - 2026-08-27  SHIPPED: demoBuilder.signInDaLive. Delegates to the one shared showDaLiveAuthQuickPick flow (org -> browser -> token), awaited since a palette command IS the user. No second sign-in path to drift.
 - 2026-08-27  Owner verified working live — re-authenticated the expired DA.live session via the palette command.

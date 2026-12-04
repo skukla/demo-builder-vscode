@@ -16,10 +16,12 @@
  */
 
 import type { CommandResult } from '@/core/shell/types';
-import { knownPlain } from '@/core/utils/plainText';
+import { knownPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { onlyRecordedEntriesDiffer, type RecordedEntriesReader } from '@/features/updates/services/authoringFileDeletion';
+import { failure } from '@/features/updates/services/templateSyncMessages';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
+import type { TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
 import type { Logger } from '@/types/logger';
 
 /** Run one git command in the temp clone with the given timeout. */
@@ -31,7 +33,7 @@ type TemplateChangeOutcome =
     | { kind: 'unchanged'; templateHead: string }
     | { kind: 'not-in-template' }
     | { kind: 'conflicts'; conflicts: string[]; restored: boolean; templateHead: string }
-    | { kind: 'failed'; reason: string };
+    | FailedChange;
 
 /**
  * Left out of every template change: the template's own CI. A repository generated from the
@@ -93,14 +95,14 @@ async function planDeletions(
         TIMEOUTS.NORMAL,
     );
     if (listed.code !== 0) {
-        throw new TemplateSyncStepError("Could not compare the template's versions.", listed.stderr);
+        throw new TemplateSyncStepError(plain("Could not compare the template's versions."), listed.stderr);
     }
     const deleted = listed.stdout.split('\0').filter(Boolean);
     const plan: DeletionPlan = { skip: [], toBase: [], clashes: [], unsafe: [] };
     if (deleted.length === 0) return plan;
     const tracked = await git(`git ls-files -z`, TIMEOUTS.QUICK);
     if (tracked.code !== 0) {
-        throw new TemplateSyncStepError("Could not read the storefront's files.", tracked.stderr);
+        throw new TemplateSyncStepError(plain("Could not read the storefront's files."), tracked.stderr);
     }
     const has = new Set(tracked.stdout.split('\0').filter(Boolean));
     for (const file of deleted) {
@@ -123,7 +125,7 @@ async function putBackAsTemplateHad(git: GitStep, base: string, plan: DeletionPl
     const files = plan.toBase.map((file) => `"${file}"`).join(' ');
     const put = await git(`git checkout ${base} -- ${files}`, TIMEOUTS.QUICK);
     if (put.code !== 0) {
-        throw new TemplateSyncStepError(`Could not put back the template's ${plan.toBase.join(', ')}.`, put.stderr);
+        throw new TemplateSyncStepError(plainLine`Could not put back the template's ${plainList(plan.toBase.map(plainName))}.`, put.stderr);
     }
 }
 
@@ -132,7 +134,7 @@ async function storefrontChanged(git: GitStep, base: string, file: string): Prom
     const compared = await git(`git diff --quiet ${base} -- "${file}"`, TIMEOUTS.QUICK);
     if (compared.code === 0) return false;
     if (compared.code === 1) return true;
-    throw new TemplateSyncStepError(`Could not compare ${file} with the template's.`, compared.stderr);
+    throw new TemplateSyncStepError(plainLine`Could not compare ${plainName(file)} with the template's.`, compared.stderr);
 }
 
 /** Whether the update must stop on the template's deletions. */
@@ -141,31 +143,28 @@ function mustStop(plan: DeletionPlan): boolean {
 }
 
 /**
- * git's reason for a stop on deleted files, in the words `mergeFailureLine` wraps. The update
+ * Why a change stopped on deleted files, in our own words, which `mergeFailure` wraps. The update
  * reads the storefront from GitHub, and its recorded version does not move until an update
  * succeeds, so only a file deleted there, or put back as the template had it, lets it through.
  */
-function deletionReason(plan: DeletionPlan): string {
-    const parts: string[] = [];
+function deletionReason(plan: DeletionPlan): PlainText {
+    const parts: PlainText[] = [];
     if (plan.clashes.length > 0) {
-        const it = plan.clashes.length === 1 ? 'it' : 'them';
+        const it = plan.clashes.length === 1 ? plain('it') : plain('them');
+        const files = plainList(plan.clashes.map(plainName));
         parts.push(
-            `the template deletes ${plan.clashes.join(', ')}, which this storefront changed. `
-            + `Delete ${it} from the storefront's repository on GitHub `
-            + `(save a copy first if you need ${it}) `
-            + `or put ${it} back as the template had ${it}, then update again`,
+            plainLine`the template deletes ${files}, which this storefront changed. Delete ${it} from the storefront's repository on GitHub (save a copy first if you need ${it}) or put ${it} back as the template had ${it}, then update again`,
         );
     }
     // The name stops the update whatever the storefront does with the file, because the
     // recorded version does not move: only a reset, which records a new one, gets past it.
     if (plan.unsafe.length > 0) {
-        const whose = plan.unsafe.length === 1 ? 'whose name' : 'whose names';
+        const whose = plan.unsafe.length === 1 ? plain('whose name') : plain('whose names');
         parts.push(
-            `the template deletes ${plan.unsafe.join(', ')}, ${whose} Demo Builder cannot handle `
-            + 'safely. Reset the storefront to take this update',
+            plainLine`the template deletes ${plainList(plan.unsafe.map(plainName))}, ${whose} Demo Builder cannot handle safely. Reset the storefront to take this update`,
         );
     }
-    return parts.join('; ');
+    return parts.length === 2 ? plainLine`${parts[0]}; ${parts[1]}` : parts[0];
 }
 
 interface TemplateChangeRequest {
@@ -189,17 +188,26 @@ interface TemplateChangeRequest {
     target?: string;
 }
 
+/** A change that did not apply: git's reason, and ours when it is one we give ourselves. */
+export interface FailedChange {
+    kind: 'failed';
+    reason: string;
+    said?: PlainText;
+}
+
+const stopped = (said: PlainText): FailedChange => ({ kind: 'failed', reason: said, said });
+
 /**
- * The line an SC reads when a template merge failed: git's reason in plain words when its meaning
- * is known (`knownPlain`, the core translations; walk F295), else as git said it until the update
- * errors are typed (PL-102 slice 4). git's own words go to the log either way.
- *
- * @param reason - git's reason (`gitReason`)
- * @param logger - where git's own words go
+ * A template merge that failed, for both readers. The SC reads our own reason, or git's when its
+ * meaning is known (`knownPlain`, the core translations; walk F295), else only that it did not
+ * apply. An agent reads git's reason too, and it goes to the log.
  */
-export function mergeFailureLine(reason: string, logger?: Pick<Logger, 'warn'>): string {
-    logger?.warn(`[TemplateSync] The merge failed: ${reason}`);
-    return knownPlain(reason) ?? `The template update could not be applied: ${reason}.`;
+export function mergeFailure(change: FailedChange, logger?: Pick<Logger, 'warn'>): TemplateSyncResult {
+    logger?.warn(`[TemplateSync] The merge failed: ${change.reason}`);
+    const said = change.said
+        ? plainLine`The template update could not be applied: ${change.said}.`
+        : (knownPlain(change.reason) ?? plain('The template update could not be applied.'));
+    return failure('merge', `The template update could not be applied: ${change.reason}.`, said);
 }
 
 /** git's own reason for a failure: its first error line, without the `error:` prefix. */
@@ -215,7 +223,7 @@ export async function readTemplateHead(git: GitStep): Promise<string> {
     const head = await git(`git rev-parse template/main`, TIMEOUTS.QUICK);
     const sha = head.stdout.trim();
     if (head.code !== 0 || !sha) {
-        throw new TemplateSyncStepError("Could not read the template's latest commit.", head.stderr);
+        throw new TemplateSyncStepError(plain("Could not read the template's latest commit."), head.stderr);
     }
     return sha;
 }
@@ -259,7 +267,7 @@ async function writePatch(
     const listChanged = `git diff-tree -r --name-only ${range} -- ${pathspec}`;
     const changed = await git(listChanged, TIMEOUTS.NORMAL);
     if (changed.code !== 0) {
-        throw new TemplateSyncStepError("Could not compare the template's versions.", changed.stderr);
+        throw new TemplateSyncStepError(plain("Could not compare the template's versions."), changed.stderr);
     }
     if (!changed.stdout.trim()) return false;
 
@@ -269,7 +277,7 @@ async function writePatch(
         TIMEOUTS.NORMAL,
     );
     if (diff.code !== 0) {
-        throw new TemplateSyncStepError("Could not prepare the template's change.", diff.stderr);
+        throw new TemplateSyncStepError(plain("Could not prepare the template's change."), diff.stderr);
     }
     return true;
 }
@@ -306,7 +314,11 @@ export async function applyTemplateChangeSince(
     // A target the template no longer carries cannot be measured to: refuse it
     // rather than fall back to the latest commit, which is exactly what it replaces.
     if (request.target && !(await isTemplateCommit(git, request.target))) {
-        return { kind: 'failed', reason: `the tested template version ${request.target.slice(0, 7)} could not be fetched` };
+        return {
+            kind: 'failed',
+            reason: `the template version ${request.target.slice(0, 7)} could not be fetched`,
+            said: plain('the template version to update to could not be fetched'),
+        };
     }
     const templateHead = request.target ?? (await readTemplateHead(git));
     if (templateHead === base) return { kind: 'unchanged', templateHead };
@@ -314,7 +326,7 @@ export async function applyTemplateChangeSince(
     // Not a conflict: Fix with AI cannot resolve a deletion in the storefront's copy, so the
     // stop names the files and what to do. Nothing has been applied yet.
     if (mustStop(deletions)) {
-        return { kind: 'failed', reason: deletionReason(deletions) };
+        return stopped(deletionReason(deletions));
     }
     await putBackAsTemplateHad(git, base, deletions);
     if (!(await writePatch(git, `${base} ${templateHead}`, request, deletions.skip))) {
@@ -333,7 +345,7 @@ export type KeptChangeOutcome =
     | { kind: 'kept'; conflicts: string[] }
     | { kind: 'applied' }
     | { kind: 'unchanged' }
-    | { kind: 'failed'; reason: string };
+    | FailedChange;
 
 /**
  * Apply the change between two commits already present in the repository, 3-way, and
@@ -350,7 +362,7 @@ export async function applyChangeKeepingConflicts(
     // A deletion of an edited file leaves nothing in the working tree to fix, so it is
     // reported by name rather than kept as a clash with markers.
     if (mustStop(deletions)) {
-        return { kind: 'failed', reason: deletionReason(deletions) };
+        return stopped(deletionReason(deletions));
     }
     await putBackAsTemplateHad(git, request.base, deletions);
     if (!(await writePatch(git, `${request.base} ${request.target}`, request, deletions.skip))) {

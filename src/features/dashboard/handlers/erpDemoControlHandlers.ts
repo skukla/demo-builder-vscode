@@ -17,6 +17,7 @@
  */
 
 import { callOwnErp, shapeErpRow, type ErpRouteRequest } from './erpCall';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     ERP_DOWNTIME_MINUTES,
     ERP_PALETTE_IDS,
@@ -43,7 +44,7 @@ async function demoControl(
     request: ErpRouteRequest,
     pick: (answer: ErpDemoAnswer) => Record<string, unknown>,
 ): Promise<HandlerResponse> {
-    const reached = await callOwnErp(context, payload, request, "use the ERP's demo controls");
+    const reached = await callOwnErp(context, payload, request, plain("use the ERP's demo controls"));
     if ('error' in reached) return reached.error;
     return {
         success: true,
@@ -55,7 +56,7 @@ async function demoControl(
     };
 }
 
-function invalid(error: string): HandlerResponse {
+function invalid(error: PlainText): HandlerResponse {
     return { success: false, error, code: ErrorCode.CONFIG_INVALID };
 }
 
@@ -84,13 +85,13 @@ export const handleSetErpAppearance: MessageHandler<SetErpAppearancePayload> = (
     const theme = payload?.theme;
     const palette = payload?.palette;
     if (theme === undefined && palette === undefined) {
-        return Promise.resolve(invalid('Choose a theme or a colour for the ERP.'));
+        return Promise.resolve(invalid(plain('Choose a theme or a colour for the ERP.')));
     }
     if (theme !== undefined && !THEME_IDS.includes(theme)) {
-        return Promise.resolve(invalid(`The ERP's themes are ${THEME_IDS.join(', ')}.`));
+        return Promise.resolve(invalid(plainLine`The ERP's themes are ${plainName(THEME_IDS.join(', '))}.`));
     }
     if (palette !== undefined && !PALETTE_IDS.includes(palette)) {
-        return Promise.resolve(invalid(`The ERP's colours are ${PALETTE_IDS.join(', ')}.`));
+        return Promise.resolve(invalid(plainLine`The ERP's colours are ${plainName(PALETTE_IDS.join(', '))}.`));
     }
     const appearance = { ...(theme ? { theme } : {}), ...(palette ? { palette } : {}) };
     return demoControl(
@@ -112,7 +113,7 @@ export const handleStartErpDowntime: MessageHandler<StartErpDowntimePayload> = (
     const minutes = payload?.minutes ?? ERP_DOWNTIME_MINUTES.default;
     const { min, max } = ERP_DOWNTIME_MINUTES;
     if (!Number.isInteger(minutes) || minutes < min || minutes > max) {
-        return Promise.resolve(invalid(`A downtime lasts ${min} to ${max} minutes.`));
+        return Promise.resolve(invalid(plainLine`A downtime lasts ${min} to ${max} minutes.`));
     }
     return demoControl(
         context,

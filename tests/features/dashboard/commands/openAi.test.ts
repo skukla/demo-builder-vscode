@@ -104,20 +104,6 @@ describe('ShowAiCommand', () => {
         });
     });
 
-    describe('execute', () => {
-        it('warns and returns when no current project exists', async () => {
-            mockStateManager.getCurrentProject = jest.fn().mockResolvedValue(null);
-            const showWarningMessage = jest.fn().mockResolvedValue(undefined);
-            (vscode.window.showWarningMessage as jest.Mock) = showWarningMessage;
-
-            await command.execute();
-
-            expect(showWarningMessage).toHaveBeenCalled();
-            // createWebviewPanel must not be called when no project exists
-            expect(vscode.window.createWebviewPanel).not.toHaveBeenCalled();
-        });
-    });
-
     describe('initializeMessageHandlers', () => {
         it('registers a streaming handler for every aiHandlers message type', () => {
             const onStreaming = jest.fn();
@@ -160,7 +146,7 @@ describe('ShowAiCommand', () => {
     });
 
     // No surface-change subscription suite: the listener watched
-    // `demoBuilder.ai.surface`, a setting retired in 7bbe1bd9 — an
+    // `demoBuilder.ai.surface`, a setting retired in 954e016f — an
     // unregistered key can never change, so the subscription could never
     // fire and was deleted 2026-08-21 (found by the settings-seam audit).
     // This suite was the mock proving the mock: it hand-fired the callback

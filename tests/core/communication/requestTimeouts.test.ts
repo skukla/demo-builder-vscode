@@ -50,6 +50,11 @@ describe('REQUEST_TIMEOUTS', () => {
         expect([...budgetedTypes()]).toContain('checkSetupSteps');
     });
 
+    // The prerequisites check answers once every tool has been checked (PL-129).
+    it.each(['check-prerequisites', 'continue-prerequisites'])('budgets %s', (type) => {
+        expect([...budgetedTypes()]).toContain(type);
+    });
+
     // PL-101: a Finish Setup check reads GitHub and the live site (15s a file) or the store with
     // the project's credential, so it budgets as the integrations' check does.
     it('budgets the Finish Setup check checkFinishSetupSteps', () => {

@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 
 /** One operation, as the modal and the runner know it. */
@@ -44,11 +45,11 @@ export interface ScreenOperation {
     thing: string;
     /**
      * What it acts on, on its own line under the title, when naming it IN the title
-     * would wrap: "Changing destination" over "Kukla Test App 2 · Production".
+     * would wrap: "Changing destination" over "Acme Test App 2 · Production".
      */
     subject?: string;
     /** The failure view's title: "Couldn't redeploy ERP integration". */
-    failureTitle: string;
+    failureTitle: PlainText;
     /**
      * The success view's title: "ERP integration redeployed".
      *
@@ -57,7 +58,7 @@ export interface ScreenOperation {
      * import modal, which shows a green check, disagreed with every other one
      * (owner, 2026-09-20). It ends on this now, and they close it.
      */
-    successTitle: string;
+    successTitle: PlainText;
     /**
      * Which run this is. A new run of the same operation must start the modal
      * clean, not on the previous run's failure.

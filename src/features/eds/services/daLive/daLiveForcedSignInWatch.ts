@@ -23,9 +23,10 @@
  */
 
 import type { DaLiveSignIn } from './daLiveAuthService';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /** What the SC is told, in their words. */
-export const DA_LIVE_SIGNED_OUT_BY_ADOBE = 'Signing in to Adobe again also signed you out of DA.live.';
+export const DA_LIVE_SIGNED_OUT_BY_ADOBE = plain('Signing in to Adobe again also signed you out of DA.live.');
 
 /** What the watch reads: the one DA.live sign-in reader. */
 export interface DaLiveSignInReader {
@@ -41,7 +42,7 @@ export interface DaLiveSignInReader {
  */
 export function createDaLiveForcedSignInWatch(
     reader: DaLiveSignInReader,
-    tell: (message: string) => void,
+    tell: (message: PlainText) => void,
 ): () => Promise<() => Promise<void>> {
     return async () => {
         const before = await reader.checkSignIn();

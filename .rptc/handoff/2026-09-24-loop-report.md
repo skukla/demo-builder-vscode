@@ -135,7 +135,7 @@ system (the per-website setting is the only source); the shipment, invoice and c
 purchase orders and requisition lists are GraphQL-only reads; Commerce's credit balance
 and the ERP's exposure are different numbers. Two SAP names corrected (scales entity
 `A_SlsPrcgCndnRecordScale`; credit API `API_CRDTMBUSINESSPARTNER_0001`). Commit: this
-worktree `c9432d8e4`.
+worktree `3eec54258`.
 
 ### Home, rail counts, search, journal sentences (AB-26l) — shipped
 
@@ -253,7 +253,7 @@ The loop took the plan's order as the owner's; if you would rather it wait for a
 before building on a built item, say so and it will.
 
 Commits: `demo-erp` `86be509`, `7e8b1cf`, `126cf5f`, `df2075c`; integration `50b1927`,
-`2807a46`, `5625033`, `7537745`, `965e7fe`; this worktree `969c66fc4`. Tests: `demo-erp`
+`2807a46`, `5625033`, `7537745`, `965e7fe`; this worktree `2a6ae44c8`. Tests: `demo-erp`
 244 pass; integration 363 pass, biome clean; 14 headless screen checks stable across two
 runs; six screens looked at.
 
@@ -404,7 +404,7 @@ the demo can have whatever it needs, as long as it is written down.
 | Item | What | Where | Verified by |
 |---|---|---|---|
 | AB-26i | pricing conditions: validity, minimum quantity, value help, why-not | `demo-erp` `66c215e`, integration `d14ea22` | 199 tests, screen fingerprints stable |
-| AB-26a | composite-entity research | worktree `c9432d8e4` | four readers agreeing; every field labelled |
+| AB-26a | composite-entity research | worktree `3eec54258` | four readers agreeing; every field labelled |
 | AB-26l | Home work list, rail counts, shell search, journal sentences | `demo-erp` `5b2a269`, integration `8a313fd` | 13 headless checks incl. cue count = list rows |
 | AB-26n | sticky title line | `demo-erp` `bc5be55` | scroll check |
 | AB-26c | pair-in-a-box harness, eleven journeys | integration `test/box/` | 343 tests green |
@@ -472,7 +472,7 @@ the demo can have whatever it needs, as long as it is written down.
 
 ## Environment facts
 
-- The ERP pair's Adobe workspace (`NorthwindERP` in project Kukla Bodea) no longer exists;
+- The ERP pair's Adobe workspace (`NorthwindERP` in project Acme Bodea) no longer exists;
   `aio app use -g` answers 404. No credential for the pair is on this machine.
 - The `develop` push in `demo-builder-vscode` still needs you at the keyboard
   (`CSS_BASELINE_BYPASS`).
@@ -574,14 +574,14 @@ develop merged into this branch, then this list, then the cut from develop.
 - **Why the ERP had been empty:** nothing started the first sync. The extension's ERP client
   called only status, reset and detach, and the integration has no install-time hook, while
   the ERP's home screen, both READMEs and the demo setup guide said it was filled at install.
-  Fixed on this branch (`daca8e0d9`): the catalog entry declares `sync` (the integration's
+  Fixed on this branch (`0bf9fe15b`): the catalog entry declares `sync` (the integration's
   `erp/mirror?background=true`, the Sync records button's call) and the runner makes it once
   the Commerce install answers `installed`. Proven by the re-add at the end of the round trip,
   not yet.
-- **Two agent reads added** (`d6ac0c337`, renamed `18c2fe6ea`): `get_erp_record` (one SKU or
+- **Two agent reads added** (`1946dcf46`, renamed `c0a158406`): `get_erp_record` (one SKU or
   Commerce company id as both systems hold it) and `get_erp_order_trace` (one order's whole
   life). They wrap the integration's Admin page lookup and Follow an order. Live on Bodea: the
-  product lookup agrees on both sides; company 2 (Kukla Studios) shows a 100000 USD credit
+  product lookup agrees on both sides; company 2 (Acme Studios) shows a 100000 USD credit
   limit mirrored; a trace of a missing order answers an empty trace.
 - **`run_commerce_rest` built (AB-29 read half, `877793333`)**: a GET under /V1 of the ACCS
   backend, signed with the ERP integration's workspace credential (IMS client-credentials
@@ -603,7 +603,7 @@ develop merged into this branch, then this list, then the cut from develop.
   Status; the grid index was invalidated by adding a column and should clear on rebuild.
 - **Commerce made demo-ready through the REST tools (evening, consent setting off by the
   owner):** customers 3 and 42 confirmed as index ghosts (404 on GET); stray sign-up
-  customer 43 deleted; company 21 "Kukla Studios" created, Approved, with customer 44
+  customer 43 deleted; company 21 "Acme Studios" created, Approved, with customer 44
   (steve@test.com) as admin and a 100000 USD credit limit; companies 18, 19, 20 moved from
   Pending to Approved (a pending company's admin cannot sign in — the likely cause of the
   "Unable to log in" screen for the demo users); nine customers, no orphan company links;
@@ -640,7 +640,7 @@ develop merged into this branch, then this list, then the cut from develop.
   activation's log and result), all live on Bodea. The Commerce REST client was moved onto
   Adobe's documented server-to-server shape (token v3, seven scopes, x-api-key and org
   headers) after the owner asked for a docs check. First ERP → Commerce write through the
-  new tool (a credit limit change on Kukla Studios in the ERP) reached the integration —
+  new tool (a credit limit change on Acme Studios in the ERP) reached the integration —
   the event pipeline from the ERP works — and its handler failed with 400: Commerce's
   credit PUT requires `currency_code`, which the integration never sent. The same read
   showed the company status PUT (`{id, status}` only) is refused too. Both writers serve
@@ -678,7 +678,7 @@ develop merged into this branch, then this list, then the cut from develop.
   same subscriptions. The polling fallback considered earlier is not needed.
 - **FOUND AND FIXED (2026-09-25, morning): the first order reached the integration and was
   thrown away.** With events flowing, an order placed through the Commerce REST cart for the
-  Kukla Studios admin arrived at the order handler within seconds (Console tracing: delivered,
+  Acme Studios admin arrived at the order handler within seconds (Console tracing: delivered,
   answer 200). The ERP never got it, because the handler skipped any order Commerce did not
   flag as new, and an order placed through the REST cart is saved more than once while it is
   placed, so the event that fires carries `_isNew: false`. The handler now sends every order
@@ -689,7 +689,7 @@ develop merged into this branch, then this list, then the cut from develop.
   stands.
 - **PROVEN LIVE, THEN THREE MORE DEFECTS FIXED (2026-09-25, late morning): the order round
   trip.** With the handler fix deployed, a second order placed through the REST cart for the
-  Kukla Studios admin (Commerce order 3000000006, $114) reached the ERP in four seconds and
+  Acme Studios admin (Commerce order 3000000006, $114) reached the ERP in four seconds and
   became sales order 0000001000, and the ERP's number came back onto the Commerce order
   within twenty-five seconds. Reading what the ERP did with it exposed three defects, all
   fixed, tested and pushed (integration `ca948a1`, ERP `c686061`):
@@ -714,7 +714,7 @@ develop merged into this branch, then this list, then the cut from develop.
   own record (not done; noted).
 - **PROVEN LIVE after the three fixes (2026-09-25, 12:24 UTC): the order path both ways.** A
   third REST order (Commerce 3000000007, $114) became ERP sales order 0000001001 booked to
-  Kukla Studios, credit approved against its 150,000 limit, and the ERP's number was on the
+  Acme Studios, credit approved against its 150,000 limit, and the ERP's number was on the
   Commerce order within 46 seconds of placement. The trace tool shows all three sides
   (placed, created in the ERP, sent) and Runtime recorded no failed run for it. Going the
   other way, rejecting the wrongly booked order 0000001000 in the ERP cancelled Commerce
@@ -759,7 +759,7 @@ develop merged into this branch, then this list, then the cut from develop.
   The one mismatch was the confirmation (fixed above). Not read: any page stating the hold
   and cancel state rules explicitly; those two rest on Commerce's measured behaviour.
 - **PROVEN LIVE (2026-09-25, 12:50 UTC): the corrected confirmation.** A fourth order
-  (3000000008 → ERP 0000001002, Kukla Studios, approved) was confirmed in the ERP and the note
+  (3000000008 → ERP 0000001002, Acme Studios, approved) was confirmed in the ERP and the note
   "Order confirmed in the ERP (ERP sales order 0000001002)" was on the pending Commerce order
   33 seconds later, with no failed run. The learnings from both days are now a ledger in the
   integration (`docs/live-validation-learnings.md`, each row naming its pinning test, with a
@@ -772,7 +772,7 @@ develop merged into this branch, then this list, then the cut from develop.
   150,000 reached Commerce on I/O Events' second redelivery after two 30 s Commerce timeouts,
   which proves the retry path works end to end.
 - **IN PROGRESS (2026-09-25, 13:20–): cart pricing through the totals-collector webhooks.** The
-  demo company now has its own customer group (18 "Kukla Studios", the setup guide's
+  demo company now has its own customer group (18 "Acme Studios", the setup guide's
   requirement; Commerce moved the admin into it on its own and the ERP mirror picked it up
   within the minute), and an ERP contract price of 40 on accessmesh. A cart for that customer
   still priced at 53. Checked and ruled out: the registration (both webhooks are on the
@@ -809,7 +809,7 @@ develop merged into this branch, then this list, then the cut from develop.
   log lines come only from `activation logs`; `activation get` carries none.
 - **Still owed from the owner's request** ("bidirectionally integrated" and "when an ERP is
   deleted, the resetting of the records in commerce works"): an order placed on the storefront
-  as a Kukla Studios user (Commerce→ERP), ERP-side changes read back in Commerce (price via
+  as a Acme Studios user (Commerce→ERP), ERP-side changes read back in Commerce (price via
   Catalog Service, credit and order state via `get_erp_record` / `get_erp_order_trace`), then
   `remove_integration` with before/after reads to prove detach reverted the credit limit, the
   block and the ERP order number, then a fresh add to prove the install-time sync.

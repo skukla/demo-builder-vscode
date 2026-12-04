@@ -2,7 +2,7 @@
  * Sample Data — the Commerce sub-step that RECORDS a datapack choice, shown as
  * "Datapacks".
  *
- * **The step itself does not import; creation does.** Since 8ab56b934 (2026-08-15)
+ * **The step itself does not import; creation does.** Since 0f1aee9ec (2026-08-15)
  * the build installs the recorded pack after Connection has proven the instance and
  * Business Structure has chosen the scope (`executeSampleDataPhase`), and a failure
  * there is reported and never fails the build. This step only records the choice,
@@ -48,6 +48,7 @@ import { LoadingDisplay } from '@/core/ui/components/feedback/LoadingDisplay';
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { useActivateOnKey } from '@/core/ui/hooks/useActivateOnKey';
 import { cn } from '@/core/ui/utils/classNames';
+import { plain } from '@/core/utils/plainText';
 import { pickDefaultVersion, type DatapackGroup } from '@/features/data-installer/services/datapackCatalog';
 import { EMPTY_SHOW_TITLE, type CatalogShow, type ShowElsewhere } from '@/features/data-installer/ui/catalogShow';
 import { CatalogShowPicker } from '@/features/data-installer/ui/components/CatalogShowPicker';
@@ -179,7 +180,7 @@ export function DatapackStep({ state, updateState }: BaseStepProps): React.JSX.E
                         refresh,
                         {
                             unreachableTitle: "Datapacks Aren't Available",
-                            extraDetail: 'You can create this project without a datapack.',
+                            extraDetail: plain('You can create this project without a datapack.'),
                         },
                     )}
                 </CenteredFeedbackContainer>

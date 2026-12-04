@@ -488,7 +488,7 @@ describe('a jest.mock factory reaches the builder too', () => {
     });
 });
 
-describe('a fake two feature directories need lives in tests/helpers/', () => {
+describe('a fake more than one feature directory needs lives in tests/helpers/', () => {
     /**
      * The placement half of the canonical-fake rule, and the one that was filed as
      * unenforceable. It is not: "does a SECOND feature directory need it?" is a

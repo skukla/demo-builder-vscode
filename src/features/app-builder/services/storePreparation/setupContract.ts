@@ -10,6 +10,8 @@
  * @module features/app-builder/services/storePreparation/setupContract
  */
 
+import { failureSentence, rawWords } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 import type { StorePreparationStepRecord } from '@/types/storePreparation';
 
@@ -31,19 +33,24 @@ export interface SetupPreview {
     manual?: string;
 }
 
+/** What did not happen, one sentence of ours each; the raw words behind them apart. */
+export interface Refusals {
+    rejected: PlainText[];
+    /** Commerce's words behind `rejected`, for an agent and the log; never shown. */
+    reasons?: string[];
+}
+
 /** What a setup changed, what Commerce refused, and what the undo needs. */
-export interface SetupApplied {
+export interface SetupApplied extends Refusals {
     changes: string[];
-    rejected: string[];
     /** Absent when nothing was written, so nothing is recorded. */
     record?: StorePreparationStepRecord;
     manual?: string;
 }
 
 /** What an undo put back, what Commerce refused, and what it kept. */
-export interface SetupUndone {
+export interface SetupUndone extends Refusals {
     changes: string[];
-    rejected: string[];
     /**
      * One line naming what the undo left as it is because it changed since the setup (step 06,
      * AB-83): a setting set again, a catalog or a stock holding someone else's things. Not a
@@ -62,6 +69,33 @@ export interface StepSetup {
     preview: (deps: SetupDeps) => Promise<SetupPreview>;
     apply: (deps: SetupDeps) => Promise<SetupApplied>;
     undo: (deps: SetupDeps, record: StorePreparationStepRecord) => Promise<SetupUndone>;
+}
+
+/**
+ * Add one refusal: our stem with the cause when it is known, and the raw words apart.
+ *
+ * @param out - the run's refusals
+ * @param stem - what did not happen, without a full stop: "Couldn't create Harbor Catalog"
+ * @param error - what was thrown, or Commerce's words
+ */
+export function refuse(out: Refusals, stem: PlainText, error: unknown): void {
+    out.rejected.push(failureSentence(stem, error));
+    const raw = rawWords(error);
+    if (raw) (out.reasons ??= []).push(`${stem}: ${raw}`);
+}
+
+/** The run's refusals, to spread into its answer; no `reasons` when nothing raw was kept. */
+export function refusalsOf({ rejected, reasons }: Refusals): Refusals {
+    return { rejected, ...(reasons?.length ? { reasons } : {}) };
+}
+
+/** An undo handed another kind of step's record: nothing is undone. */
+export function notItsRecord(kind: string): SetupUndone {
+    return {
+        changes: [],
+        rejected: [plain("What Demo Builder recorded doesn't match this step, so it can't be undone.")],
+        reasons: [`The record is a ${kind} record.`],
+    };
 }
 
 /** An error's words. */

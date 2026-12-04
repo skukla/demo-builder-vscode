@@ -30,8 +30,10 @@ jest.mock('@/features/eds/services/configSyncService', () => ({
     syncConfigToRemote: (...a: unknown[]) => mockSync(...a),
     verifyConfigOnCdn: jest.fn(async () => true),
 }));
+const mockStatusAfterPublish = jest.fn((_project: unknown) => 'published');
 jest.mock('@/features/eds/services/storefront/storefrontStalenessDetector', () => ({
     updateStorefrontState: jest.fn(),
+    statusAfterPublish: (project: unknown) => mockStatusAfterPublish(project),
 }));
 
 import {
@@ -76,6 +78,16 @@ describe('republishStorefrontConfig — persisting the cleared flag', () => {
         await result;
 
         expect(project).toHaveProperty('edsStorefrontStatusSummary', 'published');
+        expect(persist).toHaveBeenCalledWith(project);
+    });
+
+    it('leaves the flag on when the settings changed while it ran (EDS-76)', async () => {
+        mockStatusAfterPublish.mockReturnValueOnce('stale');
+        const { project, persist, result } = run();
+        await result;
+
+        expect(mockStatusAfterPublish).toHaveBeenCalledWith(project);
+        expect(project).toHaveProperty('edsStorefrontStatusSummary', 'stale');
         expect(persist).toHaveBeenCalledWith(project);
     });
 
@@ -309,7 +321,8 @@ describe('republishStorefrontConfig — each step and what it answers', () => {
 
         expect(await run().result).toStrictEqual({
             success: false,
-            error: 'Failed to write config.json: disk full',
+            error: "The storefront's settings couldn't be written to this project.",
+            agentDetail: 'disk full',
         });
         expect(mockSync).not.toHaveBeenCalled();
     });
@@ -354,12 +367,16 @@ describe('republishStorefrontConfig — each step and what it answers', () => {
         expect(updateStorefrontState).not.toHaveBeenCalled();
     });
 
-    it('an unexpected throw answers its message', async () => {
+    it('an unexpected throw answers our sentence, with its message for an agent', async () => {
         mockGenerate.mockImplementation(() => {
             throw new Error('kaboom');
         });
 
-        expect(await run().result).toStrictEqual({ success: false, error: 'kaboom' });
+        expect(await run().result).toStrictEqual({
+            success: false,
+            error: "The storefront's settings couldn't be republished.",
+            agentDetail: 'kaboom',
+        });
     });
 
     // One job, one name, wherever it runs (progress vocabulary slice 3, owner

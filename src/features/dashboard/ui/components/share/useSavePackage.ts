@@ -9,14 +9,15 @@
 import { useCallback, useState } from 'react';
 import { removeDetails, saveDetails } from './demoPackageRequests';
 import { useShareDraft, type UseShareDraft } from './useShareDraft';
+import { plainFailure, type PlainText } from '@/core/utils/plainText';
 import type { DemoPackagePreview, RemoveDemoPackageResult } from '@/types/webviewRequests';
 
 /** How an act ended. */
 export type SavePackageOutcome =
     | { kind: 'saved'; name: string; fileKept: boolean }
-    | { kind: 'save-failed'; reason: string }
+    | { kind: 'save-failed'; reason: PlainText }
     | { kind: 'removed'; result: RemoveDemoPackageResult }
-    | { kind: 'remove-failed'; reason: string };
+    | { kind: 'remove-failed'; reason: PlainText };
 
 export interface UseSavePackage extends UseShareDraft {
     busy?: 'save' | 'remove';
@@ -46,7 +47,7 @@ export function useSavePackage(preview: DemoPackagePreview): UseSavePackage {
         setBusy('save');
         saveDetails(request)
             .then((result) => setOutcome({ kind: 'saved', name: request.name, fileKept: result.file === 'skipped' }))
-            .catch((failure: Error) => setOutcome({ kind: 'save-failed', reason: failure.message }))
+            .catch((failure: unknown) => setOutcome({ kind: 'save-failed', reason: plainFailure(failure) }))
             .finally(() => setBusy(undefined));
     }, [name, description]);
 
@@ -54,7 +55,7 @@ export function useSavePackage(preview: DemoPackagePreview): UseSavePackage {
         setBusy('remove');
         removeDetails()
             .then((result) => setOutcome({ kind: 'removed', result }))
-            .catch((failure: Error) => setOutcome({ kind: 'remove-failed', reason: failure.message }))
+            .catch((failure: unknown) => setOutcome({ kind: 'remove-failed', reason: plainFailure(failure) }))
             .finally(() => setBusy(undefined));
     }, []);
 

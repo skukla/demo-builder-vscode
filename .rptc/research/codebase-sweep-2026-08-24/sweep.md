@@ -1,6 +1,6 @@
 # Codebase sweep — 2026-08-24
 
-Run at the `v1.0.0-beta.142` release cut, on `develop@54cbd2c06`. Proposes only;
+Run at the `v1.0.0-beta.142` release cut, on `develop@57ddf3539`. Proposes only;
 nothing here was applied.
 
 ## Movement since the last sweep (2026-08-11)

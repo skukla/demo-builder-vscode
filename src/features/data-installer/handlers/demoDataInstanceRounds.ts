@@ -16,10 +16,11 @@ import type { ClearRun } from '../services/demoDataWipe/clearRunRows';
 import { alsoLeavingOf } from '../services/demoDataWipe/wipePlan';
 import type { AlsoLeaving } from '../services/importRequest';
 import { onAnotherInstance } from '../services/instanceKey';
-import { keptSays } from './demoDataClear';
+import { partKeptLine } from '../ui/clearDemoDataWords';
+import { removalSaid } from './demoDataClear';
 import { type DemoDataDeps, LOG_PREFIX, type ShownPlan } from './demoDataStore';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
-import type { PlainText } from '@/core/utils/plainText';
+import { type PlainText, plainJoin } from '@/core/utils/plainText';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
@@ -32,8 +33,10 @@ export interface Uninstalled {
     path: string;
     name: string;
     leftInStore: boolean;
-    /** What the removal kept and why, in its plain lines, when it kept part (`keptSays`). */
-    kept?: PlainText;
+    /** What the removal said in its plain lines (`removalSaid`): what it kept and why, and what it took out of a shared catalog. */
+    said?: PlainText;
+    /** Of that, only what it took out of a shared catalog (DI-25): a further removal finds it gone, so it is kept to be said. */
+    detached?: PlainText;
     skipped?: true;
 }
 
@@ -113,12 +116,19 @@ interface Again {
     took: boolean;
 }
 
+/** The lines there are, as one; none when there are none. */
+function joined(...lines: ReadonlyArray<PlainText | undefined>): PlainText | undefined {
+    const there = lines.filter((line): line is PlainText => line !== undefined);
+    return there.length > 0 ? plainJoin(there) : undefined;
+}
+
 /**
  * One more removal of a pack that kept part, handed "drop": its changes were settled the first
  * time, and "drop" saves and asks nothing (`settleChangesBeforeRemoval`), removing the record as it
  * stands. Its outcome replaces the one before. One that stops keeps the line before when it took
  * nothing; when it took part first, that line may no longer be true, so only "Part of … stayed" is
- * said (`partKeptLine`).
+ * said (`partKeptLine`). What an earlier removal took out of a shared catalog is said first in each
+ * case: it stays in the store, and a further removal no longer finds it there to say (DI-25).
  */
 async function removeAgain(
     r: RemovalRun,
@@ -135,12 +145,16 @@ async function removeAgain(
     const { path, name } = prior;
     if (outcome.kept === undefined) {
         const leftInStore = outcome.leftInStore === true;
-        return { now: { path, name, leftInStore, ...keptSays(outcome) }, took };
+        const said = joined(prior.detached, removalSaid(outcome).said);
+        const detached = joined(prior.detached, outcome.detached);
+        return { now: { path, name, leftInStore, ...(said ? { said } : {}), ...(detached ? { detached } : {}) }, took };
     }
     r.context.logger.warn(
         `${LOG_PREFIX} ${name}: a further removal stopped, so part of it stays: ${outcome.kept}`,
     );
-    return { now: outcome.partly ? { path, name, leftInStore: true } : prior, stopped: true, took };
+    const { detached } = prior;
+    const earlier = detached ? { said: plainJoin([detached, partKeptLine(undefined, name)]), detached } : {};
+    return { now: outcome.partly ? { path, name, leftInStore: true, ...earlier } : prior, stopped: true, took };
 }
 
 /**

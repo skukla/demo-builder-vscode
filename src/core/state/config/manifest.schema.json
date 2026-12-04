@@ -197,7 +197,7 @@
         },
         "datapack": {
           "$ref": "#/definitions/ProjectDatapack",
-          "description": "The datapack this demo's store holds, and the store that holds the pack.\n\nChosen on the wizard's Datapacks step and installed by creation itself (`executeSampleDataPhase`, since 8ab56b934); also set by an import from the Data Installer screen and by a save (Save and Save As, `demoPack.ts`), and cleared by a reset once it finishes having taken out everything the pack put there (a reset that stops, or keeps containers holding the SC's things, leaves it). `configure_project` records it without installing."
+          "description": "The datapack this demo's store holds, and the store that holds the pack.\n\nChosen on the wizard's Datapacks step and installed by creation itself (`executeSampleDataPhase`, since 0f1aee9ec); also set by an import from the Data Installer screen and by a save (Save and Save As, `demoPack.ts`), and cleared by a reset once it finishes having taken out everything the pack put there (a reset that stops, or keeps containers holding the SC's things, leaves it). `configure_project` records it without installing."
         },
         "datapackInstallFailure": {
           "$ref": "#/definitions/DatapackInstallFailure",
@@ -245,7 +245,8 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/AiPrompt"
-          }
+          },
+          "description": "Only in a file written before beta.154: moved to `aiPromptStore` when it is read."
         },
         "aiContextVersion": {
           "type": "number"
@@ -825,7 +826,7 @@
           "type": "string"
         },
         "error": {
-          "type": "string",
+          "$ref": "#/definitions/PlainText",
           "description": "Why the last deploy failed — set with `status: 'error'`, cleared by the next non-error outcome (see `recordDeployOutcome`).\n\nWithout it a failed component persisted the fact of failure and none of the reason, so the card read \"Deploy failed\" / MESH ERROR and the only way to learn more was to run the deploy again and watch the logs. Redacted and first-line-only via `sanitizeErrorForLogging` before it lands here: this is persisted to the project manifest on disk, so raw CLI output must not be."
         },
         "providesEnvVars": {
@@ -1353,6 +1354,10 @@
       ],
       "description": "What a shared catalog holds, as Commerce lists it: company ids, SKUs, category ids."
     },
+    "PlainText": {
+      "type": "string",
+      "description": "Words fit for a person's screen. Made only by the functions in `src/core/utils/plainText.ts`."
+    },
     "AddedDemo": {
       "type": "object",
       "properties": {
@@ -1752,7 +1757,11 @@
         },
         "reason": {
           "type": "string",
-          "description": "Why the run did not succeed, in the run's own words."
+          "description": "Why the run did not succeed, in the run's own words (raw, for agents and the log), or the plain sentence itself when the run gave none."
+        },
+        "shown": {
+          "$ref": "#/definitions/PlainText",
+          "description": "The same in plain words, for screens (PL-124, DI-27). Written since 2026-11-30; a record from before has none and is read through the data installer's translator."
         },
         "at": {
           "type": "string",
@@ -1884,6 +1893,10 @@
           "type": "string",
           "description": "ISO date string when blocks were installed"
         },
+        "blocksCommit": {
+          "type": "string",
+          "description": "The library commit the copied block folders were last brought to: the one they were installed at, then the one of each update that replaced or checked every block. When it is absent or not `commitSha`, blocks can be older than the record: until EDS-91 an update moved `commitSha` on and replaced nothing. The update check then compares them itself."
+        },
         "addedEntries": {
           "$ref": "#/definitions/AddedComponentEntries",
           "description": "The entries an install before EDS-71 added to the storefront's Universal Editor files from this library. Absent when it added none, on records written before 2026-10-09, and on every install since EDS-71."
@@ -1977,7 +1990,7 @@
         },
         "pinned": {
           "type": "boolean",
-          "description": "When true: the prompt lives in globalState and appears in every project; render-time sort floats it above unpinned prompts. When falsy: project-scoped, visible only in the current project."
+          "description": "Shown first."
         }
       },
       "required": [
@@ -1985,7 +1998,7 @@
         "title",
         "prompt"
       ],
-      "description": "AiPrompt - A user-saved AI prompt\n\nStorage is scope-routed by the `pinned` field. Pinned prompts persist in VS Code globalState under `demoBuilder.ai.globalPrompts` and appear in every project. Unpinned prompts persist in the current project's `.demo-builder.json` manifest under `Project.aiPrompts` and stay project-specific. Toggling pin moves the prompt across stores.\n\nLegacy data: prompts pinned before the global-pin feature shipped remain in their project's manifest until the user manually unpins then re-pins them — no automatic migration.\n\nArray order within either store is preserved; render-time pinned-first sort happens in the UI layer."
+      "description": "AiPrompt - A user-saved AI prompt\n\nAll of them are in one list, for every project (`core/state/aiPromptStore.ts`). No project file or exported file holds any."
     },
     "CommerceConfigChangeRecord": {
       "type": "object",

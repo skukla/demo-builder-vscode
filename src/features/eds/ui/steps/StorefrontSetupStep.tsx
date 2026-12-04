@@ -22,10 +22,12 @@ import { StatusDisplay, type StatusVariant } from '@/core/ui/components/feedback
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { useRunClock } from '@/core/ui/hooks/useRunClock';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { expectationLine } from '@/core/utils/stageLine';
 import { GitHubAppInstallDialog } from '@/features/eds/ui/components/GitHubAppInstallDialog';
 import { isActivePhase, setupLines } from '@/features/eds/ui/helpers/storefrontSetupState';
 import { useStorefrontSetup } from '@/features/eds/ui/hooks/useStorefrontSetup';
+import { ErrorCode } from '@/types/errorCodes';
 import type { WizardState } from '@/types/webview';
 
 /** The width the two end screens have always had (StatusDisplay's own default is 600px). */
@@ -38,7 +40,7 @@ const END_SCREEN_MAX_WIDTH = '520px';
  */
 const END_SCREEN_HEIGHT = 'auto';
 
-const CONTINUE_HINT = 'Click Continue to proceed with project creation.';
+const CONTINUE_HINT = plain('Click Continue to proceed with project creation.');
 
 /**
  * What the published screen says.
@@ -47,10 +49,10 @@ const CONTINUE_HINT = 'Click Continue to proceed with project creation.';
  * that can, and must not wear the same green checkmark: any warning turns the
  * screen orange and lists each reason above the Continue hint.
  */
-function publishedScreen(warnings: string[] | undefined): {
+function publishedScreen(warnings: PlainText[] | undefined): {
     variant: StatusVariant;
     title: string;
-    details: string[];
+    details: PlainText[];
 } {
     if (warnings?.length) {
         return {
@@ -89,7 +91,7 @@ export function StorefrontSetupStep({
     onBack,
     setCanProceed,
 }: StorefrontSetupStepProps): React.ReactElement {
-    const { setupState, handleRetry, handleInstallDetected } = useStorefrontSetup(
+    const { setupState, handleRetry, handleSwitchAccount, handleInstallDetected } = useStorefrontSetup(
         state,
         updateState,
         setCanProceed,
@@ -144,13 +146,15 @@ export function StorefrontSetupStep({
                             <StatusDisplay
                                 variant="error"
                                 title="Storefront Setup Failed"
-                                // Never empty: every way into 'error' sets one or
-                                // the other (applyError, applyIncompleteConfig).
-                                message={setupState.error || setupState.message}
+                                // Every way into 'error' sets it (applyError, applyIncompleteConfig).
+                                message={setupState.error}
                                 // Cancel takes StatusDisplay's default, 'secondary'.
+                                // A company-managed account fails the same way on every Retry (AI-87).
                                 actions={[
                                     { label: 'Cancel', onPress: onBack },
-                                    { label: 'Retry', variant: 'accent', onPress: handleRetry },
+                                    setupState.errorCode === ErrorCode.GITHUB_ACCOUNT_MANAGED
+                                        ? { label: 'Switch GitHub Account', variant: 'accent', onPress: handleSwitchAccount }
+                                        : { label: 'Retry', variant: 'accent', onPress: handleRetry },
                                 ]}
                                 height={END_SCREEN_HEIGHT}
                                 maxWidth={END_SCREEN_MAX_WIDTH}

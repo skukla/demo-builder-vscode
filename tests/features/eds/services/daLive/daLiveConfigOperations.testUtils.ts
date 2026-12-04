@@ -1,5 +1,5 @@
 /**
- * The wall and the client fake the three `daLiveConfigOperations` suites share.
+ * The wall and the client fake the `daLiveConfigOperations` suites share.
  *
  * WHAT IS SHARED, and why it is not dead. Two things, both load-bearing:
  *
@@ -9,7 +9,7 @@
  *   The `DaLiveApiClient` fake — a faithful one, which is the whole point. It
  *   delegates to the global `fetch` the suites spy on AND resolves the
  *   per-attempt request factory the real client supports, so the body
- *   assertions in all three suites pin the actual wire calls rather than the
+ *   assertions in every suite pin the actual wire calls rather than the
  *   fake's idea of them. Three copies of those 15 lines existed before this
  *   file (2026-09-05).
  *

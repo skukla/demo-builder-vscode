@@ -82,7 +82,7 @@ export interface AiBadgeInputs {
  * Global MCP registration (~/.claude.json) is an optional convenience for
  * cross-directory discovery, not a readiness requirement — the per-project
  * .mcp.json is written at creation and is sufficient. So it does NOT gate
- * this badge; the "Demo Builder: Register Global MCP" command is the
+ * this badge; "Demo Builder: Turn On AI Tools in Every Window" is the
  * explicit opt-in.
  */
 export function deriveAiReadyState(inputs: AiBadgeInputs): AiReadyState {

@@ -2,7 +2,7 @@
 
 Written 2026-11-13 by a read-only mapping pass (architect agent) from `decisions.md` Phase 6 and
 Open, `prototype-conventions.md`, overview Phase 6, the walked J7 (`mockups/flow/j7-screen.tsx`,
-`j7-batch.ts`, `j7Tour.ts`) and the code at `7639b064c`. Where they differ, `decisions.md` wins.
+`j7-batch.ts`, `j7Tour.ts`) and the code at `e4bc3506d`. Where they differ, `decisions.md` wins.
 
 ## Found first
 - The Datapack Changes step is still built: its title (`ProjectsBatchModal.tsx:111`), Continue and
@@ -35,9 +35,9 @@ Open, `prototype-conventions.md`, overview Phase 6, the walked J7 (`mockups/flow
   `projectResetService.ts` 471 (service 400).
 
 ## Map (today -> decided)
-- Reset from a project's menu: VS Code dialogs -> the batch window, one row, "Reset Kukla Luma?".
+- Reset from a project's menu: VS Code dialogs -> the batch window, one row, "Reset Acme Luma?".
 - Delete from a project's menu: dialog, QuickPick or progress-window question -> the batch delete
-  window, one row, "Delete Kukla Luma?".
+  window, one row, "Delete Acme Luma?".
 - Several projects: "Reset 3 Projects?", unchanged.
 - Datapack changes: a second step for packs not the SC's, with Discard -> the button opens "Save
   Your Changes First?": one row per datapack with changes (the SC's own included), columns
@@ -116,8 +116,8 @@ Open, `prototype-conventions.md`, overview Phase 6, the walked J7 (`mockups/flow
   `wipePlan.ts:27`.
 
 ## Product questions (P5-Q1 to P5-Q9, each with a recommendation)
-- P5-Q1 One project's words besides the title: button "Reset"/"Delete"; run "Resetting Kukla Luma";
-  result "Kukla Luma Reset"/"Kukla Luma Deleted" (rule 21). J7-3 still shows "Delete 1 Project".
+- P5-Q1 One project's words besides the title: button "Reset"/"Delete"; run "Resetting Acme Luma";
+  result "Acme Luma Reset"/"Acme Luma Deleted" (rule 21). J7-3 still shows "Delete 1 Project".
 - P5-Q2 The project dashboard's Reset and Delete (only the list was walked): Reset opens the same
   window on the dashboard; Delete opens the projects list on its one-row window, since the dashboard
   closes when its project goes.
@@ -158,8 +158,8 @@ P5-Q2: Reset here, Delete via the list (as recommended). P5-Q3: uninstall it. P5
 
 ## Status
 
-R1 a6df67dad, R2 208fb758a, S1 29a59686f, S2 851fa48e1, S3 c65799909; reset stops offering Clear b9c1946b2.
+R1 643c3babc, R2 aeffc2481, S1 c3776392e, S2 7a1bc273b, S3 191c8c4c3; reset stops offering Clear 47b6c6b5a.
 
-S4 bd9a5c987, S5 3e947288b, S6 and reset warnings 919ee94b4, S7 8d038a566. Built except P5-Q8. Live
+S4 4d5abbcdc, S5 d7f82a5ae, S6 and reset warnings 9b74129ec, S7 540f126cc. Built except P5-Q8. Live
 cycles owed: batch reset (storefront and headless, with and without changes), agent reset_project with
 removeData.

@@ -26,6 +26,8 @@ import {
 } from '../services/storefront/storefrontTeardown';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain, plainJoin, plainLine, plainList, plainName } from '@/core/utils/plainText';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import type { Logger } from '@/types/logger';
@@ -59,7 +61,7 @@ export async function cleanupDaLiveSitesCommand(context: vscode.ExtensionContext
         const tokenProvider = createDaLiveServiceTokenProvider(getDaLiveAuthService(context));
 
         if (!(await tokenProvider.getAccessToken())) {
-            vscode.window.showErrorMessage('Not signed in to DA.live. Sign in to DA.live first.');
+            showPlainError(plain('Not signed in to DA.live. Sign in to DA.live first.'));
             return;
         }
 
@@ -107,13 +109,9 @@ export async function cleanupDaLiveSitesCommand(context: vscode.ExtensionContext
         );
 
         if (allSites.length === 0) {
-            const message = `No sites found in organization "${orgName}".\n\n` +
-                `Possible reasons:\n` +
-                `• Organization name is incorrect\n` +
-                `• No access to this organization\n` +
-                `• Organization has no DA.live sites`;
+            const message = plainLine`No sites found in organization "${plainName(orgName)}".\n\nPossible reasons:\n• Organization name is incorrect\n• No access to this organization\n• Organization has no DA.live sites`;
 
-            vscode.window.showWarningMessage(message, 'Open Debug Logs').then(selection => {
+            showPlainWarning(message, 'Open Debug Logs').then(selection => {
                 if (selection === 'Open Debug Logs') {
                     vscode.commands.executeCommand('demoBuilder.showDebugLogs');
                 }
@@ -155,14 +153,15 @@ export async function cleanupDaLiveSitesCommand(context: vscode.ExtensionContext
 
         const confirmMessage =
             siteNames.length === 1
-                ? `Delete "${siteNames[0]}"?`
-                : `Delete ${siteNames.length} sites?`;
+                ? plainLine`Delete "${plainName(siteNames[0])}"?`
+                : plainLine`Delete ${siteNames.length} sites?`;
 
-        const confirmDetail =
-            "The site's pages, including its product pages, come off the live site. " +
-            'Its content, permission rows and settings are removed. This action cannot be undone.';
+        const confirmDetail = plainJoin([
+            plain("The site's pages, including its product pages, come off the live site."),
+            plain('Its content, permission rows and settings are removed. This action cannot be undone.'),
+        ]);
 
-        const confirmed = await vscode.window.showWarningMessage(
+        const confirmed = await showPlainWarning(
             confirmMessage,
             { modal: true, detail: confirmDetail },
             'Delete',
@@ -212,9 +211,7 @@ export async function cleanupDaLiveSitesCommand(context: vscode.ExtensionContext
         );
     } catch (error) {
         logger.error('[DA.live Manage Command] Error:', error as Error);
-        vscode.window.showErrorMessage(
-            `Failed to manage DA.live sites: ${(error as Error).message}`,
-        );
+        showPlainError(plain('Failed to manage DA.live sites.'));
     }
 }
 
@@ -290,27 +287,27 @@ export async function deleteDaLiveSites(
 
 /** One message for the whole batch; a site whose pages may still be live is never reported as clean. */
 function showDeletionResult({ deleted, failed, stillLive }: SiteDeletionOutcome): void {
-    const plural = (n: number) => `${n} site${n !== 1 ? 's' : ''}`;
+    const plural = (n: number) => plainLine`${n} site${plain(n !== 1 ? 's' : '')}`;
     const stillLiveNote =
         stillLive.length > 0
-            ? ` Pages may still be live for ${stillLive.join(', ')}.`
-            : '';
+            ? plainLine` Pages may still be live for ${plainList(stillLive.map(plainName))}.`
+            : plain('');
 
     if (deleted.length > 0 && failed.length === 0) {
-        const message = `Deleted ${plural(deleted.length)}.${stillLiveNote}`;
+        const message = plainLine`Deleted ${plural(deleted.length)}.${stillLiveNote}`;
         if (stillLive.length > 0) {
-            vscode.window.showWarningMessage(message);
+            showPlainWarning(message);
         } else {
             // A clean success: a ✅ line that goes by itself (owner, 2026-10-15).
-            showSuccessInStatusBar(`Deleted ${plural(deleted.length)}`);
+            showSuccessInStatusBar(plainLine`Deleted ${plural(deleted.length)}`);
         }
     } else if (deleted.length > 0) {
-        const failedList = failed.map(f => f.site).join(', ');
-        vscode.window.showWarningMessage(
-            `Deleted ${deleted.length}, failed ${failed.length}: ${failedList}.${stillLiveNote}`,
+        const failedList = plainList(failed.map(f => plainName(f.site)));
+        showPlainWarning(
+            plainLine`Deleted ${deleted.length}, failed ${failed.length}: ${failedList}.${stillLiveNote}`,
         );
     } else {
-        vscode.window.showErrorMessage(`Failed to delete all ${plural(failed.length)}.`);
+        showPlainError(plainLine`Failed to delete all ${plural(failed.length)}.`);
     }
 }
 
@@ -330,8 +327,8 @@ async function pickNamespace(
     const { tokenService } = getGitHubServices(context.secrets);
     const validation = await tokenService.validateToken();
     if (!validation.valid || !validation.user) {
-        vscode.window.showErrorMessage(
-            'Sign in to GitHub via Demo Builder first — needed to list available namespaces.',
+        showPlainError(
+            plain('Sign in to GitHub via Demo Builder first — needed to list available namespaces.'),
         );
         return undefined;
     }

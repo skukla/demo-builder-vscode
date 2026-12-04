@@ -45,11 +45,11 @@ describe('useInlineRename', () => {
         await expect(result.current('x')).resolves.toBe('Rename failed');
     });
 
-    it('maps a transport rejection to its message', async () => {
+    it("never shows a transport rejection's own words", async () => {
         mockRequest.mockRejectedValue(new Error('socket closed'));
         const { result } = renderHook(() => useInlineRename());
 
-        await expect(result.current('x')).resolves.toBe('socket closed');
+        await expect(result.current('x')).resolves.toBe("Renaming didn't finish.");
     });
 
     it('falls back when the request resolves with no response at all', async () => {
@@ -65,6 +65,6 @@ describe('useInlineRename', () => {
         mockRequest.mockRejectedValue('socket closed');
         const { result } = renderHook(() => useInlineRename());
 
-        await expect(result.current('x')).resolves.toBe('Rename failed');
+        await expect(result.current('x')).resolves.toBe("Renaming didn't finish.");
     });
 });

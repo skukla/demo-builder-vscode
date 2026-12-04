@@ -10,6 +10,7 @@
  */
 
 import { COMPONENT_IDS } from '@/core/constants';
+import type { PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { Project } from '@/types/base';
 import type { StateManager } from '@/types/state';
@@ -59,8 +60,9 @@ export interface CleanupResultItem {
     success: boolean;
     /** Whether operation was skipped */
     skipped?: boolean;
-    /** Error message if failed */
-    error?: string;
+    /** Why, for the SC, when it failed; the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
 }
 
 // ==========================================================

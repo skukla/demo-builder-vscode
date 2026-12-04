@@ -20,10 +20,12 @@ import {
     sweepManifestFormat,
     type ManifestFormatSweepDeps,
 } from '@/core/state/manifestFormatSweep';
+import { readAiPrompts, type PromptState } from '@/core/state/aiPromptStore';
 import { ProjectConfigWriter, MANIFEST_FORMAT_VERSION } from '@/core/state/projectConfigWriter';
 import { ProjectFileLoader } from '@/core/state/projectFileLoader';
 import type { Logger } from '@/types/logger';
 import type { Project } from '@/types/base';
+import { createStatefulGlobalState } from '../../helpers/extensionContextFake';
 import { createMockLogger } from '../../helpers/loggerFake';
 
 const silentLogger = createMockLogger() as unknown as Logger;
@@ -82,11 +84,13 @@ async function readManifest(projectPath: string): Promise<Record<string, unknown
 }
 
 /** Deps wired to the REAL loader + writer (no vscode terminal reads). */
-function realDeps(projectPaths: string[]): ManifestFormatSweepDeps & { logLines: string[] } {
-    const loader = new ProjectFileLoader(silentLogger);
+function realDeps(projectPaths: string[]): ManifestFormatSweepDeps & { logLines: string[]; globalState: PromptState } {
+    const { globalState } = createStatefulGlobalState();
+    const loader = new ProjectFileLoader(silentLogger, globalState);
     const writer = new ProjectConfigWriter(silentLogger);
     const logLines: string[] = [];
     return {
+        globalState,
         projectPaths,
         loadProject: (p) => loader.loadProject(p, () => []),
         saveProject: (project: Project) => writer.saveProjectConfig(project),
@@ -104,6 +108,30 @@ describe('sweepManifestFormat', () => {
 
     afterEach(async () => {
         await fs.rm(tmpDir, { recursive: true, force: true });
+    });
+
+    // AI-85: version 3. A project file's prompts are in extension storage before the file loses them.
+    it('moves the prompts a file holds to extension storage, then out of the file', async () => {
+        const prompt = { id: 'a', title: 'A', prompt: 'a', pinned: true };
+        const manifest = { ...legacyManifest('prompts'), formatVersion: 2, aiPrompts: [prompt] };
+        const projectPath = await writeProject(tmpDir, 'prompts', manifest);
+        const deps = realDeps([projectPath]);
+
+        expect(await sweepManifestFormat(deps)).toMatchObject({ migrated: 1, failed: 0 });
+
+        expect(readAiPrompts(deps.globalState)).toEqual([prompt]);
+        expect(await readManifest(projectPath)).not.toHaveProperty('aiPrompts');
+    });
+
+    it('keeps the file as it was when there is nowhere to move its prompts', async () => {
+        const manifest = { ...legacyManifest('prompts'), aiPrompts: [{ id: 'a', title: 'A', prompt: 'a' }] };
+        const projectPath = await writeProject(tmpDir, 'prompts', manifest);
+        const loader = new ProjectFileLoader(silentLogger);
+
+        const result = await sweepManifestFormat({ ...realDeps([projectPath]), loadProject: (p) => loader.loadProject(p, () => []) });
+
+        expect(result).toMatchObject({ migrated: 0, failed: 1 });
+        expect(await readManifest(projectPath)).toEqual(manifest);
     });
 
     it('rewrites an unstamped legacy manifest: stamped, keyed, legacy shapes gone', async () => {

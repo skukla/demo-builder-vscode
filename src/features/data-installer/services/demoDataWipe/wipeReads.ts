@@ -21,14 +21,15 @@
  */
 
 import { filterBy, filterIn } from '../demoBuilderEngine/b2bReads';
+import { PlainError, type PlainText } from '@/core/utils/plainText';
 import { absentAsEmpty, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceStoreGroup, CommerceStoreStructure, CommerceStoreView, CommerceWebsite } from '@/types/commerceStore';
 import type { CommerceCustomer, CommerceGet, CommerceOrder, CommerceProduct, CommerceReturn } from '@/types/commerceWire';
 
 /** A website or store the store does not have, or none named. */
-export class WipeScopeError extends Error {
-    constructor(message: string) {
-        super(message);
+export class WipeScopeError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'WipeScopeError';
     }
 }

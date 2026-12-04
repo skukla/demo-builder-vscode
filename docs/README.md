@@ -1,6 +1,6 @@
 # Documentation
 
-Nine kinds of document, each with one job. **Where a thing belongs follows from what
+Each kind of document below has one job. **Where a thing belongs follows from what
 kind of thing it is** — and until 2026-08-30 that was never written down, which is
 how one rule ended up stated in three places and another (`Pattern B`) in none.
 
@@ -24,20 +24,20 @@ Two of those distinctions are load-bearing and easy to lose:
   is judgement; splitting it is a skill. Collapsing them is how a skill grows a
   duplicate copy of a rule that then drifts.
 - **A record is not documentation.** A dated finding describes the world on that
-  day and is allowed to be wrong now. Anything in the top eight rows describes the
+  day and is allowed to be wrong now. Every row but Records describes the
   world *today* and is not.
 
 ## Every area has ONE front door
 
-The nine kinds answer *where does this statement live*. They do not answer *I am
+The kinds answer *where does this statement live*. They do not answer *I am
 about to work on X — where do I start*, and they cannot: this table scatters every
 substantial subject by design. Measured 2026-08-30, each major area of this codebase
-spans **four to seven** of the nine kinds. Being scattered is the normal condition
+spans **four to seven** of the kinds. Being scattered is the normal condition
 here, not a defect to route around.
 
 What makes an area findable anyway is a **front door**: one document you land on that
-says what the area is and sends you to the kinds. Four of the five areas already have
-one, which is why this is a rule discovered rather than invented:
+says what the area is and sends you to the kinds. On 2026-08-30, four of the five areas
+already had one, which is why this is a rule discovered rather than invented:
 
 | Area | Front door |
 |---|---|
@@ -79,7 +79,7 @@ Enforced by `tests/sop/doc-module-refs.test.ts` — each area's front door must 
 - [development/sop/testing-guide.md](development/sop/testing-guide.md) — the two
   project-specific test traps
 - [development/sop/dialog-design.md](development/sop/dialog-design.md) — what goes
-  inside a dialog, how big it is and how it moves: five layouts and the noise test
+  inside a dialog, how big it is and how it moves: the layouts and the noise test
 - [development/styling-guide.md](development/styling-guide.md) — the practical half
   of CSS; [ADR-018](architecture/adr/018-css-architecture.md) is the architecture
 
@@ -150,7 +150,7 @@ Enforced by `tests/sop/doc-module-refs.test.ts` — each area's front door must 
 
 ## Writing a new document
 
-**First decide which of the nine kinds it is.** If it is a rule, it belongs in the
+**First decide which kind it is.** If it is a rule, it belongs in the
 handbook with an enforcer, not in a new file. If it is a procedure, it is a skill.
 If it describes a moment, it is a record and belongs in `.rptc/`.
 

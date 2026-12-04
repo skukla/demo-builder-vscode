@@ -56,6 +56,7 @@ import type { McpToolServer } from './mcpToolServer';
 import { AGENT_PAGE_SIZE } from './projectors';
 import { phaseReporter, stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
 import {
     addSiteAdmin,
@@ -67,6 +68,7 @@ import {
     listContentReaders,
     removeContentReader,
 } from '@/features/eds/services/daLive/contentAccessManagerHeadless';
+import { adminChangeRefused, readerChangeRefused } from '@/features/eds/services/siteAccess/siteAccessReport';
 import {
     findStorefrontNameMismatch,
     migrateStorefrontNameForProject,
@@ -183,7 +185,8 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             const result = args.admin
                 ? await addSiteAdmin(project, email, ctx.context, ctx.logger)
                 : await removeSiteAdmin(project, email, ctx.context, ctx.logger);
-            return asText(result);
+            const refused = adminChangeRefused(result, args.admin === true);
+            return asText({ ...result, ...(refused && { success: false }) }, refused);
         },
     );
 
@@ -260,7 +263,8 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             const result = args.read
                 ? await addContentReader(target, email, ctx.context, ctx.logger)
                 : await removeContentReader(target, email, ctx.context, ctx.logger);
-            return asText(result);
+            const refused = readerChangeRefused(result);
+            return asText({ ...result, ...(refused && { success: false }) }, refused);
         },
     );
 
@@ -324,11 +328,13 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             // and Manage Site Access is where the user finds out who that is.
             return asText({
                 ...result,
+                // Read as a failure by the window, which said "done" without it.
+                ...((result.status === 'failed' || result.status === 'invalid') && { success: false }),
                 ...(result.status === 'repaired' && { nextStep: 'republish' }),
                 ...(result.status === 'not_authorized' &&
                     needsUser({
                         reason: 'approval',
-                        what: 'Get the admin role on this site configuration',
+                        what: plain('Get the admin role on this site configuration'),
                         where: { command: 'demoBuilder.manageSiteAccess' },
                         tellUser:
                             "Your Adobe account holds no admin role on this site's " +
@@ -338,7 +344,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
                             'you hold the role, the repair can be retried.',
                         resumeWith: 'get_site_access',
                     })),
-            });
+            }, result.error);
         },
     );
 
@@ -473,21 +479,26 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
                 phaseReporter(),
             );
 
-            return asText({
-                migrated: result.migrated,
-                project: candidate.projectName,
-                from: `${candidate.daLiveOrg}/${candidate.daLiveSite}`,
-                to: `${candidate.daLiveOrg}/${candidate.repoName}`,
-                // Reported, never assumed: a migrated storefront whose key was
-                // not re-minted cannot publish, and that is invisible until
-                // someone tries.
-                publishKeyRenewed: result.publishKeyRenewed,
-                ...(result.error && { error: result.error }),
-                // Masked already by the migration. Surfaced because nothing in
-                // the app can restore them, and these legacy storefronts are the
-                // ones most likely to have several admins.
-                ...(result.lostGrants?.length && { lostGrants: result.lostGrants }),
-            });
+            return asText(
+                {
+                    migrated: result.migrated,
+                    project: candidate.projectName,
+                    from: `${candidate.daLiveOrg}/${candidate.daLiveSite}`,
+                    to: `${candidate.daLiveOrg}/${candidate.repoName}`,
+                    // Reported, never assumed: a migrated storefront whose key was
+                    // not re-minted cannot publish, and that is invisible until
+                    // someone tries.
+                    publishKeyRenewed: result.publishKeyRenewed,
+                    // `success` too: a move whose project could not be saved answers `migrated: true`.
+                    ...(result.error && { success: false, error: result.error }),
+                    ...(result.agentDetail && { agentDetail: result.agentDetail }),
+                    // Masked already by the migration. Surfaced because nothing in
+                    // the app can restore them, and these legacy storefronts are the
+                    // ones most likely to have several admins.
+                    ...(result.lostGrants?.length && { lostGrants: result.lostGrants }),
+                },
+                result.error,
+            );
         },
     );
 
@@ -513,7 +524,7 @@ export function registerSiteTools(server: McpToolServer, ctxFactory: () => Handl
             asText(
                 needsUser({
                     reason: 'secret-entry',
-                    what: 'Sign in to DA.live',
+                    what: plain('Sign in to DA.live'),
                     where: { command: 'demoBuilder.openDaLiveBookmarkletSetup' },
                     tellUser:
                         'DA.live sign-in uses a bookmarklet: run "Demo Builder: DA.live Bookmarklet ' +

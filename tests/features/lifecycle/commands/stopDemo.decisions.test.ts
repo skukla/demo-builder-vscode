@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe('the guards', () => {
-    it('a second call while one is running returns at once and does not queue', async () => {
+    it('a second call while one is running waits for it, and stops nothing of its own (AI-91)', async () => {
         let release!: () => void;
         harness.mockProcessCleanup.killProcessTree.mockReturnValue(
             new Promise<void>((resolve) => {
@@ -82,11 +82,14 @@ describe('the guards', () => {
         const first = command.execute();
         await Promise.resolve();
 
-        await command.execute();
+        let secondDone = false;
+        const second = command.execute().then(() => (secondDone = true));
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(secondDone).toBe(false);
 
-        expect(harness.mockStateManager.getCurrentProject).toHaveBeenCalledTimes(1);
         release();
-        await first;
+        await Promise.all([first, second]);
+        expect(harness.mockStateManager.getCurrentProject).toHaveBeenCalledTimes(1);
     });
 
     it('stops a demo that is still starting', async () => {

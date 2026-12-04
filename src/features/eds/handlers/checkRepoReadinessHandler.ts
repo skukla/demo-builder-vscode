@@ -14,6 +14,7 @@ import {
     type RepoReadiness,
 } from '../services/storefront/repoStorefrontReadiness';
 import { getGitHubServices } from './edsHelpers';
+import { plain } from '@/core/utils/plainText';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
 interface CheckRepoReadinessRequest {
@@ -36,7 +37,11 @@ export async function handleCheckRepoReadiness(
 
     if (!owner || !repo) {
         context.logger.debug('[RepoReadiness] Ignoring request without owner and repo');
-        return { success: false, error: 'owner and repo are required' };
+        return {
+            success: false,
+            error: plain('Name the repository by its owner and name.'),
+            agentDetail: 'owner and repo are required',
+        };
     }
 
     try {

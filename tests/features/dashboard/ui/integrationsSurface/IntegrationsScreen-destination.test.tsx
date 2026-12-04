@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 describe('IntegrationsScreen — destination control', () => {
-    const DEST = { projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' };
+    const DEST = { projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' };
 
     it('offers Change beside the destination in the band', () => {
         const handlers = captureHandlers();

@@ -24,6 +24,7 @@ import { ADOBE_SLOW_HELPER } from './adobeListWait';
 import type { SelectionDialogHost } from '@/core/ui/components/selection/selectionDialogHost';
 import { SelectionStepContent } from '@/core/ui/components/selection/SelectionStepContent';
 import { useSelectionStep } from '@/core/ui/hooks/useSelectionStep';
+import { plain } from '@/core/utils/plainText';
 import type { WizardSessionState, Workspace, WizardState } from '@/types/webview';
 
 /** Constant per call site — see PROJECT_SEARCH_FIELDS in AdobeProjectPicker. */
@@ -128,7 +129,7 @@ export function AdobeWorkspacePicker({
             if (!state.adobeProject?.id) {
                 return {
                     valid: false,
-                    error: 'No project selected. Please select a project first.',
+                    error: plain('No project selected. Please select a project first.'),
                 };
             }
             return { valid: true };

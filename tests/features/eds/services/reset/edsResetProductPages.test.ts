@@ -9,6 +9,7 @@
  * which site, which authored pages, which project is "this one" — and what reset shows.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { COMPONENT_IDS } from '@/core/constants';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { EdsResetParams } from '@/features/eds/services/reset/edsResetParams';
@@ -36,7 +37,7 @@ function storefront(name: string, githubRepo: string): Project {
     });
 }
 
-const THIS = storefront('tailspin', 'skukla/kukla-tailspin');
+const THIS = storefront('tailspin', 'skukla/acme-tailspin');
 
 function setUp(localProjects: Project[] = [THIS]) {
     const helix = {
@@ -73,7 +74,7 @@ function setUp(localProjects: Project[] = [THIS]) {
     const params = {
         project: THIS,
         repoOwner: 'skukla',
-        repoName: 'kukla-tailspin',
+        repoName: 'acme-tailspin',
         daLiveOrg: 'da-org',
         daLiveSite: 'da-site',
     } as EdsResetParams;
@@ -90,15 +91,15 @@ describe('takeOutProductPages', () => {
 
         const sentence = await run();
 
-        expect(helix.listPublishedPaths).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'main', '/products/*');
+        expect(helix.listPublishedPaths).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'main', '/products/*');
         // The authored pages are read from the DA.live site, folder by folder.
         expect(listDirectory).toHaveBeenCalledWith('da-org', 'da-site', '/products');
         expect(listDirectory).toHaveBeenCalledWith('da-org', 'da-site', '/products/guides');
-        expect(helix.unpublishPages).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'main', [
+        expect(helix.unpublishPages).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'main', [
             '/products/drum/dc-100',
         ]);
         expect(sentence).toStrictEqual({
-            sentence: 'Removed 1 product page from skukla/kukla-tailspin, live and preview.',
+            sentence: 'Removed 1 product page from skukla/acme-tailspin, live and preview.',
             problem: false,
         });
     });
@@ -112,19 +113,19 @@ describe('takeOutProductPages', () => {
             [RESET_STEP.clearingOldContent, 'Unpublishing the old product pages'],
             [
                 RESET_STEP.clearingOldContent,
-                'Removed 1 product page from skukla/kukla-tailspin, live and preview.',
+                'Removed 1 product page from skukla/acme-tailspin, live and preview.',
             ],
         ]);
     });
 
     it('refuses when another local project publishes to the same repository, and this project does not count', async () => {
-        const { helix, run } = setUp([THIS, storefront('tailspin-b2b', 'skukla/kukla-tailspin')]);
+        const { helix, run } = setUp([THIS, storefront('tailspin-b2b', 'skukla/acme-tailspin')]);
 
         const sentence = await run();
 
         expect(helix.listPublishedPaths).not.toHaveBeenCalled();
         expect(helix.unpublishPages).not.toHaveBeenCalled();
-        expect(sentence?.sentence).toContain('the project "tailspin-b2b" also publishes to skukla/kukla-tailspin');
+        expect(sentence?.sentence).toContain('the project "tailspin-b2b" also publishes to skukla/acme-tailspin');
         // Nothing was removed, so the old pages are still live: the SC is warned.
         expect(sentence?.problem).toBe(true);
     });
@@ -156,8 +157,8 @@ describe('withPageSentences', () => {
         expect(withPageSentences(result, { catalogMenu: undefined, productPages: undefined })).toBe(result);
         expect(
             withPageSentences(result, {
-                catalogMenu: { sentence: 'A.', problem: false },
-                productPages: { sentence: 'B.', problem: false },
+                catalogMenu: { sentence: plain('A.'), problem: false },
+                productPages: { sentence: plain('B.'), problem: false },
             }),
         ).toStrictEqual({
             success: true,
@@ -169,8 +170,8 @@ describe('withPageSentences', () => {
     // "13 category pages couldn't be published" reached only the Debug Logs (2026-10-23):
     // a step that left something undone is also a warning, which the SC sees.
     it('lists the sentences that report something undone as warnings too', () => {
-        const done = { sentence: 'Removed 49 product pages.', problem: false };
-        const undone = { sentence: "13 category pages couldn't be published.", problem: true };
+        const done = { sentence: plain('Removed 49 product pages.'), problem: false };
+        const undone = { sentence: plain("13 category pages couldn't be published."), problem: true };
 
         expect(withPageSentences({ success: true }, { catalogMenu: undone, productPages: done })).toStrictEqual({
             success: true,

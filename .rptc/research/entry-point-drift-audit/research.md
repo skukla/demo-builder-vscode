@@ -38,7 +38,7 @@ token writes. Details below.
   means only the bottom call is pinned; "doors" means the door list is pinned too.
 - **Verdict**: One door / Same policy (several doors that only adapt input or output) /
   **Drift (verified)** (I read both doors) / Lead (pattern-matched, not fully read).
-- File:line references are as of `988e84d0e`.
+- File:line references are as of `ed7779e4f`.
 
 ## The table
 

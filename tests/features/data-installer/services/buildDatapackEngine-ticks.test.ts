@@ -110,7 +110,7 @@ describe('importing part of a pack', () => {
     it('still refuses a kind the pack does not hold', async () => {
         const verdict = await h.engine({ rows: { categories: ROWS.categories } }).validateImport(request(['products']));
 
-        expect(verdict).toEqual({ valid: false, reason: 'The datapack holds no products.' });
+        expect(verdict).toEqual({ valid: false, reason: 'The datapack holds no products.', shown: 'The datapack holds no products.' });
     });
 });
 

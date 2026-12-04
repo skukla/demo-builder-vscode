@@ -7,6 +7,8 @@
  */
 
 import { classifyTransience } from '@/core/errors';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { knownPlain, PlainError, plain, plainOf, type PlainText } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -15,6 +17,11 @@ import {
     gateConsoleCreate,
     type ConsoleCreatePayload,
 } from '@/features/authentication/handlers/consoleCreateGate';
+import {
+    ACCESS_REFUSALS,
+    DIFFERENT_ORG,
+    INVALID_PROJECT_ID,
+} from '@/features/authentication/services/authenticationErrors';
 import {
     ensureOrgContext,
     type EnsureOrgContextResult,
@@ -57,20 +64,16 @@ export async function resolveOrgContext(
 }
 
 /** User-facing copy for each non-ok org-context status (NO terminal instruction). */
-function orgMismatchMessage(status: EnsureOrgContextResult['status']): string {
+function orgMismatchMessage(status: EnsureOrgContextResult['status']): PlainText {
     if (status === 'needs_relogin') {
-        return (
-            'This organization is not available on your current Adobe account. ' +
-            'Sign in with the correct account to continue.'
+        return plain(
+            'This organization is not available on your current Adobe account. Sign in with the correct account to continue.',
         );
     }
     if (status === 'access_revoked') {
-        return 'Your access to this organization has changed. Choose a different organization.';
+        return plain('Your access to this organization has changed. Choose a different organization.');
     }
-    return (
-        'This operation needs a different Adobe organization. ' +
-        'Select the correct organization to continue.'
-    );
+    return DIFFERENT_ORG;
 }
 
 /**
@@ -160,24 +163,28 @@ export async function handleGetProjects(
         // Code from the guess, sentence from an error we wrote — see workspaceHandlers.
         const code =
             classifyTransience(error).kind === 'timeout' ? ErrorCode.TIMEOUT : ErrorCode.UNKNOWN;
-        const originalMessage = error instanceof Error ? error.message : '';
-        // These two ARE this extension's own words, thrown by the org guard and the
-        // auth layer, which is why they are passed through rather than replaced.
-        const hasActionableMessage =
-            originalMessage.includes('organization') || originalMessage.includes('AUTH_EXPIRED');
-        const errorMessage = isTimeoutError(error)
-            ? error.userMessage
-            : hasActionableMessage
-              ? originalMessage.replace('AUTH_EXPIRED: ', '')
-              : 'Failed to load projects. Please try again.';
 
         context.logger.error('Failed to get projects:', error);
         await context.sendMessage('get-projects', {
-            error: errorMessage,
+            error: projectsLoadFailure(error),
             code,
         });
-        return { success: false, error: errorMessage, code };
+        return { success: false, error: projectsLoadFailure(error), code };
     }
+}
+
+const PROJECTS_DID_NOT_LOAD = plain('Failed to load projects. Please try again.');
+
+/**
+ * What get-projects shows when the list did not load. A timeout says so; an expired sign-in or an
+ * organization this account cannot use says what to do (`ACCESS_REFUSALS`); anything else, a CLI
+ * listing failure included, gets the generic sentence (PL-124 2e review F1). The raw words are in
+ * the log.
+ */
+function projectsLoadFailure(error: unknown): PlainText {
+    if (isTimeoutError(error)) return plain('Loading your Adobe projects took too long. Please try again.');
+    const said = plainOf(error);
+    return said && ACCESS_REFUSALS.includes(said) ? said : PROJECTS_DID_NOT_LOAD;
 }
 
 /**
@@ -200,7 +207,7 @@ export async function handleSelectProject(
         validateProjectId(projectId);
     } catch (validationError) {
         context.logger.error('[Project] Invalid project ID', validationError as Error);
-        throw new Error(`Invalid project ID: ${toError(validationError).message}`);
+        throw new PlainError(INVALID_PROJECT_ID, `Invalid project ID: ${toError(validationError).message}`);
     }
 
     try {
@@ -208,22 +215,18 @@ export async function handleSelectProject(
         const currentOrg = await context.authManager?.getEntityServices()
             .then((units) => units.resolver.getCurrentOrganization());
         if (!currentOrg?.id) {
-            throw new Error('No organization selected - cannot select project without org context');
+            throw new PlainError(plain('No Adobe organization is selected. Sign in to Adobe again.'));
         }
 
         // Route through the canonical helper so we never accept a project under a
-        // wrong-org context. A mismatch surfaces a structured ORG_MISMATCH message
-        // (no terminal instruction) and aborts the selection.
+        // wrong-org context. A mismatch aborts the selection with a sentence of ours
+        // (no terminal instruction); ORG_MISMATCH is in the raw words for the log.
         const ctxResult = await resolveOrgContext(context, currentOrg.id);
         if (ctxResult.status !== 'ok') {
-            await context.sendMessage('error', {
-                message: 'Failed to select project',
-                details: orgMismatchMessage(ctxResult.status),
-                code: ErrorCode.ORG_MISMATCH,
-                targetOrg: ctxResult.targetOrg,
-                status: ctxResult.status,
-            });
-            throw new Error(`ORG_MISMATCH: cannot select project in org ${currentOrg.id}`);
+            throw new PlainError(
+                orgMismatchMessage(ctxResult.status),
+                `ORG_MISMATCH: cannot select project in org ${currentOrg.id}`,
+            );
         }
 
         // Phase 4a: the chosen project lives in webview state and is threaded
@@ -238,7 +241,8 @@ export async function handleSelectProject(
                 '[Project] Failed to send projectSelected message:',
                 sendError,
             );
-            throw new Error(
+            throw new PlainError(
+                plain('Failed to send project selection response.'),
                 `Failed to send project selection response: ${toError(sendError).message}`,
             );
         }
@@ -247,10 +251,6 @@ export async function handleSelectProject(
     } catch (error) {
         context.debugLogger.debug('[Project] Exception caught in handleSelectProject:', error);
         context.logger.error('Failed to select project:', error as Error);
-        await context.sendMessage('error', {
-            message: 'Failed to select project',
-            details: toError(error).message,
-        });
         // Re-throw so the handler can send proper response
         throw error;
     }
@@ -279,9 +279,15 @@ export async function handleCreateAdobeProject(
         const { projectOps } = await authManager.getEntityServices();
         const project = await projectOps.createProject(name, description);
         if (isConsoleOpFailure(project)) {
-            // The service carries Console's own reason now — surface it instead
-            // of the old quota guess, which the measured failure never matched.
-            return { success: false, error: `Could not create the project: ${project.error}` };
+            // Console's own reason is in the service's log; `create_adobe_project` has its own answer.
+            return {
+                success: false,
+                error: failureSentence(
+                    plain('Could not create the project'),
+                    project.error,
+                    (raw) => project.said ?? knownPlain(raw),
+                ),
+            };
         }
 
         // Refresh the project list and return it ON THIS RESPONSE (best-effort).
@@ -303,7 +309,8 @@ export async function handleCreateAdobeProject(
         context.logger.info(`[Project] Created App Builder project: ${project.name}`);
         return { success: true, data: project, projects };
     } catch (error) {
+        // The raw words go to the log here; the wizard reads ours.
         context.logger.error('[Project] Failed to create project:', error as Error);
-        return { success: false, error: `Failed to create project: ${toError(error).message}` };
+        return { success: false, error: failureSentence(plain('Failed to create project'), error) };
     }
 }

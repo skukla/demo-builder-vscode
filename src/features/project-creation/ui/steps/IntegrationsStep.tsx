@@ -45,19 +45,20 @@ import {
     getSelectableAppBuilderComponents,
     type SelectableAppBuilderComponent,
 } from '../../services/appBuilderComponentSelection';
+import { AdobeProjectNotice } from './AdobeProjectNotice';
 import { meshComponentForStack } from './tileStatus';
 import { useProjectBuilder } from './useProjectBuilder';
-import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { IntegrationCard } from '@/core/ui/components/integrations/IntegrationCard';
 import type { CardAction, IntegrationCardModel } from '@/core/ui/components/integrations/integrationCardModel.types';
 import { StepAreaShell } from '@/core/ui/components/layout/StepAreaShell';
 import { DestinationContext } from '@/core/ui/components/ui/DestinationContext';
+import type { PlainText } from '@/core/utils/plainText';
 import { getAvailableAppBuilderComponents } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { AddIntegrationFlowModal } from '@/features/project-creation/ui/components/integration-flow/AddIntegrationFlowModal';
 import type { FlowMode } from '@/features/project-creation/ui/components/integration-flow/flowStages';
 import { buildReservedIds } from '@/features/project-creation/ui/components/integration-flow/instanceId';
 import { isApiEditable, sublineFor, toIntegrationCards } from '@/features/project-creation/ui/components/integration-flow/integrationCards';
-import { resolveIntegrationRows, type IntegrationRow } from '@/features/project-creation/ui/components/integration-flow/integrationRows';
+import { nameTaken, resolveIntegrationRows, type IntegrationRow } from '@/features/project-creation/ui/components/integration-flow/integrationRows';
 import {
     PairedSystemNameDialog,
     pairedSystemTarget,
@@ -88,11 +89,6 @@ export interface IntegrationsStepProps extends BaseStepProps {
     unavailable?: UnavailableEntries;
 }
 
-/** Case-insensitive, whitespace-trimmed name comparison. */
-function sameName(a: string, b: string): boolean {
-    return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
-
 /**
  * The chosen destination for the whole surface, shown ONCE above the list.
  *
@@ -118,39 +114,6 @@ function DestinationLine({
                 onChange={onOpenDestination}
             />
         </div>
-    );
-}
-
-const IMPORT_PROJECT_BODY =
-    "Imported demos don't bring an Adobe project. Choose one or create a new one for this " +
-    "demo's integrations.";
-const NEW_PROJECT_BODY =
-    "This demo's integrations deploy into an Adobe project. Choose one or create a new one.";
-
-/**
- * The ask for an Adobe project while none is chosen, carrying its own action (F283).
- * An import or copy opens with none — the file's is the sender's, and deploying there
- * replaced the sender's mesh (F280) — so an import gets its own words.
- */
-function AdobeProjectNotice({
-    isImport,
-    onChoose,
-}: {
-    isImport: boolean;
-    onChoose: () => void;
-}): React.ReactElement {
-    return (
-        <InlineNotice
-            title="Choose an Adobe Project"
-            testId="adobe-project-notice"
-            action={
-                <Button variant="secondary" onPress={onChoose}>
-                    Choose Adobe Project
-                </Button>
-            }
-        >
-            {isImport ? IMPORT_PROJECT_BODY : NEW_PROJECT_BODY}
-        </InlineNotice>
     );
 }
 
@@ -361,14 +324,10 @@ export function IntegrationsStep({
      * the card's Settings.
      */
     const commitRename = useCallback(
-        async (id: string, raw: string): Promise<string | null> => {
-            const trimmed = raw.trim();
-            const taken = rows.filter((row) => row.id !== id).map((row) => row.name);
-            if (taken.some((name) => sameName(name, trimmed))) {
-                return 'That name is already used by another integration.';
-            }
-            onRenameAppBuilderComponent(id, trimmed);
-            return null;
+        async (id: string, raw: string): Promise<PlainText | null> => {
+            const refused = nameTaken(raw, id, rows);
+            if (!refused) onRenameAppBuilderComponent(id, raw.trim());
+            return refused;
         },
         [rows, onRenameAppBuilderComponent],
     );

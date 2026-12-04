@@ -13,6 +13,7 @@
  */
 
 import { z } from 'zod';
+import { CREATING_NAME, creatingName } from './creatingName';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import {
@@ -34,6 +35,7 @@ function pausedResult(projectName: string, pause: CreationPauseNotice): ToolResu
         name: projectName,
         step: pause.step,
         reason: pause.reason,
+        ...(pause.agentDetail ? { agentDetail: pause.agentDetail } : {}),
         answers: [...pause.actions, ...(pause.canSkip ? [SKIP_STEP] : [])],
         hint:
             'The creation is waiting, with every step before this one done. Find and fix the ' +
@@ -78,16 +80,16 @@ export function registerContinueProjectCreationTool(server: McpToolServer): void
             annotations: { readOnlyHint: false, destructiveHint: false },
             title: 'Continue Project Creation',
             description:
-                'Answer a project creation that paused on a failed step: create_project, create_project_from_file or copy_project answered paused:true with the step, the reason and its answers. Fix the cause first, then answer Retry or Check Again to run the step again, or Skip This Step to go on without it where the answers offer it. Waits for the next pause or the end and answers as create_project does.',
+                'Answer a project creation that paused on a failed step: create_project, create_project_from_file or copy_project answered paused:true with the step, the reason (and agentDetail, the words the run itself gave, when there are any) and its answers. Fix the cause first, then answer Retry or Check Again to run the step again, or Skip This Step to go on without it where the answers offer it. Waits for the next pause or the end and answers as create_project does.',
             inputSchema: {
-                projectName: z.string().describe('Name of the project being created'),
+                projectName: z.string().describe(CREATING_NAME),
                 answer: z
                     .string()
                     .describe('One of the answers the paused result offered: Retry, Check Again or Skip This Step'),
             },
         },
         async (args: { projectName?: string; answer?: string }) => {
-            const projectName = String(args?.projectName ?? '').trim();
+            const projectName = creatingName(args?.projectName);
             if (!projectName) return asText({ error: 'projectName is required.' });
             const state = await answerPausedCreation(projectName, String(args?.answer ?? ''));
             if ('error' in state) return asText({ error: state.error });

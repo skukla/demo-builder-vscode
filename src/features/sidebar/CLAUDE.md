@@ -18,17 +18,17 @@ sidebar/
 
 ## One layout, every context
 
-`SidebarContext` has three shapes — `projects`, `projectsList`, `project` — and
+`SidebarContext` has the shapes `projects`, `projectsList` and `project`, and
 **none of them changes what renders.** The context is retained for the message
 protocol only.
 
-All three render identically because AI is globally available: MCP is wired at the
+They all render identically because AI is globally available: MCP is wired at the
 extension level rather than per project, so the AI zone always shows. Everything
 that used to be context-specific moved out — the wizard's progress timeline lives
 in the wizard webview's own left column, and Configure is a self-contained tab with
 its own Cancel footer. Neither is a sidebar context.
 
-Seven tiles total: two in `AiZone`, five in `UtilityBar`. No dividers, no project
+The tiles sit in the `AiZone` and `UtilityBar` zones. No dividers, no project
 name, no nav list. Datapacks, added 2026-11-07, opens the Datapack Library: the packs
 themselves, with no project, the way Prompts opens the prompt list (owner).
 
@@ -38,14 +38,14 @@ surface (`dashboard/commands/showDashboard.ts::dispose`).
 
 ## AiZone
 
-Two tiles. **Chat** is a `MenuTrigger` offering *Continue chat* / *Pick an earlier
+**Chat** is a `MenuTrigger` offering *Continue chat* / *Pick an earlier
 chat* / *New chat*, in that order so the two ways back sit together (the middle one
 opens Claude Code's own `claude --resume` picker, AI-4b, and appears only when
 `onPickAiChat` is supplied). Each action waits until the closing menu has returned
 focus to the tile, so the terminal it opens keeps the keyboard;
 **Prompts** is a plain button opening the QuickPick. The zone label carries no
 class: it used `dashboard-zone-label` until 2026-09-08, and that rule had been
-deleted in `2344f2485` ("no zone heading") long before, so the class styled
+deleted in `585b3dfc0` ("no zone heading") long before, so the class styled
 nothing on either surface while this file still described it as shared with the
 dashboard.
 
@@ -97,24 +97,28 @@ stack was treated as out of room.
 
 **One column, wrapping 2-up only when short.** Tiles live in `.sidebar-tile-grid` —
 a plain div, not a Spectrum `Flex`, because of the 450px width constraint. Default
-is one per row. Under `@media (max-height: 640px)` they wrap two per row.
+is one per row. Below the breakpoint (the `@media (max-height: …)` rule in `sidebar.css`)
+they wrap two per row.
 
 **The 640px threshold is DERIVED, not eyeballed.** It must exceed the height the
 roomy layout actually needs, or the last tile is clipped in the gap between the two
-modes — at 560px it was, by about 12px. `utilities.css` points at this file
-for the arithmetic, so it lives here:
+modes — at 560px it was, by about 12px. The rule is in `sidebar.css`; the arithmetic
+lives here:
 
 ```
-content = 32 (padding) + per zone: 18 (label) + 8 + rows*64 + (rows-1)*8, + 24 between zones
-
-6 tiles -> 1-up 524px | 2-up 308px
-7 tiles -> 1-up 600px | 2-up 380px      <- TODAY
-8 tiles -> 1-up 672px | 2-up 384px
+content = padding (`.sidebar-view` top + bottom) + per zone: 18 (label) + 8 + rows*64 + (rows-1)*8, + 24 between zones
 ```
 
-**The breakpoint fits seven tiles again.** It was derived when there were seven tiles
-and needed 600px; the Workbench left, and Datapacks (2026-11-07) made seven again. An
-eighth needs 672px, past 640: recompute from the table before adding one.
+In one column a zone's rows are its tiles; wrapped two per row, they halve, rounded up.
+
+**A test does this arithmetic, so the guide does not repeat it.**
+`tests/sop/doc-module-refs.test.ts` counts the tiles in `AiZone.tsx` and `UtilityBar.tsx`,
+reads the padding from `sidebar.css`, computes the one-column height with this formula, and fails when the breakpoint in
+`sidebar.css` no longer exceeds it, naming the height it needs. Adding a tile that still
+fits passes; adding the one that would be clipped fails. Then raise the breakpoint in
+`sidebar.css` and the pixel figure in "The …px threshold is DERIVED" above, which the same
+test holds to the stylesheet. (It used to be a table of heights per tile count with one row
+marked "today", pinned by count, which failed on every new tile whether it fit or not.)
 
 **Fixed px, deliberately — do NOT make tiles viewport-relative.**
 `clamp(40px, 7.5vh, 64px)` was tried and reverted on 2026-08-24. `vh` measures the

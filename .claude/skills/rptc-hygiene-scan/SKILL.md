@@ -5,7 +5,7 @@ description: Find rot in the RPTC record itself — backlog index links that do 
 
 # RPTC Hygiene Scan
 
-`codebase-sweep` and its four scans look at the CODE. Nothing looks at the record — the
+`codebase-sweep` and its scans look at the CODE. Nothing looks at the record — the
 backlog index, where plans live, and the citations in both. That record is what you read to
 decide what to do next, so when it rots you pick the wrong work, or miss work entirely.
 
@@ -13,7 +13,7 @@ decide what to do next, so when it rots you pick the wrong work, or miss work en
 bash .claude/skills/rptc-hygiene-scan/scan.sh          # defaults to .rptc
 ```
 
-Six sections, each ending in a CONTROL line. Read the control first: a `(none)` from a
+Every section ends in a CONTROL line. Read the control first: a `(none)` from a
 check that never executed reads exactly like a clean result — the `|| echo "none"` failure
 this repo's CLAUDE.md names.
 
@@ -97,7 +97,7 @@ catch:
 | Trigger | Covers |
 |---|---|
 | **The dev-pipeline plugin's turn-end record check** | Automatic, the moment damage is done. Fires only when a turn changed the shape of `.rptc/{plans,backlog,complete}/` (`backlog: record_dirs` in `.pipeline.yaml`), and runs this scan's §1–2 only (`backlog: record_check`), silent when clean. |
-| **`cut-release`** advisory block | Periodic. Runs all four sections, including the slow-drifting §3 and §4 the hook deliberately skips. |
+| **`cut-release`** advisory block | Periodic. Runs every section, including the slow-drifting §3 and §4 the hook deliberately skips. |
 | **This skill, on demand** | When the backlog stops feeling trustworthy, or after a bulk edit the hook's scoping would miss. |
 
 The hook is scoped narrowly on purpose. Attaching the same pre-existing §3/§4 list to every
@@ -212,7 +212,7 @@ directory was.
 **But note how that finding was itself wrong.** It recorded that `showIntegrations.ts` "still
 hand-lists 19 handler references" — read out of the plan's own text, not measured. A
 claim-validation pass later the same day measured it: **0 references.** The hand-list had been
-replaced by `getRegisteredTypes()` in `0b9f0f6d`, and the item was archived as shipped.
+replaced by `getRegisteredTypes()` in `5e94f4ed`, and the item was archived as shipped.
 
 So this scan has a second blind spot beyond the bare-path one in §4: **it verifies that the
 record points at real files, never that the record is true.** A shipped item's links resolve

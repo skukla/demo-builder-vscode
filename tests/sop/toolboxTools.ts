@@ -33,22 +33,22 @@ export interface ToolboxTool {
     readonly copy?: false;
 }
 
-/** The two tools declared by hand before this list existed; both stay listed. */
-export const LISTED_BY_HAND: readonly string[] = ['compile', 'ledger'];
+/** The tools declared by hand, which stay listed because agents need them all day. */
+export const LISTED_BY_HAND: readonly string[] = ['compile', 'ledger', 'quick_check'];
 
-/** Registry instruments that write tracked files, so they must not run on a copy. */
-const WRITES_TRACKED = new Set([
-    'health',
-    'css:cycle',
-    'test:mutation:sweep',
-    'mutation-test-pilot',
-    'test:mutation:focus',
-    'test:mutation:measure',
-    'validate:convention-proofs',
-    'eds:drift',
-    'data-installer:drift',
-    'webview-visual-baseline',
-]);
+/**
+ * The PERIODIC instruments that write tracked files (the set below). Every other writer is
+ * marked `writes: true` in the registry, and that flag alone gives it `copy: false`. These
+ * cannot carry the flag: `writes: true` keeps a periodic instrument out of the sweep
+ * (`isSweepable`), and the sweep is where they run. `health` appends to a time series;
+ * `validate:convention-proofs` records its run.
+ */
+const WRITES_TRACKED_UNFLAGGED = new Set(['health', 'validate:convention-proofs']);
+
+/** Whether a job of this instrument must run on the real tree, not a copy. */
+function writesTracked(instrument: (typeof INSTRUMENTS)[number]): boolean {
+    return instrument.writes === true || WRITES_TRACKED_UNFLAGGED.has(instrument.id);
+}
 
 /**
  * Commands a registry entry states for a person, rewritten for the toolbox. A
@@ -60,6 +60,10 @@ const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     ledger: null,
     'test:mutation:measure': 'npm run test:mutation:measure --',
     'webview-visual-baseline': 'bash .claude/skills/webview-visual-baseline/serve.sh',
+    // The script itself: through `npm run` without `--`, npm keeps flags like `--json` for itself.
+    'plain:words': 'node scripts/plainWords.mjs',
+    // Run as `block_examples render` (a runner below), which keeps its log on the real tree.
+    'block-examples:render': null,
 };
 
 /** Runners that are not instruments themselves but are how instruments get run. */
@@ -109,6 +113,25 @@ const RUNNERS: readonly ToolboxTool[] = [
         about: 'Regenerate docs/systems/mcp-tools.md from the tool registrations',
         copy: false,
     },
+    // Reflect proposals R-272, R-274 and R-279: each replaced a command typed out by hand.
+    {
+        name: 'block_examples',
+        run: 'node scripts/block-examples/tool.mjs',
+        about: 'render [--only a,b]: run the block-example render check, log kept in a file, counts and failures printed; cache: list the GitHub files it has read',
+        // The log and contact sheet it names must be in the real tree, not a deleted copy.
+        copy: false,
+    },
+    {
+        name: 'datapack_check',
+        run: 'node scripts/datapackCheck.mjs',
+        about: "Demo Builder's own install checks over datapack zips: pass the zip paths (--website code, default base). Reads only",
+    },
+    {
+        name: 'convention_index',
+        run: 'node scripts/generate-convention-index.mjs --check',
+        about: 'Check docs/development/conventions.md is current and list its stale lines; pass write to regenerate it',
+        copy: false,
+    },
 ];
 
 /** A registry id as a toolbox name: `test:mutation:sweep` becomes `test_mutation_sweep`. */
@@ -133,7 +156,7 @@ export function toolboxTools(): ToolboxTool[] {
             name: toolName(instrument.id),
             run,
             about: aboutOf(instrument.what),
-            ...(WRITES_TRACKED.has(instrument.id) ? { copy: false as const } : {}),
+            ...(writesTracked(instrument) ? { copy: false as const } : {}),
         });
     }
     return [...fromRegistry, ...RUNNERS];

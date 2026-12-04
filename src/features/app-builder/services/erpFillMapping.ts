@@ -15,6 +15,9 @@
  * @module features/app-builder/services/erpFillMapping
  */
 
+import { thenKnownCause } from '@/core/utils/failureSentence';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+
 /** One of the ERP's sales organizations, as `GET settings/setup` answers it. */
 export interface ErpSalesOrganization {
     code: string;
@@ -38,7 +41,7 @@ export interface ErpMappingReport {
     /** Already set, left as it was; `erpSalesOrg` when the ERP names a different one. */
     kept: Array<ErpMappingRow & { erpSalesOrg?: string }>;
     /** A sales organization naming a website Commerce does not have. */
-    skipped?: Array<ErpMappingRow & { reason: string }>;
+    skipped?: Array<ErpMappingRow & { reason: PlainText }>;
     /** A write the integration refused; the fill still stands. */
     failed?: Array<ErpMappingRow & { reason: string }>;
 }
@@ -93,7 +96,7 @@ export async function fillErpMapping(erp: string, deps: ErpMappingDeps): Promise
         const website = org.websiteCode ?? '';
         const row = { erp, website, salesOrg: org.code };
         if (!websites.includes(website)) {
-            skipped.push({ ...row, reason: `Commerce has no website "${website}"` });
+            skipped.push({ ...row, reason: plainLine`Commerce has no website "${plainName(website)}"` });
             continue;
         }
         const set = alreadySet(settings, website);
@@ -124,9 +127,17 @@ export async function fillErpMapping(erp: string, deps: ErpMappingDeps): Promise
     };
 }
 
-/** A reason without its closing full stop, so it can sit inside a sentence. */
-export function clause(text: string): string {
-    return text.replace(/[.!?\s]+$/u, '');
+/**
+ * What a step after a fill says when part of it did not happen: the fill stands, so the SC
+ * retries. The cause follows only when it is known (`thenKnownCause`): the raw words are the
+ * integration's or Commerce's, never shown (PL-124 slice 5). Shared by the mapping and the
+ * prices steps, which said the same sentence three times.
+ *
+ * @param what - what did not happen, lower case, no full stop: "prices were not published"
+ * @param raw - the error or the reason the step was given
+ */
+export function retryAfterFill(what: PlainText, raw: unknown): PlainText {
+    return plainLine`${thenKnownCause(plainLine`Demo data loaded; ${what}.`, raw)} Fill ERPs from Commerce again to retry.`;
 }
 
 /**
@@ -140,24 +151,19 @@ export function clause(text: string): string {
 export function mappingNotes(
     report: ErpMappingReport,
     nameOf: (websiteCode: string) => string = (code) => code,
-): { said?: string; warning?: string } {
+): { said?: string; warning?: PlainText } {
     // Each website by its name, as the Admin shows it (owner, 2026-11-15).
     const filled = report.filled.map(
         (row) => `the website ${nameOf(row.website)} sells under sales organization ${row.salesOrg}`,
     );
     const failed = report.failed ?? [];
-    const websites = failed.map((row) => nameOf(row.website)).join(', ');
+    const websites = plainName(failed.map((row) => nameOf(row.website)).join(', '));
+    const notSaved = plainLine`the mapping for the website ${websites} was not saved`;
     return {
         ...(filled.length
             ? { said: `Filled the integration's mapping from the ERP: ${filled.join('; ')}.` }
             : {}),
-        ...(failed.length
-            ? {
-                  warning:
-                      `Demo data loaded; the mapping for the website ${websites} was not saved: ` +
-                      `${clause(failed[0].reason)}. Fill ERPs from Commerce again to retry.`,
-              }
-            : {}),
+        ...(failed.length ? { warning: retryAfterFill(notSaved, failed[0].reason) } : {}),
     };
 }
 

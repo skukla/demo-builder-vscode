@@ -185,7 +185,7 @@ describe('handleForgetAddedDemo', () => {
 
         expect(result).toEqual({ success: true, result: { forgotten: true, deletedRepository: false } });
         expect(warn).toHaveBeenLastCalledWith(
-            'The demo was forgotten, but steve/isle5-demo could not be deleted: 403',
+            'The demo was forgotten, but steve/isle5-demo could not be deleted: GitHub didn\'t delete it.',
         );
     });
 

@@ -41,7 +41,10 @@ jest.mock('@/features/eds/services/storefront/storefrontStalenessDetector', () =
 }));
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
+import { updateStorefrontState } from '@/features/eds/services/storefront/storefrontStalenessDetector';
 import { syncEdsConfigToRemote } from '@/features/project-creation/handlers/executorEdsPhase';
+import { stepFailureOfError } from '@/features/project-creation/services/stepFailure';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import type { HandlerContext } from '@/types/handlers';
@@ -60,7 +63,7 @@ function readyConfig(): ProjectCreationConfig {
 }
 
 function runPhase5(context: HandlerContext, config = readyConfig()) {
-    return syncEdsConfigToRemote(context, createMockProject(), config, true, EDS_PATH, jest.fn());
+    return syncEdsConfigToRemote(context, createMockProject(), config, true, EDS_PATH, jest.fn(), {});
 }
 
 beforeEach(() => {
@@ -107,6 +110,33 @@ describe('a failed config.json sync stops project creation', () => {
         await expect(runPhase5(createMockHandlerContext())).rejects.toThrow(/GitHub returned 403/);
     });
 
+    // The sync's `error` is a sentence for the SC, and Retry is decided on the raw words (PL-124).
+    it('a push that timed out is still a failure Retry can help, its raw words kept for an agent', async () => {
+        mockSyncConfigToRemote.mockResolvedValue({
+            success: false,
+            error: plain("The storefront's settings couldn't be saved to GitHub. Could not connect to GitHub."),
+            agentDetail: 'request timeout after 30000ms',
+            githubPushed: false,
+        });
+
+        const failure = stepFailureOfError(await runPhase5(createMockHandlerContext()).catch((e: unknown) => e), plain('The step failed'));
+
+        expect(failure.retryable).toBe(true);
+        expect(failure.agentDetail).toContain('request timeout after 30000ms');
+        expect(failure.reason).not.toContain('30000');
+    });
+
+    // EDS-76: the record is the settings config.json was made from, not the project's as they are now.
+    it('records the settings config.json was made from', async () => {
+        mockSyncConfigToRemote.mockResolvedValue({ success: true, githubPushed: true, cdnPublished: true });
+        const project = createMockProject({ componentConfigs: { backend: { SCOPE: 'changed since' } } });
+        const published = { backend: { SCOPE: 'published' } };
+
+        await syncEdsConfigToRemote(createMockHandlerContext(), project, readyConfig(), true, EDS_PATH, jest.fn(), published);
+
+        expect(updateStorefrontState).toHaveBeenCalledWith(project, published);
+    });
+
     it('does NOT throw when the sync succeeds', async () => {
         mockSyncConfigToRemote.mockResolvedValue({
             success: true,
@@ -128,7 +158,7 @@ describe("the step creation shows for it", () => {
         });
         const progress = jest.fn();
 
-        await syncEdsConfigToRemote(createMockHandlerContext(), createMockProject(), readyConfig(), true, EDS_PATH, progress);
+        await syncEdsConfigToRemote(createMockHandlerContext(), createMockProject(), readyConfig(), true, EDS_PATH, progress, {});
 
         const step = OPERATION_STAGES.publishingSettings.label;
         expect(progress).toHaveBeenCalledWith(step, 92, 'Uploading settings');
@@ -165,7 +195,8 @@ describe('the skip conditions — when Phase 5 has no work', () => {
             readyConfig(),
             false,
             EDS_PATH,
-            jest.fn()
+            jest.fn(),
+            {}
         );
 
         expect(mockSyncConfigToRemote).not.toHaveBeenCalled();

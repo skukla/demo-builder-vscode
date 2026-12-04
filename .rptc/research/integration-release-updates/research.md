@@ -1,6 +1,6 @@
 # Putting the ERP pair on the release path
 
-Research, 2026-09-22. Worktree `feature/erp-integration` at `b1d294b4d`.
+Research, 2026-09-22. Worktree `feature/erp-integration` at `4d07c2fd8`.
 Question: what does it take to deliver and update `skukla/demo-erp` (catalog id `demo-erp`,
 kind system) and `skukla/commerce-erp-integration` (`erp-integration`, kind integration) the
 way the extension delivers other externally-hosted repos?

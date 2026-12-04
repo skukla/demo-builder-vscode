@@ -26,6 +26,7 @@ import React from 'react';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import type { IntegrationCardModel } from '@/features/dashboard/ui/components/integrations/integrationCardModel';
 import '@testing-library/jest-dom';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /** A deployed custom integration (renamable, full row set). */
 function makeModel(overrides: Partial<IntegrationCardModel> = {}): IntegrationCardModel {
@@ -67,7 +68,7 @@ function makeMeshModel(overrides: Partial<IntegrationCardModel> = {}): Integrati
 function renderPanel(model: IntegrationCardModel | undefined) {
     const onClose = jest.fn();
     const onAction = jest.fn();
-    const onRename = jest.fn<Promise<string | null>, [string, string]>(() => Promise.resolve(null));
+    const onRename = jest.fn<Promise<PlainText | null>, [string, string]>(() => Promise.resolve(null));
     const view = render(
         <IntegrationDetailPanel
             model={model}
@@ -136,7 +137,7 @@ describe('IntegrationDetailPanel', () => {
 
         it('keeps a returned error string visible inline', async () => {
             const { onRename } = renderPanel(makeModel());
-            onRename.mockResolvedValueOnce('Name already in use');
+            onRename.mockResolvedValueOnce(plain('Name already in use'));
 
             fireEvent.click(screen.getByRole('button', { name: 'Rename Custom App' }));
             const input = screen.getByRole('textbox');

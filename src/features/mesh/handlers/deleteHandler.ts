@@ -13,6 +13,8 @@ import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { MESH_DELETE_COMMAND } from '@/core/shell/meshDeleteCommand';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validateWorkspaceId } from '@/core/validation/validators/AdobeResourceValidator';
 import { ensureAuthenticated } from '@/features/mesh/handlers/shared';
@@ -21,7 +23,6 @@ import { recordMeshGone } from '@/features/mesh/services/meshGone';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
-import { toError } from '@/types/typeGuards';
 
 /**
  * Handler: delete-api-mesh
@@ -33,7 +34,8 @@ export async function handleDeleteApiMesh(
     payload: { workspaceId: string },
 ): Promise<{
     success: boolean;
-    error?: string;
+    error?: PlainText;
+    agentDetail?: string;
     code?: ErrorCode;
 }> {
     const { workspaceId } = payload;
@@ -45,7 +47,8 @@ export async function handleDeleteApiMesh(
         context.logger.error('[API Mesh] Invalid workspace ID provided', validationError as Error);
         return {
             success: false,
-            error: (validationError as Error).message,
+            error: plain("The Adobe workspace ID isn't valid."),
+            ...agentDetailOf(validationError),
             code: ErrorCode.MESH_CONFIG_INVALID,
         };
     }
@@ -54,15 +57,13 @@ export async function handleDeleteApiMesh(
         context.logger.debug('[API Mesh] Deleting mesh for workspace', { workspaceId });
 
         // PRE-FLIGHT: Check authentication before any Adobe CLI operations
-        const authResult = await ensureAuthenticated(context, 'delete mesh');
-        if (!authResult.authenticated) {
+        const { authenticated, ...refusal } = await ensureAuthenticated(context, plain('delete mesh'));
+        if (!authenticated) {
             return {
                 success: false,
-                error: authResult.error,
-                code: authResult.code,
                 // Carried through so the AGENT is told which sign-in to offer;
                 // defaultShape returns a failure whole when it has more than error/code.
-                ...(authResult.needsAuth ? { needsAuth: authResult.needsAuth } : {}),
+                ...refusal,
             };
         }
 
@@ -124,7 +125,8 @@ export async function handleDeleteApiMesh(
         context.logger.error('[API Mesh Delete] Failed', error as Error);
         return {
             success: false,
-            error: toError(error).message,
+            error: failureSentence(plain("Couldn't delete the API Mesh"), error),
+            ...agentDetailOf(error),
             code: ErrorCode.UNKNOWN,
         };
     }

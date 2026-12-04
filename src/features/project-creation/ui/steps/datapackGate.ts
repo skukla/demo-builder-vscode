@@ -13,14 +13,15 @@
  */
 
 import { isSetInConfigure } from './editLocks';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { WizardState } from '@/types/webview';
 
 /** Why Continue is held on Datapacks while the strip shows Business Structure. */
-export const CHOOSE_TARGET_FIRST = 'Choose a website and store view first';
+export const CHOOSE_TARGET_FIRST = plain('Choose a website and store view first');
 
 /** The same in Edit, where the codes are changed in Configure (owner, Q7). */
-export const SET_TARGET_IN_CONFIGURE = 'Set the website and store view in Configure first.';
+export const SET_TARGET_IN_CONFIGURE = plain('Set the website and store view in Configure first.');
 
 type GateState = Pick<
     WizardState,
@@ -48,7 +49,7 @@ export function datapackLacksTarget(state: GateState): boolean {
  * @param state - wizard state
  * @returns the held line for this mode, or undefined
  */
-export function datapackHeldReason(state: GateState): string | undefined {
+export function datapackHeldReason(state: GateState): PlainText | undefined {
     if (!datapackLacksTarget(state)) return undefined;
     return isSetInConfigure(state) ? SET_TARGET_IN_CONFIGURE : CHOOSE_TARGET_FIRST;
 }

@@ -20,7 +20,7 @@ Commerce product profile. Code-only survey, same day; nothing was run live.
 | Path | Who calls Commerce | Profile-gated? | Likely effect |
 |---|---|---|---|
 | ERP integration subscribe (`apiServiceResolution.ts` `toServiceSubscriptionInfo`) | SC's sign-in subscribes the workspace S2S credential to `ACCS-REST-API` | Yes (code): one catalog profile is named; several throw | Breaks (several profiles), or could subscribe a profile the SC is not a developer on, which would make the project read-only the way AB-18 describes. It never picks the project's own tenant |
-| ERP integration at run time, and App Management install | The workspace S2S credential (the SC's token only reaches the app's own actions) | Inferred: Commerce answered 401 until the subscription existed (`17759e61f`) | Breaks for an instance whose profile the credential lacks |
+| ERP integration at run time, and App Management install | The workspace S2S credential (the SC's token only reaches the app's own actions) | Inferred: Commerce answered 401 until the subscription existed (`1b4517faf`) | Breaks for an instance whose profile the credential lacks |
 | Commerce integration starter kit | Workspace S2S credential | Not stated (its `requiredApis` has no `ACCS-REST-API`) | Unknown; may hit the same 401 on ACCS |
 | Data Installer per-project provisioner (`accsCredentialProvisioner.ts`) | SC's sign-in subscribes the workspace credential with `licenseConfigs: null` (checked) | Yes | Breaks as soon as the org offers more than one profile ("requires selection of a product") |
 | Data Installer shared pair (`get-commerce-credentials`, ADR-014) | A shared S2S pair in the discovery service | Yes; ADR-014 measured one pair reaching an instance it was never set up for, under today's single ACCS product | Probably breaks: the pair would need every instance's profile, or one pair per instance |
@@ -68,7 +68,7 @@ with instance-aware profile selection fixes both.
 
 ## Shipped so far
 
-- 2026-09-17  docs(backlog): PL-61, and what our subscription did not do (`bbb976fb7`)
+- 2026-09-17  docs(backlog): PL-61, and what our subscription did not do (`9264a9b18`)
 - 2026-09-20  Owner, 2026-09-20: no longer a blocker — assigning a Commerce product profile works today. AB-23 still has to CHOOSE the tenant's profile rather than refuse when the org offers several (toServiceSubscriptionInfo).
 - 2026-09-20  Verified 2026-09-20: profileForTenant (subscriptionList.ts) already picks the tenant's profile and refuses only on zero or several matches. The research's citation toServiceSubscriptionInfo names a function that no longer exists.
 - 2026-10-03  Closed 2026-10-03 (owner): the licensing questions are not being sent; the owner said on 2026-09-20 this no longer blocks anything.

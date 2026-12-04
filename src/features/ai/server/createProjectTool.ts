@@ -32,7 +32,7 @@ import { getAdobeTarget, runWithAdobeTarget } from './adobeTargetStore';
 import { isOrgMismatchError, orgMismatchResult } from './adobeTools';
 import { untilAgentHearsBack } from './continueProjectCreationTool';
 import { resolvePackage } from './createProjectPackage';
-import { asText } from './mcpToolResult';
+import { asText, notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import {
     lastCompleteData,
@@ -47,11 +47,14 @@ import {
     type StoreScope,
 } from './storeScope';
 import { ACCS_GRAPHQL_ENDPOINT } from '@/core/config/envVarKeys';
-import { isMeshComponentId } from '@/core/constants';
+import { isMeshComponentId , NO_GUEST_PRODUCTS_WARNING } from '@/core/constants';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
+import { projectNaming } from '@/core/validation/projectNaming';
 import {
     getAutoSelectedOptionalDependencies,
     getStackById,
@@ -61,6 +64,7 @@ import { projectRowOf } from '@/features/components/services/storefrontResolver'
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
+import { companyManagedHandoff, isCompanyManagedLogin } from '@/features/eds/services/github/companyManagedAccount';
 import { mapBackendToEnvironmentType } from '@/features/eds/services/storefrontConfigParams';
 import { probeStoreViewProducts } from '@/features/eds/services/storeViewProducts';
 import { cleanupFailedCreation } from '@/features/project-creation/handlers/creationFailureCleanup';
@@ -73,14 +77,14 @@ import {
     buildProjectConfig,
     type ProjectConfigSource,
 } from '@/features/project-creation/ui/wizard/wizardHelpers';
-import { NO_GUEST_PRODUCTS_WARNING, warnsOfNoProducts } from '@/types/commerceStore';
+import { warnsOfNoProducts } from '@/types/commerceStore';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { DemoPackage, Storefront } from '@/types/demoPackages';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { AddedDemo, BundleImportResult, ImportedFrom } from '@/types/projectFile';
 import type { WizardState } from '@/types/webview';
-import type { StorefrontSetupCompletePayload } from '@/types/webviewPayloads';
+import type { GitHubUser, StorefrontSetupCompletePayload } from '@/types/webviewPayloads';
 import type { ProjectCreationConfig, StorefrontSetupStartPayload } from '@/types/webviewRequests';
 
 /** Project a possibly-undefined org down to the lean `{ id, name }` surfaced on a mismatch. */
@@ -161,7 +165,7 @@ const NO_SESSION_ORG = {
  * Only the MCP session's (`select_org`): the machine's last selection is whatever another window
  * chose, and recording it is the fiction a mesh-free creation is kept from.
  */
-async function requireAdobeOrg(ctx: HandlerContext): Promise<{ org: WizardState['adobeOrg'] } | { error: unknown }> {
+async function requireAdobeOrg(ctx: HandlerContext): Promise<{ org: WizardState['adobeOrg'] } | { error: object }> {
     const mgr = ctx.authManager;
     if (!mgr || !(await mgr.isAuthenticated())) return { error: NEEDS_ADOBE_ORG };
     const stored = getAdobeTarget();
@@ -178,7 +182,7 @@ async function requireAdobeWorkspace(ctx: HandlerContext): Promise<
           project: WizardState['adobeProject'];
           workspace: WizardState['adobeWorkspace'];
       }
-    | { error: unknown }
+    | { error: object }
 > {
     const mgr = ctx.authManager;
     if (!mgr || !(await mgr.isAuthenticated())) return { error: NEEDS_ADOBE };
@@ -234,25 +238,28 @@ async function requireAdobeWorkspace(ctx: HandlerContext): Promise<
 
 /**
  * Pre-flight GitHub + DA.live auth. Answers a needsAuth handoff, or the
- * signed-in GitHub login: the account the repository is created under when
+ * signed-in GitHub user: the account the repository is created under when
  * the caller names no organization. The wizard fills the same field from its
  * auth status; without it storefront setup refuses with "GitHub owner not
  * configured" — which is what every agent creation of an EDS project did
  * until 2026-09-12, found live.
+ *
+ * `createsFromTemplate`: the run makes a repository, which a company-managed account can't (AI-87).
  */
 async function edsAuthHandoff(
     ctx: HandlerContext,
-): Promise<{ handoff: Record<string, unknown> } | { login: string | undefined }> {
+    createsFromTemplate: boolean,
+): Promise<{ handoff: Record<string, unknown> } | { user: GitHubUser | undefined }> {
     // Declared without an initializer on purpose: both arms below assign, so a
     // starting value would be a store nothing can read.
     let githubOk: boolean;
-    let login: string | undefined;
+    let user: GitHubUser | undefined;
     try {
         const validation = await getGitHubServices(
             ctx.context.secrets,
         ).tokenService.validateToken();
         githubOk = validation.valid;
-        login = validation.user?.login;
+        user = validation.user;
     } catch {
         githubOk = false;
     }
@@ -264,6 +271,9 @@ async function edsAuthHandoff(
                     'GitHub sign-in required to create the storefront repo. Check get_auth_status, then sign_in(provider:"github", confirm:true).',
             },
         };
+    }
+    if (createsFromTemplate && isCompanyManagedLogin(user?.login)) {
+        return { handoff: { ...companyManagedHandoff(user?.login), created: false } };
     }
     let daLiveOk: boolean;
     try {
@@ -280,7 +290,7 @@ async function edsAuthHandoff(
             },
         };
     }
-    return { login };
+    return { user };
 }
 
 /**
@@ -303,9 +313,20 @@ export type CreationSeed = Partial<
     >
 >;
 
+/** A new project's name, as every creating tool takes it (AI-86). */
+export const NEW_PROJECT_NAME = z
+    .string()
+    .describe(
+        'Name for the new project, as the user says it: spaces and capitals are fine ("Bodea B2B Demo"). ' +
+            'It becomes the title, and the folder name is made from it ("bodea-b2b-demo"). The answer has both.',
+    );
+
 /** What the two creation paths share: the ids, and the row when the package is an added demo (D2). */
 interface CreateArgs {
+    /** The folder name. */
     projectName: string;
+    /** What the SC called it, as the wizard keeps it. */
+    title: string;
     pkgId: string;
     stackId: string;
     demo?: AddedDemo;
@@ -322,7 +343,7 @@ interface CreateArgs {
     report?: Record<string, unknown>;
 }
 
-type AdobeContext = Exclude<Awaited<ReturnType<typeof requireAdobeWorkspace>>, { error: unknown }>;
+type AdobeContext = Exclude<Awaited<ReturnType<typeof requireAdobeWorkspace>>, { error: object }>;
 
 /**
  * The Adobe context a creation records. One that deploys (a mesh the package + stack requires, or
@@ -335,7 +356,7 @@ async function adobeIfDeploying(
     ctx: HandlerContext,
     args: CreateArgs,
     pkg: DemoPackage,
-): Promise<{ adobe?: Partial<AdobeContext> } | { error: unknown }> {
+): Promise<{ adobe?: Partial<AdobeContext> } | { error: object }> {
     const deploys =
         isMeshRequired(pkg, args.stackId) ||
         (args.seed?.selectedAppBuilderComponents?.length ?? 0) > 0;
@@ -408,6 +429,7 @@ async function creationConfig(
 ): Promise<ProjectCreationConfig> {
     const state: ProjectConfigSource = {
         projectName: args.projectName,
+        projectTitle: args.title,
         selectedPackage: args.pkgId,
         selectedStack: args.stackId,
         // Mesh ids ride selectedAppBuilderComponents (D3) — buildProjectConfig
@@ -440,7 +462,7 @@ async function createHeadless(
     packages: DemoPackage[],
 ) {
     const resolved = await adobeIfDeploying(ctx, args, pkg);
-    if ('error' in resolved) return asText(resolved.error);
+    if ('error' in resolved) return notCreated(resolved.error);
     const { adobe } = resolved;
 
     const config = await creationConfig(args, adobe, packages);
@@ -454,11 +476,12 @@ async function createHeadless(
             // Undo what the failed creation built, as the wizard does (owner, 2026-10-16).
             await cleanupFailedCreation(ctx, config);
             if (isOrgMismatchError(err)) return orgMismatchResult(leanOrg(adobe?.org));
-            return asText({ created: false, error: err instanceof Error ? err.message : String(err) });
+            return asText({ created: false, ...stoppedOf(err), error: err instanceof Error ? err.message : String(err) }, knownCause(err));
         }
         return asText({
             created: true,
             name: args.projectName,
+            title: args.title,
             path: path.join(projectsDir(), args.projectName),
             // Not the block tools or sync_storefront: both need an Edge Delivery storefront.
             hint: 'Operate on it by name with the project tools (get_project_status, start_demo, update_project_config, …).',
@@ -497,6 +520,11 @@ function importedFromOf(importedFrom: ImportedFrom | undefined): { importedFrom?
 /** What setup made from a bundle, for creation to record (EDS-72); nothing for any other project. */
 function bundleImportOf(made: BundleImportResult | undefined): { bundleImport?: BundleImportResult } {
     return made ? { bundleImport: made } : {};
+}
+
+/** A creation someone stopped says so: it did not fail, and an agent must not retry it. */
+function stoppedOf(error: unknown): { stopped?: true } {
+    return (error as { code?: unknown } | undefined)?.code === ErrorCode.CANCELLED ? { stopped: true } : {};
 }
 
 /**
@@ -554,10 +582,10 @@ async function createEds(
     packages: DemoPackage[],
 ) {
     if (!args.repoName || !args.daLiveOrg || !args.daLiveSite) {
-        return asText({ error: 'EDS projects require repoName, daLiveOrg, and daLiveSite.' });
+        return notCreated({ error: 'EDS projects require repoName, daLiveOrg, and daLiveSite.' });
     }
     if (args.stackId.endsWith('-accs') && !args.accsEndpoint) {
-        return asText({
+        return notCreated({
             error: 'EDS + ACCS projects require accsEndpoint (the Adobe Commerce Cloud GraphQL endpoint).',
         });
     }
@@ -569,13 +597,16 @@ async function createEds(
     // declare they need none, which sends the reader hunting a mesh that is not
     // there. GitHub + DA.live are required for EDS regardless, below.
     const resolved = await adobeIfDeploying(ctx, args, pkg);
-    if ('error' in resolved) return asText(resolved.error);
+    if ('error' in resolved) return notCreated(resolved.error);
     const { adobe } = resolved;
-    const auth = await edsAuthHandoff(ctx);
+    // A new repository from a shipped, public template. An existing one, a colleague's demo (which
+    // the company may hold itself) and an imported bundle are GitHub's to allow or refuse.
+    const createsFromTemplate = !args.adoptExisting && !args.resetExisting && !args.demo && !args.importedFrom;
+    const auth = await edsAuthHandoff(ctx, createsFromTemplate);
     if ('handoff' in auth) return asText(auth.handoff);
-    const githubOwner = args.githubOwner ?? auth.login;
+    const githubOwner = args.githubOwner ?? auth.user?.login;
     if (!githubOwner) {
-        return asText({
+        return notCreated({
             error: 'GitHub did not name the signed-in account; pass githubOwner (your login or an organization you belong to).',
         });
     }
@@ -590,6 +621,9 @@ async function createEds(
         // again, because a selected site with no reset keeps its content.
         ...repoChoice(args, githubOwner),
         githubOwner,
+        // As the wizard sends it: the log names the account, and setup tells a personal namespace from
+        // an organization by it, and gives it access when DA.live names no one.
+        githubAuth: { isAuthenticated: true, user: auth.user },
         daLiveOrg: args.daLiveOrg,
         daLiveSite: args.daLiveSite,
         templateOwner: storefront.templateOwner,
@@ -630,16 +664,27 @@ async function createEds(
     );
     if (setupRes.code === ErrorCode.CANCELLED) return stoppedDuringSetup(setupRes, events);
     if (!setupRes.success) {
-        return asText({
-            created: false,
-            stage: 'storefront-setup',
-            error: setupRes.error ?? 'Storefront setup did not complete.',
-            phases: toPhaseTimeline(events),
-            rerunSafe: true,
-            hint:
-                'Fix the cause (e.g. re-auth via sign_in) and call create_project again. If this run already ' +
-                'created the repository, add adoptExisting:true so the retry uses it rather than failing on its name.',
-        });
+        const error = setupRes.error ?? plain('Storefront setup did not complete.');
+        const accountRefused = setupRes.code === ErrorCode.GITHUB_ACCOUNT_MANAGED;
+        return asText(
+            {
+                created: false,
+                ...(accountRefused ? companyManagedHandoff(auth.user?.login) : {}),
+                stage: 'storefront-setup',
+                error,
+                ...(setupRes.agentDetail ? { agentDetail: setupRes.agentDetail } : {}),
+                phases: toPhaseTimeline(events),
+                rerunSafe: true,
+                hint:
+                    // Not an expired sign-in: signing in again would bring the same account back.
+                    (accountRefused
+                        ? 'Switch the GitHub account as `next` says, then call create_project again. '
+                        : 'Fix the cause (e.g. re-auth via sign_in) and call create_project again. ') +
+                    'If this run already ' +
+                    'created the repository, add adoptExisting:true so the retry uses it rather than failing on its name.',
+            },
+            error,
+        );
     }
     // The completion payload names the repository `githubRepo` (typed on
     // StorefrontSetupCompletePayload); `repoUrl` was an invented key, read as
@@ -689,21 +734,32 @@ async function createEds(
             // The storefront it provisioned first stays, as it does in the wizard.
             await cleanupFailedCreation(capturing, config);
             if (isOrgMismatchError(err)) return orgMismatchResult(leanOrg(adobe?.org));
-            return asText({
-                created: false,
-                stage: 'project-creation',
-                error: err instanceof Error ? err.message : String(err),
-                phases: toPhaseTimeline(events),
-                rerunSafe: true,
-                hint:
-                    'The storefront was provisioned but project finalization failed. Call create_project again ' +
-                    'with adoptExisting:true, which uses the repository and site this run made.',
-            });
+            const stop = stoppedOf(err);
+            const next = stop.stopped
+                ? { hint: 'Someone stopped it. The storefront this run made was kept. Ask the user before creating the project again.' }
+                : {
+                      rerunSafe: true,
+                      hint:
+                          'The storefront was provisioned but project finalization failed. Call create_project again ' +
+                          'with adoptExisting:true, which uses the repository and site this run made.',
+                  };
+            return asText(
+                {
+                    created: false,
+                    ...stop,
+                    stage: 'project-creation',
+                    error: err instanceof Error ? err.message : String(err),
+                    phases: toPhaseTimeline(events),
+                    ...next,
+                },
+                knownCause(err),
+            );
         }
 
         return asText({
             created: true,
             name: args.projectName,
+            title: args.title,
             path: path.join(projectsDir(), args.projectName),
             repoUrl,
             ...(caveats?.length ? { caveats } : {}),
@@ -744,6 +800,7 @@ async function storeViewWarnings(
 
 /** One creation, as either door states it: `create_project`'s arguments, or a project file's. */
 interface CreationRequest {
+    /** The name as typed: its title. The folder name is made from it (AI-86). */
     projectName: string;
     pkgId: string;
     stackId: string;
@@ -775,11 +832,13 @@ interface CreationRequest {
  * @returns the tool result
  */
 export async function runProjectCreation(ctx: HandlerContext, request: CreationRequest) {
-    const { projectName } = request;
+    const naming = projectNaming(request.projectName);
+    if ('said' in naming) return notCreated({ error: naming.said }, naming.said);
+    const { name: projectName, title } = naming;
     // The wizard's name check, before anything is built: creation removes whatever
     // folder already has this name, so a reused name deleted that project (AI-73).
     const problem = await projectNameProblem(ctx.stateManager, { projectName });
-    if (problem) return asText({ created: false, error: problem.detail });
+    if (problem) return asText({ created: false, error: problem.detail }, problem.detail);
     const target = creationPath({ projectName });
     // Built as its own project, not as the person's current one (AI-15): creation saves
     // the project at every phase, and each real save made it current, so an agent's
@@ -795,7 +854,7 @@ export async function runProjectCreation(ctx: HandlerContext, request: CreationR
     const stop = claimCreationStop(target);
     try {
         const result = await whileRunning(target, 'creating', () =>
-            resolveAndCreate(building, request, stop.signal),
+            resolveAndCreate(building, { ...request, projectName, title }, stop.signal),
         );
         // The agent goes on working on what it made: its next tools act on the new project.
         if (ctx.agentWorkingProject && (await projectExistsAt(ctx, target))) ctx.agentWorkingProject.path = target;
@@ -811,13 +870,20 @@ async function projectExistsAt(ctx: HandlerContext, folder: string): Promise<boo
 }
 
 /** The run itself, once the name is known to be usable. */
-async function resolveAndCreate(ctx: HandlerContext, request: CreationRequest, stopSignal: AbortSignal) {
+async function resolveAndCreate(
+    ctx: HandlerContext,
+    request: CreationRequest & Pick<CreateArgs, 'title'>,
+    stopSignal: AbortSignal,
+) {
     const { pkgId, stackId, link, ...rest } = request;
     if (rest.importedFrom && !stackId.startsWith('eds-')) {
-        return asText({ error: "A demo bundle's storefront is Edge Delivery, but its setup names a headless stack." });
+        return notCreated(
+            { error: "A demo bundle's storefront is Edge Delivery, but its setup names a headless stack." },
+            plain("The demo bundle's setup can't be used."),
+        );
     }
     const resolved = await resolvePackage(ctx, { pkgId, stackId, link });
-    if ('error' in resolved) return asText(resolved.error);
+    if ('error' in resolved) return notCreated(resolved.error, plain("Its demo package can't be used."));
     const { pkg, storefront, packages, demo } = resolved;
     // A project row never carries the card's zip record.
     // An added demo whose package names its Commerce instance needs no endpoint
@@ -876,9 +942,9 @@ export function registerCreateProjectTool(
             annotations: { readOnlyHint: false, destructiveHint: false },
             title: 'Create Project',
             description:
-                "Create a new Demo Builder project headlessly from a package + stack. The package is a shipped brand id, an added demo's id (added:owner/repo, from list_demo_packages), or a colleague's demo given as link (probed and added first). EDS stacks also provision a GitHub repo + DA.live content. storeScope sets the store codes at creation, as configure_project does. Can pause for the user mid-run (a new repo needs the AEM Code Sync GitHub App, which only they can install): they are prompted in VS Code and the call resumes by itself, up to 30 minutes — tell them, and do not retry while it runs. A step that fails pauses the creation: the call answers paused:true with the step, the reason and its answers, every step before it done. Fix the cause, then answer with continue_project_creation. An ACCS stack records the session's Adobe organization, as the wizard does: sign in and select_org first. Requires confirm:true",
+                "Create a new Demo Builder project headlessly from a package + stack. The package is a shipped brand id, an added demo's id (added:owner/repo, from list_demo_packages), or a colleague's demo given as link (probed and added first). EDS stacks also provision a GitHub repo + DA.live content. storeScope sets the store codes at creation, as configure_project does. Can pause for the user mid-run (a new repo needs the AEM Code Sync GitHub App, which only they can install): they are prompted in VS Code and the call resumes by itself, up to 30 minutes — tell them, and do not retry while it runs. A step that fails pauses the creation: the call answers paused:true with the step, the reason (with agentDetail, the run's own words, when there are any) and its answers, every step before it done. Fix the cause, then answer with continue_project_creation. An ACCS stack records the session's Adobe organization, as the wizard does: sign in and select_org first. Requires confirm:true",
             inputSchema: {
-                projectName: z.string().describe('Name for the new project'),
+                projectName: NEW_PROJECT_NAME,
                 package: z
                     .string()
                     .optional()
@@ -950,14 +1016,14 @@ export function registerCreateProjectTool(
             const pkgId = String(args?.package ?? '');
             const stackId = String(args?.stack ?? '');
             if (!projectName || (!pkgId && !link) || !stackId) {
-                return asText({
+                return notCreated({
                     error: 'projectName, package (or link), and stack are all required.',
                 });
             }
             const scope = parseStoreScope(stackId, args?.storeScope);
-            if ('error' in scope) return asText(scope);
+            if ('error' in scope) return notCreated(scope);
             const datapack = datapackChoice(args?.datapack, args?.adoptExisting, args?.resetExisting);
-            if ('error' in datapack) return asText(datapack);
+            if ('error' in datapack) return notCreated(datapack);
             if (args?.confirm !== true) {
                 return asText({
                     error: 'create_project requires confirm:true — it installs dependencies and, for EDS, creates a real GitHub repo + DA.live content. Ask the user to confirm.',

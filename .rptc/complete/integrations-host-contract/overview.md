@@ -2,9 +2,9 @@
 
 > ## ✅ SHIPPED — archived 2026-08-13
 >
-> **The hand-list is gone.** Fixed by **`0b9f0f6d`** ("fix(integrations): register the reused
+> **The hand-list is gone.** Fixed by **`5e94f4ed`** ("fix(integrations): register the reused
 > wizard flow's handler; stop reporting abandoned checks as failures"), building on
-> `0d4a49b0`. Found still-open on 2026-08-13 during a validation pass — the index still
+> `a831c15e`. Found still-open on 2026-08-13 during a validation pass — the index still
 > claimed "19 references, verified 2026-08-13", which was a re-assertion of the item's own
 > text rather than a re-measurement.
 >
@@ -34,13 +34,13 @@ discovered by breakage, four times on 2026-07-31:
 | # | Missing | Presented as | Fixed in |
 |---|---|---|---|
 | 1 | `list-org-console-apis` handler | API picker spun forever | (earlier) |
-| 2 | `get-projects` + 5 destination handlers | "takes forever / times out" | `47254ac9` |
-| 3 | `authManager` in the handler context | "This organization is not available on your current Adobe account" | `0807d1c4` |
-| 4 | 4 more undefined managers across 5 panels | latent | `db2a4506` |
+| 2 | `get-projects` + 5 destination handlers | "takes forever / times out" | `243d5d17` |
+| 3 | `authManager` in the handler context | "This organization is not available on your current Adobe account" | `3508d1f6` |
+| 4 | 4 more undefined managers across 5 panels | latent | `2d005d92` |
 
 Each presented as an EXTERNAL fault (slow Adobe, a timeout, a broken org) rather than
 as our own wiring, because an unregistered message type fell through in silence.
-`2cce8e79` removed the silence; this plan removes the guessing.
+`87628be2` removed the silence; this plan removes the guessing.
 
 ## The remaining structural problem
 

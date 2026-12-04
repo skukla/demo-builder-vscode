@@ -12,6 +12,8 @@
  */
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { agentDetailOf, failureSentence, knownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { validateOrgId, validateProjectId, validateWorkspaceId } from '@/core/validation/validators/AdobeResourceValidator';
 import type { SubscribedApi } from '@/features/app-builder/services/apiSubscriber';
 import {
@@ -19,7 +21,7 @@ import {
     type MeshSubscribeTarget,
 } from '@/features/app-builder/services/ensureMeshApiSubscribed';
 import { ensureAuthenticated } from '@/features/mesh/handlers/shared';
-import { formatApiAccessError } from '@/features/mesh/utils/errorFormatter';
+import { formatApiAccessError, knownApiAccessFailure } from '@/features/mesh/utils/errorFormatter';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
@@ -28,7 +30,8 @@ type EnsureMeshApiSubscribedResult = {
     success: boolean;
     /** On success: the resolved+subscribed APIs (code + display name when known). */
     data?: { apis: SubscribedApi[] };
-    error?: string;
+    error?: PlainText;
+    agentDetail?: string;
     code?: ErrorCode;
 };
 
@@ -39,6 +42,19 @@ type EnsureMeshApiSubscribedPayload = {
     backendId?: string;
     frontendId?: string;
 };
+
+/**
+ * Why API access was not turned on: a sentence the error carries, a status Adobe named in plain
+ * words, else our stem. An agent gets the first line; the caller has logged the whole error.
+ */
+function subscribeFailure(error: Error): { error: PlainText; agentDetail: string } {
+    return {
+        error:
+            knownCause(error, () => knownApiAccessFailure(error)) ??
+            failureSentence(plain("Couldn't turn on API access"), error),
+        agentDetail: formatApiAccessError(error),
+    };
+}
 
 /**
  * Handler: ensure-mesh-api-subscribed
@@ -68,21 +84,20 @@ export async function handleEnsureMeshApiSubscribed(
         );
         return {
             success: false,
-            error: `Invalid Adobe resource ID: ${(validationError as Error).message}`,
+            error: plain("The Adobe organization, project or workspace ID isn't valid."),
+            ...agentDetailOf(validationError),
             code: ErrorCode.MESH_CONFIG_INVALID,
         };
     }
 
     // PRE-FLIGHT: Check authentication before any Adobe operations
-    const authResult = await ensureAuthenticated(context, 'enable the API Mesh API');
-    if (!authResult.authenticated) {
+    const { authenticated, ...refusal } = await ensureAuthenticated(context, plain('enable the API Mesh API'));
+    if (!authenticated) {
         return {
             success: false,
-            error: authResult.error,
-            code: authResult.code,
             // Carried through so the AGENT is told which sign-in to offer;
             // defaultShape returns a failure whole when it has more than error/code.
-            ...(authResult.needsAuth ? { needsAuth: authResult.needsAuth } : {}),
+            ...refusal,
         };
     }
 
@@ -103,7 +118,7 @@ export async function handleEnsureMeshApiSubscribed(
         context.logger.error('[API Mesh] Subscribe failed', error as Error);
         return {
             success: false,
-            error: formatApiAccessError(toError(error)),
+            ...subscribeFailure(toError(error)),
             code: ErrorCode.UNKNOWN,
         };
     }

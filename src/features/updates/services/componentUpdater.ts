@@ -2,11 +2,12 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ENV_VAR_RENAMES, mergeEnvContent, parseEnvFile } from './envMerge';
-import { classifyTransience, extractErrorMessage } from '@/core/errors';
+import { classifyTransience } from '@/core/errors';
 import type { ComponentRelease } from '@/core/releases/componentRelease';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { nodeForInstall } from '@/core/shell/demoBuilderNode';
+import { PlainError, plain, plainLine, plainName, plainOf, rawBehind, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { moveCloneToRelease } from '@/features/app-builder/services/integrationReleaseSource';
 import type { SourceUpdateResult } from '@/features/app-builder/services/integrationSourceUpdate';
@@ -24,6 +25,11 @@ import { parseJSON } from '@/types/typeGuards';
  */
 const BUILD_OUTPUT_LOG_LIMIT = 500;
 
+/** A post-update step that failed, in the SC's words; npm's own output is the raw message. */
+const INSTALL_FAILED = plain("Couldn't install what the new version needs.");
+const BUILD_FAILED = plain("Couldn't build the new version.");
+const SETUP_FAILED = plain("Couldn't set up the new version.");
+
 /** Moves a component's folder to a release. Its real-git behaviour is pinned in integrationReleaseSource.test.ts. */
 export type MoveToRelease = (
     componentPath: string,
@@ -35,7 +41,7 @@ export type MoveToRelease = (
  * A move that stopped before changing anything: the SC's own edits, or GitHub out of reach. There
  * is nothing to roll back, and rolling back would cost the folder its dependencies for nothing.
  */
-class NothingMoved extends Error {}
+class NothingMoved extends PlainError {}
 
 export class ComponentUpdater {
     private logger: Logger;
@@ -131,7 +137,7 @@ export class ComponentUpdater {
                     version: newVersion,
                 });
                 if (moved.status === 'refused' || moved.status === 'failed') {
-                    throw new NothingMoved(moved.detail);
+                    throw new NothingMoved(moved.detail, moved.agentDetail);
                 }
 
                 // 5. VERIFY component structure (critical files exist)
@@ -168,7 +174,11 @@ export class ComponentUpdater {
             } catch (error) {
                 if (error instanceof NothingMoved) {
                     await fs.rm(snapshotPath, { recursive: true, force: true });
-                    throw new Error(error.message);
+                    // A dropped connection keeps the sentence the updates window offers Retry on. Read off
+                    // git's words only: a refusal names the SC's files, and one may be called network.js.
+                    throw rawBehind(error) && classifyTransience(error).retryable
+                        ? new PlainError(this.formatUpdateError(error), error.message)
+                        : error;
                 }
 
                 // AUTOMATIC ROLLBACK: Restore snapshot on ANY failure
@@ -211,7 +221,8 @@ export class ComponentUpdater {
                 } catch (rollbackError) {
                     // Rollback itself failed - critical situation
                     this.logger.error('[Updates] CRITICAL: Rollback failed', rollbackError as Error);
-                    throw new Error(
+                    throw new PlainError(
+                        plainLine`The update failed, and the version before it could not be put back. A copy of it is in the folder ${plainName(snapshotPath)}.`,
                         `Update failed AND rollback failed. Manual recovery required. Snapshot at: ${snapshotPath}`,
                     );
                 }
@@ -219,7 +230,8 @@ export class ComponentUpdater {
                 // RESILIENCE: Format user-friendly error message. Thrown OUTSIDE the
                 // rollback try: inside it, the rollback catch caught this very throw and
                 // every failed update — rollback included — reported "rollback failed".
-                throw new Error(this.formatUpdateError(error as Error));
+                // The raw words are in the log already: the rollback line above logs the error.
+                throw new PlainError(this.formatUpdateError(error as Error));
             }
         } finally {
             // Always release lock
@@ -231,34 +243,28 @@ export class ComponentUpdater {
    * RESILIENCE: Format error messages to be user-friendly
    * Uses typed error detection for common failure types and provides helpful context
    */
-    private formatUpdateError(error: Error): string {
+    private formatUpdateError(error: Error): PlainText {
         const transience = classifyTransience(error);
         const message = error.message.toLowerCase();
 
         // Network/offline errors - use typed error detection
         if (transience.kind === 'network') {
-            return 'Update failed: No internet connection. Please check your network and try again.';
+            return plain('Update failed: No internet connection. Please check your network and try again.');
         }
 
         // Timeout errors - use typed error detection
         if (transience.kind === 'timeout') {
-            return 'Update failed: GitHub timed out. Please try again with a better connection.';
+            return plain('Update failed: GitHub timed out. Please try again with a better connection.');
         }
 
         if (message.includes('verification failed')) {
-            return 'Update failed: The new version is incomplete. Please try again.';
+            return plain('Update failed: The new version is incomplete. Please try again.');
         }
 
-        // The message is THIS EXTENSION'S OWN, not a library's, which is why it is
-        // passed through rather than replaced by a generic. Everything reaching here
-        // was thrown by our code with a deliberate sentence -- "Build failed (exit 1):
-        // tsc: 3 errors", "Security check failed: not a GitHub host". Convention 1 bans
-        // handing over the LIBRARY's words; these are already the translation.
-        //
-        // Replacing it with a generic was tried on 2026-09-11 and six tests caught it
-        // immediately: the rule is about whose words they are, not which field they
-        // arrived in.
-        return `Update failed and was rolled back: ${extractErrorMessage(error)}`;
+        // A sentence of ours is passed on (a generic was caught on 2026-09-11); raw text (npm's,
+        // git's) is not: it stays in the error the rollback logged (PL-124 slice 2d).
+        const said = plainOf(error);
+        return said ? plainLine`Update failed and was rolled back: ${said}` : plain('Update failed and was rolled back.');
     }
 
     /**
@@ -340,7 +346,7 @@ export class ComponentUpdater {
                 });
 
                 if (installResult.code !== 0) {
-                    throw new Error(`npm install failed: ${installResult.stderr || installResult.stdout}`);
+                    throw new PlainError(INSTALL_FAILED, `npm install failed: ${installResult.stderr || installResult.stdout}`);
                 }
                 this.logger.debug('[Updates] ✓ Dependencies installed');
             }
@@ -367,15 +373,16 @@ export class ComponentUpdater {
                         stdout: buildResult.stdout?.substring(0, BUILD_OUTPUT_LOG_LIMIT),
                         stderr: buildResult.stderr?.substring(0, BUILD_OUTPUT_LOG_LIMIT),
                     });
-                    throw new Error(
-                        `Build failed (exit ${buildResult.code}): ${buildResult.stderr || buildResult.stdout}`,
+                    throw new PlainError(
+                        BUILD_FAILED, `Build failed (exit ${buildResult.code}): ${buildResult.stderr || buildResult.stdout}`,
                     );
                 }
                 this.logger.debug('[Updates] ✓ Post-update build completed successfully');
             }
         } catch (error) {
             this.logger.error('[Updates] Post-update setup failed', error as Error);
-            throw new Error(`Post-update setup failed for ${componentId}: ${(error as Error).message}`);
+            // The raw words stay the message (logged, and read for a timeout); the SC reads ours.
+            throw new PlainError(plainOf(error) ?? SETUP_FAILED, `Post-update setup failed for ${componentId}: ${(error as Error).message}`);
         }
     }
 

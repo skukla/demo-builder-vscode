@@ -64,11 +64,11 @@ const FOCUS_REPORT = 'reports/mutation/focus.json';
  * the module and is not selected reports its mutants as uncovered.
  *
  * So the fallback fires exactly where the omission bites — a module with no suite of its
- * own name, tested only through a consumer's suite. 165 of the 180 modules this
- * instrument refuses today become measurable; the other 15 have no related suite at all
+ * own name, tested only through a consumer's suite. On 2026-09-08, 165 of the 180 modules
+ * this instrument refused became measurable; the other 15 had no related suite at all
  * and are still refused, now for the honest reason.
  *
- * The ORDER is what keeps the 629 pinned rows byte-identical: for any module with a
+ * The ORDER is what keeps the pinned rows byte-identical: for any module with a
  * mirroring suite the answer is unchanged, so no existing measurement changes meaning.
  * `scripts/checkAttributionEquality.mjs` is the check that proves it.
  *
@@ -160,8 +160,8 @@ export function uncoveredModules(report) {
  * @param uncovered  `uncoveredModules(report)` for the run just finished
  * REFUSED, PER MODULE (PL-71). Two widens fail rather than measure, and both were met
  * in one day (2026-10-10). More than {@link WIDEN_LIMIT} importers: a core utility
- * brought 384 suites, and 60- and 72-suite widens hit the 12-minute limit with no
- * result, leaving the focus widened for the next run; 17 finished in 1.4 minutes. And
+ * brought 384 suites on 2026-10-10, and 60- and 72-suite widens hit the 12-minute limit
+ * with no result, leaving the focus widened for the next run; 17 finished in 1.4 minutes. And
  * an importer in the OTHER test environment: one React suite among node ones puts the
  * whole focus under jsdom, where `setImmediate` does not exist and the dry run dies. A
  * refused module is named with its reason and the rest of the widen goes ahead.
@@ -255,7 +255,8 @@ function renderJest(suites) {
     const nodeSuites = suites.filter((s) => !isReactSuite(s));
 
     // ONE project when every suite runs in the same environment, which is the case for
-    // all but six modules — and, for a group, when no member drags in the other kind. `enableFindRelatedTests` and Stryker's per-test coverage both
+    // nearly every module — and, for a group, when no member drags in the other kind.
+    // `enableFindRelatedTests` and Stryker's per-test coverage both
     // behave predictably against a single project; the multi-project form below is the
     // exception, not the default.
     if (!reactSuites.length || !nodeSuites.length) {
@@ -336,8 +337,8 @@ ${glob([...nodeSuites, ...reactSuites])}
 /**
  * Add any MISSING suite to the SAMPLE config's list. Never removes.
  *
- * The sample covers twelve modules and its suite list is hand-maintained, so adding a
- * test file for any of them silently leaves it out. That happened TWICE on 2026-09-02,
+ * The sample covers a fixed set of modules, and its suite list used to be kept by hand, so
+ * adding a test file for any of them silently left it out. That happened TWICE on 2026-09-02,
  * both times caught by an enforcer rather than by anyone noticing.
  *
  * ADD-ONLY is not timidity, it is correctness. The mirror convention finds most suites

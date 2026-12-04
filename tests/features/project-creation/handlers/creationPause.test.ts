@@ -25,9 +25,10 @@ import type { HandlerContext } from '@/types/handlers';
 import type { CreationPause } from '@/types/webview';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockWebviewPanel } from '../../../helpers/webviewPanelFake';
+import { plain, PlainError } from '@/core/utils/plainText';
 
 const FAILED: StepFailure = {
-    reason: 'A category already uses this web address.',
+    reason: plain('A category already uses this web address.'),
     retryable: false,
 };
 
@@ -127,7 +128,7 @@ describe('untilDone in the wizard', () => {
 
     it('offers Retry for a failure a retry can help, then Fix with AI once two retries failed', async () => {
         const { deps, shown } = wizardRun();
-        const step = failingStep(3, { reason: 'The request timed out', retryable: true });
+        const step = failingStep(3, { reason: plain('The request timed out'), retryable: true });
 
         const run = untilDone(deps, step);
         await press(deps.context, RETRY);
@@ -208,6 +209,27 @@ describe('untilDone under an agent', () => {
         expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
     });
 
+    // PL-124 (DI-27): the run's own words reach the agent's copy of the pause, never the screen's.
+    it("hands the agent the run's own words, and the screen only the plain reason", async () => {
+        const { deps, shown } = wizardRun();
+        deps.context.panel = undefined;
+        const heard: unknown[] = [];
+        deps.context.sharedState.onCreationPause = (pause) => heard.push(pause);
+        const raw = 'POST /V1/categories 400 url_key exists';
+        const step = failingStep(1, { ...FAILED, agentDetail: raw });
+
+        const run = untilDone(deps, step);
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+
+        expect(heard).toStrictEqual([
+            expect.objectContaining({ reason: FAILED.reason, agentDetail: raw }),
+        ]);
+        expect(shown.filter(Boolean)).toStrictEqual([
+            expect.not.objectContaining({ agentDetail: expect.anything() }),
+        ]);
+    });
+
     it('waits on for a skip a step that cannot be skipped', async () => {
         const { deps } = wizardRun();
         deps.context.panel = undefined;
@@ -228,25 +250,89 @@ describe('untilDone under an agent', () => {
         const error = new Error('mesh failed');
 
         await expect(untilDone(deps, failingStep(5))).resolves.toBeUndefined();
-        await expect(untilDone(deps, caught(() => Promise.reject(error)))).rejects.toBe(error);
+        await expect(untilDone(deps, caught(STEM, () => Promise.reject(error)))).rejects.toBe(error);
     });
 });
+
+const STEM = plain("The settings weren't saved");
 
 describe('caught — a step that throws, read as one that fails', () => {
     it('turns the error into the failure the run pauses on, the error kept', async () => {
         const error = new Error('The request timed out');
 
-        await expect(caught(() => Promise.reject(error))()).resolves.toStrictEqual({
-            reason: 'The request timed out',
+        await expect(caught(STEM, () => Promise.reject(error))()).resolves.toStrictEqual({
+            reason: "The settings weren't saved.",
             retryable: true,
             error,
+            agentDetail: 'The request timed out',
         });
+    });
+
+    it('shows a plain sentence and logs the words behind it (PL-124)', async () => {
+        const { deps, shown } = wizardRun();
+        const error = new PlainError(
+            plain('Could not download the workspace configuration.'),
+            'Could not download workspace configuration: aio exited 1',
+        );
+        let first = true;
+        const step = caught(STEM, () => {
+            if (!first) return Promise.resolve();
+            first = false;
+            return Promise.reject(error);
+        });
+
+        const run = untilDone(deps, step);
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+
+        expect(shown[0]?.reason).toBe('Could not download the workspace configuration.');
+        // The raw words reach the log; the log line's own wording is not the behaviour.
+        const logged = (deps.context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('aio exited 1'))).toBe(true);
+    });
+
+    // DI-27 review: a datapack failure hands back its raw words as agentDetail, with no error.
+    it("logs a failure's agentDetail, the run's own words", async () => {
+        const { deps } = wizardRun();
+        const raw = 'POST /V1/products 400 sku';
+
+        const run = untilDone(deps, failingStep(1, { ...FAILED, agentDetail: raw }));
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+
+        const logged = (deps.context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes(raw))).toBe(true);
+    });
+
+    it("opens the AI with the run's own words when the failure carries them", async () => {
+        const { deps } = wizardRun();
+        const raw = 'POST /V1/products 400 sku';
+        const run = untilDone(deps, failingStep(1, { ...FAILED, agentDetail: raw }));
+
+        await press(deps.context, 'Fix with AI');
+        expect(vscode.commands.executeCommand).toHaveBeenCalledWith('demoBuilder.openInClaude', {
+            prompt: creationFixPrompt('Release Test', 'Installing the datapack', raw),
+            fresh: true,
+        });
+
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+    });
+
+    it('CONTROL: a failure with no words behind its sentence logs one line', async () => {
+        const { deps } = wizardRun();
+
+        const run = untilDone(deps, failingStep(1));
+        await press(deps.context, CHECK_AGAIN);
+        await run;
+
+        expect(deps.context.logger.warn).toHaveBeenCalledTimes(1);
     });
 
     it('lets a stopped run end, rather than pausing it', async () => {
         const stopped = Object.assign(new Error('cancelled'), { code: ErrorCode.CANCELLED });
 
-        await expect(caught(() => Promise.reject(stopped))()).rejects.toBe(stopped);
+        await expect(caught(STEM, () => Promise.reject(stopped))()).rejects.toBe(stopped);
     });
 });
 
@@ -254,7 +340,7 @@ describe('RUN_ONCE — where nothing can pause', () => {
     it('ends with the error a step threw', async () => {
         const error = new Error('mesh failed');
 
-        await expect(RUN_ONCE('Deploying the mesh', caught(() => Promise.reject(error)))).rejects.toBe(error);
+        await expect(RUN_ONCE('Deploying the mesh', caught(STEM, () => Promise.reject(error)))).rejects.toBe(error);
     });
 
     it('goes on past a failure the step only reported, as before', async () => {

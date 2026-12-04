@@ -6,18 +6,22 @@
 #
 # Why: jest writes massive output and tail/head/grep buffer ALL of it until the
 # process exits, so the run looks hung for minutes. Rule lives in tests/README.md.
+#
+# Matched on what RUNS (jestCommand.py, reflect proposal R-281): `grep jest f | head`
+# names jest and starts nothing, and was refused until 2026-12-01.
 rule_id=jest-pipe
 rule_once=0
 
 rule_match() {
     [ "$1" = "Bash" ] || return 1
-    printf '%s' "$2" | grep -qE '(^|[[:space:]/])jest[[:space:]][^|;]*\|[[:space:]]*(tail|head|grep)([[:space:]]|$)'
+    jest_fact pager
 }
 
 rule_message() {
     cat <<'MSG'
 Blocked: never pipe jest through tail/head/grep — output buffering makes the run look hung.
-Instead redirect to a file and read it:
+Best: the quick_check tool, args ["test", PATH, ...], which keeps the log and shows the failures.
+By hand, redirect to a file and read it:
   npx jest --no-coverage <pattern> > "$SCRATCH/jest-output.txt" 2>&1
 
 Order matters: `> file 2>&1`, never `2>&1 > file` (that leaves the file empty).

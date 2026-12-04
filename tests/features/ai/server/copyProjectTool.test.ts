@@ -84,12 +84,36 @@ describe('copy_project — checked before anything is created', () => {
         expect(executeProjectCreation).not.toHaveBeenCalled();
     });
 
+    // AI-89: "Copying the project, done" used to show when nothing was copied.
+    it('a copy refused before it starts reads as failed in the window, and says why', async () => {
+        const call = { sourceProject: 'bodea-demo', projectName: 'x', confirm: true };
+        expect(await toolServer().outcome({ ...call, sourceProject: 'nope' })).toMatchObject({
+            kind: 'failed',
+            said: 'There is no project named "nope".',
+        });
+        loadProjectFromPath.mockResolvedValueOnce(null);
+        expect(await toolServer().outcome(call)).toMatchObject({
+            kind: 'failed',
+            said: 'The project "bodea-demo" could not be opened.',
+        });
+    });
+
     it('names the projects there are when the source is not one of them', async () => {
         const res = await toolServer().call({ sourceProject: 'nope', projectName: 'x', confirm: true });
 
-        expect(res.error).toMatch(/No project named "nope"/);
+        expect(res.error).toBe('There is no project named "nope".');
         expect(res.projects).toEqual(['bodea-demo']);
         expect(executeProjectCreation).not.toHaveBeenCalled();
+    });
+
+    // AI-86: the SC says titles, for the source and for the copy.
+    it('takes the source by its title, and gives the copy a name with spaces', async () => {
+        getAllProjects.mockResolvedValue([{ name: 'bodea-demo', title: 'Bodea Demo', path: '/projects/bodea-demo' }]);
+
+        const res = await toolServer().call({ sourceProject: 'bodea demo', projectName: 'Bodea Copy 2', ...RECEIVER, confirm: true });
+
+        expect(res).toMatchObject({ created: true, name: 'bodea-copy-2', title: 'Bodea Copy 2' });
+        expect(capturedWizardState()).toMatchObject({ projectName: 'bodea-copy-2', projectTitle: 'Bodea Copy 2' });
     });
 
     it('loads the source without saving it back', async () => {

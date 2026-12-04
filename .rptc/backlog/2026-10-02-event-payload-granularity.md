@@ -55,10 +55,10 @@ it is cheap: the ERP names what changed (AB-26y); Commerce sends `_origData` or 
 
 ## Shipped so far
 - 2026-10-02  Checks 2026-10-02. (2) YES: aio-commerce-lib-app 2.0.0 config schema accepts per-event rules with operators regex, greaterThan, lessThan, equal, in, onChange; it has no parent field, so a rule filters the app subscription to a native event rather than defining a named child event. (1) Largely yes: GET eventing/getEventSubscriptions on Tailspin shows each app subscription stored as a named child (commerce_erp_integration.observer.catalog_product_save_commit_after, parent observer.catalog_product_save_commit_after) with fields and an empty rules list. Not yet proved: that a rule filters live, and (3) whether the product save payload carries _origData; both need a test subscription deployed, so they belong to the build
-- 2026-10-02  docs(backlog): AB-60 checks — app config accepts onChange rules; Tailspin stores rules per subscription (`dc54f4a2a`)
-- 2026-10-02  docs(backlog): AB-60 filed — event payload granularity, with three live checks; the ERP product event fix joins AB-26y (`5a3a77be9`)
+- 2026-10-02  docs(backlog): AB-60 checks — app config accepts onChange rules; Tailspin stores rules per subscription (`4270cfea9`)
+- 2026-10-02  docs(backlog): AB-60 filed — event payload granularity, with three live checks; the ERP product event fix joins AB-26y (`4630b3367`)
 - 2026-10-04  2026-10-04 loop (night 4): research written, .rptc/research/event-payload-granularity/research.md. Commerce->ERP: fields are a snapshot, rules (six operators in lib-app 2.0.0, incl. onChange) gate sending, _origData must be added as a field; our app config can declare rules but no parent. ERP->Commerce: our design; the product receiver re-reads the ERP record by sku/erpId, so finer ERP events change the journal, not what Commerce applies — and its schema.json requires sku AND price, so a name-only event is rejected today. Recommendation unchanged. The three live checks wait for the owner (each needs a test subscription deployed).
-- 2026-10-04  feat(eds,ai): adopt an empty org repository, explain GitHub org refusals, and a skill for building catalog data (`dd6784bb0`)
+- 2026-10-04  feat(eds,ai): adopt an empty org repository, explain GitHub org refusals, and a skill for building catalog data (`739532bc3`)
 
 ## The three checks (2026-10-20, read-only: docs, code, both repos)
 

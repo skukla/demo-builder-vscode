@@ -54,11 +54,11 @@ const repoOperations = {
     setTemplateFlag: jest.fn(),
 };
 
-const OWN_CARD = makeAddedDemo({ name: 'Bodea', source: { owner: 'steve', repo: 'kukla-bodea', branch: 'main' } });
+const OWN_CARD = makeAddedDemo({ name: 'Bodea', source: { owner: 'steve', repo: 'acme-bodea', branch: 'main' } });
 
 function edsProject(overrides: Partial<Project> = {}): Project {
     return createMockProject({
-        name: 'kukla-bodea',
+        name: 'acme-bodea',
         selectedPackage: 'bodea',
         selectedStack: 'eds-accs',
         componentInstances: {
@@ -68,7 +68,7 @@ function edsProject(overrides: Partial<Project> = {}): Project {
                 type: 'frontend',
                 status: 'ready',
                 // As a real project file carries it: repository and DA.live org, no site.
-                metadata: { githubRepo: 'steve/kukla-bodea', daLiveOrg: 'skukla' },
+                metadata: { githubRepo: 'steve/acme-bodea', daLiveOrg: 'skukla' },
             },
         },
         ...overrides,
@@ -93,7 +93,7 @@ beforeEach(() => {
     fileOperations.getFileContent.mockResolvedValue(null);
     fileOperations.createOrUpdateFile.mockResolvedValue({ sha: 'blob-1', commitSha: 'c1' });
     fileOperations.deleteFile.mockResolvedValue(undefined);
-    repoOperations.getRepository.mockResolvedValue({ fullName: 'steve/kukla-bodea', isPrivate: false, defaultBranch: 'main' });
+    repoOperations.getRepository.mockResolvedValue({ fullName: 'steve/acme-bodea', isPrivate: false, defaultBranch: 'main' });
     repoOperations.setTemplateFlag.mockResolvedValue(undefined);
     // The site's index: only /full-index.json answers, with two pages.
     global.fetch = jest.fn(async (url: string | URL | Request) => ({
@@ -117,7 +117,7 @@ describe('handleGetDemoPackagePreview', () => {
         expect(result.success).toBe(true);
         const preview = result.data as DemoPackagePreview;
         expect(preview).toMatchObject({
-            link: 'https://github.com/steve/kukla-bodea',
+            link: 'https://github.com/steve/acme-bodea',
             saved: true,
             onList: true,
         });
@@ -240,23 +240,23 @@ describe('handleSaveDemoPackage', () => {
 
         expect(result.success).toBe(true);
         expect(result.data as SaveDemoPackageResult).toMatchObject({
-            link: 'https://github.com/steve/kukla-bodea',
+            link: 'https://github.com/steve/acme-bodea',
             file: 'written',
             onList: true,
         });
         const [owner, repo, path, content] = fileOperations.createOrUpdateFile.mock.calls[0];
-        expect([owner, repo, path]).toEqual(['steve', 'kukla-bodea', 'demo.demo-builder.json']);
+        expect([owner, repo, path]).toEqual(['steve', 'acme-bodea', 'demo.demo-builder.json']);
         const written = JSON.parse(content as string);
         expect(written).toMatchObject({
             kind: 'demo',
             name: 'Bodea by Steve',
             description: 'Data center gear',
-            contentSource: { org: 'skukla', site: 'kukla-bodea', indexPath: '/full-index.json' },
+            contentSource: { org: 'skukla', site: 'acme-bodea', indexPath: '/full-index.json' },
         });
         // The card is the description plus where it lives and what kind it is.
         expect(mockRemember).toHaveBeenCalledWith({
             ...written,
-            source: { owner: 'steve', repo: 'kukla-bodea', branch: 'main' },
+            source: { owner: 'steve', repo: 'acme-bodea', branch: 'main' },
             storefrontKind: 'eds',
         });
         // Save never touches the repository's settings (the template tick box was
@@ -328,7 +328,7 @@ describe('handleSaveDemoPackage — the Welcome card', () => {
         const { context } = contextFor(edsProject());
         const data = (await handleSaveDemoPackage(context, { name: 'Bodea', description: '', addToWelcome: false }))
             .data as SaveDemoPackageResult;
-        expect(mockForget).toHaveBeenCalledWith(expect.objectContaining({ owner: 'steve', repo: 'kukla-bodea' }));
+        expect(mockForget).toHaveBeenCalledWith(expect.objectContaining({ owner: 'steve', repo: 'acme-bodea' }));
         expect(mockRemember).not.toHaveBeenCalled();
         expect(data.onList).toBe(false);
     });
@@ -341,8 +341,8 @@ describe('handleRemoveDemoPackage', () => {
         const { context, saveProject } = contextFor(edsProject({ demoPackage: { fileSha: 'blob-1', savedAt: 'x' } }));
         const result = await handleRemoveDemoPackage(context);
         expect(result.data as RemoveDemoPackageResult).toEqual({ file: 'removed', removedFromList: true });
-        expect(fileOperations.deleteFile).toHaveBeenCalledWith('steve', 'kukla-bodea', 'demo.demo-builder.json', expect.any(String), 'blob-1');
-        expect(mockForget).toHaveBeenCalledWith(expect.objectContaining({ owner: 'steve', repo: 'kukla-bodea' }));
+        expect(fileOperations.deleteFile).toHaveBeenCalledWith('steve', 'acme-bodea', 'demo.demo-builder.json', expect.any(String), 'blob-1');
+        expect(mockForget).toHaveBeenCalledWith(expect.objectContaining({ owner: 'steve', repo: 'acme-bodea' }));
         expect(repoOperations.setTemplateFlag).not.toHaveBeenCalled();
         expect((saveProject.mock.calls[0][0] as Project).demoPackage).toBeUndefined();
     });

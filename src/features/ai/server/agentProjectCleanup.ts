@@ -83,7 +83,7 @@ export interface CloudCleanupOutcome {
      */
     stopped?: string;
     /** `siteCode` is set for a storefront's repository: what happened to its code on aem.live. */
-    githubRepo?: { name: string; deleted: boolean; error?: string; siteCode?: AgentSiteCode };
+    githubRepo?: { name: string; deleted: boolean; error?: string; agentDetail?: string; siteCode?: AgentSiteCode };
     daLiveSite?: {
         name: string;
         contentDeleted: boolean;
@@ -98,6 +98,8 @@ export interface CloudCleanupOutcome {
         /** What happened to the product pages the overlay published, in SC words (EDS-26). */
         productPages?: string;
         error?: string;
+        /** The raw words behind `error`. */
+        agentDetail?: string;
     };
 }
 
@@ -161,6 +163,7 @@ function daLiveSiteOutcome(
             publishSummary: torn.publishSummary,
             ...(torn.productPages ? { productPages: torn.productPages.summary } : {}),
             error: torn.error,
+            ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
         };
     }
     const row = rowOf(results, 'daLive', name);
@@ -174,6 +177,7 @@ function daLiveSiteOutcome(
             ? 'Whether the pages are gone was not reported, so they may still be live.'
             : 'The storefront teardown did not run, so its pages may still be live.',
         error: row.error,
+        ...(row.agentDetail ? { agentDetail: row.agentDetail } : {}),
     };
 }
 
@@ -190,6 +194,7 @@ function githubRepoOutcome(
         name: metadata.githubRepo,
         deleted: row.success,
         ...(row.error ? { error: row.error } : {}),
+        ...(row.agentDetail ? { agentDetail: row.agentDetail } : {}),
         ...(row.success && code ? { siteCode: agentSiteCode(code) } : {}),
     };
 }

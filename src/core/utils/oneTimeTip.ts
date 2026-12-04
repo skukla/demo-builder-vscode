@@ -9,12 +9,13 @@
  */
 
 import * as vscode from 'vscode';
+import type { PlainText } from './plainText';
 
 interface OneTimeTipOptions {
     /** globalState key to track whether this tip has been shown */
     stateKey: string;
     /** The notification message */
-    message: string;
+    message: PlainText;
     /** Action button labels to display */
     actions: string[];
     /** Called when the user selects an action button */

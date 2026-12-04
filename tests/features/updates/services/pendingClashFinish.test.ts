@@ -184,7 +184,7 @@ describe('finishClash', () => {
 
         expect(outcome).toMatchObject({
             kind: 'finished',
-            notes: ["Fixed the checkout page's labels."],
+            notes: [{ line: "Fixed the checkout page's labels." }],
         });
         expect(git(fx.scBare, 'rev-list', '--count', `${before}..main`)).toBe('1');
         const pushedLabels = JSON.parse(git(fx.scBare, 'show', 'main:placeholders/checkout.json')) as {

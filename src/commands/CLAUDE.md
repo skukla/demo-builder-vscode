@@ -14,16 +14,16 @@ works, because each file carries a substantial header comment.
 | `configure.ts` | `demoBuilder.configure` — QuickPick to edit .env, redeploy mesh, and related project configuration |
 | `diagnostics.ts` | The diagnostics report (see below) |
 | `repairSiteConfiguration.ts` | For a legacy project whose DA.live site name differs from the repo name: runs the storefront name migration, then re-runs the refused Configuration Service write, then republishes. Step 2 runs only when step 1 reports `repaired` |
-| `storefrontReport.ts` | Where the current project's storefront comes from, what Demo Builder wrote into it, and each of its fixes, as a markdown document; for an added demo tied to our templates, offers the fixes that fit (modal, default No). Computation and wording live in `storefrontReport.ts` under `features/eds/services/storefront/` (EDS-13f) |
-| `migrateStorefrontNames.ts` | One-shot palette command for projects built before `164fd251`, whose DA.live site name does not match the GitHub repo name |
+| `migrateStorefrontNames.ts` | One-shot palette command for projects built before `7979493b`, whose DA.live site name does not match the GitHub repo name |
 | `openInClaude.ts` | Launches the single "home" Claude Code chat terminal (see below) |
 | `ResetAllCommand.ts` | Dev-only full reset — clears extension state, cached credentials and the DA.live auth session, so a first-time experience can be replayed. Lived under `src/core/commands/` until 2026-08-31; it was never core code, just filed there |
 | `ResetAiOnboardingCommand.ts` | Dev-only reset of just the AI onboarding flag. Moved with `ResetAllCommand.ts` for the same reason |
 | `openModernizationAgent.ts` | Opens the AEM Experience Modernization Agent console with a tip about the current project's repo |
 | `refreshBlockLibrary.ts` | Dashboard action, EDS-only — rebuilds the DA.live block list from the storefront's code and pages |
 | `showPromptsPicker.ts` | Prompt QuickPick; dispatches to `openInClaude` (insert) or `openAi` (manage) |
+| `toolsInEveryWindow.ts` | Turns Demo Builder's tools on and off for AI chats in every window (the `registerGlobalMcp` and `unregisterGlobalMcp` ids), and offers it once at start-up |
 
-Six modules here are not commands but support them:
+These modules are not commands but support them:
 
 | File | Purpose |
 |------|---------|
@@ -32,6 +32,7 @@ Six modules here are not commands but support them:
 | `handlerContextFactory.ts` | Builds a COMPLETE `HandlerContext` for a webview panel. Every panel command used to hand-roll one, and most filled it in partially |
 | `bundledPanelCommand.ts` | Base for every panel whose page is one esbuild bundle (all but the sidebar). Owns the page HTML around the bundle named by `bundleName` and the panel handler context. Lives here, not on `BaseWebviewCommand`, because core may not import the context factory |
 | `standalonePanelCommand.ts` | Extends `BundledPanelCommand` for webviews that stand beside whatever is open and work with no project — the Data Installer and Site access. Adds registering every handler map in one loop, and opening |
+| `commandRefusals.ts` | Refusals more than one palette command answers in the same words, marked plain once (PL-124): `NO_PROJECT_LOADED` |
 | `orphanedSettings.ts` | Finds settings a user has set that the extension no longer reads — renaming a contributed setting does not migrate the value, so it strands silently |
 
 ## Registration
@@ -40,7 +41,7 @@ Six modules here are not commands but support them:
 `extension.ts` constructs the manager and calls it, and nothing registers a command
 inline. Ids are `demoBuilder.*` in camelCase; there is no `demo-builder.*` form.
 
-Adding one means four edits:
+Adding one means these edits:
 
 1. The command file here (or in the owning feature).
 2. A `registerCommand` line in `commandManager.ts`.
@@ -70,7 +71,7 @@ Routes sidebar clicks to the right webview command, by `payload.target`:
 
 ## The AI surface is chat-first
 
-Two single-purpose internal commands back it:
+Single-purpose internal commands back it:
 
 - **`demoBuilder.openAiExperience`** — "Open Chat". Calls `OpenInClaudeCommand`
   with no prompt, opening or revealing the Claude Code terminal beside the Project
@@ -85,7 +86,7 @@ The prompt library (`demoBuilder.openAi`, "Prompt Library") is the single home f
 prompt CRUD, reached on demand rather than being the default AI surface. The chat
 is the default.
 
-An earlier state-aware wand-icon dispatcher was retired for these two: a two-button
+An earlier state-aware wand-icon dispatcher was retired for these: a two-button
 sidebar makes the library discoverable on the first click instead of hiding it
 behind a second click on a control whose behaviour changed underneath you.
 

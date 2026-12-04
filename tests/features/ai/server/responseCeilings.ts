@@ -131,7 +131,7 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
     get_project: {
         bytes: 12_000,
         why:
-            'summary with aiPrompts/aiFileHashes/blockLibraries collapsed; 5,179 live (was 9,532 ' +
+            'summary with aiFileHashes/blockLibraries collapsed; 5,179 live (was 9,532 ' +
             'before the aiFileHashes collapse). Secret VALUES are stripped before shaping ' +
             '(stripSecretValues), so this number can only go down',
     },
@@ -157,6 +157,10 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
     },
     promote_block_to_library: { bytes: 2_000, why: 'per-step status of one promotion' },
     remove_block_from_library: { bytes: 2_000, why: 'per-step status of one removal' },
+    remove_custom_block_library: {
+        bytes: 4_000,
+        why: "one library: its name and repository, and one line per result, the longest naming the blocks left in place (the library's own block count)",
+    },
 
     // ── content authoring ───────────────────────────────────────────────────
     read_page: {

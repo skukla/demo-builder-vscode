@@ -10,7 +10,7 @@
  * The contract worth pinning is what it does NOT do: the step never starts an
  * import. It writes the choice (and the store that holds it) to wizard state,
  * and creation installs it once Connection and Business Structure have settled
- * the instance and the scope (`executeSampleDataPhase`, since 8ab56b934).
+ * the instance and the scope (`executeSampleDataPhase`, since 0f1aee9ec).
  *
  * **It shows the panel's own grid.** A pack is a demo — brand art, a version, a
  * count of what it carries — and the Data Installer already presents it that

@@ -2,7 +2,7 @@
  * Orphaned settings — a value the user set that the extension no longer reads.
  *
  * The failure this exists for (2026-08-18): `demoBuilder.daLive.AEMRepositoryId`
- * was renamed to `demoBuilder.daLive.aemAuthorUrl` in Feb 2026 (commit 062f09f7).
+ * was renamed to `demoBuilder.daLive.aemAuthorUrl` in Feb 2026 (commit 846fde7f).
  * Renaming a contributed setting does NOT migrate the user's value — VS Code
  * simply stops reading the old key. Because the new key ships with a non-empty
  * default, the code's `if (aemAuthorUrl)` guard stayed true and every site was

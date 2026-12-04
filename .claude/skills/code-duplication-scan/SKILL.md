@@ -98,6 +98,6 @@ worklist, confirm the metric measures the defect you intend to fix.
 
 ## Worked example (this repo)
 Run against `src`, jscpd surfaces clone pairs across the feature services. The judgment is
-per-pair: an identical validation/transform block pasted in three handlers is a real
+per-pair: an identical validation/transform block pasted in several handlers is a real
 extract-to-`core/util` opportunity; a pair that only shares a switch skeleton over different
 domains is incidental and left alone. The scan lists candidates; Rule of Three decides.

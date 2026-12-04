@@ -13,6 +13,7 @@ import { ConfigurationLoader } from '@/core/config/ConfigurationLoader';
 import { classifyTransience } from '@/core/errors';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
+import type { PlainText } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getInstallSteps } from '@/features/prerequisites/services/installation/InstallStepBuilder';
@@ -407,7 +408,7 @@ export class PrerequisitesManager {
     async getPluginInstallCommands(
         prereqId: string,
         pluginId: string,
-    ): Promise<{ commands: string[]; message?: string } | undefined> {
+    ): Promise<{ commands: string[]; message?: PlainText } | undefined> {
         const config = await this.loadConfig();
 
         const prereq = config.prerequisites.find((p) => p.id === prereqId);
@@ -428,7 +429,7 @@ export class PrerequisitesManager {
 
         return {
             commands,
-            message: firstStep?.message || (plugin.install as { message?: string }).message,
+            message: firstStep?.message || (plugin.install as { message?: PlainText }).message,
         };
     }
 

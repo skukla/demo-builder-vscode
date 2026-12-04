@@ -42,6 +42,7 @@ const STORE = 'https://store.example.test/api/v1/web/datapack-store';
 const catalog = {
     getDatapackDetail: jest.fn(),
     getDataItem: jest.fn(),
+    batchGetDataItems: jest.fn(),
 };
 
 let dir: string;
@@ -453,7 +454,7 @@ describe('load-datapack-zip', () => {
         });
         expect(refused).toMatchObject({
             success: false,
-            error: installerEchoRefusal('tailspin'),
+            ...installerEchoRefusal('tailspin'),
             data: { sharedCatalog: true },
         });
         expect(fetchMock).not.toHaveBeenCalled();
@@ -470,6 +471,99 @@ describe('load-datapack-zip', () => {
         });
     });
 
+    describe('into the Data Installer, when nothing landed (DI-31; owner, 2026-12-03: yes, the rules of the copy)', () => {
+        const LEFT =
+            'No data type could be stored. The datapack may still be in the Data Installer, and then loading the file again is refused.';
+        const loadIt = () =>
+            load(contextFor(createMockProject({ path: dir }), false), { path: packFile(), target: 'installer', confirmName: 'tailspin' });
+        const answersTypeWith = (status: number) =>
+            fetchMock
+                .mockResolvedValueOnce({ ok: true, status: 201, text: async () => '{}' })
+                .mockResolvedValueOnce({ ok: false, status, text: async () => '{"error":"refused"}' });
+
+        beforeEach(() => {
+            catalog.getDatapackDetail.mockResolvedValue({ ...DETAIL, dataTypes: [] });
+            catalog.batchGetDataItems.mockResolvedValue({
+                present: [], missing: ['categories'], presentCount: 0, missingCount: 1, requestedCount: 1,
+            });
+        });
+
+        it('deletes the empty datapack this load created, so the file can be loaded again', async () => {
+            answersTypeWith(400);
+
+            const result = await loadIt();
+
+            expect(catalog.batchGetDataItems).toHaveBeenCalledWith(ID, ['categories']);
+            expect(sentRoutes()).toEqual(['create-datapack', 'add-data-item', 'delete-datapack?datapack_name=tailspin&version=v1']);
+            expect(result).toMatchObject({ success: false, error: 'No data type could be stored.', data: { removed: true } });
+        });
+
+        it.each<[string, number, () => void]>([
+            ['a gateway gave up waiting', 504, () => {}],
+            ['the Data Installer says it holds data', 400, () => catalog.getDatapackDetail.mockResolvedValue(DETAIL)],
+            ['the Data Installer cannot be asked', 400, () => catalog.getDatapackDetail.mockRejectedValue(new Error('down'))],
+        ])('deletes nothing when %s, and says the datapack may be left', async (_why, status, arrange) => {
+            answersTypeWith(status);
+            arrange();
+
+            const result = await loadIt();
+
+            expect(sentRoutes()).toEqual(['create-datapack', 'add-data-item']);
+            expect(result).toMatchObject({ success: false, error: LEFT });
+            expect(result.data).not.toHaveProperty('removed');
+        });
+
+        it('never deletes, or asks about, a datapack that was there before', async () => {
+            fetchMock.mockResolvedValueOnce({ ok: false, status: 409, text: async () => '{}' });
+
+            await loadIt();
+
+            expect(sentRoutes()).toEqual(['create-datapack']);
+            expect(catalog.getDatapackDetail).not.toHaveBeenCalled();
+        });
+
+        const CUT_OFF = {
+            success: false,
+            error: 'The file did not finish loading. The datapack may be in the Data Installer, and then loading the file again is refused.',
+        };
+
+        it('a load cut off by a dropped connection deletes nothing, and says the datapack may be left', async () => {
+            fetchMock
+                .mockResolvedValueOnce({ ok: true, status: 201, text: async () => '{}' })
+                .mockRejectedValueOnce(new TypeError('network down'));
+
+            expect(await loadIt()).toMatchObject(CUT_OFF);
+            expect(sentRoutes()).toEqual(['create-datapack', 'add-data-item']);
+        });
+
+        it('says the same when a gateway gave up waiting for the create', async () => {
+            fetchMock.mockResolvedValueOnce({ ok: false, status: 504, text: async () => '' });
+
+            expect(await loadIt()).toMatchObject(CUT_OFF);
+        });
+
+        const NOT_LOADED = { success: false, error: 'The datapack file could not be loaded.' };
+
+        it('says only that it failed when the Data Installer refuses to create it', async () => {
+            fetchMock.mockResolvedValueOnce({ ok: false, status: 400, text: async () => '{"error":"bad name"}' });
+
+            expect(await loadIt()).toMatchObject(NOT_LOADED);
+        });
+
+        it('says only that it failed when it failed before anything was sent', async () => {
+            mockAccess.mockRejectedValueOnce(new TypeError('network down'));
+
+            expect(await loadIt()).toMatchObject(NOT_LOADED);
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
+        it('CONTROL: a load into My Datapacks that was cut off says nothing of the Data Installer', async () => {
+            fetchMock.mockRejectedValueOnce(new TypeError('network down'));
+
+            expect(await load(contextFor(createMockProject({ path: dir }), false), { path: packFile() })).toMatchObject(NOT_LOADED);
+        });
+    });
+
     // Into the Data Installer a file goes in its form, or not at all (`installerForm.ts`, 2026-11-06).
     it('into the Data Installer, refuses a data type it cannot take before anything is written', async () => {
         const context = contextFor(createMockProject({ path: dir }), false);
@@ -478,7 +572,7 @@ describe('load-datapack-zip', () => {
 
         const result = await load(context, { path: file, target: 'installer', confirmName: 'tailspin' });
 
-        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no store_config data, so nothing was sent') });
+        expect(result).toMatchObject({ success: false, error: expect.stringContaining('takes no settings data, so nothing was sent') });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 });

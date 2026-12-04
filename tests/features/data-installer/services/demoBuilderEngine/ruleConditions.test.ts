@@ -33,6 +33,16 @@ describe('ruleConditions', () => {
         expect(packed.conditions?.[0].value).toBe('Acme,Zed');
     });
 
+    // DI-32 review: a save writes the label "15", and a rule took it for the option whose id is 15.
+    it('reads a number as a label first, then an id, and stops on an option this install skipped', async () => {
+        const ctx = await fakeContext({ 'products/attributes/brand': { ...BRAND, options: [...BRAND.options, { label: '15', value: '16' }] } });
+        ctx.session.skipped = [{ kind: 'attribute_options', key: 'brand/14', reason: 'Commerce did not keep it' }];
+        const brandIs = (value: string) => conditionsForStore(productLookups(ctx), tree({ condition_type: PRODUCT, operator: '()', attribute_name: 'brand', value }));
+
+        expect((await brandIs('15, 99')).conditions?.[0].value).toBe('16,99');
+        await expect(brandIs('14')).rejects.toMatchObject({ kind: 'attribute_options', missing: 'brand/14' });
+    });
+
     it("sends Commerce's own cart fields and SKUs as they are, reading nothing it need not", async () => {
         const ctx = await fakeContext({});
         const node = tree(

@@ -13,6 +13,8 @@
  * @module features/app-builder/services/integrationSourceUpdate
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+
 /** One git command in the clone's folder. */
 export type GitRunner = (
     command: string,
@@ -22,7 +24,9 @@ export type GitRunner = (
 export interface SourceUpdateResult {
     status: 'updated' | 'current' | 'refused' | 'failed';
     /** Plain-words line for the SC. */
-    detail: string;
+    detail: PlainText;
+    /** git's own words behind a failure, for the log and an agent. */
+    agentDetail?: string;
     /** The commit before and after, when known. */
     from?: string;
     to?: string;
@@ -78,13 +82,25 @@ function nameFiles(paths: string[]): string {
 const short = (sha: string): string => sha.slice(0, SHORT_SHA);
 
 /** A safe branch or tag name, or the refusal. */
-export function unsafeBranch(branch: string): string | undefined {
+export function unsafeBranch(branch: string): PlainText | undefined {
     return SAFE_BRANCH.test(branch) && !branch.includes('..')
         ? undefined
-        : `The branch name "${branch}" cannot be used.`;
+        : plainLine`The branch name "${plainName(branch)}" cannot be used.`;
 }
 
-type FetchedHeads = { from: string; to: string } | { failure: string };
+/** A git step that failed: what it was, in our words, and git's own words behind it. */
+interface GitFailure {
+    detail: PlainText;
+    agentDetail?: string;
+}
+
+/** "Could not <step>.", with what git printed beside it. */
+export function gitFailed(step: PlainText, stderr: string): GitFailure {
+    const raw = stderr.trim();
+    return { detail: plainLine`Could not ${step}.`, ...(raw ? { agentDetail: raw } : {}) };
+}
+
+type FetchedHeads = { from: string; to: string } | { failure: GitFailure };
 
 /** What git prints when it cannot reach GitHub at all. */
 const OUT_OF_REACH = /could not resolve host|unable to access|network is unreachable|connection timed out/i;
@@ -95,12 +111,10 @@ const OUT_OF_REACH = /could not resolve host|unable to access|network is unreach
  * working files and HEAD stay as they are.
  */
 async function fetchHeads(componentPath: string, branch: string, run: GitRunner): Promise<FetchedHeads> {
-    const failure = (step: string, stderr: string): FetchedHeads => ({
-        failure: `Could not ${step}: ${stderr.trim() || 'git gave no reason'}.`,
-    });
+    const failure = (step: PlainText, stderr: string): FetchedHeads => ({ failure: gitFailed(step, stderr) });
     const before = await run('git rev-parse HEAD', componentPath);
     if (before.code !== 0) {
-        return failure('read the current version', before.stderr);
+        return failure(plain('read the current version'), before.stderr);
     }
     // A shallow clone has no history to compare, so it could never read as behind:
     // a mesh installed from a tag was cloned that way.
@@ -109,14 +123,19 @@ async function fetchHeads(componentPath: string, branch: string, run: GitRunner)
     const fetched = await run(`git fetch${unshallow} origin ${branch}`, componentPath);
     if (fetched.code !== 0) {
         if (OUT_OF_REACH.test(fetched.stderr)) {
-            return { failure: 'GitHub could not be reached. Check your connection, then update again.' };
+            return {
+                failure: {
+                    detail: plain('GitHub could not be reached. Check your connection, then update again.'),
+                    agentDetail: fetched.stderr.trim(),
+                },
+            };
         }
-        return failure(`fetch ${branch.replace('refs/tags/', '')} from GitHub`, fetched.stderr);
+        return failure(plainLine`fetch ${plainName(branch.replace('refs/tags/', ''))} from GitHub`, fetched.stderr);
     }
     // Peeled to the commit: an annotated tag names a tag object, which never equals HEAD.
     const after = await run('git rev-parse "FETCH_HEAD^{commit}"', componentPath);
     if (after.code !== 0) {
-        return failure('read the fetched version', after.stderr);
+        return failure(plain('read the fetched version'), after.stderr);
     }
     return { from: before.stdout.trim(), to: after.stdout.trim() };
 }
@@ -165,7 +184,7 @@ export async function checkCloneForUpdate(
     }
     const heads = await fetchHeads(componentPath, branch, run);
     if ('failure' in heads) {
-        return { status: 'unknown', detail: heads.failure };
+        return { status: 'unknown', detail: heads.failure.detail };
     }
     if (heads.from === heads.to || !(await isBehind(componentPath, run))) {
         return { status: 'current', ...heads };
@@ -188,21 +207,21 @@ export async function fastForwardClone(
     if (refusal) {
         return { status: 'failed', detail: refusal };
     }
-    const failed = (step: string, stderr: string): SourceUpdateResult => ({
+    const failed = (step: PlainText, stderr: string): SourceUpdateResult => ({
         status: 'failed',
-        detail: `Could not ${step}: ${stderr.trim() || 'git gave no reason'}.`,
+        ...gitFailed(step, stderr),
     });
 
     const status = await run('git status --porcelain --untracked-files=no', componentPath);
     if (status.code !== 0) {
-        return failed('read the integration folder', status.stderr);
+        return failed(plain('read the integration folder'), status.stderr);
     }
     const changed = changedPaths(status.stdout);
     const edited = changed.filter((file) => !TOOLING_OWNED.some((pattern) => pattern.test(file)));
     if (edited.length > 0) {
         return {
             status: 'refused',
-            detail: `The folder has changes of its own (${nameFiles(edited)}). Commit or undo them, then update again.`,
+            detail: plainLine`The folder has changes of its own (${plainName(nameFiles(edited))}). Commit or undo them, then update again.`,
         };
     }
     if (changed.length > 0) {
@@ -210,17 +229,17 @@ export async function fastForwardClone(
         // run; the install that follows writes them again.
         const restore = await run('git checkout -- .', componentPath);
         if (restore.code !== 0) {
-            return failed('reset the generated files', restore.stderr);
+            return failed(plain('reset the generated files'), restore.stderr);
         }
     }
 
     const heads = await fetchHeads(componentPath, branch, run);
     if ('failure' in heads) {
-        return { status: 'failed', detail: heads.failure };
+        return { status: 'failed', ...heads.failure };
     }
     const { from, to } = heads;
     if (from === to) {
-        return { status: 'current', detail: 'The integration is already up to date.', from, to };
+        return { status: 'current', detail: plain('The integration is already up to date.'), from, to };
     }
 
     // Only a clone that is behind the branch moves: a clone with commits of its
@@ -232,14 +251,14 @@ export async function fastForwardClone(
     if (merged.code !== 0) {
         return {
             status: 'refused',
-            detail: `The folder has commits that ${branch.replace('refs/tags/', '')} on GitHub does not, so it cannot be updated in place.`,
+            detail: plainLine`The folder has commits that ${plainName(branch.replace('refs/tags/', ''))} on GitHub does not, so it cannot be updated in place.`,
             from,
             to,
         };
     }
     return {
         status: 'updated',
-        detail: `Updated the integration from ${short(from)} to ${short(to)}.`,
+        detail: plainLine`Updated the integration from ${plainName(short(from))} to ${plainName(short(to))}.`,
         from,
         to,
     };

@@ -41,7 +41,8 @@ jest.mock('@/features/eds/handlers/edsHelpers', () => ({
 
 jest.mock('@/features/eds/handlers/edsHandlers', () => ({
     edsHandlers: {
-        'github-oauth': jest.fn(async () => ({ success: true })),
+        'github-oauth': jest.fn(async () => ({ success: true, data: { login: 'octocat' } })),
+        'github-change-account': jest.fn(async () => ({ success: true, data: { login: 'personal' } })),
     },
 }));
 
@@ -49,6 +50,7 @@ import { z } from 'zod';
 import { reportSignInNotice } from '@/core/auth/signInNotices';
 import { registerAuthTools } from '@/features/ai/server/authTools';
 import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
+import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
 import { GITHUB_SCOPES } from '@/features/eds/services/types';
 import {
     clearAdobeTarget,
@@ -187,6 +189,7 @@ describe('registerAuthTools', () => {
             authenticated: true,
             via: 'stored-token',
             login: 'octocat',
+            enterpriseManaged: false,
             orgs: ['acme', 'skukla'],
         });
         expect(status.dalive).toEqual({ authenticated: false });
@@ -218,6 +221,7 @@ describe('registerAuthTools', () => {
             authenticated: true,
             via: 'vscode-session',
             login: 'octocat',
+            enterpriseManaged: false,
         });
         // Silent read only — never adopts, never prompts. The SCOPES are asserted
         // rather than `expect.any(Array)`: an empty scope list reads as a valid
@@ -409,7 +413,7 @@ describe('registerAuthTools', () => {
         registerAuthTools(server, makeCtxFactory(true));
 
         const { github } = await server.call('get_auth_status');
-        expect(github).toEqual({ authenticated: true, via: 'stored-token', orgs: ['acme'] });
+        expect(github).toEqual({ authenticated: true, via: 'stored-token', enterpriseManaged: false, orgs: ['acme'] });
     });
 
     // The one status that is not a lookup failure: there is no auth service at
@@ -516,12 +520,81 @@ describe('registerAuthTools', () => {
         expect(getAdobeTarget()).toEqual({ orgId: 'org-keep' });
     });
 
-    it('sign_in github with confirm dispatches the github-oauth handler', async () => {
+    // AI-87: it answered a bare success though VS Code had brought the same account back.
+    it('sign_in github says that nothing changed when the same account came back', async () => {
         const server = fakeServer();
         registerAuthTools(server, makeCtxFactory(false));
 
         const res = await server.call('sign_in', { provider: 'github', confirm: true });
-        expect(res).toEqual({ provider: 'github', success: true });
+
+        expect(res).toMatchObject({ provider: 'github', success: true, login: 'octocat', previousLogin: 'octocat', changed: false });
+        expect(res.note).toContain('switchAccount:true');
+        expect(edsHandlers['github-change-account']).not.toHaveBeenCalled();
+    });
+
+    it('sign_in github has no such note when it replaced a sign-in GitHub refused', async () => {
+        (getGitHubServices as jest.Mock).mockReturnValueOnce({
+            tokenService: { validateToken: jest.fn(async () => ({ valid: false, reason: 'rejected' })) },
+        });
+        const server = fakeServer();
+        registerAuthTools(server, makeCtxFactory(false));
+
+        const res = await server.call('sign_in', { provider: 'github', confirm: true });
+
+        expect(res).toEqual({ provider: 'github', success: true, login: 'octocat', changed: true });
+    });
+
+    it("sign_in github with switchAccount runs the card's own change and says who it is now", async () => {
+        const server = fakeServer();
+        registerAuthTools(server, makeCtxFactory(false));
+
+        const res = await server.call('sign_in', { provider: 'github', switchAccount: true, confirm: true });
+
+        expect(res).toEqual({ provider: 'github', success: true, login: 'personal', previousLogin: 'octocat', changed: true });
+        expect(edsHandlers['github-oauth']).not.toHaveBeenCalled();
+    });
+
+    it('a switch the browser answered with the same account says what the user must do', async () => {
+        (edsHandlers['github-change-account'] as jest.Mock).mockResolvedValueOnce({ success: true, data: { login: 'octocat' } });
+        const server = fakeServer();
+        registerAuthTools(server, makeCtxFactory(false));
+
+        const res = await server.call('sign_in', { provider: 'github', switchAccount: true, confirm: true });
+
+        expect(res.changed).toBe(false);
+        expect(res.note).toContain('github.com');
+    });
+
+    it('a switch the user cancelled is not a success', async () => {
+        (edsHandlers['github-change-account'] as jest.Mock).mockResolvedValueOnce({ success: true });
+        const server = fakeServer();
+        registerAuthTools(server, makeCtxFactory(false));
+
+        const res = await server.call('sign_in', { provider: 'github', switchAccount: true, confirm: true });
+
+        expect(res).toMatchObject({ success: false, changed: false, error: 'The GitHub sign-in was cancelled.' });
+    });
+
+    it('refuses switchAccount for another provider, signing in to nothing', async () => {
+        const server = fakeServer();
+        registerAuthTools(server, makeCtxFactory(false));
+
+        const result = await server.rawText('sign_in', { provider: 'adobe', switchAccount: true, confirm: true });
+
+        expect(result.content[0].text).toContain('github');
+        expect(login).not.toHaveBeenCalled();
+    });
+
+    it('get_auth_status says whether a company manages the GitHub account', async () => {
+        const server = fakeServer();
+        registerAuthTools(server, makeCtxFactory(true));
+        expect((await server.call('get_auth_status')).github.enterpriseManaged).toBe(false);
+
+        (getGitHubServices as jest.Mock).mockReturnValueOnce({
+            tokenService: { validateToken: jest.fn(async () => ({ valid: false })) },
+        });
+        mockGetSession.mockResolvedValueOnce({ account: { label: 'jdoe_acme' } });
+        expect((await server.call('get_auth_status')).github).toMatchObject({ login: 'jdoe_acme', enterpriseManaged: true });
     });
 
     // Traversability (backlog: mcp-destructive-ops-native-consent, gap 1):

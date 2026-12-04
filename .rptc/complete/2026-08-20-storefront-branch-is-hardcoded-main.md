@@ -1,6 +1,6 @@
 # Storefronts are hardcoded to `main` — should they follow the repo's default branch?
 
-**Filed:** 2026-08-20, from the `kukla-bodea` field report.
+**Filed:** 2026-08-20, from the `acme-bodea` field report.
 **Status: CLOSED 2026-08-20 — decided on SCOPE, not on a platform constraint.**
 Demo Builder makes throwaway demo storefronts from a template, so every repo it
 touches is either created by us on `main` or reset from a `main` boilerplate.
@@ -100,9 +100,9 @@ Still open, and it would still take a genuine master-branch Helix site or the
 Code Sync team. It just no longer gates anything.
 
 **A correction the probes forced.** This item and `siteUnknownReason` both said
-Helix 404'd for `kukla-bodea` BECAUSE it had no `main` branch. That is wrong —
+Helix 404'd for `acme-bodea` BECAUSE it had no `main` branch. That is wrong —
 a known site 401s on a garbage ref, so the ref plays no part in the lookup. The
-`404 no such site` was purely about `skukla/kukla-bodea` not being a known site.
+`404 no such site` was purely about `skukla/acme-bodea` not being a known site.
 The missing branch is a real problem for other reasons (the clone dies, the URLs
 would be wrong); it was never the cause of the reported symptom.
 
@@ -125,9 +125,9 @@ Three cases, and only two of them need this item:
   the live repo:
 
   ```
-  git ls-remote --heads .../kukla-bodea.git
+  git ls-remote --heads .../acme-bodea.git
     9bff21d  refs/heads/master        <- only branch
-  git clone --depth 1 --branch main .../kukla-bodea.git
+  git clone --depth 1 --branch main .../acme-bodea.git
     fatal: Remote branch main not found in upstream origin
   ```
 

@@ -13,9 +13,11 @@ import type * as vscode from 'vscode';
 import { generateProjectConfigJson } from '../configGenerator';
 import { syncConfigToRemote } from '../configSyncService';
 import type { PhaseProgressCallback } from '../types';
-import { updateStorefrontState } from './storefrontStalenessDetector';
+import { statusAfterPublish, updateStorefrontState } from './storefrontStalenessDetector';
 import { catalogPagesPendingAfter } from './storeScopeChange';
 import { COMPONENT_IDS } from '@/core/constants';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -58,7 +60,7 @@ export interface RepublishParams {
      * Required, so the compiler asks every new caller (PL-104 fix 11): `null` only for a
      * caller with nobody to ask, or whose own door asked before the run started.
      */
-    ensureDaLiveSession: (() => Promise<{ authenticated: boolean; error?: string }>) | null;
+    ensureDaLiveSession: (() => Promise<{ authenticated: boolean }>) | null;
     /**
      * Persist the project after the publish clears its stale flag.
      *
@@ -80,8 +82,9 @@ export interface RepublishParams {
 export interface RepublishResult {
     /** Whether the operation succeeded */
     success: boolean;
-    /** Error message if failed */
-    error?: string;
+    /** What failed, for the SC; the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /** Whether config.json was pushed to GitHub */
     githubPushed?: boolean;
     /** Whether config.json was published to CDN */
@@ -93,12 +96,16 @@ export interface RepublishResult {
      * caller that reports a bare "republished successfully" while this is set
      * is telling the user the storefront is current when it is not.
      */
-    cdnError?: string;
+    cdnError?: PlainText;
 }
 
 /** What `cdnError` says when the SC declined (or nobody could answer) the sign-in. */
-export const NO_DALIVE_SESSION_MESSAGE =
-    'No DA.live session — sign in to DA.live and republish from the dashboard.';
+export const NO_DALIVE_SESSION_MESSAGE = plain(
+    'No DA.live session — sign in to DA.live and republish from the dashboard.',
+);
+
+const NOT_WRITTEN = plain("The storefront's settings couldn't be written to this project.");
+const NOT_REPUBLISHED = plain("The storefront's settings couldn't be republished.");
 
 /** What the settings publish is doing, under its one name. */
 const settingsLine = (detail: string): string => jobLine(STOREFRONT_JOBS.publishingSettings, detail);
@@ -124,7 +131,7 @@ export function extractRepublishParams(project: Project):
       }
     | {
           success: false;
-          error: string;
+          error: PlainText;
       } {
     // Get EDS metadata from component instance
     const edsInstance = project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT];
@@ -140,7 +147,7 @@ export function extractRepublishParams(project: Project):
     if (!repoFullName) {
         return {
             success: false,
-            error: 'EDS metadata missing - no GitHub repository configured',
+            error: plain('EDS metadata missing - no GitHub repository configured'),
         };
     }
 
@@ -148,21 +155,21 @@ export function extractRepublishParams(project: Project):
     if (!repoOwner || !repoName) {
         return {
             success: false,
-            error: 'Invalid repository format',
+            error: plain('Invalid repository format'),
         };
     }
 
     if (!daLiveOrg || !daLiveSite) {
         return {
             success: false,
-            error: 'DA.live configuration missing',
+            error: plain('DA.live configuration missing'),
         };
     }
 
     if (!componentPath) {
         return {
             success: false,
-            error: 'EDS component path not found',
+            error: plain('EDS component path not found'),
         };
     }
 
@@ -205,7 +212,7 @@ function recordPublished(
                 'its product and category pages are replaced on the next republish',
         );
     }
-    project.edsStorefrontStatusSummary = pending ? 'stale' : 'published';
+    project.edsStorefrontStatusSummary = pending ? 'stale' : statusAfterPublish(project);
 }
 
 /**
@@ -258,7 +265,7 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
         if (!configResult.success || !configResult.content) {
             return {
                 success: false,
-                error: configResult.error || 'Failed to generate config.json',
+                error: configResult.error || plain('Failed to generate config.json'),
             };
         }
 
@@ -280,9 +287,11 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
             await fsPromises.writeFile(configJsonPath, configResult.content, 'utf-8');
             logger.debug(`[StorefrontRepublish] Wrote config.json to ${configJsonPath}`);
         } catch (writeError) {
+            logger.error('[StorefrontRepublish] Failed to write config.json', writeError as Error);
             return {
                 success: false,
-                error: `Failed to write config.json: ${(writeError as Error).message}`,
+                error: thenKnownCause(NOT_WRITTEN, writeError),
+                ...agentDetailOf(writeError),
             };
         }
 
@@ -312,7 +321,8 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
         if (!syncResult.success) {
             return {
                 success: false,
-                error: syncResult.error || 'Failed to sync config.json to remote',
+                error: syncResult.error || plain('Failed to sync config.json to remote'),
+                ...(syncResult.agentDetail ? { agentDetail: syncResult.agentDetail } : {}),
                 githubPushed: syncResult.githubPushed,
                 cdnPublished: syncResult.cdnPublished,
                 cdnVerified: syncResult.cdnVerified,
@@ -350,13 +360,14 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
             cdnPublished: syncResult.cdnPublished,
             cdnVerified: syncResult.cdnVerified,
             cdnError,
+            ...(syncResult.agentDetail ? { agentDetail: syncResult.agentDetail } : {}),
         };
     } catch (error) {
-        const errorMessage = (error as Error).message;
         logger.error('[StorefrontRepublish] Republish failed:', error as Error);
         return {
             success: false,
-            error: errorMessage,
+            error: thenKnownCause(NOT_REPUBLISHED, error),
+            ...agentDetailOf(error),
         };
     }
 }

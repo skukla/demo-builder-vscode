@@ -518,12 +518,12 @@ describe("the datapack's data", () => {
 
     // Owner 2026-11-14 (item 5): where the changes went first reaches the batch row.
     it('hands back where the changes were saved, and deletes', async () => {
-        mockRemoveDataBeforeDelete.mockResolvedValue({ saved: 'Saved to My Luma.' });
+        mockRemoveDataBeforeDelete.mockResolvedValue({ note: 'Saved to My Luma.' });
 
         const result = await deleteAnswered(context(), edsProject(), SERVICES, ['github', 'datapackData']);
 
         expect(mockRm).toHaveBeenCalled();
-        expect(result).toMatchObject({ saved: 'Saved to My Luma.' });
+        expect(result).toMatchObject({ note: 'Saved to My Luma.' });
         expect(result.stopped).toBeUndefined();
     });
 });

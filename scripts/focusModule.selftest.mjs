@@ -40,7 +40,7 @@ function control(label, ok, detail) {
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${ok ? '' : `\n      ${detail}`}`);
 }
 
-// A: the mirror suite left mutants uncovered and two other suites import the module.
+// A: the mirror suite left mutants uncovered and other suites import the module.
 {
     const r = report({ 'src/a/updateCore.ts': ['Killed', 'NoCoverage', 'Survived'] });
     const out = widenSelection({

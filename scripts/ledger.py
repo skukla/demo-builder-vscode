@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read and edit the three line-keyed ledgers without hand-written JSON.
+"""Read and edit the two line-keyed ledgers without hand-written JSON.
 
 Reflect proposal 5 (2026-11-16, owner accepted): sessions edited these ledgers with inline
 Python five to eleven times a session, and a re-dump with the wrong settings once rewrote
@@ -7,7 +7,6 @@ unrelated escapes. This keeps each file byte-for-byte in its own format.
 
 Ledgers (the NAME argument):
   mutation  scripts/mutation-equivalents.ledger.json  entries: [{module, anchors, line?, ...}]
-  errors    tests/sop/user-facing-errors.ledger.json   rawMessageToUser: {"file:line": reason}
   progress  tests/sop/progress-surface.ledger.json     directProgress / blockingDialogs:
                                                        {"file:line": reason}
 
@@ -30,13 +29,12 @@ import sys
 # LEDGER_ROOT points the tool at a copy of the repo (its tests, and dry runs on a copy).
 ROOT = os.environ.get('LEDGER_ROOT') or os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
-# path, ensure_ascii (each file's own measured format; indent 4 and a final newline for all)
+# Both files: non-ASCII text escaped, indent 4, a final newline (measured).
 LEDGERS = {
-    'mutation': ('scripts/mutation-equivalents.ledger.json', True),
-    'errors': ('tests/sop/user-facing-errors.ledger.json', False),
-    'progress': ('tests/sop/progress-surface.ledger.json', True),
+    'mutation': 'scripts/mutation-equivalents.ledger.json',
+    'progress': 'tests/sop/progress-surface.ledger.json',
 }
-KEYED_SECTIONS = {'errors': ['rawMessageToUser'], 'progress': ['directProgress', 'blockingDialogs']}
+KEYED_SECTIONS = {'progress': ['directProgress', 'blockingDialogs']}
 
 
 class LedgerError(Exception):
@@ -46,7 +44,7 @@ class LedgerError(Exception):
 def load(name):
     if name not in LEDGERS:
         raise LedgerError(f'unknown ledger {name!r}; one of {", ".join(LEDGERS)}')
-    path, _ = LEDGERS[name]
+    path = LEDGERS[name]
     dupes = []
 
     def pairs(items):
@@ -62,8 +60,8 @@ def load(name):
 
 
 def save(name, data, dry):
-    path, ascii_only = LEDGERS[name]
-    text = json.dumps(data, indent=4, ensure_ascii=ascii_only) + '\n'
+    path = LEDGERS[name]
+    text = json.dumps(data, indent=4) + '\n'
     if dry:
         print(f'dry run: {path} not written')
         return

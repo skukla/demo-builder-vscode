@@ -26,6 +26,7 @@ import {
     useRealDelete,
 } from './deleteProjectTool.testUtils';
 import { z } from 'zod';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { removeProjectSampleDataOutcome, type SaveAsAnswer, type SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
 import { LEFT_LINE, REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
 import { hasRemovableData, removeDataBeforeDelete } from '@/features/projects-dashboard/services/datapackDataRemoval';
@@ -39,7 +40,7 @@ const mockedFiles = deleteProjectFiles as jest.MockedFunction<typeof deleteProje
 
 const CONFIRMED = { name: 'acme-demo', confirm: true, confirmName: 'acme-demo' };
 const PROJECT = createMockProject({ name: 'acme-demo', path: '/p/acme-demo' });
-const SENTENCE = 'You changed 2 products since it was installed.';
+const SENTENCE = plain('You changed 2 products since it was installed.');
 
 /** The tool, built with a context the test can name in an assertion. */
 function register() {
@@ -60,7 +61,7 @@ async function askedWith(askName: SaveAsAnswering | undefined): Promise<SaveAsAn
 function removalAsks() {
     mockedRemove.mockImplementation(async (_ctx, _project, _report, askName?: SaveAsAnswering) => {
         const answer = await askedWith(askName);
-        return answer === undefined ? { stopped: `Its datapack's data was not removed, so the project was kept: ${SENTENCE} They were not answered.` } : {};
+        return answer === undefined ? { stopped: plainLine`Its datapack's data was not removed, so the project was kept: ${SENTENCE} They were not answered.` } : {};
     });
 }
 
@@ -115,7 +116,7 @@ describe("delete_project and the datapack's data", () => {
 
     // DI-25 last review F2: the agent reads what the button's row says, the line included.
     it('answers what the uninstall took out of a shared catalog, and where the changes went, as the note', async () => {
-        mockedRemove.mockResolvedValue({ saved: 'Saved to My Luma. Took 1 product out of the shared catalog Gold; it stays in the store.' });
+        mockedRemove.mockResolvedValue({ note: plain('Saved to My Luma. Took 1 product out of the shared catalog Gold; it stays in the store.') });
         const tool = register();
 
         const answer = await tool.server.call({ ...CONFIRMED, removeData: true });
@@ -127,13 +128,15 @@ describe("delete_project and the datapack's data", () => {
     });
 
     it('deletes nothing when the data does not all come out, and says why', async () => {
-        const why = "Its datapack's data was not removed, so the project was kept: Commerce refused 2 products.";
+        const why = plain("Its datapack's data was not removed, so the project was kept: Commerce refused 2 products.");
         mockedRemove.mockResolvedValue({ stopped: why });
 
         const answer = await register().server.call({ ...CONFIRMED, removeData: true });
 
         expect(mockedFiles).not.toHaveBeenCalled();
         expect(answer).toEqual({ deleted: false, name: 'acme-demo', error: why });
+        // AI-88: and the window says it failed, and why.
+        expect(await register().server.outcome({ ...CONFIRMED, removeData: true })).toEqual({ kind: 'failed', text: why, said: why });
     });
 
     it("refuses until the changes in a pack that is not the user's are answered, deleting nothing", async () => {
@@ -145,6 +148,8 @@ describe("delete_project and the datapack's data", () => {
         expect(answer).toMatchObject({ deleted: false, code: 'CHANGES_NEED_ANSWER' });
         expect(answer.error).toContain(SENTENCE);
         expect(answer.error).toContain('changes:"keep" with saveAs');
+        // A question to the agent: the window says neither done nor failed (AI-88).
+        expect(await register().server.outcome({ ...CONFIRMED, removeData: true, changes: 'keep' })).toEqual({ kind: 'askedAgent' });
     });
 
     // Up front, as the window's answers go (step-05 S1, Phase 8: agents match the screen), so a

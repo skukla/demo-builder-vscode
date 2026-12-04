@@ -244,8 +244,9 @@ describe('handleSetProjectPinned', () => {
         });
         expect(result.success).toBe(true);
         expect(result.pinned).toEqual({ projectPath: project.path, pinned: true });
-        // The agent surface needs to be told where to confirm this from.
+        // The agent surface needs to be told where to confirm this from, and where it is saved.
         expect(result.verify).toContain('list_projects');
+        expect(result.verify).toContain('.demo-builder.json');
     });
 
     it('carries pinned:false through rather than treating it as absent', async () => {
@@ -262,6 +263,8 @@ describe('handleSetProjectPinned', () => {
             pinned: false,
         });
         expect(result.pinned).toEqual({ projectPath: project.path, pinned: false });
+        // The same sentence answers an unpin, so it must not say a pin is there.
+        expect(result.verify).toContain('Whether a project is pinned');
     });
 
     it('loads without persisting the pointer', async () => {
@@ -282,7 +285,8 @@ describe('handleSetProjectPinned', () => {
         expect(context.stateManager.loadProjectFromPath).not.toHaveBeenCalled();
         expect(result).toEqual({
             success: false,
-            error: 'projectPath and pinned (boolean) are required',
+            error: 'Choose a project to pin.',
+            agentDetail: 'projectPath and pinned (boolean) are required',
         });
     });
 
@@ -294,7 +298,8 @@ describe('handleSetProjectPinned', () => {
         expect(context.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
         expect(result).toEqual({
             success: false,
-            error: 'projectPath and pinned (boolean) are required',
+            error: 'Choose a project to pin.',
+            agentDetail: 'projectPath and pinned (boolean) are required',
         });
     });
 
@@ -310,7 +315,8 @@ describe('handleSetProjectPinned', () => {
         expect(context.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
         expect(result).toEqual({
             success: false,
-            error: 'projectPath and pinned (boolean) are required',
+            error: 'Choose a project to pin.',
+            agentDetail: 'projectPath and pinned (boolean) are required',
         });
     });
 

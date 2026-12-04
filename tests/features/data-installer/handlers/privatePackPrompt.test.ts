@@ -15,6 +15,7 @@ import type { DatapackSummary } from '@/features/data-installer/types';
 import type { HandlerContext } from '@/types/handlers';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
+import { plain } from '@/core/utils/plainText';
 import { libraryPackProject } from './privatePackPrompt.testUtils';
 
 const row = (overrides: Partial<DatapackSummary> = {}): DatapackSummary => ({
@@ -95,7 +96,7 @@ describe('offerToShareBeforeExport', () => {
 
     it('still lets the export go on when the share is refused', async () => {
         const { deps, context } = setUp();
-        deps.share = jest.fn(async () => ({ success: false, error: 'not yours' }));
+        deps.share = jest.fn(async () => ({ success: false, error: plain('not yours') }));
 
         expect(await offerToShareBeforeExport(context, PROJECT, deps)).toBe('declined');
     });

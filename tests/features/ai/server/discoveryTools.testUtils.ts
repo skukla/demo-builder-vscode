@@ -5,7 +5,7 @@
  * BOTH halves of a registration — the handler and the definition — so a test can
  * call the tool and also read what it was registered as. The definition half is
  * the one that used to be thrown away, which is how needsAuth, the annotations
- * and the titles went unasserted on all three tools.
+ * and the titles went unasserted on every discovery tool.
  */
 
 type ToolResult = { content: Array<{ text: string }> };

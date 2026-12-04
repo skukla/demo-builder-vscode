@@ -24,7 +24,7 @@
  * watcher is what broke six tests on the first attempt at this extraction.
  */
 
-/** The members the two suites read off a watcher. Loose on purpose — it stands
+/** The members the watcher suites read off a watcher. Loose on purpose — it stands
  * in for a `vscode.FileSystemWatcher`, and nothing here reads the rest. */
 export interface RecordingWatcher {
     pattern: string;

@@ -133,6 +133,8 @@ describe('whether a retry can help a failed row', () => {
         mockApplyUpdatesHeadless.mockImplementation(async (sel: UpdateSelections, _ctx, _report, options) => {
             options.onItem('template', sel.template[0], { state: 'failed', message: 'The request to GitHub timed out.' });
             options.onItem('template', sel.template[0], { state: 'failed', message: 'repository lacks the necessary blob to perform 3-way merge' });
+            // Our own sentence says nothing a classifier can read: the raw words beside it do.
+            options.onItem('template', sel.template[0], { state: 'failed', message: "The app didn't deploy.", agentDetail: 'connect ETIMEDOUT' });
             return applied();
         });
         const h = handlers();
@@ -143,7 +145,12 @@ describe('whether a retry can help a failed row', () => {
         expect(statusesSent(ctx)).toEqual([
             expect.objectContaining({ state: 'failed', retryable: true }),
             expect.objectContaining({ state: 'failed', retryable: false }),
+            { id: template?.id, state: 'failed', message: "The app didn't deploy.", retryable: true },
         ]);
+        // The SC's AI gets the raw words with the sentence (PL-124).
+        await h.handleFixUpdateWithAi(ctx, { id: template?.id ?? '' });
+        const [, request] = mockExecuteCommand.mock.calls.find(([c]) => c === 'demoBuilder.openInClaude') ?? [];
+        expect(request.prompt).toContain("- What it said: The app didn't deploy. (connect ETIMEDOUT)");
     });
 });
 

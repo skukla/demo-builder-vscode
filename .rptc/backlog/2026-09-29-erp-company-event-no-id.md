@@ -14,7 +14,7 @@ Filed 2026-09-29, found live on Bodea running AB-26e §3 (Company Commerce→ERP
 
 ## Symptom
 
-Renamed company 21 in Commerce (REST PUT succeeded, company_name → "Kukla Studios QA"); the
+Renamed company 21 in Commerce (REST PUT succeeded, company_name → "Acme Studios QA"); the
 ERP partner C21's name did not change in 150s.
 
 ## Root cause (verified live)

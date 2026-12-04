@@ -69,6 +69,6 @@ Filed 2026-09-17.
 ## Shipped so far
 
 - 2026-10-03  Copy built, not committed (loop/2026-10-03-overnight): an installed integration's flyout has an App Management row (listing is optional, where to associate, unassociating deletes its settings for that store and cannot be undone); get_integration_install_status says the same to an agent. Open for the owner: read the row on a real card
-- 2026-10-03  Reconciled 2026-10-03 (second pass): the 'uncommitted / staged' wording above is stale: the work is committed (6817f5486, f0b4705e3, b7bc129d2, 844afae69) and on feature/erp-integration.
-- 2026-10-18  fix(integrations): the flyout's actions in use order, and its App Management note in the guide (`a3437acc6`)
+- 2026-10-03  Reconciled 2026-10-03 (second pass): the 'uncommitted / staged' wording above is stale: the work is committed (ccb33ad9e, 9f52f9569, 923725ff4, 69b510876) and on feature/erp-integration.
+- 2026-10-18  fix(integrations): the flyout's actions in use order, and its App Management note in the guide (`1c8aff233`)
 - 2026-11-20  Released in v1.0.0-beta.153

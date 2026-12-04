@@ -20,6 +20,7 @@ import {
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 import { createMockProject } from '../../../helpers/projectFake';
+import { plain } from '@/core/utils/plainText';
 
 function project(): Project {
     return createMockProject({
@@ -42,7 +43,7 @@ describe('recordDeployOutcome — failure reason', () => {
 
         recordDeployOutcome(p, 'mesh', 'mesh', {
             status: 'error',
-            error: 'The specified organization, project, and workspace combination is invalid',
+            error: plain('The specified organization, project, and workspace combination is invalid'),
         });
 
         expect(p.appBuilderComponents?.mesh).toMatchObject({
@@ -58,7 +59,7 @@ describe('recordDeployOutcome — failure reason', () => {
     // bug this module's callers already carry a comment about.
     it('clears a stale reason when a later deploy succeeds', () => {
         const p = project();
-        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: 'boom' });
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('boom') });
 
         recordDeployOutcome(p, 'mesh', 'mesh', {
             status: 'deployed',
@@ -72,7 +73,7 @@ describe('recordDeployOutcome — failure reason', () => {
 
     it('clears a stale reason on any non-error status, not just deployed', () => {
         const p = project();
-        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: 'boom' });
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('boom') });
 
         recordDeployOutcome(p, 'mesh', 'mesh', { status: 'stale' });
 
@@ -81,7 +82,7 @@ describe('recordDeployOutcome — failure reason', () => {
 
     it('leaves the reason alone when a failure is re-recorded without one', () => {
         const p = project();
-        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: 'the real reason' });
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('the real reason') });
 
         // A caller that knows only "it failed" must not erase a better message.
         recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error' });
@@ -226,7 +227,7 @@ describe('recordDeployOutcome also advances the component instance', () => {
 
         recordDeployOutcome(project, 'mesh', 'eds-accs-mesh', {
             status: 'error',
-            error: 'boom',
+            error: plain('boom'),
         });
 
         expect(project.componentInstances['eds-accs-mesh'].status).toBe('error');
@@ -379,7 +380,7 @@ describe('recordDeployOutcome — provided env vars', () => {
     it('keeps the recorded endpoint when the outcome carries none', () => {
         const p = meshProviding({ MESH_ENDPOINT: 'https://graph.adobe.io/api/OLD/graphql' });
 
-        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: 'boom' });
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('boom') });
 
         expect(p.appBuilderComponents?.mesh.providesEnvVars).toStrictEqual({
             MESH_ENDPOINT: 'https://graph.adobe.io/api/OLD/graphql',

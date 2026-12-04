@@ -28,7 +28,7 @@ Features import `@/core/*` and `@/types`. **A feature uses another feature throu
 `services/`, types and config**; code no single feature owns goes in `core/`. Handlers,
 commands and the MCP server compose features and import across them freely. **Not
 enforced** (owner's choice, PL-68, 2026-10-19): the old rule, "a feature does not import
-another feature", was broken by 857 imports and checked by nothing.
+another feature", was by then broken by 857 imports and checked by nothing.
 
 **Deep imports are the convention for features.** Import the module that defines the
 symbol (`@/features/authentication/services/authenticationService`), not a feature
@@ -48,7 +48,7 @@ The rest of the list above is what its name says. These are not.
 
 `verifyAiSetup` checks that `.claude/CLAUDE.md`, `.claude/mcp.json`, the MCP binary
 and `.claude/skills/` are present and valid; it feeds the dashboard's "AI Ready"
-badge. `gatherInventory` runs three inspectors through `Promise.allSettled`, so a
+badge. `gatherInventory` runs its inspectors through `Promise.allSettled`, so a
 failing inspector degrades to an empty list with a diagnostic field rather than
 taking the panel down.
 
@@ -91,9 +91,9 @@ Rename changes the display name only. The id, folder and `ow.package` are immuta
 ### dashboard
 
 Handler maps for the dashboard, the Configure screen, and the standalone AI surface.
-AI prompts are scope-routed by `pinned`: pinned prompts persist in globalState and
-appear in every project, unpinned ones live in the current project's manifest, and a
-pin toggle is a cross-scope move.
+AI prompts are one list in extension storage (`core/state/aiPromptStore.ts`), for every
+project and with none open; pinned only means shown first. Project files and exported files
+hold none. A file from before beta.154 may: the project loader moves them when it reads it.
 
 **The status placement rule** — stated in full at the top of `ActionGrid.tsx`:
 environment health goes in the masthead band; artifact state goes to the ActionGrid
@@ -136,8 +136,8 @@ APIs return success for writes that did not take effect.
 
 ### project-creation
 
-The wizard, plus the generated AI bundle. Three writers, all landing through the
-ADR-013 hash-and-skip seam so a user-edited file is never overwritten:
+The wizard, plus the generated AI bundle. The project bundle's writers below all land
+through the ADR-013 hash-and-skip seam so a user-edited file is never overwritten:
 
 - `aiContextWriter.ts` — `AGENTS.md` at the project root, with `CLAUDE.md` and
   `.claude/CLAUDE.md` as one-line `see @AGENTS.md` pointers. Section content lives in
@@ -150,12 +150,12 @@ ADR-013 hash-and-skip seam so a user-edited file is never overwritten:
   which is the only shape Claude Code registers as invocable.
 
 Which skills a project gets follows **what it builds**, not what it has installed —
-the gate lives in `aiToolingGate`. Changing that gate means changing all four of its
+the gate lives in `aiToolingGate`. Changing that gate means changing all of its
 seams; see the `ai-context-authoring` skill.
 
 ### sidebar
 
-One rendered layout across all three context types: a centred AI zone plus the
+One rendered layout across every context type: a centred AI zone plus the
 utility bar. AI access is global because MCP is wired at the extension level, not per
 project. The wizard and Configure are **not** sidebar contexts — they own their own
 surfaces.
@@ -166,8 +166,8 @@ Create the directory, put business logic in `services/`, keep feature-specific t
 beside it, add a README only if the feature has behaviour a reader would otherwise
 have to infer, and add a row to the list at the top of this file.
 
-Tests do **not** live beside the source. They mirror `src/` under `tests/` — 1,202
-test files are there and none are under `src/`. See
+Tests do **not** live beside the source. They mirror `src/` under `tests/`, and no
+test file is under `src/`. See
 [`tests/README.md`](../../tests/README.md).
 
 ## Related

@@ -10,6 +10,7 @@
 
 import { getDaLiveAuthService } from '../edsServiceCache';
 import { showDaLiveAuthQuickPick, type DaLiveAuthContext } from './daLiveAuthPrompt';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { SingleFlight } from '@/core/utils/singleFlight';
 import { askDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
 
@@ -19,7 +20,7 @@ export interface DaLiveGuardResult {
     /** User dismissed the dialog without signing in */
     cancelled?: boolean;
     /** Error message if auth failed */
-    error?: string;
+    error?: PlainText;
 }
 
 /** One DA.live sign-in at a time; callers arriving during it share its answer. */
@@ -60,8 +61,8 @@ export async function ensureDaLiveAuth(
     );
 
     const expiry = refusedByServer
-        ? 'Adobe no longer accepts your DA.live sign-in.'
-        : 'Your DA.live session has expired.';
+        ? plain('Adobe no longer accepts your DA.live sign-in.')
+        : plain('Your DA.live session has expired.');
 
     // Callers that find it expired together share one prompt and its answer, as the Adobe guard's
     // do: resets run side by side (owner, 2026-11-04), and a second prompt would replace the first.
@@ -74,7 +75,7 @@ export async function ensureDaLiveAuth(
 /** The sign-in question, then the sign-in: in the modal's form, or a notification and input boxes. */
 async function promptAndSignIn(
     context: DaLiveAuthContext,
-    expiry: string,
+    expiry: PlainText,
 ): Promise<DaLiveGuardResult> {
     // In a modal the expiry line heads the sign-in FORM: a Sign In button in front
     // of a form the modal was going to show anyway is a click that asks nothing
@@ -82,7 +83,7 @@ async function promptAndSignIn(
     // and its answer opens the input-box flow below.
     if (!modalIsAsking()) {
         const selection = await askDuringOperation(
-            { title: 'Sign In to DA.live', message: `${expiry} Sign in to continue.` },
+            { title: plain('Sign In to DA.live'), message: plainLine`${expiry} Sign in to continue.` },
             'Sign In',
         );
         if (selection !== 'Sign In') {
@@ -99,6 +100,6 @@ async function promptAndSignIn(
     return {
         authenticated: false,
         cancelled: authResult.cancelled,
-        error: authResult.error || 'DA.live authentication required',
+        error: authResult.error || plain('DA.live authentication required'),
     };
 }

@@ -9,7 +9,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { LISTED_BY_HAND, toolboxTools, yamlLine } from './toolboxTools';
+import { LISTED_BY_HAND, toolboxTools, toolName, yamlLine } from './toolboxTools';
+import { INSTRUMENTS } from './toolingRegistry';
 
 const PIPELINE = path.join(__dirname, '..', '..', '.pipeline.yaml');
 
@@ -44,6 +45,19 @@ describe('the toolbox tools in .pipeline.yaml', () => {
     it('declares nothing the registry does not back, apart from the hand-listed tools', () => {
         const known = new Set([...expected.map((t) => t.name), ...LISTED_BY_HAND]);
         expect(declared.map(nameOf).filter((name) => !known.has(name))).toStrictEqual([]);
+    });
+
+    it('keeps a hand-listed tool that writes off a copy, as the generated lines are', () => {
+        // The generated lines take `copy: false` from the registry's `writes`; the hand-listed
+        // ones are typed, so this holds them to the same rule (a job on a copy loses its writes).
+        const writers = INSTRUMENTS.filter((i) => i.writes).map((i) => toolName(i.id));
+        const handWriters = LISTED_BY_HAND.filter((name) => writers.includes(name));
+        const lineOf = (name: string) => declared.find((l) => nameOf(l) === name) ?? '';
+
+        expect(handWriters.length).toBeGreaterThan(0);
+        expect(handWriters.filter((name) => !lineOf(name).includes('copy: false'))).toStrictEqual(
+            []
+        );
     });
 
     it('gives every tool a name and a command the toolbox accepts', () => {

@@ -38,13 +38,14 @@ import { z } from 'zod';
 import { CLEAR_CHANGES_DESCRIPTION, type InstanceAnswerArgs, instanceClearRequest } from './datapackAnswerArgs';
 import { AGENT_PAGE_SIZE } from './projectors';
 import type { ToolDescriptor } from './toolDescriptors';
+import { plain } from '@/core/utils/plainText';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { PICKABLE_KINDS, PICK_FIELDS } from '@/features/data-installer/pickableKinds';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 /** Agents cannot take the Demo Builder mark off (owner, 2026-11-14); the screen can. */
-const DEMO_BUILDER_UNMARK_REFUSAL = "Demo Builder datapacks can't be unmarked by an agent.";
+const DEMO_BUILDER_UNMARK_REFUSAL = plain("Demo Builder datapacks can't be unmarked by an agent.");
 
 /**
  * The datapack an import/reset/export names.
@@ -215,7 +216,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         description:
             'Which Commerce instance an install would land on, derived from the current project, ' +
             'plus the datapack the project was created to hold and the website/store-view scope ' +
-            'it recorded. installFailed (reason, retries) when the install of that datapack at creation ' +
+            'it recorded. installFailed (shown, retries, and agentDetail with the run\'s own words) when ' +
+            'the install of that datapack at creation ' +
             'did not succeed: install it again with install_datapack. Answers; does not decide.',
         map: importHandlers,
         type: 'get-datapack-import-target',
@@ -543,6 +545,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         tool: 'uninstall_datapack',
         needsAuth: ['adobe'],
         readOnly: false,
+        // rejected-words: not on screen (only an agent reads it)
         description:
             "Uninstall a datapack: take its data out of the Commerce instance so the project can be reused (the screen's Uninstall). " +
             'Cannot be undone. Returns an activationId; with waitSeconds (up to 45) it waits for the uninstall to end, ' +
@@ -915,7 +918,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         // "Close it"). No screen reaches the handler since walk F226; the refusal is here, before dispatch.
         preflight: (args) =>
             args.demoBuilder === false
-                ? { success: false, error: DEMO_BUILDER_UNMARK_REFUSAL, code: ErrorCode.INVALID_OPERATION }
+                ? { refused: DEMO_BUILDER_UNMARK_REFUSAL, code: ErrorCode.INVALID_OPERATION }
                 : undefined,
     },
 ];

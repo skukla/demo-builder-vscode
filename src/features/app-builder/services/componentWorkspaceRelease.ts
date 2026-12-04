@@ -24,6 +24,7 @@ import {
     type RuntimeNamespaceEnv,
 } from './runtimeNamespace';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { forgetCredential, type CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type { AppBuilderComponentState, Project } from '@/types/base';
@@ -92,7 +93,7 @@ export async function watchNamespaceRemoval(
  */
 export function buildWorkspaceReleaseDeps(
     deps: RuntimeNamespaceDeps & { secrets?: Pick<CredentialStore, 'delete'> },
-    warn: (message: string) => void,
+    warn: (message: PlainText) => void,
 ): Pick<
     WorkspaceReleaseDeps,
     'namespaceKeyOf' | 'watchNamespaceRemoval' | 'forgetWorkspaceCredential'
@@ -109,9 +110,7 @@ export function buildWorkspaceReleaseDeps(
                     return;
                 }
                 warn(
-                    `Adobe has not finished deleting the ${label} workspace's Runtime space ` +
-                        'after 20 minutes, ' +
-                        'so anything left in it may still run. It usually takes about 11 minutes.',
+                    plainLine`Adobe has not finished deleting the ${plainName(label)} workspace's Runtime space after 20 minutes, so anything left in it may still run. It usually takes about 11 minutes.`,
                 );
             });
         },

@@ -61,7 +61,7 @@ describe('AI_CONTEXT_VERSION', () => {
     // only Chrome-less machines need the install-browser download. Without the
     // bump, existing projects keep skills that warn about a download that
     // never happens.
-    // v18: the type-scale rule. AGENTS.md + two scrape-flow skills now point
+    // v18: the type-scale rule. AGENTS.md + the scrape-flow skills now point
     // agents at the boilerplate's --type-* scale instead of letting them
     // invent font sizes. Without the bump, existing projects keep bundles
     // whose agents pick sizes by eye.
@@ -96,7 +96,7 @@ describe('AI_CONTEXT_VERSION', () => {
     // stays on its own merits; the bump stands because it IS per-project content
     // and without it existing projects never receive the section.
     //
-    // v25: the six aem-boilerplate-commerce skills now actually land. They were
+    // v25: the aem-boilerplate-commerce skills now actually land. They were
     // sourced from the storefront checkout, which has never held a skills/ dir,
     // so the copy ENOENT-skipped on every project ever created. The bump is what
     // makes existing projects pick them up on the next activation sweep.
@@ -132,14 +132,14 @@ describe('AI_CONTEXT_VERSION', () => {
     // real open_view name, one true answer on PDP blocks, no blocks the template lacks.
     // v36: the author-commerce-data skill (AI-10). Without the bump, existing projects
     // never receive it.
-    // v37: category pages are written at storefront setup (EDS-24); two skills say so.
+    // v37: category pages are written at storefront setup (EDS-24); the skills say so.
     // v38: the bundle stops naming one agent (Copilot support).
     // v39: the ai-defaults tools install and run on Node 24 through fnm, and
     // @dropins/mcp became @dropins/ai-tools (AI-13).
     // v40: the ai-defaults tools launch from Demo Builder's Node folder (FNM_DIR in .mcp.json, PR-1a).
     // v41: the sync-changes skill stops calling promote_block_to_library "push back to source library".
     // v42: the storefront git-sync hook skips while an update's clash is kept (EDS-57).
-    // v43: category pages come from the product page overlay; the two skills drop the
+    // v43: category pages come from the product page overlay; those skills drop the
     // removed category-page tools and the autoAdd setting (EDS-61).
     // v44: the skills name `republish`, which took `sync_content`'s job (EDS-63).
     // v45: header-nav-footer names the "Commerce: All" catalog line, not "Shop the catalog".
@@ -161,13 +161,15 @@ describe('AI_CONTEXT_VERSION', () => {
     // 63: datapacks sends wholeKinds for a whole data type and asks preview_datapack_changes for "added" (step-07 E1, E2).
     // 64: datapacks gains update_datapack and restore_datapack's points (step-07 U1).
     // 65: datapacks gives Keep Both, the exact undo of a load, and check.leftOutDeleted (step-07 F1, F2).
-    // 66: six datapack tools and the guide take the Datapacks screen's words (step-07 A3, Q5).
+    // 66: the datapack tools and the guide take the Datapacks screen's words (step-07 A3, Q5).
     // 67: the block skills follow the code: register gives an example, remove deletes code (EDS-71 step 5).
     // 68: storefront projects gain draft-block-examples (EDS-71 step 4c).
     // 69: draft-block-examples leaves a Commerce page's blocks and the plumbing alone (EDS-71 step 4d).
     // 70: the datapacks skill names check.alreadyThere (DI-19).
-    it('is 70 (the datapacks skill names check.alreadyThere, DI-19)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(70);
+    // 71: sign_in switches the GitHub account, and what `enterpriseManaged` means (AI-87).
+    // 72: a project's name may have spaces, and the tools take its title (AI-86).
+    it('is 72 (project names with spaces, AI-86)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(72);
     });
 });
 

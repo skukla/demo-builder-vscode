@@ -21,6 +21,20 @@ const LEFT_NOTE = 'Kept categories 40, 41: Commerce answered 400 for categories/
 /** The same, in the plain words every screen shows (`scLines`, DI-24). */
 export const LEFT_LINE = plain('Kept 2 categories: products you added are in them.');
 
+/** What a removal took out of the pack's shared catalog, which stays in the store (DI-25). */
+export const DETACHED_LINE = plain('Took 1 product out of the shared catalog Gold; it stays in the store.');
+
+/** A watched removal that took everything out, and the SC's product out of the pack's catalog first. */
+export const WATCHED_DETACHED: WatchedJob = {
+    outcome: 'success',
+    perType: { categories: 'success' },
+    scLines: [DETACHED_LINE],
+    detached: DETACHED_LINE,
+};
+
+/** The removal phase's result for the same job (`removeSampleData`). */
+export const RESULT_DETACHED: SampleDataResult = { ran: true, ...WATCHED_DETACHED };
+
 /** A watched removal that ran clean but left part of the pack in the store, with its note and plain line. */
 export const WATCHED_LEFT_IN_STORE: WatchedJob = {
     outcome: 'success',

@@ -53,6 +53,13 @@ const NAMING_TEXT = new Set(['Button', 'button', 'ActionButton', 'Link', 'MenuIt
 /** A small label by class, for the labels drawn as a plain element. */
 const LABEL_CLASS = 'datapack-import-label';
 
+/**
+ * The plain-words markers (`core/utils/plainText.ts`, PL-124): they hand the same text on, so the words
+ * are the argument's, or the template's.
+ */
+const PLAIN_MARKS = new Set(['plain', 'plainName']);
+const PLAIN_TEMPLATE = 'plainLine';
+
 /** Keys that, on an object also carrying `failureTitle`, are the titles of a run. */
 const RUN_TITLES = new Set(['title', 'failureTitle', 'successTitle']);
 
@@ -103,6 +110,8 @@ class Reader {
         }
         if (node.kind === ts.SyntaxKind.UndefinedKeyword || (ts.isIdentifier(node) && node.text === 'undefined')) return [];
         if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) return this.followSymbol(node, depth);
+        if (ts.isTaggedTemplateExpression(node) && node.tag.getText() === PLAIN_TEMPLATE) return this.read(node.template, depth);
+        if (ts.isCallExpression(node) && PLAIN_MARKS.has(node.expression.getText()) && node.arguments[0]) return this.read(node.arguments[0], depth);
         if (ts.isCallExpression(node)) return this.followCall(node, depth);
         if (ts.isElementAccessExpression(node)) return this.followTable(node, depth);
         return [null];

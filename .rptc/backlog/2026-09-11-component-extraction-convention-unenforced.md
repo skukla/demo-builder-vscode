@@ -75,6 +75,6 @@ The handbook count went 115 → 118. It went UP because the record got more accu
 - 2026-09-11  Found and recorded in `scripts/convention-proofs.mjs` beside the
   proofs, so it is not rediscovered
 - 2026-09-11  Ratchet, handbook correction, three new conventions with proofs
-  (`b6948a16b`)
-- 2026-09-11  docs(handoff): record the duplication gap and the correction (`719f8e33a`)
-- 2026-09-11  chore(backlog): PL-57 — the component-extraction convention is enforced by nothing (`d6156aedd`)
+  (`9bb927ebd`)
+- 2026-09-11  docs(handoff): record the duplication gap and the correction (`22178597f`)
+- 2026-09-11  chore(backlog): PL-57 — the component-extraction convention is enforced by nothing (`c81a0bfab`)

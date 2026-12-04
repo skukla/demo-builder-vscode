@@ -6,6 +6,7 @@
  */
 
 import type * as vscode from 'vscode';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import { regenerateProjectEnvFiles } from '@/features/project-creation/helpers/envFileRegeneration';
 import type { Project } from '@/types/base';
@@ -37,13 +38,14 @@ export interface StorefrontRefreshDeps {
 export async function refreshStorefront(
     project: Project,
     deps: StorefrontRefreshDeps,
-): Promise<{ success: boolean; error?: string; cdnError?: string }> {
+): Promise<{ success: boolean; error?: PlainText; cdnError?: PlainText }> {
     if (!isEdsProject(project)) {
         try {
             await regenerateProjectEnvFiles(project, await deps.loadRegistry(), deps.logger, deps.secrets);
             return { success: true };
         } catch (error) {
-            return { success: false, error: `the settings files were not written: ${toError(error).message}` };
+            deps.logger.error('[Mesh Address] The settings files were not written', toError(error));
+            return { success: false, error: plain("The project's settings files were not written.") };
         }
     }
     return republishStorefrontConfig({

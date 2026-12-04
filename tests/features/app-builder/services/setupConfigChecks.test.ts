@@ -35,7 +35,7 @@ function config(values: Record<string, string>): jest.Mock<Promise<string>, [str
 }
 
 const BUSY = 'Error: Commerce REST answered HTTP 503. busy';
-const COULD_NOT = { note: 'Could not check: Commerce REST answered HTTP 503. busy' };
+const COULD_NOT = { note: 'Could not check.', agentDetail: BUSY };
 
 describe('erp-confirmed-status', () => {
     const check = (read: Read) => runSetupCheck('erp-confirmed-status', read);

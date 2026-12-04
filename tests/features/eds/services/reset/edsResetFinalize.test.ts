@@ -131,10 +131,13 @@ describe('executeEdsReset - mesh redeploy', () => {
         };
         mockRedeployApiMesh.mockResolvedValue(partial);
 
-        const { result, context } = await runReset({ redeployMesh: true });
+        const { result, context, project } = await runReset({ redeployMesh: true });
 
         expect(result).toBe(partial);
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
+        // The reset's caller saves it (edsResetRun): the settings were published before the mesh (EDS-76).
+        expect(project.edsStorefrontStatusSummary).toBe('published');
+        expect(project.edsStorefrontState?.lastPublished).toEqual(expect.any(String));
     });
 
     // The early return used to drop a config write that also failed: the reset said only
@@ -161,19 +164,26 @@ describe('executeEdsReset - mesh redeploy', () => {
 });
 
 describe('executeEdsReset - state persistence and the result', () => {
-    it('saves the project as published with the storefront env vars from its configs', async () => {
+    // EDS-76: recording the project's settings as they are at the end hid a change made meanwhile.
+    it('records the settings config.json was made from, and a change saved meanwhile leaves the storefront out of date', async () => {
+        mockResetRepoToTemplate.mockResolvedValue({
+            ...REPO_RESULT,
+            publishedConfigs: {
+                'commerce-paas': { [PAAS_GRAPHQL_ENDPOINT]: 'https://commerce.example/graphql' },
+            },
+        });
         const project = createMockProject({
             selectedPackage: 'citisignal',
             selectedStack: 'eds-paas',
             componentConfigs: {
-                'commerce-paas': { [PAAS_GRAPHQL_ENDPOINT]: 'https://commerce.example/graphql' },
+                'commerce-paas': { [PAAS_GRAPHQL_ENDPOINT]: 'https://saved-during-the-reset.example/graphql' },
             },
         });
 
         const { context } = await runReset({ project });
 
         expect(context.stateManager.saveProject).toHaveBeenCalledWith(project);
-        expect(project.edsStorefrontStatusSummary).toBe('published');
+        expect(project.edsStorefrontStatusSummary).toBe('stale');
         expect(project.edsStorefrontState?.envVars).toStrictEqual({
             [PAAS_GRAPHQL_ENDPOINT]: 'https://commerce.example/graphql',
         });
@@ -235,12 +245,16 @@ describe('executeEdsReset - error mapping', () => {
         });
     });
 
-    it('maps any other failure to a plain error result', async () => {
+    it('says any other failure in our words, with the raw ones for an agent', async () => {
         mockResetRepoToTemplate.mockRejectedValue(new Error('tree API 500'));
 
         const { result } = await runReset();
 
-        expect(result).toStrictEqual({ success: false, error: 'tree API 500' });
+        expect(result).toStrictEqual({
+            success: false,
+            error: "The reset couldn't start.",
+            agentDetail: 'tree API 500',
+        });
     });
 });
 

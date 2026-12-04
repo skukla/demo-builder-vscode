@@ -4,9 +4,9 @@
  * Tests for error formatting utilities that transform technical errors
  * into user-friendly messages for GitHub and Helix operations.
  *
- * Coverage: 14 tests across 2 categories
- * - GitHub Error Formatting (7 tests)
- * - Helix Error Formatting (7 tests)
+ * Covers:
+ * - GitHub Error Formatting
+ * - Helix Error Formatting
  */
 
 import {
@@ -18,7 +18,7 @@ import {
 import { codedError } from '../../../helpers/codedErrorFake';
 describe('EDS Error Formatters', () => {
     // ==========================================================
-    // GitHub Error Formatting (7 tests)
+    // GitHub Error Formatting
     // ==========================================================
     describe('formatGitHubError', () => {
         it('should format OAuth cancelled error by code', () => {
@@ -110,7 +110,7 @@ describe('EDS Error Formatters', () => {
     });
 
     // ==========================================================
-    // Helix Error Formatting (7 tests)
+    // Helix Error Formatting
     // ==========================================================
     describe('formatHelixError', () => {
         it('should format service unavailable error by code', () => {

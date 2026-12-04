@@ -16,15 +16,16 @@
  */
 
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { rawWords } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { COULDNT_TELL, plain, plainFailure, plainLine, plainName } from '@/core/utils/plainText';
 import { componentNameOf, pairUpdateOrder } from '@/features/app-builder/services/integrationPairUpdate';
 import {
     hasIntegrationsToCheck,
     type IntegrationUpdateCheck,
 } from '@/features/app-builder/services/integrationUpdateCheck';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
-import { emptyResult, type CategoryResult } from '@/features/updates/services/updateApplyResult';
+import { emptyResult, recordFailed, type CategoryResult } from '@/features/updates/services/updateApplyResult';
 import type { OnProgress } from '@/features/updates/services/updateApplyTemplate';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -65,10 +66,11 @@ export interface IntegrationUpdateProbe {
 }
 
 /** Why a pair in another Adobe org is listed but not applied from here. */
-export const OTHER_ORG_NOTE =
-    'uses a different Adobe organization: open that project and update it from its Integrations screen';
+export const OTHER_ORG_NOTE = plain(
+    'uses a different Adobe organization: open that project and update it from its Integrations screen',
+);
 
-const NOT_AVAILABLE = 'Updating integrations is not available here.';
+const NOT_AVAILABLE = plain('Updating integrations is not available here.');
 
 /** The pair's integration id for a member with newer code; a lone system is its own group. */
 function integrationOf(project: Project, id: string, catalog: IntegrationUpdateProbe['catalog']): string {
@@ -165,14 +167,13 @@ export async function applyIntegrationUpdates(
     const stage = OPERATION_STAGES.updatingIntegrations.label;
     const result = emptyResult();
     for (const item of items) {
-        const where = `${item.label} in ${item.project.name}`;
+        const where = plainName(`${item.label} in ${item.project.name}`);
         if (item.otherOrg) {
-            (result.deferred ??= []).push(`${where} ${OTHER_ORG_NOTE}.`);
+            (result.deferred ??= []).push(plainLine`${where} ${OTHER_ORG_NOTE}.`);
             continue;
         }
         if (!ctx.updateIntegrationPair) {
-            result.failCount++;
-            result.errors.push(`${where} did not update: ${NOT_AVAILABLE}`);
+            recordFailed(result, plainLine`${where} did not update: ${NOT_AVAILABLE}`);
             continue;
         }
         onProgress?.(stage, where);
@@ -185,13 +186,14 @@ export async function applyIntegrationUpdates(
             if (updated.success) {
                 result.successCount++;
                 if (updated.detail) (result.applied ??= []).push(updated.detail);
+                // Its app may not have installed into Commerce. Named: no errors line says whose it is.
+                if (updated.agentDetail) (result.agentDetail ??= []).push(`${where}: ${updated.agentDetail}`);
             } else {
-                result.failCount++;
-                result.errors.push(`${where} did not update: ${updated.error ?? 'no reason given'}`);
+                // The raw words bare: the Retry check reads them, and a project's name could hold a word it looks for.
+                recordFailed(result, plainLine`${where} did not update: ${updated.error ?? COULDNT_TELL}`, updated.agentDetail);
             }
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${where} did not update: ${sanitizeErrorForLogging(error as Error)}`);
+            recordFailed(result, plainLine`${where} did not update: ${plainFailure(error)}`, rawWords(error));
             ctx.logger.error(`[Updates] Integration update failed for ${where}`, error as Error);
         }
     }

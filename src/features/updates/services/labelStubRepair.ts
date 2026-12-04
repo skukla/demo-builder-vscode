@@ -19,7 +19,7 @@
 
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { andList } from '@/core/utils/andList';
+import { plainAnd, plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     isPlaceholderStub,
@@ -27,6 +27,7 @@ import {
     placeholderLabelFiles,
 } from '@/features/eds/services/placeholderStubs';
 import type { GitStep } from '@/features/updates/services/templateMergeBase';
+import type { UpdateNote } from '@/features/updates/services/templateSyncTypes';
 
 /** Where the repair reads and writes. */
 interface LabelFileAccess {
@@ -85,9 +86,9 @@ function pageOf(filePath: string): string {
  * 2026-10-22: "bodea: Put back the template's own page labels in placeholders/checkout.json."
  * repeated the heading, and the path meant nothing to an SC).
  */
-export function labelsPutBack(paths: readonly string[]): string[] {
+export function labelsPutBack(paths: readonly string[]): UpdateNote[] {
     if (paths.length === 0) return [];
-    const pages = paths.map(pageOf);
-    if (pages.length === 1) return [`Fixed the ${pages[0]} page's labels.`];
-    return [`Fixed the labels of the ${andList(pages)} pages.`];
+    const pages = paths.map((file) => plainName(pageOf(file)));
+    if (pages.length === 1) return [{ line: plainLine`Fixed the ${pages[0]} page's labels.` }];
+    return [{ line: plainLine`Fixed the labels of the ${plainAnd(pages)} pages.` }];
 }

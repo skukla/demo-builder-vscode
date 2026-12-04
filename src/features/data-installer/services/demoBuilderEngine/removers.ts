@@ -1,6 +1,6 @@
 /**
  * How each recorded kind is taken back out of the store (DI-5), and which may be (step 05). Shared
- * by removing a whole pack (`runPack.ts`), by a repeat install taking out what the pack no longer
+ * by removing a whole pack (`packRemoval.ts`), by a repeat install taking out what the pack no longer
  * has (`repeatInstall.ts`), and by the preview of one, so the three never decide two ways.
  *
  * A category, an attribute set or a cart rule this engine made is kept while it holds anything the
@@ -17,6 +17,7 @@
  * @module features/data-installer/services/demoBuilderEngine/removers
  */
 
+import { nounOf } from '../../plainFailure';
 import type { AlsoLeaving } from '../importRequest';
 import { type Carrier, attributeHold, carriersOnce } from './attributeHolds';
 import { ASSIGNMENT_KIND, removeAssignment, removeAttributeSet } from './attributeSetsKind';
@@ -38,7 +39,7 @@ import type { StoreCategory } from './productLookups';
 import { removeProduct } from './productsKind';
 import { removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
 import { removeSource, removeStock, removeStockSourceLinks } from './stockKinds';
-import { andList } from '@/core/utils/andList';
+import { PlainError, plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 
@@ -82,13 +83,22 @@ const REMOVERS: Record<string, Remover> = {
  */
 export async function takeBack(commerce: RemovalAccess, object: CreatedObject): Promise<void> {
     const remover = REMOVERS[object.kind];
-    if (!remover) throw new Error(`The install record lists a ${object.kind}, which Demo Builder cannot take back.`);
+    if (!remover) {
+        throw new PlainError(
+            plainLine`The install record lists a ${nounOf(object.kind, 1)}, which Demo Builder cannot uninstall.`,
+            `The install record lists a ${object.kind}, which Demo Builder cannot take back.`,
+        );
+    }
     try {
         await remover(commerce, object);
     } catch (error) {
+        // rejected-words: not on screen (raw detail for the log)
         const what = `Could not take back ${object.kind} ${object.id}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
-        throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        throw new PlainError(
+            plainLine`Could not uninstall ${nounOf(object.kind, 1)} ${plainName(object.key ?? object.id)}.`,
+            `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        );
     }
 }
 
@@ -119,7 +129,7 @@ export interface KeptContainer {
      * Why it was kept, in words, when one count of one thing cannot say it (step 08: a catalog
      * holding products and a company; a company whose members could not be read).
      */
-    reason?: string;
+    reason?: PlainText;
     /**
      * Kept with it, as one, and on the record too (live, 2026-10-30; `b2bContainers.ts`): a shared
      * catalog's customer group, which Commerce deletes with the catalog; a company's admin, which
@@ -135,7 +145,7 @@ export interface KeptPartner {
     object: CreatedObject;
     kind: KeptContainer['kind'];
     name: string;
-    as?: string;
+    as?: PlainText;
 }
 
 /** Every object a removal kept: each container, and what was kept with it. */
@@ -143,7 +153,7 @@ export function keptObjects(kept: readonly KeptContainer[]): CreatedObject[] {
     return kept.flatMap((k) => [k.object, ...(k.with ?? []).map((p) => p.object)]);
 }
 
-const keyOfObject = (kind: string, id: string) => `${kind}\u0000${id}`;
+export const keyOfObject = (kind: string, id: string) => `${kind}\u0000${id}`;
 
 /** The kind an install record keeps each of a clearing's lists under, so the two meet on one key. */
 const LEAVING_KINDS: ReadonlyArray<readonly [keyof AlsoLeaving, string]> = [
@@ -157,24 +167,8 @@ const LEAVING_KINDS: ReadonlyArray<readonly [keyof AlsoLeaving, string]> = [
 ];
 
 /** What a clearing deletes next, as the keys `taking` holds; none for a plain uninstall. */
-const leavingKeys = (leaving: AlsoLeaving = {}): Set<string> =>
+export const leavingKeys = (leaving: AlsoLeaving = {}): Set<string> =>
     new Set(LEAVING_KINDS.flatMap(([list, kind]) => (leaving[list] ?? []).map((id) => keyOfObject(kind, id))));
-
-/**
- * A removal of these objects as the container rules read it, before any decision: what it lists and
- * what a clearing deletes next are going (`has`), the latter also `leaving`. For a read ahead of
- * `decideRemovals` (`catalogDetach.ts`), so both see one removal.
- */
-export function takingOf(objects: readonly CreatedObject[], alsoLeaving?: AlsoLeaving): Taking {
-    const leaving = leavingKeys(alsoLeaving);
-    const taking = new Set([...objects.map((o) => keyOfObject(o.kind, o.id)), ...leaving]);
-    return {
-        has: (kind, id) => taking.has(keyOfObject(kind, id)),
-        find: (kind, id) => objects.find((o) => o.kind === kind && o.id === id),
-        of: (kind) => objects.filter((o) => o.kind === kind),
-        leaving: (kind, id) => leaving.has(keyOfObject(kind, id)),
-    };
-}
 
 /** The products in a set or a category, by SKU; none when the store has no such search. */
 export async function productsWhere(get: CommerceGet, field: 'attribute_set_id' | 'category_id', id: string): Promise<string[]> {
@@ -202,7 +196,7 @@ async function cartRuleHeld(get: CommerceGet, object: CreatedObject, taking: Rea
         others = (await couponsOfRule(get, object.id)).filter((c) => !taking.has(keyOfObject(COUPON_KIND, String(c.coupon_id)))).length;
     } catch (error) {
         if (error instanceof CommerceReadError && error.status === 404) return undefined;
-        return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: 'Demo Builder could not read its coupons' };
+        return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: plain('Demo Builder could not read its coupons') };
     }
     if (others === 0) return undefined;
     const rule = await readOrNull<{ name?: string }>(get, `salesRules/${segment(object.id)}`).catch(() => null);
@@ -370,25 +364,28 @@ export async function decideRemovals(get: CommerceGet, newestFirst: readonly Cre
 }
 
 /** "1 product", "2 products", "2 categories". */
-function plural(count: number, word: KeptContainer['holds']): string {
-    if (count === 1) return `1 ${word}`;
-    return word === 'category' ? `${count} categories` : `${count} ${word}s`;
+function plural(count: number, word: KeptContainer['holds']): PlainText {
+    if (count === 1) return plainLine`1 ${plain(word)}`;
+    return word === 'category' ? plainLine`${count} categories` : plainLine`${count} ${plain(word)}s`;
 }
 
 /** Why one container was kept: its own words, or one count of one thing. */
-const reasonOf = (kept: KeptContainer): string => kept.reason ?? `it holds ${plural(kept.count, kept.holds)} you added`;
+const reasonOf = (kept: KeptContainer): PlainText =>
+    kept.reason ?? plainLine`it holds ${plural(kept.count, kept.holds)} you added`;
 
 /** "the shared catalog Gold and its customer group Gold"; "the company Acme, its admin …, …". */
-const namedAs = (kept: KeptContainer): string =>
-    andList([`the ${kept.kind} ${kept.name}`, ...(kept.with ?? []).map((p) => `${p.as ?? `its ${p.kind}`} ${p.name}`)]);
+const namedAs = (kept: KeptContainer): PlainText =>
+    plainAnd([
+        plainLine`the ${plain(kept.kind)} ${plainName(kept.name)}`,
+        ...(kept.with ?? []).map((p) => plainLine`${p.as ?? plainLine`its ${plain(p.kind)}`} ${plainName(p.name)}`),
+    ]);
 
 /** The one line a removal says about the containers it kept, or nothing when it kept none. */
-export function containersLine(kept: readonly KeptContainer[]): string | undefined {
+export function containersLine(kept: readonly KeptContainer[]): PlainText | undefined {
     if (kept.length === 0) return undefined;
     if (kept.length === 1) {
         const [one] = kept;
-        return `Kept ${namedAs(one)}: ${reasonOf(one)}.`;
+        return plainLine`Kept ${namedAs(one)}: ${reasonOf(one)}.`;
     }
-    const names = kept.map(namedAs);
-    return `Kept ${kept.length} items that hold what you added: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
+    return plainLine`Kept ${kept.length} items that hold what you added: ${plainAnd(kept.map(namedAs))}.`;
 }

@@ -7,6 +7,7 @@
 
 import type { PrerequisiteDefinition } from '../services/PrerequisitesManager';
 import { getNodeVersionKeys, hasNodeVersions, NodeVersionMapping } from './nodeVersionRequirements';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 /**
  * Format progress message for prerequisite checking
@@ -96,14 +97,14 @@ export function getPrerequisiteStatusMessage(
     version?: string,
     perNodeVariantMissing?: boolean,
     missingVariantMajors?: string[],
-): string {
+): PlainText {
     if (perNodeVariantMissing && missingVariantMajors && missingVariantMajors.length > 0) {
-        return `${prereqName} is missing in Node ${missingVariantMajors.join(', ')}`;
+        return plainLine`${plainName(prereqName)} is missing in Node ${plainName(missingVariantMajors.join(', '))}`;
     }
     if (installed) {
-        return version ? `${prereqName} is installed: ${version}` : `${prereqName} is installed`;
+        return version ? plainLine`${plainName(prereqName)} is installed: ${plainName(version)}` : plainLine`${plainName(prereqName)} is installed`;
     }
-    return `${prereqName} is not installed`;
+    return plainLine`${plainName(prereqName)} is not installed`;
 }
 
 /**
@@ -138,14 +139,14 @@ export function getPrerequisiteDisplayMessage(
     missingVariantMajors: string[],
     installed: boolean,
     version?: string,
-): string {
+): PlainText {
     // Per-node-version with installed versions: show "Installed for versions:"
     if (isPerNodeVersion && perNodeVersionStatus && perNodeVersionStatus.length > 0) {
-        return 'Installed for versions:';
+        return plain('Installed for versions:');
     }
     // Per-node-version with missing variants: show detailed missing message
     if (isPerNodeVersion && perNodeVariantMissing) {
-        return `${prereqName} is missing in Node ${missingVariantMajors.join(', ')}. Plugin status will be checked after CLI is installed.`;
+        return plainLine`${plainName(prereqName)} is missing in Node ${plainName(missingVariantMajors.join(', '))}. Plugin status will be checked after CLI is installed.`;
     }
     // Standard case: use status message
     return getPrerequisiteStatusMessage(prereqName, installed, version);

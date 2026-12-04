@@ -12,8 +12,9 @@ import {
 import { CHECK_AGAIN, untilDone } from '@/features/project-creation/handlers/creationPause';
 import type { StepFailure } from '@/features/project-creation/services/stepFailure';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
+import { plain } from '@/core/utils/plainText';
 
-const FAILED: StepFailure = { reason: 'The mesh could not be deployed.', retryable: false };
+const FAILED: StepFailure = { reason: plain('The mesh could not be deployed.'), retryable: false };
 
 /** An agent's run of one step that fails `times` times; ends with 'created'. */
 function agentRun(times: number) {

@@ -318,7 +318,6 @@ describe('settingsSerializer', () => {
                 },
                 commerceStoreStructure: { websites: [], storeGroups: [], storeViews: [] },
                 datapack: { name: 'catalog', version: '1.0.0' },
-                aiPrompts: [{ id: 'p1', title: 'Explain', prompt: 'Explain this demo' }],
             });
 
             const file = createExportSettings(full, '1.2.3');
@@ -328,7 +327,8 @@ describe('settingsSerializer', () => {
             expect(file.commerce).toStrictEqual(full.commerce);
             expect(file.commerceStoreStructure).toStrictEqual(full.commerceStoreStructure);
             expect(file.datapack).toStrictEqual(full.datapack);
-            expect(file.aiPrompts).toStrictEqual(full.aiPrompts);
+            // An SC's prompts are theirs: a file never holds any (AI-85).
+            expect(file).not.toHaveProperty('aiPrompts');
         });
 
         // A failed install belongs to this project's store, not to a copy or an import of it

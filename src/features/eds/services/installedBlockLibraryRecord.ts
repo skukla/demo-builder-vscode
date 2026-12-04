@@ -21,5 +21,6 @@ export function toInstalledBlockLibrary(
         ...(version.version ? { version: version.version } : {}),
         blockIds: version.blockIds,
         installedAt,
+        blocksCommit: version.commitSha,
     };
 }

@@ -4,6 +4,7 @@ import { BundledPanelCommand } from '@/commands/bundledPanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
+import { plain } from '@/core/utils/plainText';
 import type { AiOverviewInitialData } from '@/types/webviewPayloads';
 
 /**
@@ -48,11 +49,8 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
 
     public async execute(): Promise<void> {
         try {
+            // With no project open too: the prompts are for every project (AI-85).
             const project = await this.openForCurrentProject();
-            if (!project) {
-                await this.showWarning('No project found. Open a Demo Builder project to use AI.');
-                return;
-            }
 
             await this.createOrRevealPanel();
 
@@ -60,14 +58,14 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
                 await this.initializeCommunication();
             }
 
-            this.logger.debug(`[AI] Opened prompt library for project: ${project.name}`);
+            this.logger.debug(`[AI] Opened prompt library for project: ${project?.name ?? 'none'}`);
         } catch (error) {
-            await this.showError('Failed to open prompts', error as Error);
+            await this.showError(plain('Failed to open prompts'), error as Error);
         }
     }
 
     // No surface-changed listener any more: it watched `demoBuilder.ai.surface`,
-    // a setting RETIRED in 7bbe1bd9 (removed from package.json; openInClaude
+    // a setting RETIRED in 954e016f (removed from package.json; openInClaude
     // resets leftover values as "legacy"). An unregistered key cannot be set,
     // so the listener could never fire and its docstring claimed a user
     // affordance that no longer exists. Nothing webview-side awaited the
@@ -75,10 +73,6 @@ export class ShowAiCommand extends BundledPanelCommand<AiOverviewInitialData> {
 
     protected async getInitialData(): Promise<AiOverviewInitialData> {
         const project = await this.stateManager.getCurrentProject();
-        if (!project) {
-            throw new Error('No project found');
-        }
-
         const theme =
             vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Dark ? 'dark' : 'light';
 

@@ -40,8 +40,8 @@
  * @module features/eds/services/storefront/productPageRemoval
  */
 
-import { andList } from '@/core/utils/andList';
-import { formatHelixError } from '@/features/eds/services/errorFormatters';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { helixCauseInBrackets } from '@/features/eds/services/errorFormatters';
 import { DaLiveAuthError } from '@/features/eds/services/types';
 import type { Logger } from '@/types/logger';
 
@@ -89,7 +89,9 @@ export interface ProductPageRemovalResult {
     liveRemoved: number;
     previewRemoved: number;
     /** One plain sentence (or two) for the progress line, the log and the agent. */
-    summary: string;
+    summary: PlainText;
+    /** The raw words behind a `failed` removal. */
+    agentDetail?: string;
     /**
      * Set when AEM refused the sign-in: the listing answered 401/403 (`listPublishedPaths`
      * throws that as a `DaLiveAuthError`), or a live copy could not be removed. Every
@@ -107,7 +109,9 @@ export type CategoryPageRemovalResult = ProductPageRemovalResult;
 interface OverlayPageKind {
     template: string;
     /** "product", "category": the word before "page". */
-    noun: string;
+    noun: PlainText;
+    /** The same, starting a sentence. */
+    title: PlainText;
     /** The Debug Logs tag. */
     tag: string;
 }
@@ -120,58 +124,39 @@ const PRODUCT_SHAPE = /^\/products\/[^/]+\/[^/]+$/;
 
 const PRODUCT_PAGES: OverlayPageKind = {
     template: '/products/default',
-    noun: 'product',
+    noun: plain('product'),
+    title: plain('Product'),
     tag: '[Product Pages]',
 };
 
 const CATEGORY_PAGES: OverlayPageKind = {
     template: '/categories/default',
-    noun: 'category',
+    noun: plain('category'),
+    title: plain('Category'),
     tag: '[Category Pages]',
 };
 
 /** The error's own words, for the Debug Logs. */
 const rawOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** The formatter codes whose wording fits here; its other entries are about site configuration. */
-const TRANSPORT_FAILURES = new Set(['NETWORK_ERROR', 'SERVICE_UNAVAILABLE']);
+const pagesOf = (kind: OverlayPageKind) => (n: number): PlainText =>
+    plainLine`${n} ${kind.noun} ${plain(n === 1 ? 'page' : 'pages')}`;
 
-/**
- * Why something failed, in words for the SC. A connection failure is said in the Helix
- * formatter's words (`errorFormatters.ts`), never the library's. Every other error that
- * reaches this module was thrown by the extension with a sentence of its own
- * (`helixPublishedPaths`, `helixPageDeletion`, the DA.live client), and passes as written.
- */
-function messageOf(error: unknown): string {
-    if (!(error instanceof Error)) return String(error);
-    const formatted = formatHelixError(error);
-    if (TRANSPORT_FAILURES.has(formatted.code)) return formatted.userMessage.replace(/\.$/, '');
-    return rawOf(error);
-}
-
-const pagesOf = (kind: OverlayPageKind) => (n: number): string =>
-    `${n} ${kind.noun} ${n === 1 ? 'page' : 'pages'}`;
-
-const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
-
-function refusal(kind: OverlayPageKind, site: string, others: string[]): string {
-    const quoted = others.map((name) => `"${name}"`);
+function refusal(kind: OverlayPageKind, site: PlainText, others: string[]): PlainText {
+    const quoted = others.map((name) => plainLine`"${plainName(name)}"`);
     const who =
         quoted.length === 1
-            ? `the project ${quoted[0]} also publishes`
-            : `the projects ${andList(quoted)} also publish`;
-    const whose = quoted.length === 1 ? 'its' : 'their';
-    return (
-        `${capitalised(kind.noun)} pages were left published: ${who} to ${site}, ` +
-        `and removing them would take ${whose} ${kind.noun} pages down too.`
-    );
+            ? plainLine`the project ${quoted[0]} also publishes`
+            : plainLine`the projects ${plainAnd(quoted)} also publish`;
+    const whose = plain(quoted.length === 1 ? 'its' : 'their');
+    return plainLine`${kind.title} pages were left published: ${who} to ${site}, and removing them would take ${whose} ${kind.noun} pages down too.`;
 }
 
-function notRemoved(site: string, what: string, error: unknown): string {
-    return `Couldn't ${what} on ${site} (${messageOf(error)}), so none were removed. They may still be live.`;
+function notRemoved(site: PlainText, what: PlainText, error: unknown): PlainText {
+    return plainLine`Couldn't ${what} on ${site}${helixCauseInBrackets(error)}, so none were removed. They may still be live.`;
 }
 
-const none = (status: ProductPageRemovalResult['status'], summary: string): ProductPageRemovalResult => ({
+const none = (status: ProductPageRemovalResult['status'], summary: PlainText): ProductPageRemovalResult => ({
     status,
     found: 0,
     liveRemoved: 0,
@@ -179,9 +164,14 @@ const none = (status: ProductPageRemovalResult['status'], summary: string): Prod
     summary,
 });
 
+const failed = (summary: PlainText, error: unknown): ProductPageRemovalResult => ({
+    ...none('failed', summary),
+    agentDetail: rawOf(error),
+});
+
 function describe(
     kind: OverlayPageKind,
-    site: string,
+    site: PlainText,
     found: number,
     failed: { liveFailed: number; previewFailed: number },
 ): ProductPageRemovalResult {
@@ -192,19 +182,17 @@ function describe(
     const refused = liveFailed > 0 ? { signInRefused: true as const } : {};
     const counts = { found, liveRemoved, previewRemoved, ...refused };
     if (liveFailed === 0 && previewFailed === 0) {
-        return { status: 'removed', ...counts, summary: `Removed ${pages(found)} from ${site}, live and preview.` };
+        return { status: 'removed', ...counts, summary: plainLine`Removed ${pages(found)} from ${site}, live and preview.` };
     }
     const live =
         liveFailed === 0
-            ? `Removed ${pages(found)} from the live site of ${site}.`
-            : `Removed ${liveRemoved} of ${pages(found)} from the live site of ${site}; ` +
-              `${liveFailed} could not be removed and may still be live.`;
+            ? plainLine`Removed ${pages(found)} from the live site of ${site}.`
+            : plainLine`Removed ${liveRemoved} of ${pages(found)} from the live site of ${site}; ${liveFailed} could not be removed and may still be live.`;
     const preview =
         previewFailed === 0
-            ? ''
-            : ` Helix refused to remove the preview copy of ${previewFailed} of them, ` +
-              'so those preview copies remain.';
-    return { status: liveFailed === 0 ? 'live-only' : 'incomplete', ...counts, summary: `${live}${preview}` };
+            ? plain('')
+            : plainLine` Helix refused to remove the preview copy of ${previewFailed} of them, so those preview copies remain.`;
+    return { status: liveFailed === 0 ? 'live-only' : 'incomplete', ...counts, summary: plainLine`${live}${preview}` };
 }
 
 /**
@@ -238,14 +226,14 @@ async function removeOverlayPages(
     findPaths: () => Promise<string[]>,
     onFound?: (count: number) => void,
 ): Promise<ProductPageRemovalResult> {
-    const name = `${site.repoOwner}/${site.repoName}`;
+    const name = plainName(`${site.repoOwner}/${site.repoName}`);
     const pages = pagesOf(kind);
     let others: string[];
     try {
         others = await deps.otherProjectsOnRepo();
     } catch (error) {
         deps.logger.warn(`${kind.tag} Shared-repository check failed for ${name}: ${rawOf(error)}`);
-        return none('failed', notRemoved(name, `check whether another project publishes ${kind.noun} pages`, error));
+        return failed(notRemoved(name, plainLine`check whether another project publishes ${kind.noun} pages`, error), error);
     }
     if (others.length > 0) return none('refused', refusal(kind, name, others));
 
@@ -254,10 +242,10 @@ async function removeOverlayPages(
         paths = (await findPaths()).filter((path) => path !== kind.template);
     } catch (error) {
         deps.logger.warn(`${kind.tag} Listing failed for ${name}: ${rawOf(error)}`);
-        const failed = none('failed', notRemoved(name, `list the ${kind.noun} pages published`, error));
-        return error instanceof DaLiveAuthError ? { ...failed, signInRefused: true } : failed;
+        const result = failed(notRemoved(name, plainLine`list the ${kind.noun} pages published`, error), error);
+        return error instanceof DaLiveAuthError ? { ...result, signInRefused: true } : result;
     }
-    if (paths.length === 0) return none('nothing', `Helix lists no ${kind.noun} pages published on ${name}.`);
+    if (paths.length === 0) return none('nothing', plainLine`Helix lists no ${kind.noun} pages published on ${name}.`);
     onFound?.(paths.length);
 
     try {
@@ -268,7 +256,7 @@ async function removeOverlayPages(
     } catch (error) {
         deps.logger.warn(`${kind.tag} Removal failed for ${name}: ${rawOf(error)}`);
         return {
-            ...none('failed', `Removing ${pages(paths.length)} from ${name} failed (${messageOf(error)}). They may still be live.`),
+            ...failed(plainLine`Removing ${pages(paths.length)} from ${name} failed${helixCauseInBrackets(error)}. They may still be live.`, error),
             found: paths.length,
         };
     }

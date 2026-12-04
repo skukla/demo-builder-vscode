@@ -18,7 +18,8 @@ import { dirname, join } from 'path';
 
 const API = 'https://api.github.com';
 const RAW = 'https://raw.githubusercontent.com';
-const CACHE = join(tmpdir(), 'demo-builder-block-examples');
+/** GitHub files already read, by repo and commit; `tool.mjs cache` lists it. */
+export const CACHE = join(tmpdir(), 'demo-builder-block-examples');
 const B2B_TEMPLATE = 'adobe-commerce/boilerplate-b2b-template';
 
 function token() {

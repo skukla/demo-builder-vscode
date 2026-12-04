@@ -16,11 +16,10 @@ import {
     installIfAppManagement,
     listSystemsAfterDeploy,
     persistOutcome,
-    readableFailure,
     republishIfProvided,
     targetFor,
-    withWarnings,
 } from './appBuilderDeploySteps';
+import { rawFrom, runFailed, withWarnings } from './appBuilderRunAnswers';
 import { detectAppLayout, type AppConfigLayout } from './appConfigPackages';
 import { pairedEntry, withCustomIntegrationNode } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
@@ -28,6 +27,7 @@ import { displayNameInProject, resolveDeployInputs, resolveDisplayName } from '.
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     linkBroughtSystem,
     pairedInstanceId,
@@ -35,7 +35,6 @@ import {
 } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
-import { toError } from '@/types/typeGuards';
 
 /**
  * Add an App Builder component: subscribe → clone+install → kind-dispatched deploy (under
@@ -53,7 +52,7 @@ export async function addAppBuilderComponent(
     if ('error' in resolved) return { success: false, error: resolved.error };
     const { entry } = resolved;
     const boundSystem = await addBoundSystemFirst(project, entry, deps);
-    if (!boundSystem.success) return { success: false, error: boundSystem.error };
+    if (!boundSystem.success) return boundSystem;
     // After its system, the entry is the pair's second member.
     return addOne(
         project,
@@ -91,12 +90,12 @@ async function addOne(
         // ITSELF ("No API access was changed"), which reads as "nothing happened"
         // while the workspace it just made — and, for a pair, the system already
         // deployed into it — are sitting in their Adobe project (2026-09-22).
-        const failure = result.error ?? `${name} was not added.`;
+        const failure = result.error ?? plainLine`${plainName(name)} was not added.`;
         const reason = inFlight.workspace
-            ? `${failure} The Adobe workspace made for ${name} is kept, so adding it again continues from there.`
+            ? plainLine`${failure} The Adobe workspace made for ${plainName(name)} is kept, so adding it again continues from there.`
             : failure;
         await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
-        return { success: false, error: reason };
+        return { success: false, error: reason, agentDetail: result.agentDetail };
     }
     return result;
 }
@@ -111,7 +110,7 @@ async function runAdd(
     if (missingProvider) {
         return {
             success: false,
-            error: `Provider "${missingProvider}" is not deployed yet (deploy it first).`,
+            error: plainLine`Provider "${plainName(missingProvider)}" is not deployed yet (deploy it first).`,
         };
     }
 
@@ -140,7 +139,7 @@ async function runAdd(
             deps.onProgress?.(OPERATION_STAGES.makingWorkspace.label);
         });
         if (workspaceError) {
-            return { success: false, error: workspaceError.error };
+            return { success: false, ...workspaceError };
         }
 
         // The subscribe's org-services fetch alone measured 43.5s cold — the
@@ -156,7 +155,7 @@ async function runAdd(
         deps.onProgress?.(OPERATION_STAGES.gettingCode.label);
         const installed = await cloneAndInstall(project, entry, deps);
         if ('error' in installed) {
-            return { success: false, error: installed.error };
+            return { success: false, ...installed };
         }
 
         // Add door: the cloned repo's config layout MUST match what the catalog
@@ -208,28 +207,25 @@ async function runAdd(
 
         if (!deployed.ok) {
             const name = resolveDisplayName(entry, resolveDeployInputs(project, entry));
-            const reason = readableFailure(deployed.error, deps.logger);
-            await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
+            const { error, agentDetail } = deployed;
+            await persistOutcome(project, entry, errorOutcome(entry, error, name), deps);
             // A failed add links too: its removal must still take the system with it.
             if (linkBroughtSystem(project, entry.id, deps.catalog)) await deps.saveProject(project);
-            return { success: false, error: reason };
+            return { success: false, error, agentDetail };
         }
 
         await persistOutcome(project, entry, deployed.outcome, deps);
         if (linkBroughtSystem(project, entry.id, deps.catalog)) await deps.saveProject(project);
         const listed = await listSystemsAfterDeploy(project, entry, deps);
-        await installIfAppManagement(project, entry, deps, {
+        const notInstalled = await installIfAppManagement(project, entry, deps, {
             componentPath: installed.path,
             since,
         });
-        return withWarnings(
-            deployed.warning,
-            listed,
-            await republishIfProvided(project, entry.id, deps),
-        );
+        const republish = await republishIfProvided(project, entry.id, deps);
+        return { ...withWarnings(deployed.warning, listed, republish), ...rawFrom(deployed.agentDetail, notInstalled) };
     } catch (error) {
         deps.logger.error('[AppBuilderComponent Runner] add failed', error as Error);
-        return { success: false, error: readableFailure(toError(error).message, deps.logger) };
+        return runFailed(plainLine`Couldn't finish adding ${plainName(entry.name)}`, error);
     }
 }
 
@@ -255,7 +251,8 @@ async function addBoundSystemFirst(
     if (!result.success) {
         return {
             success: false,
-            error: `Could not add ${system.name}, which ${entry.name} needs: ${result.error}`,
+            error: plainLine`Could not add ${plainName(system.name)}, which ${plainName(entry.name)} needs: ${result.error ?? plain('it was not added.')}`,
+            agentDetail: result.agentDetail,
         };
     }
     return { success: true, added: true };
@@ -315,21 +312,14 @@ function layoutMismatchError(
     entry: AppBuilderComponentCatalogEntry,
     expected: AppConfigLayout,
     detected: AppConfigLayout | undefined,
-): string {
+): PlainText {
+    const name = plainName(entry.name);
     const found =
         detected === undefined
-            ? 'its app.config.yaml declares neither (missing, unparseable, or empty)'
-            : `its app.config.yaml is ${detected}-shaped`;
+            ? plain('its app.config.yaml declares neither (missing, unparseable, or empty)')
+            : plainLine`its app.config.yaml is ${plainName(detected)}-shaped`;
     if (expected === 'standalone') {
-        return (
-            `"${entry.name}" is not a standalone App Builder app — ${found}. A standalone ` +
-            `integration must declare runtime packages under application.runtimeManifest ` +
-            `so its deploy can be package-isolated in the shared workspace.`
-        );
+        return plainLine`"${name}" is not a standalone App Builder app — ${found}. A standalone integration must declare runtime packages under application.runtimeManifest so its deploy can be package-isolated in the shared workspace.`;
     }
-    return (
-        `"${entry.name}" is not an extension-layout App Builder app — ${found}. An ` +
-        `extension integration must declare a root extensions: map in app.config.yaml ` +
-        `(the App Management shape).`
-    );
+    return plainLine`"${name}" is not an extension-layout App Builder app — ${found}. An extension integration must declare a root extensions: map in app.config.yaml (the App Management shape).`;
 }

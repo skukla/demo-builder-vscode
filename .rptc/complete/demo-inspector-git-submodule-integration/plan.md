@@ -123,7 +123,7 @@ Demo inspector has been extracted from citisignal-nextjs into its own repository
 private readonly COMPONENT_REPOS: Record<string, string> = {
     'citisignal-nextjs': 'skukla/citisignal-nextjs',
     'commerce-mesh': 'skukla/commerce-mesh',
-    'integration-service': 'skukla/kukla-integration-service',
+    'integration-service': 'skukla/acme-integration-service',
     'demo-inspector': 'skukla/demo-inspector',  // NEW
 };
 

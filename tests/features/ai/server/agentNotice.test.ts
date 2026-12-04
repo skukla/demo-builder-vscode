@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { AGENT_PREFIX, agentNotice } from '@/features/ai/server/agentNotice';
+import { plain } from '@/core/utils/plainText';
 
 const SERVER_DIR = join(__dirname, '..', '..', '..', '..', 'src', 'features', 'ai', 'server');
 // "Demo Builder: <Command>" is how VS Code names this extension's commands and
@@ -17,7 +18,7 @@ const OLD_SPELLINGS = [/['"`]Agent: /, /Demo Builder — /, /Demo Builder: \$\{/
 describe('agentNotice', () => {
     // Step-07 A2 (owner, 2026-11-13): "Agent: ", never a middle dot, which reads as AI-written.
     it('opens with the word and a colon', () => {
-        expect(agentNotice('Resetting the storefront')).toBe('Agent: Resetting the storefront');
+        expect(agentNotice(plain('Resetting the storefront'))).toBe('Agent: Resetting the storefront');
         expect(AGENT_PREFIX).toBe('Agent:');
         expect(AGENT_PREFIX).not.toContain('\u00b7');
     });

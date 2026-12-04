@@ -1,6 +1,6 @@
 # Unify API provisioning at rebuild + prefetch the org-API picker
 
-> **✅ SHIPPED 2026-07-15 in `830e17f2`** — BOTH changes. Change 1: `enableMeshApi` and the
+> **✅ SHIPPED 2026-07-15 in `c2ac35e4`** — BOTH changes. Change 1: `enableMeshApi` and the
 > in-modal subscribe deleted; every kind commits + closes immediately, APIs subscribe at the
 > rebuild. Change 2: the prefetch fires on modal open (`AddIntegrationFlowModal.tsx:235`) and
 > `CACHE_TTL.ORG_SERVICES` went 5min → 30min. Moved to `.rptc/complete/` on 2026-07-31.
@@ -162,7 +162,7 @@ With both Change-2 items shipped, the ~7s is elsewhere:
    ORG_SERVICES never affected the org-list fetches being measured here.
 3. **`isAuthenticated` at 3.8s — DIAGNOSED 2026-07-31. Not a failure; a CLI spawn.**
 
-   **Correction first:** an earlier note here (and commit `9c8ea636`) claimed "the first attempt
+   **Correction first:** an earlier note here (and commit `07a63841`) claimed "the first attempt
    fails silently and the retry succeeds". That is FALSE — a misreading of
    `[Retry Strategy] Command succeeded after 3.7s (attempt 1/2)`. The logging condition is
    `attempt > 1 || duration > SLOW_COMMAND_THRESHOLD` (`retryStrategyManager.ts:152`), and

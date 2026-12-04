@@ -237,7 +237,7 @@ describe('third-party opt-out (the one code point for every seam)', () => {
     it('resolveAvailableMcpToolIds drops the tool with the setting — skills gate with it', () => {
         // The bundled ai-defaults flags playwright as thirdParty; with the
         // package installed and the setting OFF, the tool id must vanish,
-        // which is what gates the three Playwright-driving skills.
+        // which is what gates the Playwright-driving skills.
         setThirdPartyToolsResolver(() => false);
         const ids = resolveAvailableMcpToolIds(edsProject, ['@playwright/mcp']);
         expect(ids.has('playwright')).toBe(false);

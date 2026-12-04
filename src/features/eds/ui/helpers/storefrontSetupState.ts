@@ -23,7 +23,9 @@
  */
 
 import { expectationFor } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
+import type { ErrorCode } from '@/types/errorCodes';
 import type { WizardState } from '@/types/webview';
 import type {
     OperationPosition,
@@ -55,9 +57,7 @@ export type StorefrontSetupPhase =
     | 'completed'
     | 'error';
 
-/**
- * Internal state for setup progress tracking
- */
+/** Internal state for setup progress tracking */
 export interface StorefrontSetupState {
     phase: StorefrontSetupPhase;
     /** Line 1 while the run works: the step, from the stage table. */
@@ -70,16 +70,15 @@ export interface StorefrontSetupState {
     /** When the run began, for the screen's clock. */
     startedAt?: number;
     progress: number;
-    error?: string;
+    error?: PlainText;
+    errorCode?: ErrorCode; // as the push's `code`: which failure offers a way on of its own (AI-87)
     /**
-     * Non-fatal reasons product detail pages will not work.
-     *
-     * The completed screen used to hardcode "Storefront Published" and render
-     * nothing from the completion payload — so a storefront that could not serve
-     * a single PDP looked identical to a healthy one. The extension had been
-     * sending the explanation since 2026-07-28; nothing displayed it.
+     * Non-fatal reasons product detail pages will not work. The completed screen used to
+     * hardcode "Storefront Published" and render nothing from the completion payload — so a
+     * storefront that could not serve a single PDP looked identical to a healthy one. The
+     * extension had been sending the explanation since 2026-07-28; nothing displayed it.
      */
-    warnings?: string[];
+    warnings?: PlainText[];
     githubAppData?: StorefrontGitHubAppRequiredPayload;
     // StorefrontSetupPartialState lives in @/types/webviewRequests — ONE
     // declaration with the cancel request's handler (this file used to carry a
@@ -253,6 +252,7 @@ export function applyError(
         phase: 'error',
         message: data.message || 'An error occurred',
         error: data.error,
+        ...(data.code ? { errorCode: data.code } : {}),
     };
 }
 
@@ -261,7 +261,7 @@ export function applyIncompleteConfig(prev: StorefrontSetupState): StorefrontSet
     return {
         ...prev,
         phase: 'error',
-        error: 'Storefront configuration is incomplete — go back and finish the Storefront step.',
+        error: plain('Storefront configuration is incomplete — go back and finish the Storefront step.'),
     };
 }
 

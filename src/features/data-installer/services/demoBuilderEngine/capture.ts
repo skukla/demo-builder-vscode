@@ -33,17 +33,18 @@
  */
 
 import { STORE_CONFIG_KIND } from '../datapackCatalog';
+import { withOwnYesNo } from './attributeInputs';
 import { captureB2b } from './captureB2b';
 import { capturePromotions } from './capturePromotions';
 import type { CreatedObject } from './installRecord';
 import { type KindContext, segment } from './kindContext';
 import { ancestorIds, attributePackForm, categoryPackForm, productPackForm } from './packForm';
 import { packRootOf } from './packRoot';
-import { withPackSwatch } from './swatchCarry';
 import { GIFT_CARD_KIND } from './productKinds';
 import { type ProductLookups, type StoreCategory, productLookups } from './productLookups';
 import { captureSettings } from './storeConfigKind';
 import { knowingSkus, onceInventory, productsOf, readBySku, readCopies } from './storeCopies';
+import { withPackSwatch } from './swatchCarry';
 import type { CommerceProduct, CommerceSetAttribute } from '@/types/commerceWire';
 
 /** The set and the source every store has, which a pack never carries (export spec §1). */
@@ -126,7 +127,8 @@ function renamedTop(rows: Array<{ category: Row }>, rootName: string): Array<{ c
 
 /**
  * The user-defined attributes named, with their options; Commerce's own are every store's. A swatch
- * keeps the installed version's type and colours, which the store cannot answer (`swatchCarry.ts`).
+ * keeps the installed version's type and colours, which the store cannot answer (`swatchCarry.ts`); a
+ * yes/no one has Yes and No alone, never the installed version's options (`withOwnYesNo`).
  */
 async function captureAttributes(lk: ProductLookups, codes: Set<string>, installed: unknown): Promise<{ rows: unknown[]; codes: Set<string> }> {
     const packRows = new Map(rowsOf(installed).map((row) => [fieldOf(row, 'attribute', 'attribute_code'), row]));
@@ -135,7 +137,7 @@ async function captureAttributes(lk: ProductLookups, codes: Set<string>, install
     for (const code of codes) {
         const attribute = await lk.attribute(code).catch(() => undefined);
         if (!attribute?.is_user_defined) continue;
-        rows.push(withPackSwatch(attributePackForm({ attribute_code: code, ...attribute }), packRows.get(code)));
+        rows.push(withPackSwatch(attributePackForm(withOwnYesNo({ attribute_code: code, ...attribute })), packRows.get(code)));
         kept.add(code);
     }
     return { rows, codes: kept };

@@ -7,8 +7,10 @@
 
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { edsConfigStringDefaults } from '../helpers/edsConfigDefaults';
+import { afterAccountSwitch } from '../helpers/switchedGitHubAccount';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import type { PlainText } from '@/core/utils/plainText';
 import type { WizardState, EDSConfig } from '@/types/webview';
 import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload, GitHubUser } from '@/types/webviewPayloads';
 
@@ -45,7 +47,7 @@ interface UseGitHubAuthReturn {
     /** GitHub orgs the user is a member of */
     orgs: string[];
     /** Error message if auth failed */
-    error?: string;
+    error?: PlainText;
     /** Start OAuth flow */
     startOAuth: () => void;
     /** Check current auth status */
@@ -90,6 +92,11 @@ export function useGitHubAuth({
     // Use ref to access latest updateGitHubAuth without triggering effect re-runs
     const updateGitHubAuthRef = useRef(updateGitHubAuth);
     updateGitHubAuthRef.current = updateGitHubAuth;
+    // The last account shown: signing in clears the state's own while it runs.
+    const loginRef = useRef(githubAuth?.user?.login);
+    if (githubAuth?.user) loginRef.current = githubAuth.user.login;
+    const switchedToRef = useRef<(user: GitHubUser) => void>(() => undefined);
+    switchedToRef.current = (user) => updateState(afterAccountSwitch(edsConfig, loginRef.current, user));
 
     /**
      * Check current GitHub auth status
@@ -152,6 +159,11 @@ export function useGitHubAuth({
             // Auth complete
             setIsChecking(false);
             setOrgs(authData.orgs ?? EMPTY_ORGS);
+
+            if (authData.user && authData.user.login !== loginRef.current) {
+                switchedToRef.current(authData.user);
+                return;
+            }
 
             updateGitHubAuthRef.current({
                 isAuthenticated: authData.isAuthenticated,

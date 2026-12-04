@@ -100,7 +100,7 @@ describe('apply', () => {
             throw new Error('Commerce answered 400 for sharedCatalog: no');
         });
         const applied = await sharedCatalogsSetup.apply({ commerce, ...DEPS });
-        expect(applied.rejected).toEqual(['Create the shared catalog Harbor Catalog: Commerce answered 400 for sharedCatalog: no']);
+        expect(applied.rejected).toEqual(["Couldn't create the shared catalog Harbor Catalog."]);
         expect(applied.record).toBeUndefined();
     });
 });
@@ -196,7 +196,7 @@ describe('undo', () => {
         const commerce = store(9, { groupCustomers: () => Promise.reject(new Error('Commerce answered 503')) }, WITH_HARBOR);
         const undone = await sharedCatalogsSetup.undo({ commerce, ...DEPS }, { kind: 'shared-catalogs', catalogs: [RECORDED] });
         expect(commerce.send).not.toHaveBeenCalled();
-        expect(undone.rejected).toEqual(['Undo the shared catalog Harbor Catalog: Commerce answered 503']);
+        expect(undone.rejected).toEqual(["Couldn't undo the shared catalog Harbor Catalog."]);
     });
 
     it('names a kept catalog as the store calls it now', async () => {
@@ -210,6 +210,6 @@ describe('undo', () => {
         const commerce = store(9, { products: { items: 'unexpected' } }, WITH_HARBOR);
         const undone = await sharedCatalogsSetup.undo({ commerce, ...DEPS }, { kind: 'shared-catalogs', catalogs: [RECORDED] });
         expect(commerce.send).not.toHaveBeenCalled();
-        expect(undone.rejected).toEqual(["Undo the shared catalog Harbor Catalog: Commerce answered the catalog's products in a shape Demo Builder does not read."]);
+        expect(undone.rejected).toEqual(["Couldn't undo the shared catalog Harbor Catalog: Commerce answered the catalog's products in a shape Demo Builder does not read."]);
     });
 });

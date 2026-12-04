@@ -14,6 +14,8 @@ import type { ComponentOperation } from '../hooks/useComponentOperation';
 import type { OperationRunnerControls } from '@/core/ui/hooks/useOperationRunner';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DESTINATION_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
+import { destinationLabel } from '@/features/dashboard/services/destinationLabel';
 import type { DestinationRef } from '@/types/webviewRequests';
 
 /**
@@ -31,8 +33,8 @@ export const MESH_OPERATION: Omit<ComponentOperation, 'run' | 'resume'> = {
     message: 'deployMesh',
     title: 'Deploying API Mesh',
     thing: 'API Mesh',
-    failureTitle: "Couldn't Deploy API Mesh",
-    successTitle: 'API Mesh Deployed',
+    failureTitle: plain("Couldn't Deploy API Mesh"),
+    successTitle: plain('API Mesh Deployed'),
 };
 
 /** The project and workspace the destination journey settled on. */
@@ -107,12 +109,7 @@ export function useIntegrationsScreenActions(
     // into the same modal every other operation here uses (PL-59 slice 5).
     const handleDestinationChosen = useCallback(
         (chosen: ChosenDestination): void => {
-            const target = [
-                chosen.project.title ?? chosen.project.name,
-                chosen.workspace.title ?? chosen.workspace.name,
-            ]
-                .filter(Boolean)
-                .join(', ');
+            const target = destinationLabel(chosen.project, chosen.workspace);
             startOperation({
                 id: DESTINATION_OPERATION_ID,
                 name: target,
@@ -122,8 +119,8 @@ export function useIntegrationsScreenActions(
                 title: 'Changing Destination',
                 thing: 'Destination',
                 subject: target,
-                failureTitle: "Couldn't Change the Destination",
-                successTitle: 'Destination Changed',
+                failureTitle: plain("Couldn't Change the Destination"),
+                successTitle: plain('Destination Changed'),
             });
             closeDestination();
         },

@@ -45,7 +45,7 @@ import '@/core/ui/styles/integration-cards.css';
 import '@/core/ui/styles/add-card.css';
 // .modal-* — the shared Modal shell.
 import '@/core/ui/styles/modal.css';
-// The shared UI vocabulary — 19 small families. Seven of the eight entries.
+// The shared UI vocabulary — small families most entries import.
 import '@/core/ui/styles/shared-ui.css';
 // `CardActionsMenu`'s labelled "More ▾" trigger, wherever the menu renders.
 import '@/core/ui/styles/menu-trigger.css';

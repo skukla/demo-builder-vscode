@@ -25,7 +25,7 @@ import { readCwdPreamble, resolveScopedProjectDir } from './connectionScope';
 import { askChatForConsent } from './consentViaChat';
 import { probeSocket } from './mcpSocketDiscovery';
 import { asRawText } from './mcpToolResult';
-import { declaredReadOnly } from './mcpToolServer';
+import { declaredReadOnly, waitsForConfirm } from './mcpToolServer';
 import { progressLabel, SERVER_DISPLAY_NAME } from './toolDisplayName';
 import {
     fingerprintArgs,
@@ -235,6 +235,8 @@ function withToolLogging(
         run: (report: PhaseSink) => Promise<any>,
         /** The call's arguments, so the notification can name what it acts on. */
         args?: Record<string, unknown>,
+        /** The tool does nothing until it is confirmed ({@link waitsForConfirm}). */
+        waits?: boolean,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ) => Promise<any>,
     consentGate?: (
@@ -253,6 +255,7 @@ function withToolLogging(
             // Read ONCE at registration: the declaration is static, and re-deriving
             // it per call would invite someone to make it dynamic later.
             const readOnly = declaredReadOnly(schema);
+            const waits = waitsForConfirm(name, schema);
             server.registerTool(
                 name,
                 strictifyWriteSchema(name, schema),
@@ -390,6 +393,7 @@ function withToolLogging(
                                     name,
                                     (report) => withPhaseSinks([mcpSink, report], () => handler(args)),
                                     args,
+                                    waits,
                                 );
                         } else {
                             invoke = () => withPhaseSinks([mcpSink], () => handler(args));
@@ -447,6 +451,7 @@ export interface InExtensionMcpServerOptions {
         toolName: string,
         run: (report: (message: string) => void) => Promise<unknown>,
         args?: Record<string, unknown>,
+        waits?: boolean,
     ) => Promise<unknown>;
     /**
      * Native consent for destructive calls (injected — this module stays

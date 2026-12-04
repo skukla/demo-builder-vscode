@@ -211,7 +211,7 @@ argument as step 5.
 ### Step 5 is the durable half, and it inherits a live dependency
 
 `export_project_settings` was leaking `componentConfigs` into a file stamped
-secret-free. **That is fixed** — `12f4b802`, 2026-08-11: `createExportSettings`
+secret-free. **That is fixed** — `345aa541`, 2026-08-11: `createExportSettings`
 in `settingsSerializer.ts` now calls `stripSecretValues` when `includeSecrets` is
 false. (Cited by symbol on purpose. This line was `:169` when written and was `:171`
 an hour later; a precise-looking line number reads as more reliable and is less.) (Filed and fixed the same day; the
@@ -321,7 +321,7 @@ field that exists — rather than an error message pointing at nothing.
 - `.rptc/plans/data-installer/HANDOFF.md` — the feature this unblocks
 - `src/features/components/config/envVarKeys.ts` — `SECRET_ENV_KEYS` and why the
   list exists
-- `12f4b802` — the `includeSecrets` export leak, fixed 2026-08-11. Its backlog
+- `345aa541` — the `includeSecrets` export leak, fixed 2026-08-11. Its backlog
   item (`2026-08-11-export-settings-ignores-include-secrets.md`) describes a bug
   that no longer exists and is queued for archiving. What survives the fix is the
   dependency on `SECRET_ENV_KEYS`, which step 5 addresses.

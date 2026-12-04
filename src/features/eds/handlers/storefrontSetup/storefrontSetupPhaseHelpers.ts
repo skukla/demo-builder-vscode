@@ -17,6 +17,7 @@ import {
 } from '../../services/appInstallationResolver';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontGitHubAppRequiredPayload, StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
@@ -56,7 +57,7 @@ export async function checkGitHubAppForExistingRepo(
         awaitRegistration: options.afterReset === true,
     });
 
-    // An inner 400 says nothing either way (EDS-23): skukla/kukla-tailspin read
+    // An inner 400 says nothing either way (EDS-23): skukla/acme-tailspin read
     // 400 before the App covered it and after. Phase 3 asks the code endpoint,
     // whose x-error does say, so this gate hands the question on instead of
     // failing a setup that may be fine.
@@ -74,7 +75,7 @@ export async function checkGitHubAppForExistingRepo(
     if (outcome.kind === 'undetermined') {
         return {
             success: false,
-            error: buildUndeterminedAppCheckError(repoInfo, outcome.httpStatus, outcome.noCredential),
+            error: buildUndeterminedAppCheckError(repoInfo, outcome.httpStatus, outcome.noCredential, outcome.codeStatus),
             ...repoInfo,
         };
     }
@@ -90,7 +91,7 @@ export async function checkGitHubAppForExistingRepo(
         // OUTER (HTTP 404, no `code.status`): Helix has no site for this repo at
         // all — and `/status` reports on the SITE, not the App. It says nothing
         // about whether AEM Code Sync is installed. Measured on
-        // skukla/kukla-bodea 2026-08-20: GitHub listed the repo under the
+        // skukla/acme-bodea 2026-08-20: GitHub listed the repo under the
         // installation and this endpoint 404'd anyway.
         //
         // Both used to land on the install dialog, so a user with the App
@@ -120,8 +121,8 @@ export async function checkGitHubAppForExistingRepo(
         // where 401 means the site exists (auth is checked before existence) and
         // 404 means it does not:
         //
-        //   skukla/kukla-bodea       404   <- App installed, freshly reset, no site
-        //   skukla/kukla-citisignal  401
+        //   skukla/acme-bodea       404   <- App installed, freshly reset, no site
+        //   skukla/acme-citisignal  401
         //   skukla/demo-builder-test 401   <- registered, nothing published
         //   adobe/helix-website      401
         //
@@ -234,14 +235,12 @@ export async function pauseForGitHubApp(
         context.logger,
         { signal: options.signal, probe: options.probe },
     );
-    if (verdict === 'aborted') throw new Error('Operation cancelled');
+    if (verdict === 'aborted') throw new PlainError(plain('Operation cancelled'));
     if (verdict === 'timed-out') {
         const minutes = Math.round(TIMEOUTS.EDS_CODE_SYNC_INSTALL_WAIT / (60 * 1000));
         return {
             success: false,
-            error:
-                `Waited ${minutes} minutes for the AEM Code Sync GitHub App on ${repo} and did ` +
-                'not see it installed. Install the App, then select Retry.',
+            error: plainLine`Waited ${minutes} minutes for the AEM Code Sync GitHub App on ${plainName(repo)} and did not see it installed. Install the App, then select Retry.`,
             ...repoInfo,
         };
     }

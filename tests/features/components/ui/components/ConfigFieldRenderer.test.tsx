@@ -12,6 +12,7 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import '@testing-library/jest-dom';
 import { ConfigFieldRenderer } from '@/features/components/ui/components/ConfigFieldRenderer';
 import { UniqueField } from '@/features/components/ui/hooks/useComponentConfig';
+import { plain } from '@/core/utils/plainText';
 
 // Helper to render with Spectrum Provider
 const renderWithProvider = (ui: React.ReactElement) => {
@@ -92,7 +93,7 @@ describe('ConfigFieldRenderer', () => {
                 <ConfigFieldRenderer
                     field={textField}
                     value=""
-                    error="This field is required"
+                    error={plain('This field is required')}
                     isTouched={true}
                     onUpdate={mockOnUpdate}
                 />
@@ -106,7 +107,7 @@ describe('ConfigFieldRenderer', () => {
                 <ConfigFieldRenderer
                     field={textField}
                     value=""
-                    error="This field is required"
+                    error={plain('This field is required')}
                     isTouched={false}
                     onUpdate={mockOnUpdate}
                 />

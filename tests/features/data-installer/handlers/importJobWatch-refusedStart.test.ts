@@ -13,7 +13,8 @@ beforeEach(() => {
 });
 
 describe('a start the service refuses', () => {
-    it('reports the service reason and records no job', async () => {
+    // PL-124 slice 5: the service's reason is its own words, for agents; the SC reads ours.
+    it('reports the service reason to agents, its own sentence to the SC, and records no job', async () => {
         const { context, stores } = makeImportHarness();
         stubEngine({
             validateImport: jest.fn().mockResolvedValue({ valid: false, reason: 'unknown pack' }),
@@ -23,7 +24,7 @@ describe('a start the service refuses', () => {
 
         const result = await importHandlers['start-datapack-import'](context, PAYLOAD);
 
-        expect(result).toEqual({ success: false, error: 'unknown pack' });
+        expect(result).toEqual({ success: false, error: 'The Data Installer rejected this install request.', agentDetail: 'unknown pack' });
         expect(stores.peek('dataInstaller.import.current')).toBeUndefined();
     });
 
@@ -50,7 +51,8 @@ describe('a start the service refuses', () => {
 
         const result = await importHandlers['start-datapack-import'](context, PAYLOAD);
 
-        expect(result).toMatchObject({ success: false, error: 'runtime 503' });
+        // A thrown message no one here wrote: the caller's sentence, the raw words for agents.
+        expect(result).toMatchObject({ success: false, error: 'The install could not be started.', agentDetail: 'runtime 503' });
     });
 
     it('uses the operation-specific wording when the thrown value is not an Error', async () => {

@@ -36,7 +36,7 @@ must not leave a tile stuck on "Creating…" forever.
 
 - **Part 1:** the projects list watches `*/.demo-builder.json` under the projects root
   and reloads once after a burst of writes.
-- **Part 2, first attempt (`13cf5a4f2`), did not work.** It saved a new project as
+- **Part 2, first attempt (`bacf66af6`), did not work.** It saved a new project as
   `creating` and read that back. A project's status is never written to its file:
   `projectFileLoader` sets `stopped` (or `running`) on every load. So no tile could
   ever say "Creating", and the "Creation didn't finish" reading of `error` was
@@ -64,8 +64,8 @@ must not leave a tile stuck on "Creating…" forever.
 
 ## Shipped so far
 
-- 2026-10-16  fix(projects-dashboard): show projects an agent is building, and refresh on change (`13cf5a4f2`)
-- 2026-10-16  fix(projects-dashboard): show an agent's creation from its start; create_project adopts an existing storefront (`6958aff36`)
-- 2026-10-16  fix(ui): in-progress states are blue on every surface (`9b2746e82`)
-- 2026-10-19  Reassessed 2026-10-19 (loop): fixed by 13cf5a4f2, 6958aff36 and 9b2746e82; built, waiting on the release check
+- 2026-10-16  fix(projects-dashboard): show projects an agent is building, and refresh on change (`bacf66af6`)
+- 2026-10-16  fix(projects-dashboard): show an agent's creation from its start; create_project adopts an existing storefront (`f3af32181`)
+- 2026-10-16  fix(ui): in-progress states are blue on every surface (`e0e5259e5`)
+- 2026-10-19  Reassessed 2026-10-19 (loop): fixed by bacf66af6, f3af32181 and e0e5259e5; built, waiting on the release check
 - 2026-11-20  Released in v1.0.0-beta.153

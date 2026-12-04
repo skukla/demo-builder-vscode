@@ -12,11 +12,13 @@
  * from the orchestrator module are type-only, so there is no runtime cycle.
  */
 
+import { explainAdobeAccessFailure } from './authenticationErrorFormatter';
 import type {
     ConsoleWorkspace,
     TeardownContext,
     TeardownDeps,
     TeardownEventsClient,
+    TeardownItem,
 } from './consoleProjectTeardown';
 import {
     parseProviderBinding,
@@ -25,6 +27,8 @@ import {
 } from './eventProviderBinding';
 import { isEventsAccessDenied, type RawProvider } from './ioEventsTransport';
 import type { WorkspaceS2SCredentialIds } from './types';
+import { failureSentence, knownCause, type KnownCause } from '@/core/utils/failureSentence';
+import { knownPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -39,6 +43,25 @@ export const PROPAGATION_RETRY_DELAYS: readonly number[] = [2_000, 5_000, 10_000
 /** Human-readable message for a collected item; never includes auth material. */
 export function errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * A Console or Events refusal whose cause is known. The wider reader, not
+ * `explainMissingDeveloperAccess`: this teardown does not look again after a timeout, as a
+ * workspace's delete does, so the timeout is the cause to say.
+ */
+const knownRefusal: KnownCause = (error) =>
+    explainAdobeAccessFailure(errorMessage(error)) ?? knownPlain(error);
+
+/**
+ * Why an item failed, both ways: Adobe's words in `error`, and ours in `said` when there are any.
+ * With `step`, the item's own failure was a step of its removal, which both name.
+ */
+export function failedItem(error: unknown, step?: PlainText): Pick<TeardownItem, 'outcome' | 'error' | 'said'> {
+    const raw = errorMessage(error);
+    return step
+        ? { outcome: 'failed', error: `${step}: ${raw}`, said: failureSentence(step, error, knownRefusal) }
+        : { outcome: 'failed', error: raw, said: knownCause(error, knownRefusal) };
 }
 
 /**
@@ -154,12 +177,13 @@ async function discoverProviderPartitions(
             kind: 'provider',
             id: 'provider-discovery',
             label: 'Event provider discovery',
-            outcome: 'failed',
-            error: errorMessage(error),
+            ...failedItem(error, plain('Could not list the event providers')),
         });
         return undefined;
     }
 }
+
+const NO_CREDENTIAL = plain('No usable workspace credential to delete this provider');
 
 /**
  * Create + subscribe a credential for every provider-bearing workspace that
@@ -192,8 +216,7 @@ async function escalateCredentialLessWorkspaces(
                 kind: 'workspace',
                 id: workspaceId,
                 workspaceName,
-                outcome: 'failed',
-                error: `Could not create a workspace credential: ${errorMessage(error)}`,
+                ...failedItem(error, plain('Could not create a workspace credential')),
             });
             for (const binding of bindings) {
                 ctx.items.push({
@@ -202,7 +225,8 @@ async function escalateCredentialLessWorkspaces(
                     label: binding.label,
                     workspaceName,
                     outcome: 'failed',
-                    error: 'No usable workspace credential to delete this provider',
+                    error: NO_CREDENTIAL,
+                    said: NO_CREDENTIAL,
                 });
             }
         }
@@ -229,8 +253,7 @@ async function deleteWorkspaceRegistrations(
             kind: 'workspace',
             id: workspaceId,
             workspaceName,
-            outcome: 'failed',
-            error: `Could not list event registrations: ${errorMessage(error)}`,
+            ...failedItem(error, plain('Could not list event registrations')),
         });
         return;
     }
@@ -250,8 +273,7 @@ async function deleteWorkspaceRegistrations(
                 id: registration.id,
                 label: registration.name,
                 workspaceName,
-                outcome: 'failed',
-                error: errorMessage(error),
+                ...failedItem(error),
             });
         }
     }
@@ -286,8 +308,7 @@ async function deleteWorkspaceProviders(
                 id: binding.providerId,
                 label: binding.label,
                 workspaceName,
-                outcome: 'failed',
-                error: errorMessage(error),
+                ...failedItem(error),
             });
         }
     }

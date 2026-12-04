@@ -8,7 +8,7 @@ one-app guard so there is exactly one add/remove system supporting N integration
 **Prerequisites:** Steps 01–04.
 
 **Reuse / surgical anchors (verified 2026-07-15):**
-- `src/features/app-builder/services/appComponentManager.ts` — the one-app guard (module since DELETED, `4c85a15d`)
+- `src/features/app-builder/services/appComponentManager.ts` — the one-app guard (module since DELETED, `1a185406`)
   (`if (getAppBuilderInstance(project)) return {…'already has a custom integration'}`); `:149-152` add;
   `:202-230` `removeAppComponent` (clears singular `appState`).
 - `src/features/app-builder/services/appBuilderComponentRunner.ts:240` `addAppBuilderComponent`,

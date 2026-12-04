@@ -18,6 +18,7 @@ import type { ComponentOperationControls } from '../../hooks/useComponentOperati
 import { AssignErpProductsModal } from '../AssignErpProductsModal';
 import type { ProgressModalNextStep } from '@/core/ui/components/feedback/OperationProgressModal';
 import { ConfirmActionDialog } from '@/core/ui/components/ui/ConfirmActionDialog';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { ErpDemoControlTarget } from '@/features/dashboard/ui/hooks/useErpDemoControls';
 import type { ErpProductSelection } from '@/types/erpAssign';
 import type { OperationOffer } from '@/types/webviewPayloads';
@@ -83,8 +84,8 @@ export function useErpAssignDialogs(operations: ComponentOperationControls): Erp
                 payload: { erp: target.erp, selection, confirm: true },
                 title: `Assigning Products to ${target.name}`,
                 thing: target.name,
-                failureTitle: `Couldn't Assign Products to ${target.name}`,
-                successTitle: `Products Assigned to ${target.name}`,
+                failureTitle: plainLine`Couldn't Assign Products to ${plainName(target.name)}`,
+                successTitle: plainLine`Products Assigned to ${plainName(target.name)}`,
             });
         },
         [start],
@@ -98,8 +99,8 @@ export function useErpAssignDialogs(operations: ComponentOperationControls): Erp
                 payload: { erp: undoing.erp, confirm: true },
                 title: `Undoing ${undoing.name}'s Last Assignment`,
                 thing: `${undoing.name}'s Last Assignment`,
-                failureTitle: `Couldn't Undo ${undoing.name}'s Last Assignment`,
-                successTitle: `${undoing.name}'s Last Assignment Undone`,
+                failureTitle: plainLine`Couldn't Undo ${plainName(undoing.name)}'s Last Assignment`,
+                successTitle: plainLine`${plainName(undoing.name)}'s Last Assignment Undone`,
             });
         }
         setUndoing(null);
@@ -117,11 +118,11 @@ export function useErpAssignDialogs(operations: ComponentOperationControls): Erp
                     : 'Removing erp_owner from Attribute Sets',
                 thing: 'Attribute Sets',
                 failureTitle: adding
-                    ? "Couldn't Add erp_owner to Attribute Sets"
-                    : "Couldn't Remove erp_owner from Attribute Sets",
+                    ? plain("Couldn't Add erp_owner to Attribute Sets")
+                    : plain("Couldn't Remove erp_owner from Attribute Sets"),
                 successTitle: adding
-                    ? 'erp_owner Added to Attribute Sets'
-                    : 'erp_owner Removed from Attribute Sets',
+                    ? plain('erp_owner Added to Attribute Sets')
+                    : plain('erp_owner Removed from Attribute Sets'),
             });
         }
         setSets(null);

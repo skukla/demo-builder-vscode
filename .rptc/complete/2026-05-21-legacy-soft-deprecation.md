@@ -41,7 +41,7 @@
 
 ## Provenance
 
-This plan was produced during the post-Cycle-C audit (commit `5cfb4539` on `feature/ai-layer-cycle-c`, 2026-05-21). The audit inventoried every `@deprecated`, `legacy`, `backward compatibility`, and `Kept for compatibility` reference in `src/`. The findings were **deferred** from that audit because the scope spans many features outside the AI Layer Pivot. This document captures the deferred work so it survives until a future cycle picks it up.
+This plan was produced during the post-Cycle-C audit (commit `60b60c39` on `feature/ai-layer-cycle-c`, 2026-05-21). The audit inventoried every `@deprecated`, `legacy`, `backward compatibility`, and `Kept for compatibility` reference in `src/`. The findings were **deferred** from that audit because the scope spans many features outside the AI Layer Pivot. This document captures the deferred work so it survives until a future cycle picks it up.
 
 ## Standing rule
 
@@ -266,7 +266,7 @@ migrate-then-delete."
 gone. Two items were deliberately deferred (caller migrations larger than the
 batch boundary), and a short list of clean follow-ups remains for a future
 cycle. Everything below reflects state on `develop` after PR #8 merged
-(merge commit `8144d59`).
+(merge commit `119a71c`).
 
 ### Done & merged to `develop`
 

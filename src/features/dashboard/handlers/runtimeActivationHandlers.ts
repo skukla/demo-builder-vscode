@@ -24,12 +24,18 @@
  */
 
 import { runGuards } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { deployWorkspaceId } from '@/features/app-builder/services/componentWorkspace';
 import {
+    ACTION_NAME_WORDS,
     ACTIVATION_ID,
+    ACTIVATION_ID_WORDS,
     RUNTIME_ACTION_NAME,
+    START_TIME_UNREAD,
     invokeRuntimeAction,
     invokeWebAction,
     listRuntimeActivations,
@@ -44,8 +50,9 @@ import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/ha
 import { toError } from '@/types/typeGuards';
 
 /** What a person reads when the namespace cannot be read. */
-const READ_FAILED =
-    "Could not read this project's Adobe Runtime namespace.";
+const READ_FAILED = plain(
+    "Could not read this project's Adobe Runtime namespace.",
+);
 
 /** The checks every read makes before touching Adobe, or the refusal. */
 async function openNamespaceRead(
@@ -54,17 +61,17 @@ async function openNamespaceRead(
 ): Promise<{ project: Project; adobe: NonNullable<Project['adobe']> } | { error: HandlerResponse }> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { error: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND } };
+        return { error: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND } };
     }
     const adobe = project.adobe;
     if (!adobe?.organization) {
-        return { error: { success: false, error: 'Project has no Adobe org context. Complete Adobe setup first.' } };
+        return { error: { success: false, error: plain('Project has no Adobe org context. Complete Adobe setup first.') } };
     }
     if (componentId && !project.appBuilderComponents?.[componentId]) {
         return {
             error: {
                 success: false,
-                error: `This project has no integration "${componentId}".`,
+                error: plainLine`This project has no integration "${plainName(componentId)}".`,
                 code: ErrorCode.COMPONENT_NOT_FOUND,
             },
         };
@@ -96,7 +103,7 @@ async function inNamespace<T>(
         return { success: true, data };
     } catch (error) {
         context.logger.warn(`[Runtime] Could not read the namespace: ${toError(error).message}`);
-        return { success: false, error: READ_FAILED };
+        return { success: false, error: READ_FAILED, ...agentDetailOf(error) };
     }
 }
 
@@ -116,8 +123,6 @@ export interface ListRuntimeActivationsPayload {
     includeTriggers?: boolean;
 }
 
-const ACTION_NAME_WORDS = 'An action name is <package>/<action>, in letters, digits, dots, dashes and underscores.';
-
 /**
  * Handle 'listRuntimeActivations' — recent activations in a Runtime namespace,
  * newest first: the project workspace's, or the workspace an integration deploys into.
@@ -130,11 +135,16 @@ export const handleListRuntimeActivations: MessageHandler<ListRuntimeActivations
     if ('error' in opened) return opened.error;
     const action = typeof payload?.action === 'string' && payload.action.trim() ? payload.action.trim() : undefined;
     if (action && !/^[A-Za-z0-9_./-]{1,120}$/u.test(action)) {
-        return { success: false, error: 'An action name is letters, digits, dots, dashes and slashes.', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('An action name is letters, digits, dots, dashes and slashes.'), code: ErrorCode.CONFIG_INVALID };
     }
     const since = typeof payload?.since === 'string' && payload.since.trim() ? payload.since.trim() : undefined;
     if (since && Number.isNaN(Date.parse(since))) {
-        return { success: false, error: '`since` is an ISO 8601 time, e.g. 2026-09-25T13:00:00Z.', code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: START_TIME_UNREAD,
+            agentDetail: '`since` is an ISO 8601 time, e.g. 2026-09-25T13:00:00Z.',
+            code: ErrorCode.CONFIG_INVALID,
+        };
     }
     return inNamespace(context, opened, payload?.componentId, async (deps, env) => ({
         activations: (await listRuntimeActivations(deps, env, {
@@ -180,7 +190,12 @@ export const handleInvokeRuntimeAction: MessageHandler<InvokeRuntimeActionPayloa
     }
     const params = payload?.payload;
     if (params !== undefined && (typeof params !== 'object' || params === null || Array.isArray(params))) {
-        return { success: false, error: '`payload` is a JSON object of the action\'s parameters.', code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: plain("The action's parameters are not in a form Demo Builder can send."),
+            agentDetail: '`payload` is a JSON object of the action\'s parameters.',
+            code: ErrorCode.CONFIG_INVALID,
+        };
     }
     const opened = await openNamespaceRead(context, payload?.componentId);
     if ('error' in opened) return opened.error;
@@ -203,14 +218,14 @@ export const handleInvokeRuntimeAction: MessageHandler<InvokeRuntimeActionPayloa
     }
     const auth = await resolveAppManagementAuth(opened.project, ServiceLocator.getAuthenticationService());
     if (!auth) {
-        return { success: false, error: 'Adobe sign-in required to call a web action.', code: ErrorCode.AUTH_REQUIRED };
+        return { success: false, error: plain('Adobe sign-in required to call a web action.'), code: ErrorCode.AUTH_REQUIRED };
     }
     const startedAt = new Date().toISOString();
     let web;
     try {
         web = await invokeWebAction(webUrl, auth, params ?? {}, fetch);
     } catch (error) {
-        return { success: false, error: `The web action did not respond: ${toError(error).message}` };
+        return failedInWords(context, plain('The web action did not respond'), error);
     }
     // The extra-logging header made Runtime keep the run; its newest activation is this one.
     return inNamespace(context, opened, payload?.componentId, async (deps, env) => {
@@ -236,7 +251,12 @@ export const handleReadRuntimeActivation: MessageHandler<{ componentId?: string;
 ): Promise<HandlerResponse> => {
     const activationId = payload?.activationId?.trim();
     if (!activationId || !ACTIVATION_ID.test(activationId)) {
-        return { success: false, error: 'Name the activation by its 32-character id (from list_runtime_activations).', code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: ACTIVATION_ID_WORDS,
+            agentDetail: 'Take the id from list_runtime_activations.',
+            code: ErrorCode.CONFIG_INVALID,
+        };
     }
     const opened = await openNamespaceRead(context, payload?.componentId);
     if ('error' in opened) return opened.error;

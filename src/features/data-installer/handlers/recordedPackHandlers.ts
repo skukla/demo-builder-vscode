@@ -15,6 +15,7 @@ import { readPackFromStore, writePackToStore } from '../services/datapackTransfe
 import { type PackReads, checkRecordedPack, packReadsVia } from '../services/recordedPack';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { openLibraryWriter } from './libraryWriter';
+import { plain } from '@/core/utils/plainText';
 import type { ProjectDatapack } from '@/types/datapack';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
@@ -58,7 +59,7 @@ export const recordedPackHandlers = defineHandlers({
         payload?: CheckRecordedDatapackPayload,
     ): Promise<HandlerResponse> => {
         const recorded = recordedFrom(payload);
-        if (!recorded) return { success: false, error: 'A datapack name and version, and a known store, are required.' };
+        if (!recorded) return { success: false, error: plain('A datapack name and version, and a known store, are required.') };
         return { success: true, data: await checkRecordedPack(packReadsFor(context), recorded) };
     },
 });

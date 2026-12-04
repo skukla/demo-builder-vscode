@@ -26,6 +26,7 @@ import * as vscode from 'vscode';
 import { hasRemovableData } from './datapackDataRemoval';
 import { runProjectDelete } from './projectDeletionService';
 import { detailFor, expectationFor } from '@/core/utils/operationStages';
+import { PlainError, plain, rawBehind } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { stageLine, stepUnder } from '@/core/utils/stageLine';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
@@ -67,6 +68,29 @@ export type RunReset = (
 
 /** A row's end: why it failed, what it finished around (orange), and a plain note on a done row. */
 type RowOutcome = { error?: string; warnings?: string[]; note?: string } | undefined;
+
+/** Where a row is told and logged: its window row, the window's own line, the Debug Logs. */
+interface RowChannels {
+    tell: TellRow;
+    outer: ReportStage;
+    logger: HandlerContext['logger'];
+}
+
+/** A project picked for the batch whose folder is gone by the time its turn comes. */
+const NO_LONGER_HERE = plain('This project is no longer on this computer.');
+
+/**
+ * A thrown failure's words for its row: our own sentence, with the raw words behind it written to the
+ * Debug Logs; any other failure's message, as the row has always said it.
+ */
+function thrownRowWords(error: unknown, logger: HandlerContext['logger']): string {
+    if (error instanceof PlainError) {
+        const raw = rawBehind(error);
+        if (raw) logger.warn(`[ProjectsBatch] ${raw}`);
+        return error.plain;
+    }
+    return error instanceof Error ? error.message : String(error);
+}
 
 /** Each project picked, loaded, in the order picked; a path that no longer loads is left out. */
 async function loadAll(context: HandlerContext, paths: readonly string[]): Promise<Project[]> {
@@ -157,7 +181,8 @@ export async function saveNamesOf(context: HandlerContext, rows: readonly { data
  * One project of a run: what it does, told into its row and to the window's own line (which a
  * notification shows when the window is closed), never thrown out of the batch.
  */
-async function runRow(path: string, tell: TellRow, outer: ReportStage, work: (report: ReportStage) => Promise<RowOutcome>): Promise<boolean> {
+async function runRow(path: string, channels: RowChannels, work: (report: ReportStage) => Promise<RowOutcome>): Promise<boolean> {
+    const { tell, outer, logger } = channels;
     tell({ path, state: 'running' });
     try {
         const outcome = await work((stage, step, position) => {
@@ -181,7 +206,7 @@ async function runRow(path: string, tell: TellRow, outer: ReportStage, work: (re
     } catch (error) {
         // A reset that threw after its datapack step says what that step did to the store, too.
         const under = error instanceof FailedAfterDatapack ? { warnings: error.lines() } : {};
-        tell({ path, state: 'failed', message: error instanceof Error ? error.message : String(error), ...under });
+        tell({ path, state: 'failed', message: thrownRowWords(error, logger), ...under });
         return false;
     }
 }
@@ -199,15 +224,15 @@ export async function runDeleteBatch(context: HandlerContext, answers: readonly 
     tellWaiting(going, tell);
     let failed = 0;
     for (const answer of answers) {
-        const ok = await runRow(answer.path, tell, report, async (rowReport) => {
+        const ok = await runRow(answer.path, { tell, outer: report, logger: context.logger }, async (rowReport) => {
             const project = await context.stateManager.loadProjectFromPath(answer.path);
-            if (!project) return { error: 'This project is no longer on this computer.' };
+            if (!project) return { error: NO_LONGER_HERE };
             const cleanupOptions = { deleteGitHubRepo: answer.deleteGitHubRepo, deleteDaLiveSite: answer.deleteDaLiveSite, removeDatapackData: answer.removeDatapackData };
             // Given up front, by the save question, as a reset batch's are (`edsResetUI`).
             const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, cleanupResults: [] }, rowReport);
             if (ran.stopped) return { error: ran.stopped };
-            // Where the changes went first, said on the row (owner, 2026-11-14).
-            return ran.saved ? { note: ran.saved } : undefined;
+            // Where the changes went first, said on the row (owner, 2026-11-14), and what stays in the store (DI-25).
+            return ran.note ? { note: ran.note } : undefined;
         });
         if (!ok) failed++;
     }
@@ -296,11 +321,11 @@ export async function runResetBatch(
     const groups = groupsByOrganization(answers, (path) => projects.get(path)?.adobe?.organization);
     tellWaiting(groups.flat().map((answer) => answer.path), tell);
     const resetOne = (answer: BatchResetAnswer): Promise<boolean> =>
-        runRow(answer.path, tell, report, async (rowReport) => {
+        runRow(answer.path, { tell, outer: report, logger: context.logger }, async (rowReport) => {
             const project = projects.get(answer.path);
-            if (!project) return { error: 'This project is no longer on this computer.' };
+            if (!project) return { error: NO_LONGER_HERE };
             const result = await runReset(context, project, answer, rowReport);
-            if (!result.success) return { error: result.error ?? 'The reset did not finish.', warnings: result.warnings };
+            if (!result.success) return { error: result.error ?? plain('The reset did not finish.'), warnings: result.warnings };
             return { warnings: result.warnings, ...(result.note ? { note: result.note } : {}) };
         });
     // One org at a time, the token reaching one; within it, side by side (owner, 2026-11-04).

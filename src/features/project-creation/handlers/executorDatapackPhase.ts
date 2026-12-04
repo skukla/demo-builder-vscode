@@ -11,12 +11,16 @@
 import type { ProgressTracker } from './shared';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
+import { plain } from '@/core/utils/plainText';
 import { knownPackName } from '@/features/data-installer/handlers/libraryWriter';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
-import { creationFailureReason, recordCreationInstall } from '@/features/data-installer/services/installFailure';
+import { creationFailure, type InstallFailed, recordCreationInstall } from '@/features/data-installer/services/installFailure';
 import { type StepFailure, stepFailureOf } from '@/features/project-creation/services/stepFailure';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
+
+/** Said when the install phase itself broke, not the install: its own words go to the log. */
+const NOT_INSTALLED = plain('The datapack could not be installed.');
 
 /**
  * PHASE 5c: SAMPLE DATA
@@ -80,27 +84,26 @@ export async function executeSampleDataPhase(
             ),
         );
 
+        const failure = creationFailure(result);
         progressTracker(
             step,
             96,
-            describeSampleDataResult(chosen.name, result),
+            describeSampleDataResult(chosen.name, result, failure),
         );
-        const reason = creationFailureReason(result);
-        await recordOutcome(context, project, reason);
-        return stepFailureOf(reason);
+        await recordOutcome(context, project, failure);
+        return stepFailureOf(failure?.shown, failure?.reason);
     } catch (error) {
         // Belt and braces: installSampleData already swallows its own failures,
         // so reaching here means the wiring broke rather than the import. Still
         // not fatal — see the docstring.
-        const reason = error instanceof Error ? error.message : String(error);
-        context.logger.warn(`[Sample Data] Phase failed, continuing: ${reason}`);
-        progressTracker(
-            step,
-            96,
-            `Datapack could not be installed \u2014 ${reason}`,
-        );
-        await recordOutcome(context, project, reason);
-        return stepFailureOf(reason);
+        const raw = error instanceof Error ? error.message : String(error);
+        context.logger.warn(`[Sample Data] Phase failed, continuing: ${raw}`);
+        // The step line and the pause say it in our words; the raw text goes to the log and,
+        // as `agentDetail`, to an agent (PL-124, DI-27).
+        const failure: InstallFailed = { shown: NOT_INSTALLED, reason: raw };
+        progressTracker(step, 96, NOT_INSTALLED);
+        await recordOutcome(context, project, failure);
+        return stepFailureOf(failure.shown, failure.reason);
     }
 }
 
@@ -110,10 +113,10 @@ export async function executeSampleDataPhase(
  * clears an earlier failure of the same datapack. Saved here, because an Edit's install saves
  * nothing after it. Never throws.
  */
-async function recordOutcome(context: HandlerContext, project: Project, reason: string | undefined): Promise<void> {
+async function recordOutcome(context: HandlerContext, project: Project, failure: InstallFailed | undefined): Promise<void> {
     if (!project.datapack) return;
     try {
-        if (recordCreationInstall(project, project.datapack, reason, new Date())) {
+        if (recordCreationInstall(project, project.datapack, failure, new Date())) {
             await context.stateManager.saveProject(project);
         }
     } catch (error) {
@@ -141,16 +144,20 @@ async function settleRecordedPack(
     }
 }
 
-/** One line for the build log, honest about which of the three outcomes it was. */
+/**
+ * The line under the step, honest about which of the three outcomes it was. A run that did not start
+ * says why in plain words (its failure's `shown`), never the run's raw text (PL-124, DI-27).
+ */
 function describeSampleDataResult(
     name: string,
     result: { ran: boolean; skipped?: boolean; outcome?: string; reason?: string },
+    failure: InstallFailed | undefined,
 ): string {
     if (result.skipped) {
         return `Skipped datapack \u2014 ${result.reason ?? 'nothing to install'}`;
     }
     if (!result.ran) {
-        return `Datapack could not be installed \u2014 ${result.reason ?? 'the import did not start'}`;
+        return failure?.shown ?? NOT_INSTALLED;
     }
     if (result.outcome === 'success') {
         return `Installed ${name}`;

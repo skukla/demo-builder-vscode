@@ -25,7 +25,6 @@ import {
     resetDestinationMocks,
 } from './destinationHandlers.testUtils';
 import {
-    destinationHandlers,
     handleSetProjectDestination,
     type SetProjectDestinationPayload,
 } from '@/features/dashboard/handlers/destinationHandlers';
@@ -88,6 +87,20 @@ describe('handleSetProjectDestination — what it names the destination', () => 
 
         expect(mockWithProgress).toHaveBeenCalledWith(
             expect.objectContaining({ title: 'Changing Destination to NewProject, Production' }),
+            expect.any(Function)
+        );
+    });
+
+    it('says which project in words when neither half carries a name, never "undefined"', async () => {
+        const { context } = makeDestinationContext();
+
+        await handleSetProjectDestination(context, {
+            project: { id: 'new-project-id' },
+            workspace: { id: 'new-workspace-id' },
+        });
+
+        expect(mockWithProgress).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'Changing Destination to the new Adobe project' }),
             expect.any(Function)
         );
     });
@@ -288,7 +301,7 @@ describe('handleSetProjectDestination — what the move is handed and what it sa
         });
         // The ones that DID land are named — saying nothing implies the run left
         // no trace, and they are still deployed at the new destination.
-        expect(result.error).toContain('firefly-shell did reach it');
+        expect(result.error).toContain('firefly-shell reached the new destination');
     });
 
     it('names every component that failed, not just the first', async () => {
@@ -306,11 +319,5 @@ describe('handleSetProjectDestination — what the move is handed and what it sa
         const result = await handleSetProjectDestination(context, NEW_DESTINATION);
 
         expect(result.error).toContain('erp-sync (boom), firefly-shell (nope)');
-    });
-});
-
-describe('destinationHandlers map', () => {
-    it('registers setProjectDestination', () => {
-        expect(destinationHandlers.setProjectDestination).toBe(handleSetProjectDestination);
     });
 });

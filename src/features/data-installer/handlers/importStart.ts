@@ -8,10 +8,11 @@
  */
 
 import { jobPurpose } from '../datapackWords';
+import { INSTALL_REJECTED } from '../plainFailure';
 import { buildDatapackEngine, installedByDemoBuilder } from '../services/buildDatapackEngine';
 import type { DatapackEngine } from '../services/datapackEngine';
 import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
-import { kindsOnRecord } from '../services/demoBuilderEngine/runPack';
+import { kindsOnRecord } from '../services/demoBuilderEngine/packRemoval';
 import type { ImportRequest, ImportTarget } from '../services/importRequest';
 import { type Replacement, settleReplacement, withSavedNote } from './datapackSwitch';
 import { type DatapackWriteAccess, resolveDatapackWriteAccess } from './datapackWriteGate';
@@ -20,6 +21,7 @@ import { runAndWatch } from './importJobWatch';
 import { readJobRecord } from './jobRecordRead';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from './libraryReads';
 import { TransientStateManager } from '@/core/state/transientStateManager';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
@@ -114,14 +116,14 @@ export async function startDatapackImport(
         purpose: options.purpose ?? jobPurpose({ replaces, replacesVersion }),
         validate: replacement.validate ?? (() => engine.validateImport(request)),
         begin: () => engine.startImport(request),
-        rejected: 'The Data Installer rejected this install request.',
-        failed: 'The install could not be started.',
+        rejected: INSTALL_REJECTED,
+        failed: plain('The install could not be started.'),
         ...(replaces ? { replaces } : {}),
         ...(savedAs ? { savedAs } : {}),
         ...(replacesVersion ? { replacesVersion } : {}),
         ...(afterSuccess ? { afterSuccess } : {}),
     });
-    return withSavedNote(await afterWait(context, started, payload?.waitSeconds), saved, 'The install could not be started.');
+    return withSavedNote(await afterWait(context, started, payload?.waitSeconds), saved, plain('The install could not be started.'));
 }
 
 /**
@@ -201,7 +203,7 @@ async function engineFor(
     write: { pack: DatapackId; write: 'install' | 'remove' },
 ): Promise<{ engine: DatapackEngine } | { response: HandlerResponse }> {
     if (write.write === 'remove' && !(await installedByDemoBuilder(gate.project.path, write.pack))) {
-        return { response: { success: false, error: SERVICE_REMOVAL_UNAVAILABLE, code: ErrorCode.INVALID_OPERATION } };
+        return { response: { success: false, error: plain(SERVICE_REMOVAL_UNAVAILABLE), code: ErrorCode.INVALID_OPERATION } };
     }
     // The engine writes into the project's own store with the project's credential, so the
     // sign-in must be in the org that owns that store. Checked before anything is written, with
@@ -243,22 +245,22 @@ export function readInput(
           target: ImportTarget | undefined;
           source: DatapackStoreName;
       }
-    | { error: string } {
+    | { error: PlainText } {
     const datapackName = payload?.datapackName;
     const version = payload?.version;
     if (!datapackName || !version) {
-        return { error: 'A datapack name and version are required.' };
+        return { error: plain('A datapack name and version are required.') };
     }
     // Required, and deliberately NOT defaulted from the project: an import writes
     // into whatever instance this names, and a wrong default writes sample data
     // into someone else's live demo.
     const commerceInstance = payload?.commerceInstance;
     if (!commerceInstance) {
-        return { error: 'A Commerce instance is required: it is where the data will be written.' };
+        return { error: plain('A Commerce instance is required: it is where the data will be written.') };
     }
     const dataTypes = payload?.dataTypes ?? [];
     if (write === 'install' && dataTypes.length === 0) {
-        return { error: 'Select at least one data type to install.' };
+        return { error: plain('Select at least one data type to install.') };
     }
     const target = readTarget(payload);
     if ('error' in target) {
@@ -266,7 +268,7 @@ export function readInput(
     }
     const source = payload?.source ?? 'installer';
     if (source !== 'installer' && source !== 'library') {
-        return { error: `There is no datapack store called ${source}: it is installer or library.` };
+        return { error: plainLine`There is no datapack store called ${plainName(source)}: it is installer or library.` };
     }
     return { datapackName, version, commerceInstance, dataTypes, target: target.target, source };
 }
@@ -280,7 +282,7 @@ export function readInput(
  */
 function readTarget(
     payload: StartImportPayload | undefined,
-): { target: ImportTarget | undefined } | { error: string } {
+): { target: ImportTarget | undefined } | { error: PlainText } {
     const websiteCode = payload?.websiteCode;
     const storeCode = payload?.storeCode;
     if (!websiteCode && !storeCode) {
@@ -288,7 +290,7 @@ function readTarget(
     }
     if (!websiteCode || !storeCode) {
         return {
-            error: 'Choose both a target website and a store view, or neither: the Data Installer needs the pair.',
+            error: plain('Choose both a target website and a store view, or neither: the Data Installer needs the pair.'),
         };
     }
     return { target: { websiteCode, storeCode } };

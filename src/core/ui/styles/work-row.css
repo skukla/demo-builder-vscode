@@ -150,7 +150,11 @@
         transform-origin: left center;
     }
 
+    /* The text fills the row, so a reason under a short name wraps at the row's width, not the
+       name's: it broke to about one word a line once reasons showed whole (DI-33). */
     .work-row--dense .work-row-text {
+        flex: 1;
+        min-width: 0;
         line-height: 18px;
         white-space: nowrap;
     }

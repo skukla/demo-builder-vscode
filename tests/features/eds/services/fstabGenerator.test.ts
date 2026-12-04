@@ -92,22 +92,22 @@ describe('fstabGenerator', () => {
     describe('input validation', () => {
         it('should throw when daLiveOrg contains a newline', () => {
             expect(() => generateFstabContent({ daLiveOrg: 'org\nredir:', daLiveSite: 'site' }))
-                .toThrow('daLiveOrg');
+                .toThrow('The DA.live organization');
         });
 
         it('should throw when daLiveSite contains a newline', () => {
             expect(() => generateFstabContent({ daLiveOrg: 'org', daLiveSite: 'site\nattack:' }))
-                .toThrow('daLiveSite');
+                .toThrow('The DA.live site');
         });
 
         it('should throw when daLiveOrg contains a space', () => {
             expect(() => generateFstabContent({ daLiveOrg: 'my org', daLiveSite: 'site' }))
-                .toThrow('daLiveOrg');
+                .toThrow('The DA.live organization "my org" can\'t have spaces or colons in it.');
         });
 
         it('should throw when daLiveSite contains a colon', () => {
             expect(() => generateFstabContent({ daLiveOrg: 'org', daLiveSite: 'site:bad' }))
-                .toThrow('daLiveSite');
+                .toThrow('The DA.live site "site:bad" can\'t have spaces or colons in it.');
         });
 
         it('should accept valid org and site names with dashes and underscores', () => {

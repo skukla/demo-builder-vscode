@@ -11,6 +11,7 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { DemoSourceIssue } from './dashboardCheckRouting';
+import type { PlainText } from '@/core/utils/plainText';
 import type { OrgMismatchInfo } from '@/features/authentication/services/detectProjectOrgMismatch';
 import type { AiRegenerateProgress } from '@/features/dashboard/ui/components/AiCapabilitiesModal';
 import type { McpInventoryEntry, SkillInventoryEntry } from '@/types/ai';
@@ -201,7 +202,7 @@ export interface UseDashboardStatusReturn {
      * Null when the last regenerate succeeded (or none ran). Rendered as an
      * inline line in the AI Capabilities modal.
      */
-    aiRegenError: string | null;
+    aiRegenError: PlainText | null;
     /** Regenerate the project's AI files, then re-verify (refreshes badge + skills + MCPs) */
     regenerateAiFiles: () => Promise<void>;
 }

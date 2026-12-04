@@ -2,7 +2,7 @@
  * MigrateStorefrontNamesCommand tests — scanning, confirming, authenticating
  *
  * Covers the "Demo Builder: Migrate Storefront Names" palette command —
- * the one-shot, no-reset path that heals pre-`164fd251` storefronts.
+ * the one-shot, no-reset path that heals pre-`7979493b` storefronts.
  *
  * Progress reporting and the result summary are in
  * `migrateStorefrontNames-reporting.test.ts`. The mock wall both specs need —
@@ -177,28 +177,34 @@ describe('MigrateStorefrontNamesCommand', () => {
                 error: 'token revoked',
             });
 
-            await migrateCommand(sm).execute();
+            const { command, logger } = migrateCommandWith(sm);
+            await command.execute();
 
             expect(migrateMock).not.toHaveBeenCalled();
-            // The reason the SDK gave, not a generic stand-in — it is the only
-            // thing telling the SC whether to sign in again or fix something.
+            // Our sentence on screen; the sign-in's own reason reaches the log (PL-124). A refused
+            // token was already shown by the sign-in flow itself.
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-                expect.stringContaining('token revoked'),
+                'DA.live sign-in required to migrate storefronts.',
                 'OK'
             );
+            const logged = (logger.error as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(logged.some((line) => line.includes('token revoked'))).toBe(true);
         });
 
-        it('falls back to a generic reason when the failure carries none', async () => {
+        it('falls back to a generic reason in the log when the failure carries none', async () => {
             const sm = projectsOnDisk({ '/a': mismatchedProject('b2b') });
 
             ensureAuthMock.mockResolvedValueOnce({ authenticated: false });
 
-            await migrateCommand(sm).execute();
+            const { command, logger } = migrateCommandWith(sm);
+            await command.execute();
 
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-                expect.stringContaining('authentication failed'),
+                'DA.live sign-in required to migrate storefronts.',
                 'OK'
             );
+            const logged = (logger.error as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(logged.some((line) => line.includes('authentication failed'))).toBe(true);
         });
 
         // ensureDaLiveAuth reads exactly two fields off what it is handed. An

@@ -131,7 +131,7 @@ describe('assignErpProducts', () => {
         const result = await handleAssignErpProducts(context, { id: 'erp-integration', erp: 'demo-erp-2', selection: SELECTION, confirm: true });
         expect(result).toMatchObject({ success: true });
         const { warning } = (result as { data: { warning: string } }).data;
-        expect(warning).toContain('Commerce refused 1 of 2 product saves (first: The product was unable to be saved.)');
+        expect(warning).toContain('Commerce refused 1 of 2 product saves.');
         expect(warning).toContain('1 product saves were still queued');
     });
 
@@ -165,6 +165,19 @@ describe('getErpAssignOptions', () => {
         const { context } = setup();
         const result = await handleGetErpAssignOptions(context, { id: 'erp-integration', erp: 'demo-erp-2' });
         expect(result).toStrictEqual({ success: true, data: { erp: PREVIEW.erp, ownerValue: 'accuform' } });
+    });
+
+    it('a read that fails answers in plain words, and the reason reaches the log (PL-124)', async () => {
+        mockReadOptions.mockRejectedValue(new Error('Commerce answered 503 for products/search'));
+        const { context } = setup();
+        const result = await handleGetErpAssignOptions(context, { id: 'erp-integration', erp: 'demo-erp-2' });
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not read the products.',
+            agentDetail: 'Commerce answered 503 for products/search',
+        });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 503 for products/search'))).toBe(true);
     });
 });
 

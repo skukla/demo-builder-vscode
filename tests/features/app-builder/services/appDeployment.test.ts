@@ -47,6 +47,8 @@ jest.mock('@/features/app-builder/services/runtimeCredentials', () => ({
     extractAioErrorDetail: jest.requireActual('@/features/app-builder/services/runtimeCredentials')
         .extractAioErrorDetail,
     aioOutputTail: jest.requireActual('@/features/app-builder/services/runtimeCredentials').aioOutputTail,
+    WORKSPACE_CONFIG_NOT_DOWNLOADED: jest.requireActual('@/features/app-builder/services/runtimeCredentials')
+        .WORKSPACE_CONFIG_NOT_DOWNLOADED,
     readRuntimeCredentials: jest.fn().mockResolvedValue({
         namespace: 'test-namespace',
         auth: 'fake-test-pw-not-a-secret',
@@ -199,8 +201,8 @@ describe('deployAppComponent', () => {
             const result = await deployAppComponent('/app', cm, logger);
 
             expect(result.success).toBe(false);
-            expect(result.error).toBeDefined();
-            expect(result.error).toContain('deploy boom');
+            expect(result.error).toBe("The app didn't deploy.");
+            expect(result.agentDetail).toContain('deploy boom');
         });
 
         // Bodea, 2026-09-18: the reason a deploy failed was a warning in the CLI's
@@ -218,7 +220,7 @@ describe('deployAppComponent', () => {
             const logged = (logger.debug as jest.Mock).mock.calls.map((call) => String(call[0])).join('\n');
             expect(logged).toContain('aio app deploy output, last lines:');
             expect(logged).toContain('Database status check failed: 403 Workspace authorization failed');
-            expect(result.error).toBe(
+            expect(result.agentDetail).toBe(
                 'App deployment failed: Error: Request x to v1/db/provision/request failed with code 504',
             );
         });
@@ -250,7 +252,7 @@ describe('deployAppComponent', () => {
             const result = await deployAppComponent('/app', cm, logger);
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('stdout boom');
+            expect(result.agentDetail).toContain('stdout boom');
         });
     });
 
@@ -270,7 +272,7 @@ describe('deployAppComponent', () => {
 
             const result = await deployAppComponent('/app', cm, logger);
 
-            expect(result.error).toBe('App deployment failed: spaced boom');
+            expect(result.agentDetail).toBe('App deployment failed: spaced boom');
         });
 
         it('trims the stdout it falls back to next', async () => {
@@ -278,7 +280,7 @@ describe('deployAppComponent', () => {
 
             const result = await deployAppComponent('/app', cm, logger);
 
-            expect(result.error).toBe('App deployment failed: stdout boom');
+            expect(result.agentDetail).toBe('App deployment failed: stdout boom');
         });
 
         it('names the exit code when the command printed nothing at all', async () => {
@@ -288,7 +290,7 @@ describe('deployAppComponent', () => {
 
             const result = await deployAppComponent('/app', cm, logger);
 
-            expect(result.error).toBe('App deployment failed: aio app deploy exited with code 2');
+            expect(result.agentDetail).toBe('App deployment failed: aio app deploy exited with code 2');
         });
     });
 
@@ -620,9 +622,8 @@ describe('extension layout: workspace config import', () => {
         const result = await deployAppComponent('/app', cm, logger, { layout: 'extension' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toBe(
-            'Could not download workspace configuration: Error: workspace not found',
-        );
+        expect(result.error).toBe('Could not download the workspace configuration.');
+        expect(result.agentDetail).toBe('Could not download workspace configuration: Error: workspace not found');
         const commands = cm.execute.mock.calls.map((c: unknown[]) => c[0] as string);
         expect(commands.some((c: string) => c.startsWith('aio app use'))).toBe(false);
         expect(commands.some((c: string) => c === DEPLOY_CMD)).toBe(false);
@@ -637,7 +638,7 @@ describe('extension layout: workspace config import', () => {
 
         const result = await deployAppComponent('/app', cm, logger, { layout: 'extension' });
 
-        expect(result.error).toBe('Could not download workspace configuration: exit code 7');
+        expect(result.agentDetail).toBe('Could not download workspace configuration: exit code 7');
     });
 
     it('stops at a failed import, and says what Adobe said', async () => {
@@ -655,7 +656,8 @@ describe('extension layout: workspace config import', () => {
         const result = await deployAppComponent('/app', cm, logger, { layout: 'extension' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toBe('Could not import workspace configuration: Error: not entitled');
+        expect(result.error).toBe('Could not import the workspace configuration into the app.');
+        expect(result.agentDetail).toBe('Could not import workspace configuration: Error: not entitled');
         const commands = cm.execute.mock.calls.map((c: unknown[]) => c[0] as string);
         expect(commands.some((c: string) => c === DEPLOY_CMD)).toBe(false);
     });
@@ -669,7 +671,7 @@ describe('extension layout: workspace config import', () => {
 
         const result = await deployAppComponent('/app', cm, logger, { layout: 'extension' });
 
-        expect(result.error).toBe('Could not import workspace configuration: exit code 9');
+        expect(result.agentDetail).toBe('Could not import workspace configuration: exit code 9');
     });
 });
 

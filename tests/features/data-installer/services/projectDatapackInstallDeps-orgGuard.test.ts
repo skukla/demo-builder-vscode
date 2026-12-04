@@ -16,13 +16,14 @@ jest.mock('@/features/authentication/services/projectOrgGuard', () => ({ orgGuar
 
 // The shared wall first (webview-test-authoring §3).
 import { ACCS_PROJECT, INSTALLER_ADDRESS, dataInstallerAddress, importHarness } from './projectDatapackInstallDeps.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { buildSampleDataDeps } from '@/features/data-installer/services/projectDatapackInstallDeps';
 
 const mockedGuard = orgGuard as jest.MockedFunction<typeof orgGuard>;
 const mockedAccess = resolveDataInstallerAccess as jest.MockedFunction<typeof resolveDataInstallerAccess>;
-const MISMATCH = 'Project uses a different Adobe organization. Use "Switch IMS Org" to continue.';
+const MISMATCH = plain('Project uses a different Adobe organization. Use "Switch IMS Org" to continue.');
 
 beforeEach(() => {
     jest.clearAllMocks();

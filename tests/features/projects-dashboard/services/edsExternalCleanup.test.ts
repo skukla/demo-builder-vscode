@@ -310,7 +310,13 @@ describe('the DA.live site cleanup', () => {
         const result = await deleteAnswered(context(), edsProject(), SERVICES, ['daLive']);
 
         expect(of(resultsOf(result), 'daLive')).toEqual([
-            { type: 'daLive', name: 'skukla/demo-storefront', success: false, error: 'DA.live 500' },
+            {
+                type: 'daLive',
+                name: 'skukla/demo-storefront',
+                success: false,
+                error: "The site's content couldn't be deleted from DA.live.",
+                agentDetail: 'DA.live 500',
+            },
         ]);
     });
 
@@ -324,7 +330,8 @@ describe('the DA.live site cleanup', () => {
                 type: 'daLive',
                 name: 'skukla/demo-storefront',
                 success: false,
-                error: 'token expired',
+                error: "The DA.live site couldn't be deleted.",
+                agentDetail: 'token expired',
             },
         ]);
         expect(mockRm).toHaveBeenCalled();
@@ -393,7 +400,8 @@ describe('the GitHub repository cleanup', () => {
                 type: 'github',
                 name: 'skukla/demo-storefront',
                 success: false,
-                error: '403 from GitHub',
+                error: "The GitHub repository couldn't be deleted.",
+                agentDetail: '403 from GitHub',
             },
         ]);
         expect(mockRm).toHaveBeenCalled();

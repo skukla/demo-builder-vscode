@@ -26,6 +26,7 @@
 
 import * as vscode from 'vscode';
 import { cancelSignIn, knownSignInLink, signInLink } from './signInSession';
+import { plain } from '@/core/utils/plainText';
 import { askDuringOperation, modalIsAsking, withdrawQuestion } from '@/core/vscode/operationPrompt';
 
 /** Sign-in. Says where it happens, not that a window opened: that is not ours to know. */
@@ -36,12 +37,15 @@ export const BROWSER_ORG_SWITCH_TITLE = 'Opening Browser to Switch Organization'
 
 /** The modal step's question, and its answer that opens the link. */
 const IN_MODAL = {
-    title: 'Finish Signing In',
-    message: 'Sign in to Adobe in your browser. No browser window? Open the sign-in page.',
+    title: plain('Finish Signing In'),
+    message: plain('Sign in to Adobe in your browser. No browser window? Open the sign-in page.'),
 };
 
 /** The same step before the sign-in page is known: there is no link to offer yet. */
-const IN_MODAL_NO_LINK = { title: 'Finish Signing In', message: 'Sign in to Adobe in your browser.' };
+const IN_MODAL_NO_LINK = {
+    title: plain('Finish Signing In'),
+    message: plain('Sign in to Adobe in your browser.'),
+};
 const OPEN_PAGE = 'Open Sign-In Page';
 
 /**

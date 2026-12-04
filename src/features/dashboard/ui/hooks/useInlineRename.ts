@@ -15,23 +15,25 @@
 
 import { useCallback } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /**
  * Hook for the dashboard title's inline rename commit.
  *
  * @returns async commit: newName → null (success) | error message
  */
-export function useInlineRename(): (newName: string) => Promise<string | null> {
-    return useCallback(async (newName: string): Promise<string | null> => {
+export function useInlineRename(): (newName: string) => Promise<PlainText | null> {
+    return useCallback(async (newName: string): Promise<PlainText | null> => {
         try {
-            const response = await webviewClient.request<{ success: boolean; error?: string }>(
+            const response = await webviewClient.request<{ success: boolean; error?: PlainText }>(
                 'renameProject',
                 { newName },
             );
             if (response?.success) return null;
-            return response?.error ?? 'Rename failed';
+            return response?.error ?? plain('Rename failed');
         } catch (error) {
-            return error instanceof Error ? error.message : 'Rename failed';
+            return failureSentence(plain("Renaming didn't finish"), error);
         }
     }, []);
 }

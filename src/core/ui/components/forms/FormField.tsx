@@ -7,6 +7,7 @@ import {
 } from '@adobe/react-spectrum';
 import React, { useCallback } from 'react';
 import { FieldHelpButton, FieldHelpContent } from './FieldHelpButton';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface FormFieldOption {
     value: string;
@@ -33,7 +34,7 @@ export interface FormFieldProps {
     /** Whether field is required */
     required?: boolean;
     /** Validation error message */
-    error?: string;
+    error?: PlainText;
     /** Whether to show error */
     showError?: boolean;
     /** Options for select type */

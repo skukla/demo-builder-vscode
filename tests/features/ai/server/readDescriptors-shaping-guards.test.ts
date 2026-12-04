@@ -18,6 +18,7 @@
 
 import { shapeOf, schemaOf, shaped as parsed } from './readDescriptors.testUtils';
 
+import { plain } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 
 describe('a failure is never projected into a success envelope', () => {
@@ -26,7 +27,7 @@ describe('a failure is never projected into a success envelope', () => {
     // can tell the projector ran on something that was not a result.
     const FAILED_LIST: HandlerResponse = {
         success: false,
-        error: 'Adobe sign-in required',
+        error: plain('Adobe sign-in required'),
         code: 'AUTH_REQUIRED',
         items: [{ id: { name: 'bodea' }, art: { thumbnail: 'https://example.test/t.png' } }],
     };
@@ -46,7 +47,7 @@ describe('a failure is never projected into a success envelope', () => {
     it('list_console_apis returns the failure whole, without a group legend', () => {
         const out = parsed('list_console_apis', {
             success: false,
-            error: 'workspace unreachable',
+            error: plain('workspace unreachable'),
             apis: [{ code: 'A', name: 'Alpha', group: { code: 'g1', name: 'Group One' } }],
         });
         expect(out.error).toBe('workspace unreachable');
@@ -57,7 +58,7 @@ describe('a failure is never projected into a success envelope', () => {
     it('list_ai_prompts returns the failure whole, bodies untrimmed', () => {
         const out = parsed('list_ai_prompts', {
             success: false,
-            error: 'no project open',
+            error: plain('no project open'),
             aiPrompts: [{ id: 'p1', title: 'T', prompt: 'y'.repeat(400) }],
         });
         expect(out.error).toBe('no project open');
@@ -68,7 +69,7 @@ describe('a failure is never projected into a success envelope', () => {
     it('verify_ai_setup returns the failure whole rather than counting it', () => {
         const out = parsed('verify_ai_setup', {
             success: false,
-            error: 'no project open',
+            error: plain('no project open'),
             inventory: { skills: [{ name: 'a' }] },
         });
         expect(out.error).toBe('no project open');

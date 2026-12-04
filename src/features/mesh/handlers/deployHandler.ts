@@ -16,7 +16,9 @@
  * (PL-104 fix 4).
  */
 
+import { SIGN_IN_WITH } from './shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { republishStorefrontConfig } from '@/features/eds/services/storefront/storefrontRepublishService';
 import type { DeployMeshHeadlessResult, MeshDeployBlock } from '@/features/mesh/services/deployMeshHeadless';
@@ -24,19 +26,25 @@ import {
     deployMeshWithFeedback,
     type DeployMeshWithFeedbackDeps,
 } from '@/features/mesh/services/deployMeshWithFeedback';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 
-/** Actionable message per guard block (the tool has no UI to recover inline). */
-const BLOCK_MESSAGE: Record<MeshDeployBlock, string> = {
-    auth: 'Adobe sign-in required. Sign in (sign_in), then retry.',
-    org: 'This project uses a different Adobe organization. Switch orgs, then retry.',
-    permission:
-        'Your account lacks the Developer or System Admin role for this organization ' +
-        '(required for App Builder / API Mesh).',
-    'no-mesh': 'This project has no API Mesh component to deploy.',
+/** What each guard block says (the tool has no UI to recover inline). */
+const BLOCK_MESSAGE: Record<MeshDeployBlock, PlainText> = {
+    auth: plain('Adobe sign-in required. Sign in, then try again.'),
+    org: plain('This project uses a different Adobe organization. Switch orgs, then retry.'),
+    permission: plain(
+        'Your account lacks the Developer or System Admin role for this organization (required for App Builder / API Mesh).',
+    ),
+    'no-mesh': plain('This project has no API Mesh component to deploy.'),
 };
+
+/** The deploy's own words, for an agent, when it has them. */
+function agentDetail(result: DeployMeshHeadlessResult): { agentDetail?: string } {
+    return result.agentDetail ? { agentDetail: result.agentDetail } : {};
+}
 
 /** The deploy's inputs, assembled once for both doors into it. */
 function meshDeps(context: HandlerContext, project: Project): DeployMeshWithFeedbackDeps {
@@ -76,7 +84,7 @@ function deployedData(result: DeployMeshHeadlessResult): Record<string, unknown>
 export const handleDeployApiMesh: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const result = await deployMeshWithFeedback(meshDeps(context, project));
@@ -85,9 +93,13 @@ export const handleDeployApiMesh: MessageHandler = async (context) => {
         return { success: true, data: deployedData(result) };
     }
     if (result.blockedBy) {
-        return { success: false, error: result.error || BLOCK_MESSAGE[result.blockedBy] };
+        return {
+            success: false,
+            error: result.error ?? BLOCK_MESSAGE[result.blockedBy],
+            ...(result.blockedBy === 'auth' ? { agentDetail: SIGN_IN_WITH } : {}),
+        };
     }
-    return { success: false, error: result.error || 'Mesh deployment failed' };
+    return { success: false, error: result.error ?? MESH_NOT_DEPLOYED, ...agentDetail(result) };
 };
 
 /**
@@ -103,7 +115,7 @@ export async function deployMeshFromScreen(
 ): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const result = await deployMeshWithFeedback(meshDeps(context, project), {
         progress: 'modal',
@@ -112,5 +124,5 @@ export async function deployMeshFromScreen(
     if (result.success) {
         return { success: true, data: deployedData(result) };
     }
-    return { success: false, error: result.error };
+    return { success: false, error: result.error, ...agentDetail(result) };
 }

@@ -10,6 +10,7 @@
  * one covers the branches that suite never enters.
  */
 
+import { plain } from '@/core/utils/plainText';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
@@ -248,7 +249,7 @@ describe('handleStartStorefrontSetup — what a refused sign-in tells the UI', (
     it("passes on the DA.live guard's own reason when it has one", async () => {
         mockEnsureDaLiveAuth.mockResolvedValue({
             authenticated: false,
-            error: 'DA.live refused this token for demo-org.',
+            error: plain('DA.live refused this token for demo-org.'),
         });
         const context = createContext();
 
@@ -382,7 +383,7 @@ describe('handleStartStorefrontSetup — what the phases are handed', () => {
 
 describe('handleStartStorefrontSetup — the two outcomes', () => {
     it('reports a failed run with the phase error', async () => {
-        mockExecutePhases.mockResolvedValue({ success: false, error: 'fstab.yaml never synced' });
+        mockExecutePhases.mockResolvedValue({ success: false, error: plain('fstab.yaml never synced') });
         const context = createContext();
 
         const result = await handleStartStorefrontSetup(context, payload());
@@ -400,19 +401,23 @@ describe('handleStartStorefrontSetup — the two outcomes', () => {
 
         const result = await handleStartStorefrontSetup(context, payload());
 
-        expect(result).toEqual({ success: false, error: 'Unknown error' });
+        expect(result).toEqual({ success: false, error: "The storefront couldn't be set up." });
     });
 
-    it('reports a thrown phase failure the same way', async () => {
+    it('reports a thrown phase failure in our words, with the raw ones for an agent', async () => {
         mockExecutePhases.mockRejectedValue(new Error('DA.live copy exploded'));
         const context = createContext();
 
         const result = await handleStartStorefrontSetup(context, payload());
 
-        expect(result).toEqual({ success: false, error: 'DA.live copy exploded' });
+        expect(result).toEqual({
+            success: false,
+            error: "The storefront couldn't be set up.",
+            agentDetail: 'DA.live copy exploded',
+        });
         expect(messagePayload(context, 'storefront-setup-error')).toEqual({
             message: 'Storefront setup failed',
-            error: 'DA.live copy exploded',
+            error: "The storefront couldn't be set up.",
         });
     });
 
@@ -440,7 +445,7 @@ describe('handleStartStorefrontSetup — the two outcomes', () => {
             repoOwner: 'demo-org',
             repoName: 'demo-repo',
             pipelineWarnings: [
-                '2 pages the source has are missing from this storefront: /cart, /checkout',
+                plain('2 pages the source has are missing from this storefront: /cart, /checkout'),
             ],
         });
         const context = createContext();
@@ -519,7 +524,7 @@ describe('handleStartStorefrontSetup — the two outcomes', () => {
 
     // EDS-72: creation records the import's commit on the project, for Reset to restore.
     it('hands back what it made from an imported bundle, and nothing for any other project', async () => {
-        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' } };
+        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' } };
         mockExecutePhases.mockResolvedValue({ success: true, repoUrl: 'https://github.com/demo-org/demo-repo', bundleImport });
         const imported = createContext();
         await handleStartStorefrontSetup(imported, payload());

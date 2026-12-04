@@ -47,6 +47,7 @@ import {
     getGitHubServices,
 } from '@/features/eds/handlers/edsHelpers';
 import { DaLiveAuthError, GitHubAppNotInstalledError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { createMockPipelineResult } from '../../../../helpers/pipelineResultFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 import type { LeftoverPagesResult } from '@/features/eds/services/storefront/leftoverPages';
@@ -88,6 +89,21 @@ describe('executeEdsReset - storefront name migration', () => {
         expect(mockResetRepoToTemplate).not.toHaveBeenCalled();
     });
 
+    it('names the admins a failed migration lost in the failure itself', async () => {
+        mockMigrate.mockResolvedValue({
+            skipped: false,
+            migrated: false,
+            error: plain('Migration failed.'),
+            lostGrants: ['a***@example.com'],
+        });
+
+        const { result } = await runReset();
+
+        expect(result.error).toBe(
+            `Migration failed. ${lostGrantsMessage(['a***@example.com'], plain('The old site configuration was removed'))}`,
+        );
+    });
+
     it('reports lost admin grants as a step-0 warning and carries on', async () => {
         mockMigrate.mockResolvedValue({
             skipped: false,
@@ -100,7 +116,7 @@ describe('executeEdsReset - storefront name migration', () => {
         expect(progress[0]).toStrictEqual({
             step: 0,
             totalSteps: 11,
-            message: `⚠️ ${lostGrantsMessage(['a***@example.com'], 'Storefront name migration completed')}`,
+            message: `⚠️ ${lostGrantsMessage(['a***@example.com'], plain('Storefront name migration completed'))}`,
         });
         expect(result.success).toBe(true);
     });
@@ -187,7 +203,8 @@ describe('executeEdsReset - repo, code sync and permissions', () => {
         const { result, progress } = await runReset();
 
         expect(result.success).toBe(true);
-        expect(result.codeNotPublished).toMatch(/helix down/);
+        expect(result.codeNotPublished).toMatch(/could not be published/);
+        expect(result.codeNotPublished).not.toMatch(/helix down/);
         expect(mockPreviewCode).toHaveBeenCalledTimes(2);
         expect(progress).toContainEqual({
             step: RESET_STEP.publishingCodeAndSettings,
@@ -343,11 +360,19 @@ describe('executeEdsReset - content pipeline', () => {
     });
 
     it('fails the reset with the pipeline error when the pipeline reports failure', async () => {
-        mockExecuteEdsPipeline.mockResolvedValue({ success: false, error: 'Pipeline exploded' });
+        mockExecuteEdsPipeline.mockResolvedValue({
+            success: false,
+            error: plain("The content couldn't be copied to DA.live."),
+            agentDetail: 'copy 500',
+        });
 
         const { result } = await runReset();
 
-        expect(result).toStrictEqual({ success: false, error: 'Pipeline exploded' });
+        expect(result).toStrictEqual({
+            success: false,
+            error: 'The reset stopped at "Publishing code and settings". The content couldn\'t be copied to DA.live.',
+            agentDetail: 'copy 500',
+        });
     });
 
     it('fails the reset with a generic message when the pipeline fails without one', async () => {
@@ -355,12 +380,15 @@ describe('executeEdsReset - content pipeline', () => {
 
         const { result } = await runReset();
 
-        expect(result).toStrictEqual({ success: false, error: 'Content pipeline failed' });
+        expect(result).toStrictEqual({
+            success: false,
+            error: 'The reset stopped at "Publishing code and settings". Content pipeline failed.',
+        });
     });
 
     it('reports the session expiry and the resume on the content-copy step around a DA.live re-auth', async () => {
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 3, libraryPaths: [] })
             );
@@ -373,15 +401,15 @@ describe('executeEdsReset - content pipeline', () => {
         expect(copying).toStrictEqual(['Sign in to DA.live again', 'Resuming the content copy']);
     });
 
-    it('names the operation in the cancellation error', async () => {
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('expired'));
+    it('says where the reset stopped when the DA.live sign-in is cancelled', async () => {
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, cancelled: true });
 
         const { result } = await runReset();
 
         expect(result).toStrictEqual({
             success: false,
-            error: 'Reset cancelled — DA.live re-authentication required',
+            error: 'The reset stopped at "Copying the content". The DA.live sign-in was cancelled.',
         });
     });
 });
@@ -415,12 +443,16 @@ describe('executeEdsReset - a step that throws', () => {
         });
     });
 
-    it('carries any other failure as its message alone, with no error type', async () => {
+    it('says any other failure in our words, with the raw ones for an agent and no error type', async () => {
         mockResetRepoToTemplate.mockRejectedValue(new Error('GitHub is down'));
 
         const { result } = await runReset();
 
-        expect(result).toStrictEqual({ success: false, error: 'GitHub is down' });
+        expect(result).toStrictEqual({
+            success: false,
+            error: "The reset couldn't start.",
+            agentDetail: 'GitHub is down',
+        });
     });
 });
 
@@ -470,7 +502,7 @@ describe('executeEdsReset - the pages left over from before (EDS-33)', () => {
         const leftoverPages: LeftoverPagesResult = {
             status: 'not-listed',
             removed: 0,
-            summary: 'Pages from before the reset may still be live.',
+            summary: plain('Pages from before the reset may still be live.'),
         };
         mockExecuteEdsPipeline.mockResolvedValue(
             createMockPipelineResult({
@@ -493,7 +525,7 @@ describe('executeEdsReset - the pages left over from before (EDS-33)', () => {
                 leftoverPages: {
                     status: 'none',
                     removed: 0,
-                    summary: 'No pages from before the reset were left.',
+                    summary: plain('No pages from before the reset were left.'),
                 },
             })
         );
@@ -506,7 +538,7 @@ describe('executeEdsReset - the pages left over from before (EDS-33)', () => {
 
 describe('executeEdsReset - what the content pipeline could not do (EDS-55)', () => {
     it('carries the pipeline’s sentences on the result', async () => {
-        const summary = '2 pages the source has are missing from this storefront: /cart, /checkout';
+        const summary = plain('2 pages the source has are missing from this storefront: /cart, /checkout');
         mockExecuteEdsPipeline.mockResolvedValue(
             createMockPipelineResult({
                 contentFilesCopied: 3,

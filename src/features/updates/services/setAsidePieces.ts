@@ -25,6 +25,7 @@
 
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { plain } from '@/core/utils/plainText';
 import { isAlreadyApplied, type CodePatch, type CodePatchResult } from '@/features/eds/services/patches/codePatchRegistry';
 import { applyKnownPatches, patchesByTarget } from '@/features/eds/services/patches/knownPatches';
 import { undoPatchGroups } from '@/features/eds/services/patches/retiredPatches';
@@ -36,6 +37,7 @@ import {
     buildQuickEditScriptsJs,
     withoutQuickEditWiring,
 } from '@/features/eds/services/quickEditSnippet';
+import type { UpdateNote } from '@/features/updates/services/templateSyncTypes';
 import { patchesNotPutBack } from '@/features/updates/services/thinLayerUpdate';
 import type { Project } from '@/types/base';
 
@@ -96,10 +98,11 @@ export async function setAsideOwnPieces(dir: string, live: readonly CodePatch[])
     return { patches, quickEdit: unwired !== undefined };
 }
 
-const QUICK_EDIT_NOT_PUT_BACK =
-    'Quick Edit could not be put back in scripts/scripts.js: the lines it hooks into have changed.';
+const QUICK_EDIT_NOT_PUT_BACK: UpdateNote = {
+    line: plain('Quick Edit could not be put back in scripts/scripts.js: the lines it hooks into have changed.'),
+};
 
-async function putBackQuickEdit(dir: string): Promise<string | undefined> {
+async function putBackQuickEdit(dir: string): Promise<UpdateNote | undefined> {
     const scripts = await readIfThere(dir, SCRIPTS_JS_PATH);
     if (scripts === undefined) return QUICK_EDIT_NOT_PUT_BACK;
     const wired = buildQuickEditScriptsJs(scripts);
@@ -125,20 +128,20 @@ async function putBackInFile(dir: string, target: string, group: readonly CodePa
  * nothing. Re-running it changes nothing, so it can run again once a kept clash is fixed.
  *
  * @param skip - files to leave for now (a kept clash's files, still carrying git's markers)
- * @returns one plain line per piece that could not be put back
+ * @returns a note per piece that could not be put back
  */
-export async function putBackOwnPieces(dir: string, aside: SetAside, skip: readonly string[] = []): Promise<string[]> {
+export async function putBackOwnPieces(dir: string, aside: SetAside, skip: readonly string[] = []): Promise<UpdateNote[]> {
     const left = new Set(skip);
-    const lines: string[] = [];
+    const notes: UpdateNote[] = [];
     if (aside.quickEdit && !left.has(SCRIPTS_JS_PATH)) {
-        const line = await putBackQuickEdit(dir);
-        if (line) lines.push(line);
+        const note = await putBackQuickEdit(dir);
+        if (note) notes.push(note);
     }
     for (const [target, group] of patchesByTarget(aside.patches)) {
         if (left.has(target)) continue;
-        lines.push(...patchesNotPutBack(await putBackInFile(dir, target, group)));
+        notes.push(...patchesNotPutBack(await putBackInFile(dir, target, group)));
     }
-    return lines;
+    return notes;
 }
 
 /** A block id is used in a git pathspec inside a shell command: letters, digits, `-` and `_` only. */

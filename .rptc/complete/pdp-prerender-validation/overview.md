@@ -69,7 +69,7 @@ Both were open questions on the research doc; both are closed there with method 
 - No MCP tool wraps the probe. Rec 5.
 - Three hand-copies of `encodeSkuForUrl` with no drift gate. Step 03 catches drift
   *in practice* for the probed SKU; it does not add a gate.
-- `.rptc/plans/storefront-delivery-probe/` shipped as `04bc98c3` and should move to
+- `.rptc/plans/storefront-delivery-probe/` shipped as `7151fed6` and should move to
   `.rptc/complete/`.
 
 ## Verification

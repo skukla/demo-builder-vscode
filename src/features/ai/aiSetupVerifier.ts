@@ -313,7 +313,7 @@ function aggregateStatus(checks: AiCheckResult[]): 'ok' | 'warning' | 'error' {
  * (measured 2026-08-22 on 0.0.75/0.0.79 — no download when Chrome exists).
  * A Chrome-less machine needs the one-time ~150 MB Chromium the server's
  * `install-browser` subcommand fetches into the ms-playwright cache. Without
- * either, the three scraping skills fail MID-SCRAPE with no warning — this
+ * either, the scraping skills fail MID-SCRAPE with no warning — this
  * check makes the absence visible up front. Knowing is the win: nothing is
  * downloaded here, deliberately.
  *

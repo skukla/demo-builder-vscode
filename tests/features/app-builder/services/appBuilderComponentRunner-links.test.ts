@@ -22,6 +22,7 @@ jest.mock('@/features/app-builder/services/appConfigPackages', () => ({
 import { createDeps, createProject } from './appBuilderComponentRunner.testUtils';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { removeAppBuilderComponent } from '@/features/app-builder/services/appBuilderRemoveRun';
+import { plain } from '@/core/utils/plainText';
 
 const SYSTEM: AppBuilderComponentCatalogEntry = {
     id: 'demo-erp',
@@ -52,7 +53,7 @@ function deploy(integrationSucceeds = true) {
         }
         return integrationSucceeds
             ? { success: true, data: { url: 'https://x/erp/status', deployedUrls: {} } }
-            : { success: false, error: 'aio app deploy failed' };
+            : { success: false, error: plain('aio app deploy failed') };
     });
 }
 
@@ -217,7 +218,7 @@ describe('an ERP added from the card', () => {
 
     it('removes nothing when the integration could not be told, and says so', async () => {
         const project = withAddedErp();
-        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => 'Adobe sign-in required.') });
+        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => plain('Adobe sign-in required.')) });
 
         const result = await removeAppBuilderComponent(project, 'demo-erp-2', deps);
 
@@ -230,7 +231,7 @@ describe('an ERP added from the card', () => {
 
     it('Remove anyway goes on without the list', async () => {
         const project = withAddedErp();
-        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => 'Adobe sign-in required.') });
+        const deps = createDeps({ catalog: [SYSTEM, INTEGRATION], unlistSystem: jest.fn(async () => plain('Adobe sign-in required.')) });
 
         const result = await removeAppBuilderComponent(project, 'demo-erp-2', deps, { force: true });
 

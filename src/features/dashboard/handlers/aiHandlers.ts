@@ -21,8 +21,9 @@ import {
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { AI_FILES_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import { verifyAiSetup, type AiVerificationResult } from '@/features/ai/aiSetupVerifier';
 import { agentCliStatus } from '@/features/ai/engine/activeEngine';
@@ -35,18 +36,6 @@ import { SKILL_MCP_TOOL_DEPENDENCIES } from '@/types/ai';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 import type { CreationProgressPayload } from '@/types/webviewPayloads';
-
-// Prompt CRUD moved to aiPromptHandlers.ts; these two are re-exported because
-// call sites outside this module still reach them through here —
-// `defaultPromptsSeeder` takes the key, `showPromptsPicker` takes the reader.
-//
-// The block listed eight names until 2026-08-26 and six of them were reached by
-// nobody: the four handlers are imported ABOVE for the map (a re-export does not
-// put a name in local scope, so that import is what the map actually uses), and
-// `deleteAiPromptById` / `mergePromptsForRead` had no consumer at all. The
-// comment claimed the block existed to keep import sites resolving, which had
-// stopped being true.
-export { GLOBAL_AI_PROMPTS_KEY, readMergedAiPrompts } from './aiPromptHandlers';
 
 // ==========================================================
 // Handlers
@@ -71,7 +60,7 @@ export const EXTENSION_COMMAND_PROBE: CommandProbe = {
 export async function handleVerifyAiSetup(context: HandlerContext): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     // extensionDistPath is always server-side (prevent webview-supplied path traversal)
     const extensionDistPath = path.join(context.context.extensionPath, 'dist');
@@ -103,7 +92,7 @@ export async function handleVerifyAiSetup(context: HandlerContext): Promise<Hand
 /**
  * Surface the verification result on the established log channels. Observability
  * only — never throws, never alters the result. The per-MCP failure branch logs
- * the captured proxy stderr tail (`entry.error`), which is the decisive detail
+ * the captured proxy stderr tail (`entry.agentDetail`), which is the decisive detail
  * when an MCP server fails to spawn.
  */
 export function logAiVerification(context: HandlerContext, result: AiVerificationResult): void {
@@ -128,13 +117,8 @@ export function logAiVerification(context: HandlerContext, result: AiVerificatio
         } else {
             // Redact per line: `warn` bypasses the redactor, and a user-added
             // third-party server may echo a credential-bearing env to stderr on a
-            // crash. Sanitize line-by-line (not the whole tail) because
-            // sanitizeErrorForLogging keeps only the first line — mapping it over
-            // each line preserves the multi-line socket/connect diagnostic.
-            const safeError = (entry.error ?? '')
-                .split('\n')
-                .map((line) => sanitizeErrorForLogging(line))
-                .join('\n');
+            // crash. Every line, so the multi-line socket/connect diagnostic survives.
+            const safeError = sanitizeLinesForLogging(entry.agentDetail ?? '');
             context.logger.warn(`[AI Verify] mcp ${entry.id}: ${entry.status}\n${safeError}`);
         }
     }
@@ -195,7 +179,7 @@ export async function handleOpenInClaude(
 export async function handleRegenerateAiFiles(context: HandlerContext): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     context.logger.info('[AI Verify] Regenerating AI files');
@@ -258,10 +242,9 @@ export async function handleRegenerateAiFiles(context: HandlerContext): Promise<
             },
         );
         if (!installResult.success) {
-            return {
-                success: false,
-                error: `Failed to install AI tooling dependencies: ${installResult.error ?? 'unknown error'}`,
-            };
+            // The screen gets the sentence; the installer's own words go to the log (PL-124).
+            context.logger.warn(`[AI Verify] AI tool install failed: ${installResult.error ?? 'unknown error'}`);
+            return { success: false, error: plain("Couldn't install the AI tool packages.") };
         }
     }
 

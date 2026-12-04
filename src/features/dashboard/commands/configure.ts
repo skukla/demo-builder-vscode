@@ -13,6 +13,8 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { dispatchHandler, getRegisteredTypes } from '@/core/handlers/dispatchHandler';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { resolveAdminExperience } from '@/core/utils/commerceAdmin';
+import { PlainError, plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { getComponentRegistryManager } from '@/features/components/services/componentRegistryInstance';
 import { withEnvVarKeys } from '@/features/components/services/componentTransforms';
 import { loadDeclaredSecretFlags } from '@/features/components/services/declaredSecretStore';
@@ -146,7 +148,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             // The project this screen is for, kept after the current project moves (AI-15)
             const project = await this.openForCurrentProject(projectPath);
             if (!project) {
-                await this.showWarning('No project found to configure.');
+                await this.showWarning(plain('No project found to configure.'));
                 return;
             }
             this.loadingProjectName = project.name;
@@ -161,14 +163,14 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
 
             this.logger.debug(`[Configure] Opened configuration for project: ${project.name}`);
         } catch (error) {
-            await this.showError('Failed to open configuration', error as Error);
+            await this.showError(plain('Failed to open configuration'), error as Error);
         }
     }
 
     protected async getInitialData(): Promise<ConfigureInitialData> {
         const project = await this.stateManager.getCurrentProject();
         if (!project) {
-            throw new Error('No project found');
+            throw new PlainError(plain('No project found'));
         }
 
         // Load and transform components data using ComponentRegistryManager
@@ -266,7 +268,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         try {
             const project = await this.stateManager.getCurrentProject();
             if (!project) {
-                throw new Error('No project found');
+                throw new PlainError(plain('No project found'));
             }
             // A datapack in the instance this moves away from: asked first, nothing saved (step-07 D6).
             const asked = await answerConnectionChange(project, data.configChanges ?? {}, data.installedDatapack, connectionAnswerDeps(this.createHandlerContext()));
@@ -393,12 +395,15 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             return result;
         } catch (error) {
             this.logger.error('[Configure] Failed to save configuration:', error as Error);
-            await vscode.window.showErrorMessage(
-                `Failed to save configuration: ${(error as Error).message}`,
-            );
+            // Our own sentence after the colon; another failure's words are in the log above.
+            const said = plainOf(error);
+            const sentence = said
+                ? plainLine`Failed to save configuration: ${said}`
+                : plain('Failed to save configuration.');
+            await showPlainError(sentence);
             return {
                 success: false,
-                error: (error as Error).message,
+                error: sentence,
                 code: ErrorCode.CONFIG_INVALID,
             };
         }
@@ -620,8 +625,10 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
             'demoBuilder._internal.markStorefrontNotificationShown',
         );
 
-        const selection = await vscode.window.showWarningMessage(
-            storefrontPrompt(project, true) + describePendingBlockLibraryWork(project),
+        const prompt = storefrontPrompt(project, true);
+        const pending = describePendingBlockLibraryWork(project);
+        const selection = await showPlainWarning(
+            plainLine`${prompt}${pending}`,
             'Apply Changes',
             'Later',
         );
@@ -636,7 +643,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                             await this.republishStorefront(freshProject);
                         }
                     }),
-                'apply changes to mesh and storefront',
+                plain('apply changes to mesh and storefront'),
             );
         } else if (selection === 'Later') {
             // Keyed-only write (ADR-011 D3 Step 07): the decline lands on the keyed mesh entry.
@@ -710,11 +717,11 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         const isRunning = project.status === 'running';
         const apply = isRunning ? 'Redeploy and Restart' : 'Redeploy Mesh';
         const message = isRunning
-            ? 'Configuration saved. Redeploy mesh and restart demo to apply changes.'
-            : 'Configuration saved. Redeploy mesh to apply changes.';
+            ? plain('Configuration saved. Redeploy mesh and restart demo to apply changes.')
+            : plain('Configuration saved. Redeploy mesh to apply changes.');
 
         const selection = await (isRunning
-            ? vscode.window.showWarningMessage(message, apply, 'Later')
+            ? showPlainWarning(message, apply, 'Later')
             : vscode.window.showInformationMessage(message, apply, 'Later'));
 
         if (selection === apply) {
@@ -724,7 +731,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                         await this.runForThisProject('demoBuilder.deployMesh');
                         if (isRunning) await this.restartDemo();
                     }),
-                isRunning ? 'redeploy mesh and restart demo' : 'redeploy mesh',
+                isRunning ? plain('redeploy mesh and restart demo') : plain('redeploy mesh'),
             );
         } else if (selection === 'Later') {
             // Keyed-only write (ADR-011 D3 Step 07): the decline lands on the keyed mesh entry.
@@ -790,7 +797,7 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
      */
     private async ensureAuthAndApply(
         operation: () => Promise<void>,
-        operationDescription: string,
+        operationDescription: PlainText,
     ): Promise<boolean> {
         const authManager = ServiceLocator.getAuthenticationService();
         const project = await this.stateManager.getCurrentProject();
@@ -805,13 +812,13 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
                 projectId: project?.adobe?.projectId,
                 workspace: project?.adobe?.workspace,
             },
-            warningMessage: `Adobe sign-in required to ${operationDescription}.`,
+            warningMessage: plainLine`Adobe sign-in required to ${operationDescription}.`,
         });
 
         if (!authResult.authenticated) {
             if (!authResult.cancelled) {
-                vscode.window.showErrorMessage(
-                    'Sign-in failed or was cancelled. Please try again.',
+                showPlainError(
+                    plain('Sign-in failed or was cancelled. Please try again.'),
                 );
             }
             return false;

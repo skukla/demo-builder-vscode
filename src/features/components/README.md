@@ -4,7 +4,7 @@ The catalog. What a demo project can be built from, and what installing one mean
 
 ## Behaviour lives in JSON, not in classes
 
-Five registries under `config/`, each with a schema beside it:
+The registries under `config/`, each with a schema beside it:
 
 | | |
 |---|---|

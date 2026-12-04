@@ -30,8 +30,10 @@ import {
     type RemovedByHandEntry,
 } from './addedEntriesRecord';
 import type { GitHubFileOperations } from './github/githubFileOperations';
+import { libraryFileEntry } from './libraryFileEntry';
 import type { GitHubTreeInput } from './types';
 import { refOfSource } from '@/core/releases/componentRelease';
+import { plain } from '@/core/utils/plainText';
 import type { LibraryVersionInfo } from '@/types/blockLibraries';
 import type { AddonSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
@@ -45,6 +47,15 @@ export interface InstallBlockCollectionResult {
     libraryVersions?: LibraryVersionInfo[];
     /** Block folders left out because the SC had deleted them (EDS-36). */
     removedByHand?: RemovedByHandEntry[];
+    /** Libraries whose repository could not be read: their blocks are missing, nobody else's (EDS-85). */
+    unreadLibraries?: UnreadLibrary[];
+}
+
+/** A library whose repository could not be read, and what GitHub answered. */
+export interface UnreadLibrary {
+    name: string;
+    source: AddonSource;
+    cause: unknown;
 }
 
 /** Entry for a block library source (used by installBlockCollections) */
@@ -148,7 +159,8 @@ async function discoverAndDeduplicateLibraryBlocks(
  * Install blocks from multiple libraries into the user's repo in a single atomic commit.
  *
  * Deduplicates blocks across all libraries (first source wins for overlapping block IDs)
- * and creates one commit holding their block folders.
+ * and creates one commit holding their block folders. A library whose repository cannot be read
+ * is left out and named in `unreadLibraries`; the others go in. It fails when none could be read.
  *
  * @param libraries - Array of library entries (source + name), processed in order
  * @param additionalTreeEntries - Extra tree entries to include in the same atomic commit
@@ -167,6 +179,9 @@ export async function installBlockCollections(
         return { success: true, blocksCount: 0, blockIds: [], libraryVersions: [] };
     }
 
+    const unreadLibraries: UnreadLibrary[] = [];
+    const unread = (): Pick<InstallBlockCollectionResult, 'unreadLibraries'> =>
+        unreadLibraries.length > 0 ? { unreadLibraries } : {};
     try {
         const seenBlocks = new Set<string>();
         const allBlockIds: string[] = [];
@@ -197,9 +212,19 @@ export async function installBlockCollections(
 
         // 1. Discover blocks from each library, dedup across libraries
         for (const lib of libraries) {
-            const discovered = await discoverAndDeduplicateLibraryBlocks(
-                githubFileOps, lib, { seenBlocks, allBlockIds, tracker },
-            );
+            let discovered: LibraryDiscoveryResult;
+            try {
+                discovered = await discoverAndDeduplicateLibraryBlocks(
+                    githubFileOps, lib, { seenBlocks, allBlockIds, tracker },
+                );
+            } catch (error) {
+                logger.warn(
+                    `[Block Collection] ${lib.name} (${lib.source.owner}/${lib.source.repo}) could not be read, ` +
+                        `so its blocks are left out: ${(error as Error).message}`,
+                );
+                unreadLibraries.push({ name: lib.name, source: lib.source, cause: error });
+                continue;
+            }
 
             totalDiscovered += discovered.discoveredCount;
 
@@ -222,6 +247,9 @@ export async function installBlockCollections(
             }
         }
 
+        if (unreadLibraries.length === libraries.length) throw unreadLibraries[0].cause;
+        const readCount = libraries.length - unreadLibraries.length;
+
         const sortedBlockIds = allBlockIds.sort();
 
         if (sortedBlockIds.length === 0) {
@@ -233,11 +261,11 @@ export async function installBlockCollections(
                 logRemovedByHand(logger, tracker.removedByHand);
                 return {
                     success: true, blocksCount: 0, blockIds: [], libraryVersions: [],
-                    removedByHand: tracker.removedByHand,
+                    removedByHand: tracker.removedByHand, ...unread(),
                 };
             }
             logger.warn('[Block Collection] No blocks found in source libraries');
-            return { success: false, blocksCount: 0, blockIds: [], error: 'No blocks found in source libraries' };
+            return { success: false, blocksCount: 0, blockIds: [], error: plain('No blocks found in source libraries'), ...unread() };
         }
 
         // 2. Fetch file content for all unique block files
@@ -245,15 +273,7 @@ export async function installBlockCollections(
 
         for (const libData of libraryBlockFiles) {
             for (const file of libData.files) {
-                const content = await githubFileOps.getBlobContent(
-                    libData.source.owner, libData.source.repo, file.sha,
-                );
-                treeEntries.push({
-                    path: file.path,
-                    mode: '100644',
-                    type: 'blob',
-                    content,
-                });
+                treeEntries.push(await libraryFileEntry(githubFileOps, libData.source, { destOwner, destRepo }, file));
             }
         }
 
@@ -272,10 +292,10 @@ export async function installBlockCollections(
         // inside it used to lose.
         const commitMsg = libraries.length === 1
             ? `chore: add ${libraries[0].name} (${sortedBlockIds.length} blocks)`
-            : `chore: add blocks from ${libraries.length} libraries (${sortedBlockIds.length} blocks)`;
+            : `chore: add blocks from ${readCount} ${readCount === 1 ? 'library' : 'libraries'} (${sortedBlockIds.length} blocks)`;
         await githubFileOps.commitTreeToBranch(destOwner, destRepo, 'main', treeEntries, commitMsg);
 
-        logger.info(`[Block Collection] Installed ${sortedBlockIds.length} blocks from ${libraries.length} ${libraries.length === 1 ? 'library' : 'libraries'}`);
+        logger.info(`[Block Collection] Installed ${sortedBlockIds.length} blocks from ${readCount} ${readCount === 1 ? 'library' : 'libraries'}`);
 
         const { removedByHand } = tracker;
         logRemovedByHand(logger, removedByHand);
@@ -286,6 +306,7 @@ export async function installBlockCollections(
             blockIds: sortedBlockIds,
             libraryVersions,
             removedByHand,
+            ...unread(),
         };
     } catch (error) {
         return {
@@ -293,6 +314,7 @@ export async function installBlockCollections(
             blocksCount: 0,
             blockIds: [],
             error: (error as Error).message,
+            ...unread(),
         };
     }
 }

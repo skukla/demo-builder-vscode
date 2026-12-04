@@ -134,7 +134,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -174,7 +175,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -275,7 +277,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -330,7 +333,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -439,7 +443,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -509,7 +514,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",

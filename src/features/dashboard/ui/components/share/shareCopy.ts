@@ -5,6 +5,8 @@
  * @module features/dashboard/ui/components/share/shareCopy
  */
 
+import { plain } from '@/core/utils/plainText';
+
 export const SHARE_COPY = {
     title: 'Share Demo',
     how: 'How to Share',
@@ -25,7 +27,7 @@ export const SHARE_COPY = {
     description: 'Description',
     republishHint: 'Republish, then save again.',
     shareDatapack: 'Share Datapack',
-    datapackShared: 'Datapack Shared',
+    datapackShared: plain('Datapack Shared'),
     // One plain sentence (walk F244), not the handler's file name and reason.
     skipped: "The package file in your repository wasn't created by Demo Builder, so it was left unchanged.",
 } as const;

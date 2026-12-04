@@ -21,6 +21,7 @@ import {
     resetDriver,
 } from './StorefrontSetupStep.driver.testUtils';
 import { fireEvent, screen } from '@testing-library/react';
+import { plain } from '@/core/utils/plainText';
 
 beforeEach(() => {
     resetDriver();
@@ -64,7 +65,7 @@ describe('StorefrontSetupStep — completion', () => {
     // EDS-72: creation records the import's commit on the project, for Reset.
     it("hands the wizard what setup made from an imported bundle", () => {
         const { updateState } = renderStep();
-        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' } };
+        const bundleImport = { commit: 'import-commit', contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' } };
 
         pushComplete({ message: 'Storefront setup completed successfully!', bundleImport });
 
@@ -116,8 +117,8 @@ describe('StorefrontSetupStep — completion', () => {
         pushComplete({
             message: 'Storefront setup completed successfully!',
             warnings: [
-                'Product detail pages will not render: the catalog has no matching SKUs.',
-                'Block library publish was skipped.',
+                plain('Product detail pages will not render: the catalog has no matching SKUs.'),
+                plain('Block library publish was skipped.'),
             ],
         });
 
@@ -136,28 +137,12 @@ describe('StorefrontSetupStep — failure', () => {
     it('shows the failure detail and stops the loader', () => {
         const { setCanProceed } = renderStep();
 
-        pushError({ message: 'Pipeline stopped', error: 'DA.live returned 403 on /content' });
+        pushError({ message: 'Pipeline stopped', error: plain('DA.live returned 403 on /content') });
 
         expect(screen.getByText('Storefront Setup Failed')).toBeInTheDocument();
         expect(screen.getByText('DA.live returned 403 on /content')).toBeInTheDocument();
         expect(screen.queryByTestId('loading')).not.toBeInTheDocument();
         expect(setCanProceed).not.toHaveBeenCalledWith(true);
-    });
-
-    it('falls back to the failure message when no detail came with it', () => {
-        renderStep();
-
-        pushError({ message: 'Pipeline stopped', error: '' });
-
-        expect(screen.getByText('Pipeline stopped')).toBeInTheDocument();
-    });
-
-    it('says something when the push carried neither a message nor a detail', () => {
-        renderStep();
-
-        pushError({ message: '', error: '' });
-
-        expect(screen.getByText('An error occurred')).toBeInTheDocument();
     });
 });
 

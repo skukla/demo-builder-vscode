@@ -33,6 +33,7 @@ import {
     keep,
     openStore,
 } from './demoDataStore';
+import { plain } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { Project } from '@/types/base';
 import type { ClearCheck } from '@/types/demoDataWipe';
@@ -120,6 +121,6 @@ export async function checkDemoData(
         keep(plans, { plan, ...(removing ? { removing } : {}) });
         return { success: true, data: answerOf(plan, claims, opened.project, removing) };
     } catch (error) {
-        return failure(context, error, "What this project's websites hold could not be read.");
+        return failure(context, error, plain("What this project's websites hold could not be read."));
     }
 }

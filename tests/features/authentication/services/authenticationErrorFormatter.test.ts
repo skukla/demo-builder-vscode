@@ -8,9 +8,11 @@
  * - Uses consistent user-friendly messages from getErrorTitle()
  */
 
+import { COULDNT_TELL, PlainError, plainFailure } from '@/core/utils/plainText';
 import {
     AuthenticationErrorFormatter,
     explainAdobeAccessFailure,
+    explainMissingDeveloperAccess,
 } from '@/features/authentication/services/authenticationErrorFormatter';
 import { ErrorCode } from '@/types/errorCodes';
 import {
@@ -311,5 +313,38 @@ describe('explainAdobeAccessFailure', () => {
         expect(message).toMatch(/read-only for you/);
         expect(message).toContain('not a developer on every product profile');
         expect(message).toContain('Admin Console');
+    });
+});
+
+/**
+ * PL-124 slice 2c: the explain functions answer plain words (`PlainText`), so a caller can throw the
+ * sentence as a PlainError with Adobe's own words behind it, and the plain-words door keeps it.
+ */
+describe('the Adobe explain sentences travel as plain words', () => {
+    it.each([
+        ['the missing licence', LICENCE_403],
+        ['the read-only project', READ_ONLY_PROJECT_REFUSAL],
+        ['the Console timeout', LICENCE_504],
+    ])('%s survives the plain-words door word for word, Adobe\'s words kept as the raw message', (_label, raw) => {
+        const said = explainAdobeAccessFailure(raw);
+        if (!said) throw new Error('the refusal was not explained');
+
+        const thrown = new PlainError(said, raw);
+
+        expect(plainFailure(thrown)).toBe(said);
+        expect(plainFailure(thrown)).not.toBe(COULDNT_TELL);
+        expect(thrown.message).toBe(raw);
+    });
+
+    it('the teardown half answers the same sentence for the licence refusal', () => {
+        expect(explainMissingDeveloperAccess(LICENCE_403)).toBe(explainAdobeAccessFailure(LICENCE_403));
+    });
+
+    it('CONTROL: the teardown half leaves a Console timeout alone', () => {
+        expect(explainMissingDeveloperAccess(LICENCE_504)).toBeUndefined();
+    });
+
+    it('CONTROL: the same Adobe text thrown as a plain Error is not kept', () => {
+        expect(plainFailure(new Error(LICENCE_403))).toBe(COULDNT_TELL);
     });
 });

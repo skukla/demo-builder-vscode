@@ -10,7 +10,7 @@ integration display name (#4) its durable home.
 
 **Reuse / surgical anchors (verified 2026-07-15):**
 - `src/core/state/projectConfigWriter.ts:81-124` — `writeManifest` allowlist (`meshState` :97,
-  `appState` :103 [added `f91669cb`]). `appBuilderComponents` is absent — add it.
+  `appState` :103 [added `76b576a6`]). `appBuilderComponents` is absent — add it.
 - `src/core/state/projectFileLoader.ts:104-128` — `Project` construction; `:133`
   `migrateLegacyToAppBuilderComponents(manifest)` (read-only, load-time).
 - `src/core/state/appBuilderComponentMigration.ts:54-73` — the legacy→keyed migration (keep as fallback).

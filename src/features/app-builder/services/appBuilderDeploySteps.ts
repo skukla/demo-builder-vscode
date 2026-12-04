@@ -9,25 +9,20 @@
  * @module features/app-builder/services/appBuilderDeploySteps
  */
 
-import type { AppBuilderComponentRunnerDeps, RunnerResult } from './appBuilderComponentRunner';
+import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner';
 import { identityOf, recordDeployOutcome, type DeployOutcome } from './appBuilderDeployOutcome';
 import type { AppManagementInstallOptions } from './appManagementUpgrade';
 import { nodeForAppBuilderEntry } from '@/core/shell/demoBuilderNode';
 import { buildOrgTargetFromProjectAdobe } from '@/core/shell/orgContextEnv';
 import { recordInstallation } from '@/core/state/appBuilderComponentState';
 import { reconcileComponentSelections } from '@/core/state/componentSelectionReconcile';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import {
-    explainAdobeAccessFailure,
-} from '@/features/authentication/services/authenticationErrorFormatter';
-import {
-    integrationUsing,
-    systemsUsedBy,
-} from '@/features/components/services/appBuilderComponentLinks';
+import { plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { integrationUsing, isErp, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import type { TransformedComponentDefinition } from '@/types/components';
-import type { Logger } from '@/types/logger';
 
 /**
  * The org-context target a component's Adobe calls run under.
@@ -79,14 +74,20 @@ export async function cloneAndInstall(
     project: Project,
     entry: AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<{ path: string } | { error: string }> {
+): Promise<{ path: string } | { error: PlainText; agentDetail?: string }> {
     // The entry's own Node (a custom integration that needs another), else Demo Builder's:
     // the same one the deploy runs on, so install and deploy cannot disagree.
     const result = await deps.componentManager.installComponent(project, buildDefinition(entry), {
         nodeVersion: nodeForAppBuilderEntry(entry),
     });
     if (!result.success || !result.component?.path) {
-        return { error: result.error || 'Component installation failed.' };
+        // The component manager has logged what git or npm said.
+        return {
+            error:
+                result.said ??
+                failureSentence(plainLine`Couldn't download or install ${plainName(entry.name)}`, result.error),
+            agentDetail: result.error,
+        };
     }
 
     // ATTACH the instance, don't just take its path. `installComponent` builds
@@ -196,7 +197,7 @@ export async function republishIfProvided(
     project: Project,
     id: string,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     const state = project.appBuilderComponents?.[id];
     if (!state || !providesStorefrontVar(state)) {
         return undefined;
@@ -207,34 +208,13 @@ export async function republishIfProvided(
         logger: deps.logger,
     });
     if (!published.success) {
-        return `The storefront was not republished: ${published.error ?? 'the republish did not finish'}`;
+        const why = published.error ?? plain('the republish did not finish');
+        return plainLine`The storefront was not republished: ${why}`;
     }
     if (published.cdnError) {
-        return `The storefront still serves its previous config.json: ${published.cdnError}`;
+        return plainLine`The storefront still serves its previous config.json: ${published.cdnError}`;
     }
     return undefined;
-}
-
-/** A finished add or deploy, carrying the warnings it has (left-behind code, republish). */
-export function withWarnings(...warnings: Array<string | undefined>): RunnerResult {
-    const said = warnings.filter((warning): warning is string => Boolean(warning));
-    return { success: true, ...(said.length > 0 ? { warnings: said } : {}) };
-}
-
-/**
- * What the SC reads for a failure: Adobe's permission and outage refusals in plain words,
- * anything else as it was written. Adobe's own words still reach Debug Logs.
- */
-export function readableFailure(reason: string, logger: Logger): string {
-    const plain = explainAdobeAccessFailure(reason);
-    if (!plain) return reason;
-    logger.warn(`[AppBuilderComponent Runner] Adobe refused: ${reason}`);
-    return plain;
-}
-
-/** What a run answers for an id the project does not have. */
-export function notFound(id: string): RunnerResult {
-    return { success: false, error: `AppBuilderComponent "${id}" not found.` };
 }
 
 /**
@@ -251,7 +231,7 @@ export function notFound(id: string): RunnerResult {
  */
 export function errorOutcome(
     entry: AppBuilderComponentCatalogEntry,
-    reason: string,
+    reason: PlainText,
     name: string,
 ): DeployOutcome {
     return { status: 'error', ...identityOf(entry), name, error: reason };
@@ -271,7 +251,7 @@ export async function listSystemsAfterDeploy(
     project: Project,
     entry: AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!deps.listSystems) return undefined;
     const integrationId =
         entry.kind === 'integration'
@@ -282,14 +262,16 @@ export async function listSystemsAfterDeploy(
               ? integrationUsing(project, entry.id, deps.catalog)
               : undefined;
     if (!integrationId) return undefined;
-    deps.onProgress?.(OPERATION_STAGES.deploying.label, 'Telling the integration about its ERPs');
+    const allErps = systemsUsedBy(project, integrationId, deps.catalog).every((id) => isErp(project, id, deps.catalog));
+    const systems = allErps ? plain('ERPs') : plain('systems');
+    deps.onProgress?.(OPERATION_STAGES.deploying.label, `Telling the integration about its ${systems}`);
     const reason = await deps.listSystems(project, integrationId);
     if (!reason) return undefined;
     deps.logger.warn(
-        `[AppBuilderComponent Runner] ${integrationId} was not sent its ERP list: ${reason}`,
+        `[AppBuilderComponent Runner] ${integrationId} was not sent its list of ${systems}: ${reason}`,
     );
     const name = project.appBuilderComponents?.[integrationId]?.name ?? integrationId;
-    return `${name} was not told about its ERPs (${reason.replace(/\.$/u, '')}). Redeploy it to send the list again.`;
+    return plainLine`${plainName(name)} was not told about its ${systems} (${plainClause(reason)}). Redeploy it to send the list again.`;
 }
 
 /**
@@ -300,15 +282,17 @@ export async function listSystemsAfterDeploy(
  * recorded on `installation`, which is the owner's automatic-with-hands-back
  * decision (2026-08-27). No-op for every other entry, and when the caller
  * wired no installer (mesh paths, bare tests).
+ *
+ * @returns the raw words behind a failed install, for an agent: the record keeps only our sentence
  */
 export async function installIfAppManagement(
     project: Project,
     entry: AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
     deploy: { componentPath: string; since: string },
-): Promise<void> {
+): Promise<string | undefined> {
     if (entry.lifecycle !== 'app-management' || !deps.installAppManagement) {
-        return;
+        return undefined;
     }
     const state = project.appBuilderComponents?.[entry.id];
     const options: AppManagementInstallOptions = {
@@ -335,13 +319,14 @@ export async function installIfAppManagement(
     }
     if (result.status === 'failed') {
         deps.logger.warn(
-            `[AppBuilderComponent Runner] ${entry.id} deployed but not installed: ${result.detail}`,
+            `[AppBuilderComponent Runner] ${entry.id} deployed but not installed: ${result.reason ?? result.detail}`,
         );
         deps.onProgress?.(
             OPERATION_STAGES.installingIntoCommerce.label,
             result.detail ?? 'Install into Commerce did not finish.',
         );
     }
+    return result.status === 'failed' ? result.reason : undefined;
 }
 
 /**

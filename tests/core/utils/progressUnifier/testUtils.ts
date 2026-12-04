@@ -5,6 +5,7 @@
  * progressUnifier test files.
  */
 
+import { plainName } from '@/core/utils/plainText';
 import { InstallStep } from '@/features/prerequisites/services/PrerequisitesManager';
 import { UnifiedProgress } from '@/core/utils/progressUnifier/types';
 
@@ -28,7 +29,7 @@ export const createMockStep = (
     estimatedDuration?: number
 ): InstallStep => ({
     name,
-    message,
+    message: plainName(message),
     progressStrategy: strategy,
     commands: command ? [command] : [],
     estimatedDuration,

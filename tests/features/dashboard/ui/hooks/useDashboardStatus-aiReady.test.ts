@@ -16,6 +16,7 @@
  */
 
 import '../../../../helpers/webviewClientMock';
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 import { renderHook, act } from '@testing-library/react';
 
 import { useDashboardStatus } from '@/features/dashboard/ui/hooks/useDashboardStatus';
@@ -372,7 +373,7 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
             type === 'regenerate-ai-files'
                 ? Promise.resolve({
                       success: false,
-                      error: 'Failed to install AI tooling dependencies: npm exploded',
+                      error: "Couldn't install the AI tool packages.",
                   })
                 : Promise.resolve(buildVerifyResponse())
         );
@@ -383,7 +384,7 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
         });
 
         expect(result.current.aiRegenError).toBe(
-            'Failed to install AI tooling dependencies: npm exploded'
+            "Couldn't install the AI tool packages."
         );
         // Existing semantics preserved: a {success:false} response still
         // re-verifies (the verify sat after the success check, unconditionally).
@@ -409,7 +410,7 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
     it('captures a rejected request instead of letting it escape, and clears the busy state', async () => {
         mocks.mockRequest.mockImplementation((type: string) =>
             type === 'regenerate-ai-files'
-                ? Promise.reject(new Error('request timed out'))
+                ? Promise.reject(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout'))
                 : Promise.resolve(buildVerifyResponse())
         );
         const { result } = renderHook(() => useDashboardStatus());
@@ -419,7 +420,7 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
             await result.current.regenerateAiFiles();
         });
 
-        expect(result.current.aiRegenError).toBe('request timed out');
+        expect(result.current.aiRegenError).toBe("Regenerating AI files didn't finish: No answer came in time.");
         expect(result.current.aiBusy).toBe(false);
         expect(result.current.aiReady.text).not.toBe('Regenerating AI files');
         // Existing semantics preserved: a rejected request never reached the

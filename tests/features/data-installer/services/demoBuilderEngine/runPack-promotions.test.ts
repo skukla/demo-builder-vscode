@@ -10,7 +10,8 @@
 
 import { filterBy } from '@/features/data-installer/services/demoBuilderEngine/b2bReads';
 import { installRecordPath, openInstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import { installPack, removePack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import type { CommerceCoupon, CommerceSalesRule } from '@/types/commerceSalesRule';
 import { COUPON10, TEN_PERCENT_COUPON } from '../../../../helpers/commerceSalesRuleFixtures';
 import { NOW, PACK, PROJECT, type SentCall, fakeContext, memoryFiles, page } from './demoBuilderEngine.testUtils';

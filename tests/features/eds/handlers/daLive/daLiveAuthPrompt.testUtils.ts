@@ -1,7 +1,7 @@
 /**
  * Shared harness for the `daLiveAuthPrompt` suite family.
  *
- * WHAT IS SHARED, AND WHAT DELIBERATELY IS NOT. Of the nine modules both suites
+ * WHAT IS SHARED, AND WHAT DELIBERATELY IS NOT. Of the modules both suites
  * mock, seven are byte-identical boilerplate that exists only so the subject can
  * load — they move here. The other two do NOT, and that is a finding rather than
  * an omission:
@@ -22,7 +22,7 @@
  * live here at all: `jest.mock` hoists above the imports OF THIS MODULE, so the
  * subject must be imported here to bind to them. A spec's OWN `jest.mock` calls
  * still apply — they hoist to the top of the spec, which runs before it imports
- * this file. Verified by the two suites passing unchanged.
+ * this file. Verified by both suites passing unchanged.
  *
  * @see tests/sop/test-family-setup.test.ts
  * @see .claude/skills/webview-test-authoring/ §3 (the hoisting rule)
@@ -44,7 +44,7 @@ import { createMockStateManager } from '../../../../helpers/stateManagerFake';
 // the debt in a tidier place.
 //
 // `@/core/logging` above is the one that IS load-bearing — without it 14 tests
-// fail, because `getLogger()` throws when the logger is uninitialised.
+// failed on 2026-08-31, because `getLogger()` throws when the logger is uninitialised.
 
 // Below the factories on purpose — they hoist above it, so the subject binds to
 // the mocked modules. `import/first` is NOT a registered eslint rule here; do not

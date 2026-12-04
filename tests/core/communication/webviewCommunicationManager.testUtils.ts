@@ -100,7 +100,7 @@ export interface HandshakenMocks extends TestMocks {
      * a value.
      *
      * `setupMocks` returns `messageListener` by value, captured before
-     * `initialize()` runs. Two suites therefore could not use it: they need the
+     * `initialize()` runs. Some suites therefore could not use it: they need the
      * listener AFTER the handshake, and the value they would have got is the
      * empty default. That is the same by-value trap the PrerequisitesStep helper
      * hit — a dead helper beside N copies of its job usually means the helper is

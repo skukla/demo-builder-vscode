@@ -75,6 +75,14 @@ describe('HelixService.purgeCacheAll', () => {
         await expect(service.purgeCacheAll('testuser', 'my-site')).rejects.toThrow(/Access denied/);
     });
 
+    it('says a 503 is temporary', async () => {
+        mockFetch.mockResolvedValue(res(503, 'Service Unavailable'));
+
+        await expect(service.purgeCacheAll('testuser', 'my-site')).rejects.toMatchObject({
+            plain: 'The Helix service is temporarily unavailable. Please try again in a few minutes.',
+        });
+    });
+
     it('reports any other failure with its status', async () => {
         mockFetch.mockResolvedValue(res(500, 'Server Error'));
 

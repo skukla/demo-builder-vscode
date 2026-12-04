@@ -36,23 +36,23 @@ Each group is built on its own branch off `loop/2026-10-05-release-candidate`, t
 ### G2: the kinds that refuse what the service accepted
 
 4. Removing a stock takes its website off first (`StocksDeleteProcessor.js` L181-227). **Built**
-   (`05ee5f38c`): PUT empty `sales_channels` with the service's body, DELETE, then the website goes
+   (`a48bfac93`): PUT empty `sales_channels` with the service's body, DELETE, then the website goes
    back on its earlier stock. Whether Commerce requires the PUT is still unproven either way; the
    service added it for DEMOSYS-1532 ("Stocks not deleting on multisite setup").
 5. Swatch attributes install, in the service's two steps (`ProductAttributeImportProcessor.js` L338-352).
-   **Built** (`490c98528`), on the create path, for a store's own swatch, and on a repeat install.
+   **Built** (`45116294d`), on the create path, for a store's own swatch, and on a repeat install.
    What Commerce answers as a swatch's `frontend_input` is not captured, so a swatch our save wrote
    is pinned to reinstall in both forms (as a swatch, or as a plain dropdown).
 6. A shared catalog whose customer group already has one: Commerce's refusal read as "already
-   there" (`SharedCatalogImportProcessor.js` L9-32). **Built** (`e4aaa0443`): looks first (the
+   there" (`SharedCatalogImportProcessor.js` L9-32). **Built** (`deb26d6e1`): looks first (the
    list names each catalog's group) and reads the refusal too; the store's catalog stands in for
    the pack's, is never recorded, and takes the pack's assignments, which are.
-7. A company region named by code resolves to its id. **Built** (`0c832aa15`) through
+7. A company region named by code resolves to its id. **Built** (`39b66f402`) through
    `GET directory/countries/{id}`: no code here or in the service read it before, so its shape
    (`CommerceCountryInfo`) is not captured. Name works too.
-8. Shared-catalog product SKUs are trimmed before comparing. **Built** (`125948ed3`); case kept.
+8. Shared-catalog product SKUs are trimmed before comparing. **Built** (`156c00978`); case kept.
 9. A product's `additional_attributes` become custom attributes (`ProductImportProcessor.js` L97-114).
-   **Built** (`85fe6315e`). No pack on this machine or in the library audit is known to carry it.
+   **Built** (`e6e0291c9`). No pack on this machine or in the library audit is known to carry it.
 
 #### G2 live test (owner; `scratch-1028`, website `tailspin_test_website` only; ends at zero)
 

@@ -28,18 +28,19 @@ import React from 'react';
 import { Spinner } from './Spinner';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { cn } from '@/core/ui/utils/classNames';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 /** The banner's titles, in one place. */
 export const STATUS_COPY = {
-    done: 'Done',
-    notSetUp: 'Not set up',
-    skipped: 'Skipped',
-    applying: 'Applying',
-    undoing: 'Undoing',
-    applyFailed: "Couldn't apply",
-    undoFailed: "Couldn't undo",
-    unknown: "Couldn't check",
+    done: plain('Done'),
+    notSetUp: plain('Not set up'),
+    skipped: plain('Skipped'),
+    applying: plain('Applying'),
+    undoing: plain('Undoing'),
+    applyFailed: plain("Couldn't apply"),
+    undoFailed: plain("Couldn't undo"),
+    unknown: plain("Couldn't check"),
 };
 
 /**
@@ -55,7 +56,7 @@ export const DONE_COPY = {
 
 /** Where a step stands, as its banner says it: a title, a tone, and a sentence or the plan's read. */
 export interface StepStatusView {
-    label: string;
+    label: PlainText;
     /** Amber when the step needs the SC, green when it is done, blue otherwise: the house banner's tones. */
     tone: 'warning' | 'info' | 'success';
     /** One short line under the title. */
@@ -64,8 +65,9 @@ export interface StepStatusView {
     plan?: boolean;
 }
 
-/** The check's finding without its own "Could not check:" lead, which the banner's title says. */
-const findingOf = (item: SetupChecklistItem): string | undefined => item.note?.replace(/^Could not check: /u, '');
+/** The check's finding without its own "Could not check" lead, which the banner's title says; none when that is all it says. */
+const findingOf = (item: SetupChecklistItem): string | undefined =>
+    item.note?.replace(/^Could not check(: |\.$)/u, '') || undefined;
 
 /** How a done step got done: Demo Builder applied it, its check found it, or the SC said so. */
 function doneLine(item: SetupChecklistItem): string {

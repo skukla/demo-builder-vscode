@@ -74,7 +74,7 @@ cadence (which is decoupled — see Risk R1).
 All decisions, evidence, and touchpoint analysis already exist — this plan executes against them:
 
 - **Decision record:** `docs/architecture/adr/006-thin-layer-storefront-customization.md` (Accepted 2026-06-10,
-  amendments through `ff9ad01`)
+  amendments through `44730d3`)
 - **Fork audit (empirical basis):** `.rptc/research/thin-layer-storefront-evaluation/findings.md`
 - **Touchpoint analysis (the consolidated checklist this plan follows):**
   `.rptc/research/thin-layer-storefront-evaluation/impact-analysis.md`
@@ -277,14 +277,14 @@ Decisions table). Summary so the steps are unambiguous:
 
 - **F1 — v1 prior art IS recoverable (the ADR was right); a shallow clone hid it.** The session's working copy
   was a **shallow clone** with history only back to 2026-03-02, so the v1 template-patch system (added 2026-01-20,
-  removed 2026-02-01) and its SHAs (`f6a7d029`, `6026b695`) were grafted off and didn't resolve. After
+  removed 2026-02-01) and its SHAs (`304144cd`, `8fd3ebfa`) were grafted off and didn't resolve. After
   `git fetch --unshallow` (2011 commits, back to 2025-08-28), the cited SHAs resolve and all v1 files are present:
   `src/features/eds/services/templatePatchRegistry.ts` (+ test), `config/template-patches.json` (+ `.schema.json`),
   and `config/patches/{index,aem-assets-sku-sanitization,header-nav-tools-defensive,product-link-sku-encoding,
-  product-link-sku-slash-encoding,personalization-auth-guard}.ts`. **Verified v1 shape** (`f6a7d029^`):
+  product-link-sku-slash-encoding,personalization-auth-guard}.ts`. **Verified v1 shape** (`304144cd^`):
   `TemplatePatch { id, filePath, description, searchPattern, replacement }` + `PatchResult { patchId, filePath,
   applied, reason }` — near-identical to `contentPatchRegistry`, exactly as the ADR claimed. **Consequence for
-  Step 1:** seed the v2 engine from the actual v1 `templatePatchRegistry.ts` (`git show f6a7d029^:…`), keeping its
+  Step 1:** seed the v2 engine from the actual v1 `templatePatchRegistry.ts` (`git show 304144cd^:…`), keeping its
   shape but (a) renaming `filePath`→`target`, (b) **externalizing** the payloads to `eds-demo-patches` instead of
   bundling `config/patches/*.ts` (v1's one structural flaw), and (c) reusing `contentPatchRegistry`'s
   fetch/cache. Net: the engine is recovered + refactored, not reinvented. (Anyone re-cloning for TDD must

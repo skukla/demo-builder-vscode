@@ -31,7 +31,14 @@ import { DA_LIVE_BASE_URL } from './daLiveConstants';
 import { DaLiveContentReaders } from './daLiveContentReaders';
 import { askImsAboutDaLiveToken } from './daLiveSignInCheck';
 import { DaLiveSiteAccess } from './daLiveSiteAccess';
+import { plain, plainLine, PlainError, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
+
+/** A config read or write that failed with no plain sentence of its own; the raw text stays in the log. */
+const CONFIG_UNREACHABLE = plain("Couldn't read or update the DA.live site settings.");
+/** How a failed read or update names each settings sheet to the SC. */
+const ORG_SETTINGS = plain('organization settings');
+const SITE_SETTINGS = plain('site settings');
 
 export type {
     ContentReader,
@@ -77,7 +84,7 @@ export class DaLiveConfigService {
         const token = await this.tokenProvider.getAccessToken();
 
         if (!token) {
-            throw new Error('DA.live authentication required. Please sign in to DA.live.');
+            throw new PlainError(plain('DA.live authentication required. Please sign in to DA.live.'));
         }
 
         return token;
@@ -99,6 +106,7 @@ export class DaLiveConfigService {
             org,
             url: `${DA_LIVE_BASE_URL}/config/${org}/`,
             noun: 'org config',
+            settings: ORG_SETTINGS,
             missing: `org ${org}`,
         });
     }
@@ -114,7 +122,11 @@ export class DaLiveConfigService {
     async updateOrgConfig(org: string, config: MultiSheetConfig): Promise<void> {
         const token = await this.getDaLiveToken();
         this.logger.debug(`[DaLiveConfig] Updating org config for ${org}`);
-        await this.putConfigAt(token, { org, url: `${DA_LIVE_BASE_URL}/config/${org}/`, noun: 'org config' }, config);
+        await this.putConfigAt(
+            token,
+            { org, url: `${DA_LIVE_BASE_URL}/config/${org}/`, noun: 'org config', settings: ORG_SETTINGS },
+            config,
+        );
         this.logger.debug(`[DaLiveConfig] Org config updated for ${org}`);
     }
 
@@ -132,6 +144,7 @@ export class DaLiveConfigService {
             org,
             url: `${DA_LIVE_BASE_URL}/config/${org}/${site}/`,
             noun: 'config',
+            settings: SITE_SETTINGS,
             missing: `${org}/${site}`,
         });
     }
@@ -148,22 +161,28 @@ export class DaLiveConfigService {
     async updateConfig(org: string, site: string, config: MultiSheetConfig): Promise<void> {
         const token = await this.getDaLiveToken();
         this.logger.debug(`[DaLiveConfig] Updating config for ${org}/${site}`);
-        await this.putConfigAt(token, { org, url: `${DA_LIVE_BASE_URL}/config/${org}/${site}/`, noun: 'config' }, config);
+        await this.putConfigAt(
+            token,
+            { org, url: `${DA_LIVE_BASE_URL}/config/${org}/${site}/`, noun: 'config', settings: SITE_SETTINGS },
+            config,
+        );
         this.logger.debug(`[DaLiveConfig] Config updated for ${org}/${site}`);
     }
 
     /**
      * GET one config sheet (org or site). A 404 means none exists yet and answers
      * null. A 401 from an expired sign-in throws `DaLiveAuthError`. Any other failure
-     * throws "Failed to read <noun>: ..." and anything thrown on the way becomes
-     * "Config API error: ...".
+     * throws "Failed to read <noun>: ...". A thrown failure already in plain words
+     * (a sign-in, a network failure, a rate limit) passes through; anything else is
+     * logged as "Config API error: ..." behind {@link CONFIG_UNREACHABLE}.
      *
-     * @param target.noun - how the error names the sheet: 'org config' or 'config'
+     * @param target.noun - how the raw error names the sheet: 'org config' or 'config'
+     * @param target.settings - how the sentence names it to the SC
      * @param target.missing - how the no-config debug line names the target
      */
     private async readConfigAt(
         token: string,
-        target: { org: string; url: string; noun: string; missing: string },
+        target: { org: string; url: string; noun: string; settings: PlainText; missing: string },
     ): Promise<MultiSheetConfig | null> {
         try {
             const response = await this.apiClient.fetchWithRetry(target.url, {
@@ -181,31 +200,30 @@ export class DaLiveConfigService {
 
             if (!response.ok) {
                 const errorText = await response.text().catch(() => '');
-                throw new Error(
+                throw new PlainError(
+                    plainLine`Couldn't read the DA.live ${target.settings}.`,
                     `Failed to read ${target.noun}: ${response.status} ${response.statusText}${errorText ? ` - ${errorText}` : ''}`,
                 );
             }
 
             return await response.json();
         } catch (error) {
-            if (error instanceof DaLiveAuthError || (error as Error).message.includes('Failed to read')) {
-                throw error;
-            }
-            throw new Error(`Config API error: ${(error as Error).message}`);
+            // Already in plain words (the read failure above, a sign-in, "Rate limited…"): keep them.
+            if (error instanceof PlainError) throw error;
+            throw new PlainError(CONFIG_UNREACHABLE, `Config API error: ${(error as Error).message}`);
         }
     }
 
     /**
      * PUT one config sheet (org or site) as FormData. A failure throws
-     * "Failed to update <noun>: ..." and anything thrown on the way becomes
-     * "Config API error: ...".
+     * "Failed to update <noun>: ...". Thrown failures are handled as in `readConfigAt`.
      */
     private async putConfigAt(
         token: string,
-        target: { org: string; url: string; noun: string },
+        target: { org: string; url: string; noun: string; settings: PlainText },
         config: MultiSheetConfig,
     ): Promise<void> {
-        const { url, noun } = target;
+        const { url, noun, settings } = target;
         try {
             // Factory: FormData bodies are one-shot, so each retry attempt gets
             // a fresh one (shared-client contract, 2026-08-22).
@@ -224,15 +242,14 @@ export class DaLiveConfigService {
             if (response.status === 401) await this.refuseExpiredSignIn(token);
             if (!response.ok) {
                 const errorText = await response.text().catch(() => '');
-                throw new Error(
+                throw new PlainError(
+                    plainLine`Couldn't update the DA.live ${settings}.`,
                     `Failed to update ${noun}: ${response.status} ${response.statusText}${errorText ? ` - ${errorText}` : ''}`,
                 );
             }
         } catch (error) {
-            if (error instanceof DaLiveAuthError || (error as Error).message.includes('Failed to update')) {
-                throw error;
-            }
-            throw new Error(`Config API error: ${(error as Error).message}`);
+            if (error instanceof PlainError) throw error;
+            throw new PlainError(CONFIG_UNREACHABLE, `Config API error: ${(error as Error).message}`);
         }
     }
 
@@ -245,7 +262,7 @@ export class DaLiveConfigService {
      */
     private async refuseExpiredSignIn(token: string): Promise<void> {
         if ((await askImsAboutDaLiveToken(token)) === 'refused') {
-            throw new DaLiveAuthError('Authentication expired. Please log in again.');
+            throw new DaLiveAuthError(plain('Authentication expired. Please log in again.'));
         }
     }
 

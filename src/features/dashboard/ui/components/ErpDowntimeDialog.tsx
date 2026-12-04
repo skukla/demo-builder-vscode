@@ -18,6 +18,7 @@ import { FormDialog } from '@/core/ui/components/ui/FormDialog';
 import type { ModalWait } from '@/core/ui/components/ui/Modal';
 import { ResultDialog } from '@/core/ui/components/ui/ResultDialog';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import {
     useErpDemoControls,
@@ -51,10 +52,11 @@ export function ErpDowntimeDialog({ target, onClose }: {
 }
 
 /** The title: the question it is open on, or what did not go through. */
-function titleOf(name: string, state: ErpDemoState | null, error: string | null): string {
-    if (!error) return `${name}: Simulate Downtime`;
-    if (!state) return `Couldn't Read ${name}`;
-    return state.maintenance ? `Couldn't End Downtime on ${name}` : `Couldn't Start Downtime on ${name}`;
+function titleOf(name: string, state: ErpDemoState | null, error: PlainText | null): PlainText {
+    const erp = plainName(name);
+    if (!error) return plainLine`${erp}: Simulate Downtime`;
+    if (!state) return plainLine`Couldn't Read ${erp}`;
+    return state.maintenance ? plainLine`Couldn't End Downtime on ${erp}` : plainLine`Couldn't Start Downtime on ${erp}`;
 }
 
 /** How long, and start; or, while the ERP is down, end it. Mounted per opening. */

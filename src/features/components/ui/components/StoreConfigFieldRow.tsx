@@ -24,6 +24,7 @@ import { ConfigFieldRenderer } from './ConfigFieldRenderer';
 import { StoreSelectionRow } from './StoreSelectionRow';
 import { StoreViewProductsNotice } from './StoreViewProductsNotice';
 import { LoadingDisplay } from '@/core/ui/components/feedback/LoadingDisplay';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface StoreConfigFieldRowProps {
     field: UniqueField;
@@ -31,11 +32,11 @@ export interface StoreConfigFieldRowProps {
     autoDetectKey: string | undefined;
     isFetching: boolean;
     hasStoreData: boolean;
-    fetchError: string | null;
+    fetchError: PlainText | null;
     isStoreGroup: (groupId: string) => boolean;
     getFieldValue: (field: UniqueField) => string | boolean | undefined;
     updateField: (field: UniqueField, value: string | boolean) => void;
-    validationErrors: Record<string, string | undefined>;
+    validationErrors: Record<string, PlainText | undefined>;
     touchedFields: Set<string>;
     normalizeUrlField: (field: UniqueField) => void;
     getWebsiteItems: () => StoreListItem[];

@@ -82,7 +82,11 @@ describe('discover-store-structure (ACCS) — Adobe sign-in', () => {
 
         const response = await handleDiscoverStoreStructure(context, ACCS);
 
-        expect(response).toEqual({ success: false, error: 'AuthManager not available' });
+        expect(response).toEqual({
+            success: false,
+            error: 'Authentication not available.',
+            agentDetail: 'AuthManager not available',
+        });
         expect(resultMessage(sendMessage)).toEqual({
             success: false,
             error: 'Authentication not available.',

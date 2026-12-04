@@ -24,7 +24,8 @@ import {
     vscode,
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
-import { resetCaveats } from '@/features/eds/services/reset/edsResetParams';
+import { resetCaveats } from '@/features/eds/services/reset/resetCaveats';
+import { plain } from '@/core/utils/plainText';
 import { LEFT_LINE, RESULT_LEFT_IN_STORE } from '../../../../helpers/datapackRemovalFixtures';
 import type { SampleDataProgress } from '@/features/data-installer/services/projectDatapackInstallDeps';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -216,6 +217,21 @@ describe('the removal report', () => {
         expect(resetCaveats(result)).toStrictEqual(['Part of its datapack was uninstalled: The datapack was not all uninstalled.']);
     });
 
+    // PL-124 slice 2a: a removal the engine stopped in its own words shows those words on the row.
+    it("shows the engine's own plain words for a stopped removal, not the raw reason", async () => {
+        mockedRemove.mockResolvedValue({
+            ran: true,
+            outcome: 'failed',
+            perType: { categories: 'error' },
+            reason: 'raw: record missing',
+            said: plain('Demo Builder has no record of installing this datapack.'),
+        });
+
+        const result = await run();
+
+        expect(result.datapackRemoval).toStrictEqual({ kept: 'Demo Builder has no record of installing this datapack.' });
+    });
+
     // Review 2026-11-14 (item 7): part left in Commerce on purpose is said on the row, with the note.
     it('tells the row part of the datapack was left in Commerce, and what', async () => {
         mockedRemove.mockResolvedValue(RESULT_LEFT_IN_STORE);
@@ -226,7 +242,7 @@ describe('the removal report', () => {
     });
 
     it('CONTROL: tells the row none of it came out when no type was removed', async () => {
-        mockedRemove.mockResolvedValue({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'Products could not be removed.' });
+        mockedRemove.mockResolvedValue({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'Products could not be removed.', said: plain('Products could not be removed.') });
 
         const result = await run();
 

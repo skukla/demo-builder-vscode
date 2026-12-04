@@ -6,7 +6,7 @@ the `projectsList` bundle, auto-shown on activation when no project is current.
 ```
 projects-dashboard/
 ├── commands/showProjectsList.ts       the webview command
-├── handlers/projectsListHandlers.ts   30 keys — the source of truth for messages
+├── handlers/projectsListHandlers.ts   the handler map — the source of truth for messages
 └── ui/
     ├── ProjectsDashboard.tsx          container
     └── components/                    ProjectCard · ProjectsGrid · DashboardEmptyState
@@ -41,8 +41,8 @@ Select Projects puts the list in selection mode (`useProjectSelection`); the bat
 Updates window's shape: deletes one at a time, resets side by side within an IMS org, up to three
 at once (owner, 2026-11-04). One project's run shows the progress window's three rows, centred,
 instead of a list of one (`OneRunning`, owner 2026-11-15). A card's or row's Reset or Delete opens the same window on that one
-project (`useListBatch`), its words naming it: "Reset Kukla Luma?", the button "Reset", "Resetting
-Kukla Luma", "Kukla Luma Reset" (`ui/batchWords.ts`; decisions J7-1, step-05 S2). The list sends no
+project (`useListBatch`), its words naming it: "Reset Acme Luma?", the button "Reset", "Resetting
+Acme Luma", "Acme Luma Reset" (`ui/batchWords.ts`; decisions J7-1, step-05 S2). The list sends no
 `resetProject` or `deleteProject` any more, and neither does the project dashboard (step-05 S4,
 owner 2026-11-13): its Reset and Delete open this window on the dashboard, its project the one row
 (`useDashboardResetDelete`). The dashboard stays while the window is open; only once its project is
@@ -88,7 +88,7 @@ Rationale: [ADR-004](../../../docs/architecture/adr/004-claude-code-harness.md).
 ## Handlers
 
 Pattern B throughout — a handler returns its result and never pushes a message
-back. Two worth knowing:
+back. Worth knowing:
 
 - **`selectProject`** takes an optional `surface`. `surface: 'integrations'` opens
   the Integrations page instead of the dashboard, reusing this handler's

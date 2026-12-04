@@ -45,6 +45,8 @@ describe('resolveWipeScope', () => {
         [['nope'], 'Commerce has no website nope.'],
         [[], 'Name at least one website to clear.'],
     ])('refuses %j', (codes, message) => {
-        expect(() => resolveWipeScope(STRUCTURE, codes)).toThrow(new WipeScopeError(message));
+        // The exact sentence the SC reads, on the class that carries it.
+        expect(() => resolveWipeScope(STRUCTURE, codes)).toThrow(expect.objectContaining({ plain: message }));
+        expect(() => resolveWipeScope(STRUCTURE, codes)).toThrow(WipeScopeError);
     });
 });

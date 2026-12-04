@@ -5,15 +5,15 @@ of it corrects claims made earlier in the same session.
 
 ## 0. State
 
-**Shipped and pushed.** `demo-builder-vscode` @ `f65280ca` on `develop`;
+**Shipped and pushed.** `demo-builder-vscode` @ `f8275e63` on `develop`;
 `accs-discovery-service` @ `e4e9cca` on `main`, **deployed** to
 `285361-249darkllama-stage`.
 
 | Commit | What |
 |---|---|
-| `568b1abe` | Plan steps 01–05 — probe honesty, real-SKU leg, setup caveats, `suffix` docs, version leg |
-| `4b517cfb` | Four bugs: prompt suppression, published-state record, scope ownership ×2 |
-| `f65280ca` | Two-cause verdict for a 404 PDP |
+| `f6e6dcad` | Plan steps 01–05 — probe honesty, real-SKU leg, setup caveats, `suffix` docs, version leg |
+| `536b5559` | Four bugs: prompt suppression, published-state record, scope ownership ×2 |
+| `f8275e63` | Two-cause verdict for a 404 PDP |
 | `e4e9cca` (other repo) | `GET /__version` on `render-pdp` |
 
 Gate at handoff: **947 suites / 12111 tests**, whole-repo lint, `tsc` — all clean.
@@ -43,7 +43,7 @@ On a window reload the outgoing server's `dispose()` races the incoming server's
 Observed at 12:15 local. `lsof` showed the extension host listening while `ls`
 showed the directory empty — a live listener on a path no client can resolve.
 That is the same symptom as the bug the rename-into-place work was written to fix
-(`21d05dda`), narrowed to a specific interleaving rather than happening every
+(`5642f614`), narrowed to a specific interleaving rather than happening every
 reload. Recovers on the next reload, so it looks intermittent.
 
 **Do not paper over it.** There is no atomic "unlink if inode matches" on POSIX.
@@ -53,7 +53,7 @@ The two real options:
    over whatever is there, and `discoverLiveSocket` already probes liveness and
    skips dead files. **Cost:** `resolveProxyTarget`'s `env` and `cwd` branches
    test *existence*, not liveness, so a stale file from an exited window would
-   strand the proxy on those branches — which is exactly the failure `26937e42`
+   strand the proxy on those branches — which is exactly the failure `b482ae73`
    fixed. Taking this option means changing those branches to probe liveness,
    and the existence check was a deliberate choice (the proxy's connect-retry
    window owns activation races). Re-read that reasoning before changing it.
@@ -85,8 +85,8 @@ sites share:
 
 | Resolver | Old tiebreak | Fixed |
 |---|---|---|
-| `mergeComponentConfigs` (→ `config.json`) | mesh wins every key | 2026-08-10 (`4b517cfb`) |
-| `envFileGenerator` value lookup (→ component `.env`) | first in key order wins | 2026-08-10 (`4b517cfb`) |
+| `mergeComponentConfigs` (→ `config.json`) | mesh wins every key | 2026-08-10 (`536b5559`) |
+| `envFileGenerator` value lookup (→ component `.env`) | first in key order wins | 2026-08-10 (`536b5559`) |
 | `detectMeshChanges` (→ the staleness verdict) | last in manifest order wins | 2026-08-10, `mesh-staleness-scope` step 01 |
 
 `detectMeshChanges` also had a SECOND disagreement, on the non-scope keys: it

@@ -134,6 +134,9 @@ reports/visual-baseline/
 # (npm run block-examples:render): regenerated each run, looked at by a person.
 reports/block-examples/
 
+# quick_check: logs, the jest report and the record of a planted bug
+reports/quick-check/
+
 # Raw stream-json from an overnight goal queue (scripts/overnight/run.sh).
 # The handoff REPORTS beside these are tracked and are the record; these are
 # run artifacts — 8.5 MB across two runs on 2026-09-03, and a full session

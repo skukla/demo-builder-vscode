@@ -92,8 +92,8 @@ dashboard still says A.
 
 ## Outcome (2026-10-19)
 
-Built in four commits on `loop/2026-10-19-backlog-fixes`: `36200a8b9` (the view),
-`8bbc8a9bd` (screens), `7cb6f3192` (agents and the notice), plus this docs commit.
+Built in four commits on `loop/2026-10-19-backlog-fixes`: `54060a741` (the view),
+`372222a80` (screens), `88561533d` (agents and the notice), plus this docs commit.
 Every step passed the full gate; each new behaviour has a test shown to fail on the
 old code.
 

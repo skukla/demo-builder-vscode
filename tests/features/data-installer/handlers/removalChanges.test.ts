@@ -48,6 +48,7 @@ jest.mock('@/features/data-installer/handlers/importJobWatch', () => ({
 import * as vscode from 'vscode';
 import { createMockProject } from '../../../helpers/projectFake';
 import { makeImportHarness, mockedInstalledByDemoBuilder, setupSettings } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
@@ -88,7 +89,7 @@ const PROJECT: Partial<Project> = {
 const REQUEST = { datapackName: 'bodea', version: 'main', commerceInstance: 'inst', dataTypes: ['categories', 'products', 'store_config'], websiteCode: 'acme', storeCode: 'acme_en', confirm: true };
 const RECORD: InstallRecord = { format: 1, pack: BODEA, engine: 'demo-builder', startedAt: '2026-11-01T00:00:00.000Z', created: [] };
 const SAVED_ID: DatapackId = { name: 'acme-1a2b3c', version: '20261102-120000' };
-const SAVED: SaveResult = { saved: SAVED_ID, counts: { categories: 1, products: 2 }, readFrom: 'installer', sentence: 'Saved to the acme pack. Bodea is unchanged.', unnamed: [], details: [], leftOut: [] };
+const SAVED: SaveResult = { saved: SAVED_ID, counts: { categories: 1, products: 2 }, readFrom: 'installer', sentence: plain('Saved to the acme pack. Bodea is unchanged.'), unnamed: [], details: [], leftOut: [] };
 
 const NONE = { count: 0, names: [] };
 const keptKind = (kind: string, names: string[]): KindChanges => ({ kind, update: NONE, add: NONE, inStore: NONE, remove: NONE, keep: { count: names.length, names } });
@@ -196,8 +197,10 @@ describe('no answer, and something changed', () => {
         expect(result).toMatchObject({ success: false, code: ErrorCode.CHANGES_NEED_ANSWER });
         expect(result.error).toContain('3 items changed since install: the category Critical Power, and 2 products.');
         expect(result.error).toContain('Nothing was uninstalled.');
-        expect(result.error).toContain('changes:"keep"');
-        expect(result.error).toContain('changes:"drop"');
+        // How to answer is for agents only (PL-124 slice 5).
+        expect(result.agentDetail).toContain('changes:"keep"');
+        expect(result.agentDetail).toContain('changes:"drop"');
+        expect(result.error).not.toContain('changes:');
         expect(result.data).toMatchObject({ changes: [{ kind: 'categories', count: 1 }, { kind: 'products', count: 2 }] });
         expect(mockedSave).not.toHaveBeenCalled();
         expect(events).toStrictEqual([]);
@@ -241,7 +244,7 @@ describe('keep', () => {
     });
 
     it('says the changes are safe when the removal then cannot start', async () => {
-        mockedRun.mockResolvedValue({ success: false, error: 'The library is not answering.' });
+        mockedRun.mockResolvedValue({ success: false, error: plain('The library is not answering.') });
 
         const result = await reset(KEEP);
 
@@ -252,7 +255,7 @@ describe('keep', () => {
 
 describe('a save that fails', () => {
     beforeEach(() => {
-        mockedSave.mockRejectedValue(new StoreChangesError('The library did not take all of it. Delete that version and try again.'));
+        mockedSave.mockRejectedValue(new StoreChangesError(plain('The library did not take all of it. Delete that version and try again.')));
     });
 
     it('removes nothing, and says why', async () => {
@@ -264,7 +267,7 @@ describe('a save that fails', () => {
     });
 
     it('removes nothing when the sign-in is in the wrong org either', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await reset(KEEP);
 
@@ -335,14 +338,17 @@ describe('the setting answers', () => {
 
 describe('a read that fails', () => {
     it('is never "nothing changed": it refuses and says how to go on', async () => {
-        mockedPreview.mockRejectedValue(new StoreChangesError('The pack cannot be read.'));
+        mockedPreview.mockRejectedValue(new StoreChangesError(plain('The pack cannot be read.')));
 
         const result = await reset();
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('The pack cannot be read.');
-        expect(result.error).toContain('Nothing was uninstalled.');
-        expect(result.error).toContain('changes:"drop"');
+        // PL-124 slice 3: the person reads why in plain words (the reason is already plain, and
+        // may say what to do); the instruction meant only for an agent travels in `agentDetail`.
+        expect(result.error).toBe(
+            "Couldn't check what changed since this datapack was installed. The pack cannot be read. Nothing was uninstalled.",
+        );
+        expect(result.agentDetail).toBe('Call again with changes:"drop" to uninstall it anyway, losing any changes.');
         expect(mockedRun).not.toHaveBeenCalled();
     });
 });
@@ -521,7 +527,7 @@ describe('get-datapack-removal-changes', () => {
     });
 
     it('fails, rather than answer nothing changed, when the store cannot be read', async () => {
-        mockedPreview.mockRejectedValue(new StoreChangesError('The pack cannot be read.'));
+        mockedPreview.mockRejectedValue(new StoreChangesError(plain('The pack cannot be read.')));
 
         const result = await read();
 

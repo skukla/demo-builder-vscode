@@ -34,7 +34,7 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
   `erp_owner` product attribute stands. (Successful handler runs do not show in the Runtime
   run list, so the logged line itself could not be read; the two failures that do show are the
   known write-back echo.) The diagnostic log on the integration's main can go at the B8 merge.
-- Bodea clean-up: Kukla Studios' $120 test charge reimbursed (balance 0). Recorded in
+- Bodea clean-up: Acme Studios' $120 test charge reimbursed (balance 0). Recorded in
   `fresh-start.md`.
 - B8 started. The integration's work branch took main's three commits (all already superseded
   there: the cancel fix in its per-ERP form, two diagnostic logs dropped), passed 644 tests and
@@ -63,10 +63,10 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
   deployed Contoso in its own workspace in about a minute, then stuck: the add republished the
   storefront, the DA.live session had expired, and it waited on a sign-in prompt in the window.
   Two Demo Builder fixes, gated and pushed:
-  - `9577fd3` only a component that feeds the storefront republishes it (the check read the
+  - `74a3227` only a component that feeds the storefront republishes it (the check read the
     whole project, so on any project with a mesh every add and redeploy republished; this is
     also why tonight's deploys seemed to take 25–40 minutes);
-  - `bf2a89c` adding an ERP again finishes one that stopped between its deploy and its link
+  - `e89627a` adding an ERP again finishes one that stopped between its deploy and its link
     (before, the retry was refused as a duplicate name).
   Added again: the integration now lists both ERPs (`erp`, `demo-erp-2`) and Contoso is filled.
 - **Mixed order 3000000018** (an access point and a server): Northwind got only the access
@@ -93,7 +93,7 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
   integration as healthy (the ERP client never throws on an HTTP error). Both now say "not
   reachable" with Adobe's reason, and `get_erp_status` takes an optional `erp`, so an agent
   can read Contoso's health, not only Northwind's (integration `45daaca`, `a098aad`; Demo
-  Builder `5434c0f`). Live: Contoso reads not reachable, 401, "Technical account mismatch".
+  Builder `ca9ef2d`). Live: Contoso reads not reachable, 401, "Technical account mismatch".
 - Router fix deployed to Bodea (`d6ef93c` → `a926063`); the deploy returned normally in
   minutes, with no republish hang. The live check of it stopped: carts holding Contoso's
   products fail (3 tries), because Contoso refuses the cart price check too and Commerce runs
@@ -150,7 +150,7 @@ Full tests before every commit. Bodea only; never signs in; never deletes a work
 in Commerce, proven live for both ERPs. Contoso, the second ERP, now answers the integration, and
 a mixed order was split correctly across both. The failing Bodea carts are fixed.
 
-- **AB-26z built and proven live.** A Northwind price list for Kukla Studios put 150 (and 140
+- **AB-26z built and proven live.** A Northwind price list for Acme Studios put 150 (and 140
   from 10 units) into its shared catalog; the catalog service showed 150 to that company's buyers
   about five minutes later; deactivating the list removed both within two minutes; another
   company's hand-set price was untouched. The old cart webhooks were removed by a normal app
@@ -160,7 +160,7 @@ a mixed order was split correctly across both. The failing Bodea carts are fixed
 - **AB-16a built and proven live.** Each ERP is signed in with its own credential. Contoso's
   health reads reachable (it answered 401 before). Order 3000000021: Northwind got only the
   access point (0000001011), Contoso only the server (0000001000). A Contoso price list reached
-  Kukla Studios' catalog and was removed again.
+  Acme Studios' catalog and was removed again.
 - **Found and filed, not blocking:** AB-16g (Northwind's customer pairings were lost; a data load
   restored them; cause not found), AB-16h (integration paths that still reach only the first
   ERP), AB-16i (an added ERP's own events never reach the integration). AB-16h and AB-16i are

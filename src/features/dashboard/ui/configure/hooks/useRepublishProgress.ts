@@ -11,6 +11,7 @@
 import { useOperationRunner, type OperationRunnerControls, type StartableOperation } from '@/core/ui/hooks/useOperationRunner';
 import { useShowWhenStartedElsewhere } from '@/core/ui/hooks/useShowWhenStartedElsewhere';
 import { CONFIGURE_REPUBLISH_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 
 /** The Republish as the modal names it; the title is the extension's own. */
 export const REPUBLISH_OPERATION: StartableOperation = {
@@ -19,8 +20,8 @@ export const REPUBLISH_OPERATION: StartableOperation = {
     message: 'republish-storefront',
     title: 'Republishing Storefront',
     thing: 'Storefront',
-    failureTitle: "Couldn't Republish the Storefront",
-    successTitle: 'Storefront Republished',
+    failureTitle: plain("Couldn't Republish the Storefront"),
+    successTitle: plain('Storefront Republished'),
 };
 
 /** The screen's operation runner, opened for a Republish the prompt started. */

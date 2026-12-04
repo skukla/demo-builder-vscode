@@ -5,6 +5,7 @@
  * src/types/webview.ts and re-exported here for backward compatibility.
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { CloudGrouping } from '@/types/adobeApis';
 
 // Re-export Adobe entity types from centralized location for backward compatibility
@@ -23,6 +24,13 @@ export type {
  */
 export interface ConsoleOpFailure {
     error: string;
+    /** The cause in our words, when the failure has one; `error` can be Adobe's own (PL-124). */
+    said?: PlainText;
+}
+
+/** A failure whose words are ours. */
+export function ownFailure(said: PlainText): ConsoleOpFailure {
+    return { error: said, said };
 }
 
 /** Discriminates a {@link ConsoleOpFailure} from a created entity. */

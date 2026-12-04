@@ -34,12 +34,14 @@ import {
     commandFailure,
     deleteRuntimeEntity,
     leftoverLabel,
+    RUNTIME_LIST_UNREAD,
     runInNamespace,
     runtimeNamespaceEnv,
     type DeclaredRuntime,
     type RuntimeNamespaceDeps,
     type RuntimeNamespaceEnv,
 } from './runtimeNamespace';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { parseJSON, toError } from '@/types/typeGuards';
 
 /** The hidden partner `require-adobe-auth` deploys beside a web action, named after it. */
@@ -75,8 +77,8 @@ export interface UndeclaredActionCleanup {
     deleted: string[];
     /** The same, still deployed after Runtime refused the delete. */
     failed: string[];
-    /** Why nothing was judged, when the namespace could not be read. */
-    note?: string;
+    /** Why nothing was judged, when the namespace could not be read: a sentence of ours. */
+    note?: PlainText;
 }
 
 const label = (action: UndeclaredAction): string => `${action.packageName}/${action.actionName}`;
@@ -132,7 +134,7 @@ async function listDeployedActions(
         const result = await runInNamespace(deps, command, env);
         if (result.code !== 0) throw new Error(commandFailure(command, result));
         const parsed = parseJSON<Array<{ name?: string }>>(result.stdout.trim());
-        if (!Array.isArray(parsed)) throw new Error(`${command}: the answer was not a list`);
+        if (!Array.isArray(parsed)) throw new PlainError(RUNTIME_LIST_UNREAD, `${command}: the answer was not a list`);
         deployed[packageName] = parsed.map((entry) => entry.name ?? '').filter(Boolean);
     }
     return deployed;
@@ -183,11 +185,14 @@ async function listDeployedRules(deps: RuntimeNamespaceDeps, env: RuntimeNamespa
     const result = await runInNamespace(deps, command, env);
     if (result.code !== 0) throw new Error(commandFailure(command, result));
     const parsed = parseJSON<ListedRule[]>(result.stdout.trim());
-    if (!Array.isArray(parsed)) throw new Error(`${command}: the answer was not a list`);
+    if (!Array.isArray(parsed)) throw new PlainError(RUNTIME_LIST_UNREAD, `${command}: the answer was not a list`);
     return parsed.map((entry) => {
         const { name, trigger, action } = entry;
         if (typeof name !== 'string' || typeof trigger?.name !== 'string' || typeof action?.path !== 'string') {
-            throw new Error(`${command}: a rule did not say what fires it and what it starts`);
+            throw new PlainError(
+                plain('A Runtime rule did not say what fires it and what it starts.'),
+                `${command}: a rule did not say what fires it and what it starts`,
+            );
         }
         return { name, trigger: trigger.name, actionPackage: action.path.split('/')[1] ?? '' };
     });
@@ -273,7 +278,7 @@ export async function deleteUndeclaredActions(
         found = await findLeftovers(deps, componentPaths, declared, packages);
     } catch (error) {
         deps.logger.warn(`[Runtime] Could not check for code left behind: ${toError(error).message}`);
-        return { deleted: [], failed: [], note: 'Could not check the namespace for code left behind.' };
+        return { deleted: [], failed: [], note: plain('Could not check the namespace for code left behind.') };
     }
 
     const { env, timers, actions } = found;

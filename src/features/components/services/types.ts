@@ -28,5 +28,8 @@ export interface ComponentInstallOptions {
 export interface ComponentInstallResult {
     success: boolean;
     component?: import('@/types/base').ComponentInstance;
+    /** git's or npm's own words, or ours. */
     error?: string;
+    /** The failure in our words, when the install said one (PL-124). */
+    said?: import('@/core/utils/plainText').PlainText;
 }

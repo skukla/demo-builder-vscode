@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Five generic paths treat every bound system as an ERP
@@ -41,3 +41,7 @@ Tests that pin the current copy and menus, to move with it:
 `tests/features/dashboard/ui/components/integrations/integrationCardModel-linked.test.ts`,
 `removalConsequence.test.ts`, `tests/features/app-builder/services/appBuilderComponentRunner-listSystems.test.ts`.
 Add the negative case: a system whose type is not ERP gets no downtime and no ERP wording.
+
+## Shipped so far
+
+- 2026-12-03  Built. A system gets the ERP's verbs, words and store clean-up only when its catalog row's type is ERP (ERP_SYSTEM_TYPE and isErp in appBuilderComponentLinks.ts). Two more places did the same and are gated with it: the removal's clearing of product tags (erpSetupTeardown.ts) and the ownership pass after a system leaves (appBuilderComponentRemove.ts). Left as they were on purpose: the detach, gated by the deployed action, and a system card's Open, which works for any system with a screen and says ERP only when the system is missing from the project. Nothing changes for an ERP. Not seen live: the catalog holds no other system yet.

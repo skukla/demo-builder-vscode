@@ -5,7 +5,7 @@ Supersedes: ADR-007's `_HH` SKU encoding.
 
 ## The defect
 
-Measured 2026-10-06 on `main--kukla-tailspin--skukla.aem.live`, read-only:
+Measured 2026-10-06 on `main--acme-tailspin--skukla.aem.live`, read-only:
 every product whose SKU has only letters, digits and hyphens has a live page (39
 of 39); every product whose SKU has anything else 404s (10 of 10, all with `_`).
 
@@ -62,7 +62,7 @@ patches. Tailspin: one product-page reset after the deploy.
 
 ## Verify
 
-Moved to complete on 2026-11-22. The code shipped (`833c1857b`, ADR-024; the patches change is
+Moved to complete on 2026-11-22. The code shipped (`b933b7907`, ADR-024; the patches change is
 `21f7e02` on `eds-demo-patches` main), but the live check below was never recorded as run.
 
 Live, after deploy: all 49 Tailspin products answer 200 at their link path, and

@@ -27,3 +27,9 @@ export async function errorFromDiscovery(params: StoreDiscoveryParams): Promise<
     const result = await discoverStoreStructure(params);
     return result.success ? '<succeeded unexpectedly>' : result.error;
 }
+
+/** The raw words a failed discovery keeps for an agent, beside the sentence a person reads. */
+export async function detailFromDiscovery(params: StoreDiscoveryParams): Promise<string | undefined> {
+    const result = await discoverStoreStructure(params);
+    return result.success ? '<succeeded unexpectedly>' : result.agentDetail;
+}

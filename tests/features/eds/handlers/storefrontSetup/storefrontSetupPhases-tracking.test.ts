@@ -161,6 +161,27 @@ describe('Storefront Setup Phases - Block Library Install Tracking', () => {
         });
     });
 
+    // EDS-85: recorded, it would read as installed, and Check for Updates would never offer it.
+    it('does not record a library whose repository could not be read', async () => {
+        const partner = { owner: 'partner', repo: 'blocks', branch: 'v2' };
+        mockInstallBlockCollections.mockResolvedValue({
+            success: true,
+            blocksCount: 3,
+            blockIds: ['hero-cta', 'newsletter', 'search-bar'],
+            libraryVersions: [LIBRARY_VERSIONS[0]],
+            unreadLibraries: [{ name: 'Partner Blocks', source: partner, cause: new Error('Not Found') }],
+        });
+
+        const result = await executeStorefrontSetupPhases(
+            createSetupContext(),
+            createEdsConfig(),
+            AbortSignal.timeout(30000),
+            { selectedBlockLibraries: ['isle5'], customBlockLibraries: [{ name: 'Partner Blocks', source: partner }] },
+        );
+
+        expect(result.installedBlockLibraries?.map((lib) => lib.name)).toEqual(['Isle5']);
+    });
+
     it('returns no records and saves nothing when the install fails', async () => {
         mockInstallBlockCollections.mockResolvedValue({
             success: false,

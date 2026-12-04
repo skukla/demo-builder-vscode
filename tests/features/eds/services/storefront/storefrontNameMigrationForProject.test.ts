@@ -249,6 +249,30 @@ describe('migrateStorefrontNameForProject', () => {
         expect(order).toEqual(['persist', 'mint']);
     });
 
+    it('names the admins the move lost when the project cannot be saved after it (EDS-86)', async () => {
+        mockMigrate.mockResolvedValue({ skipped: false, migrated: true, lostGrants: ['a****@x.test'] });
+        const persist = jest.fn().mockRejectedValue(new Error('EACCES: /projects/demo'));
+
+        const out = await migrateStorefrontNameForProject(
+            candidate(),
+            context,
+            logger,
+            persist,
+            undefined,
+            services
+        );
+
+        expect(out).toMatchObject({
+            migrated: true,
+            lostGrants: ['a****@x.test'],
+            error: 'The storefront moved to its new name, but the project could not be saved.',
+            agentDetail: 'EACCES: /projects/demo',
+            // The moved site still needs its key back.
+            publishKeyRenewed: true,
+        });
+        expect(mockRegisterPublishKey).toHaveBeenCalledTimes(1);
+    });
+
     it('neither persists nor re-mints when the migration failed', async () => {
         mockMigrate.mockResolvedValue({
             skipped: false,

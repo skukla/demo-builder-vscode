@@ -22,6 +22,7 @@ import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useDataInstallerRequest } from '../hooks/useDataInstallerRequest';
 import { useIsMounted } from '@/core/ui/hooks/useIsMounted';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerResponse } from '@/types/handlers';
 
@@ -56,7 +57,7 @@ export function useLibraryRemoval(id: DatapackId, onRemoved?: () => void, everyV
 }
 
 /** "Deleted.", or why it could not be; nothing before it runs. */
-function removalNote(removed: boolean, problem: string | undefined): React.JSX.Element | null {
+function removalNote(removed: boolean, problem: PlainText | undefined): React.JSX.Element | null {
     if (removed) return <p className="datapack-export-note">Deleted.</p>;
     if (problem) return <p className="dialog-problem text-negative">It could not be deleted: {problem}</p>;
     return null;
@@ -66,13 +67,13 @@ function removalNote(removed: boolean, problem: string | undefined): React.JSX.E
 interface ExactState {
     removing: boolean;
     removed: boolean;
-    problem?: string;
+    problem?: PlainText;
 }
 
 const NOT_STARTED: ExactState = { removing: false, removed: false };
 
 /** What the SC reads when the library gave no answer, or no reason. */
-const NO_ANSWER = 'My Datapacks did not answer. Close and try again.';
+const NO_ANSWER = plain('My Datapacks did not answer. Close and try again.');
 
 const keyOf = (id: DatapackId): string => `${id.name}@${id.version}`;
 

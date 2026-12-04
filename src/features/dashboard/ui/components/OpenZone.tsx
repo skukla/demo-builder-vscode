@@ -122,7 +122,7 @@ export function OpenZone({
     integrations?: React.ReactNode;
 }): React.ReactElement {
     return (
-        <DashboardZone id="open" title="Open">
+        <DashboardZone id="open" title="Open" sixCards={!isEds}>
             {!isEds && (
                 <LifecycleTile
                     isRunning={isRunning}

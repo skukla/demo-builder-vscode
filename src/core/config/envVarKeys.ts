@@ -132,7 +132,7 @@ export const SECRET_ENV_KEYS: readonly string[] = [
  * (`commerceSecretSweep.ts`) deletes them from existing projects.
  *
  * `ACCS_OAUTH_CLIENT_ID` and `ACCS_OAUTH_CLIENT_SECRET`: the Cloud Service OAuth
- * override, removed 2026-11-03 (2aea69b3e) with the shared credential it overrode (DI-6).
+ * override, removed 2026-11-03 (5823d43d1) with the shared credential it overrode (DI-6).
  */
 export const REMOVED_CREDENTIAL_ENV_KEYS: readonly string[] = [
     'ACCS_OAUTH_CLIENT_ID',

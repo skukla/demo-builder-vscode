@@ -12,8 +12,8 @@
  * it reuses the real `aliasPlugin` and the real `WEBVIEW_ENTRIES` out of
  * `esbuild.config.js`. A second copy of the resolver would eventually disagree
  * with the build, and then this check would be confidently wrong about which
- * files are in a bundle — which is worse than not checking. Cost: ~1.2s for all
- * eight entries.
+ * files are in a bundle — which is worse than not checking. Cost: ~1.2s for every
+ * entry.
  */
 
 import * as esbuild from 'esbuild';

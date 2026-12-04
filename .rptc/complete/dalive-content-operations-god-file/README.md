@@ -32,15 +32,15 @@ Dependency graph the facade owns:
 
 | Slice | Commit | What |
 |---|---|---|
-| 0 | `b7695441` | delete dead local-media methods |
-| 1 | `0535ceba` | extract pure html/path helpers → `daLiveContentHelpers` |
-| 2 | `87d0b972` | extract `DaLiveApiClient` (token + http) as shared client |
-| 3 | `15d5967e` | extract `DaLiveSourceOperations` (source CRUD) |
-| 4 | `d0225557` | extract `DaLiveConfigOperations` + delete dead `applyOrgConfig` |
-| 5 | `55ff95d8` | extract `DaLiveContentDiscovery` (content-path enumeration) |
-| 6a | `84a45faa` | delete dead `copyMediaFromContent` (superseded by Admin-API preview) |
-| 6b | `2ae80e8d` | extract `DaLiveContentCopy` (content copy/overlay/enumeration) |
-| 7 | `3840933f` | extract `DaLiveBlockLibraryOperations` (block-library cluster) |
+| 0 | `649ba11f` | delete dead local-media methods |
+| 1 | `0ff284fb` | extract pure html/path helpers → `daLiveContentHelpers` |
+| 2 | `ba7a218f` | extract `DaLiveApiClient` (token + http) as shared client |
+| 3 | `c3166b5a` | extract `DaLiveSourceOperations` (source CRUD) |
+| 4 | `be1d6ab7` | extract `DaLiveConfigOperations` + delete dead `applyOrgConfig` |
+| 5 | `ca84f743` | extract `DaLiveContentDiscovery` (content-path enumeration) |
+| 6a | `00f173ef` | delete dead `copyMediaFromContent` (superseded by Admin-API preview) |
+| 6b | `9389565a` | extract `DaLiveContentCopy` (content copy/overlay/enumeration) |
+| 7 | `ad5cc16b` | extract `DaLiveBlockLibraryOperations` (block-library cluster) |
 | 8 | *(this record)* | decide the facade's fate; docs + final circular scan |
 
 Dead code deleted along the way (no soft deprecation): local-media methods (slice 0), `applyOrgConfig`

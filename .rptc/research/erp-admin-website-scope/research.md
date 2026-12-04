@@ -3,7 +3,7 @@
 Date: 2026-09-26. Report only. No code changed, no live endpoint called.
 
 Repo abbreviations used below:
-- `INT` = `/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system/commerce-erp-integration` (at `2d725ba`)
+- `INT` = `/Users/acme/Documents/Repositories/app-builder/adobe-demo-system/commerce-erp-integration` (at `2d725ba`)
 - `LIB` = `INT/node_modules/@adobe/aio-commerce-lib-config/dist/es/index.mjs` (version 1.8.0)
 - `APP` = `INT/node_modules/@adobe/aio-commerce-lib-app` (version 2.0.0)
 

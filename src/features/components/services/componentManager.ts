@@ -17,6 +17,7 @@ import * as path from 'path';
 import { ComponentDependencies } from './componentDependencies';
 import { ComponentInstallation } from './componentInstallation';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import { plainOf } from '@/core/utils/plainText';
 import type { ComponentInstallOptions, ComponentInstallResult } from '@/features/components/services/types';
 import { ComponentInstance, ComponentStatus, Project } from '@/types/base';
 import { TransformedComponentDefinition } from '@/types/components';
@@ -103,6 +104,7 @@ export class ComponentManager {
             return {
                 success: false,
                 error: (error as Error).message,
+                said: plainOf(error),
             };
         }
     }

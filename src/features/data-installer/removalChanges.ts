@@ -9,6 +9,7 @@
 import { KIND_NOUNS } from './pickableKinds';
 import type { ChangePreview } from './services/demoBuilderEngine/storeChanges';
 import { dataTypeLabel } from './ui/dataTypeLabel';
+import { plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** How a removal answers for the changes it found: save them first, or lose them. */
 export type ChangesAnswer = 'keep' | 'drop';
@@ -25,7 +26,7 @@ export interface DatapackRemovalChanges {
     count: number;
     kinds: ChangedKind[];
     /** "You changed 3 things since it was installed: …"; none with nothing changed. */
-    sentence?: string;
+    sentence?: PlainText;
     /** The demo's pack by the name the SC knows it, when it is theirs: saving goes there (Save). */
     packName?: string;
     /** `demoBuilder.dataInstaller.changesOnRemoval` is `save`, so nobody needs asking. */
@@ -83,15 +84,16 @@ function shownName(kind: string, name: string): string {
 }
 
 /** "the category Critical Power", or "2 products". */
-function phrase({ kind, count, names }: ChangedKind): string {
+function phrase({ kind, count, names }: ChangedKind): PlainText {
     const [one, many] = nouns(kind);
-    return count === 1 && names[0] !== undefined ? `the ${one} ${shownName(kind, names[0])}` : `${count} ${count === 1 ? one : many}`;
+    if (count === 1 && names[0] !== undefined) return plainLine`the ${plainName(one)} ${plainName(shownName(kind, names[0]))}`;
+    return plainLine`${count} ${plainName(count === 1 ? one : many)}`;
 }
 
 /** "a, b, and c", as the owner writes it; "a, and b" for two. */
-function listed(parts: string[]): string {
-    if (parts.length < 2) return parts.join('');
-    return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
+function listed(parts: PlainText[]): PlainText {
+    if (parts.length < 2) return plainJoin(parts);
+    return plainLine`${plainList(parts.slice(0, -1))}, and ${parts[parts.length - 1]}`;
 }
 
 /** The SC's changes, from what installing again would keep (`previewChanges`). */
@@ -104,9 +106,11 @@ export function changesFromPreview(preview: ChangePreview): { count: number; kin
  * The sentence the confirm and the agent read, by the dialog design rules: up to seven kinds in
  * full; past that, three and how many more.
  */
-export function changesSentence(kinds: readonly ChangedKind[]): string {
+export function changesSentence(kinds: readonly ChangedKind[]): PlainText {
     const total = kinds.reduce((sum, k) => sum + k.count, 0);
     const parts = kinds.map(phrase);
-    const shown = parts.length > KINDS_IN_FULL ? [...parts.slice(0, KINDS_PAST_THAT), `${parts.length - KINDS_PAST_THAT} more data types`] : parts;
-    return `${total} ${total === 1 ? 'item' : 'items'} changed since install: ${listed(shown)}.`;
+    const shown = parts.length > KINDS_IN_FULL ? [...parts.slice(0, KINDS_PAST_THAT), plainLine`${parts.length - KINDS_PAST_THAT} more data types`] : parts;
+    return total === 1
+        ? plainLine`${total} item changed since install: ${listed(shown)}.`
+        : plainLine`${total} items changed since install: ${listed(shown)}.`;
 }

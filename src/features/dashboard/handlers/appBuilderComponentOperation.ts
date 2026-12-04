@@ -9,8 +9,9 @@
  * @module features/dashboard/handlers/appBuilderComponentOperation
  */
 
-import * as vscode from 'vscode';
+import { plain, plainJoin, plainName, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { cardInFlightLabel, timedSteps } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import type { RuntimeCleanupSummary } from '@/features/app-builder/services/appBuilderComponentRunner';
@@ -65,8 +66,9 @@ export async function resolveComponentTarget(
             ok: false,
             error: {
                 success: false,
-                error: 'AppBuilderComponent id is required',
+                error: plain('No integration was named, so nothing was done.'),
                 code: ErrorCode.CONFIG_INVALID,
+                agentDetail: 'AppBuilderComponent id is required: pass the integration id as `id`.',
             },
         };
     }
@@ -74,7 +76,7 @@ export async function resolveComponentTarget(
     if (!project) {
         return {
             ok: false,
-            error: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND },
+            error: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND },
         };
     }
     return { ok: true, id, project };
@@ -88,7 +90,7 @@ export async function resolveComponentTarget(
  */
 export type GuardableResult = {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** Set when the refusal is actionable (AUTH_REQUIRED → the UI offers sign-in). */
     code?: ErrorCode;
     blocked?: boolean;
@@ -106,13 +108,15 @@ export type GuardableResult = {
      * What the operation could not finish, in plain words: a removal's leftovers,
      * or an add's/deploy's storefront republish whose CDN publish did not land.
      */
-    warnings?: string[];
+    warnings?: PlainText[];
     /** The one line the modal's success view shows: `warnings` joined, unless the run set its own. */
-    warning?: string;
+    warning?: PlainText;
     /** What the SC need only know, nothing to act on (prices still being published); a plain success. */
-    note?: string;
+    note?: PlainText;
     /** Set by `removeAppBuilderComponent`: the Adobe workspaces it deleted. */
     workspacesDeleted?: string[];
+    /** The raw words behind an error or a warning, for an agent; never shown. */
+    agentDetail?: string;
 };
 
 /**
@@ -127,19 +131,23 @@ export type GuardableResult = {
  * no notification opens for it: a removal's "Tailspin ERP owns every product again"
  * arrived as a pop-up after its modal had closed (owner, 2026-10-09). Anywhere else
  * they are a warning notification, as before.
+ *
+ * `agentDetail`: the raw words behind the warnings, for an agent.
  */
 export function answerWithWarnings(
     data: Record<string, unknown>,
-    warnings: (string | undefined)[],
+    warnings: (PlainText | undefined)[],
     progress?: 'modal',
+    agentDetail?: string,
 ): HandlerResponse {
-    const present = warnings.filter((warning): warning is string => Boolean(warning));
+    const raw = agentDetail ? { agentDetail } : {};
+    const present = warnings.filter((warning): warning is PlainText => Boolean(warning));
     if (present.length > 0) {
         const warning = present.join(' ');
-        if (progress !== 'modal') vscode.window.showWarningMessage(warning);
-        return { success: true, data: { ...data, warning } };
+        if (progress !== 'modal') showPlainWarning(plainJoin(present));
+        return { success: true, data: { ...data, warning }, ...raw };
     }
-    return { success: true, data: Object.keys(data).length > 0 ? data : undefined };
+    return { success: true, data: Object.keys(data).length > 0 ? data : undefined, ...raw };
 }
 
 /** What the card calls a component: its kind, title-cased for the status line. */
@@ -157,7 +165,7 @@ export function kindNoun(kind: AppBuilderComponentKind | undefined): string {
 function withWarningsJoined<T extends GuardableResult>(result: T): T {
     const warnings = (result.warnings ?? []).filter(Boolean);
     if (!result.success || result.warning || warnings.length === 0) return result;
-    return { ...result, warning: warnings.join(' ') };
+    return { ...result, warning: plainJoin(warnings) };
 }
 
 /**
@@ -244,7 +252,7 @@ export async function withComponentProgress<T extends GuardableResult>(
             inModal,
             cardLabel: cardInFlightLabel(title, noun),
             pushCardStatus: (cardLabel) => {
-                void sendAppBuilderComponentStatusUpdate(id, 'deploying', cardLabel);
+                void sendAppBuilderComponentStatusUpdate(id, 'deploying', plainName(cardLabel));
             },
         },
         async (report) =>

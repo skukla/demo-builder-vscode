@@ -110,5 +110,6 @@ it('heal throws → error outcome (no rejection escapes)', async () => {
     const outcome = (await check.run(ctx)) as CheckResult;
 
     expect(outcome.status).toBe('error');
-    expect(outcome.message).toMatch(/boom/);
+    expect(outcome.message).toBe('AI configuration update failed — retry from View AI Capabilities');
+    expect(outcome.message).not.toMatch(/boom/);
 });

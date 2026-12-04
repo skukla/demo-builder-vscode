@@ -35,11 +35,12 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { knownPlain, plain, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { createTeardownDeps } from '@/features/authentication/handlers/deleteAdobeProjectHandler';
 import { handleRenameAdobeProject } from '@/features/authentication/handlers/renameAdobeProjectHandler';
-import { teardownConsoleProject } from '@/features/authentication/services/consoleProjectTeardown';
-import { isConsoleOpFailure } from '@/features/authentication/services/types';
+import { teardownConsoleProject, teardownItemName } from '@/features/authentication/services/consoleProjectTeardown';
+import { isConsoleOpFailure, type ConsoleOpFailure } from '@/features/authentication/services/types';
 import type { HandlerContext } from '@/types/handlers';
 
 const NEEDS_ADOBE = {
@@ -61,6 +62,11 @@ async function authedManager(ctx: HandlerContext): Promise<HandlerContext['authM
     } catch {
         return null;
     }
+}
+
+/** Why Adobe did not do it, for the SC, when the cause is known. The agent reads `error`. */
+function causeOf({ said, error }: ConsoleOpFailure): PlainText | undefined {
+    return said ?? knownPlain(error);
 }
 
 type AuthManager = NonNullable<HandlerContext['authManager']>;
@@ -125,7 +131,7 @@ export function registerAdobeResourceTools(
             // previous guessing-list here named three causes and the measured
             // failure was none of them.
             if (isConsoleOpFailure(project)) {
-                return asText({ created: false, error: project.error });
+                return asText({ created: false, error: project.error }, causeOf(project));
             }
             return asText({ created: true, project: { id: project.id, name: project.name } });
         },
@@ -161,7 +167,7 @@ export function registerAdobeResourceTools(
             );
 
             if (isConsoleOpFailure(workspace)) {
-                return asText({ created: false, error: workspace.error });
+                return asText({ created: false, error: workspace.error }, causeOf(workspace));
             }
             return asText({
                 created: true,
@@ -228,7 +234,7 @@ export function registerAdobeResourceTools(
             // refuse arrives as an SDK error rather than something checkable up front,
             // so it reaches the agent as the reason it actually is.
             if (isConsoleOpFailure(result)) {
-                return asText({ deleted: false, error: result.error });
+                return asText({ deleted: false, error: result.error }, causeOf(result));
             }
             return asText({
                 deleted: true,
@@ -304,15 +310,18 @@ export function registerAdobeResourceTools(
             // on failure and the rest is dropped. `outcome` is a three-state
             // ('deleted' | 'skipped' | 'failed') — 'skipped' is a normal outcome
             // for a step with nothing to do, so only 'failed' is a problem.
-            const failed = result.items
-                .filter((i) => i.outcome === 'failed')
-                .map((i) => ({ kind: i.kind, label: i.label ?? i.id, error: i.error }));
+            const failedItems = result.items.filter((i) => i.outcome === 'failed');
+            const failed = failedItems.map((i) => ({ kind: i.kind, label: teardownItemName(i), error: i.error }));
 
-            return asText({
-                deleted: result.projectDeleted,
-                project: projectName,
-                ...(failed.length ? { failedSteps: failed } : {}),
-            });
+            return asText(
+                {
+                    deleted: result.projectDeleted,
+                    project: projectName,
+                    ...(result.projectDeleted ? {} : { error: plain('Could not delete the Adobe project.') }),
+                    ...(failed.length ? { failedSteps: failed } : {}),
+                },
+                failedItems.find((i) => i.said)?.said,
+            );
         },
     );
 
@@ -350,7 +359,12 @@ export function registerAdobeResourceTools(
             return asText(
                 result.success
                     ? { renamed: true, projectId, title }
-                    : { renamed: false, error: result.error },
+                    : {
+                          renamed: false,
+                          error: result.error,
+                          ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+                      },
+                result.error,
             );
         },
     );

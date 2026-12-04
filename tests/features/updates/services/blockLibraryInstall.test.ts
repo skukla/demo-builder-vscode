@@ -259,11 +259,36 @@ describe('applyBlockLibraryInstall', () => {
                 version: '0.1.0',
                 blockIds: ['commerce-nav'],
                 installedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+                blocksCommit: 'release-commit',
             },
         ]);
         expect(ctx.stateManager.saveProject).toHaveBeenCalledWith(project);
         // Once installed, the check stops offering it.
         expect(findUninstalledBlockLibraries(project)).toStrictEqual([]);
+    });
+
+    describe('a library whose repository cannot be read (EDS-85)', () => {
+        const GONE = { name: 'Acme Blocks', source: { owner: 'acme', repo: 'blocks', branch: 'main' } };
+        const failure = (error: Error): Promise<unknown> => {
+            repos(['blocks/hero/hero.js'], []);
+            fileOps.getBranchInfo.mockRejectedValue(error);
+            return applyBlockLibraryInstall({ project: edsProject(), library: GONE }, makeCtx()).catch((e: unknown) => e);
+        };
+
+        it('says its repository is not found and what to do, and keeps GitHub’s words for the log', async () => {
+            const thrown = await failure(Object.assign(new Error('Not Found - https://docs.github.com'), { status: 404 }));
+
+            expect(thrown).toMatchObject({
+                plain: "Its GitHub repository, acme/blocks, can't be found, or has no main branch. Remove the library from this project in Configure, or get access to the repository.",
+                message: 'Not Found - https://docs.github.com',
+            });
+        });
+
+        it('does not blame the repository for a sign-in GitHub refused', async () => {
+            const refused = Object.assign(new Error('Bad credentials'), { status: 401 });
+
+            await expect(failure(refused)).resolves.toBe(refused);
+        });
     });
 
     it('never touches a block folder the storefront already has (ADR-013)', async () => {

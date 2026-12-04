@@ -15,6 +15,7 @@
 import { createDefaultState, webviewClientHandlers, mockPostMessage } from './edsAuthHooks.testUtils';
 import { renderHook, act } from '@testing-library/react';
 import type { WizardState, EDSConfig } from '@/types/webview';
+import { plain } from '@/core/utils/plainText';
 
 /** The edsConfig the hook last pushed to updateState. */
 function lastConfig(updateState: jest.Mock) {
@@ -118,7 +119,7 @@ describe('useDaLiveAuth - state it answers with', () => {
                     daLiveAuth: {
                         isAuthenticated: false,
                         isAuthenticating: false,
-                        error: 'Token expired',
+                        error: plain('Token expired'),
                     },
                 })
             );
@@ -192,7 +193,7 @@ describe('useDaLiveAuth - state it answers with', () => {
                     daLiveAuth: {
                         isAuthenticated: false,
                         isAuthenticating: false,
-                        error: 'stale error',
+                        error: plain('stale error'),
                     },
                 })
             );
@@ -249,7 +250,7 @@ describe('useDaLiveAuth - state it answers with', () => {
                     daLiveAuth: {
                         isAuthenticated: false,
                         isAuthenticating: false,
-                        error: 'Token expired',
+                        error: plain('Token expired'),
                     },
                 })
             );

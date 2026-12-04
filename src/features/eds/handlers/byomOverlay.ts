@@ -11,6 +11,8 @@
 
 import * as vscode from 'vscode';
 import { getLogger } from '@/core/logging/debugLogger';
+import { inBrackets } from '@/core/utils/failureSentence';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { describeNoAdminRoleRemedy } from '@/features/eds/services/configService/noAdminRoleRemedy';
 import type { Logger } from '@/types/logger';
 
@@ -122,9 +124,9 @@ export function resolveByomOverlayConfig(
  * even though the smart-404 client code is vendored into the storefront. The
  * remedy is a storefront reset, which re-registers the overlay.
  */
-export const BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE =
-    "Product detail pages will not load: the storefront's BYOM overlay was not " +
-    'registered with the Configuration Service. Reset the storefront to register it.';
+export const BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE = plain(
+    "Product detail pages will not load: the storefront's BYOM overlay was not registered with the Configuration Service. Reset the storefront to register it.",
+);
 
 /**
  * The 403 variant. "Reset the storefront" is the WRONG remedy for a 403: a reset
@@ -142,15 +144,7 @@ export const BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE =
  * neither read the config nor add a user — reproduced 2026-09-14 on two reported
  * sites ("We couldn't load your configuration for editing").
  */
-export const BYOM_OVERLAY_NOT_AUTHORIZED_MESSAGE =
-    'Product detail pages will not load: the Configuration Service refused the BYOM overlay ' +
-    'registration (403 not authorized). Your Adobe identity holds no admin role on this ' +
-    "site's configuration — the role is minted for the GitHub account that installs the " +
-    'AEM Code Sync GitHub App, so an older site can refuse even its own owner. ' +
-    `${describeNoAdminRoleRemedy()} Then run "Demo Builder: Repair Site Configuration" to ` +
-    'retry this write and republish. Run "Demo Builder: Manage Site Access" first if you ' +
-    'would rather have someone else grant it — it names anyone who can. Resetting the ' +
-    'storefront retries with the same identity and will be refused again.';
+export const BYOM_OVERLAY_NOT_AUTHORIZED_MESSAGE = plainLine`Product detail pages will not load: the Configuration Service refused the BYOM overlay registration. Your Adobe identity holds no admin role on this site's configuration — the role is minted for the GitHub account that installs the AEM Code Sync GitHub App, so an older site can refuse even its own owner. ${describeNoAdminRoleRemedy()} Then run "Demo Builder: Repair Site Configuration" to retry this write and republish. Run "Demo Builder: Manage Site Access" first if you would rather have someone else grant it — it names anyone who can. Resetting the storefront retries with the same identity and will be refused again.`;
 
 /**
  * Pick the user-facing message for a failed overlay registration.
@@ -158,7 +152,7 @@ export const BYOM_OVERLAY_NOT_AUTHORIZED_MESSAGE =
  * @param statusCode - the Configuration Service response status, when known
  * @returns the 403 authorization message, or the generic registration message
  */
-export function byomRegistrationFailureMessage(statusCode?: number): string {
+export function byomRegistrationFailureMessage(statusCode?: number): PlainText {
     return statusCode === 403
         ? BYOM_OVERLAY_NOT_AUTHORIZED_MESSAGE
         : BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE;
@@ -172,15 +166,13 @@ export function byomRegistrationFailureMessage(statusCode?: number): string {
  * two causes need different words: one may be deliberate, the other is a
  * misconfiguration the user can fix.
  */
-export const BYOM_DISABLED_MESSAGE =
-    'Product detail pages will not load: BYOM overlay registration is turned off ' +
-    '(demoBuilder.byom.enabled). Turn it on and reset the storefront if this ' +
-    'storefront needs product pages.';
+export const BYOM_DISABLED_MESSAGE = plain(
+    'Product detail pages will not load: BYOM overlay registration is turned off (demoBuilder.byom.enabled). Turn it on and reset the storefront if this storefront needs product pages.',
+);
 
-export const BYOM_OVERLAY_URL_MISSING_MESSAGE =
-    'Product detail pages will not load: no BYOM overlay URL is configured ' +
-    '(demoBuilder.byom.overlayUrl), or the configured value was rejected. Set a ' +
-    'valid https:// URL and reset the storefront.';
+export const BYOM_OVERLAY_URL_MISSING_MESSAGE = plain(
+    'Product detail pages will not load: no BYOM overlay URL is configured (demoBuilder.byom.overlayUrl), or the configured value was rejected. Set a valid https:// URL and reset the storefront.',
+);
 
 /**
  * Explain why no overlay URL resolved, for the caveat channel.
@@ -193,7 +185,7 @@ export const BYOM_OVERLAY_URL_MISSING_MESSAGE =
  *
  * @returns the caveat sentence matching the cause
  */
-export function explainAbsentOverlay(): string {
+export function explainAbsentOverlay(): PlainText {
     const enabled = vscode.workspace
         .getConfiguration('demoBuilder.byom')
         .get<boolean>('enabled', true);
@@ -210,7 +202,7 @@ export function explainAbsentOverlay(): string {
  * @param target - the repoInfo (or any caveat carrier) being threaded
  * @param caveat - a user-facing sentence
  */
-export function addPdpCaveat(target: { pdpCaveats?: string[] }, caveat: string): void {
+export function addPdpCaveat(target: { pdpCaveats?: PlainText[] }, caveat: PlainText): void {
     target.pdpCaveats ??= [];
     if (!target.pdpCaveats.includes(caveat)) target.pdpCaveats.push(caveat);
 }
@@ -225,12 +217,8 @@ export function addPdpCaveat(target: { pdpCaveats?: string[] }, caveat: string):
  *
  * @param reason - the publisher's own reason string, when it gave one
  */
-export function describeSmart404Skip(reason?: string): string {
-    return (
-        'Product detail pages may not recover on first visit: the smart-404 handler ' +
-        `was not installed${reason ? ` (${reason})` : ''}. Reset the storefront to ` +
-        'reinstall it.'
-    );
+export function describeSmart404Skip(reason?: PlainText): PlainText {
+    return plainLine`Product detail pages may not recover on first visit: the smart-404 handler was not installed${inBrackets(reason)}. Reset the storefront to reinstall it.`;
 }
 
 /**
@@ -247,7 +235,7 @@ export function describeSmart404Skip(reason?: string): string {
  */
 export function surfaceOverlayRegistrationFailure(
     logger: Logger,
-    showWarning?: (message: string, ...actions: string[]) => Thenable<string | undefined> | void,
+    showWarning?: (message: PlainText, ...actions: string[]) => Thenable<string | undefined> | void,
     statusCode?: number,
 ): void {
     const message = byomRegistrationFailureMessage(statusCode);

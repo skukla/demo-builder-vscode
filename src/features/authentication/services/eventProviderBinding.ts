@@ -19,7 +19,7 @@
  * correct BY CONSTRUCTION, because the lifecycle service pinned
  * `provider_metadata: THIRD_PARTY_PROVIDER_METADATA` on every provider it made.
  *
- * That service was REMOVED from develop on 2026-09-09 (`4a3889049`) — the
+ * That service was REMOVED from develop on 2026-09-09 (`282dd884b`) — the
  * surface it fed was incomplete, and the design question is [[AB-8]]. Nothing in
  * this repo creates a provider today, so the only providers teardown can meet
  * are app-onboarded ones, which carry this value as they always did. The filter

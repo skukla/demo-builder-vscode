@@ -25,15 +25,20 @@ export { default as blockLibraries } from '@/features/components/config/block-li
 export { default as demoPackages } from '@/features/components/config/demo-packages.json';
 `;
 
-/** Compiles and imports the modules; `root` is the repository root. */
-export async function loadSourceModules(root) {
+/**
+ * Compiles and imports the modules; `root` is the repository root. `entry` is the export list,
+ * the render check's by default; `scripts/datapackCheck.mjs` passes its own.
+ */
+export async function loadSourceModules(root, entry = ENTRY) {
     const result = await build({
-        stdin: { contents: ENTRY, resolveDir: root, loader: 'ts', sourcefile: 'render-inputs.ts' },
+        stdin: { contents: entry, resolveDir: root, loader: 'ts', sourcefile: 'source-inputs.ts' },
         bundle: true,
         platform: 'node',
         format: 'esm',
         write: false,
         tsconfig: join(root, 'tsconfig.json'),
+        // A CommonJS dependency calls require('fs'); ESM output has no require unless given one.
+        banner: { js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);" },
         logLevel: 'error',
     });
     const file = join(mkdtempSync(join(tmpdir(), 'block-examples-modules-')), 'modules.mjs');

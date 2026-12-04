@@ -12,6 +12,7 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 import { press } from '../../../../helpers/reactSettle';
+import { plain } from '@/core/utils/plainText';
 import { WizardFooter } from '@/features/project-creation/ui/wizard/wizardFooter';
 
 type FooterProps = React.ComponentProps<typeof WizardFooter>;
@@ -20,6 +21,7 @@ const BASE: FooterProps & { onCancel: jest.Mock; onBack: jest.Mock; onNext: jest
     canGoBack: false,
     canProceed: true,
     isConfirmingSelection: false,
+    refusal: undefined,
     currentStepIndex: 0,
     stepCount: 5,
     wizardMode: 'create',
@@ -79,6 +81,21 @@ describe('WizardFooter', () => {
 
         renderFooter({ currentStepIndex: 3, currentStep: 'review', wizardMode: 'edit' });
         expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+    });
+
+    it('says why Continue was refused, with Continue ready to try again', () => {
+        renderFooter({ refusal: plain('Choose a different organization. Select Continue to try again.') });
+
+        const notice = screen.getByTestId('continue-refused');
+        expect(notice).toHaveTextContent("The Adobe project and workspace couldn't be confirmed");
+        expect(notice).toHaveTextContent('Choose a different organization. Select Continue to try again.');
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    });
+
+    it('shows no refusal when there is none', () => {
+        renderFooter();
+
+        expect(screen.queryByTestId('continue-refused')).not.toBeInTheDocument();
     });
 
     it('reaches each handler from its button', async () => {

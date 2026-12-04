@@ -9,6 +9,7 @@
  * reported as cleanly deleted.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { deleteGitHubRepos, describeRepoOutcome } from '@/features/eds/commands/manageGitHubRepos';
 import { createMockLogger } from '../../../helpers/loggerFake';
 
@@ -72,7 +73,7 @@ describe('deleteGitHubRepos', () => {
     // Owner, 2026-10-28: with no working DA.live sign-in a storefront is kept, because
     // once the repository is gone its code can never be listed for removal.
     it('lists a storefront kept for want of a DA.live sign-in, apart from the deleted ones', async () => {
-        const reason = 'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+        const reason = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
         const deleteRepository = jest.fn().mockResolvedValueOnce({ kept: reason }).mockResolvedValueOnce({});
 
         const outcome = await deleteGitHubRepos(['acme/shop', 'acme/notes'], {
@@ -96,7 +97,7 @@ describe('describeRepoOutcome', () => {
         const outcome = describeRepoOutcome({
             deleted: ['a/b'],
             failed: [],
-            codeLeft: [{ repo: 'a/b', summary: 'Its code is still on aem.live.' }],
+            codeLeft: [{ repo: 'a/b', summary: plain('Its code is still on aem.live.') }],
             kept: [],
         });
 
@@ -120,7 +121,7 @@ describe('describeRepoOutcome', () => {
 
 describe('describeRepoOutcome — a kept storefront', () => {
     it('is a warning that names what was kept and says what to do, once', () => {
-        const reason = 'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+        const reason = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
 
         expect(
             describeRepoOutcome({

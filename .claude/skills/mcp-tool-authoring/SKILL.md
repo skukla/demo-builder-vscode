@@ -69,9 +69,10 @@ sync on a 404, because `argDefaults: { skipTrigger: true }` makes that unreachab
 forced flag is pinned by a test; do not remove either half.
 
 The old name regex (`isReadOnlyToolName`) survives only as a cross-check — a declaration
-disagreeing with the name must be listed in `RECORDED_DISAGREEMENTS`. Four tools already
-are: `select_org` / `select_project` / `select_workspace` (in-memory session targeting)
-and `set_setting` (hands back to the user, changes nothing).
+disagreeing with the name must be listed in `RECORDED_DISAGREEMENTS`. Its entries
+include `select_org` / `select_project` / `select_workspace` (in-memory session targeting),
+`set_setting` (hands back to the user, changes nothing) and `validate_component_selection`
+(dispatches compatibility checks and returns a verdict).
 
 ### 2. What the chat calls it — `TOOL_NARRATION`
 
@@ -83,7 +84,7 @@ renders reads in plain language, and repeated reads are the waste it exists to s
 - Write it from the tool's DESCRIPTION, never its name. Writing from names is the same
   derivation being removed, done by hand — it produced "Set project pinned…" and
   "Set setting…" (a tool that changes no setting), and it missed two tools entirely.
-- There is NO fallback. A tool without a phrase narrates nothing, and four tests in
+- There is NO fallback. A tool without a phrase narrates nothing, and the tests in
   `toolNarration.test.ts` make that loud.
 
 ### 3. If it raises a dialog — `AGENT_ALERT_COPY`
@@ -131,6 +132,12 @@ into 10 of the 23 registrar modules, one a byte-identical copy under the same na
 Note the surface is NOT all-JSON. Refusals answer prose, including the shared
 `"<tool> requires confirm:true to proceed."`, so never write guidance telling an agent
 every response parses.
+
+**A call that did nothing must not read as done in the window.** Answer `{ error }`, or `success: false`
+with the reason in a field of its own; `asText` marks both. An answer that did its work and also reports a
+problem says what it did (`reset: true`, see `DID_FIELDS` in `mcpToolResult.ts`). A tool that acts without
+its own `confirm` goes into `ACTS_WITHOUT_CONFIRM` (`mcpToolServer.ts`). `writeToolRefusals.test.ts` calls
+every write tool where nothing can be done and fails when one reads as done (AI-91).
 
 ## Headless-safety (the qualifying bar)
 
@@ -217,7 +224,8 @@ Same class as `webview-test-authoring`'s mocked-vs-bundled-JSON trap.
 
 ## The stub server tests BEHAVIOUR. It cannot test REGISTRATION.
 
-Every suite here builds the same fake, and **20 of 22 test files** write it this way:
+Every suite here builds the same fake, and on 2026-08-17 **20 of 22 test files** wrote it
+this way:
 
 ```ts
 registerTool(name: string, _def: unknown, handler) { tools.set(name, handler); }

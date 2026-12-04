@@ -39,7 +39,7 @@ import type { HandlerContext } from '@/types/handlers';
 import type { DataTypeStatus } from '@/features/data-installer/types';
 import { dataInstallerAddress, importHarness, ACCS_PROJECT, INSTALLER_ADDRESS } from './projectDatapackInstallDeps.testUtils';
 import { createMockAuthenticationService } from '../../../helpers/authenticationServiceFake';
-import { WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
+import { WATCHED_DETACHED, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 
 const PROJECT = ACCS_PROJECT;
 
@@ -188,6 +188,14 @@ describe('buildSampleDataDeps — watch', () => {
         const watched = await deps.watch({ activationId: 'act-1', requestedTypes: [] });
 
         expect(watched).toStrictEqual(WATCHED_LEFT_IN_STORE);
+    });
+
+    // DI-25: what Reset, Delete and Clear say after a clean removal.
+    it("hands back what the removal took out of the datapack's shared catalog", async () => {
+        watchImportJob.mockResolvedValue(WATCHED_DETACHED);
+        const deps = buildSampleDataDeps(makeImportHarness(), PROJECT, jest.fn(), 'remove');
+
+        expect(await deps.watch({ activationId: 'act-1', requestedTypes: [] })).toStrictEqual(WATCHED_DETACHED);
     });
 });
 

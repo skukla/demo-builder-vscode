@@ -168,12 +168,14 @@ it('builds the service deps from the clients this pipeline already holds', async
     });
 });
 
-it('hands the service the caller\'s stage reporter when there is one', async () => {
+it('passes the stages the service reports on to the caller', async () => {
     const onStage = jest.fn();
 
     await run(storefront(true), { onStage });
 
-    expect(mockReplaceStoreScopePages.mock.calls[0][2]).toBe(onStage);
+    const report = mockReplaceStoreScopePages.mock.calls[0][2];
+    report('A stage', 'its line');
+    expect(onStage).toHaveBeenLastCalledWith('A stage', 'its line');
 });
 
 // The store-change service reports its own three steps through the same reporter; the

@@ -18,7 +18,8 @@
 import type { AdobeSDKClient } from './adobeSDKClient';
 import type { AuthCacheManager } from './authCacheManager';
 import { explainMissingDeveloperAccess } from './authenticationErrorFormatter';
-import type { ConsoleOpFailure } from './types';
+import { NO_ORG_OR_PROJECT, SDK_NOT_READY } from './authenticationErrors';
+import { ownFailure, type ConsoleOpFailure } from './types';
 import { getLogger } from '@/core/logging/debugLogger';
 
 /**
@@ -146,9 +147,9 @@ export class AdobeConsoleExtensionPoints {
         } catch (error) {
             return this.registryFailure('reach', error);
         }
-        if (!orgId || !projectId) return { error: 'No organization or project selected.' };
+        if (!orgId || !projectId) return ownFailure(NO_ORG_OR_PROJECT);
         if (!this.sdkClient.isInitialized()) {
-            return { error: 'Console SDK is not available — sign in to Adobe first.' };
+            return ownFailure(SDK_NOT_READY);
         }
         const client = this.sdkClient.getClient() as EndpointsClient;
         return { client, orgId, projectId, workspaceId };
@@ -158,10 +159,10 @@ export class AdobeConsoleExtensionPoints {
     private registryFailure(step: 'read' | 'update' | 'reach', error: unknown): ConsoleOpFailure {
         const message = (error as Error).message || '';
         this.debugLogger.error(`[Entity Fetcher] Failed to ${step} the extension-point registry`, error as Error);
+        const said = explainMissingDeveloperAccess(message);
         return {
-            error:
-                explainMissingDeveloperAccess(message) ??
-                (message || `Console rejected the registry ${step} with no error message.`),
+            error: said ?? (message || `Console rejected the registry ${step} with no error message.`),
+            said,
         };
     }
 }

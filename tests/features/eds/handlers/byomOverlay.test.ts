@@ -61,6 +61,7 @@ jest.mock('@/features/eds/services/daLive/daLiveOrgOperations', () => ({
     hasWriteAccess: jest.fn(),
 }));
 
+import { plain, type PlainText } from '@/core/utils/plainText';
 import {
     appendOverlayParams,
     byomRegistrationFailureMessage,
@@ -584,29 +585,29 @@ describe('explainAbsentOverlay', () => {
 
 describe('addPdpCaveat', () => {
     it('creates the list on a carrier that has none yet', () => {
-        const target: { pdpCaveats?: string[] } = {};
-        addPdpCaveat(target, 'first');
+        const target: { pdpCaveats?: PlainText[] } = {};
+        addPdpCaveat(target, plain('first'));
         expect(target.pdpCaveats).toEqual(['first']);
     });
 
     it('appends to an existing list, preserving order', () => {
-        const target = { pdpCaveats: ['first'] };
-        addPdpCaveat(target, 'second');
+        const target = { pdpCaveats: [plain('first')] };
+        addPdpCaveat(target, plain('second'));
         expect(target.pdpCaveats).toEqual(['first', 'second']);
     });
 
     it('skips a caveat already present', () => {
         // Phase 3's catch path and its success path can both fire for one run,
         // and the SC should not read the same sentence twice.
-        const target = { pdpCaveats: ['first'] };
-        addPdpCaveat(target, 'first');
+        const target = { pdpCaveats: [plain('first')] };
+        addPdpCaveat(target, plain('first'));
         expect(target.pdpCaveats).toEqual(['first']);
     });
 
     it('keeps a pre-populated list rather than replacing it', () => {
-        const existing = ['kept'];
+        const existing = [plain('kept')];
         const target = { pdpCaveats: existing };
-        addPdpCaveat(target, 'added');
+        addPdpCaveat(target, plain('added'));
         expect(target.pdpCaveats).toBe(existing);
         expect(target.pdpCaveats).toEqual(['kept', 'added']);
     });
@@ -614,7 +615,7 @@ describe('addPdpCaveat', () => {
 
 describe('describeSmart404Skip', () => {
     it('names the publisher’s own reason in parentheses when it gave one', () => {
-        expect(describeSmart404Skip('404 handler already present')).toBe(
+        expect(describeSmart404Skip(plain('404 handler already present'))).toBe(
             'Product detail pages may not recover on first visit: the smart-404 handler ' +
                 'was not installed (404 handler already present). Reset the storefront to ' +
                 'reinstall it.',
@@ -629,6 +630,6 @@ describe('describeSmart404Skip', () => {
     });
 
     it('reads an empty reason as no reason, not as empty parentheses', () => {
-        expect(describeSmart404Skip('')).toBe(describeSmart404Skip());
+        expect(describeSmart404Skip(plain(''))).toBe(describeSmart404Skip());
     });
 });

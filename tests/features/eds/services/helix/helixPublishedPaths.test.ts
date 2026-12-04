@@ -56,7 +56,7 @@ const DETAILS_DONE = response(200, {
 
 let fetchMock: jest.Mock;
 const run = (a = auth()) =>
-    listPublishedPaths({ auth: a, logger: createMockLogger() }, 'skukla', 'kukla-tailspin', 'main', '/products/*');
+    listPublishedPaths({ auth: a, logger: createMockLogger() }, 'skukla', 'acme-tailspin', 'main', '/products/*');
 
 beforeEach(() => {
     fetchMock = jest.fn();
@@ -70,7 +70,7 @@ describe('listPublishedPaths', () => {
         await run();
 
         const [url, init] = fetchMock.mock.calls[0];
-        expect(url).toBe('https://admin.hlx.page/status/skukla/kukla-tailspin/main/*');
+        expect(url).toBe('https://admin.hlx.page/status/skukla/acme-tailspin/main/*');
         expect(init.method).toBe('POST');
         expect(JSON.parse(init.body)).toStrictEqual({ paths: ['/products/*'], select: ['preview', 'live'] });
         expect(init.headers).toMatchObject({
@@ -86,7 +86,7 @@ describe('listPublishedPaths', () => {
         const paths = await run();
 
         expect(fetchMock.mock.calls[1][0]).toBe(
-            'https://admin.hlx.page/job/skukla/kukla-tailspin/main/status/job-2026-10-05-abc/details',
+            'https://admin.hlx.page/job/skukla/acme-tailspin/main/status/job-2026-10-05-abc/details',
         );
         expect(paths).toStrictEqual(['/products/drum-cabinet/dc-100', '/products/default']);
     });
@@ -156,6 +156,15 @@ describe('listPublishedPaths', () => {
         fetchMock.mockResolvedValueOnce(JOB_ACCEPTED).mockResolvedValueOnce(response(403));
 
         await expect(run()).rejects.toBeInstanceOf(DaLiveAuthError);
+    });
+
+    it('a 503 says the service is unavailable for now, not that it refused', async () => {
+        fetchMock.mockResolvedValueOnce(response(503));
+
+        await expect(run()).rejects.toMatchObject({
+            plain: 'The Helix service is temporarily unavailable. Please try again in a few minutes.',
+            message: 'Helix refused to list the published pages (HTTP 503)',
+        });
     });
 
     it('CONTROL: any other refusal stays a plain error', async () => {

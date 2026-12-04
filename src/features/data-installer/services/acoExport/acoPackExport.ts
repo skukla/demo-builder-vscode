@@ -16,11 +16,13 @@
  * @module features/data-installer/services/acoExport/acoPackExport
  */
 
+import { nounOf } from '../../plainFailure';
 import { DatapackTransferError, type PackWriteOutcome } from '../datapackTransfer';
 import type { DatapackFile } from '../datapackZip';
 import { type ChosenViews, buildAcoKind } from './acoPackKinds';
 import { acoRowsProblem } from './acoPackSchemas';
 import { type AcoCommerce, AcoExportError, AcoStoreReads } from './acoStoreReads';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { ACO_EXPORT_KINDS, type AcoExportKind, type AcoPackRows } from '@/types/acoPack';
 import type { DatapackId } from '@/types/datapack';
 
@@ -70,7 +72,9 @@ function kindsAsked(dataTypes: readonly string[] | undefined): AcoExportKind[] {
         (type) => !(ACO_EXPORT_KINDS as readonly string[]).includes(type),
     );
     if (unknown.length > 0) {
+        const nouns = (kinds: readonly string[]): string => kinds.map((kind) => nounOf(kind, 2)).join(', ');
         throw new AcoExportError(
+            plainLine`An ACO datapack is made of ${plainName(nouns(ACO_EXPORT_KINDS))}; ${plainName(nouns(unknown))} cannot be made from a Commerce store here (the Data Installer's own export makes no product layers either).`,
             `An ACO datapack is made of ${ACO_EXPORT_KINDS.join(', ')}; ${unknown.join(', ')} cannot be made from a Commerce store here (the Data Installer's own export makes no product layers either).`,
         );
     }
@@ -86,8 +90,9 @@ async function storeViewsAsked(
     if (!asked || asked.length === 0) return { codes: [...new Set(known)].sort(), chosen: false };
     const missing = asked.filter((code) => !known.includes(code));
     if (missing.length > 0)
+        // Store view codes as asked and as Commerce lists them: the names an agent or SC chooses by.
         throw new AcoExportError(
-            `Commerce has no store view ${missing.join(', ')}. It has ${known.join(', ')}.`,
+            plainLine`Commerce has no store view ${plainName(missing.join(', '))}. It has ${plainName(known.join(', '))}.`,
         );
     return { codes: [...new Set(asked)].sort(), chosen: true };
 }
@@ -150,7 +155,7 @@ async function save(
     } catch (error) {
         if (!(error instanceof DatapackTransferError)) throw error;
         throw new AcoExportError(
-            `${request.id.name}@${request.id.version} is already in My Datapacks. Choose another version, or delete that one first.`,
+            plainLine`${plainName(request.id.name)}@${plainName(request.id.version)} is already in My Datapacks. Choose another version, or delete that one first.`,
         );
     }
     for (const failed of written.failed) {

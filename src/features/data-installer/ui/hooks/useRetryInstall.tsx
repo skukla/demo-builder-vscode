@@ -18,6 +18,7 @@ import { libraryField } from '../components/importModalJob';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
 import { useFixWithAi } from './useFixWithAi';
 import type { HeldFailure } from './useProjectHolding';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
@@ -55,7 +56,7 @@ function retryBody({ id, store, failed, types }: RetryInstallArgs): StartImportP
 }
 
 /** Under the buttons: why the install could not start, or that Fix with AI had nothing to fix (step-07 P5). */
-function retryNote(startFailure: string | undefined, fixProblem: string | undefined): React.JSX.Element | null {
+function retryNote(startFailure: PlainText | undefined, fixProblem: PlainText | undefined): React.JSX.Element | null {
     if (startFailure) return <p className="dialog-problem text-negative">The install couldn&rsquo;t be started: {startFailure}</p>;
     return fixProblem ? <p className="dialog-problem text-notice">{fixProblem}</p> : null;
 }

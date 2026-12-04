@@ -62,6 +62,7 @@ import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { poolUnits } from '../../../helpers/authenticationServiceFake';
+import { plain } from '@/core/utils/plainText';
 
 // MUST stay in this file: this spec imports fs/promises directly, and a
 // jest.mock only hoists above the imports of the module it appears in. Moved to
@@ -241,7 +242,7 @@ describe('DeployMeshCommand - Unification (delegates to deployMeshComponent)', (
     });
 
     it('surfaces an error (no persistence) when the deploy result is a failure', async () => {
-        mockDeploy.mockResolvedValue({ success: false, error: 'boom' });
+        mockDeploy.mockResolvedValue({ success: false, error: plain('boom') });
 
         await new DeployMeshCommand(mockContext, mockStateManager, mockLogger).execute();
 

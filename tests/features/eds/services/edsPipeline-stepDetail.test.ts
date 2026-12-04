@@ -315,7 +315,8 @@ describe('executeEdsPipeline - step detail', () => {
             const result = await executeEdsPipeline(h.params, h.services, h.onProgress);
 
             expect(result.success).toBe(false);
-            expect(result.error).toBe('admin.hlx.page returned 401');
+            expect(result.error).toBe("The pages couldn't be published.");
+            expect(result.agentDetail).toBe('admin.hlx.page returned 401');
         });
     });
 

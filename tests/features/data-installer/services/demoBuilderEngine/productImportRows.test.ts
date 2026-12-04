@@ -4,7 +4,9 @@
  * pack holds them: labels for options, url keys for categories.
  */
 
-import type { ProductLookups } from '@/features/data-installer/services/demoBuilderEngine/productLookups';
+import { fakeContext } from './demoBuilderEngine.testUtils';
+import type { SkippedRow } from '@/features/data-installer/services/demoBuilderEngine/kindContext';
+import { type ProductLookups, type StoreCategory, productLookups } from '@/features/data-installer/services/demoBuilderEngine/productLookups';
 import { importRowLookups, importRowOf } from '@/features/data-installer/services/demoBuilderEngine/productImportRows';
 import { parseProductRows, type ProductRow } from '@/features/data-installer/services/demoBuilderEngine/productsKind';
 
@@ -16,23 +18,37 @@ const ATTRIBUTES: Record<string, { frontend_input: string; is_user_defined: bool
     material: { frontend_input: 'text', is_user_defined: true },
     gift_wrapping_available: { frontend_input: 'select', is_user_defined: false },
 };
-const CATEGORIES: Record<string, { name: string; path: string }> = {
-    2: { name: 'Default Category', path: '1/2' },
-    20: { name: 'Men', path: '1/2/20' },
-    21: { name: 'Tops', path: '1/2/20/21' },
+const CATEGORIES: Record<string, StoreCategory> = {
+    2: { id: 2, name: 'Default Category', path: '1/2' },
+    20: { id: 20, name: 'Men', path: '1/2/20' },
+    21: { id: 21, name: 'Tops', path: '1/2/20/21' },
 };
 
-const lookups = {
-    attribute: async (code: string) => ATTRIBUTES[code] ?? Promise.reject(new Error(`no ${code}`)),
-    categoryId: async (urlKey: string) => ({ tops: '21', men: '20' })[urlKey] ?? Promise.reject(new Error(urlKey)),
-    category: async (id: string) => CATEGORIES[id] ?? null,
-} as unknown as ProductLookups;
+/** The real attribute lookups over the attributes above, and the categories above by id and url key. */
+async function lookups(skipped: SkippedRow[]): Promise<ProductLookups> {
+    const ctx = await fakeContext(Object.fromEntries(Object.entries(ATTRIBUTES).map(([code, a]) => [`products/attributes/${code}`, a])));
+    ctx.session.skipped = skipped;
+    return {
+        ...productLookups(ctx),
+        categoryId: async (urlKey) => ({ tops: '21', men: '20' })[urlKey] ?? Promise.reject(new Error(urlKey)),
+        category: async (id) => CATEGORIES[String(id)],
+    };
+}
 
 const rowOf = (product: Record<string, unknown>): ProductRow => parseProductRows([{ product: { attribute_set_id: 'Top', name: 'Chaz Hoodie', type_id: 'simple', ...product } }])[0];
-const convert = (row: ProductRow, children: ProductRow[] = []) =>
-    importRowOf(importRowLookups(lookups), row, new Map(children.map((c) => [c.sku.toLowerCase(), c])));
+const convert = async (row: ProductRow, children: ProductRow[] = [], skipped: SkippedRow[] = []) =>
+    importRowOf(importRowLookups(await lookups(skipped)), row, new Map(children.map((c) => [c.sku.toLowerCase(), c])));
 
 describe('importRowOf', () => {
+    // DI-32: "49" is the pack's own option, skipped; Black, whose id is 49, is not it. The bulk route skips the row.
+    it('leaves an option this install skipped to the bulk route, though another has its name as an id', async () => {
+        const row = rowOf({ sku: 'x', custom_attributes: [{ attribute_code: 'color', value: '49' }] });
+        const skipped = [{ kind: 'attribute_options', key: 'color/49', reason: 'Commerce did not keep it' }];
+
+        await expect(convert(row, [], skipped)).resolves.toBeUndefined();
+        await expect(convert(row)).resolves.toBeDefined();
+    });
+
     it('writes a simple product as import columns: categories by path, options by label, Commerce codes in words', async () => {
         const row = rowOf({
             sku: 'MH01-XS-Black',

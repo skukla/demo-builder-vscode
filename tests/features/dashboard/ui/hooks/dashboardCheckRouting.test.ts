@@ -15,6 +15,7 @@ import {
 } from '@/features/dashboard/ui/hooks/dashboardCheckRouting';
 import type { DashboardStatusUpdatePayload } from '@/features/dashboard/ui/hooks/dashboardStatusTypes';
 import { CHECK_IDS } from '@/types/messages';
+import { plain } from '@/core/utils/plainText';
 
 function createActions(): jest.Mocked<CheckRoutingActions> {
     return {
@@ -42,7 +43,7 @@ describe('routeCheckOutcome', () => {
                     checkId: CHECK_IDS.DEMO_SOURCE,
                     status: 'warning',
                     message:
-                        "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.",
+                        plain("The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is."),
                     data: { demoName: 'Isle5 by Robin', unreachable: true, contentUnreachable: true },
                 } as CheckOutcome<OrgContextCheckData>,
                 actions
@@ -71,7 +72,7 @@ describe('routeCheckOutcome', () => {
                 {
                     checkId: CHECK_IDS.DEMO_SOURCE,
                     status: 'ok',
-                    message: 'The demo source answers.',
+                    message: plain('The demo source answers.'),
                 },
                 actions
             );
@@ -166,7 +167,7 @@ describe('routeCheckOutcome', () => {
                 {
                     checkId: CHECK_IDS.MESH_VERIFY,
                     status: 'warning',
-                    message: 'API Mesh is no longer deployed',
+                    message: plain('API Mesh is no longer deployed'),
                 },
                 actions
             );
@@ -200,7 +201,7 @@ describe('routeCheckOutcome', () => {
                 {
                     checkId: CHECK_IDS.MESH_VERIFY,
                     status: 'warning',
-                    message: 'API Mesh is no longer deployed',
+                    message: plain('API Mesh is no longer deployed'),
                 },
                 actions
             );

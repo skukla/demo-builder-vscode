@@ -43,6 +43,8 @@ import {
 import { carriedWebPaths, findMissingPages } from './storefront/missingPages';
 import { readStorefrontCodePaths } from './storefrontCodeReader';
 import { DaLiveAuthError, type EdsPipelineProgressCallback } from './types';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, countLine, itemCount, jobLine } from '@/core/utils/storefrontJobs';
 import type { Project } from '@/types/base';
 import type { BrandAssetsConfig, ContentPatchSource, CodePatchSource } from '@/types/demoPackages';
@@ -179,7 +181,9 @@ export interface EdsPipelineResult {
      * step did not run or did not write the list.
      */
     blocksNeedingExamples?: string[];
-    error?: string;
+    /** On a failure: which step failed, for the SC. The raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /** Aggregated patch report (content + code). Callers pass it to
      *  `reportUnapplied(report, logger, vscode.window.showWarningMessage)`
      *  to surface unapplied patches via a single toast (one per create/reset,
@@ -194,7 +198,7 @@ export interface EdsPipelineResult {
      * card, the reset's warnings and the agent's caveats all read this one list, so a new
      * warning is one `warnTheSc` call in its step. Empty when there is nothing to say.
      */
-    warnings: string[];
+    warnings: PlainText[];
 }
 
 // ==========================================================
@@ -299,8 +303,10 @@ async function pipelineClearContent(
         },
     );
 
+    // The step's `failed` says what failed; the cause rides along when it is known.
     if (!clearResult.success) {
-        throw new Error(`Content clear failed: ${clearResult.error}`);
+        const { said, error = 'Content clear failed' } = clearResult;
+        throw said ? new PlainError(said, error) : new Error(error);
     }
 
     logger.info(`[EdsPipeline] Cleared ${clearResult.deletedCount} files`);
@@ -380,7 +386,7 @@ async function pipelineCopyContent(
     );
 
     if (!contentResult.success) {
-        throw new Error(`Content copy failed: ${contentResult.failedFiles.length} files failed`);
+        throw new PlainError(plainLine`Content copy failed: ${contentResult.failedFiles.length} files failed`);
     }
 
     logger.info(`[EdsPipeline] Content populated: ${contentResult.totalFiles} files`);
@@ -481,7 +487,7 @@ async function pipelineConfigureBlockLibrary(
     services: EdsPipelineServices,
     params: EdsPipelineParams,
     onProgress?: EdsPipelineProgressCallback,
-): Promise<{ paths: string[]; emptyPalette?: string; needsExample?: string[] }> {
+): Promise<{ paths: string[]; emptyPalette?: PlainText; needsExample?: string[] }> {
     const { daLiveContentOps, githubFileOps, logger } = services;
     const { daLiveOrg, daLiveSite } = params;
 
@@ -543,7 +549,7 @@ interface PipelineContext {
     /** Everything else step 1 copied, as web paths; step 7.5 looks for these too. */
     carriedPaths: string[];
     /** The sentences for the SC so far (EDS-55); see {@link EdsPipelineResult.warnings}. */
-    warnings: string[];
+    warnings: PlainText[];
     libraryPaths: string[];
     /** See {@link EdsPipelineResult.blocksNeedingExamples}; step 2 sets it. */
     blocksNeedingExamples?: string[];
@@ -579,6 +585,7 @@ interface PipelineStepEnv {
  *   with `failureLog` and moves on). The default is abort: the throw reaches
  *   the orchestrator's single catch, which keeps the one special case —
  *   `DaLiveAuthError` re-thrown so callers can offer re-authentication.
+ * - `failed` is what the SC reads when the step stops the run, without its full stop.
  * - `skipLog` preserves the exact "skipped" log lines the old orchestrator
  *   printed for the two steps that had them.
  */
@@ -588,13 +595,18 @@ interface PipelineStep {
     skipLog?: string;
     onError?: 'continue';
     failureLog?: string;
+    failed?: PlainText;
     run: (env: PipelineStepEnv) => Promise<void>;
 }
+
+/** A step with no `failed` of its own never stops the run; this covers one that ever did. */
+const CONTENT_NOT_FINISHED = plain("The storefront's content couldn't be finished");
 
 const PIPELINE_STEPS: PipelineStep[] = [
     // Step 0: Clear Existing Content (if requested)
     {
         name: 'clear-content',
+        failed: plain("The old content couldn't be deleted from DA.live"),
         when: ({ params }) => params.clearExistingContent,
         run: ({ params, services, onProgress }) =>
             pipelineClearContent(
@@ -617,6 +629,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 1: Content Copy
     {
         name: 'copy-content',
+        failed: plain("The content couldn't be copied to DA.live"),
         when: ({ params }) => !params.skipContent,
         skipLog: 'Skipping content copy (skipContent=true)',
         run: async ({ params, services, ctx, onProgress }) => {
@@ -648,6 +661,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 2: Block Library
     {
         name: 'block-library',
+        failed: plain("The block library couldn't be built"),
         when: ({ params }) => params.includeBlockLibrary,
         run: async (env) => {
             const library = await pipelineConfigureBlockLibrary(env.services, env.params, env.onProgress);
@@ -666,6 +680,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // helper.
     {
         name: 'block-code-patches',
+        failed: plain("Demo Builder's fixes couldn't be applied to the storefront's blocks"),
         run: ({ params, services, ctx }) =>
             pipelineApplyBlockCodePatches(
                 services.githubFileOps,
@@ -684,6 +699,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // behavior-identical. Skipped silently when the package declares none.
     {
         name: 'brand-assets',
+        failed: plain("The brand's files couldn't be added to the storefront"),
         run: ({ params, services }) =>
             pipelineApplyBrandAssets(
                 services.githubFileOps,
@@ -696,6 +712,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 3: EDS Settings
     {
         name: 'eds-settings',
+        failed: plain("The DA.live settings couldn't be applied"),
         run: async ({ params, services, onProgress }) => {
             onProgress?.({
                 operation: 'eds-settings',
@@ -715,6 +732,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 4: Cache Purge
     {
         name: 'cache-purge',
+        failed: plain("The site's cache couldn't be refreshed"),
         when: ({ params }) => params.purgeCache,
         run: async ({ params, services, onProgress }) => {
             onProgress?.({
@@ -728,6 +746,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 5: Content Publish
     {
         name: 'content-publish',
+        failed: plain("The pages couldn't be published"),
         when: ({ params }) => !params.skipPublish,
         skipLog: 'Skipping content publish (skipPublish=true)',
         run: async ({ params, services, ctx, onProgress }) => {
@@ -947,7 +966,7 @@ async function pipelineUnpublishLeftovers({ params, services, ctx, onProgress }:
 function warnTheSc(
     env: Pick<PipelineStepEnv, 'ctx' | 'onProgress'>,
     operation: string,
-    sentence: string,
+    sentence: PlainText,
 ): void {
     env.ctx.warnings.push(sentence);
     env.onProgress?.({ operation, message: `⚠️ ${sentence}` });
@@ -1063,6 +1082,7 @@ export async function executeEdsPipeline(
     };
     const env: PipelineStepEnv = { params: resolved, services, ctx, onProgress };
     const { logger } = services;
+    let failed = CONTENT_NOT_FINISHED;
 
     try {
         for (const step of PIPELINE_STEPS) {
@@ -1073,7 +1093,10 @@ export async function executeEdsPipeline(
             try {
                 await step.run(env);
             } catch (error) {
-                if (step.onError !== 'continue') throw error;
+                if (step.onError !== 'continue') {
+                    failed = step.failed ?? failed;
+                    throw error;
+                }
                 logger.warn(
                     `[EdsPipeline] ${step.failureLog ?? `${step.name} failed`}: ${(error as Error).message}`,
                 );
@@ -1102,7 +1125,8 @@ export async function executeEdsPipeline(
             contentFilesCopied: ctx.contentFilesCopied,
             libraryPaths: ctx.libraryPaths,
             patchReport: ctx.patchReport,
-            error: errorMessage,
+            error: failureSentence(failed, error),
+            ...agentDetailOf(error),
             warnings: ctx.warnings,
         };
     }

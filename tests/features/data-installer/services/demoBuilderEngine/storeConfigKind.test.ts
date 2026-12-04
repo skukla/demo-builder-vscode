@@ -108,7 +108,7 @@ describe('installing a pack’s store settings', () => {
         await installStoreConfig(ctx, [row(GRID, '24'), row(LIST, '20')]);
 
         expect(ctx.recorder.created.map((o) => o.key)).toEqual([`${GRID}@default`]);
-        expect(ctx.session.skipped).toEqual([{ kind: 'store_config', key: `${LIST}@default`, reason: '10 → 20: not allowed', cause: { by: 'commerce', message: '10 → 20: not allowed' } }]);
+        expect(ctx.session.skipped).toEqual([{ kind: 'store_config', key: `${LIST}@default`, reason: 'not allowed', cause: { by: 'commerce', message: 'not allowed' } }]);
         expect(ctx.recorder.pending).toStrictEqual([]);
     });
 });
@@ -190,7 +190,7 @@ describe('putting settings back', () => {
         const ctx = await storeContext(configStore({ default: { [GRID]: '24' } }, [GRID]));
         const dropped: CreatedObject[] = [];
 
-        await expect(putBackSettings(ctx, [recorded(GRID, '12', '24')], async (o) => void dropped.push(o))).rejects.toThrow(`Could not put back ${GRID}: 24 → 12: not allowed.`);
+        await expect(putBackSettings(ctx, [recorded(GRID, '12', '24')], async (o) => void dropped.push(o))).rejects.toThrow(`Could not put back ${GRID}: not allowed.`);
 
         expect(dropped).toStrictEqual([]);
     });

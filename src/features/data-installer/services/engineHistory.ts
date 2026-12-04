@@ -15,7 +15,7 @@
  * @module features/data-installer/services/engineHistory
  */
 
-import { plainFailure } from '../plainFailure';
+import { storedPlain } from '../plainFailure';
 import type { ActivityEntry, InstalledDatapack } from '../types';
 import type { InstallRecord } from './demoBuilderEngine/installRecord';
 import type { EngineActivityEntry } from './engineActivityLog';
@@ -95,7 +95,11 @@ export function engineActivityRows(
                 source: 'demo-builder',
                 outcome: entry.outcome,
                 ...(entry.detail ? { detail: entry.detail } : {}),
-                ...(entry.shown ? { shown: plainFailure(entry.shown) } : {}),
+                // As its writer wrote it: `shown` was only ever written from plain words, entries
+                // from before slice 5 included; translating it again would turn the translator's own
+                // sentences into the fixed one (PL-124 slice 5 review). An entry from before the
+                // pass-through went may hold raw words a translator then let through; those still show.
+                ...(entry.shown ? { shown: storedPlain(entry.shown) } : {}),
                 at: entry.finishedAt,
                 activationId: entry.activationId,
             }),

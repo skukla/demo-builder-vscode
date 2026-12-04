@@ -250,7 +250,7 @@ describe('RepoSelectionInline — creating a repository', () => {
             fireEvent.click(createButton());
             await settle();
 
-            expect(await screen.findByText('Failed to create repository')).toBeInTheDocument();
+            expect(await screen.findByText('The repository was not created.')).toBeInTheDocument();
         });
 
         it('treats a success carrying no repository data as a failure', async () => {
@@ -275,14 +275,14 @@ describe('RepoSelectionInline — creating a repository', () => {
             expect(nameField()).not.toBeDisabled();
         });
 
-        it('surfaces a thrown transport error and leaves the Create button in place', async () => {
+        it('says creating did not finish on a thrown transport error and leaves the Create button in place', async () => {
             mockRequest.mockRejectedValue(new Error('webview disconnected'));
             await renderInline(stateWith({ repoName: 'my-store' }));
 
             fireEvent.click(createButton());
             await settle();
 
-            expect(await screen.findByText('webview disconnected')).toBeInTheDocument();
+            expect(await screen.findByText("Creating the repository didn't finish.")).toBeInTheDocument();
             expect(createButton()).toBeInTheDocument();
         });
     });
@@ -303,13 +303,13 @@ describe('RepoSelectionInline — creating a repository', () => {
         it('keeps what was typed in the field and shows the GitHub name beneath it', async () => {
             await renderStateful(stateWith({ repoName: '' }));
 
-            fireEvent.change(nameField(), { target: { value: 'Kukla Tailspin ' } });
+            fireEvent.change(nameField(), { target: { value: 'Acme Blue Door ' } });
             await settle();
 
             // Not rewritten under the cursor, as the project-name field is not.
-            expect(nameField()).toHaveValue('Kukla Tailspin ');
-            expect(lastConfigPatch()).toMatchObject({ repoName: 'kukla-tailspin' });
-            expect(screen.getByText(/kukla-tailspin$/)).toBeInTheDocument();
+            expect(nameField()).toHaveValue('Acme Blue Door ');
+            expect(lastConfigPatch()).toMatchObject({ repoName: 'acme-blue-door' });
+            expect(screen.getByText(/acme-blue-door$/)).toBeInTheDocument();
         });
 
         it('shows the stored name when it no longer comes from what was typed', async () => {

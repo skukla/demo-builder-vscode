@@ -32,6 +32,7 @@ import {
 import { decideResetSource } from './resetSourceDecision';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import type { PlainText } from '@/core/utils/plainText';
 import { resetStageLabel } from '@/core/utils/resetStages';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
@@ -147,7 +148,9 @@ export async function resetEdsProject(options: EdsResetRunOptions): Promise<EdsR
         context,
         options.fetchImpl,
     );
-    if (source.refused) return { success: false, ...source.refused };
+    if (source.refused) {
+        return { success: false, ...source.refused };
+    }
     const kept = source.keepContent ? { contentKept: CONTENT_KEPT_LINE } : {};
 
     const paramsResult = extractResetParams(project, options.packages);
@@ -206,7 +209,7 @@ export async function resetEdsProject(options: EdsResetRunOptions): Promise<EdsR
 async function runSteps(
     options: EdsResetRunOptions,
     resetParams: EdsResetParams,
-    kept: { contentKept?: string },
+    kept: { contentKept?: PlainText },
     tokenProvider: Parameters<typeof executeEdsReset>[2],
 ): Promise<EdsResetResult> {
     const { project, context, report } = options;

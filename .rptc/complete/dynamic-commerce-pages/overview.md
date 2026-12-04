@@ -146,7 +146,7 @@ colleague storefront (Tailspin).
    (119) with Signs and Labels (8 sub-categories), Lockout and Tagout, 5S and Visual
    Workplace, Safety Cabinets; plus "Default Category" (2). Both roots have an empty
    `urlPath`, so they get no page.
-4. **The running Demo Builder build** (`42cfcc665`, 2026-10-03) predates the catalog menu
+4. **The running Demo Builder build** (`2fba2a601`, 2026-10-03) predates the catalog menu
    tools, so none of this was probed through them.
 
 ## Built (2026-10-05, branch `loop/2026-10-04-day-a`, staged, not committed)

@@ -15,6 +15,7 @@
  */
 
 import { z } from 'zod';
+import { CREATING_NAME, creatingName } from './creatingName';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { dispatchHandler } from '@/core/handlers/dispatchHandler';
@@ -39,7 +40,7 @@ export function registerCancelProjectCreationTool(
             description:
                 "Stop a project creation that is running, by the project name: one this agent started with create_project, create_project_from_file or copy_project, or one the user started in the wizard. The step running finishes, then what the creation made is removed as the wizard's Cancel does: during storefront setup, the repository and DA.live site it created; after it, the half-built project, while the finished storefront stays. Requires confirm:true",
             inputSchema: {
-                projectName: z.string().describe('Name of the project being created'),
+                projectName: z.string().describe(CREATING_NAME),
                 confirm: z
                     .boolean()
                     .optional()
@@ -49,7 +50,7 @@ export function registerCancelProjectCreationTool(
             },
         },
         async (args: { projectName?: string; confirm?: boolean }) => {
-            const projectName = String(args?.projectName ?? '').trim();
+            const projectName = creatingName(args?.projectName);
             if (!projectName) return asText({ error: 'projectName is required.' });
             if (args?.confirm !== true) {
                 return asText({
@@ -63,7 +64,8 @@ export function registerCancelProjectCreationTool(
                 { projectName },
             );
             const { message } = (res.data ?? {}) as { message?: string };
-            return asText({ stopped: res.success, message });
+            // Read as a failure by the window, which said "done" without it (AI-91).
+            return asText({ stopped: res.success, message, ...(!res.success && { success: false }) }, res.error);
         },
     );
 }

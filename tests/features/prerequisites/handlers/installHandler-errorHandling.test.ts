@@ -60,7 +60,7 @@ describe('Install Handler - Error Handling', () => {
             'prerequisite-status',
             expect.objectContaining({
                 status: 'error',
-                message: 'No installation steps defined for npm',
+                message: 'Demo Builder has no steps to install npm.',
             })
         );
     });
@@ -124,8 +124,14 @@ describe('Install Handler - Error Handling', () => {
         const result = await handleInstallPrerequisite(mockContext, { prereqId: 0 });
 
         expect(result).toEqual(
-            expect.objectContaining({ success: false, error: 'Installation verification failed' })
+            expect.objectContaining({ success: false, error: 'Installation verification failed. Click Recheck to verify.' })
         );
+        // The row says so: without a status of its own it read "Installing" for good (PL-130).
+        expect(mockContext.sendMessage).toHaveBeenLastCalledWith('prerequisite-status', {
+            index: 0,
+            status: 'error',
+            message: 'Installation verification failed. Click Recheck to verify.',
+        });
         // And it must NOT report a status built from a result it does not have.
         expect(mockContext.sendMessage).not.toHaveBeenCalledWith(
             'prerequisite-status',
@@ -199,9 +205,8 @@ describe('Install Handler - Error Handling', () => {
      * read the message.
      *
      * The message is not decoration. Two of the three tell an AGENT what to do next
-     * ("Run check_prerequisites and use a prereqId it reports"), and it is the only
-     * thing the caller gets — the throw is what pushes `prerequisite-status`, so a
-     * wrong message is the whole diagnosis.
+     * ("Run check_prerequisites and use a prereqId it reports"), so they are its
+     * `agentDetail`. The row the SC reads says one sentence of ours instead.
      *
      * Each asserts the WHOLE string. A partial match would survive a mutation that
      * dropped the id or the index, which is the part carrying the information.
@@ -226,8 +231,11 @@ describe('Install Handler - Error Handling', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(lastStatusMessage()).toBe(
+            expect(result.agentDetail).toBe(
                 'No prerequisite with id "no-such-tool". Run check_prerequisites and use a prereqId it reports.'
+            );
+            expect(lastStatusMessage()).toBe(
+                'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.'
             );
         });
 
@@ -238,7 +246,7 @@ describe('Install Handler - Error Handling', () => {
             const result = await handleInstallPrerequisite(mockContext, { prereqId: 99 });
 
             expect(result.success).toBe(false);
-            expect(lastStatusMessage()).toBe(
+            expect(result.agentDetail).toBe(
                 'Prerequisite state not found for index 99. Run the prerequisites check first, or address it by prerequisiteId.'
             );
         });
@@ -247,7 +255,7 @@ describe('Install Handler - Error Handling', () => {
             const result = await handleInstallPrerequisite(mockContext, {});
 
             expect(result.success).toBe(false);
-            expect(lastStatusMessage()).toBe(
+            expect(result.agentDetail).toBe(
                 'Either prerequisiteId (preferred) or prereqId is required.'
             );
         });
@@ -268,7 +276,7 @@ describe('Install Handler - Error Handling', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(lastStatusMessage()).toContain('No prerequisite with id "no-such-tool"');
+            expect(result.agentDetail).toContain('No prerequisite with id "no-such-tool"');
         });
     });
 

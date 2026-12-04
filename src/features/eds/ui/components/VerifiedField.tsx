@@ -22,6 +22,7 @@ import { TextField, Flex, Text, ProgressCircle } from '@adobe/react-spectrum';
 import React from 'react';
 import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
 import { getValidationState } from '@/core/ui/utils/validationState';
+import type { PlainText } from '@/core/utils/plainText';
 
 /** Props for VerifiedField component */
 export interface VerifiedFieldProps {
@@ -38,7 +39,7 @@ export interface VerifiedFieldProps {
     /** Whether field is verified */
     isVerified: boolean;
     /** Error message to display */
-    error?: string;
+    error?: PlainText;
     /** Placeholder text */
     placeholder?: string;
     /** Description text below field */
@@ -55,7 +56,7 @@ export interface VerifiedFieldProps {
  * Condition: isVerified && !isVerifying && !error
  * Shows checkmark only when verified, not currently verifying, and no error
  */
-function shouldShowVerified(isVerified: boolean, isVerifying: boolean, error: string | undefined): boolean {
+function shouldShowVerified(isVerified: boolean, isVerifying: boolean, error: PlainText | undefined): boolean {
     return isVerified && !isVerifying && !error;
 }
 

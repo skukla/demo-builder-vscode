@@ -1,6 +1,6 @@
 # Consistency patterns
 
-Two seams where doing the same job two ways causes real bugs rather than untidiness.
+The seams where doing the same job two ways causes real bugs rather than untidiness.
 
 > **Trimmed 2026-08-30.** This file used to carry 18 sections, several of which
 > restated rules that ADRs now own — service layer, dependency injection, module

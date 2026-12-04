@@ -3,11 +3,12 @@
  *
  * Tests for the GitHub OAuth state management hook.
  *
- * Coverage: 4 tests
- * - Initial state check (1 test)
- * - Auth status updates (1 test)
- * - OAuth flow state (1 test)
- * - Error handling (1 test)
+ * Covers:
+ * - Initial state and auth status updates
+ * - The sign-in flow and its error
+ * - The reported flags
+ * - The actions
+ * - Incoming pushes
  */
 
 import {
@@ -16,6 +17,7 @@ import {
     mockPostMessage,
 } from './edsAuthHooks.testUtils';
 import { renderHook, act, waitFor } from '@testing-library/react';
+import { plain } from '@/core/utils/plainText';
 
 describe('useGitHubAuth Hook', () => {
     let mockUpdateState: jest.Mock;
@@ -183,7 +185,7 @@ describe('useGitHubAuth Hook', () => {
                             isAuthenticated: true,
                             isAuthenticating: true,
                             user: { login: 'octocat', email: null, name: null, avatarUrl: null },
-                            error: 'stale error',
+                            error: plain('stale error'),
                         },
                     }),
                     updateState: mockUpdateState,
@@ -397,7 +399,7 @@ describe('useGitHubAuth Hook', () => {
                     user: { login: 'octocat', email: null, name: null, avatarUrl: null },
                     orgs: ['adobe'],
                 },
-                { githubAuth: { isAuthenticated: false, error: 'the failure that just got fixed' } }
+                { githubAuth: { isAuthenticated: false, error: plain('the failure that just got fixed') } }
             );
 
             expect(result.current.isChecking).toBe(false);
@@ -422,6 +424,22 @@ describe('useGitHubAuth Hook', () => {
             expect(result.current.orgs).toStrictEqual([]);
         });
 
+        // AI-87: after a switch, the picker still offered the old account's repositories.
+        it.each([
+            ['another account', 'personal', true],
+            ['the same account', 'octocat', false],
+        ])('drops the listed repositories when %s signs in: %s', async (_, login, dropped) => {
+            const { useGitHubAuth } = await import('@/features/eds/ui/hooks/useGitHubAuth');
+            const user = { login: 'octocat', email: null, name: null, avatarUrl: null };
+            const state = createDefaultState({ githubAuth: { isAuthenticated: true, user } });
+            renderHook(() => useGitHubAuth({ state, updateState: mockUpdateState }));
+
+            act(() => webviewClientHandlers.get('github-auth-complete')!({ isAuthenticated: true, user: { ...user, login } }));
+
+            const drops = mockUpdateState.mock.calls.filter(([update]) => 'githubReposCache' in update);
+            expect(drops).toHaveLength(dropped ? 1 : 0);
+        });
+
         it('an OAuth error ends the initial check too', async () => {
             // Otherwise the step sits on its spinner forever after a refusal.
             const result = await renderAndPush('github-oauth-error', { error: 'User cancelled' });
@@ -429,7 +447,7 @@ describe('useGitHubAuth Hook', () => {
             expect(result.current.isChecking).toBe(false);
         });
 
-        it('unsubscribes from all three pushes on unmount', async () => {
+        it('unsubscribes from every push on unmount', async () => {
             const { useGitHubAuth } = await import('@/features/eds/ui/hooks/useGitHubAuth');
             const { unmount } = renderHook(() =>
                 useGitHubAuth({ state: createDefaultState(), updateState: mockUpdateState })

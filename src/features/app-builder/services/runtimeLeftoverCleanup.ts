@@ -28,7 +28,9 @@ import {
     type RuntimeNamespaceEnv,
 } from './runtimeNamespace';
 import { withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainClause, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { itemCount } from '@/core/utils/storefrontJobs';
 import { toError } from '@/types/typeGuards';
@@ -47,7 +49,9 @@ export interface RuntimeCleanupSummary {
     deleted: string[];
     /** Leftovers still deployed after every attempt to delete them — these are STILL RUNNING. */
     failed: string[];
-    note?: string;
+    note?: PlainText;
+    /** The raw words behind the note, for an agent. */
+    agentDetail?: string;
     /**
      * The workspace whose deletion takes what is in `failed` (or what could not be checked)
      * with it, when the removal deleted a workspace of its own (`componentWorkspaceRelease.ts`).
@@ -178,11 +182,13 @@ export async function verifyRuntimeTeardown(
             return [namespaceEnv, await present(deps, namespaceEnv, expectedEntities(id, declared))] as const;
         });
     } catch (error) {
+        deps.logger.warn(`[AppBuilderComponent Runner] could not list the Runtime namespace: ${toError(error).message}`);
         return {
             verified: false,
             deleted: [],
             failed: [],
-            note: `Could not list the Runtime namespace to verify the undeploy: ${toError(error).message}`,
+            note: failureSentence(plain('Could not list the Runtime namespace to verify the undeploy'), error),
+            ...agentDetailOf(error),
         };
     }
     const deleted: string[] = [];
@@ -206,20 +212,17 @@ export async function verifyRuntimeTeardown(
  * @param cleanup - what the check found
  * @returns the reason, or undefined
  */
-export function leftoverReason(name: string, cleanup: RuntimeCleanupSummary | undefined): string | undefined {
-    const kept = 'Its card, folder and Adobe workspace are kept so nothing is left behind unseen.';
+export function leftoverReason(name: string, cleanup: RuntimeCleanupSummary | undefined): PlainText | undefined {
+    const kept = plain('Its card, folder and Adobe workspace are kept so nothing is left behind unseen.');
+    const who = plainName(name);
     if (cleanup && !cleanup.verified) {
-        return (
-            `${name} was undeployed, but its Runtime namespace could not be checked for leftovers ` +
-            `(${cleanup.note ?? 'no reason given'}). ${kept} Remove again to check and finish, or remove anyway.`
-        );
+        const why = cleanup.note === undefined ? plain('no reason given') : plainClause(cleanup.note);
+        return plainLine`${who} was undeployed, but its Runtime namespace could not be checked for leftovers (${why}). ${kept} Remove again to check and finish, or remove anyway.`;
     }
     if (cleanup && cleanup.failed.length > 0) {
-        return (
-            `${name} was undeployed, but Runtime still holds ${cleanup.failed.join(', ')} after ` +
-            `${LEFTOVER_RETRY_WAITS_MS.length + 1} attempts to delete it. ${kept} Remove again to try ` +
-            'again, or remove anyway.'
-        );
+        const held = plainList(cleanup.failed.map(plainName));
+        const tries = LEFTOVER_RETRY_WAITS_MS.length + 1;
+        return plainLine`${who} was undeployed, but Runtime still holds ${held} after ${tries} attempts to delete it. ${kept} Remove again to try again, or remove anyway.`;
     }
     return undefined;
 }

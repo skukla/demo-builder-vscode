@@ -197,6 +197,7 @@ describe('handleDeleteApiMesh — org targeting', () => {
         });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('mesh not found');
+        expect(result.error).toBe("Couldn't delete the API Mesh.");
+        expect(result.agentDetail).toContain('mesh not found');
     });
 });

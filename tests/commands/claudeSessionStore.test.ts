@@ -76,10 +76,10 @@ describe('claudeSessionStore.hasConversation', () => {
 
     it('encodes the cwd by replacing slashes with dashes', () => {
         // Seed under the encoded path; the function should find it via the same scheme.
-        seedSession('/Users/kukla/Documents/Repositories/app-builder/demo-builder-vscode');
+        seedSession('/Users/acme/Documents/Repositories/app-builder/demo-builder-vscode');
 
         expect(
-            hasConversation('/Users/kukla/Documents/Repositories/app-builder/demo-builder-vscode')
+            hasConversation('/Users/acme/Documents/Repositories/app-builder/demo-builder-vscode')
         ).toBe(true);
     });
 
@@ -92,20 +92,20 @@ describe('claudeSessionStore.hasConversation', () => {
 
     it('also encodes dots in the cwd to dashes (Claude Code encoding)', () => {
         // Verified empirically against `~/.claude/projects/`:
-        // `/Users/kukla/.demo-builder/projects/x` is stored at
-        // `-Users-kukla--demo-builder-projects-x` — note the double-hyphen
+        // `/Users/acme/.demo-builder/projects/x` is stored at
+        // `-Users-acme--demo-builder-projects-x` — note the double-hyphen
         // where the leading dot lives. Hard-coded here (not via the helper)
         // so this test catches a regression even if the helper drifts.
         const encodedDir = path.join(
             tempHome,
             '.claude',
             'projects',
-            '-Users-kukla--demo-builder-projects-x'
+            '-Users-acme--demo-builder-projects-x'
         );
         fs.mkdirSync(encodedDir, { recursive: true });
         fs.writeFileSync(path.join(encodedDir, 'session.jsonl'), '{}\n');
 
-        expect(hasConversation('/Users/kukla/.demo-builder/projects/x')).toBe(true);
+        expect(hasConversation('/Users/acme/.demo-builder/projects/x')).toBe(true);
     });
 
     it('returns false when the filesystem read throws (treats unknown as cold start)', () => {

@@ -166,7 +166,12 @@ export async function probeGitHubCredential(
         adminApi.httpStatus = response.status;
         adminApi.xError = header(response, 'x-error') ?? undefined;
         if (response.ok) {
-            const body = (await response.json()) as { code?: { status?: number } };
+            // An answer that is not JSON is still an answer, with no status in it (EDS-89).
+            const body = await response.json().catch((error: unknown) => {
+                if (!(error instanceof SyntaxError)) throw error;
+                logger.debug(`[Credential Probe] AEM's answer is not JSON: ${error.message}`);
+                return undefined;
+            }) as { code?: { status?: number } } | undefined;
             adminApi.codeStatus = body?.code?.status;
         }
     } catch (error) {
@@ -238,8 +243,15 @@ function interpret(
         );
     }
 
+    if (adminApi.codeStatus === undefined) {
+        return (
+            `AEM answered (HTTP 200) but did not say what it knows about the code in ` +
+            `${repo.fullName}. Wait a minute, then run diagnostics again.`
+        );
+    }
+
     return (
         `Credential is healthy — GitHub and AEM both accept it ` +
-        `(code.status ${adminApi.codeStatus ?? 'unknown'}). A code-sync check should succeed.`
+        `(code.status ${adminApi.codeStatus}). A code-sync check should succeed.`
     );
 }

@@ -17,7 +17,6 @@
  * @module features/eds/handlers/configServiceRegistration
  */
 
-import * as vscode from 'vscode';
 import { announceConfigAccess, pinSiteAdmin } from '../services/configService/configAccessRecovery';
 import { lostGrantsMessage } from '../services/configService/lostGrantsMessage';
 import { buildSiteConfigParams } from '../services/configService/siteConfigParams';
@@ -31,7 +30,9 @@ import {
 } from './edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetup/storefrontSetupHandlers';
 import type { RepoInfo, SetupServices } from './storefrontSetup/storefrontSetupTypes';
+import { plain } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS } from '@/core/utils/storefrontJobs';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
@@ -110,9 +111,10 @@ export async function registerConfigurationService(
         // Losing the site's admin list is unrecoverable from inside the app, so it
         // gets said out loud on every path — not just the repair command's.
         if (registration.lostGrants?.length) {
-            vscode.window.showWarningMessage(
-                lostGrantsMessage(registration.lostGrants, 'The site configuration was written'),
-            );
+            const done = registration.registered
+                ? plain('The site configuration was written')
+                : plain('The old site configuration was removed');
+            showPlainWarning(lostGrantsMessage(registration.lostGrants, done));
         }
 
         if (registration.registered) {
@@ -158,12 +160,19 @@ export async function registerConfigurationService(
             addPdpCaveat(repoInfo, byomRegistrationFailureMessage(registration.statusCode));
             surfaceOverlayRegistrationFailure(
                 logger,
-                vscode.window.showWarningMessage,
+                showPlainWarning,
                 registration.statusCode,
             );
         }
     } catch (error) {
-        if (error instanceof DaLiveAuthError) throw error;
+        if (error instanceof DaLiveAuthError) {
+            if (error.lostGrants?.length) {
+                showPlainWarning(
+                    lostGrantsMessage(error.lostGrants, plain('The old site configuration was removed')),
+                );
+            }
+            throw error;
+        }
         logger.error(
             `[Storefront Setup] Configuration Service failed: ${(error as Error).message}`,
         );
@@ -175,7 +184,7 @@ export async function registerConfigurationService(
         } satisfies StorefrontSetupProgressPayload);
         if (edsConfig.byomOverlayUrl) {
             addPdpCaveat(repoInfo, BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE);
-            surfaceOverlayRegistrationFailure(logger, vscode.window.showWarningMessage);
+            surfaceOverlayRegistrationFailure(logger, showPlainWarning);
         }
     }
 }

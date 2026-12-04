@@ -3,6 +3,8 @@
  * left in `.da/library/`, and the warning when the site config does not take the lists.
  */
 
+import { inBrackets, knownCause } from '@/core/utils/failureSentence';
+import { plainLine, type PlainText } from '@/core/utils/plainText';
 import type { DaLiveSourceOperations } from '@/features/eds/services/daLive/daLiveSourceOperations';
 
 /** The blocks sheet every build writes. */
@@ -40,8 +42,7 @@ export async function deleteLibrarySheets(
  */
 export function paletteEmptyWarning(
     configResult: { success: boolean; error?: string },
-): string | undefined {
+): PlainText | undefined {
     if (configResult.success) return undefined;
-    return 'The block palette in DA.live will be empty: the site configuration did not take '
-        + `the Blocks list (${configResult.error}).`;
+    return plainLine`The block palette in DA.live will be empty: the site configuration did not take the Blocks list${inBrackets(knownCause(configResult.error))}.`;
 }

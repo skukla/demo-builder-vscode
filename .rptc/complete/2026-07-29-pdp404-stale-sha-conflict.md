@@ -2,7 +2,7 @@
 
 > ## ✅ SHIPPED — archived 2026-08-13
 >
-> Fixed by **`3843b6be`**, the same commit that closed its sibling
+> Fixed by **`b7725806`**, the same commit that closed its sibling
 > [`2026-07-29-code-patches-not-rehydrated-in-edit-mode.md`](2026-07-29-code-patches-not-rehydrated-in-edit-mode.md).
 > Found still-open on 2026-08-13 during a validation pass.
 >

@@ -24,6 +24,7 @@ import {
     useProjectsBatch,
     type ProjectsBatchControls,
 } from '@/features/projects-dashboard/ui/hooks/useProjectsBatch';
+import { plain } from '@/core/utils/plainText';
 
 const mockAddDemoModal = jest.fn();
 const mockShareModal = jest.fn();
@@ -100,8 +101,8 @@ const SYNC_OPERATION: ScreenOperation = {
     name: 'My Demo',
     message: 'syncStorefront',
     title: 'Syncing the Storefront',
-    failureTitle: "Couldn't Sync the Storefront",
-    successTitle: 'Storefront Synced',
+    failureTitle: plain("Couldn't Sync the Storefront"),
+    successTitle: plain('Storefront Synced'),
     thing: 'Storefront',
     run: 1,
     resume: false,
@@ -136,7 +137,7 @@ function batchControls(open = false): ProjectsBatchControls {
     mockRequest.mockImplementation(() => new Promise(() => undefined));
     const { result } = renderHook(() => useProjectsBatch(jest.fn()));
     if (open) {
-        act(() => result.current.start('reset', [{ path: '/p/kukla', name: asDisplayName('Kukla Luma') }]));
+        act(() => result.current.start('reset', [{ path: '/p/acme', name: asDisplayName('Acme Luma') }]));
     }
     return result.current;
 }
@@ -152,7 +153,7 @@ function ai(overrides: Partial<AiCapabilityState> = {}): AiCapabilityState {
         aiInventoryLoading: false,
         aiBusy: true,
         aiRegenProgress: null,
-        aiRegenError: 'Tooling install failed',
+        aiRegenError: plain('Tooling install failed'),
         regenerateAiFiles: jest.fn(() => Promise.resolve()),
         ...overrides,
     };

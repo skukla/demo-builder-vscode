@@ -21,6 +21,7 @@ import { isSavedVersion, packLine, versionLabel } from '../../packVersions';
 import { dataTypeLabel } from '../dataTypeLabel';
 import { NameField } from './save/NameField';
 import { LeadText } from '@/core/ui/components/ui/LeadText';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackStoreName } from '@/types/datapack';
 
 /** What `open-datapack-zip` says about a file. */
@@ -48,9 +49,9 @@ export interface CopyChoice {
     name: string;
     onName: (name: string) => void;
     /** Why the name cannot be used, as the house problem line says it; none when it can. */
-    problem?: string;
+    problem?: PlainText;
     /** The longest reason it could give: the room kept under the box. */
-    room: string;
+    room: PlainText;
 }
 
 const NO_CHANGE = (): void => undefined;

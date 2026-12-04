@@ -21,8 +21,8 @@ import {
     resolveDataInstallerBaseUrl,
     resolveDatapackStoreBaseUrl,
 } from '../services/dataInstallerConfig';
-import { DataInstallerApiError, isDataInstallerAuthError } from '../services/dataInstallerErrors';
-import { packReadsVia } from '../services/recordedPack';
+import { isDataInstallerAuthError } from '../services/dataInstallerErrors';
+import { LIBRARY_UNREACHABLE, packReadsVia } from '../services/recordedPack';
 import { layerForDetail } from '../services/settingsLayer';
 import { sharedInFileWarningFor } from '../services/sharedInFiles';
 import type { CatalogPage, DatapackSummary, OperationMode, Page } from '../types';
@@ -30,6 +30,8 @@ import { INSTALLER_OFF, LIBRARY_LIST_FAILED, LIBRARY_LIST_TRIES, isListable, lis
 import { activityFromBoth, installedFromBoth } from './engineHistoryReads';
 import { STORE_ADDRESS_SETTING, serviceOrgCode, signInRefused } from './serviceOrg';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
+import { knownCause } from '@/core/utils/failureSentence';
+import { type PlainText, PlainError, plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -61,7 +63,7 @@ export type DataInstallerAccess =
 
 /** Shape a guard refusal into a HandlerResponse with an actionable code. */
 function refuse(
-    error: string,
+    error: PlainText,
     code: ErrorCode,
     extra: Record<string, unknown> = {},
 ): DataInstallerAccess {
@@ -71,24 +73,24 @@ function refuse(
 /** Why the Data Installer cannot be asked: the log line and the refusal, by reason. */
 const INSTALLER_REFUSALS: Record<
     'not-configured' | 'turned-off' | 'invalid-url',
-    { log: string; message: string; setting: string }
+    { log: string; message: PlainText; setting: string }
 > = {
     'not-configured': {
         // datapack-words: not on screen
         log: 'demoBuilder.dataInstaller.apiBaseUrl is not set. It has no default, so every SC sets their own.',
-        message: 'No Data Installer address is set. Set it in Settings.',
+        message: plain('No Data Installer address is set. Set it in Settings.'),
         setting: STORE_ADDRESS_SETTING.installer,
     },
     'turned-off': {
         // datapack-words: not on screen
         log: 'the Data Installer is turned off (demoBuilder.dataInstaller.enabled).',
-        message: 'The Data Installer is turned off. Turn it on in Settings.',
+        message: plain('The Data Installer is turned off. Turn it on in Settings.'),
         setting: 'demoBuilder.dataInstaller.enabled',
     },
     'invalid-url': {
         // datapack-words: not on screen
         log: 'invalid demoBuilder.dataInstaller.apiBaseUrl',
-        message: 'The Data Installer address in Settings is not usable. It must be an https:// URL.',
+        message: plain('The Data Installer address in Settings is not usable. It must be an https:// URL.'),
         setting: STORE_ADDRESS_SETTING.installer,
     },
 };
@@ -122,7 +124,7 @@ export async function resolveDataInstallerAccess(
                 `${LOG_PREFIX} Refused: demoBuilder.datapackStore.apiBaseUrl is ${library.reason === 'not-configured' ? 'not set' : `not usable (${library.fingerprint ?? 'unreadable'})`}.`,
             );
             return refuse(
-                'The datapack library has no usable address. Set it in Settings to an https:// URL.',
+                plain('The datapack library has no usable address. Set it in Settings to an https:// URL.'),
                 ErrorCode.INVALID_OPERATION,
                 { setting: STORE_ADDRESS_SETTING.library },
             );
@@ -133,8 +135,11 @@ export async function resolveDataInstallerAccess(
     const resolved = resolveDataInstallerBaseUrl();
     if (!resolved.ok) {
         const why = INSTALLER_REFUSALS[resolved.reason];
+        // Off or never set up is the SC's choice, and one opened screen asks several times, so it
+        // is no warning (DI-23). An address that can't be used is.
+        const level = resolved.reason === 'invalid-url' ? 'warn' : 'debug';
         // Fingerprint only: a rejected URL may carry a secret in its query string.
-        context.logger.warn(`${LOG_PREFIX} Refused: ${why.log}${resolved.fingerprint ? ` (${resolved.fingerprint})` : ''}`);
+        context.logger[level](`${LOG_PREFIX} Refused: ${why.log}${resolved.fingerprint ? ` (${resolved.fingerprint})` : ''}`);
         return refuse(why.message, ErrorCode.INVALID_OPERATION, { setting: why.setting });
     }
     return authorize(context, resolved.baseUrl, 'installer');
@@ -157,7 +162,7 @@ async function authorize(
 ): Promise<DataInstallerAccess> {
     const authManager = context.authManager;
     if (!authManager) {
-        return refuse('Adobe sign-in is required.', ErrorCode.AUTH_REQUIRED);
+        return refuse(plain('Adobe sign-in is required.'), ErrorCode.AUTH_REQUIRED);
     }
 
     const interactive = context.panel !== undefined;
@@ -166,18 +171,17 @@ async function authorize(
             authManager,
             logger: context.logger,
             logPrefix: LOG_PREFIX,
-            warningMessage: 'Adobe sign-in required to browse Data Installer datapacks.',
+            warningMessage: plain('Adobe sign-in required to browse Data Installer datapacks.'),
         });
         if (!authResult.authenticated) {
-            return refuse('Adobe sign-in is required.', ErrorCode.AUTH_REQUIRED);
+            return refuse(plain('Adobe sign-in is required.'), ErrorCode.AUTH_REQUIRED);
         }
     } else if (!(await authManager.isAuthenticated())) {
         // Agent surface: report, never prompt.
-        return refuse(
-            'Adobe sign-in required. Check get_auth_status, then sign_in(provider:"adobe") once the user agrees.',
-            ErrorCode.AUTH_REQUIRED,
-            { needsAuth: 'adobe' },
-        );
+        return refuse(plain('Adobe sign-in is required.'), ErrorCode.AUTH_REQUIRED, {
+            needsAuth: 'adobe',
+            agentDetail: 'Check get_auth_status, then sign_in(provider:"adobe") once the user agrees.',
+        });
     }
 
     const inspection = await authManager.getTokenManager().inspectToken();
@@ -185,7 +189,7 @@ async function authorize(
         context.logger.warn(
             `${LOG_PREFIX} No IMS token available (valid=${inspection.valid}, expiresIn=${inspection.expiresIn}min).`,
         );
-        return refuse('Could not read an Adobe IMS token. Sign in again.', ErrorCode.AUTH_REQUIRED);
+        return refuse(plain('Could not read an Adobe IMS token. Sign in again.'), ErrorCode.AUTH_REQUIRED);
     }
 
     // A provider, not a value: tokens expire mid-session, and a long import
@@ -216,25 +220,24 @@ async function authorize(
 }
 
 /** Turn a thrown error into a response the UI can act on. */
-function toFailure(error: unknown, fallback: string, store: DatapackStoreName): HandlerResponse {
+function toFailure(error: unknown, fallback: PlainText, store: DatapackStoreName): HandlerResponse {
     // A 401 or 403: the store turned a signed-in SC away (`signInRefused` says why, per store).
     if (isDataInstallerAuthError(error)) return signInRefused(store);
     // UNKNOWN is the enum's documented fallback "when no specific code applies",
-    // and it maps to a Retry affordance — which is the right offer for a 5xx.
-    if (error instanceof DataInstallerApiError) {
-        return { success: false, error: error.message, code: ErrorCode.UNKNOWN };
-    }
-    return {
-        success: false,
-        error: error instanceof Error ? error.message : fallback,
-        code: ErrorCode.UNKNOWN,
-    };
+    // and it maps to a Retry affordance — which is the right offer for a 5xx
+    // (a `DataInstallerApiError` is an Error too, and answers the same way).
+    if (!(error instanceof Error)) return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
+    // Our own sentence as it is, a cause the translator knows ("socket hang up"), else the caller's
+    // own sentence for what failed (PL-124 decision 13); the agent keeps the words.
+    const shown = knownCause(error) ?? fallback;
+    const raw = shown === error.message ? {} : { agentDetail: error.message };
+    return { success: false, error: shown, code: ErrorCode.UNKNOWN, ...raw };
 }
 
 /** Run one client call behind the guard, mapping both failure kinds. */
 async function withClient(
     context: HandlerContext,
-    fallback: string,
+    fallback: PlainText,
     run: (client: DataInstallerClient) => Promise<unknown>,
     store: DatapackStoreName = 'installer',
 ): Promise<HandlerResponse> {
@@ -320,7 +323,7 @@ function logRetry(context: HandlerContext): (failedTry: number, error: unknown) 
 
 export const dataInstallerHandlers = defineHandlers({
     'check-datapack-service': async (context: HandlerContext): Promise<HandlerResponse> =>
-        withClient(context, 'Could not reach the Data Installer API.', (client) =>
+        withClient(context, plain('Could not reach the Data Installer API.'), (client) =>
             client.checkHealth(),
         ),
 
@@ -335,7 +338,7 @@ export const dataInstallerHandlers = defineHandlers({
         const askLibrary = (): Promise<HandlerResponse> =>
             withClient(context, LIBRARY_LIST_FAILED, (client) => listLibrary(client, paging, logRetry(context)), 'library');
         const askInstaller = (): Promise<HandlerResponse> =>
-            withClient(context, 'Could not list datapacks.', (client) =>
+            withClient(context, plain('Could not list datapacks.'), (client) =>
                 client.findDatapacks({
                     // Curated by default: 23 of 40 live entries are shared, and the
                     // rest is developer scratch nobody wants to browse.
@@ -364,12 +367,12 @@ export const dataInstallerHandlers = defineHandlers({
     ): Promise<HandlerResponse> => {
         const id = toDatapackId(payload);
         if (!id) {
-            return { success: false, error: 'A datapack name and version are required.' };
+            return { success: false, error: plain('A datapack name and version are required.') };
         }
         const store = payload?.store ?? 'installer';
         const why = typeof payload?.why === 'string' ? `: ${payload.why}` : '';
         context.debugLogger.debug(`[Data Installer] Opening ${id.name}@${id.version} (${store})${why}`);
-        return withClient(context, 'Could not load the datapack.', async (client) => {
+        return withClient(context, plain('Could not load the datapack.'), async (client) => {
             const fetched = await client.getDatapackDetail(id);
             const detail = store === 'library' ? { ...fetched, store } : fetched;
             // Explicit types only — omitting them returns a 400 from the service.
@@ -391,7 +394,7 @@ export const dataInstallerHandlers = defineHandlers({
                     : undefined;
             const settingsLayer = await layerForDetail(detail, async () => {
                 const library = await resolveDataInstallerAccess(context, 'library');
-                if (!library.ok) throw new Error('The datapack library is not reachable.');
+                if (!library.ok) throw new PlainError(LIBRARY_UNREACHABLE);
                 return library.client;
             });
             return { detail, inventory, ...(shared ? { sharedInFile: shared } : {}), ...(settingsLayer ? { settingsLayer } : {}) };
@@ -409,10 +412,10 @@ export const dataInstallerHandlers = defineHandlers({
                 // No default: the import and export sets genuinely differ, so
                 // guessing one would offer the wrong types.
                 // datapack-words: not on screen
-                error: 'An operation mode is required (import, export, delete or validate).',
+                error: plain('An operation mode is required (import, export, delete or validate).'),
             };
         }
-        return withClient(context, 'Could not list data types.', async (client) => ({
+        return withClient(context, plain('Could not list data types.'), async (client) => ({
             mode,
             dataTypes: await client.getProcessorOrder(mode),
             catalog: mode === 'export' ? await client.getExportDataTypes() : undefined,
@@ -431,7 +434,7 @@ export const dataInstallerHandlers = defineHandlers({
         },
     ): Promise<HandlerResponse> =>
         installedFromBoth(context, payload ?? {}, (paging) =>
-            withClient(context, 'Could not list installed datapacks.', (client) =>
+            withClient(context, plain('Could not list installed datapacks.'), (client) =>
                 client.getInstalledDatapacks({ ...(payload ?? {}), ...paging }),
             ),
         ),
@@ -447,7 +450,7 @@ export const dataInstallerHandlers = defineHandlers({
         },
     ): Promise<HandlerResponse> =>
         activityFromBoth(context, payload ?? {}, (paging) =>
-            withClient(context, 'Could not load activity.', (client) =>
+            withClient(context, plain('Could not load activity.'), (client) =>
                 client.getActivityLog({ ...(payload ?? {}), ...paging }),
             ),
         ),

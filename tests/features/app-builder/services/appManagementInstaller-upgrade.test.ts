@@ -197,7 +197,8 @@ describe('installAppManagementApp — upgrading an installed app', () => {
 
         expect(result).toEqual({
             status: 'failed',
-            detail: 'The upgrade in Commerce failed: subscribe answered 400.',
+            detail: 'The upgrade in Commerce failed.',
+            reason: 'subscribe answered 400',
         });
     });
 

@@ -50,7 +50,7 @@ import { readOrNull, segment } from './kindContext';
 import { PRODUCT_KIND } from './productKinds';
 import type { KeptContainer, KeptPartner } from './removers';
 import { splitPair } from './sharedCatalogKinds';
-import { andList } from '@/core/utils/andList';
+import { type PlainText, plain, plainAnd, plainLine, plainName } from '@/core/utils/plainText';
 import { CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceCompany, CommerceCompanyRow, CommerceCustomer, CommerceGet, CommerceSharedCatalog } from '@/types/commerceWire';
@@ -77,14 +77,15 @@ export interface Taking {
 }
 
 /** What a container holds of the SC's, counted ("1 customer"); empty when nothing. */
-type Finding = { parts: string[] } | { unread: true };
+type Finding = { parts: PlainText[] } | { unread: true };
 
-const counted = (n: number, one: string, many: string): string[] => (n === 0 ? [] : [`${n} ${n === 1 ? one : many}`]);
-const holding = (parts: string[]): string => `holds ${andList(parts)} you added`;
+const counted = (n: number, one: PlainText, many: PlainText): PlainText[] => (n === 0 ? [] : [plainLine`${n} ${n === 1 ? one : many}`]);
+
+const holding = (parts: PlainText[]): PlainText => plainLine`holds ${plainAnd(parts)} you added`;
 const holds = (finding: Finding): boolean => 'unread' in finding || finding.parts.length > 0;
 
 /** Read what a container holds; a 404 is "nothing" (it is gone), any other failure "unread". */
-async function find(read: () => Promise<string[]>): Promise<Finding> {
+async function find(read: () => Promise<PlainText[]>): Promise<Finding> {
     try {
         return { parts: await read() };
     } catch (error) {
@@ -106,9 +107,9 @@ async function nameNow(get: CommerceGet, path: string, field: string, fallback: 
 const fallbackName = (object: CreatedObject): string => object.key ?? object.id;
 
 /** The company's members that are not its admin and not going with it, counted. */
-async function companyHolds(get: CommerceGet, object: CreatedObject, taking: Taking, admin: number | undefined): Promise<string[]> {
+async function companyHolds(get: CommerceGet, object: CreatedObject, taking: Taking, admin: number | undefined): Promise<PlainText[]> {
     const members = await companyMembers(get, object.id);
-    return counted(members.filter((id) => id !== admin && !taking.has(CUSTOMER_KIND, String(id))).length, 'customer', 'customers');
+    return counted(members.filter((id) => id !== admin && !taking.has(CUSTOMER_KIND, String(id))).length, plain('customer'), plain('customers'));
 }
 
 const EMPTY: SharedCatalogHeld = { companies: [], products: [], categories: [] };
@@ -117,12 +118,12 @@ const EMPTY: SharedCatalogHeld = { companies: [], products: [], categories: [] }
  * What a catalog holds beyond what it held when made, counted: a member goes when its assignment is
  * taken with the catalog, or when the member itself leaves with a clearing (DI-24).
  */
-async function catalogHolds(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<string[]> {
+async function catalogHolds(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<PlainText[]> {
     const beyond = await catalogBeyond(get, object, taking);
     return [
-        ...counted(beyond.products.length, 'product', 'products'),
-        ...counted(beyond.categories.length, 'category', 'categories'),
-        ...counted(beyond.companies.length, 'company', 'companies'),
+        ...counted(beyond.products.length, plain('product'), plain('products')),
+        ...counted(beyond.categories.length, plain('category'), plain('categories')),
+        ...counted(beyond.companies.length, plain('company'), plain('companies')),
     ];
 }
 
@@ -160,7 +161,7 @@ async function readRules(get: CommerceGet): Promise<CommerceSalesRule[]> {
     }
 }
 
-async function groupHolds(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<string[]> {
+async function groupHolds(get: CommerceGet, object: CreatedObject, taking: Taking): Promise<PlainText[]> {
     const id = Number(object.id);
     const customers = (await readAllPages<CommerceCustomer>(get, 'customers/search', filterBy('group_id', id))).filter((c) => !taking.has(CUSTOMER_KIND, String(c.id)));
     const companies = (await readAllPages<CommerceCompanyRow>(get, 'company', filterBy('customer_group_id', id))).filter((c) => !taking.has(COMPANY_KIND, String(c.id)));
@@ -168,17 +169,17 @@ async function groupHolds(get: CommerceGet, object: CreatedObject, taking: Takin
     // A rule the removal is not taking would lose the group it applies to.
     const rules = (await readRules(get)).filter((r) => (r.customer_group_ids ?? []).map(Number).includes(id) && !taking.has(CART_RULE_KIND, String(r.rule_id)));
     return [
-        ...counted(customers.length, 'customer', 'customers'),
-        ...counted(companies.length, 'company', 'companies'),
-        ...counted(catalogs.length, 'shared catalog', 'shared catalogs'),
-        ...counted(rules.length, 'cart rule', 'cart rules'),
+        ...counted(customers.length, plain('customer'), plain('customers')),
+        ...counted(companies.length, plain('company'), plain('companies')),
+        ...counted(catalogs.length, plain('shared catalog'), plain('shared catalogs')),
+        ...counted(rules.length, plain('cart rule'), plain('cart rules')),
     ];
 }
 
 /** Whether a kind is one of the containers this file decides. */
 export const isB2bContainer = (kind: string): boolean => kind === COMPANY_KIND || kind === CATALOG_KIND || kind === CUSTOMER_GROUP_KIND;
 
-const kept = (object: CreatedObject, kind: KeptContainer['kind'], name: string, reason: string, partners: KeptPartner[] = []): KeptContainer => ({
+const kept = (object: CreatedObject, kind: KeptContainer['kind'], name: string, reason: PlainText, partners: KeptPartner[] = []): KeptContainer => ({
     object,
     kind,
     name,
@@ -189,9 +190,14 @@ const kept = (object: CreatedObject, kind: KeptContainer['kind'], name: string, 
 });
 
 /** "the shared catalog holds 1 product you added", or that it could not be read. */
-function said(subject: string, finding: Finding, unread: string): string[] {
-    if ('unread' in finding) return [`Demo Builder could not read ${unread} the ${subject}`];
-    return finding.parts.length > 0 ? [`the ${subject} ${holding(finding.parts)}`] : [];
+function said(subject: 'shared catalog' | 'customer group', finding: Finding, unread: 'what is in' | 'who uses'): PlainText[] {
+    if ('unread' in finding) return [plainLine`Demo Builder could not read ${plain(unread)} the ${plain(subject)}`];
+    return finding.parts.length > 0 ? [plainLine`the ${plain(subject)} ${holding(finding.parts)}`] : [];
+}
+
+/** Two reasons as one: "a, and b"; one alone as it is. */
+function bothReasons([first, second]: readonly PlainText[]): PlainText {
+    return second ? plainLine`${first}, and ${second}` : first;
 }
 
 /** A catalog's customer group, when the same removal is taking it, named as the store calls it. */
@@ -207,24 +213,24 @@ async function catalogUnit(get: CommerceGet, object: CreatedObject, taking: Taki
     try {
         catalog = await readOrNull<CommerceSharedCatalog>(get, `sharedCatalog/${segment(object.id)}`);
     } catch {
-        return kept(object, 'shared catalog', fallbackName(object), 'Demo Builder could not read it');
+        return kept(object, 'shared catalog', fallbackName(object), plain('Demo Builder could not read it'));
     }
     if (!catalog) return undefined;
     const name = catalog.name || fallbackName(object);
     const own = await find(() => catalogHolds(get, object, taking));
     const groupId = catalog.customer_group_id;
-    const alone = 'unread' in own ? 'Demo Builder could not read what is in it' : `it ${holding(own.parts)}`;
+    const alone = 'unread' in own ? plain('Demo Builder could not read what is in it') : plainLine`it ${holding(own.parts)}`;
     if (!groupId) return holds(own) ? kept(object, 'shared catalog', name, alone) : undefined;
     const group = await groupGoing(get, groupId, taking);
     // Not on the record, but the clearing deletes the group next: the catalog is decided on what it holds.
     if (!group && taking.leaving(CUSTOMER_GROUP_KIND, String(groupId))) return holds(own) ? kept(object, 'shared catalog', name, alone) : undefined;
     if (!group) {
         const groupName = await nameNow(get, `customerGroups/${segment(groupId)}`, 'code', String(groupId));
-        return kept(object, 'shared catalog', name, holds(own) ? alone : `deleting it would delete the customer group ${groupName} too, which is staying`);
+        return kept(object, 'shared catalog', name, holds(own) ? alone : plainLine`deleting it would delete the customer group ${plainName(groupName)} too, which is staying`);
     }
     const theirs = await find(() => groupHolds(get, group.object, taking));
     if (!holds(own) && !holds(theirs)) return undefined;
-    const reason = [...said('shared catalog', own, 'what is in'), ...said('customer group', theirs, 'who uses')].join(', and ');
+    const reason = bothReasons([...said('shared catalog', own, 'what is in'), ...said('customer group', theirs, 'who uses')]);
     return kept(object, 'shared catalog', name, reason, [group]);
 }
 
@@ -240,7 +246,7 @@ async function companyCatalog(get: CommerceGet, company: CreatedObject, taking: 
         // Unread: the catalog is kept by its record's name; its group is then decided on its own.
     }
     const group = await groupGoing(get, read?.customer_group_id, taking);
-    return [{ object: catalog, kind: 'shared catalog', name: read?.name || fallbackName(catalog) }, ...(group ? [{ ...group, as: "that catalog's customer group" }] : [])];
+    return [{ object: catalog, kind: 'shared catalog', name: read?.name || fallbackName(catalog) }, ...(group ? [{ ...group, as: plain("that catalog's customer group") }] : [])];
 }
 
 /** A company, with its admin, its catalog and that catalog's group when it is kept (see the module comment). */
@@ -256,10 +262,10 @@ async function companyUnit(get: CommerceGet, object: CreatedObject, taking: Taki
     if (!holds(finding)) return undefined;
     const adminObject = admin === undefined ? undefined : taking.find(CUSTOMER_KIND, String(admin));
     const partners: KeptPartner[] = [
-        ...(adminObject ? [{ object: adminObject, kind: 'customer' as const, name: fallbackName(adminObject), as: 'its admin' }] : []),
+        ...(adminObject ? [{ object: adminObject, kind: 'customer' as const, name: fallbackName(adminObject), as: plain('its admin') }] : []),
         ...(await companyCatalog(get, object, taking)),
     ];
-    const reason = 'unread' in finding ? 'Demo Builder could not read who is in it' : `it ${holding(finding.parts)}`;
+    const reason = 'unread' in finding ? plain('Demo Builder could not read who is in it') : plainLine`it ${holding(finding.parts)}`;
     return kept(object, 'company', company?.company_name || fallbackName(object), reason, partners);
 }
 
@@ -268,7 +274,7 @@ async function groupAlone(get: CommerceGet, object: CreatedObject, taking: Takin
     const finding = await find(() => groupHolds(get, object, taking));
     if (!holds(finding)) return undefined;
     const name = await nameNow(get, `customerGroups/${segment(object.id)}`, 'code', fallbackName(object));
-    return kept(object, 'customer group', name, 'unread' in finding ? 'Demo Builder could not read who uses it' : `it ${holding(finding.parts)}`);
+    return kept(object, 'customer group', name, 'unread' in finding ? plain('Demo Builder could not read who uses it') : plainLine`it ${holding(finding.parts)}`);
 }
 
 /**

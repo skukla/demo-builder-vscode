@@ -93,12 +93,12 @@ one route, and [[EDS-13b]]'s "Publish it now?" has its implementation.
 
 ## Shipped so far
 
-- 2026-09-11  Filed at the head of EDS-13 (1d0248ac1)
-- 2026-09-11  Spiked: service cannot export rows today (17b0509ee)
-- 2026-09-12  Closed on three measurements (aafc547d9)
-- 2026-09-12  docs(research): cross-reference the data installer docs and collections against the spike (`39b9e8dc3`)
+- 2026-09-11  Filed at the head of EDS-13 (b318aad19)
+- 2026-09-11  Spiked: service cannot export rows today (06252f8fc)
+- 2026-09-12  Closed on three measurements (6b8936ba3)
+- 2026-09-12  docs(research): cross-reference the data installer docs and collections against the spike (`c700ea792`)
 - 2026-09-13  Fourth attempt after the service owner's reply ("the runtime URL has the db connections; you used a local build"): same export through the extension's own door, same store-step error, nothing created. The record went back to him with the error text.
-- 2026-09-13  fix(data-installer): a failed export is logged as a failure (`52f0b7cdb`)
-- 2026-09-13  docs(research): the fourth export attempt, through the extension's own door, fails at the same store step (`25a92d1a4`)
-- 2026-09-13  docs(research): the Postman request, sent by hand, fails at the same store step (`6d8fdf321`)
-- 2026-10-01  2026-10-01, with the service's source (Adobe-CoreTech/dsc-data-installer-api): the export failure is ONE function, not the deployment. The deployed process-datapack carries a non-empty MONGO_URI (read with the owner's own access to the DataInstallerAPI Stage workspace); buildContext() in actions/processor/contextBuilder.js assembles the processor context from a fixed field list with no MONGO_*, and every export processor stores through getExportStoreParams(context). Proven by a test in their suite (undefined where the URI should be); their CategoryExportProcessor test mocks getExportStoreParams and so never saw it. One-line fix prepared on a local branch of the clone with a test; kukla_adobe is pull-only, forking disabled, main protected; the service's recent mergers (2026-09-02, 2026-07-09) are the people to hand it to.
+- 2026-09-13  fix(data-installer): a failed export is logged as a failure (`bc8a4068e`)
+- 2026-09-13  docs(research): the fourth export attempt, through the extension's own door, fails at the same store step (`d31e719f4`)
+- 2026-09-13  docs(research): the Postman request, sent by hand, fails at the same store step (`d8f183023`)
+- 2026-10-01  2026-10-01, with the service's source (Adobe-CoreTech/dsc-data-installer-api): the export failure is ONE function, not the deployment. The deployed process-datapack carries a non-empty MONGO_URI (read with the owner's own access to the DataInstallerAPI Stage workspace); buildContext() in actions/processor/contextBuilder.js assembles the processor context from a fixed field list with no MONGO_*, and every export processor stores through getExportStoreParams(context). Proven by a test in their suite (undefined where the URI should be); their CategoryExportProcessor test mocks getExportStoreParams and so never saw it. One-line fix prepared on a local branch of the clone with a test; the owner's internal GitHub account is pull-only, forking disabled, main protected; the service's recent mergers (2026-09-02, 2026-07-09) are the people to hand it to.

@@ -47,6 +47,7 @@
  */
 
 import { z } from 'zod';
+import { DATAPACK_NEEDS_ANSWER } from './agentOutcome';
 import { needsUser } from './handoff';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
@@ -57,6 +58,7 @@ import {
     storeScopeSchema,
     type StoreScope,
 } from './storeScope';
+import { plainLine, plainList, plainName } from '@/core/utils/plainText';
 import componentsConfig from '@/features/components/config/components.json';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import { datapackLeftByChange, datapackLeftLine } from '@/features/dashboard/services/connectionChange';
@@ -389,7 +391,7 @@ export function registerConfigureProjectTool(
                 return asText(
                     needsUser({
                         reason: 'secret-entry',
-                        what: `Enter ${offered.join(', ')} in Demo Builder`,
+                        what: plainLine`Enter ${plainList(offered.map(plainName))} in Demo Builder`,
                         where: { command: 'demoBuilder.configureProject' },
                         tellUser:
                             `${offered.join(', ')} ${offered.length === 1 ? 'is a secret' : 'are secrets'} and must not be sent through the agent. ` +
@@ -404,7 +406,7 @@ export function registerConfigureProjectTool(
             // Another Commerce instance would leave the datapack where nothing could uninstall it
             // (step-07 D6): nothing is applied until the agent answers, as Configure asks the SC.
             const left = input.installedDatapack === 'keep' ? undefined : datapackLeftByChange(project, change.changes, await recordedInstanceOf(project));
-            if (left) return asText({ error: datapackLeftLine(await heldDisplayName(ctx, left)) });
+            if (left) return asText({ error: datapackLeftLine(await heldDisplayName(ctx, left)), code: DATAPACK_NEEDS_ANSWER });
             const applied = { ...recordChoices(project, input), ...change.applied };
 
             // Only a call that changes settings is staged: one that records a

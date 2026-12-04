@@ -9,7 +9,7 @@
  * @module features/eds/services/reset/edsResetRepoHelper
  */
 
-import { installBlockCollections } from '../blockCollectionHelpers';
+import { installBlockCollections, type InstallBlockCollectionResult } from '../blockCollectionHelpers';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
 import { generateInspectorTreeEntries, installInspectorTagging } from '../inspectorHelpers';
 import { applyCanonicalCodePatches } from '../patches/codePatchPipelineHelpers';
@@ -87,7 +87,7 @@ async function installWithBlockLibraries(
     logger: Logger,
     inspectorEntries: GitHubTreeInput[],
     report: (step: number, message: string) => void,
-): Promise<void> {
+): Promise<InstallBlockCollectionResult> {
     report(
         RESET_STEP.resettingCode,
         `Re-installing blocks from ${allLibraries.length} ${allLibraries.length === 1 ? 'library' : 'libraries'}`,
@@ -102,11 +102,12 @@ async function installWithBlockLibraries(
     );
     if (blockResult.success) {
         logger.info(
-            `[EdsReset] Reinstalled ${blockResult.blocksCount} unique blocks from ${allLibraries.length} libraries (+ inspector tagging)`,
+            `[EdsReset] Reinstalled ${blockResult.blocksCount} unique blocks from ${allLibraries.length - (blockResult.unreadLibraries?.length ?? 0)} libraries (+ inspector tagging)`,
         );
-        return;
+    } else {
+        logger.warn(`[EdsReset] Block library reinstall failed: ${blockResult.error}`);
     }
-    logger.warn(`[EdsReset] Block library reinstall failed: ${blockResult.error}`);
+    return blockResult;
 }
 
 /** Step 3: Install inspector tagging as a standalone commit (no block libraries present). */
@@ -178,7 +179,7 @@ async function reinstallBlockLibraries(
     );
 
     if (allLibraries.length > 0) {
-        await installWithBlockLibraries(
+        const result = await installWithBlockLibraries(
             githubFileOps,
             repoOwner,
             repoName,
@@ -187,6 +188,16 @@ async function reinstallBlockLibraries(
             inspectorEntries,
             report,
         );
+        if (result.unreadLibraries?.length) {
+            // The reset took their blocks out and could not put them back. Unrecorded, Check for
+            // Updates offers them again; recorded, the missing folders would read as removed by hand
+            // (EDS-85). Saved at the end of the reset. By repository: two libraries can share a name.
+            const repoOf = ({ owner, repo }: AddonSource): string => `${owner}/${repo}`.toLowerCase();
+            const unread = new Set(result.unreadLibraries.map((lib) => repoOf(lib.source)));
+            project.installedBlockLibraries = project.installedBlockLibraries?.filter(
+                (record) => !record.source || !unread.has(repoOf(record.source)),
+            );
+        }
     } else if (inspectorEntries.length > 0) {
         await installInspectorOnly(
             githubFileOps,
@@ -224,6 +235,8 @@ export async function resetRepoToTemplate(
     buildComplete: boolean;
     /** The commit the reset made; everything committed after it is checked on the site (`codeServed.ts`). */
     resetCommitSha: string;
+    /** The settings the config.json in that commit was generated from. */
+    publishedConfigs: Record<string, unknown>;
 }> {
     const {
         repoOwner,
@@ -275,7 +288,7 @@ export async function resetRepoToTemplate(
     }
 
     // Built once the template's revision is known: the label files read the template there.
-    const { fileOverrides, stubPaths } = await buildResetFileOverrides(
+    const { fileOverrides, stubPaths, publishedConfigs } = await buildResetFileOverrides(
         params,
         githubFileOps,
         { owner: templateOwner, repo: templateRepo, ref: templateRef },
@@ -381,5 +394,6 @@ export async function resetRepoToTemplate(
         templateCommitSha,
         buildComplete,
         resetCommitSha: resetResult.commitSha,
+        publishedConfigs,
     };
 }

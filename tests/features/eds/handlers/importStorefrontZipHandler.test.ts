@@ -117,7 +117,9 @@ describe('handleImportStorefrontZip', () => {
 
         expect(result).toStrictEqual({
             success: false,
-            error: "GitHub didn't create citisignal-b2b-summit: Repository creation failed: quota reached.",
+            error: "GitHub didn't create citisignal-b2b-summit.",
+            agentDetail:
+                'Repository creation failed.: {"message":"Repository creation failed: quota reached"} - https://docs.github.com/rest',
         });
     });
 
@@ -148,7 +150,8 @@ describe('handleImportStorefrontZip', () => {
         mockRead.mockImplementation(() => { throw new Error('Invalid or unsupported zip format'); });
         expect(await handleImportStorefrontZip(ctx(), { zipPath: '/tmp/x.zip' })).toEqual({
             success: false,
-            error: 'The zip file could not be read: Invalid or unsupported zip format',
+            error: 'The zip file could not be read.',
+            agentDetail: 'Invalid or unsupported zip format',
         });
 
         mockRead.mockReturnValue({ files: STOREFRONT, rootName: 'ok', dropped: 0 });
@@ -203,7 +206,7 @@ describe('importDemoBundle', () => {
         expect(args.importedSettings).toStrictEqual({
             ...SETUP,
             title: 'Bodea Summit',
-            importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/kukla-bodea' },
+            importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/acme-bodea' },
         });
         expect(result).toMatchObject({ success: true, data: { success: true } });
     });
@@ -261,7 +264,7 @@ describe('importDemoBundle', () => {
     it("says when the bundle's setup file cannot be read, before creating anything", async () => {
         mockRead.mockReturnValue({ files: STOREFRONT, rootName: 'b', dropped: 0, setupError: 'Missing required field: version' });
         const result = await importDemoBundle(ctx(), '/x/bad.zip');
-        expect(result).toEqual({ success: true, data: { success: false, error: "The bundle's setup file could not be read: Missing required field: version" } });
+        expect(result).toEqual({ success: true, data: { success: false, error: "The bundle's setup file could not be read." } });
         expect(repoLifecycle.createEmptyRepository).not.toHaveBeenCalled();
     });
 });

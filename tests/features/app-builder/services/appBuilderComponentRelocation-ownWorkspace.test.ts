@@ -12,6 +12,7 @@ import {
     mockDeployAppBuilderComponent,
     moveAppBuilderComponentsToDestination,
 } from './appBuilderComponentRelocation.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 import { createDeps } from './appBuilderComponentRunner.testUtils';
@@ -233,10 +234,16 @@ describe('a move into a DIFFERENT Adobe project — two own-workspace groups', (
         });
     }
 
+    const NOT_STARTED = {
+        id: 'erp-b',
+        error: 'Nothing of it was moved: The workspace was not made.',
+        agentDetail: 'quota reached',
+    };
+
     /** The second group cannot get a workspace in the new Adobe project: nothing of it has left the old one. */
     const secondGroupCannotStart = () =>
         jest.fn(async (_project: Project, entry: AppBuilderComponentCatalogEntry) =>
-            entry.id === 'erp-b' ? { error: 'workspace quota reached' } : undefined,
+            entry.id === 'erp-b' ? { error: plain('The workspace was not made.'), agentDetail: 'quota reached' } : undefined,
         );
 
     it('does not roll back when a later group cannot start after an earlier one moved', async () => {
@@ -248,7 +255,7 @@ describe('a move into a DIFFERENT Adobe project — two own-workspace groups', (
         expect(result).toStrictEqual({
             success: false,
             moved: ['erp-a'],
-            failed: [{ id: 'erp-b', error: 'Nothing of it was moved: workspace quota reached' }],
+            failed: [NOT_STARTED],
             rolledBack: false,
         });
         expect(project.adobe?.projectId).toBe('new-proj');
@@ -267,8 +274,8 @@ describe('a move into a DIFFERENT Adobe project — two own-workspace groups', (
             success: false,
             moved: [],
             failed: [
-                { id: 'erp-a', error: 'boom' },
-                { id: 'erp-b', error: 'Nothing of it was moved: workspace quota reached' },
+                { id: 'erp-a', error: 'boom', agentDetail: undefined },
+                NOT_STARTED,
             ],
             rolledBack: false,
         });
@@ -279,7 +286,7 @@ describe('a move into a DIFFERENT Adobe project — two own-workspace groups', (
         const project = twoGroups();
         const deps = createDeps({
             catalog: TWO,
-            createComponentWorkspace: jest.fn(async () => ({ error: 'workspace quota reached' })),
+            createComponentWorkspace: jest.fn(async () => ({ error: plain('The workspace was not made.'), agentDetail: 'quota reached' })),
         });
 
         const result = await moveAppBuilderComponentsToDestination(project, PREVIOUS, deps);

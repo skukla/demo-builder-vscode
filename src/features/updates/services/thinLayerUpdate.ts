@@ -19,6 +19,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { RepoFileAccess } from '@/features/eds/services/github/githubFileOperations';
 import {
     applyCodePatches,
@@ -30,7 +31,8 @@ import type { LkgSource } from '@/features/eds/services/patches/lkgReader';
 import { installQuickEdit } from '@/features/eds/services/quickEditPublisher';
 import { extractResetParams, resolveStorefrontConfig } from '@/features/eds/services/reset/edsResetParams';
 import { bringStorefrontUpToDate } from '@/features/eds/services/storefront/storefrontUpToDate';
-import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
+import { RequiredFixUnfitError } from '@/features/updates/services/templateSyncStepError';
+import type { UpdateNote } from '@/features/updates/services/templateSyncTypes';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -54,41 +56,41 @@ export function isThinLayerProject(project: Project): boolean {
     return Boolean(metadata && lkgSourceOf(metadata as Record<string, unknown>));
 }
 
-export const THIN_LAYER_RESET_REFUSED =
-    "This storefront is Adobe's tested boilerplate plus Demo Builder's fixes. Resetting it to the "
-    + 'bare template would remove the fixes, so that is not offered. Reset the project instead: it '
-    + "rebuilds the code at the tested version with every fix (this replaces your own code edits).";
+export const THIN_LAYER_RESET_REFUSED = plain(
+    "This storefront is Adobe's tested boilerplate plus Demo Builder's fixes. Resetting it to the bare template would remove the fixes, so that is not offered. Reset the project instead: it rebuilds the code at the tested version with every fix (this replaces your own code edits).",
+);
 
 /**
  * An imported project's code came from the sender's storefront (EDS-72): the brand it records is only
  * what that code was built on, so resetting it to the brand's bare template would throw the sender's
  * work away (walk F249). A merge still brings the template's later changes and keeps the code.
  */
-export const IMPORTED_RESET_REFUSED =
-    "This storefront was imported, so its own code is the source. Resetting it to the brand's template "
-    + "would remove the imported code, so that is not offered. Reset the project instead: it puts the "
-    + 'code back to how it was imported.';
+export const IMPORTED_RESET_REFUSED = plain(
+    "This storefront was imported, so its own code is the source. Resetting it to the brand's template would remove the imported code, so that is not offered. Reset the project instead: it puts the code back to how it was imported.",
+);
 
 /**
  * Why a storefront update may not reset this project's code to its template, or nothing when it may.
  * The one rule: the clash question asks it before offering a reset, and the sync service before running
  * one, so neither can offer what the other refuses.
  */
-export function templateResetRefusal(project: Project): string | undefined {
+export function templateResetRefusal(project: Project): PlainText | undefined {
     if (project.importedFrom) return IMPORTED_RESET_REFUSED;
     return isThinLayerProject(project) ? THIN_LAYER_RESET_REFUSED : undefined;
 }
 
-export const TESTED_VERSION_UNREADABLE =
-    'Could not read the tested boilerplate version from the patches repository, so nothing was '
-    + 'changed. Try again later.';
+export const TESTED_VERSION_UNREADABLE = plain(
+    'Could not read the tested boilerplate version from the patches repository, so nothing was changed. Try again later.',
+);
 
 /**
  * Re-apply the project's code patches to the files in an update's checkout, so they
  * ride in the update's own commit. A patch whose replacement is already there is left
- * alone; one whose precondition is gone is reported, not forced.
+ * alone; one whose precondition is gone is reported, not forced. A patch the ledger's
+ * release does not carry yet has no fix to put back, so it is left out, as creation and
+ * reset leave it out (`applyCanonicalCodePatches`).
  *
- * @throws TemplateSyncStepError when a `critical` patch cannot be applied: the update
+ * @throws RequiredFixUnfitError when a `critical` patch cannot be applied: the update
  *         is then not pushed at all.
  */
 export async function reapplyPatchesInCheckout(
@@ -100,7 +102,10 @@ export async function reapplyPatchesInCheckout(
     if (!codePatches?.length || !codePatchSource) return [];
 
     const files = new Map<string, string>();
-    for (const patch of await getCodePatches(codePatches, codePatchSource, logger)) {
+    const released = await getCodePatches(codePatches, codePatchSource, logger);
+    const unreleased = codePatches.filter((id) => !released.some((patch) => patch.id === id));
+    if (unreleased.length > 0) logger.info(`[CodePatch] Not in the released ledger: ${unreleased.join(', ')}`);
+    for (const patch of released) {
         if (files.has(patch.target)) continue;
         try {
             files.set(patch.target, await fs.readFile(path.join(repoDir, patch.target), 'utf8'));
@@ -111,14 +116,13 @@ export async function reapplyPatchesInCheckout(
     const before = new Map(files);
     let results: CodePatchResult[];
     try {
-        results = await applyCodePatches(files, codePatches, codePatchSource, logger);
+        // None released reads the same as a ledger that could not be read: every fix is then reported.
+        const ids = released.length > 0 ? released.map((patch) => patch.id) : codePatches;
+        results = await applyCodePatches(files, ids, codePatchSource, logger);
     } catch (error) {
         if (error instanceof CodePatchCriticalError) {
-            throw new TemplateSyncStepError(
-                `A required Demo Builder fix (${error.result.patchId}) no longer fits the updated code, `
-                    + 'so the update was not applied. Reset the project to rebuild it at the tested version.',
-                error.message,
-            );
+            logger.error(`[TemplateSync] ${error.message}`);
+            throw new RequiredFixUnfitError(error.result.patchId);
         }
         throw error;
     }
@@ -130,11 +134,16 @@ export async function reapplyPatchesInCheckout(
     return results;
 }
 
-/** One plain line per patch the update could not put back. */
-export function patchesNotPutBack(results: readonly CodePatchResult[]): string[] {
+/** One of Demo Builder's fixes an update could not put back, named by its id for an agent and the log. */
+export function fixNotPutBack(patchId: string, reason = 'no reason given'): UpdateNote {
+    return { line: plain('A Demo Builder fix could not be put back.'), raw: `A Demo Builder fix could not be put back: ${patchId} (${reason}).` };
+}
+
+/** A note per patch the update could not put back. */
+export function patchesNotPutBack(results: readonly CodePatchResult[]): UpdateNote[] {
     return results
         .filter((r) => !r.applied)
-        .map((r) => `A Demo Builder fix could not be put back: ${r.patchId} (${r.reason ?? 'no reason given'}).`);
+        .map((r) => fixNotPutBack(r.patchId, r.reason));
 }
 
 /**
@@ -155,14 +164,14 @@ const ROW_OVERLAY: OverlayResolver = (fromConfig) => fromConfig;
  * overlay as off: no first-visit script in 404.html, so Demo Builder's old copy stayed in
  * delayed.js and the Adobe boilerplate update failed on it (Tailspin, 2026-10-30).
  *
- * @returns one plain line per piece that could not be put back
+ * @returns a note per piece that could not be put back
  */
 export async function restoreDemoBuilderPieces(
     project: Project,
     fileOps: RepoFileAccess,
     logger: Logger,
     resolveOverlay: OverlayResolver = ROW_OVERLAY,
-): Promise<string[]> {
+): Promise<UpdateNote[]> {
     const extracted = extractResetParams(project);
     if (!extracted.success) return [];
     const { repoOwner, repoName, daLiveOrg, daLiveSite } = extracted.params;
@@ -170,10 +179,13 @@ export async function restoreDemoBuilderPieces(
     const { smart404 } = await bringStorefrontUpToDate(
         fileOps, repoOwner, repoName, byomOverlayUrl, logger, daLiveOrg, daLiveSite,
     );
-    const lines: string[] = [];
+    const notes: UpdateNote[] = [];
     if (!smart404.installed && byomOverlayUrl) {
-        lines.push(`The missing-product page handling could not be put back: ${smart404.reason ?? 'unknown reason'}.`);
+        notes.push({
+            line: plain('The missing-product page handling could not be put back.'),
+            raw: `The missing-product page handling could not be put back: ${smart404.reason ?? 'unknown reason'}.`,
+        });
     }
     await installQuickEdit(fileOps, repoOwner, repoName, logger);
-    return lines;
+    return notes;
 }

@@ -206,7 +206,8 @@ describe('componentHandlers - Pattern B (request-response)', () => {
             // Assert: Verify error response (typed errors include code field)
             expect(result).toEqual({
                 success: false,
-                error: 'Failed to load registry',
+                error: 'Failed to load component configurations.',
+                agentDetail: 'Failed to load registry',
                 code: 'UNKNOWN', // Typed error includes error code
                 message: 'Failed to load component configurations',
             });

@@ -95,7 +95,7 @@ describe('useOrgApis', () => {
         mockRequest.mockRejectedValue(new Error('socket closed'));
         const { result } = renderOrgApis();
 
-        await waitFor(() => expect(result.current.error).toBe('socket closed'));
+        await waitFor(() => expect(result.current.error).toBe('The Adobe APIs could not be listed.'));
     });
 
     it('tells "signed out" apart from a failure worth retrying', async () => {

@@ -16,7 +16,8 @@ import { readInstallRecord } from '@/features/data-installer/services/demoBuilde
 import { readStoreRoot } from '@/features/data-installer/services/demoBuilderEngine/packRoot';
 import { checkRecordedRootStep } from '@/features/data-installer/services/demoBuilderEngine/packRootCheck';
 import { DONE_IT, SKIP } from '@/features/data-installer/services/demoBuilderEngine/packRootStep';
-import { installPack, removePack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import { FRESCOPA, OWN_TARGET, SHARED_TARGET, categoryStore, idsByName } from './categoryStore.testUtils';
 import { PACK, PROJECT, memoryFiles } from './demoBuilderEngine.testUtils';
 

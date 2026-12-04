@@ -16,6 +16,7 @@
 import {
     DATA_INSTALLER_DESCRIPTORS,
 } from '@/features/ai/server/dataInstallerDescriptors';
+import { plain } from '@/core/utils/plainText';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerResponse } from '@/types/handlers';
@@ -144,8 +145,7 @@ describe('mark_demo_builder_datapack refuses to unmark, for agents only', () => 
 
     it('answers demoBuilder:false with the refusal, so the handler never runs', () => {
         expect(preflight()({ datapackName: 'frescopa', demoBuilder: false, confirm: true })).toEqual({
-            success: false,
-            error: "Demo Builder datapacks can't be unmarked by an agent.",
+            refused: "Demo Builder datapacks can't be unmarked by an agent.",
             code: ErrorCode.INVALID_OPERATION,
         });
     });
@@ -199,7 +199,7 @@ describe('list_datapack_export_items paging', () => {
     });
 
     it('passes a failure through untouched', () => {
-        const out = JSON.parse(shape()({ success: false, error: 'nope' }, {}));
+        const out = JSON.parse(shape()({ success: false, error: plain('nope') }, {}));
         expect(out).toEqual({ success: false, error: 'nope' });
     });
 

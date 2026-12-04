@@ -1,7 +1,7 @@
 # A second, dead, unwrapped mesh-creation implementation
 
 **Filed:** 2026-08-04
-**Origin:** Org-targeting audit during the mesh-read fix (`7a2bdeb0`).
+**Origin:** Org-targeting audit during the mesh-read fix (`83b447a1`).
 **Severity:** Low today (unreachable), Medium if ever wired up — it is the unwrapped
 one of the pair, and an unwrapped `aio` create is exactly the 2026-08-03 incident
 where `deployMeshHeadless` deployed into a DELETED project for two days.

@@ -29,6 +29,7 @@ import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { FULL_COMMIT_SHA } from '@/core/utils/commitSha';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import type { CodePatch } from '@/features/eds/services/patches/codePatchRegistry';
@@ -50,18 +51,20 @@ import {
 } from '@/features/updates/services/pendingClash';
 import { putBackOwnPieces } from '@/features/updates/services/setAsidePieces';
 import { BOILERPLATE_COMMIT, TEMPLATE_COMMIT } from '@/features/updates/services/templateSyncMessages';
-import { patchesNotPutBack, reapplyPatchesInCheckout } from '@/features/updates/services/thinLayerUpdate';
+import type { UpdateNote } from '@/features/updates/services/templateSyncTypes';
+import { fixNotPutBack, patchesNotPutBack, reapplyPatchesInCheckout } from '@/features/updates/services/thinLayerUpdate';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { Project } from '@/types/base';
 
 
 export type FinishOutcome =
     /** `localCopyClean`: the copy holds nothing GitHub does not, read after the version was recorded. */
-    | { kind: 'finished'; commit: string; files: string[]; notes: string[]; localCopyClean: boolean }
+    | { kind: 'finished'; commit: string; files: string[]; notes: UpdateNote[]; localCopyClean: boolean }
+    /** `reason` names files and what is wrong in them, for whoever is fixing them: an agent. */
     | { kind: 'not-fixed'; reason: string }
     | { kind: 'moved-on' }
     | { kind: 'nothing' }
-    | { kind: 'failed'; reason: string };
+    | { kind: 'failed'; reason: PlainText };
 
 export interface FinishDeps {
     ctx: UpdateContext;
@@ -69,21 +72,21 @@ export interface FinishDeps {
     latestTarget(project: Project, clash: PendingClash): Promise<string | undefined>;
     /** Record the colleague's track's new version (the clean path's own recorder). */
     recordTemplateVersion(project: Project, commit: string): Promise<void>;
-    /** Put back the 404 handling and Quick Edit after a tested-boilerplate update; lines for what could not be. */
-    restorePieces(project: Project): Promise<string[]>;
+    /** Put back the 404 handling and Quick Edit after a tested-boilerplate update; notes for what could not be. */
+    restorePieces(project: Project): Promise<UpdateNote[]>;
     /** The live code patches every shipped ledger lists, to put back what a kept clash set aside. */
     livePatches(): Promise<CodePatch[]>;
 }
 
-/** Put back what was set aside around the change and is not back yet; a line for each that cannot be. */
-async function putBackAside(copy: LocalCopy, clash: PendingClash, deps: FinishDeps): Promise<string[]> {
+/** Put back what was set aside around the change and is not back yet; a note for each that cannot be. */
+async function putBackAside(copy: LocalCopy, clash: PendingClash, deps: FinishDeps): Promise<UpdateNote[]> {
     if (!clash.aside) return [];
     const { patches: ids, quickEdit } = clash.aside;
     const live = ids.length > 0 ? await deps.livePatches() : [];
     const patches = live.filter((patch) => ids.includes(patch.id));
     const gone = ids.filter((id) => !patches.some((patch) => patch.id === id));
-    const lines = await putBackOwnPieces(copy.storefrontPath, { patches, quickEdit });
-    return [...lines, ...gone.map((id) => `A Demo Builder fix could not be put back: ${id} (no ledger lists it now).`)];
+    const notes = await putBackOwnPieces(copy.storefrontPath, { patches, quickEdit });
+    return [...notes, ...gone.map((id) => fixNotPutBack(id, 'no ledger lists it now'))];
 }
 
 /** Why a fixed file is not ready, or undefined when it is. */
@@ -181,7 +184,7 @@ async function readiness(copy: LocalCopy, clash: PendingClash, ctx: UpdateContex
 }
 
 /** Commit and push the fixed update from the local copy; the new commit's id. */
-async function commitAndPush(copy: LocalCopy, clash: PendingClash, project: Project, deps: FinishDeps): Promise<{ commit: string; notes: string[] } | string> {
+async function commitAndPush(copy: LocalCopy, clash: PendingClash, project: Project, deps: FinishDeps): Promise<{ commit: string; notes: UpdateNote[] } | PlainText> {
     const { ctx } = deps;
     // Our stub over the template's labels goes in the same commit, as on the clean path.
     const labels = await repairStubbedLabelFiles(checkoutLabelAccess(copy.storefrontPath, copy.git, clash.target));
@@ -191,19 +194,19 @@ async function commitAndPush(copy: LocalCopy, clash: PendingClash, project: Proj
     const message = clash.track === 'boilerplate' ? BOILERPLATE_COMMIT : TEMPLATE_COMMIT;
     // Nothing left to commit when the whole fixed update was committed already.
     const staged = (await copy.git('git diff --cached --quiet', TIMEOUTS.QUICK)).code !== 0;
-    if (staged && (await copy.git(`git commit --quiet -m "${message}"`, TIMEOUTS.NORMAL)).code !== 0) return 'the commit failed';
+    if (staged && (await copy.git(`git commit --quiet -m "${message}"`, TIMEOUTS.NORMAL)).code !== 0) return plain('the commit failed');
     const pushed = await copy.git(`git push --quiet "${copy.remoteUrl}" HEAD:${copy.branch}`, TIMEOUTS.LONG);
     if (pushed.code !== 0) {
         // Not on GitHub, so not done: put the copy back to staged-and-fixed for another try.
         if (staged) await copy.git('git reset --soft --quiet HEAD~1', TIMEOUTS.QUICK);
-        return 'GitHub refused the push';
+        return plain('GitHub refused the push');
     }
     const commit = (await copy.git('git rev-parse HEAD', TIMEOUTS.QUICK)).stdout.trim();
     return { commit, notes: [...labelsPutBack(labels), ...putBack, ...patchesNotPutBack(patched)] };
 }
 
 /** Record the version the storefront is on now, as the clean path does. */
-async function recordVersion(project: Project, clash: PendingClash, deps: FinishDeps): Promise<string[]> {
+async function recordVersion(project: Project, clash: PendingClash, deps: FinishDeps): Promise<UpdateNote[]> {
     if (clash.track === 'boilerplate') {
         const base = readBoilerplateBase(project);
         if (base) writeBoilerplateBase(project, { ...base, commit: clash.target });
@@ -222,12 +225,12 @@ export async function finishClash(project: Project, deps: FinishDeps): Promise<F
     const clash = readPendingClash(project);
     if (!clash) return { kind: 'nothing' };
     const token = (await getGitHubServices(ctx.secrets).tokenService.getToken())?.token;
-    if (!token) return { kind: 'failed', reason: 'GitHub is not signed in' };
+    if (!token) return { kind: 'failed', reason: plain('GitHub is not signed in') };
     const copy = await openLocalCopy(project, ctx, token);
-    if (!copy) return { kind: 'failed', reason: 'this project has no local copy of its storefront' };
+    if (!copy) return { kind: 'failed', reason: plain('this project has no local copy of its storefront') };
 
     const latest = await deps.latestTarget(project, clash);
-    if (!latest) return { kind: 'failed', reason: 'could not check whether a newer version is out' };
+    if (!latest) return { kind: 'failed', reason: plain('could not check whether a newer version is out') };
     if (latest !== clash.target) {
         await forget(project, copy);
         await ctx.stateManager.saveProject(project);

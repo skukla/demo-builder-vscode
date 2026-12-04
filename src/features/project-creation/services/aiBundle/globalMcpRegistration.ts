@@ -10,9 +10,10 @@
  * (`create_project`, `list_projects`) reachable from an arbitrary cwd — the
  * gap the in-extension migration left open.
  *
- * Explicit opt-in only (the "Register Global MCP" command). The default remains
- * per-project `.mcp.json`, which keeps the tools out of unrelated Claude
- * sessions.
+ * Explicit opt-in only: the SC runs "Turn On AI Tools in Every Window", or says yes
+ * when asked once (`commands/toolsInEveryWindow.ts`). The default remains per-project
+ * `.mcp.json`, which keeps the tools out of unrelated sessions. "Turn Off AI Tools in
+ * Every Window" takes the entry out again.
  *
  * `~/.claude.json` is user-owned Claude Code state: this module read-merge-
  * writes ONLY `mcpServers['demo-builder']`, preserves everything else, and
@@ -22,30 +23,33 @@
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { resolveNodePath } from './mcpConfigWriter';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import {
     GLOBAL_MCP_AGENTS,
     globalMcpConfigPaths,
     type GlobalMcpAgent,
 } from '@/features/ai/engine/agentEngine';
 
+const SERVER_ID = 'demo-builder';
+
+/** Our entry in one agent's user config, as far as it is read here. */
+interface ServerEntry {
+    command?: string;
+    args?: string[];
+}
+
 /**
- * Read-merge-write `mcpServers['demo-builder']` into one agent's user config.
- *
- * The file belongs to the user and to their agent: everything else in it is
- * preserved, and a file that exists but cannot be parsed is REFUSED rather than
- * replaced with something valid-looking.
+ * One agent's user config, to change and write back. Empty when there is no file; a file that
+ * exists but cannot be parsed is REFUSED rather than replaced with something valid-looking.
  */
-async function upsertServerEntry(
-    configPath: string,
-    entry: Record<string, unknown>,
-): Promise<void> {
-    let config: Record<string, unknown> = {};
+async function readForWriting(configPath: string): Promise<Record<string, unknown>> {
     try {
         const raw = await fsPromises.readFile(configPath, 'utf-8');
         try {
-            config = JSON.parse(raw) as Record<string, unknown>;
+            return JSON.parse(raw) as Record<string, unknown>;
         } catch (err) {
-            throw new Error(
+            throw new PlainError(
+                plainLine`${plainName(configPath)} is malformed — refusing to overwrite valid-but-unreadable user config.`,
                 `${configPath} is malformed — refusing to overwrite valid-but-unreadable ` +
                     `user config: ${err instanceof Error ? err.message : String(err)}`,
             );
@@ -54,13 +58,23 @@ async function upsertServerEntry(
         if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
             throw err;
         }
-        // Missing file — start with an empty object
+        return {};
     }
+}
 
+/**
+ * Read-merge-write our entry into one agent's user config. The file belongs to the user and to
+ * their agent: everything else in it is preserved.
+ */
+async function upsertServerEntry(
+    configPath: string,
+    entry: Record<string, unknown>,
+): Promise<void> {
+    const config = await readForWriting(configPath);
     if (!config.mcpServers || typeof config.mcpServers !== 'object') {
         config.mcpServers = {};
     }
-    (config.mcpServers as Record<string, unknown>)['demo-builder'] = entry;
+    (config.mcpServers as Record<string, unknown>)[SERVER_ID] = entry;
 
     // Copilot keeps its config in `~/.copilot/`, which may not exist yet.
     await fsPromises.mkdir(path.dirname(configPath), { recursive: true });
@@ -105,6 +119,54 @@ export async function registerGlobalMcp(
 }
 
 /**
+ * Take our entry out of every agent's user config: the reversal of {@link registerGlobalMcp}.
+ *
+ * @returns The paths changed; a config without the entry is left alone.
+ * @throws When a config file exists but is malformed, after the others were done.
+ */
+export async function unregisterGlobalMcp(): Promise<string[]> {
+    const removals = await Promise.allSettled(globalMcpConfigPaths().map(removeServerEntry));
+    const failed = removals.find((one) => one.status === 'rejected');
+    if (failed) throw failed.reason;
+    return globalMcpConfigPaths().filter((_, i) => {
+        const one = removals[i];
+        return one.status === 'fulfilled' && one.value;
+    });
+}
+
+/** Take our entry out of one agent's user config. True when it was there. */
+async function removeServerEntry(configPath: string): Promise<boolean> {
+    const config = await readForWriting(configPath);
+    const servers = config.mcpServers as Record<string, unknown> | null | undefined;
+    if (!servers?.[SERVER_ID]) return false;
+    delete servers[SERVER_ID];
+    await fsPromises.writeFile(configPath, JSON.stringify(config, null, 2), 'utf-8');
+    return true;
+}
+
+/**
+ * The agents whose user config has our entry: their chats have the tools in every window. It can be
+ * some of them: VS Code's chat reads only the Copilot one, and an SC may have registered before that
+ * one was written.
+ */
+export async function agentsWithGlobalMcp(): Promise<GlobalMcpAgent[]> {
+    const entries = await Promise.all(globalMcpConfigPaths().map(readEntry));
+    return GLOBAL_MCP_AGENTS.filter((_, i) => entries[i]);
+}
+
+/** Our entry in one agent's user config; none when the file is absent, unreadable or malformed. */
+async function readEntry(configPath: string): Promise<ServerEntry | undefined> {
+    try {
+        const config = JSON.parse(await fsPromises.readFile(configPath, 'utf-8')) as {
+            mcpServers?: Record<string, ServerEntry | undefined>;
+        };
+        return config.mcpServers?.[SERVER_ID];
+    } catch {
+        return undefined;
+    }
+}
+
+/**
  * Correct an EXISTING global entry that no longer points at this build.
  *
  * The entry embeds `context.extensionPath`, and VS Code names that directory with
@@ -116,7 +178,7 @@ export async function registerGlobalMcp(
  *
  * The rule is narrow on purpose: **correct what the user already opted into, and
  * never opt them in.** An absent entry stays absent — global registration remains
- * the explicit "Register Global MCP" choice.
+ * the SC's explicit choice.
  *
  * Safe on the COMMON path: a read, a parse and two comparisons, with no write
  * unless something actually differs, so it cannot churn a user-owned file on
@@ -160,21 +222,9 @@ async function refreshOneConfig(
     extensionDistPath: string,
     nodePath?: string,
 ): Promise<boolean> {
-    let config: Record<string, unknown>;
-    try {
-        config = JSON.parse(await fsPromises.readFile(configPath, 'utf-8')) as Record<
-            string,
-            unknown
-        >;
-    } catch {
-        // Absent, unreadable, or malformed. A repair pass is not the place to
-        // report that — and never the place to overwrite it.
-        return false;
-    }
-
-    const servers = config.mcpServers;
-    if (!servers || typeof servers !== 'object') return false;
-    const entry = (servers as Record<string, { args?: string[] } | undefined>)['demo-builder'];
+    // Absent, unreadable, or malformed: a repair pass is not the place to report that, and
+    // never the place to overwrite it.
+    const entry = await readEntry(configPath);
     if (!entry) return false;
 
     const expected = path.join(extensionDistPath, 'mcp-proxy.js');
@@ -187,7 +237,7 @@ async function refreshOneConfig(
     // Correct args are not enough: the node binary can vanish independently (an
     // fnm/nvm multishell path that did not survive a reboot), and that entry is
     // just as broken while looking current.
-    const command = (entry as { command?: string }).command;
+    const command = entry.command;
     if (command && path.isAbsolute(command)) {
         try {
             await fsPromises.access(command);

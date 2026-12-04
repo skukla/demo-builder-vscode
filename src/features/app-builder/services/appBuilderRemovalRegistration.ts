@@ -16,7 +16,10 @@
 
 import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner';
 import { stoppedAfterUndeploy, type checkRuntimeLeftovers } from './appBuilderComponentTeardown';
+import { inBrackets } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import type { ConsoleOpFailure } from '@/features/authentication/services/types';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
 /**
@@ -35,9 +38,11 @@ export interface RegistrationCheck {
     /** Still published, or not shown gone. */
     registrationLeft: boolean;
     /** The line the cleanup summary carries, when there is something to say. */
-    note?: string;
+    note?: PlainText;
     /** Why the removal must stop, when it must. */
-    reason?: string;
+    reason?: PlainText;
+    /** Adobe's own words behind either, for an agent. */
+    agentDetail?: string;
 }
 
 /** What the registry check is told about the removal so far. */
@@ -70,14 +75,16 @@ export async function checkRegistration(
         return undeployFailed
             ? {
                   registrationLeft: true,
-                  note: 'The undeploy itself failed, and its Commerce Admin registration could not be checked.',
+                  note: plain(
+                      'The undeploy itself failed, and its Commerce Admin registration could not be checked.',
+                  ),
               }
             : { registrationLeft: false };
     }
     deps.onProgress?.(OPERATION_STAGES.checkingLeftovers.label, 'Checking its Commerce Admin registration');
     const published = await read(project, workspace);
     if (!Array.isArray(published)) {
-        return registrationLeft(shownName, workspace, [], `could not be checked (${published.error})`);
+        return registrationLeft(shownName, workspace, [], plain('could not be checked'), published);
     }
     const still = published.filter((key) => declaredPoints.includes(key));
     if (still.length === 0) return { registrationLeft: false };
@@ -87,11 +94,11 @@ export async function checkRegistration(
     if (left.length === 0) {
         return {
             registrationLeft: false,
-            note: 'Its Commerce Admin registration was still published and was removed.',
+            note: plain('Its Commerce Admin registration was still published and was removed.'),
         };
     }
-    const why = Array.isArray(remaining) ? 'is still published' : `is still published (${remaining.error})`;
-    return registrationLeft(shownName, workspace, left, why);
+    const failure = Array.isArray(remaining) ? undefined : remaining;
+    return registrationLeft(shownName, workspace, left, plain('is still published'), failure);
 }
 
 /** The verdict for a registration that is still there, or cannot be shown gone. */
@@ -99,17 +106,17 @@ function registrationLeft(
     shownName: string,
     workspace: { name: string; title?: string },
     points: string[],
-    why: string,
+    state: PlainText,
+    failure?: ConsoleOpFailure,
 ): RegistrationCheck {
-    const named = points.length > 0 ? ` (${points.join(', ')})` : '';
+    const named = inBrackets(points.length > 0 ? plainList(points.map(plainName)) : undefined);
+    const why = plainLine`${state}${inBrackets(failure?.said)}`;
+    const place = plainName(workspace.title ?? workspace.name);
     return {
         registrationLeft: true,
-        note: `Its Commerce Admin registration ${why}.`,
-        reason:
-            `${shownName} was undeployed, but its Commerce Admin registration${named} in the ` +
-            `${workspace.title ?? workspace.name} workspace ${why}; removing anyway leaves it ` +
-            'published, so Commerce Admin keeps its columns. Its card, folder and Adobe workspace ' +
-            'are kept so nothing is left behind unseen. Remove again to retry, or remove anyway.',
+        note: plainLine`Its Commerce Admin registration ${why}.`,
+        reason: plainLine`${plainName(shownName)} was undeployed, but its Commerce Admin registration${named} in the ${place} workspace ${why}; removing anyway leaves it published, so Commerce Admin keeps its columns. Its card, folder and Adobe workspace are kept so nothing is left behind unseen. Remove again to retry, or remove anyway.`,
+        agentDetail: failure?.error,
     };
 }
 
@@ -118,11 +125,13 @@ export function withRegistration(
     checked: Awaited<ReturnType<typeof checkRuntimeLeftovers>>,
     registration: RegistrationCheck,
 ): UndeployCheck {
+    const { cleanup } = checked;
     if (registration.note) {
-        checked.cleanup.note = [checked.cleanup.note, registration.note].filter(Boolean).join(' ');
+        cleanup.note = cleanup.note ? plainJoin([cleanup.note, registration.note]) : registration.note;
     }
-    const stopped = registration.reason
-        ? stoppedAfterUndeploy([checked.stopped?.error, registration.reason].filter(Boolean).join(' '))
-        : checked.stopped;
+    const raw = [cleanup.agentDetail, registration.agentDetail].filter(Boolean).join(' ');
+    if (raw) cleanup.agentDetail = raw;
+    const reasons = [checked.stopped?.error, registration.reason].filter((r): r is PlainText => Boolean(r));
+    const stopped = registration.reason ? stoppedAfterUndeploy(plainJoin(reasons)) : checked.stopped;
     return { ...checked, ...(stopped ? { stopped } : {}), registrationLeft: registration.registrationLeft };
 }

@@ -8,6 +8,8 @@
  * @module features/eds/services/daLive/daLiveConfigTypes
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * Permission row in the permissions sheet
  *
@@ -62,6 +64,8 @@ export interface MultiSheetConfig {
 export interface GrantAccessResult {
     success: boolean;
     error?: string;
+    /** Why it failed, when it is a cause we have words for; `error` is for the log and an agent. */
+    cause?: PlainText;
 }
 
 /**

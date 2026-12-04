@@ -111,7 +111,7 @@ describe('configureHandlers', () => {
             expect(hasHandler(configureHandlers, 'get-components-data')).toBe(false);
         });
 
-        it('should have exactly 11 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             const types = getRegisteredTypes(configureHandlers) as Array<
                 keyof typeof configureHandlers
             >;

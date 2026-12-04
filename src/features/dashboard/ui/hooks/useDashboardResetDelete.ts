@@ -4,7 +4,7 @@
  *
  * Both open the projects list's batch window here, on the dashboard's own project as its one row
  * (`useProjectsBatch`, `ProjectsBatchModal`): the same window and words as a card's Reset or Delete
- * ("Delete Kukla Luma?", "Delete", "Deleting Kukla Luma", "Kukla Luma Deleted").
+ * ("Delete Acme Luma?", "Delete", "Deleting Acme Luma", "Acme Luma Deleted").
  *
  * The dashboard stays while the window is open. Only once its project is actually deleted (its row
  * ended `done`) does closing the window move to the projects list (`navigateBack`). A cancelled

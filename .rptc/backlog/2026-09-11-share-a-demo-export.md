@@ -66,8 +66,8 @@ agent asked "share this demo with Robin" can.
 
 ## Shipped so far
 
-- 2026-09-13  feat(dashboard): Export becomes the umbrella, with the storefront as a demo package (`e7ddcd37e`)
-- 2026-09-14  fix(demo-package): the Save dialog says what colleagues get, and reset keeps the file (`fc7ab73c5`)
-- 2026-09-14  fix(export): the link form is the link and Copy link; no warning, nothing to save first (`d57944af9`)
-- 2026-09-14  refactor(demo-package): bring Export and the reset helper back inside the conventions (`a966c719f`)
-- 2026-09-14  feat(demo-package): Save shows the house spinner, the house success state and footer actions (`fc811e690`)
+- 2026-09-13  feat(dashboard): Export becomes the umbrella, with the storefront as a demo package (`92f993202`)
+- 2026-09-14  fix(demo-package): the Save dialog says what colleagues get, and reset keeps the file (`f530926f6`)
+- 2026-09-14  fix(export): the link form is the link and Copy link; no warning, nothing to save first (`dc93b1aa3`)
+- 2026-09-14  refactor(demo-package): bring Export and the reset helper back inside the conventions (`69b789324`)
+- 2026-09-14  feat(demo-package): Save shows the house spinner, the house success state and footer actions (`60ac6ae9b`)

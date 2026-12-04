@@ -51,6 +51,7 @@ import { ConfirmActionDialog } from '@/core/ui/components/ui/ConfirmActionDialog
 import { type FlyoutActionRow, FlyoutActionList } from '@/core/ui/components/ui/FlyoutActionList';
 import { ResultDialog } from '@/core/ui/components/ui/ResultDialog';
 import { failedButtonLabel } from '@/core/utils/fixWithAi';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { DatapackId } from '@/types/datapack';
 
@@ -238,7 +239,7 @@ function InUseWindow({
         <ResultDialog
             isOpen={inUse !== undefined}
             title={name}
-            outcome={`Couldn't ${DELETE}`}
+            outcome={plainLine`Couldn't ${plain(DELETE)}`}
             status="warning"
             {...(uninstall ? { action: uninstall } : {})}
             onClose={onClose}

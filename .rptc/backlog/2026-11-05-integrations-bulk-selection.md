@@ -10,7 +10,7 @@ status: backlog
 # Bulk selection on the Integrations screen
 
 Filed 2026-11-05 by the owner, during the beta.153 release walk, right after the projects
-list gained Select Projects with Reset Selected and Delete Selected (`ca438f964`, and the
+list gained Select Projects with Reset Selected and Delete Selected (`406e2fbc2`, and the
 commit before it). The Integrations screen should get the same: pick several integrations
 and act on them in one window.
 

@@ -119,7 +119,7 @@ export function createMockProjectWithMesh(overrides?: Partial<Project>): Project
  * `as unknown as {…}`, because the setup helper below has to swap its members. Two
  * casts to end up where the type already was: `commandManager` is a
  * `CommandExecutor` and `authManager` an `AuthenticationService`, and both have
- * builders. Erasing it cost 29 checks across four suites.
+ * builders. Erasing it on 2026-09-01 cost 29 checks across four suites.
  *
  * No `mutableDeps` view is needed now — the members are typed, so they can be
  * assigned directly.

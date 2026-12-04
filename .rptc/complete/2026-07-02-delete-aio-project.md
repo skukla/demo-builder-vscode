@@ -1,6 +1,6 @@
 # ✅ SHIPPED — Delete an Adobe I/O project from the builder (with event-provider teardown)
 
-> **SHIPPED to `develop` 2026-07-07** (4 commits `2438c725`, `627b667c`, `8d892b34`, `82a40ac0`).
+> **SHIPPED to `develop` 2026-07-07** (4 commits `d56617df`, `5b649bd1`, `2f513cef`, `014eb9ab`).
 > The feature was fully built + tested on `feature/delete-aio-project` (tip 2026-07-04) but had never
 > been merged — a 2026-07-07 §C re-audit surfaced the unmerged branch, which was then rebased onto
 > current `develop` (two conflicts resolved: a `webview.ts` `AdobeProject` field add, and a combine of

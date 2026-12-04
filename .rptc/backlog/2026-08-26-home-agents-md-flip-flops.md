@@ -23,7 +23,7 @@ project and says explicitly not to spend a call confirming it. Measured
 2026-08-26 by the prompt battery: the live file had been written at 23:18 by
 activation, so **9 of 10 agent runs opened `ToolSearch → get_current_project`** —
 two round trips before any work, on every prompt. The agent was obeying
-correctly. This is not the 2026-08-24 fix (`54cbd2c06`) being broken; it is that
+correctly. This is not the 2026-08-24 fix (`57ddf3539`) being broken; it is that
 fix being reachable only when the Chat tile happens to have written last. Filed
 2026-08-26.
 
@@ -82,7 +82,7 @@ Filed 2026-08-26.
 
 ## Shipped so far
 
-- 2026-08-26  docs(backlog): what the battery found — two bugs, one gap, one theory killed (`770f7987b`)
-- 2026-08-26  fix(ai): the home AGENTS.md tracks the current project instead of guessing (`dc0d8ab58`)
-- 2026-08-26  docs(backlog): AI-1g built — awaiting the measurement that would ship it (`f6f12e6af`)
+- 2026-08-26  docs(backlog): what the battery found — two bugs, one gap, one theory killed (`90cfc10f1`)
+- 2026-08-26  fix(ai): the home AGENTS.md tracks the current project instead of guessing (`3e894fa1d`)
+- 2026-08-26  docs(backlog): AI-1g built — awaiting the measurement that would ship it (`353e8b214`)
 - 2026-08-26  MEASURED after F5: paths calling get_current_project 9/10 -> 0/10, every one flipped. Total battery calls 43 -> 32. No prompt that answered correctly stopped. Route metric, not tokens — the run was tagged warm so the 2.29M -> 1.76M billable drop is not a clean saving.

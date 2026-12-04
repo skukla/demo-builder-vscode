@@ -24,6 +24,8 @@ import { getDaLiveAuthService } from '../edsServiceCache';
 import { reportSignInNotice } from '@/core/auth/signInNotices';
 import { currentCallTag } from '@/core/logging/callTagContext';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { plain, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ForcedSignInWatch } from '@/features/authentication/services/adobeSignIn';
 import { createDaLiveForcedSignInWatch } from '@/features/eds/services/daLive/daLiveForcedSignInWatch';
 
@@ -38,10 +40,14 @@ const SIGNED_OUT_TITLE = 'Signed Out of DA.live';
  *
  * @param message - the sentence (`DA_LIVE_SIGNED_OUT_BY_ADOBE`)
  */
-export function tellDaLiveSignedOut(message: string): void {
+export function tellDaLiveSignedOut(message: PlainText): void {
     if (reportSignInNotice(message)) return;
     if (currentCallTag() !== undefined) reportPhase(message);
-    const asked = vscode.window.showWarningMessage(SIGNED_OUT_TITLE, { modal: true, detail: message }, SIGN_IN_TO_DA_LIVE);
+    const asked = showPlainWarning(
+        plain(SIGNED_OUT_TITLE),
+        { modal: true, detail: message },
+        SIGN_IN_TO_DA_LIVE,
+    );
     void Promise.resolve(asked).then((choice) => {
         if (choice === SIGN_IN_TO_DA_LIVE) void vscode.commands.executeCommand('demoBuilder.signInDaLive');
     });

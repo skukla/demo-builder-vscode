@@ -86,7 +86,7 @@ Datapacks you never manage versions of, a project creation that stops on a faile
 - **You name the ERP; the integration keeps the name "ERP Integration".** Adding the ERP integration used to name both after what you typed ("Tailspin" gave "Tailspin Integration" and "Tailspin ERP"), but one integration serves every ERP you add to it, so it no longer takes the first one's name. The Add dialog's field is now "ERP name" (placeholder "Acme ERP"), and the line under it says only "Can't be renamed once deployed." Projects made before keep their names. Agents' `add_integration` follows the same rule.
 - **Change the ERP integration's names before the project is created.** In the wizard's Integrations step its card shows the names it was given ("ERP Integration", "Comes with Tailspin ERP"). The pencil renames the integration, as on the dashboard, and the card's **Settings** renames the ERP. A typo used to mean removing the integration and adding it again.
 - **The Node note on a catalog tile no longer cuts off its description.** "Installs Node 24 on first use." is now a note of its own under the tile's description.
-- **Type a repository name the way you would say it.** The new-repository field keeps what you type ("Kukla Tailspin") and shows the GitHub name beneath it ("Will be created as skukla/kukla-tailspin"), as the project-name field does. It used to rewrite the text under the cursor on every keystroke. A trailing space or dot is no longer carried into the name.
+- **Type a repository name the way you would say it.** The new-repository field keeps what you type ("Acme Blue Door") and shows the GitHub name beneath it ("Will be created as skukla/acme-blue-door"), as the project-name field does. It used to rewrite the text under the cursor on every keystroke. A trailing space or dot is no longer carried into the name.
 - **Export from this instance shows only with the Data Installer service's engine.** Exporting a store into a datapack is the service's job, and its export has not saved what it reads since August, into a catalog other teams share. With Demo Builder's engine, the default, the Data Installer screen no longer offers the link, and `start_datapack_export` refuses and names the setting that switches to the service. Save a pack as a zip file instead.
 - **Export says where the file went.** The notice after exporting a project now names the file ("tailspin exported to ~/Downloads/tailspin.project.demo-builder.json") and offers **Open File** and **Reveal in Finder** (Reveal in File Explorer on Windows). It used to say only "tailspin exported."
 - **The IMS Org badge says why your organization isn't confirmed.** It used to show a gray "Not checked" with "Sign in to check" whenever the org could not be confirmed, including when you were already signed in and Adobe simply had not answered yet. It now shows **Signed out** with **Sign in** when your Adobe session has ended, or **Not verified** with **Verify** when you are signed in but the org has not been confirmed. Verify re-runs the check with no sign-in. Both are yellow rather than gray, so they read as needing attention. A wrong org is still red, with the Switch IMS Org banner.
@@ -515,7 +515,7 @@ Of 1,620 commits, 774 are tests, 367 documentation and 172 refactors. The CSS wo
   redirect order that leaves the results file EMPTY (`2>&1 > file`), so a
   `grep -c FAIL` on it returns a clean-looking zero — 4 of 6 measured sessions
   copied it. Corrected, and `rules/11-jest-redirect.rule` now blocks the form.
-  `docs/architecture/error-handling.md` named a component deleted in `44f74d2d7`.
+  `docs/architecture/error-handling.md` named a component deleted in `46b14ed58`.
 
 ## [1.0.0-beta.142] - 2026-08-24
 
@@ -1653,7 +1653,7 @@ skip a published version.
 
 ### Removed
 
-- **Reverted: commerce-connect Slice 1 (PR #44).** The "Join shared storefront" / repoless satellite work merged on develop on 2026-06-09 was reverted on 2026-06-10 ahead of this release so a release build wouldn't carry an unfinished feature. The branch is preserved on origin as `claude/commerce-connect-slice-1-plan-bgVlb` (tip `bddc3aec`); restoring requires either `git checkout` the branch or `git revert` the revert commit (`6985e09b`). Net effect: 116 files reverted, including all `JoinStorefrontScreen`, `resolveJoinLink`, `storefront-share.json` marker, satellite phase machinery, and `JoinDescriptor` plumbing. No user impact (feature never reached a release).
+- **Reverted: commerce-connect Slice 1 (PR #44).** The "Join shared storefront" / repoless satellite work merged on develop on 2026-06-09 was reverted on 2026-06-10 ahead of this release so a release build wouldn't carry an unfinished feature. The branch is preserved on origin as `claude/commerce-connect-slice-1-plan-bgVlb` (tip `a6bacc6b`); restoring requires either `git checkout` the branch or `git revert` the revert commit (`21ddaf44`). Net effect: 116 files reverted, including all `JoinStorefrontScreen`, `resolveJoinLink`, `storefront-share.json` marker, satellite phase machinery, and `JoinDescriptor` plumbing. No user impact (feature never reached a release).
 
 ## [1.0.0-beta.112] - 2026-06-07
 

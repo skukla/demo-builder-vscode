@@ -12,7 +12,7 @@ import { entityServicesOf } from '../../../helpers/authenticationServiceFake';
 jest.mock('@/core/di/serviceLocator');
 jest.mock('@/core/validation/validators/AdobeResourceValidator');
 
-const PAYLOAD = { orgId: 'org-123', projectId: 'proj-1', title: '  Kukla Bodea  ' };
+const PAYLOAD = { orgId: 'org-123', projectId: 'proj-1', title: '  Acme Bodea  ' };
 
 function renameContext() {
     const context = createMockContext();
@@ -30,11 +30,11 @@ describe('handleRenameAdobeProject', () => {
 
         const result = await handleRenameAdobeProject(context, PAYLOAD);
 
-        expect(result).toStrictEqual({ success: true, data: { projectId: 'proj-1', title: 'Kukla Bodea' } });
+        expect(result).toStrictEqual({ success: true, data: { projectId: 'proj-1', title: 'Acme Bodea' } });
         expect(entityServicesOf(context.authManager).projectOps.renameRemoteProject).toHaveBeenCalledWith(
             'org-123',
             'proj-1',
-            'Kukla Bodea',
+            'Acme Bodea',
         );
     });
 
@@ -50,14 +50,14 @@ describe('handleRenameAdobeProject', () => {
     it('keeps the open demo in step when it deploys to the renamed project', async () => {
         const context = renameContext();
         const demo = createMockProject({
-            adobe: { organization: 'org-123', projectId: 'proj-1', projectTitle: 'Kukla Test', workspaceTitle: 'Stage' },
+            adobe: { organization: 'org-123', projectId: 'proj-1', projectTitle: 'Acme Test', workspaceTitle: 'Stage' },
         });
         (context.stateManager.getCurrentProject as jest.Mock).mockResolvedValue(demo);
 
         await handleRenameAdobeProject(context, PAYLOAD);
 
         expect(context.stateManager.saveProjectConfigOnly).toHaveBeenCalledWith(
-            expect.objectContaining({ adobe: expect.objectContaining({ projectTitle: 'Kukla Bodea' }) }),
+            expect.objectContaining({ adobe: expect.objectContaining({ projectTitle: 'Acme Bodea' }) }),
         );
     });
 
@@ -86,7 +86,7 @@ describe('handleRenameAdobeProject', () => {
         expect(result.error).toContain('not a developer on every product profile');
     });
 
-    it('never passes on a refusal it cannot read', async () => {
+    it('never shows a refusal it cannot read, and hands it to an agent', async () => {
         const context = renameContext();
         entityServicesOf(context.authManager).projectOps.renameRemoteProject.mockResolvedValue({ ok: false, error: 'socket hang up' });
 
@@ -95,6 +95,7 @@ describe('handleRenameAdobeProject', () => {
         expect(result).toStrictEqual({
             success: false,
             error: 'Adobe did not rename the project.',
+            agentDetail: 'socket hang up',
         });
     });
 

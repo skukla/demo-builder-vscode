@@ -2,7 +2,7 @@
 
 Written 2026-11-12 by a read-only mapping pass (architect agent) from `decisions.md`,
 `prototype-conventions.md`, overview Phases 5, 7 and 7b, the walked prototype and the code at
-`7cbfe6ef8`. Not planned again: the job window (step-03), Undo, Restore, Version History, trimming
+`512a1ff29`. Not planned again: the job window (step-03), Undo, Restore, Version History, trimming
 (step-02).
 
 ## Found first
@@ -129,4 +129,4 @@ lines, or the name field's room does not hold one height. `AI_CONTEXT_VERSION` a
 
 ## Status (2026-11-13, unattended loop)
 
-R1 to R3 and S1 to S10 built and gated, each its own commit (6a7e13d28 to 92bcdbc97, then f82e98082). Still owed: the live save, the owner's screenshot pass (the save's steps in the shared window, the narrow card, the failed card and flyout, the filter note), and the P4 questions in the loop report.
+R1 to R3 and S1 to S10 built and gated, each its own commit (af7787e66 to 11ec0c873, then 31902ce8c). Still owed: the live save, the owner's screenshot pass (the save's steps in the shared window, the narrow card, the failed card and flyout, the filter note), and the P4 questions in the loop report.

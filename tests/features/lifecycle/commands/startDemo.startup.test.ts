@@ -71,17 +71,34 @@ afterEach(() => {
 });
 
 describe('the guards', () => {
-    it('a second call while one is running returns at once and does not queue', async () => {
+    // Its caller answers from what it left, so it answered that the demo did not start (AI-91).
+    it('a second call while one is running waits for it, and starts nothing of its own', async () => {
         // The first run parks on the startup poll; the second must not even read the project.
         mockCommandExecutor.isPortAvailable.mockReset().mockResolvedValue(true);
         const first = command.execute();
         await jest.advanceTimersByTimeAsync(10);
 
-        await command.execute();
+        let secondDone = false;
+        const second = command.execute().then(() => (secondDone = true));
+        await jest.advanceTimersByTimeAsync(10);
+        expect(secondDone).toBe(false);
 
-        expect(harness.mockStateManager.getCurrentProject).toHaveBeenCalledTimes(1);
         await jest.advanceTimersByTimeAsync(40000);
-        await first;
+        await Promise.all([first, second]);
+        expect(harness.mockStateManager.getCurrentProject).toHaveBeenCalledTimes(1);
+    });
+
+    // Whoever asked for the start waited for an OK on a notice nobody had read (AI-91).
+    it('ends when it gave up on the server, with its warning still unread', async () => {
+        mockCommandExecutor.isPortAvailable.mockReset().mockResolvedValue(true);
+        mockWindow.showWarningMessage = jest.fn().mockReturnValueOnce(new Promise(() => undefined));
+        let done = false;
+        void command.execute().then(() => (done = true));
+
+        await jest.advanceTimersByTimeAsync(40000);
+
+        expect(mockWindow.showWarningMessage).toHaveBeenCalled();
+        expect(done).toBe(true);
     });
 
     it('does not create a project when the SC declines the offer', async () => {

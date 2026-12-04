@@ -53,6 +53,6 @@ never throws, and logs a kind that would not delete by name only. It runs from
   workspace Adobe refused to delete keeps it.
 
 ## Shipped so far
-- 2026-10-01  fix(projects): deleting a project deletes its secrets from SecretStorage (`252484b7b`)
-- 2026-10-02  fix(projects): a project's secrets follow it through rename and integration removal (`109da5799`)
+- 2026-10-01  fix(projects): deleting a project deletes its secrets from SecretStorage (`ff874997d`)
+- 2026-10-02  fix(projects): a project's secrets follow it through rename and integration removal (`1cbc8ab11`)
 - 2026-11-20  Released in v1.0.0-beta.153

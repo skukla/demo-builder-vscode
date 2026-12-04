@@ -13,6 +13,8 @@ every storefront's (`alwaysIncluded`) and the package's own (`nativeForPackages`
 Its Custom Libraries group shows even when there are none, with the link to add
 one in Settings. Both screens follow the setting while open: a custom library
 added or removed in Settings appears or disappears without reopening the screen.
+Configure also lists one the project has that the setting no longer names, so it can
+be unticked (EDS-85).
 
 The shape is in `src/types/blockLibraries.ts` and the schema beside the registry.
 
@@ -23,8 +25,9 @@ project's code, not a runtime dependency. That is deliberate: an EDS storefront
 serves its blocks from GitHub, so a block that is not committed does not exist as far
 as the edge is concerned.
 
-The consequence is that updating a library later does not update projects already
-created from it. They have their own copy, and that copy is now theirs to change.
+The consequence is that a newer version of a library reaches an existing project only
+when somebody applies its update there (next section). Until then the project keeps its
+own copy, which is the SC's to change.
 
 Installing copies block folders and nothing else. The DA.live block list is built
 from the storefront's block folders and pages
@@ -54,12 +57,61 @@ setup saved them onto whichever project was open, so a project created before th
 can lack its record: its next update check offers each selected library once, and
 applying it records it (EDS-37).
 
+**One that can't be read holds up only its own blocks** (EDS-85). Creation, a reset and an
+update leave a library out when its repository can't be read, and install the rest. It is not
+recorded as installed (a reset forgets the record it had), so Check for Updates offers it. Where an install or update of it fails
+because the repository or its branch can't be found, the line names the repository and the two ways
+out: remove the library in Configure, or get access.
+
+## What an update does
+
+Until EDS-91 (beta.154) an update only added blocks the storefront did not have, so a fixed
+block never reached an existing project. It now also replaces the blocks the SC has not touched.
+
+- **A block is replaced only with proof it is the library's own.** Its files must be exactly the
+  library's files at some commit: the newest, the recorded one, or one of the last 30 that changed
+  that block, compared by git blob sha. A file Demo Builder's own code fixes changed after the copy
+  counts as the library's, and the new version gets the same fixes in the same commit. Files the new
+  version dropped are deleted.
+- **A block the SC changed stays, and so does one that can't be judged.** One edited, added or
+  deleted file makes the whole block theirs. The Updates window and `apply_updates`
+  (`categories.addon.leftOut`) name each one and why ("quote (changed since it was added)").
+- **The setting** (`demoBuilder.blockLibraries.syncBehavior`). Ask First asks in the Updates window; an
+  agent's `apply_updates` needs no second question, because the SC has confirmed that call in VS Code
+  (EDS-112). With those confirmations off (`demoBuilder.ai.requireAgentConsent`) nobody was asked, so
+  the blocks stay. Automatic asks nothing. Off changes no block, and both surfaces say the library was left.
+- **Only the blocks in the record.** A block folder of the SC's own that shares a name with one in
+  the library is not touched.
+- **One commit on `main` for the replaced blocks and files** ("chore: update Bodea Blocks (2 blocks and 1 file)"), and
+  after it one for any new blocks ("chore: add ..."). The replaced blocks are checked again in the
+  very commit theirs is built on, and the update stops if one changed in the meantime. To undo a
+  replacement, revert its commit on GitHub; Demo Builder has no button for it yet
+  (`.rptc/backlog/2026-10-21-undo-a-storefront-update.md`).
+- **A brand's own files come with its library** (EDS-113). Bodea's theme, scripts and data
+  (`brandAssets` in `demo-packages.json`) are in the same repository as Bodea Blocks, so that library's
+  update brings them, each judged like a block of one file. One the storefront never had is added;
+  one the SC took out stays out, told apart by the storefront's own git history. A link in
+  `head.html` goes in with the file the update adds, and all of them when they never came (creation and a
+  reset go on when that one write fails); a link the SC took out stays out. Each
+  file brought or left is named. An imported project's code is the sender's, so its update, like its
+  reset, brings none. `tests/templates/brand-assets-library.test.ts` holds every brand to having its
+  files in the repository of its own library.
+- **Images and fonts are copied as they are.** Until EDS-91 a copy was written as text, which broke
+  them. A block whose only difference is such a broken copy is offered the update, which mends it.
+- **A project wrongly recorded as up to date is offered the update.** Older updates moved
+  `commitSha` on and replaced nothing. `installedBlockLibraries[].blocksCommit` is the commit the
+  block files were last brought to; while it differs from `commitSha`, the check compares the blocks,
+  and offers the library only when it would replace one.
+
+The plan is `blockLibraryReplace.ts` (reads only); `updateCore.ts` commits it.
+
 ## Removing a library from a storefront
 
 Unticking a library on Configure's Block Libraries tab and saving records the choice.
 The notification that follows names the library, and its action removes what that
-library added (EDS-39). A library ticked there is installed by the same action. Edit,
-Check for Updates and the agent tools do not remove anything.
+library added (EDS-39). A library ticked there is installed by the same action. An agent
+removes a custom library with `remove_custom_block_library`, which runs the same two steps
+for that one library. Edit and Check for Updates do not remove anything.
 
 Removal takes out only what the library's record says it added, and only what is
 still as the library added it:
@@ -93,9 +145,9 @@ still as the library added it:
 - **Native libraries are never removed.** Their card is locked, and a record for one
   is never treated as unselected.
 
-A library updated through Check for Updates after it was installed has a newer
-`commitSha` than the block files it copied, because an update only adds. If the
-library changed those blocks upstream, they no longer match and are left in place.
+A library last updated before beta.154 can have a newer `commitSha` than its block files.
+Blocks the library has changed since no longer match, so removal leaves them in place.
+Applying the library's update first brings them to the recorded commit.
 
 ## A block in DA.live's authoring picker
 

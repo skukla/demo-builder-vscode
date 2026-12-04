@@ -19,6 +19,7 @@
 
 import { ensureProjectOrgContext, type OrgContextAuthManager } from './ensureProjectOrgContext';
 import { ensureAdobeIOAuth, type AdobeAuthManager } from '@/core/auth/adobeAuthGuard';
+import type { PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -46,7 +47,7 @@ export async function ensureProjectAdobeContext(options: {
     project: Project;
     logger: Logger;
     logPrefix?: string;
-    warningMessage?: string;
+    warningMessage?: PlainText;
 }): Promise<ProjectAdobeContextResult> {
     const { authManager, project, logger, logPrefix, warningMessage } = options;
 

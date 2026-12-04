@@ -8,6 +8,7 @@
  */
 
 import { FIX_WITH_AI } from '@/core/utils/fixWithAi';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -24,8 +25,8 @@ const LEAVE_IT = 'Leave It As It Is';
 const USE_THE_UPDATE = 'Use Update';
 const KEEP_FOR_LATER = 'Keep It for Later';
 const DROP_THE_FIX = 'Drop the Fix';
-const REPLACE_BLOCKS = 'Replace Blocks';
-const KEEP_BLOCKS = 'Keep My Blocks';
+const REPLACE_BLOCKS = plain('Replace Blocks');
+const KEEP_BLOCKS = plain('Keep My Blocks');
 const STOP_AND_UPDATE = 'Stop and Update';
 const SKIP = 'Skip';
 
@@ -34,13 +35,10 @@ export const questionsInModal: UpdateQuestions = {
     async onClash(project: Project, { canReset }: ClashQuestion): Promise<ClashAnswer> {
         // The owner's words (2026-10-24): no file names, the AI is handed those. The project
         // is named for the notification this falls back to.
-        const lines = [
-            `This update changes something that was already edited in ${getProjectDisplayName(project)}'s ` +
-                `storefront. Use AI to keep both changes. ${whenItGoesLiveSentence(agentConsentRequired())}`,
-            ...(canReset ? ['Or use the update and drop those edits.'] : []),
-        ];
+        const first = plainLine`This update changes something that was already edited in ${plainName(getProjectDisplayName(project))}'s storefront. Use AI to keep both changes. ${whenItGoesLiveSentence(agentConsentRequired())}`;
+        const message = canReset ? plainLine`${first}\nOr use the update and drop those edits.` : first;
         const answer = await askDuringOperation(
-            { title: 'The update clashes with your edits', message: lines.join('\n') },
+            { title: plain('The update clashes with your edits'), message },
             FIX_WITH_AI,
             LEAVE_IT,
             ...(canReset ? [USE_THE_UPDATE] : []),
@@ -50,11 +48,9 @@ export const questionsInModal: UpdateQuestions = {
     },
     async onUnfinished(project: Project, _reason: string): Promise<UnfinishedAnswer> {
         // The reason is the AI's to act on, not the SC's (owner, 2026-10-24).
-        const message =
-            `The AI didn't finish fixing ${getProjectDisplayName(project)}'s storefront. You can have it keep ` +
-            'going, pick it up later from Check for Updates, or drop it and skip this update.';
+        const message = plainLine`The AI didn't finish fixing ${plainName(getProjectDisplayName(project))}'s storefront. You can have it keep going, pick it up later from Check for Updates, or drop it and skip this update.`;
         const answer = await askDuringOperation(
-            { title: 'The fix is not finished', message },
+            { title: plain('The fix is not finished'), message },
             FIX_WITH_AI,
             KEEP_FOR_LATER,
             DROP_THE_FIX,
@@ -67,10 +63,8 @@ export const questionsInModal: UpdateQuestions = {
         // it says what each answer does (owner, 2026-10-21).
         const answer = await askDuringOperation(
             {
-                title: 'Replace the Blocks?',
-                message:
-                    `"${REPLACE_BLOCKS}" puts in the new versions, and any edits you made to these blocks are lost. ` +
-                    `"${KEEP_BLOCKS}" leaves them as they are.`,
+                title: plain('Replace the Blocks?'),
+                message: plainLine`"${REPLACE_BLOCKS}" puts in the new versions. A block or brand file you edited stays as it is. "${KEEP_BLOCKS}" leaves them all as they are.`,
             },
             REPLACE_BLOCKS,
             KEEP_BLOCKS,
@@ -105,7 +99,7 @@ export async function stopRunningDemos(
     for (const project of projectsOf(selections).filter((p) => p.status === 'running')) {
         const name = getProjectDisplayName(project);
         const answer = await askDuringOperation(
-            { title: 'Stop the Demo to Update It?', message: `${name} is running. Stop it to update it?` },
+            { title: plain('Stop the Demo to Update It?'), message: plainLine`${plainName(name)} is running. Stop it to update it?` },
             STOP_AND_UPDATE,
             SKIP,
         );

@@ -7,6 +7,8 @@
  * @module features/data-installer/services/acoExport/acoStoreReads
  */
 
+import { storeRefused } from '../demoBuilderEngine/storeAccess';
+import { PlainError, type PlainText } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type {
     CommerceAttributeOption,
@@ -22,10 +24,10 @@ import type { CommerceGet } from '@/types/commerceWire';
 /** The project's Commerce GET: store-wide when no store view is named, else through that one. */
 export type AcoCommerce = (storeView?: string) => Promise<CommerceGet | { refusal: string }>;
 
-/** An export that cannot go ahead, in words an SC can act on. */
-export class AcoExportError extends Error {
-    constructor(message: string) {
-        super(message);
+/** An export that cannot go ahead, in words an SC can act on; `raw` keeps any raw text for the log. */
+export class AcoExportError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'AcoExportError';
     }
 }
@@ -100,7 +102,10 @@ export class AcoStoreReads {
             this.views.set(
                 key,
                 this.commerce(storeView).then((answer) => {
-                    if (typeof answer !== 'function') throw new AcoExportError(answer.refusal);
+                    // The refusal is in words for agents: the export says it in ours (`storeRefused`).
+                    if (typeof answer !== 'function') {
+                        throw new AcoExportError(storeRefused(answer.refusal), answer.refusal);
+                    }
                     return answer;
                 }),
             );

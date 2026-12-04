@@ -12,9 +12,12 @@
  */
 
 import { resolveComponentTarget } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
+import { erpDowntimeSentence } from '@/features/app-builder/services/erpDowntime';
 import {
     callErpApi,
     deriveErpActionUrl,
@@ -45,7 +48,7 @@ export type ErpRow = AppBuilderComponentState & { id: string };
 /** What an ERP verb is sent: the integration's id, and which of its ERPs when it serves several. */
 export interface ErpCallPayload {
     id?: string;
-    /** An ERP's component id (`demo-erp-2`) or its list id (`kukla`, as get_erp_status answers it); absent = the integration's first. */
+    /** An ERP's component id (`demo-erp-2`) or its list id (`acme`, as get_erp_status answers it); absent = the integration's first. */
     erp?: string;
 }
 
@@ -59,7 +62,7 @@ export interface ErpCallPayload {
 export async function openErpCall(
     context: HandlerContext,
     payload: ErpCallPayload | undefined,
-    needsAuthFor: string,
+    needsAuthFor: PlainText,
 ): Promise<ErpCall | { error: HandlerResponse }> {
     const target = await resolveComponentTarget(context, payload?.id);
     if (!target.ok) return { error: target.error };
@@ -69,13 +72,13 @@ export async function openErpCall(
         return {
             error: {
                 success: false,
-                error: `Integration "${id}" not found.`,
+                error: plainLine`Integration "${plainName(id)}" not found.`,
                 code: ErrorCode.PROJECT_NOT_FOUND,
             },
         };
     }
     if (!deriveErpActionUrl(integration.deployedUrls, 'status')) {
-        const error = `"${integration.name ?? id}" has no ERP (it deploys no erp actions).`;
+        const error = plainLine`"${plainName(integration.name ?? id)}" has no ERP (it deploys no erp actions).`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     const auth = await resolveAppManagementAuth(project, ServiceLocator.getAuthenticationService());
@@ -83,7 +86,7 @@ export async function openErpCall(
         return {
             error: {
                 success: false,
-                error: `Adobe sign-in required to ${needsAuthFor}.`,
+                error: plainLine`Adobe sign-in required to ${needsAuthFor}.`,
                 code: ErrorCode.AUTH_REQUIRED,
             },
         };
@@ -98,7 +101,7 @@ export async function openErpCall(
         : erps[0];
     if (named && !erp) {
         const listed = erps.map((row) => row.id).join(', ') || 'none';
-        const error = `"${integration.name ?? id}" serves no ERP "${named}" (its ERPs: ${listed}).`;
+        const error = plainLine`"${plainName(integration.name ?? id)}" serves no ERP "${plainName(named)}" (its ERPs: ${plainName(listed)}).`;
         return { error: { success: false, error, code: ErrorCode.CONFIG_INVALID } };
     }
     return { id, project, integration, auth, erp, erps };
@@ -122,32 +125,32 @@ export async function callOwnErp(
     context: HandlerContext,
     payload: ErpCallPayload | undefined,
     request: ErpRouteRequest,
-    verb: string,
+    verb: PlainText,
 ): Promise<{ call: ErpCall; erp: ErpRow; body: unknown } | { error: HandlerResponse }> {
     const call = await openErpCall(context, payload, verb);
     if ('error' in call) return call;
     const erp = call.erp;
     if (!erp) {
-        const error = `"${call.id}" has no ERP in this project.`;
+        const error = plainLine`"${plainName(call.id)}" has no ERP in this project.`;
         return { error: { success: false, error, code: ErrorCode.INVALID_OPERATION } };
     }
     const { method, route, body } = request;
     try {
         const answer = await callErpApi(erp.deployedUrls, call.auth, method, route, body);
         if ('refusal' in answer) {
-            return {
-                error: { success: false, error: answer.refusal, code: ErrorCode.CONFIG_INVALID },
-            };
+            const { refusal, agentDetail } = answer;
+            return { error: { success: false, error: refusal, ...(agentDetail ? { agentDetail } : {}), code: ErrorCode.CONFIG_INVALID } };
         }
         if (!answer.ok) {
-            const said = `${answer.status} for ${method} ${route}: ${answer.detail}`;
-            return { error: { success: false, error: `The ERP answered ${said}` } };
+            // The ERP's own answer goes to the agent and the log; the screen gets our sentence.
+            const answered = `The ERP answered ${answer.status} for ${method} ${route}: ${answer.detail}`;
+            const down = erpDowntimeSentence(answer, erp.name ?? erp.id);
+            if (down) return { error: stoppedWith(context, down, answered) };
+            return { error: failedInWords(context, plain("The ERP didn't accept the request"), answered) };
         }
         return { call, erp, body: answer.body };
     } catch (error) {
-        return {
-            error: { success: false, error: `Could not reach the ERP: ${errorText(error)}` },
-        };
+        return { error: failedInWords(context, plain('Could not reach the ERP'), error) };
     }
 }
 
@@ -179,11 +182,13 @@ export function shapeErpRow(erp: ErpCall['erp']) {
     };
 }
 
-/** A reason as a sentence: ending in a full stop, whether or not it came with one. */
-export function sentence(text: string): string {
-    return /[.!?]$/u.test(text) ? text : `${text}.`;
+/** A step that stopped: our sentence for the screen, the raw words to the log and an agent. */
+export function stoppedWith(context: HandlerContext, error: PlainText, reason: string | undefined): { success: false; error: PlainText; agentDetail?: string } {
+    if (reason) context.logger.warn(`[ERP] ${reason}`);
+    return { success: false, error, ...(reason ? { agentDetail: reason } : {}) };
 }
 
 export function errorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
+

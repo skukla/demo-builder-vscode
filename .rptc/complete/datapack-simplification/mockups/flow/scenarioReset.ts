@@ -23,7 +23,7 @@ export interface ListedProject {
 
 /** The projects on this computer (J1's website rows name the same ones). */
 export const PROJECTS: ListedProject[] = [
-    { name: 'Kukla Luma', repo: 'acme-demos/kukla-luma', pack: DEMO_PACK },
+    { name: 'Acme Luma', repo: 'acme-demos/acme-luma', pack: DEMO_PACK },
     { name: 'Luma Test', repo: 'acme-demos/luma-test', pack: null },
     { name: 'Bodea', repo: 'acme-demos/bodea', pack: OTHER_PACK },
 ];

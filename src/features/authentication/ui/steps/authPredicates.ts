@@ -12,7 +12,7 @@ export interface AuthPredicateState {
     isChecking: boolean;
     isAuthenticated?: boolean;
     tokenExpiringSoon?: boolean;
-    error?: string;
+    error?: 'network' | 'timeout' | 'failed';
 }
 
 /**

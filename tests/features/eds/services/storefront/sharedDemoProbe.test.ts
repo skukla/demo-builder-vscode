@@ -85,7 +85,7 @@ function edsFiles(extra: Record<string, string> = {}): Record<string, string> {
 }
 
 const BODEA: FakeRepo = {
-    repo: 'skukla/kukla-bodea',
+    repo: 'skukla/acme-bodea',
     files: edsFiles({
         'fstab.yaml': BODEA_FSTAB,
         'config.json': BODEA_CONFIG_JSON,
@@ -98,17 +98,17 @@ describe('probeSharedDemo', () => {
     beforeEach(() => jest.clearAllMocks());
 
     it('reads a Demo Builder-generated EDS storefront: content site, codes, B2B, published pages', async () => {
-        const result = await probeSharedDemo(deps(BODEA), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(BODEA), 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result).toEqual({
             outcome: 'read',
-            fullName: 'skukla/kukla-bodea',
+            fullName: 'skukla/acme-bodea',
             defaultBranch: 'main',
             isTemplate: false,
             kind: 'eds',
             // The row always names its index path: recorded from the lookup, here the first path.
-            contentSource: { org: 'skukla', site: 'kukla-bodea', indexPath: '/full-index.json' },
+            contentSource: { org: 'skukla', site: 'acme-bodea', indexPath: '/full-index.json' },
             contentPublished: { indexFound: true, pageCount: 3 },
             storeCodes: { websiteCode: 'bodea', storeCode: 'bodea_store', storeViewCode: 'bodea_us' },
             b2b: 'on',
@@ -137,7 +137,7 @@ describe('probeSharedDemo', () => {
     });
 
     it('records no lineage and no boilerplate when neither is there to read', async () => {
-        const result = await probeSharedDemo(deps(BODEA), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(BODEA), 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result).not.toHaveProperty('lineage');
@@ -146,42 +146,42 @@ describe('probeSharedDemo', () => {
 
     it('probes the index the pipeline copies from, and only that', async () => {
         const d = deps(BODEA);
-        await probeSharedDemo(d, 'skukla', 'kukla-bodea', logger);
+        await probeSharedDemo(d, 'skukla', 'acme-bodea', logger);
 
         expect(d.fetchImpl).toHaveBeenCalledTimes(1);
         expect(d.fetchImpl).toHaveBeenCalledWith(
-            'https://main--kukla-bodea--skukla.aem.live/full-index.json',
+            'https://main--acme-bodea--skukla.aem.live/full-index.json',
             expect.objectContaining({ method: 'GET' }),
         );
     });
 
     it("tries the paths the shipped brands publish under, and records the one that answers on the row's content source", async () => {
-        // The real kukla-bodea site (2026-09-12): no full-index.json, a sitemap.json.
+        // The real acme-bodea site (2026-09-12): no full-index.json, a sitemap.json.
         const d = deps({ ...BODEA, index: { ok: true, data: [{}, {}], path: '/sitemap.json' } });
-        const result = await probeSharedDemo(d, 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(d, 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(d.fetchImpl).toHaveBeenCalledTimes(2);
         expect(d.fetchImpl).toHaveBeenLastCalledWith(
-            'https://main--kukla-bodea--skukla.aem.live/sitemap.json',
+            'https://main--acme-bodea--skukla.aem.live/sitemap.json',
             expect.objectContaining({ method: 'GET' }),
         );
-        expect(result.contentSource).toEqual({ org: 'skukla', site: 'kukla-bodea', indexPath: '/sitemap.json' });
+        expect(result.contentSource).toEqual({ org: 'skukla', site: 'acme-bodea', indexPath: '/sitemap.json' });
         expect(result.contentPublished).toEqual({ indexFound: true, pageCount: 2 });
     });
 
     it('reads a stated index path as stated, without trying the others', async () => {
         const d = deps({
             ...BODEA,
-            files: edsFiles({ 'demo.demo-builder.json': JSON.stringify({ kind: 'demo', version: 1, name: 'B', contentSource: { org: 'skukla', site: 'kukla-bodea', indexPath: '/pages.json' } }) }),
+            files: edsFiles({ 'demo.demo-builder.json': JSON.stringify({ kind: 'demo', version: 1, name: 'B', contentSource: { org: 'skukla', site: 'acme-bodea', indexPath: '/pages.json' } }) }),
             index: { ok: false },
         });
-        const result = await probeSharedDemo(d, 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(d, 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(d.fetchImpl).toHaveBeenCalledTimes(1);
         expect(d.fetchImpl).toHaveBeenCalledWith(
-            'https://main--kukla-bodea--skukla.aem.live/pages.json',
+            'https://main--acme-bodea--skukla.aem.live/pages.json',
             expect.objectContaining({ method: 'GET' }),
         );
         expect(result.contentPublished).toEqual({ indexFound: false });
@@ -211,10 +211,10 @@ describe('probeSharedDemo', () => {
 
     it('reads a B2C boilerplate as B2B off, from its dependencies', async () => {
         const b2c: FakeRepo = {
-            repo: 'skukla/kukla-bodea',
+            repo: 'skukla/acme-bodea',
             files: edsFiles({ 'package.json': packageJson(B2C_DEPENDENCIES) }),
         };
-        const result = await probeSharedDemo(deps(b2c), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(b2c), 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result.b2b).toBe('off');
@@ -222,8 +222,8 @@ describe('probeSharedDemo', () => {
     });
 
     it('is unknown on B2B when neither config.json nor package.json can be read', async () => {
-        const bare: FakeRepo = { repo: 'skukla/kukla-bodea', files: edsFiles() };
-        const result = await probeSharedDemo(deps(bare), 'skukla', 'kukla-bodea', logger);
+        const bare: FakeRepo = { repo: 'skukla/acme-bodea', files: edsFiles() };
+        const result = await probeSharedDemo(deps(bare), 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result.b2b).toBe('unknown');
@@ -246,10 +246,10 @@ describe('probeSharedDemo', () => {
 
     it('names what is missing when a populated repository is neither kind', async () => {
         const other: FakeRepo = {
-            repo: 'skukla/kukla-bodea',
+            repo: 'skukla/acme-bodea',
             files: { 'head.html': '<x>', 'package.json': packageJson(['react']) },
         };
-        const result = await probeSharedDemo(deps(other), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(other), 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result.kind).toBe('not-a-storefront');
@@ -258,9 +258,9 @@ describe('probeSharedDemo', () => {
 
     it('says an empty repository is empty', async () => {
         const result = await probeSharedDemo(
-            deps({ repo: 'skukla/kukla-bodea', files: {}, emptyRepo: true }),
+            deps({ repo: 'skukla/acme-bodea', files: {}, emptyRepo: true }),
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             logger,
         );
 
@@ -311,10 +311,10 @@ describe('probeSharedDemo', () => {
         });
         d.publicReaders = { repoOps: { getRepository: signedIn }, fileOps: d.fileOps };
 
-        const result = await probeSharedDemo(d, 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(d, 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
-        expect(result.fullName).toBe('skukla/kukla-bodea');
+        expect(result.fullName).toBe('skukla/acme-bodea');
         expect(d.publicReaders.repoOps.getRepository).toHaveBeenCalled();
     });
 
@@ -334,11 +334,11 @@ describe('probeSharedDemo', () => {
 
     it('is unreadable when a canonical file cannot be read, rather than guessing', async () => {
         const flaky: FakeRepo = {
-            repo: 'skukla/kukla-bodea',
+            repo: 'skukla/acme-bodea',
             files: edsFiles(),
             throwOn: ['404.html'],
         };
-        const result = await probeSharedDemo(deps(flaky), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(flaky), 'skukla', 'acme-bodea', logger);
 
         expect(result.outcome).toBe('unreadable');
     });
@@ -347,7 +347,7 @@ describe('probeSharedDemo', () => {
         const result = await probeSharedDemo(
             deps({ ...BODEA, index: { ok: false } }),
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             logger,
         );
 
@@ -370,7 +370,7 @@ describe('probeSharedDemo', () => {
         };
         const d = deps(withFile);
 
-        const result = await probeSharedDemo(d, 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(d, 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result.description?.name).toBe('Bodea by Steve');
@@ -391,7 +391,7 @@ describe('probeSharedDemo', () => {
             ...BODEA,
             files: { ...BODEA.files, 'demo.demo-builder.json': '{not json' },
         };
-        const result = await probeSharedDemo(deps(broken), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(broken), 'skukla', 'acme-bodea', logger);
 
         assertOutcome(result, 'read');
         expect(result.description).toBeUndefined();
@@ -437,9 +437,9 @@ describe('probeSharedDemo', () => {
                 },
             }),
         ];
-        const fork: FakeRepo = { repo: 'skukla/kukla-bodea', files: edsFiles() };
+        const fork: FakeRepo = { repo: 'skukla/acme-bodea', files: edsFiles() };
 
-        const result = await probeSharedDemo(deps(fork, catalog), 'skukla', 'kukla-bodea', logger);
+        const result = await probeSharedDemo(deps(fork, catalog), 'skukla', 'acme-bodea', logger);
 
         expect(result.outcome).toBe('read');
     });

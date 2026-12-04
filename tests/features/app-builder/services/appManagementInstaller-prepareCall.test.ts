@@ -43,7 +43,7 @@ describe('prepareAppManagementCall', () => {
             'install',
         );
 
-        expect(inputs).toEqual({ error: 'This project has no Commerce backend (found "none").' });
+        expect(inputs).toEqual({ error: 'This project has no Commerce backend the app can be connected to.' });
         expect(getAuth).not.toHaveBeenCalled();
     });
 
@@ -55,7 +55,7 @@ describe('prepareAppManagementCall', () => {
         const inputs = await prepareAppManagementCall(project, 'app', getAuth, 'uninstall');
 
         expect(inputs).toEqual(buildAppData(project, 'app'));
-        expect(inputs).toEqual({ error: expect.stringContaining('workspaceName') });
+        expect(inputs).toEqual({ error: expect.stringContaining('workspace name') });
         expect(getAuth).not.toHaveBeenCalled();
     });
 
@@ -67,7 +67,7 @@ describe('prepareAppManagementCall', () => {
             const inputs = await prepareAppManagementCall(paasProject(), 'app', getAuth, verb);
 
             expect(inputs).toEqual({
-                error: `No Adobe sign-in is available to authenticate the ${verb} call.`,
+                error: `Sign in to Adobe to ${verb} the app.`,
             });
         },
     );

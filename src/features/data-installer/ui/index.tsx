@@ -35,7 +35,7 @@ import '@/core/ui/styles/integration-cards.css';
 import '@/core/ui/styles/modal.css';
 // Step/form scaffolding shared with the wizard and Configure.
 import '@/core/ui/styles/step-scaffold.css';
-// The shared UI vocabulary — 19 small families. Seven of the eight entries.
+// The shared UI vocabulary — small families most entries import.
 import '@/core/ui/styles/shared-ui.css';
 // .db-* — the shared detail drawer.
 import '@/core/ui/styles/drawer.css';

@@ -22,11 +22,12 @@ import { PackSetupStepDialog } from '../components/PackSetupStepDialog';
 import { PackSetupStepLine } from '../components/PackSetupStepLine';
 import { type DataInstallerFailure, useDataInstallerRequest } from './useDataInstallerRequest';
 import { useOpenAdmin } from './useOpenAdmin';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 import type { DatapackId } from '@/types/datapack';
 
 /** A Check whose request gave up: the extension may still have finished and recorded it. */
-export const CHECK_NO_ANSWER = 'The check timed out. Press Check again.';
+export const CHECK_NO_ANSWER = plain('The check timed out. Press Check again.');
 
 /** What the catalog mounts: the flyout's line, and the dialog beside the flyout. */
 export interface PackSetupStepView {
@@ -37,7 +38,7 @@ export interface PackSetupStepView {
 const NONE: PackSetupStepView = { line: null, dialog: null };
 
 /** Why a Check could not say, in the SC's words: the handler's own sentence, never transport text. */
-function failureText(failure: DataInstallerFailure | null): string | undefined {
+function failureText(failure: DataInstallerFailure | null): PlainText | undefined {
     if (!failure) return undefined;
     return failure.unanswered ? CHECK_NO_ANSWER : failure.message;
 }

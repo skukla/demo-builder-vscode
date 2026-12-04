@@ -9,6 +9,7 @@
 
 import './appBuilderComponentRunner.runtimeMock';
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 
 jest.setTimeout(5000);
@@ -102,13 +103,14 @@ describe("an added ERP's event delivery", () => {
 
     it('deploys with nothing added and says why, when there is nothing to give', async () => {
         const project = erpDeployed(createProject());
-        const note = "Contoso ERP's events will wait in its own outbox: the integration has no event address yet.";
-        const { deps } = wired({ env: {}, note });
+        const note = plain("Contoso ERP's events will wait in its own outbox: the integration has no event address yet.");
+        const { deps } = wired({ env: {}, note, reason: 'no credential' });
 
         const result = await deployAppBuilderComponent(project, 'demo-erp-2', deps);
 
         expect(result.success).toBe(true);
         expect(result.warnings).toContain(note);
+        expect(result.agentDetail).toBe('no credential');
         const [[, , , , opts]] = (deps.deployApp as jest.Mock).mock.calls as DeployCall[];
         expect(opts.extraEnv ?? {}).not.toHaveProperty('EVENTS_WEBHOOK_URL');
     });

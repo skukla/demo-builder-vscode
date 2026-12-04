@@ -194,8 +194,8 @@ Reset and delete:
 - Reset and delete use the approved `ProjectsBatchModal`, unchanged; no Commerce radio (J7-2,
   owner 2026-11-12: "We already have a modal experience we've approved for mass action, deletes,
   and resets.").
-- One project opens the same batch window with one row, titled by name: "Reset Kukla Luma?",
-  "Delete Kukla Luma?", replacing today's VS Code dialogs (J7-1, owner 2026-11-12: "Yes").
+- One project opens the same batch window with one row, titled by name: "Reset Acme Luma?",
+  "Delete Acme Luma?", replacing today's VS Code dialogs (J7-1, owner 2026-11-12: "Yes").
 - No Datapack Changes step: when datapacks have changes, the button runs into the "Save Your
   Changes First?" question used by Switch and Uninstall, as one window with one row per datapack,
   buttons "Reset Without Saving", "Cancel", "Save and Reset" (J7-2, owner 2026-11-12: "Yes, but
@@ -383,7 +383,7 @@ An audit found five walk answers that contradicted earlier decisions. The owner'
   rule 14) goes into the batch-run slice; the always-save setting's description is rewritten.
 - The save window's "My Luma is saved first (your setting)." line goes (J2-3: the setting was
   removed from the save question as clutter; rule 3: say a fact once). The run row's "Saved to My Luma."
-  stays as the one place it is said, after the fact. Undoes part of D3 (built in 2a7ab54c9).
+  stays as the one place it is said, after the fact. Undoes part of D3 (built in 831e77f25).
 - The stopped-switch line is "My Luma was uninstalled." only (rules 5 and 6: the title names the goal,
   and a line does not explain the button beside it).
 - With an update available, the flyout's main button is "Update Luma"; Restore is not the main action
@@ -456,7 +456,7 @@ An audit found five walk answers that contradicted earlier decisions. The owner'
   orders end Closed, nothing reaches an ERP, a second Clear changes nothing (J1-3b build item).
 - **One-project reset and delete still use VS Code dialogs today**. Decided to become the batch
   window titled by name (J7-1); the prototype still shows the product's "Reset 1 Project?" title.
-- **RESOLVED (c65799909, 2026-11-13; confirmed 2026-11-14): the batch window grows when its questions replace the read wait.** Measured in the J7
+- **RESOLVED (191c8c4c3, 2026-11-13; confirmed 2026-11-14): the batch window grows when its questions replace the read wait.** Measured in the J7
   prototype, which renders the product's own `ProjectsBatchModal`: Reset 3 Projects opened at 319px
   and grew to 446px (the panel's size readout, 2026-11-12). A rule 14 failure in the product, to fix
   in the build.
@@ -497,7 +497,7 @@ An audit found five walk answers that contradicted earlier decisions. The owner'
 - "My Luma (install failed)" on the dashboard, became the bare name with the hover (J6-4).
 - Reset over a prototype batch window with a Commerce radio, became the product's
   `ProjectsBatchModal` unchanged (J7-2).
-- "Reset 1 Project?" for one project, became "Reset Kukla Luma?" (J7-1).
+- "Reset 1 Project?" for one project, became "Reset Acme Luma?" (J7-1).
 - The batch "Datapack Changes" step, became the Switch and Uninstall save question (J7-2).
 - "Saved as My Bodea" as plain text, became an editable name field on every row (J7-2).
 - The column heading "Save Changes To", became "Save As" (J7-2).

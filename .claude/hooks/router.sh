@@ -5,7 +5,7 @@
 # payload, parse it with python3, match a pattern, drop a session marker, print a
 # message, exit 2. `reuse-first-router` and `webview-test-skill-router` were
 # character-identical apart from a `case` pattern, a marker name and the message.
-# Bash carried two separate entries, so every Bash call spawned two processes and
+# Bash was listed twice, so every Bash call spawned two processes and
 # parsed the same JSON twice.
 #
 # Rules now live in `rules/*.rule` and declare only what differs. Adding a guard
@@ -68,6 +68,12 @@ case "$payload" in
     *Descriptors.ts*|*mcp-server.ts*) ;;
     # 21-push-no-verify. NECESSARY: the rule only fires on a push.
     *"git push"*) ;;
+    # 22-toolbox-scripts. The script paths are already admitted by `.mjs` and `scripts/`;
+    # the npm spellings carry neither, so they need their own tokens (`npm run -` admits a
+    # flag before the script name, as in `npm run --silent ledger`; the quote forms admit a
+    # quoted script name, whose double quote arrives JSON-escaped as \").
+    *"npm run ledger"*|*plain:words*|*"npm run -"*|*ledger.py*) ;;
+    *"npm run '"*|*'npm run \"'*) ;;
     # 38/39/42/43/44/49 (added 2026-09-10). The four directory tokens are the kinds
     # 49-god-file has a limit for, and they also admit 42/43/44, whose files all sit
     # under services/. Broad on purpose: correctness before the ~55ms python parse
@@ -106,12 +112,26 @@ print("\x1f".join([
     g(ti.get("file_path")),
     g(ti.get("content")) or g(ti.get("new_string")),
     g(o.get("session_id")) or "nosession",
+    # The command with its line breaks kept, as \x1e, for jest_fact below.
+    g((ti.get("command") or "").replace("\n", "\x1e")),
 ]))
 ' 2>/dev/null) || exit 0
 [ -z "$fields" ] && exit 0
 
-IFS=$'\037' read -r TOOL CMD FILE CONTENT SESSION <<<"$fields"
+IFS=$'\037' read -r TOOL CMD FILE CONTENT SESSION CMD_LINES <<<"$fields"
 [ -n "$SESSION" ] || SESSION=nosession
+
+# True when jestCommand.py says FACT (test-run, pager or redirect) of this command. Rules 10,
+# 11 and 15 ask it, so the three agree on what running jest means. Read once, and only for a
+# command that could start jest.
+JEST_FACTS=""
+jest_fact() {
+    case "$CMD" in *jest*|*npm*test*) ;; *) return 1 ;; esac
+    [ -n "$JEST_FACTS" ] || JEST_FACTS=" $(printf '%s' "$CMD_LINES" | tr '\036' '\n' \
+        | python3 "$(dirname "${BASH_SOURCE[0]}")/jestCommand.py" 2>/dev/null | tr '\n' ' ') "
+    case "$JEST_FACTS" in *" $1 "*) return 0 ;; esac
+    return 1
+}
 
 RULES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rules"
 [ -d "$RULES_DIR" ] || exit 0
@@ -158,8 +178,8 @@ evaluate "$TOOL" "$CMD" "$FILE" "$CONTENT" || exit 2
 
 # THEN THE SHELL WRITES. Every path-keyed rule matches on `tool_input.file_path`,
 # which only Write and Edit carry — so an agent editing through `cat >`, `sed -i` or
-# a heredoc'd python sends a Bash payload with no path, and all fifteen routing rules
-# stay silent. That is not hypothetical: on 2026-09-10 rule 49 did not fire on an
+# a heredoc'd python sends a Bash payload with no path, and every path-keyed rule
+# stays silent. That is not hypothetical: on 2026-09-10 rule 49 did not fire on an
 # edit to a 910-line handler, because the edit went through python, and the same was
 # true of every other path rule for most of that session's work.
 #

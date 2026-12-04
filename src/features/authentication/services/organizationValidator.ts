@@ -1,14 +1,15 @@
 import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthCacheManager } from '@/features/authentication/services/authCacheManager';
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
 
-/** User-facing message when the account lacks the Developer / System Admin role. */
-const PERMISSION_DENIED_MESSAGE =
-    'Your account lacks Developer or System Admin role for this organization. ' +
-    'Please select a different organization or contact your administrator to request App Builder access.';
+/** The developer-permission refusal, with what the SC can do; also the App Builder guard's. */
+export const PERMISSION_DENIED_MESSAGE = plain(
+    'Your account lacks Developer or System Admin role for this organization. Please select a different organization or contact your administrator to request App Builder access.',
+);
 
 /**
  * Check if message indicates a permission-related error (SOP §10 compliance)
@@ -44,9 +45,9 @@ export class OrganizationValidator {
      * Test if the current user has Developer or System Admin permissions
      * These permissions are required to create and manage App Builder projects
      *
-     * @returns {Promise<{ hasPermissions: boolean; error?: string }>}
+     * @returns {Promise<{ hasPermissions: boolean; error?: PlainText }>}
      */
-    async testDeveloperPermissions(): Promise<{ hasPermissions: boolean; error?: string }> {
+    async testDeveloperPermissions(): Promise<{ hasPermissions: boolean; error?: PlainText }> {
         // Org-stable result — reuse the cached probe to avoid a redundant
         // multi-second `aio app list` CLI call (cache cleared on auth/org change).
         const cached = this.cacheManager.getCachedDeveloperPermissions();
@@ -97,8 +98,8 @@ export class OrganizationValidator {
 
     /** Cache a DEFINITIVE permission outcome and return it (transient results aren't cached). */
     private cacheDeveloperPermissions(
-        result: { hasPermissions: boolean; error?: string },
-    ): { hasPermissions: boolean; error?: string } {
+        result: { hasPermissions: boolean; error?: PlainText },
+    ): { hasPermissions: boolean; error?: PlainText } {
         this.cacheManager.setCachedDeveloperPermissions(result);
         return result;
     }

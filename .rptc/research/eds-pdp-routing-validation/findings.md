@@ -174,7 +174,7 @@ The empirical aemshop.net behavior — `/products/foo` returning 200 with defaul
 - Our `render-pdp` action duplicates `aem-commerce-prerender`'s renderer. Confirmed.
 - Multi-tenancy via `?org=&site=` is our legitimate differentiator. Confirmed.
 - Catalog pre-warming at create/reset is the canonical pattern (equivalent to upstream's scheduled poller). Confirmed.
-- The `suffix: '.html'` field belongs in the overlay registration. Confirmed (shipped in `f2d2797b`).
+- The `suffix: '.html'` field belongs in the overlay registration. Confirmed (shipped in `531e4961`).
 
 ### What was wrong
 
@@ -201,7 +201,7 @@ Smart-404 fills a real gap the canonical leaves open: between scheduled poller c
 - [x] **Keep smart-404 plumbing.** It's load-bearing per BYOM docs; removal would re-break PDPs for catalog churn after setup.
 - [x] **Keep `prepublish-pdp` action.** It's how smart-404 triggers content-bus population.
 - [x] **Keep catalog pre-warming.** Validated as canonical pattern.
-- [x] **Keep `suffix: '.html'` on overlay registration** (shipped in `f2d2797b`). Aligns with canonical shape; harmless even if not load-bearing for routing.
+- [x] **Keep `suffix: '.html'` on overlay registration** (shipped in `531e4961`). Aligns with canonical shape; harmless even if not load-bearing for routing.
 - [ ] **Re-evaluate ADR-005 framing.** Original framing apologized for the architecture as "over-engineered." Corrected framing should defend it as canonical-aligned with a justified differentiator (multi-tenancy + smart-404 gap-fill). To do as a follow-up.
 
 ## Validation note — 2026-06-10 (accs agent post-research probe)

@@ -11,7 +11,7 @@ Three passes fed this document:
 |---|---|
 | [`01-copilot-vs-claude.md`](01-copilot-vs-claude.md) | How Copilot works on each surface, and a sourced comparison with Claude Code |
 | [`02-customization-mapping.md`](02-customization-mapping.md) | Copilot's instructions, skills, agents, hooks and MCP config, and a file-by-file conversion map for this repo and for what the extension generates |
-| this file, §5 | An inventory of every Claude Code assumption in the extension's code (develop @ `32740ff4f`), with file references |
+| this file, §5 | An inventory of every Claude Code assumption in the extension's code (develop @ `5f0e9bd73`), with file references |
 
 Claims marked **Doc**, **Source**, **Inferred** or **UNVERIFIED** in the two reports keep those
 labels. §7 lists what was re-checked independently for this summary.
@@ -137,7 +137,7 @@ turn from ending with exit 2 on `Stop` (a warning in the CLI); allow/deny lists 
 
 ## 5. Where the extension assumes Claude Code
 
-From a read of the code on develop (`32740ff4f`). Classification: **neutral**, **mappable**
+From a read of the code on develop (`5f0e9bd73`). Classification: **neutral**, **mappable**
 (an obvious Copilot equivalent), **Claude-only**.
 
 | Area | Where | Class |

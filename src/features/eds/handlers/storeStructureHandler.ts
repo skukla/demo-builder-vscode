@@ -13,9 +13,16 @@
  */
 
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { readStoreStructure } from '@/features/eds/services/storeStructureReader';
 import { ErrorCode } from '@/types/errorCodes';
 import type { MessageHandler } from '@/types/handlers';
+
+/** A failed read as an answer: its sentence, and the raw words behind it for an agent. */
+function notRead(failed: { error: PlainText; agentDetail?: string }) {
+    const { error, agentDetail } = failed;
+    return { success: false, error, ...(agentDetail ? { agentDetail } : {}) };
+}
 
 /**
  * Handle 'get-store-structure' — read the current project's Commerce store
@@ -28,7 +35,7 @@ import type { MessageHandler } from '@/types/handlers';
 export const handleGetStoreStructure: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     // `secrets` on BOTH attempts: without it the PaaS branch is config-only, and a
@@ -40,13 +47,13 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
         return { success: true, data: firstAttempt.data };
     }
     if (!firstAttempt.authRequired) {
-        return { success: false, error: firstAttempt.error };
+        return notRead(firstAttempt);
     }
 
     if (!context.authManager) {
         return {
             success: false,
-            error: 'Adobe sign-in required to read store structure.',
+            error: plain('Adobe sign-in required to read store structure.'),
             code: ErrorCode.AUTH_REQUIRED,
         };
     }
@@ -60,12 +67,12 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
             projectId: project.adobe?.projectId,
             workspace: project.adobe?.workspace,
         },
-        warningMessage: 'Adobe sign-in required to read store structure.',
+        warningMessage: plain('Adobe sign-in required to read store structure.'),
     });
     if (!authResult.authenticated) {
         return {
             success: false,
-            error: 'Adobe sign-in required to read store structure.',
+            error: plain('Adobe sign-in required to read store structure.'),
             code: ErrorCode.AUTH_REQUIRED,
         };
     }
@@ -74,7 +81,7 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
     if (!inspection.token) {
         return {
             success: false,
-            error: 'Adobe sign-in succeeded but no IMS token was available.',
+            error: plain('Adobe sign-in succeeded but no IMS token was available.'),
             code: ErrorCode.AUTH_REQUIRED,
         };
     }
@@ -86,9 +93,5 @@ export const handleGetStoreStructure: MessageHandler = async (context) => {
     if (retry.success) {
         return { success: true, data: retry.data };
     }
-    return {
-        success: false,
-        error: retry.error,
-        code: retry.authRequired ? ErrorCode.AUTH_REQUIRED : undefined,
-    };
+    return { ...notRead(retry), code: retry.authRequired ? ErrorCode.AUTH_REQUIRED : undefined };
 };

@@ -13,6 +13,7 @@
  */
 
 import { withoutCredentials } from '../packCredentials';
+import { rowTakesOptions } from './attributeInputs';
 import { filterBy, filterIn } from './b2bReads';
 import { B2B_READERS, b2bRowsOf } from './b2bStoreCopies';
 import { CART_RULE_KIND, readRuleCopies } from './cartRulesKind';
@@ -255,7 +256,7 @@ function rowsOf(kind: string, records: unknown): unknown[] {
             return [...(root ? [{ category: { ...root, path: '' } }] : []), ...list(records, 'categories')];
         }
         case 'attribute_options':
-            return list(records).flatMap((row) => {
+            return list(records).filter(rowTakesOptions).flatMap((row) => {
                 const attribute = (row as { attribute?: Row }).attribute ?? {};
                 return list(attribute.options).map((o) => ({ attribute_code: attribute.attribute_code, label: String((o as Row).label ?? '').trim() }));
             });
@@ -286,7 +287,8 @@ const UPDATED_WHOLE = new Set(['products', 'giftcards', 'categories', 'sources',
 /**
  * The fingerprint of a pack row, for "has the pack changed since it was installed?": the whole
  * row for a kind a repeat install updates, the option labels for an attribute (the one change it
- * brings to one), and the name alone for a kind that has nothing to update.
+ * brings to one; none for one that takes none, such as a yes/no), and the name alone for a kind
+ * that has nothing to update.
  */
 export function packedFingerprint(kind: string, row: unknown): string {
     // A customer's password is never hashed into the record (step 08).
@@ -294,7 +296,8 @@ export function packedFingerprint(kind: string, row: unknown): string {
     if (UPDATED_WHOLE.has(kind)) return fingerprintRow(row);
     if (kind === 'product_attributes') {
         const attribute = (row as { attribute?: Row }).attribute ?? {};
-        return fingerprintRow({ code: attribute.attribute_code, options: list(attribute.options).map((o) => String((o as Row).label ?? '').trim()) });
+        const options = rowTakesOptions(row) ? list(attribute.options) : [];
+        return fingerprintRow({ code: attribute.attribute_code, options: options.map((o) => String((o as Row).label ?? '').trim()) });
     }
     return fingerprintRow(keyOf(kind, row) ?? '');
 }

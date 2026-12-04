@@ -72,9 +72,6 @@ function addOptionalManifestFields(manifest: Record<string, unknown>, project: P
     if (project.installedBlockLibraries?.length) {
         manifest.installedBlockLibraries = project.installedBlockLibraries;
     }
-    if (project.aiPrompts?.length) {
-        manifest.aiPrompts = project.aiPrompts;
-    }
     // The discovered Commerce store hierarchy — what turns a store CODE back into
     // the NAME the user picked it by, on any surface, offline. Deliberately NOT
     // inside componentConfigs: it is a catalog, not a deployable value, and
@@ -158,8 +155,9 @@ function addRecordsOfWhatWasDone(manifest: Record<string, unknown>, project: Pro
  *
  * 2 = first stamped version (2026-08-24): keyed appBuilderComponents,
  * attributed componentApiPicks, no redundant daLiveSite.
+ * 3 = no aiPrompts (2026-12-03, AI-85): they are in extension storage (`aiPromptStore`).
  */
-export const MANIFEST_FORMAT_VERSION = 2;
+export const MANIFEST_FORMAT_VERSION = 3;
 
 export class ProjectConfigWriter {
     private logger: Logger;

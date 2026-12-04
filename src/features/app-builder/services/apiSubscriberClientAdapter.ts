@@ -14,6 +14,7 @@
  * No new abstraction beyond this single object literal (Rule of Three: 1 use).
  */
 
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { ApiSubscriberClient, OrgTarget } from '@/features/app-builder/services/apiSubscriber';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 
@@ -53,7 +54,10 @@ export function createApiSubscriberClient(service: AuthenticationService): ApiSu
                 input,
             );
             if (!id) {
-                throw new Error('createAdobeIdCredential: no id_integration returned for the apiKey credential');
+                throw new PlainError(
+                    plain("Adobe made the workspace's API key but did not say which one it is, so it was not set up."),
+                    'createAdobeIdCredential: no id_integration returned for the apiKey credential',
+                );
             }
             return id;
         },

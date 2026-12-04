@@ -116,7 +116,7 @@ describe('IntegrationSettingsModal', () => {
         getClient().request.mockResolvedValue({
             success: false,
             saved: true,
-            error: 'Settings saved, but redeploying ERP failed: aio said no',
+            error: 'Settings saved, but redeploying ERP failed.',
             settings: SETTINGS,
         });
         const { onClose, onSaved } = renderModal();
@@ -128,7 +128,7 @@ describe('IntegrationSettingsModal', () => {
         // The values went in; it is the redeploy that did not go through, and the title says so.
         expect(screen.getByText("Couldn't Redeploy ERP integration")).toBeInTheDocument();
         expect(document.querySelector('.modal-status-icon')).not.toBeNull();
-        expect(screen.getByText('Settings saved, but redeploying ERP failed: aio said no')).not.toHaveClass('text-negative');
+        expect(screen.getByText('Settings saved, but redeploying ERP failed.')).not.toHaveClass('text-negative');
         expect(onSaved).toHaveBeenCalledWith('erp-integration', SETTINGS);
         expect(onClose).not.toHaveBeenCalled();
     });
@@ -144,6 +144,18 @@ describe('IntegrationSettingsModal', () => {
         expect(screen.getByText("Couldn't Save ERP integration Settings")).toBeInTheDocument();
         expect(screen.getByText('Region is not one of the choices.')).toBeInTheDocument();
         expect(field('ERP Name').value).toBe('Nordwind');
+    });
+
+    it('a save that gets no answer says it did not finish, never the raw words', async () => {
+        getClient().request.mockRejectedValue(new Error('socket closed'));
+        renderModal();
+
+        fireEvent.change(field('ERP Name'), { target: { value: 'Nordwind' } });
+        fireEvent.click(saveButton());
+        await flush();
+
+        expect(screen.getByText("Saving the settings didn't finish.")).toBeInTheDocument();
+        expect(screen.queryByText(/socket closed/)).not.toBeInTheDocument();
     });
 
     it('says nothing above the fields: the button already says saving redeploys', () => {

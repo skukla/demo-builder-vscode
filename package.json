@@ -84,7 +84,12 @@
             },
             {
                 "command": "demoBuilder.registerGlobalMcp",
-                "title": "Register Global MCP",
+                "title": "Turn On AI Tools in Every Window",
+                "category": "Demo Builder"
+            },
+            {
+                "command": "demoBuilder.unregisterGlobalMcp",
+                "title": "Turn Off AI Tools in Every Window",
                 "category": "Demo Builder"
             },
             {
@@ -622,6 +627,7 @@
         "validate:tsc-blindspots": "node scripts/check-tsc-blindspots.js",
         "validate:source-duplication": "node scripts/check-source-duplication.mjs",
         "ledger": "python3 scripts/ledger.py",
+        "plain:words": "node scripts/plainWords.mjs",
         "gate": "npm run lint && npx tsc --noEmit && npm run typecheck:tests && npm run validate:tsc-blindspots && npm run validate:test-file-sizes && npx jest --no-coverage && npm run validate:source-duplication && bash .claude/skills/dead-code-scan/scan.sh src",
         "gate:docs": "npx jest --no-coverage tests/sop tests/hooks tests/templates tests/features/ai/server/toolPromptCoverage.test.ts",
         "analyze": "ANALYZE=true npm run compile:webview",
@@ -741,6 +747,7 @@
         "brace-expansion@1": "1.1.22",
         "js-yaml@3": "3.15.2",
         "minimatch@>=7 <11.0.1": "11.0.8",
-        "glob@>=9 <14.0.2": "14.0.6"
+        "glob@>=9 <14.0.2": "14.0.6",
+        "tar@>=7 <8.0.2": "8.0.2"
     }
 }

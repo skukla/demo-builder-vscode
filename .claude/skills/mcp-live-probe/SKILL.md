@@ -173,7 +173,7 @@ is the derivation the 2026-08-25 audit removed from the server, alive here: it r
 The regex survives only as the fallback for a tool that declares nothing.
 
 This guard exists because two standing rules collide badly: **never call a state-changing tool
-merely to measure it**, and **8 tools take no required arguments** — so an enumerate-and-call
+merely to measure it**, and **some tools take no required arguments** — so an enumerate-and-call
 sweep with `{}` fires them against live resources.
 
 **It began as a denylist of destructive-sounding names, and that was wrong.** A review found it
@@ -243,7 +243,7 @@ Then state in the test file *where the fixture came from*, so the next person do
 
 The probe fails loudly rather than silently: no socket directory, no sockets, or more than one
 socket all exit non-zero with the reason. If `info` prints `(unknown …)` for the build, the
-running host predates `06ffe079` and you cannot tell which build is serving — restart it before
+running host predates `cf5d7006` and you cannot tell which build is serving — restart it before
 trusting anything else.
 
 _If this skill was wrong or incomplete, fix it before closing the task._

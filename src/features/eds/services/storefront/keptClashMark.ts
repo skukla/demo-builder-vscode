@@ -17,6 +17,7 @@
 
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
+import { plain } from '@/core/utils/plainText';
 
 /**
  * The mark's file name inside `.git`. Exported for the git-sync hook Demo Builder writes
@@ -25,9 +26,9 @@ import * as path from 'path';
 export const KEPT_CLASH_MARK = 'demo-builder-kept-clash';
 
 /** Said by Sync Storefront when it refuses. */
-export const KEPT_CLASH_REFUSAL =
-    "A storefront update's clash is waiting to be fixed in this project's local copy. Finish it " +
-    '(Check for Updates, or ask your AI to finish it), or leave it, before syncing the storefront.';
+export const KEPT_CLASH_REFUSAL = plain(
+    "A storefront update's clash is waiting to be fixed in this project's local copy. Finish it (Check for Updates, or ask your AI to finish it), or leave it, before syncing the storefront.",
+);
 
 /** Git's conflict marker at the start of a line, as a 3-way merge writes it. */
 export const CONFLICT_MARKER_RE = /^(<{7}|={7}|>{7})( |$)/m;

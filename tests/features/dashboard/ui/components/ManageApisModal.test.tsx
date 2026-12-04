@@ -28,6 +28,7 @@ import {
 } from './ManageApisModal.testUtils';
 
 import { webviewClientHandlers } from '../../../../helpers/webviewClientMock';
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 
 type RequestImpl = (type: string, payload?: unknown) => Promise<unknown>;
@@ -127,11 +128,11 @@ describe('ManageApisModal', () => {
         });
 
         it('shows an inline error when the fetch rejects', async () => {
-            mockRequest(() => Promise.reject(new Error('network down')));
+            mockRequest(() => Promise.reject(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout')));
             renderModal();
             await flush();
 
-            expect(screen.getByText(/network down/i)).toBeInTheDocument();
+            expect(screen.getByText('The Adobe APIs could not be listed: No answer came in time.')).toBeInTheDocument();
         });
     });
 

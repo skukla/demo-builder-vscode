@@ -8,25 +8,27 @@
  * translator module's own words through {@link translated}. eslint bans `as PlainText` outside this
  * module, and limits `translated` to the translator modules, so the compiler refuses raw text at
  * every such field. The raw text is not lost: it goes to the log and, where a door has one, to a
- * separate `detail` field for an agent. A datapack removal's outcome has none: it carries only plain
- * words (`tests/sop/plain-text-debt.test.ts`), and its raw reason is in the Debug Logs alone.
+ * separate `agentDetail` field for an agent. A datapack removal's outcome has none: it carries
+ * only plain words (`tests/sop/plain-text-ban.test.ts`), and its raw reason is in the Debug Logs
+ * alone.
  *
  * Moved to core from the data installer (release walk F221, where it began) when the rule became
  * the whole extension's. The data installer's Commerce translations sit on top of it.
  *
- * {@link notYetPlain} is the named debt: text that is not yet typed at its source (a handler's
- * `error`, until PL-102 slice 4), translated where the cause is known and otherwise passed through as
- * today. Its calls are counted by `tests/sop/plain-text-debt.test.ts` against a ceiling that only
- * falls.
+ * Nothing here passes unknown text through (PL-124 step 6, 2026-12-03). `tests/sop/plain-text-ban.test.ts`
+ * keeps it so: no error text in {@link plainName}, no thrown error's own words on a screen, and no
+ * failure field of a screen typed as a plain string.
  *
  * Pure, with no Node or VS Code import: the webview bundles draw from it too.
  *
  * @module core/utils/plainText
  */
 
+import { andList } from './andList';
+
 declare const PLAIN: unique symbol;
 
-/** Words fit for a person's screen. Made only by the functions in this module. */
+/** Words fit for a person's screen. Made only by the functions in `src/core/utils/plainText.ts`. */
 export type PlainText = string & { readonly [PLAIN]: true };
 
 /** A literal, and only a literal: a string built at run time is `never` here. */
@@ -45,7 +47,7 @@ export function plain<T extends string>(text: Literal<T>): PlainText {
     return translated(text);
 }
 
-/** A name the SC sees and knows: a project, a website, a datapack. Never error text. */
+/** A name the SC sees and knows: a project, a website, a datapack. Never error text (`tests/sop/plain-text-ban.test.ts`). */
 export function plainName(name: string): PlainText {
     return translated(name);
 }
@@ -65,6 +67,35 @@ export function plainJoin(lines: readonly PlainText[]): PlainText {
     return translated(lines.join(' '));
 }
 
+/** The plain lines there are, one under another: what a dialog's detail lists. `gap` sets paragraphs apart. */
+export function plainLines(lines: ReadonlyArray<PlainText | undefined>, gap: '\n' | '\n\n' = '\n'): PlainText {
+    return translated(lines.filter(Boolean).join(gap));
+}
+
+/** Plain pieces as a list in a sentence: "a", "a and b", "a, b and c" (the shape `andList` writes). */
+export function plainAnd(items: readonly PlainText[]): PlainText {
+    return translated(andList(items));
+}
+
+/** Plain pieces as a comma list: "a", "a, b", "a, b, c" (the shape the site and address lists use). */
+export function plainList(items: readonly PlainText[]): PlainText {
+    return translated(items.join(', '));
+}
+
+/**
+ * A plain sentence without its closing full stop, to sit inside another one:
+ * plainLine`It could not be checked (${plainClause(why)}).` reads "(No answer came in time)." and not
+ * "(No answer came in time.)." when `why` was translated.
+ */
+export function plainClause(line: PlainText): PlainText {
+    return translated(line.replace(/\.$/u, ''));
+}
+
+/** Part of a plain sentence, cut by position: what is left of our words is still our words. */
+export function plainSlice(line: PlainText, start: number, end?: number): PlainText {
+    return translated(line.slice(start, end));
+}
+
 /** When nothing says what went wrong (owner decision 2, 2026-11-19). */
 export const COULDNT_TELL = plain("Demo Builder couldn't tell what went wrong.");
 
@@ -75,9 +106,9 @@ export const NO_ANSWER =
 export const NO_ANSWER_IN_TIME = plain('No answer came in time.');
 
 /**
- * Only a library's or a network's own words, never a phrase a sentence of ours might contain: these
- * translate text `notYetPlain` would otherwise pass through, so a match must be raw for certain. "did
- * not answer" is not here: "Commerce did not answer. Fill ERPs from Commerce again to retry." is a
+ * Only a library's or a network's own words, never a phrase a sentence of ours might contain:
+ * {@link knownPlain} also reads text that may be a sentence of ours, so a match must be raw for certain.
+ * "did not answer" is not here: "Commerce did not answer. Fill ERPs from Commerce again to retry." is a
  * sentence of ours, and swapping it lost the retry (found 2026-11-19).
  */
 const RAW_NO_ANSWER = /ETIMEDOUT|ECONNRESET|ECONNREFUSED|fetch failed|socket hang up/u;
@@ -116,6 +147,14 @@ export class PlainError extends Error {
     }
 }
 
+/**
+ * The raw text behind a {@link PlainError}, when it carries more than its sentence: what a door that
+ * answers with the sentence must still write to the log, or the reason is lost (PL-124 2a review F1).
+ */
+export function rawBehind(error: PlainError): string | undefined {
+    return error.message === error.plain ? undefined : error.message;
+}
+
 /** A thrown failure's plain sentence, when it carries one. */
 export function plainOf(error: unknown): PlainText | undefined {
     return error instanceof PlainError ? error.plain : undefined;
@@ -131,11 +170,3 @@ export function plainFailure(raw: unknown): PlainText {
     return NO_ANSWER.test(textOf(raw)) ? NO_ANSWER_IN_TIME : COULDNT_TELL;
 }
 
-/**
- * PL-102 DEBT. Text not yet typed at its source, translated where its meaning is known and
- * otherwise passed through unchanged, as it was before the rule. Each call is counted against a
- * ceiling that only falls (`tests/sop/plain-text-debt.test.ts`); slices 3 to 6 bring it to zero.
- */
-export function notYetPlain(text: string): PlainText {
-    return knownPlain(text) ?? translated(text);
-}

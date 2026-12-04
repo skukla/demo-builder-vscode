@@ -29,7 +29,7 @@ import { withProgressRegister } from './progressRegister';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { detailFor, expectationFor } from '@/core/utils/operationStages';
 import { withStepSink } from '@/core/utils/operationStepChannel';
-import { COULDNT_TELL, notYetPlain } from '@/core/utils/plainText';
+import { COULDNT_TELL, type PlainText } from '@/core/utils/plainText';
 import { stageLine, stepUnder } from '@/core/utils/stageLine';
 import type { OperationChange, OperationOffer, OperationPosition, OperationProgressPayload, OperationRow } from '@/types/webviewPayloads';
 
@@ -37,18 +37,22 @@ import type { OperationChange, OperationOffer, OperationPosition, OperationProgr
 export interface OperationOutcome {
     success: boolean;
     /**
-     * Why it did not finish. Not yet typed at its source (PL-102 slice 4): `endOf` takes it to the
-     * window through `notYetPlain`. A producer may already hand a `PlainText` (a string).
+     * Why it did not finish, in plain words (PL-124).
      */
-    error?: string;
+    error?: PlainText;
+    /**
+     * For agents only (PL-124): raw text and words meant only for an agent. No webview reads it
+     * (`tests/sop/agent-detail-off-screen.test.ts`).
+     */
+    agentDetail?: string;
     /** What a run that succeeded could not do, for the SC to act on; the modal's success view says it. */
-    warning?: string;
+    warning?: PlainText;
     /** What a run that succeeded leaves the SC to know, nothing to act on; said as a plain success. */
-    note?: string;
+    note?: PlainText;
     /** A success's own title, when it is not the operation's usual one ("No Changes to Save", walk F89). */
-    title?: string;
+    title?: PlainText;
     /** What a run that succeeded leaves to know, one line each; the modal's success view lists them. */
-    details?: string[];
+    details?: PlainText[];
     /** The parts of a run that succeeded that changed something; the success view shows a row each. */
     changes?: OperationChange[];
     /** A next step its success view offers (AB-74); on a failure, the step offered in place of Retry. */
@@ -69,16 +73,15 @@ export interface OperationProgressOptions {
     pushCardStatus?: (label: string) => void;
 }
 
+/** Report a stage as it starts, with the step under it, a pair's position, and the run's rows when it has them. */
+export type ReportStage = (stage: string, step?: string, position?: OperationPosition, rows?: OperationRow[]) => void;
+
 /**
  * Run `run`, reporting its stages wherever `options` says the SC is looking.
  *
  * @param run - the work; call `report(stage, step?)` as it moves on
  * @returns whatever `run` resolves to
  */
-/** Report a stage as it starts, with the step under it and a pair's position. */
-/** Report a stage as it starts, with the step under it, a pair's position, and the run's rows when it has them. */
-export type ReportStage = (stage: string, step?: string, position?: OperationPosition, rows?: OperationRow[]) => void;
-
 export async function withOperationProgress<T extends OperationOutcome>(
     options: OperationProgressOptions,
     run: (report: ReportStage) => Promise<T>,
@@ -95,23 +98,22 @@ export async function withOperationProgress<T extends OperationOutcome>(
 
 /**
  * The modal's last word: the reason on failure, a success's warning, note and changes when it has
- * them. The window's fields are plain words (PL-102); an outcome's are not yet typed at their source,
- * so they come through `notYetPlain`, the counted debt, here and nowhere else.
+ * them. The window's fields are plain words, and so are an outcome's (PL-124).
  */
 function endOf(id: string, result: OperationOutcome): OperationProgressPayload {
     const rows = result.rows?.length ? { rows: result.rows } : {};
     if (!result.success) {
         const offer = result.offer ? { offer: result.offer } : {};
-        return { id, state: 'failed', error: result.error ? notYetPlain(result.error) : COULDNT_TELL, ...rows, ...offer };
+        return { id, state: 'failed', error: result.error || COULDNT_TELL, ...rows, ...offer };
     }
     return {
         id,
         state: 'succeeded',
         ...rows,
-        ...(result.warning ? { warning: notYetPlain(result.warning) } : {}),
-        ...(result.note ? { note: notYetPlain(result.note) } : {}),
+        ...(result.warning ? { warning: result.warning } : {}),
+        ...(result.note ? { note: result.note } : {}),
         ...(result.title ? { title: result.title } : {}),
-        ...(result.details?.length ? { details: result.details.map(notYetPlain) } : {}),
+        ...(result.details?.length ? { details: result.details } : {}),
         ...(result.changes?.length ? { changes: result.changes } : {}),
         ...(result.offer ? { offer: result.offer } : {}),
     };

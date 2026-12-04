@@ -15,7 +15,7 @@
  * pass-throughs left the class (decompose-god-file) — for the reason `stateManagerFake`
  * documents: a builder narrower than the need is one nobody adopts, and the
  * divergence it was meant to stop grows around it instead. That fake answered one
- * method, and 50 suites hand-rolled their own rather than use it.
+ * method, and by 2026-09-01 50 suites had hand-rolled their own rather than use it.
  *
  * TYPED TO THE REAL CLASS, which is the point. `HandlerContext.authManager` is
  * `AuthenticationService` (handlers.ts:181), so `jest.Mocked<AuthenticationService>`

@@ -23,7 +23,9 @@ import {
 } from './configureStorefrontRepublish';
 import { ProjectDashboardWebviewCommand } from './showDashboard';
 import { CONFIGURE_REPUBLISH_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, plainLine, plainOf, type PlainText } from '@/core/utils/plainText';
 import { startModalRun } from '@/core/vscode/operationProgress';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
 import type { Project } from '@/types/base';
@@ -39,41 +41,54 @@ export interface ConfigureRepublishRunDeps {
     showSuccess: (message: string) => void;
 }
 
-/** The republish, with a throw answered as a failure: the modal must always get an end. */
+/**
+ * The republish, with a throw answered as a failure: the modal must always get an end. Its own
+ * sentence after the colon when it threw one; another failure's words go to the log only.
+ */
 async function republishOrFail(
     project: Project,
     parts: BlockLibraryWorkParts,
     report: ReportStage,
-): Promise<ConfigureRepublishOutcome | { success: false; error: string }> {
+): Promise<ConfigureRepublishOutcome | { success: false; error: PlainText }> {
     try {
         return await republishFromConfigure(project, parts, report);
     } catch (error) {
         parts.logger.error('[Configure] Failed to republish storefront:', toError(error));
-        return { success: false, error: `Failed to republish storefront: ${toError(error).message}` };
+        const said = plainOf(error);
+        return {
+            success: false,
+            error: said ? plainLine`Failed to republish storefront: ${said}` : plain('Failed to republish storefront.'),
+        };
     }
 }
 
 function show(line: BlockLibraryWorkLine): void {
-    if (line.level === 'error') vscode.window.showErrorMessage(line.text);
-    else if (line.level === 'warning') vscode.window.showWarningMessage(line.text);
+    if (line.level === 'error') showPlainError(line.text);
+    else if (line.level === 'warning') showPlainWarning(line.text);
     else vscode.window.showInformationMessage(line.text);
 }
 
 /** The notification path: each library's line, then the run's own. */
 function tellInNotifications(
-    outcome: ConfigureRepublishOutcome | { success: false; error: string },
+    outcome: ConfigureRepublishOutcome | { success: false; error: PlainText },
     showSuccess: (message: string) => void,
 ): void {
     if (!('published' in outcome)) {
-        vscode.window.showErrorMessage(outcome.error);
+        showPlainError(outcome.error);
         return;
     }
     outcome.libraryLines.forEach(show);
     const { published } = outcome;
     if (!published.success) {
-        vscode.window.showErrorMessage(`Failed to republish storefront: ${published.error}`);
+        // `outcome.error` is the republish's own words, marked where the outcome is built
+        // (`configureStorefrontRepublish.ts`), and absent when it gave none.
+        showPlainError(
+            outcome.error
+                ? plainLine`Failed to republish storefront: ${outcome.error}`
+                : plain('Failed to republish storefront.'),
+        );
     } else if (published.cdnError) {
-        vscode.window.showWarningMessage(cdnLagWarning(published.cdnError));
+        showPlainWarning(cdnLagWarning(published.cdnError));
     } else {
         showSuccess(outcome.storePages ?? 'Storefront configuration republished successfully');
     }
@@ -85,7 +100,7 @@ function tellInNotifications(
  */
 async function recordPublished(
     project: Project,
-    outcome: ConfigureRepublishOutcome | { success: false; error: string },
+    outcome: ConfigureRepublishOutcome | { success: false; error: PlainText },
     parts: BlockLibraryWorkParts,
 ): Promise<void> {
     if (!('published' in outcome) || !outcome.published.success) return;

@@ -34,6 +34,7 @@ import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/d
 import { buildDatapackEngine, installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { watchImportJob } from '@/features/data-installer/services/importJobRunner';
 import type { DataTypeStatus } from '@/features/data-installer/types';
+import { plain } from '@/core/utils/plainText';
 import {
     dataInstallerAddress,
     importHarness,
@@ -73,9 +74,10 @@ function reachable(client: ReturnType<typeof readClient>): void {
 }
 
 function unreachable(): void {
-    mockedAccess.mockResolvedValue({ ok: false } as unknown as Awaited<
-        ReturnType<typeof resolveDataInstallerAccess>
-    >);
+    mockedAccess.mockResolvedValue({
+        ok: false,
+        response: { success: false, error: plain('The Data Installer is turned off. Turn it on in Settings.') },
+    });
 }
 
 function deps(mode: 'install' | 'remove' = 'install') {
@@ -107,10 +109,19 @@ describe('inventory', () => {
         expect(client.batchGetDataItems).toHaveBeenCalledWith(PACK, ['categories', 'products']);
     });
 
-    it('answers empty — not an exception — when the service is unreachable', async () => {
+    // DI-34: it answered "nothing held", and the SC read that the datapack was empty.
+    it("answers the Data Installer's own reason when it can't be asked, and the log has it", async () => {
         unreachable();
+        const context = importHarness();
 
-        await expect(deps().inventory(PACK)).resolves.toStrictEqual([]);
+        await expect(buildSampleDataDeps(context, PROJECT, jest.fn()).inventory(PACK)).resolves.toStrictEqual({
+            said: 'The Data Installer is turned off. Turn it on in Settings.',
+        });
+
+        // Once: the library is asked first and refused too.
+        expect(context.logger.warn).toHaveBeenCalledTimes(1);
+        const logged = JSON.stringify((context.logger.warn as jest.Mock).mock.calls);
+        expect(logged).toContain('The Data Installer is turned off. Turn it on in Settings.');
     });
 
     it('does not ask for items when the pack declares no data types', async () => {
@@ -192,6 +203,20 @@ describe('watch', () => {
         ).resolves.toEqual({
             outcome: 'partial',
             perType: { categories: 'success', products: 'error' },
+        });
+    });
+
+    // PL-124 slice 2a: the engine's own plain words for a stop travel with the raw reason.
+    it("hands on the engine's own plain words for a stop beside the raw reason", async () => {
+        reachable(readClient());
+        const shown = plain('Choose the website and store view to install into first.');
+        mockedWatch.mockResolvedValue({ outcome: 'error', perType: { products: 'error' }, reason: 'raw', shown });
+
+        await expect(deps().watch({ activationId: 'act-1', requestedTypes: ['products'] })).resolves.toEqual({
+            outcome: 'error',
+            perType: { products: 'error' },
+            reason: 'raw',
+            shown,
         });
     });
 

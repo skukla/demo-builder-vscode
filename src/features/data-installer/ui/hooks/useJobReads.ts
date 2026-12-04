@@ -21,6 +21,7 @@ import { countedRows, installRows, type TypeRow } from '../components/job/instal
 import { updateRows } from '../components/job/updateRows';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
 import { type SwitchedFrom, useSwitchChanges } from './useSwitchChanges';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import type {
@@ -67,7 +68,7 @@ const NO_CHANGES: UpdateTypeChange[] = [];
 export interface UpdateCheck {
     changes: UpdateTypeChange[];
     upToDate: boolean;
-    failure: string | null;
+    failure: PlainText | null;
     /** The version the check answered for: Update sends it, refused if the library moved on. */
     version?: string;
 }

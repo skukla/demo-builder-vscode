@@ -16,11 +16,14 @@
 import { mapAfterFill } from './erpMappingAfterFill';
 import { publishPricesAfterFill, type ErpPricesPublished } from './erpPricesAfterFill';
 import { otherErpNames, readErpRules } from './erpRules';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { PlainError, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
 import {
     requestRest,
     resolveRestTargetFor,
     type RestMethod,
+    type RestRefusal,
     type RestRoute,
     type RestTarget,
 } from '@/features/ai/server/commerceRestClient';
@@ -28,6 +31,7 @@ import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import { catalogEntryFor } from '@/features/app-builder/services/componentEntry';
 import { listIdOf } from '@/features/app-builder/services/deployInputs';
+import { erpRefusal } from '@/features/app-builder/services/erpDowntime';
 import {
     fillErp,
     type ErpFillDeps,
@@ -83,11 +87,13 @@ export type ErpFillOutcome =
           status: 'filled';
           result: ErpFillForProjectResult;
           erpId: string;
-          warning?: string;
-          note?: string;
+          warning?: PlainText;
+          note?: PlainText;
           mapping?: ErpMappingReport;
+          reason?: string;
       }
-    | { status: 'failed'; detail: string };
+    /** `detail` (and `warning`) in an SC's words; `reason` the raw words behind it, for an agent and the log. */
+    | { status: 'failed'; detail: PlainText; reason?: string };
 
 /** One Commerce REST call over the project's signed client; parsed body, or CommerceReadError. */
 async function commerceReply(
@@ -119,6 +125,9 @@ function commerceGet(target: RestTarget, fetchImpl: typeof fetch): CommerceGet {
     return (path) => commerceReply('GET', target, path, undefined, fetchImpl);
 }
 
+/** A refusal without the agent tools' "Error: " lead, its SC sentence kept (`RestRefusal`). */
+const withoutErrorPrefix = (rest: RestRefusal): RestRefusal => ({ ...rest, refusal: rest.refusal.replace(/^Error: /u, '') });
+
 /**
  * A GET over the project's signed Commerce client, or why there is none (no credential, no
  * sign-in). Shared with the "Add another ERP" ownership read (AB-64), which reads Commerce
@@ -129,9 +138,9 @@ export async function commerceGetForProject(
     authManager: AuthenticationService,
     credentials: CredentialStore | undefined,
     fetchImpl: typeof fetch = globalThis.fetch,
-): Promise<CommerceGet | { refusal: string }> {
+): Promise<CommerceGet | RestRefusal> {
     const rest = await resolveRestTargetFor(project, authManager, undefined, fetchImpl, credentials);
-    if ('refusal' in rest) return { refusal: rest.refusal.replace(/^Error: /u, '') };
+    if ('refusal' in rest) return withoutErrorPrefix(rest);
     return commerceGet(rest, fetchImpl);
 }
 
@@ -149,9 +158,9 @@ export async function commerceClientForProject(
     credentials: CredentialStore | undefined,
     fetchImpl: typeof fetch = globalThis.fetch,
     storeView?: string,
-): Promise<{ get: CommerceGet; send: CommerceSend } | { refusal: string }> {
+): Promise<{ get: CommerceGet; send: CommerceSend } | RestRefusal> {
     const rest = await resolveRestTargetFor(project, authManager, storeView, fetchImpl, credentials);
-    if ('refusal' in rest) return { refusal: rest.refusal.replace(/^Error: /u, '') };
+    if ('refusal' in rest) return withoutErrorPrefix(rest);
     return {
         get: commerceGet(rest, fetchImpl),
         send: (method, path, body, route) => commerceReply(method, rest, path, body, fetchImpl, route),
@@ -163,7 +172,7 @@ function commercePost(target: RestTarget, fetchImpl: typeof fetch): CommercePost
     return (path, body) => commerceReply('POST', target, path, body, fetchImpl);
 }
 
-/** The ERP's import at its own deployed URLs; throws in the ERP's words when it refuses. */
+/** The ERP's import at its own URLs; throws our sentence when it refuses, its words the message. */
 function erpImport(
     erpUrls: Record<string, string> | undefined,
     auth: AppManagementAuth,
@@ -171,9 +180,9 @@ function erpImport(
 ) {
     return async (body: unknown): Promise<void> => {
         const answer = await callErpApi(erpUrls, auth, 'POST', 'admin/import', body, fetchImpl);
-        if ('refusal' in answer) throw new Error(answer.refusal);
+        if ('refusal' in answer) throw new PlainError(answer.refusal);
         if (!answer.ok)
-            throw new Error(`The ERP's import answered ${answer.status}: ${answer.detail}`);
+            throw erpRefusal(answer, "The ERP's import", plain("The ERP didn't take the import."));
     };
 }
 
@@ -194,18 +203,14 @@ function fillTarget(
     project: Project,
     integrationId: string,
     erpComponentId: string | undefined,
-): FillTarget | { refusal: string } | undefined {
+): FillTarget | { refusal: PlainText } | undefined {
     const catalog = getAppBuilderComponentCatalog();
     const used = systemsUsedBy(project, integrationId, catalog);
     const componentId = erpComponentId ?? used[0];
     if (!componentId || !used.includes(componentId)) return undefined;
     const entry = catalogEntryFor(project, componentId, catalog);
     if (!entry?.listedAs) {
-        return {
-            refusal:
-                `Cannot tell which ERP "${componentId}" is in the integration's list, so its pairs could ` +
-                "replace another ERP's. Redeploy it, then load demo data again.",
-        };
+        return { refusal: plainLine`Cannot tell which ERP "${plainName(componentId)}" is in the integration's list, so its pairs could replace another ERP's. Redeploy it, then load demo data again.` };
     }
     return { componentId, listId: listIdOf(project, entry) };
 }
@@ -235,21 +240,17 @@ export async function fillErpForProject(
 ): Promise<ErpFillOutcome> {
     const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
     const integration = project.appBuilderComponents?.[integrationId];
-    const resolved = fillTarget(project, integrationId, erpComponentId);
-    if (resolved && 'refusal' in resolved) return { status: 'failed', detail: resolved.refusal };
-    const target = resolved;
+    const target = fillTarget(project, integrationId, erpComponentId);
+    if (target && 'refusal' in target) return { status: 'failed', detail: target.refusal };
     const erp = target ? project.appBuilderComponents?.[target.componentId] : undefined;
     if (!integration || !target || !erp) {
-        return {
-            status: 'failed',
-            detail: `"${integrationId}" has no ERP ${erpComponentId ? `"${erpComponentId}" ` : ''}in this project.`,
-        };
+        const which = erpComponentId ? plainLine`"${plainName(erpComponentId)}" ` : plain('');
+        return { status: 'failed', detail: plainLine`"${plainName(integrationId)}" has no ERP ${which}in this project.` };
     }
     const auth = await deps.getAuth();
-    if (!auth) return { status: 'failed', detail: 'Adobe sign-in required.' };
+    if (!auth) return { status: 'failed', detail: plain('Adobe sign-in required.') };
     const rest = await resolveRestTargetFor(project, deps.authManager, undefined, fetchImpl, deps.credentials);
-    if ('refusal' in rest)
-        return { status: 'failed', detail: rest.refusal.replace(/^Error: /u, '') };
+    if ('refusal' in rest) return { status: 'failed', detail: rest.shown, reason: withoutErrorPrefix(rest).refusal };
     const integrationClient = new ErpIntegrationClient(integration.deployedUrls, auth, fetchImpl);
     const fillDeps: ErpFillDeps = {
         get: commerceGet(rest, fetchImpl),
@@ -274,7 +275,10 @@ export async function fillErpForProject(
     try {
         result = await fillErp(fillDeps, project.name);
     } catch (error) {
-        return { status: 'failed', detail: error instanceof Error ? error.message : String(error) };
+        // Our words for this step, then a cause the house knows: never the data installer's Commerce
+        // translator, which would blame Commerce for the ERP's own refusals.
+        const detail = failureSentence(plain("Commerce's records were not all copied into the ERP"), error);
+        return { status: 'failed', detail, reason: error instanceof Error ? error.message : String(error) };
     }
     // Before the prices: the integration publishes a price to the websites its mapping names.
     // A move changes no website, so the mapping is left as it is.
@@ -287,7 +291,7 @@ export async function fillErpForProject(
         onProgress: deps.onProgress,
     });
     const priced = await publishPricesAfterFill(integrationClient, target.listId, deps.onProgress);
-    const warning = [mapped.note, priced.warning].filter(Boolean).join(' ');
+    const warning = plainJoin([mapped.note, priced.warning].filter((line): line is PlainText => Boolean(line)));
     return {
         status: 'filled',
         result: priced.prices ? { ...result, prices: priced.prices } : result,
@@ -295,6 +299,7 @@ export async function fillErpForProject(
         ...(mapped.mapping ? { mapping: mapped.mapping } : {}),
         ...(warning ? { warning } : {}),
         ...(priced.note ? { note: priced.note } : {}),
+        ...(mapped.reason || priced.reason ? { reason: [mapped.reason, priced.reason].filter(Boolean).join('; ') } : {}),
     };
 }
 
@@ -341,35 +346,36 @@ export async function fillEveryErp(
  */
 export function summarizeFills(
     outcomes: ErpFillOutcomes,
-): { status: 'filled' } | { status: 'failed'; detail: string } {
+): { status: 'filled' } | { status: 'failed'; detail: PlainText; reason?: string } {
     if (outcomes.length === 0)
-        return { status: 'failed', detail: 'The integration has no ERP in this project.' };
+        return { status: 'failed', detail: plain('The integration has no ERP in this project.') };
     const failed = outcomes.flatMap((outcome) =>
-        outcome.status === 'failed' ? [`${outcome.name}: ${outcome.detail}`] : [],
+        outcome.status === 'failed' ? [{ outcome, name: plainName(outcome.name) }] : [],
     );
-    return failed.length === 0
-        ? { status: 'filled' }
-        : { status: 'failed', detail: failed.join('; ') };
+    if (failed.length === 0) return { status: 'filled' };
+    const detail = plainJoin(failed.map(({ outcome, name }) => plainLine`${name}: ${outcome.detail}`));
+    const reasons = failed.flatMap(({ outcome }) => (outcome.reason ? [`${outcome.name}: ${outcome.reason}`] : []));
+    return { status: 'failed', detail, ...(reasons.length ? { reason: reasons.join('; ') } : {}) };
 }
 
 /** One filled ERP's name with what its fill said, for `fillWarnings` and `fillNotes`. */
 export interface FillSaid {
     name: string;
-    warning?: string;
-    note?: string;
+    warning?: PlainText;
+    note?: PlainText;
 }
 
 /**
  * The fills' lines of one kind as one text: one ERP's as it is, several each after its ERP's
  * name, since "prices were not published" means nothing without saying for which.
  */
-function fillLines(fills: FillSaid[], kind: 'warning' | 'note'): string | undefined {
+function fillLines(fills: FillSaid[], kind: 'warning' | 'note'): PlainText | undefined {
     const said = fills.flatMap((fill) => {
         const line = fill[kind];
         if (!line) return [];
-        return [fills.length > 1 ? `${fill.name}: ${line}` : line];
+        return [fills.length > 1 ? plainLine`${plainName(fill.name)}: ${line}` : line];
     });
-    return said.length > 0 ? said.join(' ') : undefined;
+    return said.length > 0 ? plainJoin(said) : undefined;
 }
 
 /**
@@ -378,7 +384,7 @@ function fillLines(fills: FillSaid[], kind: 'warning' | 'note'): string | undefi
  * @param fills - each filled ERP's name and what its fill said
  * @returns the warnings, or undefined when there are none
  */
-export function fillWarnings(fills: FillSaid[]): string | undefined {
+export function fillWarnings(fills: FillSaid[]): PlainText | undefined {
     return fillLines(fills, 'warning');
 }
 
@@ -388,6 +394,6 @@ export function fillWarnings(fills: FillSaid[]): string | undefined {
  * @param fills - each filled ERP's name and what its fill said
  * @returns the notes, or undefined when there are none
  */
-export function fillNotes(fills: FillSaid[]): string | undefined {
+export function fillNotes(fills: FillSaid[]): PlainText | undefined {
     return fillLines(fills, 'note');
 }

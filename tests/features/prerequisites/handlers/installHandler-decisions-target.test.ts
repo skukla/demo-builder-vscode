@@ -115,13 +115,14 @@ describe('addressing a prerequisite by its id', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'No prerequisite with id "nope". Run check_prerequisites and use a prereqId it reports.',
+            error: 'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.',
+            agentDetail: 'No prerequisite with id "nope". Run check_prerequisites and use a prereqId it reports.',
             code: 'UNKNOWN',
         });
         expect(errorPayload(context)).toEqual({
             index: undefined,
             status: 'error',
-            message: 'No prerequisite with id "nope". Run check_prerequisites and use a prereqId it reports.',
+            message: 'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.',
         });
     });
 
@@ -132,7 +133,8 @@ describe('addressing a prerequisite by its id', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'No prerequisite with id "git". Run check_prerequisites and use a prereqId it reports.',
+            error: 'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.',
+            agentDetail: 'No prerequisite with id "git". Run check_prerequisites and use a prereqId it reports.',
             code: 'UNKNOWN',
         });
     });
@@ -166,7 +168,8 @@ describe('addressing a prerequisite by its index', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'Prerequisite state not found for index 4. Run the prerequisites check first, or address it by prerequisiteId.',
+            error: 'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.',
+            agentDetail: 'Prerequisite state not found for index 4. Run the prerequisites check first, or address it by prerequisiteId.',
             code: 'UNKNOWN',
         });
     });
@@ -178,7 +181,8 @@ describe('addressing a prerequisite by its index', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'Prerequisite state not found for index 0. Run the prerequisites check first, or address it by prerequisiteId.',
+            error: 'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.',
+            agentDetail: 'Prerequisite state not found for index 0. Run the prerequisites check first, or address it by prerequisiteId.',
             code: 'UNKNOWN',
         });
     });
@@ -188,7 +192,8 @@ describe('addressing a prerequisite by its index', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'Either prerequisiteId (preferred) or prereqId is required.',
+            error: 'Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.',
+            agentDetail: 'Either prerequisiteId (preferred) or prereqId is required.',
             code: 'UNKNOWN',
         });
     });
@@ -297,7 +302,8 @@ describe('a prerequisite that must be installed by hand', () => {
 
         expect(await handleInstallPrerequisite(context, { prereqId: 0 })).toEqual({
             success: false,
-            error: 'No installation steps defined for Docker',
+            error: 'Demo Builder has no steps to install Docker.',
+            agentDetail: 'No installation steps defined for Docker',
             code: 'UNKNOWN',
         });
     });

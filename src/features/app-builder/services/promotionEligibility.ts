@@ -7,6 +7,7 @@
  * @module features/app-builder/services/promotionEligibility
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     getAppBuilderComponentEntry,
     isBlankSource,
@@ -30,19 +31,19 @@ type PromotionVerb = 'save' | 'undo';
 export function promotionVerbOf(
     id: string,
     state: AppBuilderComponentState,
-): { verb: PromotionVerb } | { refusal: string } {
-    if (state.kind !== 'integration') return { refusal: 'Only an integration can be saved to GitHub.' };
+): { verb: PromotionVerb } | { refusal: PlainText } {
+    if (state.kind !== 'integration') return { refusal: plain('Only an integration can be saved to GitHub.') };
     if (state.promotion) return { verb: 'undo' };
     if (getAppBuilderComponentEntry(state.catalogId ?? id)) {
         return {
-            refusal:
-                'Only a named copy of the blank starter can be saved; this one is the catalog ' +
-                'entry itself. Add a new blank starter and build there.',
+            refusal: plain(
+                'Only a named copy of the blank starter can be saved; this one is the catalog entry itself. Add a new blank starter and build there.',
+            ),
         };
     }
     if (!isBlankSource(state.source)) {
         return {
-            refusal: `It already has its own repository, ${state.source.owner}/${state.source.repo}.`,
+            refusal: plainLine`It already has its own repository, ${plainName(`${state.source.owner}/${state.source.repo}`)}.`,
         };
     }
     return { verb: 'save' };

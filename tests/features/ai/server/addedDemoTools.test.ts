@@ -62,6 +62,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { plain } from '@/core/utils/plainText';
 
 const mockRequireGitHub = requireGitHub as jest.Mock;
 const mockRead = readAddedDemos as jest.Mock;
@@ -88,7 +89,7 @@ const READ: SharedDemoRead = {
     contentPublished: { indexFound: true, pageCount: 3 },
     b2b: 'unknown',
     overrides: [],
-    warnings: ['No description file.'],
+    warnings: [plain('No description file.')],
 };
 
 function fakeServer() {

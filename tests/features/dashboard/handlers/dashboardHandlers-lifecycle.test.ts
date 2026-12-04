@@ -18,6 +18,8 @@ import {
     handleStopDemo,
 } from '@/features/dashboard/handlers/dashboardHandlers';
 import { sendDemoStatusUpdate } from '@/features/dashboard/handlers/meshStatusHelpers';
+import { ServiceLocator } from '@/core/di/serviceLocator';
+import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { hasActivePhaseSinks } from '@/core/utils/agentPhaseChannel';
 
@@ -53,6 +55,24 @@ jest.mock('vscode', () => ({
 describe('Dashboard Lifecycle Handlers', () => {
     const mockExecuteCommand = vscode.commands.executeCommand as jest.Mock;
 
+    /** Whether the project's port is free, as the command leaves it. */
+    let portFree = true;
+
+    /**
+     * The handlers' mocks, and commands that leave the demo as they do when they work. A project's
+     * status is `running` or `stopped`, by whether its terminal is open (`detectDemoStatus`).
+     */
+    function setupDemo(over?: Parameters<typeof setupMocks>[0]): ReturnType<typeof setupMocks> {
+        const mocks = setupMocks(over);
+        const isPortAvailable = jest.fn(async (_port: number) => portFree);
+        jest.mocked(ServiceLocator.getCommandExecutor).mockReturnValue(createMockCommandExecutor({ isPortAvailable }));
+        mockExecuteCommand.mockImplementation(async (commandId: string) => {
+            portFree = commandId === 'demoBuilder.stopDemo';
+            mocks.mockProject.status = portFree ? 'stopped' : 'running';
+        });
+        return mocks;
+    }
+
     beforeEach(() => {
         // Fake timers: both handlers schedule a deferred sendDemoStatusUpdate via
         // setTimeout (DEMO_STATUS_UPDATE_DELAY). A real pending timer outlives the
@@ -69,7 +89,7 @@ describe('Dashboard Lifecycle Handlers', () => {
 
     describe('handleStartDemo', () => {
         it('should execute startDemo command', async () => {
-            const { mockContext } = setupMocks();
+            const { mockContext } = setupDemo();
 
             const result = await handleStartDemo(mockContext);
 
@@ -78,12 +98,37 @@ describe('Dashboard Lifecycle Handlers', () => {
         });
 
         it('should return success even with stopped project', async () => {
-            const { mockContext } = setupMocks({ status: 'stopped' });
+            const { mockContext } = setupDemo({ status: 'stopped' });
 
             const result = await handleStartDemo(mockContext);
 
             expect(result).toEqual({ success: true });
             expect(mockExecuteCommand).toHaveBeenCalledWith('demoBuilder.startDemo', '/path/to/project');
+        });
+    });
+
+    // The command tells the SC what went wrong and its caller nothing, so an agent's start that
+    // failed read as done (AI-91).
+    describe('answers whether it did, by what the command left', () => {
+        it.each([
+            ['start', handleStartDemo, 'a demo that is up', 'stopped', 'running', false, true],
+            ['start', handleStartDemo, 'a terminal whose server crashed', 'stopped', 'running', true, false],
+            ['start', handleStartDemo, 'another app on its port, kept by the SC', 'stopped', 'stopped', false, false],
+            ['stop', handleStopDemo, 'nothing', 'running', 'stopped', true, true],
+            ['stop', handleStopDemo, 'a server it could not end', 'running', 'stopped', false, false],
+            ['stop', handleStopDemo, 'another app on the port of a demo that was not up', 'stopped', 'stopped', false, true],
+            ['restart', handleRestartDemo, 'a demo that is up', 'running', 'running', false, true],
+            ['restart', handleRestartDemo, 'a terminal whose server crashed', 'running', 'running', true, false],
+        ] as const)('%s left %s', async (verb, handler, _left, before, after, free, did) => {
+            const { mockContext, mockProject } = setupDemo({ status: before });
+            mockExecuteCommand.mockImplementation(async () => {
+                mockProject.status = after;
+                portFree = free;
+            });
+
+            expect(await handler(mockContext)).toStrictEqual(
+                did ? { success: true } : { success: false, error: `The demo did not ${verb}.` }
+            );
         });
     });
 
@@ -101,7 +146,7 @@ describe('Dashboard Lifecycle Handlers', () => {
             ['stop', handleStopDemo, 'demoBuilder.stopDemo'],
             ['restart', handleRestartDemo, 'demoBuilder.restartDemo'],
         ])('refuses %s and never issues the command', async (verb, handler, command) => {
-            const { mockContext } = setupMocks(eds);
+            const { mockContext } = setupDemo(eds);
 
             const result = await handler(mockContext);
 
@@ -112,13 +157,15 @@ describe('Dashboard Lifecycle Handlers', () => {
         it('says WHY, and what to do instead', async () => {
             // A reason teaches the agent what to do next; a bare failure teaches
             // it to retry. The refusal names the actions that DO apply.
-            const { mockContext } = setupMocks(eds);
+            const { mockContext } = setupDemo(eds);
 
             const result = await handleStartDemo(mockContext);
 
+            // The screen gets our sentence; the tool names are an agent's (PL-124 slice 5).
             expect(result.error).toContain('Edge Delivery CDN');
-            expect(result.error).toContain('get_project_urls');
-            expect(result.error).toContain('sync_storefront');
+            expect(result.error).not.toContain('get_project_urls');
+            expect(result.agentDetail).toContain('get_project_urls');
+            expect(result.agentDetail).toContain('sync_storefront');
         });
 
         it.each([
@@ -126,28 +173,27 @@ describe('Dashboard Lifecycle Handlers', () => {
             ['stop', handleStopDemo],
             ['restart', handleRestartDemo],
         ])('names the verb it refused: %s', async (verb, handler) => {
-            const { mockContext } = setupMocks(eds);
+            const { mockContext } = setupDemo(eds);
 
             const result = await handler(mockContext);
 
-            expect(result.error).toContain(`no local server to ${verb} —`);
+            expect(result.error).toContain(`no local server to ${verb}:`);
         });
 
-        // No project is not an EDS project: the refusal has nothing to say, and the
-        // command owns what happens when there is nothing to start.
-        it('does not refuse when there is no current project', async () => {
-            const { mockContext } = setupMocks();
+        // The command asked in a dialog whether to create one, and the agent waited on it (AI-91).
+        it('says when no project is open, and never issues the command', async () => {
+            const { mockContext } = setupDemo();
             (mockContext.stateManager.getCurrentProject as jest.Mock).mockResolvedValue(undefined);
 
             const result = await handleStartDemo(mockContext);
 
-            expect(result).toStrictEqual({ success: true });
-            expect(mockExecuteCommand).toHaveBeenCalledWith('demoBuilder.startDemo', undefined);
+            expect(result).toMatchObject({ success: false, error: 'No project is open.' });
+            expect(mockExecuteCommand).not.toHaveBeenCalled();
         });
 
         it('leaves non-EDS projects alone', async () => {
             // The guard must not cost every other project its lifecycle.
-            const { mockContext } = setupMocks({ selectedStack: 'headless-accs' });
+            const { mockContext } = setupDemo({ selectedStack: 'headless-accs' });
 
             const result = await handleStartDemo(mockContext);
 
@@ -168,7 +214,7 @@ describe('Dashboard Lifecycle Handlers', () => {
             ['stop', handleStopDemo],
             ['restart', handleRestartDemo],
         ])('%s refreshes demo status once the delay has passed', async (_verb, handler) => {
-            const { mockContext } = setupMocks();
+            const { mockContext } = setupDemo();
 
             await handler(mockContext);
             expect(sendDemoStatusUpdate).not.toHaveBeenCalled();
@@ -179,7 +225,7 @@ describe('Dashboard Lifecycle Handlers', () => {
         });
 
         it('schedules nothing when the refusal path returns early', async () => {
-            const { mockContext } = setupMocks({ selectedStack: 'eds-accs' });
+            const { mockContext } = setupDemo({ selectedStack: 'eds-accs' });
 
             await handleStartDemo(mockContext);
             jest.advanceTimersByTime(TIMEOUTS.DEMO_STATUS_UPDATE_DELAY);
@@ -199,7 +245,7 @@ describe('Dashboard Lifecycle Handlers', () => {
             ['stop', handleStopDemo],
             ['restart', handleRestartDemo],
         ])('%s', async (_verb, handler) => {
-            const { mockContext } = setupMocks();
+            const { mockContext } = setupDemo();
             const sinksDuringCommand: boolean[] = [];
             mockExecuteCommand.mockImplementationOnce(async () => {
                 sinksDuringCommand.push(hasActivePhaseSinks());
@@ -214,7 +260,7 @@ describe('Dashboard Lifecycle Handlers', () => {
 
     describe('handleStopDemo', () => {
         it('should execute stopDemo command', async () => {
-            const { mockContext } = setupMocks();
+            const { mockContext } = setupDemo();
 
             const result = await handleStopDemo(mockContext);
 
@@ -223,7 +269,7 @@ describe('Dashboard Lifecycle Handlers', () => {
         });
 
         it('should return success even with running project', async () => {
-            const { mockContext } = setupMocks({ status: 'running' });
+            const { mockContext } = setupDemo({ status: 'running' });
 
             const result = await handleStopDemo(mockContext);
 
@@ -243,7 +289,7 @@ describe('Dashboard Lifecycle Handlers', () => {
      */
     describe('handleRestartDemo', () => {
         it('delegates to the restart command rather than sequencing stop/start itself', async () => {
-            const { mockContext } = setupMocks({ status: 'running' });
+            const { mockContext } = setupDemo({ status: 'running' });
 
             const result = await handleRestartDemo(mockContext);
 
@@ -255,7 +301,7 @@ describe('Dashboard Lifecycle Handlers', () => {
         it('does NOT issue a bare stop or start', async () => {
             // The sequencing (and its settle delay) belongs to the command. A
             // handler that issued both would drop the delay and race the stop.
-            const { mockContext } = setupMocks({ status: 'running' });
+            const { mockContext } = setupDemo({ status: 'running' });
 
             await handleRestartDemo(mockContext);
 

@@ -154,6 +154,14 @@ describe('WebviewClient - requests', () => {
             expect(await settled).toBe('Request timeout: slow-thing');
         });
 
+        it('carries our sentence for the screen beside the raw words', async () => {
+            const thrown = sendRequest('slow-thing').promise.catch((error: unknown) => error);
+
+            jest.advanceTimersByTime(FRONTEND_TIMEOUTS.REQUEST_TIMEOUT);
+
+            expect(await thrown).toMatchObject({ plain: 'No answer came in time.' });
+        });
+
         it('honours a caller-supplied timeout instead of the default', async () => {
             const settled = settlement(sendRequest('brief', undefined, 1000).promise);
 

@@ -170,7 +170,7 @@ export interface WizardState {
         message?: string;
         subMessage?: string;
         hasMesh?: boolean;
-        error?: string;
+        error?: PlainText;
         code?: ErrorCode; // Typed error code for programmatic handling
     };
     apiMesh?: {
@@ -182,7 +182,7 @@ export interface WizardState {
         meshId?: string;
         meshStatus?: 'deployed' | 'not-deployed' | 'pending' | 'error';
         endpoint?: string;
-        error?: string;
+        error?: PlainText;
         code?: ErrorCode; // Typed error code for programmatic handling
     };
 
@@ -218,10 +218,12 @@ export interface WizardState {
 export type WizardMode = 'create' | 'edit' | 'import';
 
 export interface AdobeAuthState {
-    isAuthenticated: boolean;
+    /** Left out until the first check answers. */
+    isAuthenticated?: boolean;
     isChecking: boolean;
     email?: string;
-    error?: string;
+    /** A code for what went wrong, never words (`AuthStatusPayload.error`). */
+    error?: 'network' | 'timeout' | 'failed';
     code?: ErrorCode; // Typed error code for programmatic handling
     requiresOrgSelection?: boolean;
     orgLacksAccess?: boolean; // Selected organization doesn't have App Builder access
@@ -323,7 +325,7 @@ export interface MeshPhaseState {
     elapsedSeconds: number;
     message?: string;
     endpoint?: string;
-    errorMessage?: string;
+    errorMessage?: PlainText;
 }
 
 export interface CreationProgress {
@@ -350,7 +352,7 @@ export interface CreationProgress {
 /** A step that failed and waits for the SC: why, and what the SC can do (F307). */
 export interface CreationPause {
     /** Why the step failed, in plain words: line 2 while it waits. */
-    reason: string;
+    reason: PlainText;
     /** The main buttons, the first is the primary: Retry, or Fix with AI then Check Again. */
     actions: string[];
     /** Skip This Step is offered: the project is usable without this step. */
@@ -360,6 +362,8 @@ export interface CreationPause {
 /** A pause as an agent hears it: the step it is on, as well as why and the answers. */
 export interface CreationPauseNotice extends CreationPause {
     step: string;
+    /** The run's own words behind the reason, for the agent only (PL-124). */
+    agentDetail?: string;
 }
 
 export interface FormValidation {
@@ -406,7 +410,7 @@ export interface PrerequisiteCheck {
     name: string;
     description: string;
     status: 'pending' | 'checking' | 'success' | 'error' | 'warning';
-    message?: string;
+    message?: PlainText;
     canInstall?: boolean;
     isOptional?: boolean;
     version?: string;
@@ -473,8 +477,6 @@ export interface EDSConfig {
     dataSource?: 'citisignal-electronics' | 'citisignal-fashion' | 'custom';
     /** Whether ACCS credentials have been validated */
     accsValidated?: boolean;
-    /** ACCS validation error message */
-    accsValidationError?: string;
     /** GitHub authentication state */
     /**
      * The GitHub account or organization the repository is created under, when
@@ -488,7 +490,7 @@ export interface EDSConfig {
         isChecking?: boolean;
         // ONE declaration with the wire pushes (fields are nullable, not optional).
         user?: GitHubUser;
-        error?: string;
+        error?: PlainText;
     };
     /** Repository mode: create new or use existing */
     repoMode?: 'new' | 'existing';
@@ -504,8 +506,6 @@ export interface EDSConfig {
     daLiveOrg?: string;
     /** Whether DA.live org access has been verified */
     daLiveOrgVerified?: boolean;
-    /** DA.live org verification error */
-    daLiveOrgError?: string;
     /** DA.live site name (for new sites or manual entry) */
     daLiveSite?: string;
     /** Selected existing DA.live site (from searchable list) */
@@ -516,7 +516,7 @@ export interface EDSConfig {
         isAuthenticating?: boolean;
         isChecking?: boolean;
         org?: string;
-        error?: string;
+        error?: PlainText;
     };
 
     // Template source configuration (from package storefront)

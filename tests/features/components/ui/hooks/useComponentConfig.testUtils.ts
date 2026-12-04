@@ -1,8 +1,8 @@
 /**
- * The webview-API stub all three useComponentConfig suites install.
+ * The webview-API stub every useComponentConfig suite installs.
  *
  * The hook's only collaborator outside pure helpers is `vscode.request`, and
- * every suite drives it. Two of the three wrote the stub with `any[]` and one
+ * every suite drives it. Two of them wrote the stub with `any[]` and one
  * with `unknown[]`; unifying on `unknown[]` removes two type-erasing casts as
  * well as the duplication, which is why the shared version is the stricter one.
  *

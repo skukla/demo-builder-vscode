@@ -16,7 +16,7 @@ images." The reset an hour earlier had said nothing about fixes.
 
 1. **The reset never offers fixes to a project made before 2026-10-03.** The fix pass
    (`demoFixPass.ts:80`) reads the storefront's template lineage only from the saved
-   `demo` row (`lineage`, `boilerplate`), which projects older than `0ee47ed3b` do not
+   `demo` row (`lineage`, `boilerplate`), which projects older than `a711930b3` do not
    have. Tailspin (created 2026-09-30) has neither, so the pass took the "not our
    template" branch. The report reads lineage live from GitHub (`storefrontReport.ts:175`),
    matches `adobe-commerce/boilerplate-b2b-template`, and offers. The two disagree.

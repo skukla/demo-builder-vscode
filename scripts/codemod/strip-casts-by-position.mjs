@@ -12,7 +12,7 @@
  *
  *   ARGUMENT     752  a SILENCED TYPE ERROR. Four production defects in this repo
  *                     hid behind exactly this shape — a field the callee dispatches
- *                     on, wrong or absent, with twelve tests agreeing. These get
+ *                     on, wrong or absent, with the tests agreeing. These get
  *                     READ, one at a time, never batched.
  *   DECLARATION  309  `const x = {...} as any` — usually a fake the compiler was
  *                     told to stop checking. Removing it lets the literal's own type

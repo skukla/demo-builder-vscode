@@ -15,9 +15,10 @@ import type { PackItems } from '../services/demoBuilderEngine/runPack';
 import { categoryTreeOf, productNamesOf, recordNames } from '../services/packRecords';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { libraryReads } from './libraryReads';
-import { readRemovalRecords } from './removalRecords';
 import { failure } from './packSave';
+import { readRemovalRecords } from './removalRecords';
 import { readPayload, type StoreChangesPayload } from './storeChangesHandlers';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 import type { DatapackRecordsResult } from '@/types/webviewRequests';
@@ -68,7 +69,7 @@ export async function readDatapackRecords(
         };
         return { success: true, data };
     } catch (error) {
-        return failure(context, error, 'The records could not be read.');
+        return failure(context, error, plain('The records could not be read.'));
     }
 }
 

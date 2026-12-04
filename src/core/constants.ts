@@ -2,6 +2,14 @@
  * Core extension constants
  */
 
+import { plain } from './utils/plainText';
+
+/**
+ * The one sentence both surfaces say when a store view will show guests nothing:
+ * the store pickers (wizard and Configure) and `create_project`'s answer.
+ */
+export const NO_GUEST_PRODUCTS_WARNING = plain("Guests won't see any products in this store view.");
+
 /**
  * Global state key for tracking last update check version
  */
@@ -59,7 +67,7 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // every start and refreshes content when this stamp is stale — so this is the
 // last bump that touches every project uninvited, and from v8 on version
 // staleness never flips the badge (only a genuinely-needed package download
-// does, via the composition axis). The three Playwright-driven skills are
+// does, via the composition axis). The Playwright-driven skills are
 // written only when @playwright/mcp is actually installed. This bump triggers
 // the first silent tier-2 sweep on next activation; pre-v8 files get
 // overwrite-once + hash recording (ADR-013 grandfather rule).
@@ -115,23 +123,23 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // and filed a bug report about the extension force-pushing — which never
 // happened. The skill now says to run `git log` before concluding anything, and
 // gives the `gh api .../compare` check that settles a rewrite claim outright.
-// v16: ai-defaults gains the `dropins` MCP entry (@dropins/mcp — 21 tools for
+// v16: ai-defaults gains the `dropins` MCP entry (@dropins/mcp — tools for
 // the boilerplate storefront's drop-in components; verified live against a
 // real storefront, every vendored dropin knownInRegistry) for EDS storefront
 // projects, and un-freezes Playwright: ^0.0.75 was an exact pin (caret on
 // 0.0.x allows nothing newer), now ~0.0.79 so patch releases install.
-// v17: two skills told users first Playwright use downloads ~150 MB of
-// Chromium. Measured false (2026-08-22): the MCP drives the installed Google
-// Chrome by default — verified with the bundled-browser store empty on both
-// shipped versions. The wrong claim made agents warn customers about a
-// download that never happens; corrected to name the real case (Chrome-less
-// machines only, via install-browser).
-// v18: the type-scale oracle (backlog 2026-08-13). The boilerplate ships 36
+// v17: scrape-reference-site and connect-authenticated-site told users first
+// Playwright use downloads ~150 MB of Chromium. Measured false (2026-08-22):
+// the MCP drives the installed Google Chrome by default — verified with the
+// bundled-browser store empty on both shipped versions. The wrong claim made
+// agents warn customers about a download that never happens; corrected to name
+// the real case (Chrome-less machines only, via install-browser).
+// v18: the type-scale oracle (backlog 2026-08-13). The boilerplate ships
 // `--type-*` custom properties in styles/styles.css and NO generated guidance
 // mentioned them (measured with controls), so agents authoring blocks picked
 // font sizes by eye — "fonts are too small", unbounded visual iteration.
 // AGENTS.md's Storefront section now carries the standing rule (read the
-// scale, `font: var(--type-…)`, never invent a size), and the two scrape-flow
+// scale, `font: var(--type-…)`, never invent a size), and the scrape-flow
 // skills (commerce-block-mapper, refine-visual-match) route typography fixes
 // through the scale. Phrased as "read the properties", never a token list —
 // the scale belongs to aem-boilerplate-commerce and a hardcoded list rots.
@@ -187,7 +195,7 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // section stays because telling an agent what servers it has is reasonable on its
 // own; it is not evidence-backed. See buildToolServers for the full correction.
 //
-// v25: the six aem-boilerplate-commerce skills (block-developer, content-modeler,
+// v25: the aem-boilerplate-commerce skills (block-developer, content-modeler,
 // dropin-developer, project-manager, researcher, tester) now actually land. They
 // were declared via the component's `aiSkillBundle`, which resolved inside the
 // storefront checkout — a directory that has never contained them — so every
@@ -197,7 +205,7 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v26: the integration-starter-kit skills follow whether a project actually
 // BUILDS an App Builder app, not whether it needs App Builder tooling. Every
 // EDS project satisfied the old gate — a storefront calls search-commerce-docs
-// — so storefronts carried seven skills whose architect tells the agent it is
+// — so storefronts carried a set of skills whose architect tells the agent it is
 // working on a starter-kit integration. The bump is what makes existing
 // projects reconcile: the sweep removes the bundle, file by file, on proof.
 //
@@ -400,7 +408,13 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v70 (2026-11-29, DI-19): the datapacks skill names check.alreadyThere (products the store had before
 // the install, never a difference, left by an uninstall) and stops saying verify_datapack_install
 // checks every product. Existing projects would read the old claim.
-export const AI_CONTEXT_VERSION = 70;
+// v71 (2026-12-03, AI-87): create-eds-project and the home AGENTS.md say how to switch the GitHub
+// account, and what the `enterpriseManaged` hand-back means. Existing bundles would send the
+// agent to a plain sign-in, which brings the company's account back.
+// v72 (2026-12-03, AI-86): a new project's name may have spaces, and the project tools take a title
+// as well as a folder name (create-eds-project, register- and remove-custom-block, the home
+// AGENTS.md). Existing bundles would go on telling SCs that names can't have spaces.
+export const AI_CONTEXT_VERSION = 72;
 
 /**
  * Component IDs for standardized component instance access

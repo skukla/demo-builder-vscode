@@ -13,6 +13,7 @@ import React, { useMemo, useState } from 'react';
 import { longestNameProblem, nameProblem } from '../../../saveAsName';
 import { NameField } from './NameField';
 import { FormDialog } from '@/core/ui/components/ui/FormDialog';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface SaveAsNewWindowProps {
     /** The name the field starts with. */
@@ -31,7 +32,7 @@ export function SaveAsNewWindow({
     onClose,
 }: SaveAsNewWindowProps): React.ReactElement {
     const [name, setName] = useState(startName);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<PlainText | undefined>(undefined);
     const room = useMemo(() => longestNameProblem(ownNames), [ownNames]);
     const rename = (next: string): void => {
         setName(next);

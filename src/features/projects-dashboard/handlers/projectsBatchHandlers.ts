@@ -15,6 +15,7 @@ import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { PROJECTS_BATCH_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { ErrorCode } from '@/types/errorCodes';
@@ -24,9 +25,9 @@ import type { PrepareProjectsBatchRequest, PrepareProjectsBatchResponse, Project
 /** Whether a batch is running: a second would run beside it, which the batch exists to avoid. */
 let running = false;
 
-const ALREADY_RUNNING = 'Projects are already being reset or deleted.';
+const ALREADY_RUNNING = plain('Projects are already being reset or deleted.');
 /** A datapack's changes could not be read because Adobe refused the sign-in (walk F246). */
-export const SIGN_IN_TO_CHECK = 'Your Adobe sign-in has expired. Sign in to check the datapack for changes.';
+export const SIGN_IN_TO_CHECK = plain('Your Adobe sign-in has expired. Sign in to check the datapack for changes.');
 
 type Rows = ReadonlyArray<{ datapack?: { changes?: string } }>;
 
@@ -57,7 +58,7 @@ async function readRows<R extends Rows[number]>(context: HandlerContext, read: (
 }
 
 const SIGN_IN_REFUSED = { success: false, error: SIGN_IN_TO_CHECK, code: ErrorCode.AUTH_REQUIRED } as const;
-const NO_PROJECTS = 'Select at least one project.';
+const NO_PROJECTS = plain('Select at least one project.');
 
 const isAction = (value: unknown): value is ProjectsBatchAction => value === 'reset' || value === 'delete';
 const isPathList = (value: unknown): value is string[] =>
@@ -65,7 +66,7 @@ const isPathList = (value: unknown): value is string[] =>
 
 /** `prepareProjectsBatch`: the questions' rows, for the projects picked. Reads only. */
 export const handlePrepareProjectsBatch: MessageHandler<PrepareProjectsBatchRequest> = async (context, payload) => {
-    if (!isAction(payload?.action)) return { success: false, error: 'Say whether to reset or delete.' };
+    if (!isAction(payload?.action)) return { success: false, error: plain('Say whether to reset or delete.') };
     if (!isPathList(payload.projectPaths)) return { success: false, error: NO_PROJECTS };
     if (payload.action === 'delete') {
         const rows = await readRows(context, () => prepareDeleteBatch(context, payload.projectPaths));
@@ -91,7 +92,7 @@ const runReset: RunReset = async (context, project, answer, report) => {
     const { isEdsProject } = await import('@/types/typeGuards');
     if (isEdsProject(project)) {
         const { resetEdsProjectWithUI } = await import('@/features/eds/services/reset/edsResetUI');
-        const { resetCaveats } = await import('@/features/eds/services/reset/edsResetParams');
+        const { resetCaveats } = await import('@/features/eds/services/reset/resetCaveats');
         const { datapackNote, datapackStepLine } = await import('@/features/eds/services/reset/resetDatapackStep');
         const result = await resetEdsProjectWithUI({
             meshDeps: { commandManager, authManager },
@@ -127,10 +128,11 @@ const tellerFor = (context: HandlerContext): TellRow => (status) => {
 };
 
 /** How many did not go through, as the window's last line; nothing when all did. */
-function notDoneWarning(action: ProjectsBatchAction, failed: number): { warning?: string } {
+function notDoneWarning(action: ProjectsBatchAction, failed: number): { warning?: PlainText } {
     if (failed === 0) return {};
-    const noun = failed === 1 ? 'project' : 'projects';
-    return { warning: `${failed} ${noun} not ${action === 'delete' ? 'deleted' : 'reset'}.` };
+    const noun = failed === 1 ? plain('project') : plain('projects');
+    const done = action === 'delete' ? plain('deleted') : plain('reset');
+    return { warning: plainLine`${failed} ${noun} not ${done}.` };
 }
 
 /** `runProjectsBatch`: the answers, run one project at a time in the window. */

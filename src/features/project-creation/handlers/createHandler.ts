@@ -9,7 +9,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { cleanupFailedCreation } from './creationFailureCleanup';
 import { projectNameProblem } from './creationNameCheck';
-import { runCreation } from './creationRun';
+import { creationTimedOutSentence, runCreation } from './creationRun';
 import { classifyTransience, extractErrorMessage } from '@/core/errors';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { GitHubAppNotInstalledError } from '@/features/eds/services/types';
@@ -135,7 +135,9 @@ async function reportCreationError(
     const isCancelled = cancelledCode || extractErrorMessage(error).includes('cancelled by user');
     const timedOut = classifyTransience(error).kind === 'timeout';
     // What the SC reads (PL-102), said as the paused screen says it.
-    const shownError = creationErrorText(error);
+    const shownError =
+        creationTimedOutSentence(error) ??
+        creationErrorText(error, plain('Demo Builder could not finish the project'));
 
     const terminal: CreationProgressPayload = {
         currentOperation: isCancelled ? 'Cancelled' : 'Failed',

@@ -66,7 +66,7 @@ before push (no layout change is intended).
 
 ## What was built, and where it differs from the plan (2026-11-19)
 
-Slice 1 as planned (`bb12f00d6`). Slice 2 types what the windows SHOW: the progress payload's
+Slice 1 as planned (`d7527fe7e`). Slice 2 types what the windows SHOW: the progress payload's
 `error`, `warning`, `note`, `details` and a row's `problem`; `UpdateRowStatus.message`; the wizard's
 `CreationFailedPayload.error` and `CreationProgress.error`. The catch-all says the fallback line; the
 wizard's catch reads a `PlainError`'s sentence first. Two changes from the plan, both moved to after

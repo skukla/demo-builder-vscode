@@ -6,7 +6,7 @@
  * leaves the project unable to install such an integration at all — and the
  * refusal names an internal field, days after the move that caused it.
  *
- * Measured 2026-09-20 against a real manifest on disk: Kukla Bodea, moved on
+ * Measured 2026-09-20 against a real manifest on disk: Acme Bodea, moved on
  * 2026-09-18, carried `workspaceName: ""` and `buildAppData` answered
  * "The project's Adobe context is missing workspaceName."
  *

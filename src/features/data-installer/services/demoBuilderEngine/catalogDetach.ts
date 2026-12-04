@@ -27,11 +27,12 @@
 import type { AlsoLeaving } from '../importRequest';
 import { type Taking, catalogBeyond, catalogNameNow } from './b2bContainers';
 import { CATALOG_CATEGORIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, type AssignmentKind } from './b2bKeys';
+import { readHeld } from './b2bReads';
 import { CATEGORY_KIND } from './categoriesKind';
 import type { CreatedObject } from './installRecord';
 import { PRODUCT_KIND, PRODUCT_KINDS } from './productKinds';
-import { type RemovalAccess, decideRemovals, takingOf } from './removers';
-import { assignPairs, removeAssignmentPairs } from './sharedCatalogKinds';
+import { type RemovalAccess, decideRemovals, keyOfObject, leavingKeys } from './removers';
+import { assignPairs, removeAssignmentPairs, splitPair } from './sharedCatalogKinds';
 import { type PlainText, plain, plainJoin, plainLine, plainName } from '@/core/utils/plainText';
 
 /** The members taken out, by catalog member kind, with the assignment each goes through. */
@@ -67,6 +68,22 @@ const memberKey = (catalogId: string, member: string, id: string): string => `${
 export function detachingOf(plans: readonly DetachPlan[]): Taking['detaching'] {
     const keys = new Set(plans.flatMap((p) => MEMBERS.flatMap(({ member, list }) => p[list].map((id) => memberKey(p.catalog.id, member, id)))));
     return (catalogId, member, id) => keys.has(memberKey(catalogId, member, id));
+}
+
+/**
+ * A removal of these objects as the container rules read it, before any decision: what it lists and
+ * what a clearing deletes next are going (`has`), the latter also `leaving`. The keys are
+ * `decideRemovals`'s own, so both see one removal.
+ */
+function takingOf(objects: readonly CreatedObject[], alsoLeaving?: AlsoLeaving): Taking {
+    const leaving = leavingKeys(alsoLeaving);
+    const taking = new Set([...objects.map((o) => keyOfObject(o.kind, o.id)), ...leaving]);
+    return {
+        has: (kind, id) => taking.has(keyOfObject(kind, id)),
+        find: (kind, id) => objects.find((o) => o.kind === kind && o.id === id),
+        of: (kind) => objects.filter((o) => o.kind === kind),
+        leaving: (kind, id) => leaving.has(keyOfObject(kind, id)),
+    };
 }
 
 /**
@@ -112,16 +129,17 @@ const chunks = (ids: readonly string[]): string[][] => Array.from({ length: Math
 type Done = Array<{ pair: AssignmentKind; pairs: string[] }>;
 
 /**
- * Put back what was taken out, newest first, batch by batch; what is still out after it, among the
- * batches known to have gone. The failing batch is put back too: an error with no answer (a timeout)
- * may come after Commerce applied it. Assigning a member a catalog already holds is taken to change
- * nothing (a question for the live cycle, DI-25 "Held").
+ * Put back what was taken out, newest first, batch by batch. The failing batch is put back too: an
+ * error with no answer (a timeout) may come after Commerce applied it. Assigning a member a catalog
+ * already holds is taken to change nothing (a question for the live cycle, DI-25 "Held").
  *
  * @param done - the batches Commerce answered
  * @param unknown - the batch that failed, applied or not
+ * @returns the batches known to have gone that are still out, and whether every put-back was answered
  */
-async function putBack(commerce: RemovalAccess, done: Done, unknown: Done[number], log: (line: string) => void): Promise<Done> {
+async function putBack(commerce: RemovalAccess, done: Done, unknown: Done[number], log: (line: string) => void): Promise<{ stillOut: Done; allBack: boolean }> {
     const stillOut = [...done];
+    let allBack = true;
     for (const batch of [unknown, ...[...done].reverse()]) {
         try {
             await assignPairs(commerce.send, batch.pair, batch.pairs);
@@ -129,11 +147,12 @@ async function putBack(commerce: RemovalAccess, done: Done, unknown: Done[number
             if (at >= 0) stillOut.splice(at, 1);
         } catch (error) {
             log(`[Data Installer] Could not put back ${batch.pairs.length} taken out of a shared catalog: ${error instanceof Error ? error.message : String(error)}`);
+            allBack = false;
             // Answered batches not yet put back stay out; going on could only reorder what is left.
-            if (batch !== unknown) return stillOut;
+            if (batch !== unknown) break;
         }
     }
-    return stillOut;
+    return { stillOut, allBack };
 }
 
 /** What is out of one catalog after its detach: every member still out, by list, and its name, read before it goes. */
@@ -146,9 +165,27 @@ export interface DetachOut {
 
 /** The members of these batches, by list. */
 function membersOf(done: Done): DetachOut['out'] {
-    const of = (pair: AssignmentKind): string[] => done.filter((d) => d.pair === pair).flatMap((d) => d.pairs.map((p) => p.slice(p.indexOf('/') + 1)));
+    const of = (pair: AssignmentKind): string[] => done.filter((d) => d.pair === pair).flatMap((d) => d.pairs.map((p) => splitPair(p).ref));
     return { products: of(CATALOG_PRODUCTS_KIND), categories: of(CATALOG_CATEGORIES_KIND) };
 }
+
+/**
+ * What is out of the catalog after a put-back Commerce refused part of. The catalog itself says: the
+ * batch that failed may have gone, and no answer told. Unreadable, only the batches known to have gone
+ * are counted; the log has the rest.
+ */
+async function outNow(commerce: RemovalAccess, plan: DetachPlan, tried: Done, stillOut: Done): Promise<DetachOut['out']> {
+    try {
+        const held = await readHeld(commerce.get, Number(plan.catalog.id));
+        const { products, categories } = membersOf(tried);
+        const inIt = { products: new Set(held.products), categories: new Set(held.categories.map(String)) };
+        return { products: products.filter((sku) => !inIt.products.has(sku)), categories: categories.filter((id) => !inIt.categories.has(id)) };
+    } catch {
+        return membersOf(stillOut);
+    }
+}
+
+const sizeOf = (members: DetachOut['out']): number => members.products.length + members.categories.length;
 
 /** Take out of one catalog all its plan names, or none: a failure puts back what went. */
 async function detachOne(commerce: RemovalAccess, plan: DetachPlan, log: (line: string) => void): Promise<DetachOut | undefined> {
@@ -161,9 +198,12 @@ async function detachOne(commerce: RemovalAccess, plan: DetachPlan, log: (line: 
                 done.push({ pair, pairs });
             } catch (error) {
                 log(`[Data Installer] Taking ${part.length} ${list} out of shared catalog ${plan.catalog.id} failed, so what went is put back: ${error instanceof Error ? error.message : String(error)}`);
-                const stillOut = await putBack(commerce, done, { pair, pairs }, log);
-                if (stillOut.length === 0) return undefined;
-                return { plan, name: await catalogNameNow(commerce.get, plan.catalog), out: membersOf(stillOut), halfDone: true };
+                const { stillOut, allBack } = await putBack(commerce, done, { pair, pairs }, log);
+                if (allBack) return undefined;
+                const out = await outNow(commerce, plan, [...done, { pair, pairs }], stillOut);
+                if (sizeOf(out) === 0) return undefined;
+                // All of it out after all (it went, only the answer did not come): nothing is half done.
+                return { plan, name: await catalogNameNow(commerce.get, plan.catalog), out, halfDone: sizeOf(out) < sizeOf(plan) };
             }
         }
     }
@@ -181,7 +221,10 @@ export async function detachFromCatalogs(commerce: RemovalAccess, plans: readonl
     const outs: DetachOut[] = [];
     for (const plan of plans) {
         const one = await detachOne(commerce, plan, log);
-        if (one) outs.push(one);
+        if (!one) continue;
+        outs.push(one);
+        // Logged here, before the removal runs: one that stops later never gets to say it.
+        log(`[Data Installer] Out of shared catalog ${one.name}, still in the store: ${one.out.products.length} products, ${one.out.categories.length} categories`);
     }
     return outs;
 }
@@ -218,20 +261,31 @@ function whatWent(one: DetachedFrom): PlainText {
     return second === undefined ? first : plainLine`${first} and ${second}`;
 }
 
-/** One catalog's line: "Took 1 product out of the shared catalog Gold; it stays in the store." */
-function lineOf(one: DetachedFrom): PlainText {
+/**
+ * One catalog's line: "Took 1 product out of the shared catalog Gold; it stays in the store." A
+ * clearing leaves out that it stays: another pack's removal, or a further one of this pack, may
+ * delete it later in the same clearing.
+ */
+function lineOf(one: DetachedFrom, clearing: boolean): PlainText {
     const name = plainName(one.name);
     const single = one.products + one.categories === 1;
     if (one.halfDone) {
         // Whether the catalog then goes is the removal's to say (its kept line), not this line's.
-        const them = single ? plain('it stays in the store but is') : plain('they stay in the store but are');
+        const staying = single ? plain('it stays in the store but is') : plain('they stay in the store but are');
+        const out = single ? plain('it is') : plain('they are');
+        const them = clearing ? out : staying;
         return plainLine`Took ${whatWent(one)} out of the shared catalog ${name}, then the rest failed and could not all be put back; ${them} no longer in that catalog.`;
     }
+    if (clearing) return plainLine`Took ${whatWent(one)} out of the shared catalog ${name}.`;
     const stays = single ? plain('it stays') : plain('they stay');
     return plainLine`Took ${whatWent(one)} out of the shared catalog ${name}; ${stays} in the store.`;
 }
 
-/** What the removal took out of the pack's shared catalogs, a sentence each; nothing when it took out none. */
-export function detachedLine(detached: readonly DetachedFrom[]): PlainText | undefined {
-    return detached.length === 0 ? undefined : plainJoin(detached.map(lineOf));
+/**
+ * What the removal took out of the pack's shared catalogs, a sentence each; nothing when it took out none.
+ *
+ * @param clearing - the removal is part of a clearing, which may yet delete what was taken out
+ */
+export function detachedLine(detached: readonly DetachedFrom[], clearing = false): PlainText | undefined {
+    return detached.length === 0 ? undefined : plainJoin(detached.map((one) => lineOf(one, clearing)));
 }

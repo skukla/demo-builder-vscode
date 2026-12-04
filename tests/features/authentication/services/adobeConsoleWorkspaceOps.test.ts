@@ -125,7 +125,7 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — where it is created', () 
 
         const result = await ops.createWorkspace('Northwind ERP', '', { orgId: 'org-1', projectId: undefined });
 
-        expect(result).toStrictEqual({ error: 'No organization or project selected.' });
+        expect(result).toMatchObject({ error: 'No organization or project selected.' });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
@@ -154,7 +154,7 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — refused before Console is
         const createWorkspace = jest.fn();
         const { ops } = build({ createWorkspace }, { org: CACHED_ORG, project: CACHED_PROJECT });
 
-        expect(await ops.createWorkspace(title, description)).toStrictEqual({ error });
+        expect(await ops.createWorkspace(title, description)).toMatchObject({ error });
         expect(createWorkspace).not.toHaveBeenCalled();
     });
 
@@ -165,7 +165,7 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — refused before Console is
         const createWorkspace = jest.fn();
         const { ops } = build({ createWorkspace }, { org, project });
 
-        expect(await ops.createWorkspace('Stage', '')).toStrictEqual({
+        expect(await ops.createWorkspace('Stage', '')).toMatchObject({
             error: 'No organization or project selected.',
         });
         expect(createWorkspace).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — refused before Console is
     it('says to sign in when the SDK is still not ready', async () => {
         const { ops } = build({ createWorkspace: jest.fn() }, { initialized: false });
 
-        expect(await ops.createWorkspace('Stage', '', { orgId: 'o', projectId: 'p' })).toStrictEqual({
+        expect(await ops.createWorkspace('Stage', '', { orgId: 'o', projectId: 'p' })).toMatchObject({
             error: 'Console SDK is not available — sign in to Adobe first.',
         });
     });
@@ -189,7 +189,7 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — what a failure says', () 
     ])('fails when Console accepts the create but returns %s', async (_label, response) => {
         const { ops } = build({ createWorkspace: jest.fn().mockResolvedValue(response) });
 
-        expect(await ops.createWorkspace('Stage', '', TARGET)).toStrictEqual({
+        expect(await ops.createWorkspace('Stage', '', TARGET)).toMatchObject({
             error: 'Console accepted the create but returned no workspace id.',
         });
     });
@@ -199,8 +199,9 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — what a failure says', () 
         const { ops, listWorkspaces } = build({ createWorkspace });
         listWorkspaces.mockRejectedValue(new Error('503'));
 
-        expect(await ops.createWorkspace('Stage', '', TARGET)).toStrictEqual({
+        expect(await ops.createWorkspace('Stage', '', TARGET)).toMatchObject({
             error: 'A workspace with this name already exists in the project (409).',
+            said: 'A workspace with this name already exists in the project.',
         });
         expect(createWorkspace).toHaveBeenCalledTimes(1);
     });
@@ -209,7 +210,7 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — what a failure says', () 
         const createRuntimeNamespace = jest.fn();
         const { ops } = build({ createWorkspace: jest.fn().mockResolvedValue({ body: {} }), createRuntimeNamespace });
 
-        expect(await ops.createWorkspace('Stage', '', TARGET)).toStrictEqual({
+        expect(await ops.createWorkspace('Stage', '', TARGET)).toMatchObject({
             error: 'Console accepted the create but returned no workspace id.',
         });
         expect(createRuntimeNamespace).not.toHaveBeenCalled();
@@ -218,13 +219,17 @@ describe('AdobeConsoleWorkspaceOps.createWorkspace — what a failure says', () 
     it("passes Console's own reason through", async () => {
         const { ops } = build({ createWorkspace: jest.fn().mockRejectedValue(new Error('403 Forbidden')) });
 
-        expect(await ops.createWorkspace('Stage', '', TARGET)).toStrictEqual({ error: '403 Forbidden' });
+        expect(await ops.createWorkspace('Stage', '', TARGET)).toStrictEqual({
+            error: '403 Forbidden',
+            // Adobe's words are not a sentence of ours, so none travels beside them.
+            said: undefined,
+        });
     });
 
     it('says Console gave no reason when the error has none', async () => {
         const { ops } = build({ createWorkspace: jest.fn().mockRejectedValue(new Error('')) });
 
-        expect(await ops.createWorkspace('Stage', '', TARGET)).toStrictEqual({
+        expect(await ops.createWorkspace('Stage', '', TARGET)).toMatchObject({
             error: 'Console rejected the workspace with no error message.',
         });
     });
@@ -253,7 +258,7 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace — where it deletes, and wha
         const deleteWorkspace = jest.fn();
         const { ops } = build({ deleteWorkspace }, { org: CACHED_ORG, project: CACHED_PROJECT });
 
-        expect(await ops.deleteWorkspace('')).toStrictEqual({ error: 'A workspace id is required.' });
+        expect(await ops.deleteWorkspace('')).toMatchObject({ error: 'A workspace id is required.' });
         expect(deleteWorkspace).not.toHaveBeenCalled();
     });
 
@@ -265,7 +270,7 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace — where it deletes, and wha
         const deleteWorkspace = jest.fn();
         const { ops } = build({ deleteWorkspace }, { org, project });
 
-        expect(await ops.deleteWorkspace('ws-1')).toStrictEqual({
+        expect(await ops.deleteWorkspace('ws-1')).toMatchObject({
             error: 'No organization or project selected.',
         });
         expect(deleteWorkspace).not.toHaveBeenCalled();
@@ -275,7 +280,7 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace — where it deletes, and wha
         const deleteWorkspace = jest.fn();
         const { ops } = build({ deleteWorkspace }, { initialized: false });
 
-        expect(await ops.deleteWorkspace('ws-1', { orgId: 'o', projectId: 'p' })).toStrictEqual({
+        expect(await ops.deleteWorkspace('ws-1', { orgId: 'o', projectId: 'p' })).toMatchObject({
             error: 'Console SDK is not available — sign in to Adobe first.',
         });
         expect(deleteWorkspace).not.toHaveBeenCalled();
@@ -285,7 +290,7 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace — where it deletes, and wha
         const { ops, sdk, listWorkspaces } = build({ deleteWorkspace: jest.fn() }, { initialized: false });
         sdk.ensureInitialized = jest.fn().mockRejectedValue(new Error('sign-in failed'));
 
-        expect(await ops.deleteWorkspace('ws-1')).toStrictEqual({ error: 'sign-in failed' });
+        expect(await ops.deleteWorkspace('ws-1')).toMatchObject({ error: 'sign-in failed' });
         expect(listWorkspaces).not.toHaveBeenCalled();
     });
 
@@ -296,7 +301,7 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace — where it deletes, and wha
         );
         sdk.ensureInitialized = jest.fn().mockRejectedValue(new Error('sign-in failed'));
 
-        expect(await ops.deleteWorkspace('ws-1')).toStrictEqual({ error: 'sign-in failed' });
+        expect(await ops.deleteWorkspace('ws-1')).toMatchObject({ error: 'sign-in failed' });
         expect(listWorkspaces).not.toHaveBeenCalled();
     });
 
@@ -316,7 +321,7 @@ describe('AdobeConsoleWorkspaceOps.deleteWorkspace — where it deletes, and wha
         const { ops, listWorkspaces } = build({ deleteWorkspace });
         listWorkspaces.mockRejectedValue(new Error('503'));
 
-        expect(await ops.deleteWorkspace('ws-1', { orgId: 'o', projectId: 'p' })).toStrictEqual({
+        expect(await ops.deleteWorkspace('ws-1', { orgId: 'o', projectId: 'p' })).toMatchObject({
             error: 'Console rejected the delete with no error message.',
         });
     });

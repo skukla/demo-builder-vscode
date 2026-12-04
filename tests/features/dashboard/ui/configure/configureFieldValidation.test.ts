@@ -12,6 +12,7 @@ import {
     type FieldValueLookup,
 } from '@/features/dashboard/ui/configure/configureFieldValidation';
 import type { ServiceGroup, UniqueField } from '@/features/dashboard/ui/configure/configureTypes';
+import { plain } from '@/core/utils/plainText';
 
 /** A UniqueField built from the real env-var definitions in the shared fixtures. */
 function field(
@@ -114,7 +115,7 @@ describe('validateServiceGroups', () => {
 
         it('rejects a value that fails the field pattern', () => {
             const patterned = field('ADOBE_COMMERCE_ADMIN_USERNAME', {
-                validation: { pattern: '^[a-z]+$', message: 'Letters only' },
+                validation: { pattern: '^[a-z]+$', message: plain('Letters only') },
             });
             const groups = [group('adobe-commerce', [patterned])];
             const errors = validate(
@@ -126,7 +127,7 @@ describe('validateServiceGroups', () => {
 
         it('accepts a value that satisfies the pattern (the control)', () => {
             const patterned = field('ADOBE_COMMERCE_ADMIN_USERNAME', {
-                validation: { pattern: '^[a-z]+$', message: 'Letters only' },
+                validation: { pattern: '^[a-z]+$', message: plain('Letters only') },
             });
             const groups = [group('adobe-commerce', [patterned])];
             expect(
@@ -140,7 +141,7 @@ describe('validateServiceGroups', () => {
             const both = field('ADOBE_COMMERCE_URL', {
                 validation: {
                     pattern: '\\.adobedemo\\.com$',
-                    message: 'Must be an adobedemo host',
+                    message: plain('Must be an adobedemo host'),
                 },
             });
             const groups = [group('adobe-commerce', [both])];
@@ -156,7 +157,7 @@ describe('validateServiceGroups', () => {
             // of — running the pattern against `undefined` invents an error.
             const patterned = field('ADOBE_COMMERCE_ADMIN_USERNAME', {
                 required: false,
-                validation: { pattern: '^[0-9]+$', message: 'Digits only' },
+                validation: { pattern: '^[0-9]+$', message: plain('Digits only') },
             });
             const groups = [group('adobe-commerce', [patterned])];
             expect(validate(groups, lookup({}))).toStrictEqual({});
@@ -165,7 +166,7 @@ describe('validateServiceGroups', () => {
         it('does not format-check a field the user cleared', () => {
             const patterned = field('ADOBE_COMMERCE_ADMIN_USERNAME', {
                 required: false,
-                validation: { pattern: '^[0-9]+$', message: 'Digits only' },
+                validation: { pattern: '^[0-9]+$', message: plain('Digits only') },
             });
             const groups = [group('adobe-commerce', [patterned])];
             expect(
@@ -178,7 +179,7 @@ describe('validateServiceGroups', () => {
             // stringify them and reject perfectly good values.
             const patterned = field('ADOBE_COMMERCE_ADMIN_USERNAME', {
                 required: false,
-                validation: { pattern: '^[a-z]+$', message: 'Letters only' },
+                validation: { pattern: '^[a-z]+$', message: plain('Letters only') },
             });
             const groups = [group('adobe-commerce', [patterned])];
             expect(validate(groups, () => 8080)).toStrictEqual({});

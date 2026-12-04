@@ -535,14 +535,14 @@ describe('skillsWriter', () => {
 
             const files = writtenFiles();
             expect(files.some((p) => p.includes('/.claude/skills/aem-'))).toBe(false);
-            // 15 Demo-Builder skills, and no extend-app-builder-app: an EDS
+            // Only Demo-Builder skills, and no extend-app-builder-app: an EDS
             // storefront alone is not App Builder work (AI-1o).
             expect(
                 files.filter((p) => p.startsWith('/projects/test/.claude/skills/'))
             ).toHaveLength(16);
         });
 
-        it('still writes the three Demo-Builder lifecycle skills when copying the Adobe bundle', async () => {
+        it('still writes the Demo-Builder lifecycle skills when copying the Adobe bundle', async () => {
             mockAdobeSkillBundle({ 'block-developer': ['SKILL.md'] });
 
             await writeSkills('/projects/test', makeEdsProject());

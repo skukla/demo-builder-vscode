@@ -23,6 +23,7 @@ jest.mock('@/features/data-installer/services/demoBuilderEngine/packRootCheck', 
 }));
 
 import { makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { storeChangesHandlers } from '@/features/data-installer/handlers/storeChangesHandlers';
@@ -106,7 +107,7 @@ describe('check-datapack-setup-step', () => {
     });
 
     it('refuses before reading the store when the sign-in is in another org', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await storeChangesHandlers['check-datapack-setup-step'](harness(), ID);
 

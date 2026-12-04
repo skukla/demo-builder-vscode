@@ -32,7 +32,7 @@ const row = (id: string, overrides: Partial<PendingUpdateRow> = {}): PendingUpda
     ...overrides,
 });
 
-const ROWS = [row('blockLibrary:0'), row('template:0'), row('integration:0', { ticked: false, lockedReason: 'other org' })];
+const ROWS = [row('blockLibrary:0'), row('template:0'), row('integration:0', { ticked: false, lockedReason: plain('other org') })];
 
 const NOT_OPENED_FOR_IT: TakeUpdatesRequestResponse = { success: true, data: { rows: null } };
 

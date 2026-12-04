@@ -27,7 +27,7 @@ working from memory."*
 
 - Worktree: `demo-builder-vscode.worktrees/feature/evaluation-mode-dry-run`
 - Branch: `feature/evaluation-mode-dry-run`, **3 commits unpushed**
-  (`1ce02359c`, `67e137080`, `8a0f39c38`)
+  (`a118d3bb2`, `834e70a95`, `5dbb428df`)
 - Green as of handoff: 1,152 suites / 15,047 tests · both typechecks · lint at
   baseline (0 errors, 131 warnings) · no import cycles · `npm run compile` clean
 - Nothing has been exercised by hand. The three holes closed this session have

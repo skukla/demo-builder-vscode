@@ -14,10 +14,17 @@
  * @module features/project-creation/handlers/creationStop
  */
 
+import { PlainError, plain } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 
 /** The message a stopped creation ends with; the doors read it as a cancellation. */
 const CREATION_CANCELLED_MESSAGE = 'Project creation cancelled by user';
+
+/**
+ * What an Edit ends with when the SC declines one of its questions. Its "cancelled by user"
+ * is what the doors read as a cancellation (`createHandler.ts`), so the words stay as they are.
+ */
+export const EDIT_CANCELLED = plain('Saving changes was cancelled by user. Nothing was changed.');
 
 /**
  * The error a stopped creation ends with: coded CANCELLED, as `withTimeout` codes a
@@ -26,7 +33,7 @@ const CREATION_CANCELLED_MESSAGE = 'Project creation cancelled by user';
  * @returns the error
  */
 export function creationCancelledError(): Error & { code: ErrorCode } {
-    return Object.assign(new Error(CREATION_CANCELLED_MESSAGE), { code: ErrorCode.CANCELLED });
+    return Object.assign(new PlainError(plain(CREATION_CANCELLED_MESSAGE)), { code: ErrorCode.CANCELLED });
 }
 
 /**

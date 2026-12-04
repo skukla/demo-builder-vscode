@@ -35,6 +35,6 @@ Plan: `.rptc/complete/integration-settings-on-tile/overview.md`.
 
 ## Shipped so far
 
-- 2026-09-18  feat(integrations): an integration's settings live on its tile, not Configure Project (`807c5b704`)
-- 2026-09-18  test(ai): configure_project suites share one setup file (`fb9db3d75`)
+- 2026-09-18  feat(integrations): an integration's settings live on its tile, not Configure Project (`b2d2df74c`)
+- 2026-09-18  test(ai): configure_project suites share one setup file (`6fcda51a2`)
 - 2026-11-20  Released in v1.0.0-beta.153

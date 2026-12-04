@@ -41,8 +41,8 @@ export { writeMcpConfigs };
  * first. Resolving undefined makes it call `.split` on undefined and throw;
  * rejecting ENOENT is how it learns there is no `.gitignore` yet. That is
  * behaviour, not a key set, and it is why this one line stays here instead of
- * moving into the shared wall where five other suites would inherit a rejecting
- * read they never asked for. Set once at module load: no suite in this family
+ * moving into the shared wall, where every suite that imports it would inherit a
+ * rejecting read they never asked for. Set once at module load: no suite in this family
  * calls `jest.resetAllMocks`, and `clearAllMocks` clears calls rather than
  * implementations.
  */

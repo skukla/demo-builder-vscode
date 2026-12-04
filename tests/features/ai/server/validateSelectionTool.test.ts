@@ -150,8 +150,8 @@ describe('validate_component_selection', () => {
     });
 
     it('surfaces a failed compatibility check as an error', async () => {
-        respond({ checkCompatibility: { success: false, error: 'registry unreadable' } });
-        expect(await serve().raw(PAIR)).toMatch(/^Error: registry unreadable/);
+        respond({ checkCompatibility: { success: false, error: 'Failed to check compatibility.', agentDetail: 'registry unreadable' } });
+        expect(await serve().raw(PAIR)).toMatch(/^Error: Failed to check compatibility\. \(registry unreadable\)/);
         expect(dispatched()).toEqual(['checkCompatibility']);
     });
 

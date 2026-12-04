@@ -5,6 +5,7 @@
  * This is CRITICAL infrastructure - if it fails, users see blank screens.
  */
 
+import { mockLog } from '../../../helpers/webviewClientMock';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -97,14 +98,15 @@ describe('ErrorBoundary', () => {
             expect(screen.getByText('Something went wrong')).toBeInTheDocument();
         });
 
-        it('displays error message in default UI', () => {
+        it("never shows the error's own message", () => {
             render(
                 <ErrorBoundary>
                     <ThrowingComponent shouldThrow errorMessage="Custom error message" />
                 </ErrorBoundary>
             );
 
-            expect(screen.getByText('Custom error message')).toBeInTheDocument();
+            expect(screen.getByText('This screen stopped working. Close it and open it again.')).toBeInTheDocument();
+            expect(screen.queryByText(/Custom error message/)).not.toBeInTheDocument();
         });
 
         it('renders custom fallback when provided', () => {
@@ -236,36 +238,17 @@ describe('ErrorBoundary', () => {
     });
 
     describe('error state display', () => {
-        it('shows component stack in default error UI', () => {
+        it('never shows the component stack', () => {
             render(
                 <ErrorBoundary>
                     <ThrowingComponent shouldThrow />
                 </ErrorBoundary>
             );
 
-            // The stack is the whole reason componentDidCatch stores errorInfo:
-            // it names the component that threw, which is what the Debug Logs
-            // reader is looking for. Asserting only the heading passed just as
-            // well with the stack block never rendered at all.
             expect(screen.getByText('Something went wrong')).toBeInTheDocument();
-            expect(screen.getByText(/at ErrorBoundary/)).toBeInTheDocument();
-        });
-
-        it('handles error with no message gracefully', () => {
-            const NoMessageError: React.FC = () => {
-                throw new Error();
-            };
-
-            render(
-                <ErrorBoundary>
-                    <NoMessageError />
-                </ErrorBoundary>
-            );
-
-            // A message-less error leaves the body empty, so the boundary says
-            // something rather than showing a heading over a blank line.
-            expect(screen.getByText('Something went wrong')).toBeInTheDocument();
-            expect(screen.getByText('An unexpected error occurred')).toBeInTheDocument();
+            expect(screen.queryByText(/at ErrorBoundary/)).not.toBeInTheDocument();
+            // Both are in the Debug Logs, the one place an SC can send.
+            expect(mockLog).toHaveBeenCalledWith('error', expect.stringMatching(/^A screen stopped: .*at ErrorBoundary/s));
         });
     });
 });

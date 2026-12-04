@@ -6,7 +6,11 @@
  */
 
 import * as fs from 'fs';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+
+/** One of the extension's own bundled files could not be read or parsed. */
+const CONFIGURATION_UNREADABLE = plain("Couldn't read Demo Builder's configuration.");
 
 export interface LoadOptions {
     validationErrorMessage?: string;
@@ -23,9 +27,11 @@ export class ConfigurationLoader<T> {
             const content = fs.readFileSync(this.configPath, 'utf-8');
             return JSON.parse(content) as T;
         } catch (error) {
+            // The caller's stem and the file system's or parser's reason stay the raw message, for
+            // the log; the SC reads what did not happen (PL-124).
             const message = options.validationErrorMessage || 'Failed to load configuration';
             const sanitizedError = sanitizeErrorForLogging((error as Error).message);
-            throw new Error(`${message}: ${sanitizedError}`);
+            throw new PlainError(CONFIGURATION_UNREADABLE, `${message}: ${sanitizedError}`);
         }
     }
 }

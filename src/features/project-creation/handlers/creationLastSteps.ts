@@ -16,6 +16,7 @@ import type { StepRunner } from './creationPause';
 import type { CreationReporter } from './creationProgress';
 import { executeSampleDataPhase } from './executorDatapackPhase';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { generateAIContextFiles } from '@/features/project-creation/services/aiBundle/aiBundleService';
 import { executeCatalogMenuPhase } from '@/features/project-creation/services/catalogMenuPhase';
 import { executeCatalogPrewarmPhase } from '@/features/project-creation/services/catalogPrewarmPhase';
@@ -25,7 +26,7 @@ import {
     reportProjectCreated,
     sendCompletionAndCleanup,
 } from '@/features/project-creation/services/projectFinalizationService';
-import { type StepFailure, stepFailureOf } from '@/features/project-creation/services/stepFailure';
+import { type StepFailure, stepFailureOfError } from '@/features/project-creation/services/stepFailure';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -109,11 +110,11 @@ async function writeAiFiles({
         } catch {
             /* best-effort */
         }
-        const reason = err instanceof Error ? err.message : String(err);
         context.logger.warn(
             '[Project Creation] Failed to generate AI context files',
             err instanceof Error ? err : undefined,
         );
-        return stepFailureOf(`The AI files could not be written: ${reason}`);
+        // The screen says what did not happen; the reason behind it goes to the log (PL-124).
+        return stepFailureOfError(err, plain('The AI files could not be written'));
     }
 }

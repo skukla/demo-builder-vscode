@@ -14,7 +14,7 @@
 > integrations-flow redesign (`.rptc/plans/integrations-flow-redesign/`) shipped most of
 > the remaining scope; **narrowed a third time 2026-08-23** — the whole-backlog
 > re-measure found scope item 2 already shipped, and item 1 (the ReviewStep bug)
-> was fixed the same day (`9a4f7afc`). Only D3 remained.
+> was fixed the same day (`a5faaf89`). Only D3 remained.
 
 ## Resolved since (do NOT redo)
 
@@ -39,7 +39,7 @@
 ## Remaining scope
 
 1. ~~ReviewStep App Builder row reads the wrong field~~ — **FIXED 2026-08-23**
-   (`9a4f7afc`): Review renders integrations via `resolveReviewIntegrationNames`
+   (`a5faaf89`): Review renders integrations via `resolveReviewIntegrationNames`
    (`reviewStepHelpers.tsx`), riding the same `resolveIntegrationRows` spine as the
    builder summary; the dead `components.appBuilder` read is gone and pinned so it
    cannot return, and the never-wired `summarizeSelectedAppBuilderComponents` was

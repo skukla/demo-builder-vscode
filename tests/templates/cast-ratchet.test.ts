@@ -11,8 +11,8 @@
  *
  * If this fails on your change:
  *   1. Preferred: don't cast — build the object the callee declares, narrow
- *      the callee's parameter (Pick<> precedent, 3df264c6), or widen it to
- *      `unknown` where it treats the value as opaque (9144bee9 precedent).
+ *      the callee's parameter (Pick<> precedent, 6e00421e), or widen it to
+ *      `unknown` where it treats the value as opaque (d6c41f1e precedent).
  *   2. If the cast is genuinely a library-typing shim (CardActionsMenu
  *      precedent): document WHY at the site, raise the baseline by exactly
  *      your addition, and say so in the commit message.
@@ -31,7 +31,9 @@ import * as path from 'path';
 // took its `stacksConfig as unknown as StacksConfig` cast with it.
 // 2026-10-20: 25 → 24. Deleting the old auto-updater (PL-80) took its
 // `error as unknown as Error` with it.
-const BASELINE = 24;
+// 2026-12-03: 24 → 23. The crashed-screen text (PL-124) sends the component stack to the
+// Debug Logs as text, so its `as unknown as Error` went.
+const BASELINE = 23;
 
 const ROOT = path.join(__dirname, '../..');
 

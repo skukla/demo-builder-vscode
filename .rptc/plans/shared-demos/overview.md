@@ -29,7 +29,7 @@ Welcome step's next card source). Content gets the one genuinely new capability:
 
 ## What exists, and what each part still needs
 
-Measured on develop at `b4a7f1504` by reading the code; the four "not verified" items are named.
+Measured on develop at `842591880` by reading the code; the four "not verified" items are named.
 
 | Part of a demo | What carries it today | What is missing |
 |---|---|---|

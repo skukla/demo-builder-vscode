@@ -14,7 +14,7 @@ silent background stall (cf. the dashboard org-check surprise-browser).
 When a project dashboard opens, cheaply detect whether the project's `.mcp.json` MCP-server paths
 actually resolve on disk; if any don't, **automatically and visibly** run the existing "Regenerate AI
 files" flow to rewrite them to this-project isolated paths. Cause-agnostic: catches pre-isolation
-projects, pre-`eaaf44c8` renames, moves, and silently-failed inline regen — without knowing *why* a
+projects, pre-`15aad3a5` renames, moves, and silently-failed inline regen — without knowing *why* a
 path went stale.
 
 ## Why this shape
@@ -73,5 +73,5 @@ path went stale.
 
 ## Out of scope
 
-Fixing the inline rename/create regen paths (already correct via `eaaf44c8`); the broader passive
+Fixing the inline rename/create regen paths (already correct via `15aad3a5`); the broader passive
 AI-Ready drift badge; the surprise-browser org-check (separate backlog item).

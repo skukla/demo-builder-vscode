@@ -94,7 +94,7 @@ Consequences for anyone picking this up:
 
 ## Correction (2026-08-24): the unhide SHIPPED 2026-08-17
 
-The deferral above held for one day. `6fd76a222` ("feat(bodea): unhide the Bodea
+The deferral above held for one day. `4a2f82462` ("feat(bodea): unhide the Bodea
 package", on develop and master) closed items 4 and 5 with all four pre-unhide
 conditions met — store scope read from the live instance (`bodea` /
 `bodea_store` / `bodea_us`, superseding the earlier `base`/`default` reading),

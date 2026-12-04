@@ -9,15 +9,17 @@
  */
 
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
-export async function requestRename(id: string, name: string): Promise<string | null> {
+export async function requestRename(id: string, name: string): Promise<PlainText | null> {
     try {
-        const response = await webviewClient.request<{ success: boolean; error?: string }>(
+        const response = await webviewClient.request<{ success: boolean; error?: PlainText }>(
             'renameAppBuilderComponent',
             { id, name },
         );
-        return response?.success ? null : (response?.error ?? 'Rename failed');
+        return response?.success ? null : (response?.error ?? plain('Rename failed'));
     } catch (error) {
-        return error instanceof Error ? error.message : 'Rename failed';
+        return failureSentence(plain("Renaming didn't finish"), error);
     }
 }

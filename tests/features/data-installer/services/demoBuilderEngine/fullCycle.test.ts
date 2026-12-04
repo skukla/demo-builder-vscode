@@ -25,12 +25,8 @@ import { PACK, PROJECT, memoryFiles } from './demoBuilderEngine.testUtils';
 import { type MemoryStore, memoryStore } from './memoryStore.testUtils';
 import { PACK_ROWS, commerce, opened } from './packCycle.testUtils';
 import { readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import {
-    INSTALLABLE_KINDS,
-    type PackItems,
-    installPack,
-    removePack,
-} from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { INSTALLABLE_KINDS, type PackItems, installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 
 /** The service's import-form kinds, each a pack of its own: a pack does not hold both forms of one thing. */
 const IMPORT_FORM_PACKS: Record<string, PackItems> = {

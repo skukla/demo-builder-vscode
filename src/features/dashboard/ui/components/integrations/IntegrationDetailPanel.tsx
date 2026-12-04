@@ -42,6 +42,7 @@ import { IntegrationStatusLabel } from '@/core/ui/components/integrations/Integr
 import { CopyableText } from '@/core/ui/components/ui/CopyableText';
 import { Drawer } from '@/core/ui/components/ui/Drawer';
 import { PanelRow } from '@/core/ui/components/ui/PanelRow';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface IntegrationDetailPanelProps {
     /** The selected card's model, or undefined while no card is selected. */
@@ -53,7 +54,7 @@ export interface IntegrationDetailPanelProps {
     /** Bar buttons and the URL link → the grid's single handleAction switch. */
     onAction: (model: IntegrationCardModel, action: CardAction) => void;
     /** Rename commit: resolve null on success, an error string for inline display. */
-    onRename: (id: string, name: string) => Promise<string | null>;
+    onRename: (id: string, name: string) => Promise<PlainText | null>;
 }
 
 interface RowsProps {

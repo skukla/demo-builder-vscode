@@ -42,8 +42,9 @@ before generic**. Environment variables are matched before file paths, because t
 path pattern would otherwise swallow `API_KEY=/some/path` and redact only half of it.
 Adding a pattern means deciding where in the order it goes, not appending it.
 
-It covers all five GitHub token prefixes — `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` —
-not just the personal one.
+It covers fine-grained GitHub tokens (`github_pat_`, matched first so the generic
+long-string patterns cannot leave its prefix behind) and the classic prefixes — `ghp_`,
+`gho_`, `ghu_`, `ghs_`, `ghr_` — not just the personal one.
 
 ## Adding a validator
 

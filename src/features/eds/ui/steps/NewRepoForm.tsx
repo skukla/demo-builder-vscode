@@ -14,6 +14,7 @@ import React from 'react';
 import type { RepoCreationState } from './repoSelectionInline.helpers';
 import { LoadingOverlay } from '@/core/ui/components/feedback/LoadingOverlay';
 import { getValidationState } from '@/core/ui/utils/validationState';
+import type { PlainText } from '@/core/utils/plainText';
 import { isValidRepositoryName } from '@/core/validation/normalizers';
 
 /**
@@ -50,19 +51,22 @@ export function NewRepoForm({
     onRepoNameBlur,
     onUseExisting,
     onCreateRepository,
+    onSwitchAccount,
 }: {
     /** The GitHub name, derived from what was typed. */
     repoName: string;
     /** What the SC typed; defaults to `repoName`. */
     repoNameInput?: string;
     githubUser?: { login: string };
-    repoNameError?: string;
+    repoNameError?: PlainText;
     repoCreationState: RepoCreationState;
     templateAvailable: boolean;
     onRepoNameChange: (value: string) => void;
     onRepoNameBlur: () => void;
     onUseExisting: () => void;
     onCreateRepository: () => void;
+    /** In Create's place once GitHub has refused the account (AI-87): Create would be refused again. */
+    onSwitchAccount: () => void;
 }): React.ReactElement {
     return (
         <View backgroundColor="gray-50" borderRadius="medium" padding="size-300">
@@ -103,7 +107,12 @@ export function NewRepoForm({
                 <Button variant="secondary" onPress={onUseExisting}>
                     Browse
                 </Button>
-                {!repoCreationState.isCreated && (
+                {repoCreationState.accountManaged && (
+                    <Button variant="accent" onPress={onSwitchAccount}>
+                        Switch GitHub Account
+                    </Button>
+                )}
+                {!repoCreationState.isCreated && !repoCreationState.accountManaged && (
                     <Button
                         variant="accent"
                         onPress={onCreateRepository}

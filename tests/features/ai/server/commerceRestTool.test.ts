@@ -12,7 +12,12 @@
  * uses, plus the ERP integration's own workspace.
  */
 
-import { resetCommerceRestTokens, restWorkspaceId, validateRestPath } from '@/features/ai/server/commerceRestClient';
+import {
+    resetCommerceRestTokens,
+    resolveRestTarget,
+    restWorkspaceId,
+    validateRestPath,
+} from '@/features/ai/server/commerceRestClient';
 import { registerCommerceRestTool } from '@/features/ai/server/commerceRestTool';
 import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
 import type { Project } from '@/types/base';
@@ -329,6 +334,26 @@ describe('refusals, each before any call', () => {
         const out = await serve().raw({ path: 'customers/43' });
         expect(out).toContain('ACCS backends only');
         expect(out).toContain('Error:');
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    // PL-124 slice 5: a screen that opens Commerce shows `shown`; the agent tools answer `refusal`.
+    it('each refusal carries an SC sentence beside the agent words, and the SC sentence names no tool', async () => {
+        isAuthenticated.mockResolvedValue(false);
+        const unsigned = await resolveRestTarget(ctx(), undefined, fetchMock as unknown as typeof fetch);
+        getCurrentProject.mockResolvedValue(PAAS_PROJECT);
+        const paas = await resolveRestTarget(ctx(), undefined, fetchMock as unknown as typeof fetch);
+        getCurrentProject.mockResolvedValue(undefined);
+        const none = await resolveRestTarget(ctx(), undefined, fetchMock as unknown as typeof fetch);
+
+        expect([unsigned, paas, none].map((r) => ('shown' in r ? r.shown : r))).toStrictEqual([
+            "Demo Builder couldn't open this project's Commerce store. Sign in to Adobe again.",
+            "Demo Builder can reach this project's Commerce store only when it is Adobe Commerce as a Cloud Service.",
+            'No project is open.',
+        ]);
+        expect(unsigned).toMatchObject({ refusal: expect.stringContaining('sign_in(provider:"adobe"') });
+        // A tool name (get_auth_status, sign_in) has an underscore; no SC sentence does.
+        expect([unsigned, paas, none].filter((r) => 'shown' in r && r.shown.includes('_'))).toStrictEqual([]);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 

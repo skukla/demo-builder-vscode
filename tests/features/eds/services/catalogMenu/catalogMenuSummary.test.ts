@@ -4,6 +4,7 @@
  * `reset_project` / `republish` as `categoryPages`).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { describeBuild, describeRemoval } from '@/features/eds/services/catalogMenu/catalogMenuSummary';
 
 const NOTHING_PRUNED = {
@@ -11,7 +12,7 @@ const NOTHING_PRUNED = {
     found: 0,
     liveRemoved: 0,
     previewRemoved: 0,
-    summary: 'Helix lists no category pages published on me/shop.',
+    summary: plain('Helix lists no category pages published on me/shop.'),
 };
 
 const BUILD = {
@@ -60,7 +61,7 @@ describe('describeBuild', () => {
         const text = describeBuild({
             ...BUILD,
             published: ['/a'],
-            failed: [{ path: '/d', error: 'HTTP 500' }],
+            failed: [{ path: '/d', error: 'fetch failed', said: plain('No answer came in time.') }],
             unsafe: [{ name: 'Sale', urlPath: '%%' }],
             pruned: { ...NOTHING_PRUNED, status: 'removed', found: 2, liveRemoved: 2, previewRemoved: 2 },
             template: { status: 'failed', error: 'DA.live 401' },
@@ -69,9 +70,9 @@ describe('describeBuild', () => {
         expect(text).toBe(
             'Published 1 category page. ' +
                 "1 category page couldn't be published; republish the storefront to try again " +
-                '(/d: HTTP 500). ' +
+                '(/d: No answer came in time). ' +
                 'Took down 2 category pages for categories the store no longer has. ' +
-                "Couldn't write the category page template (DA.live 401); category pages use a plain " +
+                "Couldn't write the category page template; category pages use a plain " +
                 'layout until it exists. ' +
                 "Skipped 1 category whose web address the storefront can't serve (Sale). " +
                 'The catalog menu was already in your nav.',
@@ -87,13 +88,13 @@ describe('describeBuild', () => {
     it('says no category page was published when the list of authored pages could not be', () => {
         const text = describeBuild({ ...BUILD, published: [], sheet: { error: 'HTTP 401' } });
         expect(text).toBe(
-            "Couldn't publish the list of pages you wrote at category addresses (HTTP 401), so no category " +
+            "Couldn't publish the list of pages you wrote at category addresses, so no category " +
                 'page was published; republish the storefront to try again. Added the catalog menu to your nav.',
         );
     });
 
     it('passes a removal that did not finish through in its own words', () => {
-        const refused = { ...NOTHING_PRUNED, status: 'refused' as const, summary: 'Category pages were left published.' };
+        const refused = { ...NOTHING_PRUNED, status: 'refused' as const, summary: plain('Category pages were left published.') };
         expect(describeBuild({ ...BUILD, pruned: refused })).toContain('Category pages were left published.');
     });
 
@@ -108,7 +109,7 @@ describe('describeBuild', () => {
             'Removed 2 category pages Demo Builder wrote in DA.live; ' +
                 'the product page overlay serves those addresses now.',
         );
-        expect(text).toContain("1 page couldn't be removed; republish the storefront to try again (/tools: unpublish refused).");
+        expect(text).toContain("1 page couldn't be removed; republish the storefront to try again (/tools).");
         expect(text).toContain('Left 1 page alone because you edited it (/gloves).');
     });
 
@@ -116,8 +117,8 @@ describe('describeBuild', () => {
         expect(describeBuild({ ...BUILD, nav: 'missing' })).toContain(
             'Your storefront has no nav page, so the menu was not added.',
         );
-        expect(describeBuild({ ...BUILD, nav: 'failed', navError: 'HTTP 401' })).toContain(
-            "Couldn't update your nav (HTTP 401); republish the storefront to try again.",
+        expect(describeBuild({ ...BUILD, nav: 'failed', navError: { error: 'HTTP 401' } })).toContain(
+            "Couldn't update your nav; republish the storefront to try again.",
         );
     });
 });
@@ -141,7 +142,7 @@ describe('describeRemoval', () => {
             categoryPages: {
                 ...NOTHING_PRUNED,
                 status: 'removed',
-                summary: 'Removed 3 category pages from me/shop, live and preview.',
+                summary: plain('Removed 3 category pages from me/shop, live and preview.'),
             },
         });
         expect(text).toBe(
@@ -155,7 +156,7 @@ describe('describeRemoval', () => {
 
     it('says when the list of authored pages could not be taken down', () => {
         expect(describeRemoval({ ...REMOVAL, removed: [], nav: 'not-recorded', sheet: { error: 'HTTP 403' } })).toBe(
-            "Couldn't take down the list of pages you wrote at category addresses (HTTP 403); reset the storefront again to retry.",
+            "Couldn't take down the list of pages you wrote at category addresses; reset the storefront again to retry.",
         );
     });
 
@@ -170,7 +171,7 @@ describe('describeRemoval', () => {
         expect(text).toBe(
             'Removed 1 category page. 1 page was already gone. ' +
                 'Left 1 page alone because you edited it (/b). ' +
-                "1 page couldn't be removed; reset the storefront again to retry (/c: unpublish failed). " +
+                "1 page couldn't be removed; reset the storefront again to retry (/c). " +
                 'The catalog menu was no longer in your nav.',
         );
     });

@@ -1,6 +1,6 @@
 # Phase 5 — Guidance (skills)
 
-**Status:** SHIPPED 2026-08-17 — findings 1 and 2 in `e4efb90f` and `0a94137b`.
+**Status:** SHIPPED 2026-08-17 — findings 1 and 2 in `c66bb7a2` and `40cf7ab9`.
 Finding 3 deferred by decision to a future design-skill pass (see below).
 
 **What the phase actually found, versus what it expected.** It was planned as "add skills

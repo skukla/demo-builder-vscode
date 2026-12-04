@@ -13,7 +13,7 @@ Calls the `promote_block_to_library` MCP tool with `{ projectName, blockId, titl
 
 ## Inputs you must supply
 
-- **`projectName`** — the Demo Builder project name. Get it from `list_projects` if you don't already have it.
+- **`projectName`** — the Demo Builder project, by its folder name or its title. Get it from `list_projects` if you don't already have it.
 - **`blockId`** — the directory name under `blocks/` (e.g., `hero-cta`, `product-grid`). Use the exact slug, not the human title.
 - **`title`** — the human-readable display name shown in the authoring picker (e.g., `"Hero CTA"`, `"Product Grid"`).
 - **`unsafeHTML`** — the block's table as an author would fill it in: `<div class="<blockId>">` holding one `<div>` per row and one `<div>` per cell. This becomes the example authors insert, so make it look like a real instance of the block (not an empty shell). `get_block_authoring_shape` tells you the rows, columns and style variants the block's code reads.

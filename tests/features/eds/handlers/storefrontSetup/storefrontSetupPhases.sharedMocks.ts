@@ -5,8 +5,8 @@
  * with comments stripped (2026-09-02): these three are byte-identical in the two
  * suites below, while `timeoutConfig` and `edsHelpers` differ between them and
  * `storefrontSetupPhases.blockLibraries.testUtils` carries its own version of
- * all five. So this file serves two suites and says so, rather than pulling in
- * a third that would then be stuck with doubles it did not choose — the
+ * all five. So this file serves only the suites below and says so, rather
+ * than pulling in another that would then be stuck with doubles it did not choose — the
  * imported wall wins over a suite's own and cannot be overridden.
  *
  * IMPORT THIS BEFORE the phases under test; `jest.mock` hoists above the

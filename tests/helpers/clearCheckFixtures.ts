@@ -38,7 +38,7 @@ export const BODEA_PACK_CHECK: ClearCheck = {
 /** Clear Commerce Instance's websites (C4): two used by projects, one by four, one by none. */
 export const INSTANCE_CHOICES: InstanceChoices = {
     websites: [
-        { code: 'base', name: 'Main Website', projects: ['Kukla Luma', 'Luma Test'] },
+        { code: 'base', name: 'Main Website', projects: ['Acme Luma', 'Luma Test'] },
         { code: 'bodea', name: 'Bodea', projects: ['Bodea', 'Bodea EU', 'Bodea Test', 'Bodea Old'] },
         { code: 'spare', name: 'Spare', projects: [] },
     ],
@@ -47,12 +47,12 @@ export const INSTANCE_CHOICES: InstanceChoices = {
 /** Clearing Main Website: two projects lose their data, one's datapack with changes in a pack not the SC's. */
 export const INSTANCE_CHECK: ClearCheck = {
     ...BODEA_CHECK,
-    project: 'Kukla Luma',
+    project: 'Acme Luma',
     websites: [{ code: 'base', name: 'Main Website' }],
     token: 'instance-tok-1',
     instance: {
         projects: [
-            { path: '/p/kukla-luma', name: 'Kukla Luma', datapack: { name: 'Luma', changes: 'asks' } },
+            { path: '/p/acme-luma', name: 'Acme Luma', datapack: { name: 'Luma', changes: 'asks' } },
             { path: '/p/luma-test', name: 'Luma Test', datapack: { name: 'Luma Test Pack' } },
         ],
         ownNames: ['My Luma'],
@@ -74,7 +74,7 @@ export const INSTANCE_CHECK_ALWAYS_SAVE: ClearCheck = {
     ...INSTANCE_CHECK,
     instance: {
         projects: [
-            { path: '/p/kukla-luma', name: 'Kukla Luma', datapack: { name: 'Luma', changes: 'asks' } },
+            { path: '/p/acme-luma', name: 'Acme Luma', datapack: { name: 'Luma', changes: 'asks' } },
             { path: '/p/my-luma', name: 'My Luma Demo', datapack: { name: 'My Luma', changes: 'saves' } },
             { path: '/p/my-bodea', name: 'My Bodea Demo', datapack: { name: 'My Bodea', changes: 'saves' } },
         ],

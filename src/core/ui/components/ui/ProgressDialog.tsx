@@ -27,6 +27,7 @@ import { WorkRow, type WorkRowProps } from '@/core/ui/components/feedback/WorkRo
 import { Modal, type ActionButton, type ModalStatus, type ModalWait } from '@/core/ui/components/ui/Modal';
 import { resultActionButtons, type ResultAction } from '@/core/ui/components/ui/ResultDialog';
 import { useFixedHeight } from '@/core/ui/components/ui/useFixedHeight';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /** One step of the run as a row; a question about that step is asked under it. */
 type ProgressRow = WorkRowProps & {
@@ -48,7 +49,7 @@ export interface ProgressDialogProps {
      */
     status?: ModalStatus;
     /** What happened, under the mark once it ends: "Installed", "Couldn't Install". */
-    outcome?: string;
+    outcome?: PlainText;
     /** What the SC still has to read once it ends, one line per child. */
     children?: React.ReactNode;
     /** Retry, Fix with AI: the one thing an ended run can offer beside Close. */
@@ -120,7 +121,7 @@ function RowList({ rows }: { rows: ProgressRow[] }): React.ReactElement {
 /** How a run that is not streamed ended: the mark, the outcome and the lines to read. */
 interface RunEnding {
     status: ModalStatus;
-    outcome: string;
+    outcome: PlainText;
     lines: React.ReactNode[];
 }
 
@@ -170,7 +171,7 @@ export function ProgressWindow({
     if (streamed) footer = actions;
     else if (ended) footer = resultActionButtons(action);
     let ending: RunEnding | undefined;
-    if (ended) ending = { status, outcome: outcome ?? title, lines };
+    if (ended) ending = { status, outcome: outcome ?? plain(''), lines };
     return (
         <ProgressFrame
             // A clean end is a new, small window: its own key, so the run's held height goes with it.

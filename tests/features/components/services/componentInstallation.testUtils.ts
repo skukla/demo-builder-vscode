@@ -55,7 +55,7 @@ export function makeDef(overrides: Record<string, unknown> = {}): TransformedCom
         id: 'eds-storefront',
         name: 'EDS Storefront',
         source: {
-            url: 'https://github.com/skukla/kukla-bodea',
+            url: 'https://github.com/skukla/acme-bodea',
             branch: 'main',
             ...((overrides.source as Record<string, unknown>) ?? {}),
         },

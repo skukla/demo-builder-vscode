@@ -9,7 +9,7 @@
  */
 
 import { beginSampleDataRemovalCheck, removeProjectSampleDataOutcome, type SaveAsAnswer } from './edsResetDatapack';
-import { type PlainText, plainJoin } from '@/core/utils/plainText';
+import { type PlainText, plain, plainJoin, plainLine } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -45,16 +45,16 @@ export interface DatapackRemoval {
     /**
      * What it kept and why for the SC, a line each, in plain words. The engine's raw note (Commerce's
      * own words, record bookkeeping) is not carried here: it goes to the Debug Logs where the removal
-     * is read, so no door can put it on screen (DI-24; `tests/sop/plain-text-debt.test.ts`).
+     * is read, so no door can put it on screen (DI-24; `tests/sop/plain-text-ban.test.ts`).
      */
     scLines?: PlainText[];
     noTarget?: true;
     /** A datapack's name as the SC knows it (`plainName`). */
     savedInto?: PlainText;
     /**
-     * A removal that took everything out: only what it took out of the pack's shared catalogs, which
-     * stays in the store (DI-25). Its other lines (settings put back, what the store had first) are the
-     * Uninstall screen's, never carried to Reset, Delete or Clear.
+     * What it took out of the pack's shared catalogs, which stays in the store (DI-25). A removal that
+     * kept part says it among `scLines` too; one that took everything out carries only this, since its
+     * other lines (settings put back, what the store had first) are the Uninstall screen's.
      */
     detached?: PlainText;
 }
@@ -85,24 +85,25 @@ export async function removeAnsweredDatapack(
 }
 
 /** A reset row's line for what its datapack step did to the store. */
-export function datapackStepLine(removal: DatapackRemoval): string {
+export function datapackStepLine(removal: DatapackRemoval): PlainText {
     // Part left in Commerce on purpose, named in the removal's plain words (review, 2026-11-14; DI-24).
     if (removal.leftInStore) {
-        const left = 'Part of its datapack was left in Commerce';
+        const left = plain('Part of its datapack was left in Commerce');
         const says = removalSays(removal);
-        return says ? `${left}: ${says}` : `${left}.`;
+        return says ? plainLine`${left}: ${says}` : plainLine`${left}.`;
     }
     if (removal.kept === undefined) {
+        const all = plain('Its datapack was uninstalled.');
         // All of it came out; only what it took out of a shared catalog, which stays, is said (DI-25).
-        return removal.detached ? `Its datapack was uninstalled. ${removal.detached}` : 'Its datapack was uninstalled.';
+        return removal.detached ? plainLine`${all} ${removal.detached}` : all;
     }
-    if (removal.partly) return `Part of its datapack was uninstalled: ${removal.kept}`;
-    return `Its datapack was not uninstalled: ${removal.kept}`;
+    if (removal.partly) return plainLine`Part of its datapack was uninstalled: ${removal.kept}`;
+    return plainLine`Its datapack was not uninstalled: ${removal.kept}`;
 }
 
 /** A run row's line for a save into the SC's own pack first: "Saved to My Luma.". */
-export function savedIntoLine(removal: DatapackRemoval | undefined): string | undefined {
-    return removal?.savedInto ? `Saved to ${removal.savedInto}.` : undefined;
+export function savedIntoLine(removal: DatapackRemoval | undefined): PlainText | undefined {
+    return removal?.savedInto ? plainLine`Saved to ${removal.savedInto}.` : undefined;
 }
 
 /** Whether a finished reset's row says what its datapack step did: not when it all came out. */
@@ -113,11 +114,13 @@ export function datapackLeftSomething(removal: DatapackRemoval | undefined): rem
 /**
  * A done row's plain note about its datapack: where the changes went first, then, for a removal that
  * took everything out, only what it took out of a shared catalog, which stays in the store (`detached`,
- * DI-25), never its other lines. Never a warning: nothing went wrong.
+ * DI-25), never its other lines. Never a warning: nothing went wrong. One that kept part says it all in
+ * its own line (`datapackStepLine`).
  */
-export function datapackNote(removal: DatapackRemoval | undefined): string | undefined {
-    const line = [savedIntoLine(removal), removal?.detached].filter(Boolean).join(' ');
-    return line || undefined;
+export function datapackNote(removal: DatapackRemoval | undefined): PlainText | undefined {
+    const lines = [savedIntoLine(removal), removal?.leftInStore ? undefined : removal?.detached];
+    const there = lines.filter((line): line is PlainText => line !== undefined);
+    return there.length > 0 ? plainJoin(there) : undefined;
 }
 
 /**

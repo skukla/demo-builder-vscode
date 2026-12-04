@@ -5,6 +5,7 @@
  * @module features/dashboard/ui/components/share/savePackageCopy
  */
 
+import { plain } from '@/core/utils/plainText';
 import type { RemoveDemoPackageResult } from '@/types/webviewRequests';
 
 export const SAVE_PACKAGE_COPY = {
@@ -12,10 +13,10 @@ export const SAVE_PACKAGE_COPY = {
     save: 'Save as Package',
     remove: 'Remove Package',
     tryAgain: 'Try Again',
-    saved: 'Package Saved',
-    saveFailed: "Couldn't Save the Package",
-    removed: 'Package Removed',
-    removeFailed: "Couldn't Remove the Package",
+    saved: plain('Package Saved'),
+    saveFailed: plain("Couldn't Save the Package"),
+    removed: plain('Package Removed'),
+    removeFailed: plain("Couldn't Remove the Package"),
     // Plain application words for the file and the card (walk F244).
     removedFile: 'The package file was removed from your repository',
     removedFileSkipped: "The package file in your repository wasn't created by Demo Builder, so it was left unchanged",

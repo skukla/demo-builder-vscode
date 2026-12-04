@@ -11,6 +11,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { DatapackTransferError } from '../services/datapackTransfer';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { assertPathInsideSync } from '@/core/validation/PathSafetyValidator';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -25,7 +26,7 @@ function nearestExisting(candidate: string): string {
 
 const outsideProject = (given: string) =>
     new DatapackTransferError(
-        `${given} is not in the open project: a datapack file path must be inside the project.`,
+        plainLine`${plainName(given)} is not in the open project: a datapack file path must be inside the project.`,
     );
 
 /**
@@ -47,7 +48,7 @@ async function makeFolderInside(folder: string, base: string, given: string): Pr
     const existing = existingPartInside(folder, base, given);
     if (!fs.statSync(existing).isDirectory()) {
         throw new DatapackTransferError(
-            `${path.basename(existing)} is a file, not a folder, so the datapack cannot be saved inside it.`,
+            plainLine`${plainName(path.basename(existing))} is a file, not a folder, so the datapack cannot be saved inside it.`,
         );
     }
     await fs.promises.mkdir(folder, { recursive: true });
@@ -67,7 +68,7 @@ export async function projectPath(
     const project = await context.stateManager.getCurrentProject();
     if (!project)
         throw new DatapackTransferError(
-            'Open a project first: a datapack file path must be inside it.',
+            plain('Open a project first: a datapack file path must be inside it.'),
         );
     let candidate = path.isAbsolute(given) ? given : path.join(project.path, given);
     existingPartInside(candidate, project.path, given);
@@ -90,8 +91,8 @@ export async function projectPath(
  * read inside the CURRENT project, and when that is not the one the agent meant, the project's
  * name is what says so (live, 2026-10-30: a path meant for scratch-1028 was looked for in Tailspin's).
  */
-function noFileAt(projectName: string, given: string): string {
-    return `The project ${projectName} has no datapack file at ${given}.`;
+function noFileAt(projectName: string, given: string): PlainText {
+    return plainLine`The project ${plainName(projectName)} has no datapack file at ${plainName(given)}.`;
 }
 
 /** The file's bytes, or the same "there is none" when it is missing from a folder that exists. */
@@ -101,18 +102,18 @@ export async function readPackFile(context: HandlerContext, file: string): Promi
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
         const project = await context.stateManager.getCurrentProject();
-        throw new DatapackTransferError(project ? noFileAt(project.name, file) : `There is no datapack file at ${file}.`);
+        throw new DatapackTransferError(project ? noFileAt(project.name, file) : plainLine`There is no datapack file at ${plainName(file)}.`);
     }
 }
 
 /** Why the disk refused a write, in words an SC can act on, for the errors that have them. */
-const DISK_REFUSALS: Record<string, string> = {
-    EACCES: 'Demo Builder is not allowed to write there',
-    EPERM: 'Demo Builder is not allowed to write there',
-    EROFS: 'that disk cannot be written to',
-    ENOSPC: 'the disk is full',
-    EISDIR: 'a folder of that name is already there',
-    ENAMETOOLONG: 'the path is too long',
+const DISK_REFUSALS: Record<string, PlainText> = {
+    EACCES: plain('Demo Builder is not allowed to write there'),
+    EPERM: plain('Demo Builder is not allowed to write there'),
+    EROFS: plain('that disk cannot be written to'),
+    ENOSPC: plain('the disk is full'),
+    EISDIR: plain('a folder of that name is already there'),
+    ENAMETOOLONG: plain('the path is too long'),
 };
 
 /** Write the file, saying why when the disk refuses. Anything else keeps the generic line. */
@@ -120,8 +121,8 @@ export async function writeZip(target: string, bytes: Uint8Array): Promise<void>
     try {
         await fs.promises.writeFile(target, bytes);
     } catch (error) {
-        const why = DISK_REFUSALS[(error as NodeJS.ErrnoException).code ?? ''];
+        const why: PlainText | undefined = DISK_REFUSALS[(error as NodeJS.ErrnoException).code ?? ''];
         if (!why) throw error;
-        throw new DatapackTransferError(`The datapack could not be saved to ${target}: ${why}.`);
+        throw new DatapackTransferError(plainLine`The datapack could not be saved to ${plainName(target)}: ${why}.`);
     }
 }

@@ -69,7 +69,7 @@ UNJUDGED into a verdict that can be acted on.
 ## The deletion bar — set by the first deletion, 2026-08-27
 
 `get_block_source` was the first tool removed on this table's evidence, and how
-it went sets the bar for the 61 still unjudged. Three parts, ALL required:
+it went sets the bar for every tool still unjudged. Three parts, ALL required:
 
 1. **Zero corpus calls** — nobody has ever reached for it in real work.
 2. **A failed audition** — a battery prompt whose natural route it should have

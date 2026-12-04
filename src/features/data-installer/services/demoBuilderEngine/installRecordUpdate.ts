@@ -7,6 +7,7 @@
  */
 
 import { type CreatedObject, InstallRecordError, type RecordFiles, forgetInstallRecord, readInstallRecord, writeInstallRecord } from './installRecord';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 const packLabel = (pack: DatapackId): string => `${pack.name}@${pack.version}`;
@@ -23,7 +24,7 @@ const packLabel = (pack: DatapackId): string => `${pack.name}@${pack.version}`;
  * @returns whether a record was copied
  */
 export async function copyInstallRecord(files: RecordFiles, projectPath: string, from: DatapackId, to: DatapackId, created?: readonly CreatedObject[]): Promise<boolean> {
-    if (from.name !== to.name) throw new InstallRecordError(`${packLabel(from)} cannot be updated to ${packLabel(to)}: they are different datapacks.`);
+    if (from.name !== to.name) throw new InstallRecordError(plainLine`${plainName(packLabel(from))} cannot be updated to ${plainName(packLabel(to))}: they are different datapacks.`);
     if ((await readInstallRecord(files, projectPath, to)) !== undefined) return false;
     const record = await readInstallRecord(files, projectPath, from);
     if (!record) return false;

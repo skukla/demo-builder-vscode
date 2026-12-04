@@ -23,6 +23,7 @@ import {
     type IdentifiedAppBuilderComponent,
 } from './integrationCardModel.testUtils';
 import type { MeshStatus } from '@/features/dashboard/ui/hooks/useDashboardStatus';
+import { plain } from '@/core/utils/plainText';
 
 // ---------------------------------------------------------------------------
 // deriveMeshCard — mesh matrix
@@ -35,7 +36,7 @@ describe('deriveMeshCard — failure reason', () => {
         const model = deriveMeshCard(
             display({ color: 'red', text: 'Mesh Error' }),
             'error',
-            meshEntry({ status: 'error', error: 'invalid org/project/workspace combination' }),
+            meshEntry({ status: 'error', error: plain('invalid org/project/workspace combination') }),
             false,
         );
 
@@ -46,7 +47,7 @@ describe('deriveMeshCard — failure reason', () => {
         const model = deriveMeshCard(
             display(),
             'deployed',
-            meshEntry({ status: 'deployed', error: 'a failure since fixed' }),
+            meshEntry({ status: 'deployed', error: plain('a failure since fixed') }),
             false,
         );
 

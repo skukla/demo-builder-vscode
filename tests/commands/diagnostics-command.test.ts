@@ -36,6 +36,10 @@ jest.mock('@/core/logging/debugLogger', () => ({
 jest.mock('@/core/utils/mcpSocketPath', () => ({ resolveMcpSocketPath: jest.fn(() => SOCKET) }));
 jest.mock('@/core/utils/projectsRoot', () => ({ resolveProjectsRoot: jest.fn(() => '/projects') }));
 jest.mock('@/features/ai/server/mcpToolProbe', () => ({ probeInExtensionMcpTools: jest.fn() }));
+const mockEveryWindow = jest.fn();
+jest.mock('@/features/project-creation/services/aiBundle/globalMcpRegistration', () => ({
+    agentsWithGlobalMcp: () => mockEveryWindow(),
+}));
 jest.mock('@/features/eds/handlers/edsHelpers', () => ({
     getDaLiveAuthService: jest.fn(() => mockDaLiveAuthService),
     resolveByomOverlayUrl: jest.fn(() => OVERLAY_URL),
@@ -220,6 +224,7 @@ beforeEach(() => {
     jest.mocked(runTests).mockResolvedValue(TESTS);
     jest.mocked(collectClaudeCodeFootprint).mockResolvedValue({ root: '/home/sc/.claude', exists: false });
     jest.mocked(probeInExtensionMcpTools).mockResolvedValue({ ok: true, tools: ['sign_in', 'get_status'] });
+    mockEveryWindow.mockResolvedValue(['claude', 'copilot']);
     jest.mocked(probeGitHubCredential).mockResolvedValue(GITHUB_PROBE);
     jest.mocked(probeStorefrontDelivery).mockResolvedValue(STOREFRONT_PROBE);
     jest.mocked(probeConfigService).mockResolvedValue({ token: { present: true }, verdict: 'ok' });
@@ -325,6 +330,7 @@ describe('the MCP section', () => {
         expect(probeInExtensionMcpTools).toHaveBeenCalledWith(SOCKET);
         expect(reportFrom(logger).mcp).toEqual({
             running: true,
+            everyWindow: ['claude', 'copilot'],
             socketPath: SOCKET,
             tools: ['sign_in', 'get_status'],
             hasSignIn: true,
@@ -339,6 +345,7 @@ describe('the MCP section', () => {
 
         expect(reportFrom(logger).mcp).toEqual({
             running: true,
+            everyWindow: ['claude', 'copilot'],
             socketPath: SOCKET,
             tools: [],
             hasSignIn: false,
@@ -347,12 +354,14 @@ describe('the MCP section', () => {
 
     it('reports the server as NOT running, carrying the probe’s reason', async () => {
         jest.mocked(probeInExtensionMcpTools).mockResolvedValue({ ok: false, error: 'ENOENT' });
+        mockEveryWindow.mockResolvedValue(['claude']);
         const { command, logger } = setup(null);
 
         await command.execute();
 
         expect(reportFrom(logger).mcp).toEqual({
             running: false,
+            everyWindow: ['claude'],
             socketPath: SOCKET,
             error: 'ENOENT',
         });

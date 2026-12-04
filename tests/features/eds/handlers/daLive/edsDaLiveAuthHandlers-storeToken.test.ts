@@ -266,9 +266,13 @@ describe('handleStoreDaLiveTokenWithOrg — what the webview is told', () => {
         // Then: The same message reaches both
         expect(context.sendMessage).toHaveBeenCalledWith('dalive-token-with-org-result', {
             success: false,
-            error: 'secret storage unavailable',
+            error: "The DA.live sign-in couldn't be saved.",
         });
-        expect(result).toEqual({ success: false, error: 'secret storage unavailable' });
+        expect(result).toEqual({
+            success: false,
+            error: "The DA.live sign-in couldn't be saved.",
+            agentDetail: 'secret storage unavailable',
+        });
     });
 
     it('should send the validator\'s reason when the token is refused', async () => {

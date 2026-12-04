@@ -45,7 +45,7 @@ function colleagueProject(builtWith?: SharedDemoBuiltWith, metadata: Record<stri
                 name: 'EDS Storefront',
                 type: 'frontend',
                 status: 'ready',
-                metadata: { templateOwner: 'org-e', templateRepo: 'tailspin', githubRepo: 'skukla/kukla-tailspin', ...metadata },
+                metadata: { templateOwner: 'org-e', templateRepo: 'tailspin', githubRepo: 'skukla/acme-tailspin', ...metadata },
             },
         },
     });

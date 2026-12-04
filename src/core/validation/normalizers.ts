@@ -5,6 +5,8 @@
  * These ensure consistent, safe naming across the extension.
  */
 
+import { plain, type PlainText } from '@/core/utils/plainText';
+
 /**
  * GitHub repository name validation pattern.
  * - Must start with a letter or number
@@ -116,10 +118,12 @@ export function isValidRepositoryName(name: string): boolean {
  * getRepositoryNameError('valid-name')
  * // returns undefined
  */
-export function getRepositoryNameError(name: string): string | undefined {
-    if (!name) return 'Repository name is required';
+export function getRepositoryNameError(name: string): PlainText | undefined {
+    if (!name) return plain('Repository name is required');
     if (!REPO_NAME_PATTERN.test(name)) {
-        return 'Repository name must start with a letter or number and contain only letters, numbers, hyphens, underscores, or periods';
+        return plain(
+            'Repository name must start with a letter or number and contain only letters, numbers, hyphens, underscores, or periods',
+        );
     }
     return undefined;
 }
@@ -182,8 +186,10 @@ export function getProjectNameError(
         return 'Name must be less than 30 characters';
     }
 
-    // Uniqueness check (allow the current name in edit/rename mode)
-    if (trimmedName !== allowedName && existingNames.includes(trimmedName)) {
+    // Uniqueness check (allow the current name in edit/rename mode), in any letter case: on macOS and
+    // Windows both names are one folder, and creation's own check refuses it too (AI-86).
+    const taken = existingNames.some((existing) => existing.toLowerCase() === trimmedName);
+    if (trimmedName !== allowedName?.toLowerCase() && taken) {
         return 'A project with this name already exists';
     }
 

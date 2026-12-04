@@ -21,6 +21,7 @@ import { useBatchChoices, type BatchChoices } from './useBatchChoices';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { PROJECTS_BATCH_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName, type ProjectDisplayName, type ProjectNameParts } from '@/core/utils/projectDisplayName';
 import { changesOf } from '@/features/data-installer/saveAsName';
 import type { Project } from '@/types/base';
@@ -45,7 +46,7 @@ export interface BatchRunRow {
 export type BatchView =
     | { phase: 'closed' }
     | { phase: 'reading'; action: ProjectsBatchAction; names: ProjectDisplayName[] }
-    | { phase: 'unread'; action: ProjectsBatchAction; error: string }
+    | { phase: 'unread'; action: ProjectsBatchAction; error: PlainText }
     | { phase: 'asking'; questions: PrepareProjectsBatchResponse }
     | { phase: 'running'; action: ProjectsBatchAction; rows: BatchRunRow[] };
 
@@ -53,7 +54,7 @@ export type BatchView =
 interface PrepareEnvelope {
     success: boolean;
     data?: PrepareProjectsBatchResponse;
-    error?: string;
+    error?: PlainText;
 }
 
 /**
@@ -104,7 +105,7 @@ function timedAfter(previous: BatchRowTimings, status: ProjectsBatchRowStatus, n
     return previous;
 }
 const NO_ORDER: string[] = [];
-const COULD_NOT_READ = 'The projects could not be read.';
+const COULD_NOT_READ = plain('The projects could not be read.');
 
 function hasEnded(progress: OperationProgressPayload | null): boolean {
     return progress?.state === 'succeeded' || progress?.state === 'failed';

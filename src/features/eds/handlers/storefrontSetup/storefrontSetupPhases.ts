@@ -13,7 +13,6 @@
  * @module features/eds/handlers/storefrontSetup/storefrontSetupPhases
  */
 
-import * as vscode from 'vscode';
 import { authoredSheetRefresh } from '../../services/catalogMenu/authoredSheetRefresh';
 import { createCatalogMenuSite } from '../../services/catalogMenu/catalogMenuSiteDeps';
 import { ConfigurationService } from '../../services/configService/configurationService';
@@ -21,6 +20,8 @@ import { withDaLiveAuthRetry, MAX_REAUTH_ATTEMPTS } from '../../services/daLive/
 import { DaLiveContentOperations } from '../../services/daLive/daLiveContentOperations';
 import { createDaLiveServiceTokenProvider } from '../../services/daLive/daLiveTokenProviders';
 import { executeEdsPipeline } from '../../services/edsPipeline';
+import { knownGitHubPlain } from '../../services/errorFormatters';
+import { accountForLog } from '../../services/github/companyManagedAccount';
 import { GitHubAppService } from '../../services/github/githubAppService';
 import { GitHubFileOperations } from '../../services/github/githubFileOperations';
 import { GitHubRepoLifecycle } from '../../services/github/githubRepoLifecycle';
@@ -47,6 +48,9 @@ import {
 } from './storefrontSetupProgress';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { agentDetailOf, failureSentence, knownCause } from '@/core/utils/failureSentence';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { projectTargetsStorefront } from '@/features/eds/services/storefrontIdentityGuard';
@@ -108,7 +112,7 @@ async function runConfigCodeSyncPhases(
         async () => {
             await executePhaseHelixConfig(context, edsConfig, services, repoInfo, signal, options);
             // A step boundary (F275): a stop during the code step registers no site.
-            if (signal.aborted) throw new Error('Operation cancelled');
+            if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
             // From here the run writes the site; one it was handed is never its to remove.
             if (!edsConfig.selectedSite) repoInfo.siteWritten = true;
             const phase3Result =
@@ -118,7 +122,6 @@ async function runConfigCodeSyncPhases(
         {
             maxAttempts: MAX_REAUTH_ATTEMPTS,
             logPrefix: '[Storefront Setup]',
-            operationLabel: 'Setup',
             onExpired: () => sendSessionExpired(context),
             onBeforeRetry: async () => {
                 context.logger.info(
@@ -246,7 +249,9 @@ async function runEdsPipelineWithRecovery(
                 },
                 onProgress,
             );
-            if (!result.success) throw new Error(result.error || 'Content pipeline failed');
+            if (!result.success) {
+                throw new PlainError(result.error ?? plain('Content pipeline failed'), result.agentDetail);
+            }
             if (result.warnings.length > 0) repoInfo.pipelineWarnings = result.warnings;
             // For creation to record on the project: the Draft Examples tile (EDS-71 step 4c).
             if (result.blocksNeedingExamples) {
@@ -272,7 +277,6 @@ async function runEdsPipelineWithRecovery(
         {
             maxAttempts: MAX_REAUTH_ATTEMPTS,
             logPrefix: '[Storefront Setup]',
-            operationLabel: 'Setup',
             onExpired: () => sendSessionExpired(context),
             onBeforeRetry: async () => {
                 logger.info('[Storefront Setup] DA.live re-authenticated, resuming pipeline');
@@ -289,6 +293,14 @@ async function runEdsPipelineWithRecovery(
 // ==========================================================
 // Main Orchestrator
 // ==========================================================
+
+/** What each part of a setup says when it throws: what failed, then why when it is known. */
+const repositoryFailed = (error: unknown): PlainText =>
+    failureSentence(plain("The GitHub repository couldn't be set up"), error, knownGitHubPlain);
+const codeAndSiteFailed = (error: unknown): PlainText =>
+    failureSentence(plain("The storefront's code and site settings couldn't be set up"), error);
+const contentFailed = (error: unknown): PlainText =>
+    knownCause(error) ?? plain("The storefront's content couldn't be set up.");
 
 /**
  * Execute all storefront setup phases
@@ -317,17 +329,17 @@ export async function executeStorefrontSetupPhases(
     const logger = runContext.logger;
     // A project imported from a demo bundle is made from its files (EDS-72); any other comes back as it was.
     const read = await readSetupBundle(requestedConfig, logger);
-    if ('error' in read) return { success: false, error: read.error };
+    if ('error' in read) return { success: false, ...read };
     const { edsConfig, bundle } = read;
     /**
      * One seam for the whole bundle, rather than one per service.
      *
-     * `createSetupServices` builds SIX collaborators, three of which are stateless
-     * classes that suites could only supply by mocking their modules — ADR-016 counts
-     * four suites here module-mocking `ConfigurationService` and four mocking
-     * `GitHubAppService`, plus `HelixService` on top. Taking the bundle rather than
-     * each member means one optional parameter retires all three walls at once, and a
-     * suite hands in exactly the members it asserts on.
+     * `createSetupServices` builds the collaborators, three of which are stateless
+     * classes that suites could only supply by mocking their modules — ADR-016's mock-wall
+     * table (measured 2026-08-29) lists this file for the `ConfigurationService`,
+     * `GitHubAppService` and `HelixService` that suites then module-mocked. Taking the bundle
+     * rather than each member means one optional parameter retires all three walls at
+     * once, and a suite hands in exactly the members it asserts on.
      */
     // Merged, not replaced: a caller (in practice a suite) supplies only the
     // collaborators it cares about and the rest are built as usual. An all-or-nothing
@@ -361,7 +373,7 @@ export async function executeStorefrontSetupPhases(
         );
         return {
             success: false,
-            error: 'GitHub owner not configured. Please complete GitHub authentication.',
+            error: plain('GitHub owner not configured. Please complete GitHub authentication.'),
         };
     }
     // Log the authenticated identity alongside the target namespace. When these
@@ -372,7 +384,7 @@ export async function executeStorefrontSetupPhases(
     const authenticatedLogin = edsConfig.githubAuth?.user?.login;
     logger.info(
         `[Storefront Setup] Using GitHub owner: ${githubOwner}` +
-            `${authenticatedLogin ? ` (authenticated as ${authenticatedLogin})` : ' (authenticated user unknown)'}`,
+            `${authenticatedLogin ? ` (authenticated as ${accountForLog(authenticatedLogin)})` : ' (authenticated user unknown)'}`,
     );
 
     if (!hasCodeSource(edsConfig, bundle)) {
@@ -386,7 +398,7 @@ export async function executeStorefrontSetupPhases(
         );
         return {
             success: false,
-            error: 'GitHub template not configured. Please check your stack configuration.',
+            error: plain('GitHub template not configured. Please check your stack configuration.'),
         };
     }
 
@@ -405,8 +417,10 @@ export async function executeStorefrontSetupPhases(
     // one toast (ADR-006 D1).
     const patchReport = createPatchReport();
 
+    // What is being done, for a failure's sentence; the pipeline's failures say theirs themselves.
+    let failed = repositoryFailed;
     try {
-        if (signal.aborted) throw new Error('Operation cancelled'); // stopped before it began
+        if (signal.aborted) throw new PlainError(plain('Operation cancelled')); // stopped before it began
         const phase1Result = bundle
             ? await executePhaseBundleRepo(context, edsConfig, services, repoInfo, bundle)
             : await executePhaseGitHubRepo(
@@ -420,6 +434,7 @@ export async function executeStorefrontSetupPhases(
                   patchReport,
               );
         if (phase1Result) return phase1Result;
+        failed = codeAndSiteFailed;
 
         const { earlyReturn } = await runConfigCodeSyncPhases(
             context,
@@ -430,7 +445,8 @@ export async function executeStorefrontSetupPhases(
             phaseOptions,
         );
         if (earlyReturn) return earlyReturn;
-        if (signal.aborted) throw new Error('Operation cancelled');
+        failed = contentFailed;
+        if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
 
         const pipelineResult = await runEdsPipelineWithRecovery(
             context,
@@ -444,10 +460,10 @@ export async function executeStorefrontSetupPhases(
             buildPipelineProgressCallback(context),
             patchReport,
         );
-        if (signal.aborted) throw new Error('Operation cancelled');
+        if (signal.aborted) throw new PlainError(plain('Operation cancelled'));
 
         // Single toast covering canonical + block + content patches.
-        await reportUnapplied(patchReport, logger, vscode.window.showWarningMessage);
+        await reportUnapplied(patchReport, logger, (toast) => void showPlainWarning(toast));
 
         await context.sendMessage('storefront-setup-progress', {
             phase: 'complete',
@@ -460,7 +476,8 @@ export async function executeStorefrontSetupPhases(
         const { brokenLinks } = patchReport;
         return { success: true, ...repoInfo, ...(brokenLinks?.length ? { brokenLinks } : {}) };
     } catch (error) {
-        logger.error(`[Storefront Setup] Failed: ${(error as Error).message}`);
-        return { success: false, error: (error as Error).message, ...repoInfo };
+        const raw = (error as Error).message;
+        logger.error(`[Storefront Setup] Failed: ${raw}`);
+        return { success: false, error: failed(error), ...agentDetailOf(error), ...repoInfo };
     }
 }

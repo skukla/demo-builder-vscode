@@ -6,14 +6,16 @@
  */
 
 import {
-    creationFailureReason,
+    creationFailure,
     dropStaleFailure,
     installFailedOf,
     recordCreationInstall,
     recordInstallEnd,
     recordLaterInstall,
 } from '@/features/data-installer/services/installFailure';
+import { COULDNT_TELL, NO_ANSWER_IN_TIME, plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
+import type { DatapackInstallFailure } from '@/types/datapack';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import {
@@ -24,6 +26,10 @@ import {
 const AT = new Date('2026-11-12T11:00:00.000Z');
 const PACK = { name: FAILED_PACK.name, version: FAILED_PACK.version };
 
+/** A failure in Demo Builder's words, and the run's raw words behind it (DI-27). */
+const REFUSED = { shown: plain('Commerce refused the products.'), reason: 'POST /V1/products 400 {"message":"sku"}' };
+const AGAIN = { shown: plain('Still refused.'), reason: 'POST /V1/products 400 again' };
+
 function failedProject(overrides: Partial<Project> = {}): Project {
     return createMockProject({
         path: '/p/acme',
@@ -33,42 +39,49 @@ function failedProject(overrides: Partial<Project> = {}): Project {
     });
 }
 
-describe('creationFailureReason: which creation runs failed, and why', () => {
+describe('creationFailure: which creation runs failed, and why, both ways (DI-27)', () => {
     it('is nothing for a run that succeeded', () => {
-        expect(
-            creationFailureReason({ ran: true, outcome: 'success', perType: {} })
-        ).toBeUndefined();
+        expect(creationFailure({ ran: true, outcome: 'success', perType: {} })).toBeUndefined();
     });
 
     // Skipped is not failed: nothing was written, and a Retry would skip again.
     it('is nothing for a skipped run', () => {
-        expect(
-            creationFailureReason({ ran: false, skipped: true, reason: 'No website.' })
-        ).toBeUndefined();
+        expect(creationFailure({ ran: false, skipped: true, reason: 'No website.' })).toBeUndefined();
     });
 
-    it("is the run's reason for a partly installed run (P4-Q11)", () => {
+    it("shows Demo Builder's own sentence for a partly installed run, keeping the raw words (P4-Q11)", () => {
         expect(
-            creationFailureReason({
+            creationFailure({
                 ran: true,
                 outcome: 'partial',
                 perType: {},
-                reason: 'Products refused.',
+                reason: 'POST /V1/products 400',
+                said: plain('Commerce refused the products.'),
             })
-        ).toBe('Products refused.');
+        ).toStrictEqual({ shown: 'Commerce refused the products.', reason: 'POST /V1/products 400' });
+    });
+
+    // Commerce's own words are translated today; other unknown text passes through until slice 5.
+    it("translates Commerce's raw words with no sentence of ours, never showing the route or status", () => {
+        const raw = 'Commerce answered 500 for POST /V1/products: {"message":"Internal Error"}';
+        const failure = creationFailure({ ran: true, outcome: 'partial', perType: {}, reason: raw });
+
+        expect(failure?.reason).toBe(raw);
+        expect(failure?.shown).not.toMatch(/V1|500|POST/);
     });
 
     it('says the install did not finish when a partly installed run gave no reason', () => {
-        expect(creationFailureReason({ ran: true, outcome: 'partial', perType: {} })).toBe(
-            'The install did not finish.'
-        );
+        expect(creationFailure({ ran: true, outcome: 'partial', perType: {} })).toStrictEqual({
+            shown: 'The install did not finish.',
+            reason: 'The install did not finish.',
+        });
     });
 
-    it('is the reason a run that never started gave, or says it did not start', () => {
-        expect(creationFailureReason({ ran: false, reason: 'Service down.' })).toBe(
-            'Service down.'
-        );
-        expect(creationFailureReason({ ran: false })).toBe('The install did not start.');
+    it('says it did not start when a run that never started gave no reason', () => {
+        expect(creationFailure({ ran: false })).toStrictEqual({
+            shown: 'The install did not start.',
+            reason: 'The install did not start.',
+        });
     });
 });
 
@@ -76,11 +89,12 @@ describe('recordCreationInstall', () => {
     it('records a failed creation install against the pack, with no retries yet', () => {
         const project = createMockProject({ datapack: FAILED_PACK });
 
-        expect(recordCreationInstall(project, PACK, 'Products refused.', AT)).toBe(true);
+        expect(recordCreationInstall(project, PACK, REFUSED, AT)).toBe(true);
 
         expect(project.datapackInstallFailure).toStrictEqual({
             ...PACK,
-            reason: 'Products refused.',
+            reason: REFUSED.reason,
+            shown: REFUSED.shown,
             at: AT.toISOString(),
             retries: 0,
         });
@@ -90,11 +104,12 @@ describe('recordCreationInstall', () => {
     it('bumps the retries of a record already naming the pack', () => {
         const project = failedProject();
 
-        recordCreationInstall(project, PACK, 'Again.', AT);
+        recordCreationInstall(project, PACK, AGAIN, AT);
 
         expect(project.datapackInstallFailure).toStrictEqual({
             ...PACK,
-            reason: 'Again.',
+            reason: AGAIN.reason,
+            shown: AGAIN.shown,
             at: AT.toISOString(),
             retries: 1,
         });
@@ -135,10 +150,11 @@ describe('recordLaterInstall: an install from the Datapacks screen or an agent',
     it('bumps the retries when that datapack fails again, keeping the latest reason', () => {
         const project = failedProject();
 
-        expect(recordLaterInstall(project, PACK, 'Still refused.', AT)).toBe(true);
+        expect(recordLaterInstall(project, PACK, AGAIN, AT)).toBe(true);
         expect(project.datapackInstallFailure).toStrictEqual({
             ...PACK,
-            reason: 'Still refused.',
+            reason: AGAIN.reason,
+            shown: AGAIN.shown,
             at: AT.toISOString(),
             retries: 1,
         });
@@ -148,7 +164,7 @@ describe('recordLaterInstall: an install from the Datapacks screen or an agent',
     it('starts no record for a failure nothing recorded before', () => {
         const project = createMockProject({ datapack: FAILED_PACK });
 
-        expect(recordLaterInstall(project, PACK, 'Refused.', AT)).toBe(false);
+        expect(recordLaterInstall(project, PACK, REFUSED, AT)).toBe(false);
         expect(project.datapackInstallFailure).toBeUndefined();
     });
 
@@ -187,11 +203,77 @@ describe('dropStaleFailure: the project naming another datapack, or none', () =>
 });
 
 describe('installFailedOf: the read', () => {
-    it("gives the reason and retries when the record names the project's datapack", () => {
-        expect(installFailedOf(failedProject())).toStrictEqual({
-            reason: DATAPACK_INSTALL_FAILURE.reason,
-            retries: 0,
+    it("gives the plain sentence, the retries and the raw words for agents when the record names the project's datapack", () => {
+        const project = failedProject({ datapackInstallFailure: { ...PACK, ...REFUSED, at: AT.toISOString(), retries: 2 } });
+
+        expect(installFailedOf(project)).toStrictEqual({ shown: REFUSED.shown, retries: 2, agentDetail: REFUSED.reason });
+    });
+
+    it('gives no agentDetail when the raw words were the sentence itself', () => {
+        const said = plain('The install did not finish.');
+        const project = failedProject({ datapackInstallFailure: { ...PACK, reason: said, shown: said, at: AT.toISOString(), retries: 0 } });
+
+        expect(installFailedOf(project)).toStrictEqual({ shown: said, retries: 0 });
+    });
+
+    // Property 3 and owner decision 5: a record written before `shown` existed is read through the
+    // translator, so its raw words never reach a screen.
+    it('translates an old record with no sentence, keeping its raw words for agents', () => {
+        const raw = 'Commerce answered 503 for POST /V1/products: Service Unavailable';
+        const project = failedProject({ datapackInstallFailure: { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 } });
+
+        const failed = installFailedOf(project);
+
+        expect(failed?.shown).not.toMatch(/V1|503|POST/);
+        expect(failed?.agentDetail).toBe(raw);
+    });
+
+    // PL-124 slice 6.
+    it('says an old record with a known meaning in exactly those plain words', () => {
+        const raw = 'connect ETIMEDOUT 10.0.0.1:443';
+        const project = failedProject({ datapackInstallFailure: { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 } });
+
+        expect(installFailedOf(project)).toStrictEqual({ shown: NO_ANSWER_IN_TIME, retries: 0, agentDetail: raw });
+    });
+
+    // PL-124 slice 5: the translator no longer passes unknown text through, so a Node path stays out.
+    it('shows the fixed sentence for an old record whose reason is a Node error naming a file, never the path', () => {
+        const raw = "ENOENT: no such file or directory, open '/Users/sc/demos/acme/.demo-builder/pack.json'";
+        const record: DatapackInstallFailure = { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 };
+
+        const failed = installFailedOf(failedProject({ datapackInstallFailure: record }));
+
+        expect(failed).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: raw });
+        expect(failed?.shown).not.toMatch(/ENOENT|\/Users/);
+    });
+
+    // Owner decision 14 (2026-12-01): a sentence of ours an older writer stored as the reason.
+    it('keeps an old record whose reason is one of our named sentences word for word', () => {
+        const record: DatapackInstallFailure = { ...PACK, reason: 'The install did not finish.', at: AT.toISOString(), retries: 1 };
+
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({
+            shown: 'The install did not finish.',
+            retries: 1,
         });
+    });
+
+    it.each([
+        ['the engine stop with no target', 'Choose the website and store view to install into first.'],
+        ['a library that could not be opened', "Demo Builder's datapacks aren't available right now."],
+        ['a Data Installer that could not be reached', 'The Data Installer is not reachable.'],
+        ['a datapack library that could not be reached', 'The datapack library is not reachable.'],
+        ['a datapack library that cannot be read from here', 'The datapack library cannot be read from here.'],
+        ['datapacks not available for the project', 'Datapacks are not available for this project.'],
+    ])('keeps an old record whose reason is %s word for word', (_what, reason) => {
+        const record: DatapackInstallFailure = { ...PACK, reason, at: AT.toISOString(), retries: 0 };
+
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: reason, retries: 0 });
+    });
+
+    it('CONTROL: an old record whose reason is a tidy raw message is not taken for ours', () => {
+        const record: DatapackInstallFailure = { ...PACK, reason: 'Request failed.', at: AT.toISOString(), retries: 0 };
+
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: 'Request failed.' });
     });
 
     it('gives nothing for a record about another datapack', () => {
@@ -226,13 +308,14 @@ describe('recordInstallEnd: the writer behind the job watcher', () => {
             getCurrentProject: jest.fn().mockResolvedValue(failedProject()),
         });
 
-        await recordInstallEnd(stateManager, '/p/acme', PACK, 'Still refused.', AT);
+        await recordInstallEnd(stateManager, '/p/acme', PACK, AGAIN, AT);
 
         expect(stateManager.saveProject).toHaveBeenCalledWith(
             expect.objectContaining({
                 datapackInstallFailure: {
                     ...PACK,
-                    reason: 'Still refused.',
+                    reason: AGAIN.reason,
+                    shown: AGAIN.shown,
                     at: AT.toISOString(),
                     retries: 1,
                 },

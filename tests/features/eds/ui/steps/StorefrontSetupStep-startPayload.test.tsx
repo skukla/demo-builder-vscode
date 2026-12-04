@@ -21,6 +21,7 @@ import {
     startPayloads,
 } from './StorefrontSetupStep.driver.testUtils';
 import { fireEvent, screen } from '@testing-library/react';
+import { plain } from '@/core/utils/plainText';
 import type { WizardState } from '@/types/webview';
 
 beforeEach(() => {
@@ -62,7 +63,7 @@ const RICH_PAYLOAD = {
 
 /** Get to the Retry button: it only exists on the failure screen. */
 function failThenRetry(): void {
-    pushError({ message: 'Pipeline stopped', error: 'GitHub returned 500' });
+    pushError({ message: 'Pipeline stopped', error: plain('GitHub returned 500') });
     fireEvent.click(screen.getByText('Retry'));
 }
 

@@ -8,6 +8,7 @@
 import React from 'react';
 import type { DatapackDetail } from '../../types';
 import { InlineRenameField } from '@/core/ui/components/forms/InlineRenameField';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 export interface DatapackPanelTitleProps {
@@ -15,7 +16,7 @@ export interface DatapackPanelTitleProps {
     /** The loaded pack; null while it loads or after it failed, when the title is plain. */
     detail: DatapackDetail | null;
     /** Resolve null on success, or the reason to show inline. */
-    onRename?: (id: DatapackId, displayName: string) => Promise<string | null>;
+    onRename?: (id: DatapackId, displayName: string) => Promise<PlainText | null>;
 }
 
 /** The flyout's title. */

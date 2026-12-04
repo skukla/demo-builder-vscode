@@ -14,6 +14,7 @@
 
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { ensureFnmNodeVersion, ensureNodeWithAdobeCli } from '@/core/shell/ensureNodeVersion';
+import type { PlainText } from '@/core/utils/plainText';
 import type { PrerequisitesManager } from '@/features/prerequisites/services/PrerequisitesManager';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -58,7 +59,7 @@ export async function ensureNode(
     prereqs: AdobeCliPrerequisites,
     target: { major: string; adobeCli: boolean },
     logger: Pick<Logger, 'debug'>,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     return target.adobeCli
         ? ensureNodeWithAdobeCli(executor, target.major, await adobeCliInstallCommands(prereqs, target.major), logger)
         : ensureFnmNodeVersion(executor, target.major, logger);

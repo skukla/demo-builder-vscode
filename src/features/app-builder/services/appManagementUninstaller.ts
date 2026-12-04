@@ -31,8 +31,11 @@ import {
     prepareAppManagementCall,
 } from './appManagementInstaller';
 import { isRetryableInstallFailure } from './appManagementInstallFailures';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { explainMissingDeveloperAccess } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -55,7 +58,9 @@ export type UninstallerClient = Pick<
 export interface AppManagementUninstallResult {
     status: 'uninstalled' | 'skipped' | 'failed';
     /** Human line — the no-op reason on skip, the hands-back on failure. */
-    detail?: string;
+    detail?: PlainText;
+    /** The call's own words behind a failure, for an agent. */
+    reason?: string;
 }
 
 export interface AppManagementUninstallDeps {
@@ -135,15 +140,16 @@ export async function uninstallAppManagementApp(
     deployedUrls: Record<string, string> | undefined,
     deps: AppManagementUninstallDeps,
 ): Promise<AppManagementUninstallResult> {
-    const fail = (detail: string): AppManagementUninstallResult => ({
+    const fail = (detail: PlainText, reason?: string): AppManagementUninstallResult => ({
         status: 'failed',
-        detail: `${detail} ${APP_MANAGEMENT_HANDS_BACK}`,
+        detail: plainLine`${detail} ${APP_MANAGEMENT_HANDS_BACK}`,
+        ...(reason ? { reason } : {}),
     });
 
     const baseUrl = deriveAppManagementBaseUrl(deployedUrls);
     if (!baseUrl) {
         // Never deployed (or predates URL persistence): nothing installed.
-        return { status: 'skipped', detail: 'The app exposes no App Management API.' };
+        return { status: 'skipped', detail: plain('The app exposes no App Management API.') };
     }
     const inputs = await prepareAppManagementCall(project, componentId, deps.getAuth, 'uninstall');
     if ('error' in inputs) {
@@ -172,24 +178,27 @@ export async function uninstallAppManagementApp(
                 ? await pollUninstallation(client, deps, budget)
                 : undefined;
             if (started.id && !finalState) {
-                return fail('The uninstall is still running.');
+                return fail(plain('The uninstall is still running.'));
             }
             if (finalState?.status === 'failed') {
                 if (isRetryableInstallFailure(finalState)) {
                     continue;
                 }
-                return fail("The app's uninstaller reported a failure.");
+                return fail(plain("The app's uninstaller reported a failure."));
             }
             await clearRecords(client, deps.logger);
             return { status: 'uninstalled' };
         }
-        return fail('The uninstall kept hitting a transient conflict.');
+        return fail(plain('The uninstall kept hitting a transient conflict.'));
     } catch (error) {
         if (isNothingToUninstall(error)) {
-            return { status: 'skipped', detail: 'Nothing is installed in Commerce.' };
+            return { status: 'skipped', detail: plain('Nothing is installed in Commerce.') };
         }
         const message = error instanceof Error ? error.message : String(error);
         deps.logger.warn(`[AppManagement] uninstall failed: ${message}`);
-        return fail(`The uninstall call failed (${message}).`);
+        // A refusal only an org admin can lift stands alone: the hands-back would not help.
+        const refused = explainMissingDeveloperAccess(message);
+        if (refused) return { status: 'failed', detail: refused, reason: message };
+        return fail(failureSentence(plain('The uninstall call failed'), error), message);
     }
 }

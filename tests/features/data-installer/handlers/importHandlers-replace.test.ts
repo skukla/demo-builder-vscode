@@ -11,6 +11,7 @@ import type { InstallRecord } from '@/features/data-installer/services/demoBuild
 import { readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { settleChangesBeforeRemoval } from '@/features/data-installer/handlers/removalChanges';
 import { versionLabel } from '@/features/data-installer/packVersions';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import {
@@ -96,7 +97,7 @@ describe('importing another version over the one the project uses', () => {
         const saved = {
             id: { name: 'bodea', version: '20261109-150000' },
             dataTypes: ['products'],
-            note: 'Saved to Bodea.',
+            note: plain('Saved to Bodea.'),
         };
         settle.mockResolvedValue({ saved });
 
@@ -123,7 +124,8 @@ describe('changes in the old pack that no one has answered for', () => {
         settle.mockResolvedValue({
             response: {
                 success: false,
-                error: 'You changed 2 products. Nothing was uninstalled. Tell the user, then call again with changes:"keep".',
+                error: plain('You changed 2 products. Nothing was uninstalled.'),
+                agentDetail: 'Tell the user, then call again with changes:"keep".',
                 code: ErrorCode.CHANGES_NEED_ANSWER,
             },
         });
@@ -131,7 +133,9 @@ describe('changes in the old pack that no one has answered for', () => {
         const response = await importHandlers['start-datapack-import'](context, PAYLOAD);
 
         expect(response).toMatchObject({ success: false, code: ErrorCode.CHANGES_NEED_ANSWER });
-        expect(response.error).toContain('Nothing was uninstalled or installed.');
+        // PL-124 slice 5: the import adds its own line after the removal's, word for word.
+        expect(response.error).toBe('You changed 2 products. Nothing was uninstalled. Nothing was installed either.');
+        expect(response.agentDetail).toContain('changes:"keep"');
         expect(startImport).not.toHaveBeenCalled();
     });
 
@@ -145,7 +149,8 @@ describe('changes in the old pack that no one has answered for', () => {
             changes: 'keep',
         });
 
-        expect(response).toEqual({ success: false, error: 'The pack holds no products.' });
+        // The service's refusal is its own words: ours for the SC, its words for agents (PL-124 slice 5).
+        expect(response).toEqual({ success: false, error: 'The Data Installer rejected this install request.', agentDetail: 'The pack holds no products.' });
         expect(settle).not.toHaveBeenCalled();
         expect(startImport).not.toHaveBeenCalled();
     });

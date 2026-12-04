@@ -2,6 +2,7 @@
  * Shared types for prerequisites module
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { InstallStep } from '@/types/prerequisites';
 
 /**
@@ -19,7 +20,7 @@ export interface PrerequisiteCheck {
 export interface PrerequisiteInstall {
     // Legacy format
     commands?: string[];
-    message?: string;
+    message?: PlainText;
     requires?: string[];
     dynamic?: boolean;
     template?: string;
@@ -41,7 +42,7 @@ export interface PrerequisitePlugin {
     install: {
         // Legacy format: direct commands array
         commands?: string[];
-        message?: string;
+        message?: PlainText;
         // New format: steps array (consistent with PrerequisiteInstall)
         steps?: InstallStep[];
     };

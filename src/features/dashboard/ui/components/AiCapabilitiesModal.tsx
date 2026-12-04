@@ -33,12 +33,13 @@ import type { ModalWait } from '@/core/ui/components/ui/Modal';
 import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { AI_FILES_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { McpInventoryEntry, SkillInventoryEntry } from '@/types/ai';
 import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 
 /** A regenerate that failed: the window's title, and the notification's when it ran in the background. */
-const REGENERATE_FAILED_TITLE = "Couldn't Regenerate AI Files";
+const REGENERATE_FAILED_TITLE = plain("Couldn't Regenerate AI Files");
 
 /**
  * Live regenerate-step shape, mirrored from the wizard's `creationProgress`
@@ -94,7 +95,7 @@ export interface AiCapabilitiesModalProps {
      * The title says it failed and this sits under it, above the lists; absent
      * when the last regenerate succeeded.
      */
-    errorMessage?: string | null;
+    errorMessage?: PlainText | null;
 }
 
 /** Stable empty array — a fresh `[]` prop would rerender the gated-only list. */
@@ -155,7 +156,7 @@ export function AiCapabilitiesModal({
             const request: BackgroundOperationRequest = {
                 id: AI_FILES_OPERATION_ID,
                 title: 'Regenerating AI Files',
-                doneTitle: 'AI Files Regenerated',
+                doneTitle: plain('AI Files Regenerated'),
                 failedTitle: REGENERATE_FAILED_TITLE,
             };
             webviewClient.postMessage('backgroundOperation', request);

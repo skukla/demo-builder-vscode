@@ -14,7 +14,7 @@ feature branch so it can be revisited deliberately. It is currently on develop,
 switched off by `demoBuilder.ai.enableEvaluationTools` (default false), so
 nobody meets it — but unfinished work is sitting in the mainline.
 
-`feature/prompt-workbench` was cut at `a6c32963e` so nothing is lost whatever
+`feature/prompt-workbench` was cut at `1b0b5c4e3` so nothing is lost whatever
 develop does next.
 
 ## Why this is surgery, not a revert
@@ -52,7 +52,7 @@ Both are standing safety features that ship and work:
 - **consent** — VS Code asks before an agent runs a destructive operation
 
 The dependency runs one way: the Workbench hard-wires its own dry run; dry run
-knows nothing about the Workbench. `a6c32963e` already un-gated the dry-run
+knows nothing about the Workbench. `1b0b5c4e3` already un-gated the dry-run
 toggle after it was wrongly hidden with the evaluation commands.
 
 ## Open

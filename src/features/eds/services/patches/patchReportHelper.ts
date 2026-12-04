@@ -24,6 +24,7 @@
 import type { CodePatchResult } from './codePatchRegistry';
 import type { ContentPatchResult } from './contentPatchRegistry';
 import { OBSOLETE_MISS_THRESHOLD, trackPatchMisses } from './patchMissTracker';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
 
@@ -194,20 +195,22 @@ export function getUnapplied(report: PatchReport): UnifiedPatchResult[] {
 export function formatUnappliedToast(
     unapplied: UnifiedPatchResult[],
     missCounts: Record<string, number> = {},
-): string {
-    if (unapplied.length === 0) return '';
+): PlainText {
+    if (unapplied.length === 0) return plain('');
 
     const patches = unapplied.filter(u => u.kind !== 'reference');
     const references = unapplied.filter(u => u.kind === 'reference');
-    const clauses: string[] = [];
+    const clauses: PlainText[] = [];
 
     if (patches.length > 0) {
-        const noun = patches.length === 1 ? 'patch' : 'patches';
-        clauses.push(`${patches.length} ${noun} didn't apply (${patches.map(p => p.patchId).join(', ')})`);
+        const noun = plain(patches.length === 1 ? 'patch' : 'patches');
+        const ids = plainList(patches.map(p => plainName(p.patchId)));
+        clauses.push(plainLine`${patches.length} ${noun} didn't apply (${ids})`);
     }
     if (references.length > 0) {
-        const noun = references.length === 1 ? 'referenced document' : 'referenced documents';
-        clauses.push(`${references.length} ${noun} couldn't be copied (${references.map(r => r.target).join(', ')})`);
+        const noun = plain(references.length === 1 ? 'referenced document' : 'referenced documents');
+        const pages = plainList(references.map(r => plainName(r.target)));
+        clauses.push(plainLine`${references.length} ${noun} couldn't be copied (${pages})`);
     }
 
     // "This toast is the only detector" is literal for CONTENT patches: the
@@ -222,10 +225,8 @@ export function formatUnappliedToast(
     // full story).
     const obsolete = Object.entries(missCounts)
         .filter(([, n]) => n >= OBSOLETE_MISS_THRESHOLD)
-        .map(([id, n]) => `${id} has not applied in ${n} consecutive runs — likely obsolete, retire it from the ledger`);
-    if (obsolete.length > 0) {
-        clauses.push(obsolete.join('; '));
-    }
+        .map(([id, n]) => plainLine`${plainName(id)} has not applied in ${n} consecutive runs — likely obsolete, retire it from the ledger`);
+    clauses.push(...obsolete);
 
     // The closing line names the cause a reader can act on. A missed PATCH is
     // ours to retire; a referenced page that is not there is the content site's
@@ -233,9 +234,10 @@ export function formatUnappliedToast(
     // looking for one that did not exist (2026-09-12).
     const tail =
         patches.length > 0 || obsolete.length > 0
-            ? 'If this repeats on every create/reset, the patch is likely obsolete — please report it.'
-            : "Those pages don't exist on the content site the demo copies from.";
-    return `Demo Builder: ${clauses.join('; ')} during create/reset. The demo continues with these omitted. ${tail}`;
+            ? plain('If this repeats on every create/reset, the patch is likely obsolete — please report it.')
+            : plain("Those pages don't exist on the content site the demo copies from.");
+    const said = clauses.reduce((all, clause) => plainLine`${all}; ${clause}`);
+    return plainLine`Demo Builder: ${said} during create/reset. The demo continues with these omitted. ${tail}`;
 }
 
 /**
@@ -268,7 +270,7 @@ export function logUnapplied(report: PatchReport, logger: Logger): void {
 export async function reportUnapplied(
     report: PatchReport,
     logger: Logger,
-    showWarning?: (message: string) => void,
+    showWarning?: (message: PlainText) => void,
 ): Promise<void> {
     logUnapplied(report, logger);
     // Count consecutive misses even on an all-applied run — applying is what

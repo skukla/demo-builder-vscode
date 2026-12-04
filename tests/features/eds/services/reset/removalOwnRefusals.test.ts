@@ -26,6 +26,7 @@ jest.mock('@/features/data-installer/handlers/removalChanges', () => ({
 import { createMockHandlerContext } from '../../../../helpers/handlerContextTestHelpers';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
@@ -36,7 +37,7 @@ import type { HandlerContext } from '@/types/handlers';
 
 const mockedGuard = orgGuard as jest.MockedFunction<typeof orgGuard>;
 const mockedAccess = resolveDataInstallerAccess as jest.MockedFunction<typeof resolveDataInstallerAccess>;
-const MISMATCH = 'Project uses a different Adobe organization. Use "Switch IMS Org" to continue.';
+const MISMATCH = plain('Project uses a different Adobe organization. Use "Switch IMS Org" to continue.');
 const ACCS = 'adobe-commerce-accs';
 
 /** A project with a library pack, a website and store view, and a Commerce instance to act on. */

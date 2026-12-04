@@ -37,7 +37,7 @@ responses (`tests/fixtures/eds/page-metadata/README.md` names each source).
 ## Still open
 
 - ~~Prove it on a real copy~~ Proven 2026-10-16 (Reset of the scratch storefront on
-  build `df4d52519+`): DA.live's `/customer/account` carries the metadata block (Title,
+  build `1f56885c2+`): DA.live's `/customer/account` carries the metadata block (Title,
   Template "My Account, Columns", Robots), and the served head of account, orders,
   cart, checkout and search matches Adobe's live pages exactly.
 - If it does, test whether the `account-page-column-layout` patch can retire.
@@ -47,6 +47,6 @@ responses (`tests/fixtures/eds/page-metadata/README.md` names each source).
 
 ## Shipped so far
 
-- 2026-10-16  fix(eds): copied pages keep their own page settings (`1b2e4f1aa`)
-- 2026-10-19  Reassessed 2026-10-19 (loop): fixed by 1b2e4f1aa; built, waiting on the release check
+- 2026-10-16  fix(eds): copied pages keep their own page settings (`2c0439006`)
+- 2026-10-19  Reassessed 2026-10-19 (loop): fixed by 2c0439006; built, waiting on the release check
 - 2026-11-20  Released in v1.0.0-beta.153

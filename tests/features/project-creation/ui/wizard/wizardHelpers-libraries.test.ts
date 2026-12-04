@@ -426,7 +426,7 @@ describe('buildProjectConfig', () => {
         });
 
         it('should hand over the imported bundle itself, and no key for any other project', () => {
-            const importedFrom = { bundleName: 'Bodea Summit', bundlePath: '/x/b.zip', sourceRepository: 'sender/kukla-bodea' };
+            const importedFrom = { bundleName: 'Bodea Summit', bundlePath: '/x/b.zip', sourceRepository: 'sender/acme-bodea' };
             expect(buildProjectConfig({ ...base, importedFrom }, null, []).importedFrom).toStrictEqual(importedFrom);
             expect(buildProjectConfig(base, null, [])).not.toHaveProperty('importedFrom');
         });

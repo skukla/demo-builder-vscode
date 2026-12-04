@@ -5,9 +5,9 @@
  * existing CSS: "capture interaction states (hover, focus, disabled, error) — and
  * those are exactly where Spectrum's own rules concentrate."
  *
- * 147 rules across our stylesheets carry an interaction selector (68 `:hover`,
- * 45 `:focus`, 19 `:focus-visible`, 8 `:disabled`, 5 `:active`), and the resting
- * fingerprint in `capture.js` cannot see ONE of them. The layer fix changes which
+ * On 2026-09-08, 147 rules across our stylesheets carried an interaction selector
+ * (68 `:hover`, 45 `:focus`, 19 `:focus-visible`, 8 `:disabled`, 5 `:active`), and
+ * the resting fingerprint in `capture.js` cannot see ONE of them. The layer fix changes which
  * of our rules beat Spectrum's, so a net blind to hover is blind exactly where the
  * risk is highest.
  *

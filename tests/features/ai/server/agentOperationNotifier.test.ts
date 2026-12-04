@@ -67,6 +67,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { consentDetail, consentTitle } from './agentOperationNotifier.testUtils';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager, makeStateManager } from '../../../helpers/stateManagerFake';
+import { plain } from '@/core/utils/plainText';
 
 const logger = createMockLogger() as unknown as Logger;
 
@@ -85,8 +86,8 @@ describe('createAgentOperationNotifier', () => {
 
         await notifier('create_project', async () => {
             reportHandBack({
-                title: 'install the AEM Code Sync GitHub App on acme/shop',
-                detail: 'The run resumes by itself once it is installed.',
+                title: plain('install the AEM Code Sync GitHub App on acme/shop'),
+                detail: plain('The run resumes by itself once it is installed.'),
                 action: { label: 'Install App', url: 'https://github.com/apps/aem-code-sync' },
             });
             return { ok: true };
@@ -107,8 +108,8 @@ describe('createAgentOperationNotifier', () => {
 
         await notifier('create_project', async () => {
             reportHandBack({
-                title: 'install the AEM Code Sync GitHub App on acme/shop',
-                detail: 'The run resumes by itself once it is installed.',
+                title: plain('install the AEM Code Sync GitHub App on acme/shop'),
+                detail: plain('The run resumes by itself once it is installed.'),
                 action: { label: 'Install App', url: 'https://github.com/apps/aem-code-sync' },
             });
             return { ok: true };
@@ -125,8 +126,8 @@ describe('createAgentOperationNotifier', () => {
 
         await notifier('create_project', async () => {
             reportHandBack({
-                title: 'approve the sign-in in your browser',
-                detail: 'The run resumes by itself once you have.',
+                title: plain('approve the sign-in in your browser'),
+                detail: plain('The run resumes by itself once you have.'),
             });
             return { ok: true };
         });
@@ -247,12 +248,24 @@ describe('createAgentOperationNotifier', () => {
     it('lands a failed ANSWER as a failure, as it does a throw', async () => {
         const notifier = createAgentOperationNotifier(logger);
 
-        await notifier('republish', async () => asText({ success: false, error: 'CDN said no' }));
+        const said = plain("The storefront's pages couldn't be published.");
+        await notifier('republish', async () => asText({ success: false, error: said }, said));
 
         expect(mockShowWarningMessage).toHaveBeenCalledWith(
-            'Agent: Republishing the storefront failed: CDN said no'
+            "Agent: Republishing the storefront failed: The storefront's pages couldn't be published."
         );
         expect(mockSetStatusBarMessage).not.toHaveBeenCalled();
+    });
+
+    // The agent's answer can be a server's own words: the window never repeats them (PL-124).
+    it('names a failed answer without its reason when the tool gave no sentence for the SC', async () => {
+        const notifier = createAgentOperationNotifier(logger);
+
+        await notifier('write_commerce_rest', async () => asRawText('Error: HTTP 400 {"message":"x"}', { isError: true }));
+
+        expect(mockShowWarningMessage).toHaveBeenCalledWith('Agent: Changing Commerce records failed.');
+        const warned = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('HTTP 400'))).toBe(true);
     });
 
     it('lands a failure as a warning toast and rethrows', async () => {
@@ -265,10 +278,13 @@ describe('createAgentOperationNotifier', () => {
         ).rejects.toThrow('CDN said no');
 
         // "Republish" alone never said republish WHAT — the single worst line
-        // the 2026-08-25 narration audit found.
+        // the 2026-08-25 narration audit found. A plain Error's own words stay
+        // in the log, not the toast (PL-124).
         expect(mockShowWarningMessage).toHaveBeenCalledWith(
-            expect.stringContaining('Republishing the storefront failed: CDN said no')
+            'Agent: Republishing the storefront failed.'
         );
+        const warned = (logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('CDN said no'))).toBe(true);
         expect(mockSetStatusBarMessage).not.toHaveBeenCalled();
     });
 

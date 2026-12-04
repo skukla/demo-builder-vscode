@@ -6,8 +6,8 @@
  * accessibility tooling at all, verified against package.json on 2026-09-06 ([[PL-47]]).
  *
  * WHY HERE AND NOT IN THE BROWSER HARNESS. PL-47 assumed axe needed a real browser
- * and proposed bolting it onto `webview-visual-baseline`. It does not: 195 of the
- * 211 rendering suites in this repo already mount REAL Spectrum in jsdom, so the
+ * and proposed bolting it onto `webview-visual-baseline`. It does not: on 2026-09-08,
+ * 195 of the 211 rendering suites in this repo already mounted REAL Spectrum in jsdom, so the
  * expensive part is already paid on every run. The browser is still the only place
  * `color-contrast` can be judged (below), and that half remains PL-47's.
  *

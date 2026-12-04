@@ -6,7 +6,6 @@
  * @module features/data-installer/services/demoBuilderEngine/engineRemoval
  */
 
-import { plainFailure } from '../../plainFailure';
 import { plainRefusedRemovals } from '../../plainRows';
 import type { DataTypeStatus, KeptRootStep } from '../../types';
 import type { AlsoLeaving } from '../importRequest';
@@ -14,11 +13,12 @@ import { installedOnAnotherInstanceLine, onAnotherInstance } from '../instanceKe
 import { leftAsFoundLine } from './adoptedObjects';
 import { detachedLine } from './catalogDetach';
 import { type RecordFiles, readInstallRecord } from './installRecord';
+import type { SettingsDone } from './kindContext';
+import { removePack } from './packRemoval';
 import { refusedRemovalsLine } from './removalRuns';
 import { containersLine } from './removers';
-import { removePack } from './runPack';
 import { settingsLine } from './storeConfigKind';
-import { type PlainText } from '@/core/utils/plainText';
+import { PlainError, type PlainText, plain, plainJoin, plainLine } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /**
@@ -26,9 +26,10 @@ import type { DatapackId } from '@/types/datapack';
  * with nothing matched by name, and the SC pointed at "Clear demo data" (`demoDataWipe/wipePlan.ts`),
  * which clears what Demo Builder did not install. Agents reach it as `check_demo_data` and `clear_demo_data`.
  */
-export const NO_RECORD =
-    'Demo Builder did not install this datapack in this project, so it has no record of what the datapack made and uninstalls ' +
-    'nothing by name. To clear what an earlier install left in Commerce, use Clear Demo Data on the Data Installer screen.';
+export const NO_RECORD = plainJoin([
+    plain('Demo Builder did not install this datapack in this project, so it has no record of what the datapack made and uninstalls nothing by name.'),
+    plain('To clear what an earlier install left in Commerce, use Clear Demo Data on the Data Installer screen.'),
+]);
 
 /** What a removal did, as the job reports it. */
 export interface RecordedRemoval {
@@ -72,26 +73,26 @@ export async function removeRecordedPack(
 ): Promise<RecordedRemoval> {
     // Its ids are another instance's: deleting them here would take unrelated objects (step-07 D6).
     const record = await readInstallRecord(files, target.projectPath, target.pack);
-    if (onAnotherInstance(record?.instance, target.instance)) throw new Error(installedOnAnotherInstanceLine(target.pack, target.name));
+    if (onAnotherInstance(record?.instance, target.instance)) throw new PlainError(installedOnAnotherInstanceLine(target.pack, target.name));
     const result = await removePack(commerce, files, target);
-    if (result.noRecord) throw new Error(NO_RECORD);
-    const kept = containersLine(result.kept);
-    // DI-25: what the pack did not make, taken out of its catalogs, stays in the store, and is said.
-    const detached = detachedLine(result.detached ?? []);
-    const putBack = settingsLine(result.settings, 'Put back');
-    const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
-    const lines = [detached, kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
+    if (result.noRecord) throw new PlainError(NO_RECORD);
     // A clearing (only a clearing hands over `alsoLeaving`) words its own next step: its retry is Clear
     // again, its wipe deletes what the store had first, and its result says what became of the
     // settings put back (`settingsSetBack`). Uninstall, Reset and Delete say all of it (DI-24).
     const clearing = target.alsoLeaving !== undefined;
+    const kept = containersLine(result.kept);
+    // DI-25: what the pack did not make, taken out of its catalogs, is said; that it stays, only where nothing deletes it next.
+    const detached = detachedLine(result.detached ?? [], clearing);
+    const putBack = settingsLine(result.settings, 'Put back');
+    const asFound = target.replacing ? undefined : leftAsFoundLine(result.leftAsFound);
+    const lines = [detached, kept, refusedRemovalsLine(result.refused, 'Uninstalling'), putBack, asFound];
+    const putBackWords = clearing ? undefined : settingsPutBackWords(result.settings);
     const scLines = [
-        // Already plain words: written in `catalogDetach.ts` from counts and the catalog's name.
         ...(detached ? [detached] : []),
-        ...(kept ? [plainFailure(kept)] : []),
+        ...(kept ? [kept] : []),
         ...plainRefusedRemovals(result.refused, clearing ? 'Clearing' : 'Uninstalling'),
-        ...(putBack && !clearing ? [plainFailure(putBack)] : []),
-        ...(asFound && !clearing ? [plainFailure(asFound)] : []),
+        ...(putBackWords ? [putBackWords] : []),
+        ...(asFound && !clearing ? [asFound] : []),
     ];
     return {
         note: lines.filter(Boolean).join(' ') || undefined,
@@ -101,6 +102,22 @@ export async function removeRecordedPack(
         refused: result.refused.length > 0,
         ...(result.keptRoot ? { keptRoot: result.keptRoot } : {}),
     };
+}
+
+/**
+ * The SC's line for the settings a removal put back, or nothing: how many, and that the ones changed
+ * since were kept. `settingsLine` names each setting by its Commerce path, which is the note's (for
+ * agents and Debug Logs), not a screen's.
+ */
+export function settingsPutBackWords(done: SettingsDone | undefined): PlainText | undefined {
+    if (!done) return undefined;
+    const count = done.changes.length;
+    const lines = [
+        ...(count === 1 ? [plain('Put back 1 setting.')] : []),
+        ...(count > 1 ? [plainLine`Put back ${count} settings.`] : []),
+        ...(done.notes.length > 0 ? [plain('Settings changed since the install were kept as they are.')] : []),
+    ];
+    return lines.length > 0 ? plainJoin(lines) : undefined;
 }
 
 /** The part of a job removing the pack an import replaces moves: its row's state and line. */
@@ -118,14 +135,15 @@ interface ReplacingJob {
  * stayed, so removing it again tries that again. Containers kept because they hold the SC's things
  * do not stop it: the note says which.
  *
- * @returns what the removal kept, refused or put back, in one line, for the install's note
+ * @returns what the removal kept, refused or put back: in one line for the install's note, and a
+ *   plain line each for the SC
  */
 export async function removeReplacedPack(
     job: ReplacingJob,
     commerce: Parameters<typeof removePack>[0],
     files: RecordFiles,
     target: { projectPath: string; pack: DatapackId; log: (line: string) => void; instance?: string; nameOf?: (id: DatapackId) => string },
-): Promise<string | undefined> {
+): Promise<Pick<RecordedRemoval, 'note' | 'scLines'>> {
     job.phase = undefined;
     job.replacing = 'processing';
     const progress = (line: string): void => void (job.detail = line);
@@ -137,8 +155,8 @@ export async function removeReplacedPack(
     if (removal.refused) {
         // Debug Logs keep Commerce's words; the stop says it plainly, as the step's row shows it (walk F221).
         target.log(`[Data Installer] Removing the replaced datapack: ${removal.note ?? 'Commerce refused part of the uninstall.'}`);
-        throw new Error(`${removal.scLines.join(' ')} Nothing was installed.`);
+        throw new PlainError(plainJoin([...removal.scLines, plain('Nothing was installed.')]));
     }
     job.replacing = 'success';
-    return removal.note;
+    return { note: removal.note, scLines: removal.scLines };
 }

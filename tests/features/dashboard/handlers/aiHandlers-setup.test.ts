@@ -37,7 +37,7 @@ describe('aiHandlers — setup & verification', () => {
             expect(typeof aiHandlers).toBe('object');
         });
 
-        it('should have exactly 8 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             const types = getRegisteredTypes(aiHandlers) as Array<keyof typeof aiHandlers>;
             // 8 → 7: inspect-mcp removed 2026-08-05. The AI surface's documented
             // "Refresh" action that supposedly sent it does not exist in
@@ -268,7 +268,7 @@ describe('aiHandlers — setup & verification', () => {
                 makeResult({
                     inventory: {
                         skills: [],
-                        mcps: [{ id: 'demo-builder', status: 'timeout', error: STDERR_TAIL }],
+                        mcps: [{ id: 'demo-builder', status: 'timeout', agentDetail: STDERR_TAIL }],
                         sessionMcps: [],
                     },
                 })

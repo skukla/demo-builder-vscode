@@ -33,8 +33,8 @@ const mockSettingsFile = exportProjectSettingsToFile as jest.Mock;
 
 function archive(): Buffer {
     const zip = new AdmZip();
-    zip.addFile('skukla-kukla-bodea-abc/', Buffer.alloc(0));
-    zip.addFile('skukla-kukla-bodea-abc/head.html', Buffer.from('<meta>'));
+    zip.addFile('skukla-acme-bodea-abc/', Buffer.alloc(0));
+    zip.addFile('skukla-acme-bodea-abc/head.html', Buffer.from('<meta>'));
     return zip.toBuffer();
 }
 
@@ -43,7 +43,7 @@ const repoArchive = { downloadRepoArchive: jest.fn() };
 
 function edsProject(dir: string, overrides: Partial<Project> = {}): Project {
     return createMockProject({
-        name: 'kukla-bodea',
+        name: 'acme-bodea',
         path: dir,
         selectedPackage: 'bodea',
         selectedStack: 'eds-accs',
@@ -54,7 +54,7 @@ function edsProject(dir: string, overrides: Partial<Project> = {}): Project {
                 name: 'EDS Storefront',
                 type: 'frontend',
                 status: 'ready',
-                metadata: { githubRepo: 'steve/kukla-bodea', daLiveOrg: 'skukla' },
+                metadata: { githubRepo: 'steve/acme-bodea', daLiveOrg: 'skukla' },
             },
         },
         ...overrides,
@@ -72,10 +72,10 @@ beforeEach(() => {
     jest.clearAllMocks();
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-export-'));
     mockGitHub.mockReturnValue({ repoOperations, repoArchive });
-    repoOperations.getRepository.mockResolvedValue({ fullName: 'steve/kukla-bodea', defaultBranch: 'main', isPrivate: false });
+    repoOperations.getRepository.mockResolvedValue({ fullName: 'steve/acme-bodea', defaultBranch: 'main', isPrivate: false });
     repoArchive.downloadRepoArchive.mockResolvedValue(archive());
-    mockSettingsDialog.mockResolvedValue({ success: true, data: { path: '/picked/kukla-bodea.project.demo-builder.json' } });
-    mockSettingsFile.mockResolvedValue({ path: '/p/kukla-bodea.project.demo-builder.json', verify: 'x' });
+    mockSettingsDialog.mockResolvedValue({ success: true, data: { path: '/picked/acme-bodea.project.demo-builder.json' } });
+    mockSettingsFile.mockResolvedValue({ path: '/p/acme-bodea.project.demo-builder.json', verify: 'x' });
     global.fetch = jest.fn(async () => ({ ok: false, status: 404 })) as unknown as typeof fetch;
 });
 
@@ -88,12 +88,12 @@ describe('handleExportDemoBundle', () => {
     });
 
     it('with setup alone hands over to the settings export: the save dialog from the webview, a credential-free file for an agent', async () => {
-        mockSettingsDialog.mockResolvedValueOnce({ success: true, data: { success: true, filePath: '/Users/steve/kukla-bodea.json' } });
+        mockSettingsDialog.mockResolvedValueOnce({ success: true, data: { success: true, filePath: '/Users/steve/acme-bodea.json' } });
         const fromDialog = await handleExportDemoBundle(contextFor(edsProject(dir), true), { setup: true, storefront: false });
         // Walk F236: the window says where it went, so the settings export's own pop-up stays quiet,
         // and its answer reads as the bundle's, which the window's result is drawn from.
         expect(mockSettingsDialog).toHaveBeenCalledWith(expect.anything(), expect.anything(), { announce: false });
-        expect(fromDialog).toEqual({ success: true, data: { path: '/Users/steve/kukla-bodea.json', fileCount: 1, parts: ['setup'] } });
+        expect(fromDialog).toEqual({ success: true, data: { path: '/Users/steve/acme-bodea.json', fileCount: 1, parts: ['setup'] } });
 
         mockSettingsDialog.mockResolvedValueOnce({ success: true, data: { success: false, error: 'cancelled' } });
         const dismissed = await handleExportDemoBundle(contextFor(edsProject(dir), true), { setup: true, storefront: false });
@@ -102,7 +102,7 @@ describe('handleExportDemoBundle', () => {
         const agent = contextFor(edsProject(dir), false);
         const headless = await handleExportDemoBundle(agent, { setup: true, storefront: false, path: 'out.json' });
         expect(mockSettingsFile).toHaveBeenCalledWith(expect.anything(), { path: 'out.json', globalState: agent.context.globalState });
-        expect(headless).toEqual({ success: true, data: { path: '/p/kukla-bodea.project.demo-builder.json', fileCount: 1, parts: ['setup'] } });
+        expect(headless).toEqual({ success: true, data: { path: '/p/acme-bodea.project.demo-builder.json', fileCount: 1, parts: ['setup'] } });
     });
 
     it('asks where with the save dialog from the webview, and answers cancelled when dismissed', async () => {
@@ -116,18 +116,18 @@ describe('handleExportDemoBundle', () => {
     it('writes the bundle where the dialog said: setup without credentials, storefront from the default branch with the description inside', async () => {
         const target = path.join(dir, 'anywhere.zip');
         mockSave.mockResolvedValue({ fsPath: target });
-        repoOperations.getRepository.mockResolvedValue({ fullName: 'steve/kukla-bodea', defaultBranch: 'develop', isPrivate: false });
+        repoOperations.getRepository.mockResolvedValue({ fullName: 'steve/acme-bodea', defaultBranch: 'develop', isPrivate: false });
 
         const result = await handleExportDemoBundle(contextFor(edsProject(dir), true), undefined);
 
-        expect(repoArchive.downloadRepoArchive).toHaveBeenCalledWith('steve', 'kukla-bodea', 'develop');
+        expect(repoArchive.downloadRepoArchive).toHaveBeenCalledWith('steve', 'acme-bodea', 'develop');
         expect(result).toMatchObject({ success: true, data: { path: target, fileCount: 3, parts: ['setup', 'storefront'] } });
         const written = new AdmZip(fs.readFileSync(target));
-        const setup = JSON.parse(written.readAsText('kukla-bodea-demo-bundle/setup.demo-builder.json'));
+        const setup = JSON.parse(written.readAsText('acme-bodea-demo-bundle/setup.demo-builder.json'));
         expect(setup).not.toHaveProperty('includesSecrets');
         expect(JSON.stringify(setup)).not.toContain('fake-test-pw-not-a-secret');
-        const description = JSON.parse(written.readAsText('kukla-bodea-demo-bundle/storefront/demo.demo-builder.json'));
-        expect(description).toMatchObject({ kind: 'demo', name: 'Bodea', contentSource: { org: 'skukla', site: 'kukla-bodea' } });
+        const description = JSON.parse(written.readAsText('acme-bodea-demo-bundle/storefront/demo.demo-builder.json'));
+        expect(description).toMatchObject({ kind: 'demo', name: 'Bodea', contentSource: { org: 'skukla', site: 'acme-bodea' } });
     });
 
     // Step 07: the bundle's setup part carries a library pack by reference, as the plain file does.
@@ -146,16 +146,21 @@ describe('handleExportDemoBundle', () => {
 
     it('with no panel writes <project>-demo-bundle.zip inside the project directory, and keeps a given path inside it', async () => {
         const result = await handleExportDemoBundle(contextFor(edsProject(dir), false), { setup: false });
-        expect(result).toMatchObject({ success: true, data: { path: path.join(fs.realpathSync(dir), 'kukla-bodea-demo-bundle.zip'), parts: ['storefront'] } });
+        expect(result).toMatchObject({ success: true, data: { path: path.join(fs.realpathSync(dir), 'acme-bodea-demo-bundle.zip'), parts: ['storefront'] } });
         expect(mockSave).not.toHaveBeenCalled();
 
         const outside = await handleExportDemoBundle(contextFor(edsProject(dir), false), { path: '../escape.zip' });
-        expect(outside.success).toBe(false);
+        expect(outside).toMatchObject({ success: false, error: 'The demo bundle cannot be saved there.' });
         expect(fs.existsSync(path.join(dir, '..', 'escape.zip'))).toBe(false);
     });
 
-    it("passes GitHub's failure through", async () => {
+    it("says the bundle was not saved, GitHub's words for an agent", async () => {
         repoArchive.downloadRepoArchive.mockRejectedValue(new Error('Failed to download archive: HTTP 404'));
-        expect(await handleExportDemoBundle(contextFor(edsProject(dir), false), undefined)).toEqual({ success: false, error: 'Failed to download archive: HTTP 404' });
+        // Our sentence on the screen, GitHub's words for an agent (PL-124 slice 5).
+        expect(await handleExportDemoBundle(contextFor(edsProject(dir), false), undefined)).toEqual({
+            success: false,
+            error: 'The demo bundle was not saved.',
+            agentDetail: 'Failed to download archive: HTTP 404',
+        });
     });
 });

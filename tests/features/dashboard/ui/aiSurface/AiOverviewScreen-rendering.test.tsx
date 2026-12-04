@@ -7,7 +7,7 @@
  */
 
 import { screen, within } from '@testing-library/react';
-import { makeProjectWithUserPrompts, renderScreen } from './AiOverviewScreen.testUtils';
+import { USER_PROMPTS, renderScreen } from './AiOverviewScreen.testUtils';
 
 describe('AiOverviewScreen — rendering', () => {
     beforeEach(() => {
@@ -86,7 +86,7 @@ describe('AiOverviewScreen — rendering', () => {
     describe('prompt library mount', () => {
         it('renders the grid and does NOT call verify-ai-setup (health lives on the dashboard)', async () => {
             const { webviewClient } = await renderScreen({
-                projectOverrides: makeProjectWithUserPrompts(),
+                prompts: USER_PROMPTS,
             });
 
             expect(screen.getByTestId('page-header')).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('AiOverviewScreen — rendering', () => {
         });
 
         it('does NOT open the edit dialog on mount', async () => {
-            await renderScreen({ projectOverrides: makeProjectWithUserPrompts() });
+            await renderScreen({ prompts: USER_PROMPTS });
 
             expect(screen.queryByRole('heading', { name: /edit prompt/i })).not.toBeInTheDocument();
         });

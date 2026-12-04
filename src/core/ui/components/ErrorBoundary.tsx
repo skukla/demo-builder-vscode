@@ -15,7 +15,9 @@
 import { View, Text, Heading } from '@adobe/react-spectrum';
 import React, { Component, ReactNode, ErrorInfo } from 'react';
 import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
+import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import { plain } from '@/core/utils/plainText';
 
 const log = webviewLogger('ErrorBoundary');
 
@@ -27,34 +29,26 @@ interface Props {
 
 interface State {
     hasError: boolean;
-    error: Error | null;
-    errorInfo: ErrorInfo | null;
 }
+
+/** What the SC reads. React's message and the component stack go to the Debug Logs only. */
+const SCREEN_STOPPED = plain('This screen stopped working. Close it and open it again.');
 
 export class ErrorBoundary extends Component<Props, State> {
     constructor(props: Props) {
         super(props);
         this.state = {
             hasError: false,
-            error: null,
-            errorInfo: null,
         };
     }
 
     static getDerivedStateFromError(error: Error): Partial<State> {
         log.error('Error caught:', error);
-        return {
-            hasError: true,
-            error,
-        };
+        return { hasError: true };
     }
 
     componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-        log.error('Component stack:', errorInfo.componentStack as unknown as Error);
-
-        this.setState({
-            errorInfo,
-        });
+        webviewClient.log('error', `A screen stopped: ${error.message}${errorInfo.componentStack ?? ''}`);
 
         // Call optional error handler
         if (this.props.onError) {
@@ -84,16 +78,7 @@ export class ErrorBoundary extends Component<Props, State> {
                     <Heading level={3} marginBottom="size-100">
                         Something went wrong
                     </Heading>
-                    <Text>
-                        {this.state.error?.message || 'An unexpected error occurred'}
-                    </Text>
-                    {this.state.errorInfo && (
-                        <View marginTop="size-200">
-                            <Text UNSAFE_className="text-sm font-mono whitespace-pre-wrap">
-                                {this.state.errorInfo.componentStack}
-                            </Text>
-                        </View>
-                    )}
+                    <Text>{SCREEN_STOPPED}</Text>
                 </View>
             );
         }

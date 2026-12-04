@@ -15,6 +15,7 @@
  */
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 
 jest.setTimeout(5000);
@@ -124,16 +125,15 @@ describe('addAppBuilderComponent — the workspace comes first', () => {
      */
     it("refuses the add, and clones nothing, when the workspace can't be made", async () => {
         const deps = createDeps();
-        deps.createComponentWorkspace.mockResolvedValue({
-            error: 'Couldn\'t make an Adobe workspace for "Commerce Mesh". Quota exceeded.',
-        });
+        const refused = {
+            error: plain('Couldn\'t make an Adobe workspace for "Commerce Mesh", so it was not added.'),
+            agentDetail: 'Quota exceeded.',
+        };
+        deps.createComponentWorkspace.mockResolvedValue(refused);
 
         const result = await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
 
-        expect(result).toEqual({
-            success: false,
-            error: 'Couldn\'t make an Adobe workspace for "Commerce Mesh". Quota exceeded.',
-        });
+        expect(result).toEqual({ success: false, ...refused });
         expect(deps.componentManager.installComponent).not.toHaveBeenCalled();
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });

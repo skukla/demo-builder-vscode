@@ -17,6 +17,7 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
 
 const mockTeardown = jest.fn();
 jest.mock('@/features/authentication/services/consoleProjectTeardown', () => ({
+    ...jest.requireActual('@/features/authentication/services/consoleProjectTeardown'),
     teardownConsoleProject: (...a: unknown[]) => mockTeardown(...a),
 }));
 jest.mock('@/features/authentication/handlers/deleteAdobeProjectHandler', () => ({
@@ -31,6 +32,8 @@ jest.mock('@/core/di/serviceLocator', () => ({
 }));
 
 import { z } from 'zod';
+import { plain } from '@/core/utils/plainText';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerAdobeResourceTools } from '@/features/ai/server/adobeResourceTools';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -64,8 +67,11 @@ function serve(opts: { authed?: boolean; noManager?: boolean } = {}) {
         { registerTool: (n: string, _d: unknown, h: never) => tools.set(n, h) },
         ctxFactory
     );
-    return async (name: string, args: unknown) =>
+    const parsed = async (name: string, args: unknown) =>
         JSON.parse((await tools.get(name)!(args)).content[0].text);
+    /** The same call, as the window reports it (`agentOutcome`). */
+    const outcome = async (name: string, args: unknown) => outcomeOf(await tools.get(name)!(args));
+    return Object.assign(parsed, { outcome });
 }
 
 /**
@@ -358,6 +364,7 @@ describe('delete_adobe_project', () => {
             projectDeleted: false,
             items: [
                 { kind: 'workspace', id: 'w1', outcome: 'skipped' },
+                { kind: 'workspace', id: 'w2', workspaceName: 'Stage', outcome: 'failed', error: 'no access' },
                 { kind: 'project', id: 'p1', label: 'Doomed', outcome: 'failed', error: 'in use' },
             ],
         });
@@ -368,7 +375,12 @@ describe('delete_adobe_project', () => {
         });
 
         expect(out.deleted).toBe(false);
-        expect(out.failedSteps).toEqual([{ kind: 'project', label: 'Doomed', error: 'in use' }]);
+        // Nothing here says the project is still there: a delete with no answer may finish (PL-128).
+        expect(out.error).toBe('Could not delete the Adobe project.');
+        expect(out.failedSteps).toEqual([
+            { kind: 'workspace', label: 'Stage', error: 'no access' },
+            { kind: 'project', label: 'Doomed', error: 'in use' },
+        ]);
     });
 
     it('requires both identifiers', async () => {
@@ -498,6 +510,16 @@ describe('delete_adobe_workspace', () => {
         });
     });
 
+    // AI-88: the window says it failed, in our words; Adobe's stay with the agent.
+    it("a refused delete reads as failed in the window, without Adobe's words", async () => {
+        deleteWorkspace.mockResolvedValue({ error: '403 - Forbidden' });
+        expect(await serve().outcome('delete_adobe_workspace', CONFIRMED)).toEqual({ kind: 'failed', text: '403 - Forbidden' });
+
+        const said = plain('You are not a developer in this organization.');
+        deleteWorkspace.mockResolvedValue({ error: '403 - Forbidden', said });
+        expect(await serve().outcome('delete_adobe_workspace', CONFIRMED)).toEqual({ kind: 'failed', text: '403 - Forbidden', said });
+    });
+
     it("answers Adobe's refusal as the reason it is", async () => {
         deleteWorkspace.mockResolvedValue({ error: '403 - Forbidden' });
 
@@ -568,7 +590,7 @@ describe('a sign-in check that throws', () => {
 });
 
 describe('rename_adobe_project', () => {
-    const ARGS = { projectId: 'proj-9', projectName: 'Kukla Test', title: ' Kukla Bodea ' };
+    const ARGS = { projectId: 'proj-9', projectName: 'Acme Test', title: ' Acme Bodea ' };
 
     it('trims the project id it renames', async () => {
         mockRenameHandler.mockResolvedValue({ success: true });
@@ -578,7 +600,7 @@ describe('rename_adobe_project', () => {
         expect(mockRenameHandler).toHaveBeenCalledWith(expect.anything(), {
             orgId: 'org-1',
             projectId: 'proj-9',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
         expect(out.projectId).toBe('proj-9');
     });
@@ -609,17 +631,21 @@ describe('rename_adobe_project', () => {
         expect(mockRenameHandler).toHaveBeenCalledWith(expect.anything(), {
             orgId: 'org-1',
             projectId: 'proj-9',
-            title: 'Kukla Bodea',
+            title: 'Acme Bodea',
         });
-        expect(out).toStrictEqual({ renamed: true, projectId: 'proj-9', title: 'Kukla Bodea' });
+        expect(out).toStrictEqual({ renamed: true, projectId: 'proj-9', title: 'Acme Bodea' });
     });
 
-    it("answers the handler's refusal", async () => {
-        mockRenameHandler.mockResolvedValue({ success: false, error: 'Enter a name.' });
+    it("answers the handler's refusal, with Adobe's own words for the agent", async () => {
+        mockRenameHandler.mockResolvedValue({ success: false, error: 'Adobe did not rename the project.', agentDetail: '403 raw' });
 
         const out = await serve()('rename_adobe_project', ARGS);
 
-        expect(out).toStrictEqual({ renamed: false, error: 'Enter a name.' });
+        expect(out).toStrictEqual({
+            renamed: false,
+            error: 'Adobe did not rename the project.',
+            agentDetail: '403 raw',
+        });
     });
 
     it('needs an org selected first', async () => {

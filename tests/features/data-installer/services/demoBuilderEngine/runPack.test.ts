@@ -6,14 +6,8 @@
 
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import { installRecordPath, openInstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import {
-    INSTALLABLE_KINDS,
-    PackRowsError,
-    UnsupportedKindsError,
-    installPack,
-    packRowProblems,
-    removePack,
-} from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { INSTALLABLE_KINDS, PackRowsError, UnsupportedKindsError, installPack, packRowProblems } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import { NOW, PACK, PROJECT, type SentCall, fakeContext, memoryFiles, page } from './demoBuilderEngine.testUtils';
 import { GRID, configStore, row, storeContext } from './storeConfig.testUtils';import { PREPARING_UNINSTALL } from '@/features/data-installer/types';
 

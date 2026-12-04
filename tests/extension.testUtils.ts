@@ -231,9 +231,11 @@ jest.mock('@/features/project-creation/services/aiBundle/homeAiContextWriter', (
 }));
 
 export const mockRefreshGlobalMcpIfPresent = jest.fn();
+export const mockEveryWindow = jest.fn(async () => ['claude', 'copilot']);
 jest.mock('@/features/project-creation/services/aiBundle/globalMcpRegistration', () => ({
     ...jest.requireActual('@/features/project-creation/services/aiBundle/globalMcpRegistration'),
     refreshGlobalMcpIfPresent: (...a: unknown[]) => mockRefreshGlobalMcpIfPresent(...a),
+    agentsWithGlobalMcp: () => mockEveryWindow(),
 }));
 
 /**
@@ -312,9 +314,9 @@ jest.mock('@/features/ai/server/toolDescriptors', () => ({
     registerDescriptorTools: (...a: unknown[]) => mockRegisterDescriptorTools(...a),
 }));
 
-export const mockSeedDefaultAiPrompts = jest.fn();
+export const mockFillPromptLibrary = jest.fn();
 jest.mock('@/features/dashboard/services/defaultPromptsSeeder', () => ({
-    seedDefaultAiPrompts: (...a: unknown[]) => mockSeedDefaultAiPrompts(...a),
+    fillPromptLibrary: (...a: unknown[]) => mockFillPromptLibrary(...a),
 }));
 
 // The SUT and the mocked vscode module — imported AFTER the mocks above

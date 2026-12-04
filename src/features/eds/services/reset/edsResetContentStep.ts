@@ -23,6 +23,7 @@ import { createPatchReport, addCodeResult, reportUnapplied } from '../patches/pa
 import { writeBrokenLinks } from '../storefront/brokenLinksRecord';
 import type { LeftoverPagesResult } from '../storefront/leftoverPages';
 import type { EdsResetParams } from './edsResetParams';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { PIPELINE_RESET_STAGE, RESET_STEP } from '@/core/utils/resetStages';
 import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import type { HandlerContext } from '@/types/handlers';
@@ -44,7 +45,7 @@ export interface ContentPipelineOutcome {
     contentCopied: number;
     leftoverPages?: LeftoverPagesResult;
     /** The pipeline's sentences for the SC (EDS-55). */
-    pipelineWarnings: string[];
+    pipelineWarnings: PlainText[];
     /** The copy's links to pages that do not exist; absent when the content was kept. */
     brokenLinks?: StorefrontBrokenLink[];
 }
@@ -152,7 +153,7 @@ export async function runContentPipeline(
             );
 
             if (!pipelineResult.success) {
-                throw new Error(pipelineResult.error || 'Content pipeline failed');
+                throw new PlainError(pipelineResult.error ?? plain('Content pipeline failed'), pipelineResult.agentDetail);
             }
 
             // Surface unapplied patches (if any) via the unified toast helper.
@@ -178,7 +179,6 @@ export async function runContentPipeline(
         },
         {
             logPrefix: '[EdsReset]',
-            operationLabel: 'Reset',
             onExpired: async () => report(RESET_STEP.copyingContent, 'Sign in to DA.live again'),
             onBeforeRetry: async () => report(RESET_STEP.copyingContent, 'Resuming the content copy'),
         },

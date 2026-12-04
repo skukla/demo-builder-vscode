@@ -26,6 +26,7 @@ import { optionLabels } from './exportOptions';
 import { numberOf, productRow, TYPE_ORDER } from './exportProducts';
 import { type ExportRow, firstRows, openRow, readExportTable } from './exportRows';
 import { unmatchedOptions } from './unmatchedOptions';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** What to build. */
@@ -129,7 +130,7 @@ export function buildPackFromExport(input: ExportPackInput): ExportPackResult {
 function buildPack(input: ExportPackInput): Omit<ExportPackResult, 'unmatchedOptions'> {
     const table = readExportTable(input.exportText, input.exportName);
     const rows = firstRows(table.map(openRow));
-    if (rows.length === 0) throw new CsvError(`${input.exportName} holds no products.`);
+    if (rows.length === 0) throw new CsvError(plainLine`${plainName(input.exportName)} holds no products.`);
     if (input.importForm) return importFormPack(input, table, rows);
     const baseTree = input.base?.items.find((item) => item.dataType === 'categories')?.records as
         | PackCategories

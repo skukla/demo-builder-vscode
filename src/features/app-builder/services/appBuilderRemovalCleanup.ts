@@ -81,7 +81,8 @@ async function keepForRetry(
     state.removalStopped = checked.stopped.error;
     state.removalCleanedUp = true;
     await deps.saveProject(project);
-    return { ...checked.stopped, runtimeCleanup: checked.cleanup };
+    const { agentDetail } = checked.cleanup;
+    return { ...checked.stopped, runtimeCleanup: checked.cleanup, ...(agentDetail ? { agentDetail } : {}) };
 }
 
 /** The catalog entry behind a record: the catalog's, else one read off the record. */

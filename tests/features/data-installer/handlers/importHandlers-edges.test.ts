@@ -128,7 +128,8 @@ describe("the project's scope as a fallback target", () => {
 });
 
 describe('a dry run that throws', () => {
-    it('reports the thrown message', async () => {
+    // PL-124 slice 5: a thrown message no one here wrote goes to agents; the SC reads ours.
+    it('reports the thrown message to agents, its own sentence to the SC', async () => {
         const { context } = makeImportHarness();
         stubEngine({
             checkCredentials: jest.fn().mockRejectedValue(new Error('token expired')),
@@ -137,7 +138,7 @@ describe('a dry run that throws', () => {
 
         const result = await importHandlers['validate-datapack-import'](context, PAYLOAD);
 
-        expect(result).toMatchObject({ success: false, error: 'token expired' });
+        expect(result).toMatchObject({ success: false, error: 'The request could not be validated.', agentDetail: 'token expired' });
     });
 
     it('falls back to its own wording for a non-Error throw', async () => {

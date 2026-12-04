@@ -61,7 +61,7 @@ uncovered handler was then read, one at a time, and the reading lives in
 | `gaps` | read and judged a REAL gap | 6 |
 
 The scan also reads `dispatchHandler(map, ctx, 'key', …)` inside directly-registered
-tools, so a handler a tool calls by hand counts as covered without a row (2 today:
+tools, so a handler a tool calls by hand counts as covered without a row (for example
 `github-oauth` via `sign_in`, `storefront-setup-start` via `create_project`).
 
 **Measured 2026-10-03, branch `loop/2026-10-03-overnight`:** 172 handler types; 123
@@ -103,14 +103,14 @@ develop, and the mismatch was invisible until a release forced a re-measure. Fea
 handlers AND tools, so both halves move.
 
 **Held stable across a decomposition refactor**, which is the useful proof that it measures the
-map rather than the files: `2568dd78` split `dashboardHandlers` 1,213 -> 220 lines into five
+map rather than the files: `c1ee0e55` split `dashboardHandlers` 1,213 -> 220 lines into five
 sibling modules with verbatim re-exports, and the scan correctly reported no change.
 
 ## Three traps, each of which produced a wrong number before the scan was trusted
 
-1. **Handler keys use TWO conventions.** Unquoted camelCase (`requestStatus:`) and quoted
-   kebab-case (`'list-datapack-import-scopes':`). Matching one gives ~50 types instead of 106 —
-   and the resulting figure looks plausible, which is what makes it dangerous.
+1. **Handler keys use both conventions.** Unquoted camelCase (`requestStatus:`) and quoted
+   kebab-case (`'list-datapack-import-scopes':`). Matching one misses every key written
+   the other way — and the resulting figure looks plausible, which is what makes it dangerous.
 2. **Not every MCP tool is a descriptor row.** Many are registered directly
    (`createProjectTool.ts`, `resetProjectTool.ts`). Counting only descriptor `type:` values reports
    **81%** uncovered against a true **50%** — a 30-point overstatement, because

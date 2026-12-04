@@ -35,4 +35,4 @@ generated from the handbook by `npm run docs:conventions`.
 
 ## Shipped so far
 
-- 2026-11-23  Loop 2026-11-23: renamed to mcpToolResult-failureFlag.test.ts with the four citing docs (66f25db79, on loop/2026-11-23-backlog). Left: measure mcpToolResult.ts with Stryker, an overnight run the loop does not start.
+- 2026-11-23  Loop 2026-11-23: renamed to mcpToolResult-failureFlag.test.ts with the four citing docs (4dea4e744, on loop/2026-11-23-backlog). Left: measure mcpToolResult.ts with Stryker, an overnight run the loop does not start.

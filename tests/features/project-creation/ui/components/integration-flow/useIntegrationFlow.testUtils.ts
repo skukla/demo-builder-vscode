@@ -16,7 +16,7 @@
  * bare name while the content differs is how a fixture starts lying — the add-mode
  * one below is exported under its own name, `ADD_SIGNED_IN`.
  *
- * The add-mode `setupAddFlow` IS here, because two suites now render it: the base
+ * The add-mode `setupAddFlow` IS here, because more than one suite renders it: the base
  * stage-walk suite and the finish suite split out of it.
  */
 

@@ -88,6 +88,19 @@ describe('the activation upkeep sweeps', () => {
         expect(mockSweepManifestFormat).toHaveBeenCalled();
     });
 
+    // AI-85: its own loader has no extension storage, so it refuses a project whose file still holds
+    // prompts, and that project's AI files would not be refreshed.
+    it('loads projects for the AI file refresh through the state manager', async () => {
+        await activate(createActivationContext());
+        await settleSweeps();
+        const { loader } = mockRefreshAiBundles.mock.calls[0][2];
+        mockLoadProjectFromPath.mockClear();
+
+        await loader.loadProject('/projects/demo-a');
+
+        expect(mockLoadProjectFromPath.mock.calls[0][0]).toBe('/projects/demo-a');
+    });
+
     it('runs them ONE AFTER THE OTHER, never in parallel', async () => {
         await activate(createActivationContext());
         await settleSweeps();

@@ -18,9 +18,10 @@
  * @module features/app-builder/services/storePreparation/configSetup
  */
 
-import { errorText, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
+import { errorText, notItsRecord, refusalsOf, refuse, type Refusals, type SetupApplied, type SetupDeps, type SetupPreview, type SetupUndone, type StepSetup } from './setupContract';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { ConfigSetupSpec, ConfigSetupItem } from '@/types/appBuilderComponents';
 import type { CommerceSystemConfigList, CommerceSystemConfigPutAnswer, CommerceSystemConfigWrite, CommerceGet } from '@/types/commerceWire';
 import type { CommerceConfigPrevious, ConfigStepRecord, StorePreparationStepRecord } from '@/types/storePreparation';
@@ -118,35 +119,65 @@ function refusals(answer: CommerceSystemConfigPutAnswer | null): Map<string, str
     return refused;
 }
 
+/** One setting to write: what is sent, how a screen says the change and names it, and what it held. */
+interface ConfigRow {
+    write: CommerceSystemConfigWrite;
+    line: string;
+    name: string;
+    previous: CommerceConfigPrevious;
+}
+
+/** A setting Commerce did not save, and its own words for why: the datapack engine names each by its path. */
+export interface RefusedSetting {
+    path: string;
+    scope: 'default' | 'website';
+    why: string;
+}
+
+/** What a settings write did not save, also setting by setting. */
+type RefusedRows = { refusedSettings?: RefusedSetting[] };
+
+const notChanged = (row: ConfigRow): PlainText => plainLine`Couldn't change ${plainName(row.name)}`;
+
+const refusedIn = ({ refusedSettings }: RefusedRows): RefusedRows => (refusedSettings ? { refusedSettings } : {});
+
 /** Write some rows in one PUT and split them into saved and refused. */
 async function writeRows(
     deps: SetupDeps,
-    rows: Array<{ write: CommerceSystemConfigWrite; line: string; previous: CommerceConfigPrevious }>,
-): Promise<{ changes: string[]; rejected: string[]; saved: CommerceConfigPrevious[] }> {
+    rows: ConfigRow[],
+): Promise<Refusals & RefusedRows & { changes: string[]; saved: CommerceConfigPrevious[] }> {
     if (rows.length === 0) return { changes: [], rejected: [], saved: [] };
+    const refused: Refusals = { rejected: [] };
+    const refusedSettings: RefusedSetting[] = [];
+    const refuseRow = (row: ConfigRow, error: unknown): void => {
+        refuse(refused, notChanged(row), error);
+        refusedSettings.push({ path: row.write.path, scope: row.previous.scope, why: errorText(error) });
+    };
     let answer: CommerceSystemConfigPutAnswer | null;
     try {
         answer = (await deps.commerce.send('PUT', 'system/config', { items: rows.map((row) => row.write) })) as CommerceSystemConfigPutAnswer | null;
     } catch (error) {
-        return { changes: [], rejected: rows.map((row) => `${row.line}: ${errorText(error)}`), saved: [] };
+        for (const row of rows) refuseRow(row, error);
+        return { changes: [], ...refusalsOf(refused), refusedSettings, saved: [] };
     }
-    const refused = refusals(answer);
+    const reasons = refusals(answer);
     const changes: string[] = [];
-    const rejected: string[] = [];
     const saved: CommerceConfigPrevious[] = [];
     for (const row of rows) {
-        const why = refused.get(`${row.write.path}@${row.write.scope}`);
-        if (why) rejected.push(`${row.line}: ${why}`);
+        const why = reasons.get(`${row.write.path}@${row.write.scope}`);
+        if (why) refuseRow(row, why);
         else {
             changes.push(row.line);
             saved.push(row.previous);
         }
     }
-    return { changes, rejected, saved };
+    return { changes, ...refusalsOf(refused), ...(refusedSettings.length > 0 ? { refusedSettings } : {}), saved };
 }
 
 /** A settings setup, which can also say what its undo would do. */
 export interface ConfigStepSetup extends StepSetup {
+    apply: (deps: SetupDeps) => Promise<SetupApplied & RefusedRows>;
+    undo: (deps: SetupDeps, record: StorePreparationStepRecord) => Promise<SetupUndone & RefusedRows>;
     previewUndo: (deps: SetupDeps, record: ConfigStepRecord) => Promise<Pick<SetupUndone, 'changes' | 'kept'>>;
 }
 
@@ -154,7 +185,7 @@ export interface ConfigStepSetup extends StepSetup {
 export function configSetup(spec: ConfigSetupSpec): ConfigStepSetup {
     const scoped = (deps: SetupDeps): void => {
         if (spec.items.some((item) => item.scope === 'website') && !deps.websiteCode) {
-            throw new Error('The project names no Commerce website, and this step writes a website setting.');
+            throw new PlainError(plain('The project names no Commerce website, and this step writes a website setting.'));
         }
     };
     // A record holds the path and scope; the step's own item gives the Admin's words for it.
@@ -169,24 +200,24 @@ export function configSetup(spec: ConfigSetupSpec): ConfigStepSetup {
             );
             return { changes, ...(spec.manual ? { manual: spec.manual } : {}) };
         },
-        async apply(deps): Promise<SetupApplied> {
+        async apply(deps): Promise<SetupApplied & RefusedRows> {
             scoped(deps);
             const previous = await readPrevious(deps.commerce.get, spec.items, deps.websiteCode);
             const rows = spec.items.flatMap((item, i) =>
                 previous[i].effective === item.value
                     ? []
-                    : [{ write: writeRow(previous[i], item.value), line: changeLine(item, previous[i].effective, item.value), previous: { ...previous[i], wrote: item.value } }],
+                    : [{ write: writeRow(previous[i], item.value), line: changeLine(item, previous[i].effective, item.value), name: settingName(item), previous: { ...previous[i], wrote: item.value } }],
             );
             const written = await writeRows(deps, rows);
             const record: StorePreparationStepRecord | undefined =
                 written.saved.length > 0 ? { kind: 'config', previous: written.saved } : undefined;
-            return { changes: written.changes, rejected: written.rejected, ...(record ? { record } : {}), ...(spec.manual ? { manual: spec.manual } : {}) };
+            return { changes: written.changes, ...refusalsOf(written), ...refusedIn(written), ...(record ? { record } : {}), ...(spec.manual ? { manual: spec.manual } : {}) };
         },
-        async undo(deps, record): Promise<SetupUndone> {
-            if (record.kind !== 'config') return { changes: [], rejected: [`The record is not a settings record (${record.kind}).`] };
+        async undo(deps, record): Promise<SetupUndone & RefusedRows> {
+            if (record.kind !== 'config') return notItsRecord(record.kind);
             const plan = await planUndo(deps, record.previous, namedAs);
             const written = await writeRows(deps, plan.rows);
-            return { changes: written.changes, rejected: written.rejected, ...(plan.kept ? { kept: plan.kept } : {}) };
+            return { changes: written.changes, ...refusalsOf(written), ...refusedIn(written), ...(plan.kept ? { kept: plan.kept } : {}) };
         },
         /** What the undo would put back and keep, writing nothing (`set_commerce_config`'s undo preview). */
         async previewUndo(deps: SetupDeps, record: ConfigStepRecord): Promise<Pick<SetupUndone, 'changes' | 'kept'>> {
@@ -202,7 +233,7 @@ export function configSetup(spec: ConfigSetupSpec): ConfigStepSetup {
  */
 async function planUndo(deps: SetupDeps, previous: CommerceConfigPrevious[], namedAs: (item: CommerceConfigPrevious) => Named) {
     const now = await readPrevious(deps.commerce.get, previous, deps.websiteCode);
-    const rows: Array<{ write: CommerceSystemConfigWrite; line: string; previous: CommerceConfigPrevious }> = [];
+    const rows: ConfigRow[] = [];
     const edited: string[] = [];
     const untold: string[] = [];
     previous.forEach((item, i) => {
@@ -212,7 +243,7 @@ async function planUndo(deps: SetupDeps, previous: CommerceConfigPrevious[], nam
         const named = namedAs(item);
         const wrote = item.wrote ?? named.value;
         const outcome = decideOwnedChange({ recorded: wrote, current, wanted: item.effective });
-        if (outcome === 'update') rows.push({ write: writeRow(item, item.effective), line: changeLine(named, current, item.effective), previous: item });
+        if (outcome === 'update') rows.push({ write: writeRow(item, item.effective), line: changeLine(named, current, item.effective), name: settingName(named), previous: item });
         else if (outcome === 'leave-edited') edited.push(settingName(named));
         else untold.push(settingName(named));
     });

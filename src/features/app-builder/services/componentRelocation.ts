@@ -21,11 +21,12 @@
  */
 
 import type { AppBuilderComponentRunnerDeps } from './appBuilderComponentRunner';
-import { cleanUpBeforeUndeploy } from './appBuilderComponentTeardown';
+import { cleanUpBeforeUndeploy, rawOf, type CleanupOutcome } from './appBuilderComponentTeardown';
 import { deployAppBuilderComponent } from './appBuilderRedeployRun';
 import { catalogEntryFor, entryFromState } from './componentEntry';
 import { entriesSharingWorkspace } from './componentWorkspace';
 import type { ProjectAdobeRef } from '@/core/shell/orgContextEnv';
+import { plain, plainJoin, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
@@ -38,12 +39,21 @@ export interface WorkspaceGroup {
     members: string[];
 }
 
+/** Why a move stopped: our sentence, and the raw words behind it for an agent. */
+interface MoveStopped {
+    error: PlainText;
+    agentDetail?: string;
+}
+
+/** A component that did not move, and why. */
+export type NotMoved = MoveStopped & { id: string };
+
 export interface RelocationResult {
     /** Ids now deployed in the new Adobe project. */
     moved: string[];
     /** True once the old side is gone — from then on there is nothing to go back to. */
     released: boolean;
-    failed?: { id: string; error: string };
+    failed?: NotMoved;
 }
 
 /**
@@ -98,10 +108,10 @@ export async function relocateGroup(
     // project's own — the collision per-integration workspaces exist to prevent.
     setWorkspace(project, group.members, undefined);
     const made = await makeNewWorkspace(project, group, entryOf, deps);
-    const unfinished = made.error ?? (await cleanUpOldSide(leaving, group, entryOf, deps));
+    const unfinished = made.stopped ?? (await cleanUpOldSide(leaving, group, entryOf, deps));
     if (unfinished) {
         await undoNewWorkspace(project, group, made.workspace, deps);
-        return { moved: [], released: false, failed: { id: lead, error: unfinished } };
+        return { moved: [], released: false, failed: { id: lead, ...unfinished } };
     }
 
     const deleteFailure = await deps.deleteComponentWorkspace(leaving, group.workspace);
@@ -140,12 +150,13 @@ async function makeNewWorkspace(
     group: WorkspaceGroup,
     entryOf: (id: string) => AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<{ workspace?: Workspace; error?: string }> {
+): Promise<{ workspace?: Workspace; stopped?: MoveStopped }> {
     for (const id of group.members) {
         const failure = await deps.createComponentWorkspace(project, entryOf(id));
         const workspace = project.appBuilderComponents?.[group.members[0]]?.workspace;
         if (failure) {
-            return { workspace, error: `Nothing of it was moved: ${failure.error}` };
+            const error = plainLine`Nothing of it was moved: ${failure.error}`;
+            return { workspace, stopped: { error, agentDetail: failure.agentDetail } };
         }
     }
     return { workspace: project.appBuilderComponents?.[group.members[0]]?.workspace };
@@ -179,16 +190,17 @@ async function cleanUpOldSide(
     group: WorkspaceGroup,
     entryOf: (id: string) => AppBuilderComponentCatalogEntry,
     deps: AppBuilderComponentRunnerDeps,
-): Promise<string | undefined> {
-    const reasons: string[] = [];
+): Promise<MoveStopped | undefined> {
+    const unfinished: CleanupOutcome['unfinished'] = [];
     for (const id of [...group.members].reverse()) {
         const state = leaving.appBuilderComponents?.[id];
         if (!state) continue;
         const outcome = await cleanUpBeforeUndeploy({ project: leaving, id, state, entry: entryOf(id) }, deps);
-        reasons.push(...outcome.unfinished.map((u) => u.what));
+        unfinished.push(...outcome.unfinished);
     }
-    if (reasons.length === 0) return undefined;
-    return `Nothing of it was moved: ${reasons.join('; ')}.`;
+    if (unfinished.length === 0) return undefined;
+    const reasons = plainJoin(unfinished.map((u) => plainLine`${u.what}.`));
+    return { error: plainLine`Nothing of it was moved: ${reasons}`, agentDetail: rawOf(unfinished) };
 }
 
 /** Deploy each member in order, stopping at the first that fails. */
@@ -204,7 +216,11 @@ async function deployAll(
             return {
                 moved,
                 released: true,
-                failed: { id, error: deployed.error ?? 'Deploy to the new Adobe project failed.' },
+                failed: {
+                    id,
+                    error: deployed.error ?? plain('Deploy to the new Adobe project failed.'),
+                    agentDetail: deployed.agentDetail,
+                },
             };
         }
         moved.push(id);

@@ -21,6 +21,7 @@ jest.mock('@/features/dashboard/services/projectPanelPushes', () => ({
 
 
 import { handleDeployApiMesh } from '@/features/mesh/handlers/deployHandler';
+import { SIGN_IN_WITH } from '@/features/mesh/handlers/shared';
 import { ErrorCode } from '@/types/errorCodes';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { meshDeployLock } from '@/features/mesh/services/meshDeployLock';
@@ -70,7 +71,7 @@ describe('handleDeployApiMesh', () => {
 
     // The tool has no screen to recover on, so each block has to say what to do next.
     it.each([
-        ['auth', 'Adobe sign-in required. Sign in (sign_in), then retry.'],
+        ['auth', 'Adobe sign-in required. Sign in, then try again.'],
         ['org', 'This project uses a different Adobe organization. Switch orgs, then retry.'],
         [
             'permission',
@@ -83,7 +84,9 @@ describe('handleDeployApiMesh', () => {
 
         const result = await handleDeployApiMesh(ctx({ name: 'p', path: '/p' }));
 
-        expect(result).toStrictEqual({ success: false, error: message });
+        // How to sign in is for the agent alone; the sentence names no tool.
+        const agentDetail = blockedBy === 'auth' ? { agentDetail: SIGN_IN_WITH } : {};
+        expect(result).toStrictEqual({ success: false, error: message, ...agentDetail });
     });
 
     it("prefers the core's own reason for a block over the general one", async () => {
@@ -134,10 +137,9 @@ describe('handleDeployApiMesh', () => {
     });
 
     it('surfaces a deploy failure error', async () => {
-        mockDeployMeshHeadless.mockResolvedValue({ success: false, error: 'boom' });
+        mockDeployMeshHeadless.mockResolvedValue({ success: false, error: 'It did not deploy.', agentDetail: 'boom' });
         const result = await handleDeployApiMesh(ctx({ name: 'p', path: '/p' }));
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('boom');
+        expect(result).toStrictEqual({ success: false, error: 'It did not deploy.', agentDetail: 'boom' });
     });
 
     it('still says something when the core fails with neither an error nor a block', async () => {
@@ -148,7 +150,7 @@ describe('handleDeployApiMesh', () => {
 
         const result = await handleDeployApiMesh(ctx({ name: 'p', path: '/p' }));
 
-        expect(result).toEqual({ success: false, error: 'Mesh deployment failed' });
+        expect(result).toEqual({ success: false, error: "Couldn't deploy the API Mesh." });
     });
 
     it('hands the registered SecretStorage to the core, not undefined', async () => {

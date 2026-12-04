@@ -64,4 +64,4 @@ exist.
 
 ## Shipped so far
 
-- 2026-11-04  docs(backlog): the libraries audit and its decisions, filed as plan items (`c5e47a99e`)
+- 2026-11-04  docs(backlog): the libraries audit and its decisions, filed as plan items (`38161e078`)

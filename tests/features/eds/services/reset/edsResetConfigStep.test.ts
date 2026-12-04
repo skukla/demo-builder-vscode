@@ -75,6 +75,7 @@ import type { ConfigStepServices } from '@/features/eds/services/reset/edsResetC
 import type { TokenProvider } from '@/features/eds/services/daLive/daLiveOrgOperations';
 import type { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
@@ -83,7 +84,7 @@ const CODE_AND_SETTINGS = RESET_STEP.publishingCodeAndSettings;
 
 const PARAMS = {
     repoOwner: 'skukla',
-    repoName: 'kukla-bodea',
+    repoName: 'acme-bodea',
     daLiveOrg: 'skukla',
     byomOverlayUrl: 'https://overlay.example/render',
 };
@@ -153,7 +154,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
             GITHUB_TOKENS,
             TOKEN_PROVIDER
         );
-        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'kukla-bodea', '/config.json');
+        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'acme-bodea', '/config.json');
     });
 
     it('registers through the shared registrar WITH the publish-key inputs and 403 retry', async () => {
@@ -173,7 +174,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
 
         expect(mockBuildSiteConfigParams).toHaveBeenCalledWith(
             'skukla',
-            'kukla-bodea',
+            'acme-bodea',
             'skukla',
             'https://overlay.example/render'
         );
@@ -214,7 +215,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
 
         expect(mockLogConfigAccessState).toHaveBeenCalledWith(
             TOKEN_PROVIDER,
-            { owner: 'skukla', repo: 'kukla-bodea' },
+            { owner: 'skukla', repo: 'acme-bodea' },
             logger
         );
     });
@@ -227,9 +228,18 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
         });
         const report = jest.fn();
 
-        await run({}, report);
+        // And on the result: the progress line is replaced by the next step (EDS-95).
+        await expect(run({}, report)).resolves.toEqual({ configWritten: true, lostGrants: ['admin'] });
 
         expect(report).toHaveBeenCalledWith(CODE_AND_SETTINGS, expect.stringContaining('lost: admin'));
+    });
+
+    it('hands on the admins lost before the DA.live sign-in ended', async () => {
+        const ended = new DaLiveAuthError(plain('session expired'));
+        ended.lostGrants = ['admin'];
+        mockRegisterSiteConfig.mockRejectedValue(ended);
+
+        await expect(run({}, jest.fn())).resolves.toEqual({ configWritten: false, lostGrants: ['admin'] });
     });
 });
 
@@ -278,7 +288,7 @@ describe('publishConfigAndRegisterSite — the failure nuances', () => {
     });
 
     it('an expired DA.live session does NOT rethrow, and does NOT take the BYOM branch', async () => {
-        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError('session expired'));
+        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError(plain('session expired')));
         const report = jest.fn();
 
         // A rethrow here used to abort AFTER the repo was wiped and BEFORE the
@@ -331,7 +341,7 @@ describe('publishConfigAndRegisterSite — the default seam (what production run
 
         // Without the tokenProvider here the CDN keeps serving a stale config.json.
         expect(mockHelixServiceCtor).toHaveBeenCalledWith(logger, GITHUB_TOKENS, TOKEN_PROVIDER);
-        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'kukla-bodea', '/config.json');
+        expect(mockPreviewCode).toHaveBeenCalledWith('skukla', 'acme-bodea', '/config.json');
     });
 
     it('builds the ConfigurationService from the tokenProvider and logger, and registers through it', async () => {

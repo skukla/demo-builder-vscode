@@ -11,11 +11,11 @@
  */
 
 import React from 'react';
-import { plainFailure, plainLabelled } from '../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
+import { plainLabelled } from '../../plainFailure';
 import { dataTypeLabel } from '../dataTypeLabel';
 import type { ResultContent } from './importResult';
 import { SaveDatapackFileButton } from './SaveDatapackFileButton';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 /** What one data type's export did, as the handler reports it. */
@@ -36,31 +36,35 @@ export interface ExportOutcome {
 function describeType(row: ExportTypeOutcome): PlainText {
     const label = dataTypeLabel(row.dataType);
     if (!row.success) {
-        return plainLabelled(`${label} failed`, row.reason ?? 'The service gave no reason.');
+        // The service's reason is its own words: translated, or the fixed sentence when unknown.
+        return row.reason
+            ? plainLabelled(`${label} failed`, row.reason)
+            : plainLine`${plainName(label)} failed: the service gave no reason.`;
     }
     // "Left out" is true of the service's exclusions and of an ACO pack's (downloadable and
     // grouped products) alike.
-    const excluded = row.excluded > 0 ? ` (${row.excluded.toLocaleString('en-US')} left out)` : '';
-    return plainFailure(`${label}: ${row.exported.toLocaleString('en-US')} exported${excluded}`);
+    return row.excluded > 0
+        ? plainLine`${plainName(label)}: ${row.exported} exported (${row.excluded} left out)`
+        : plainLine`${plainName(label)}: ${row.exported} exported`;
 }
 
 /**
  * The outcome to show: the title says how it went, and the lines what each type did. Amber when
  * some of the types did not make it, since "Exported 1 of 2" is not a clean success.
  */
-export function exportResult(outcome: ExportOutcome | null, error?: string): ResultContent {
+export function exportResult(outcome: ExportOutcome | null, error?: PlainText): ResultContent {
     if (error) {
-        return { variant: 'error', title: 'Export Failed', message: plainFailure(error) };
+        return { variant: 'error', title: plain('Export Failed'), message: error };
     }
     const perType = outcome?.perType ?? [];
     const details = perType.map(describeType);
     if (!outcome?.success) {
-        return { variant: 'error', title: 'Export Incomplete', details };
+        return { variant: 'error', title: plain('Export Incomplete'), details };
     }
     const captured = perType.filter((row) => row.success);
     return {
         variant: captured.length === perType.length ? 'success' : 'warning',
-        title: `Exported ${captured.length} of ${perType.length} Data Types`,
+        title: plainLine`Exported ${captured.length} of ${perType.length} Data Types`,
         details,
     };
 }

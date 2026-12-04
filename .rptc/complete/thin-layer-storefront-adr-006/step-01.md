@@ -15,8 +15,8 @@ the extension).
 > **Finding F1 (corrected):** the v1 source **is recoverable** — it was hidden only by a shallow clone. The full
 > recovered system (file inventory, verified shapes, apply algorithm, wiring, sample payload, and the v1→v2 delta
 > table) is captured in **[`v1-prior-art.md`](v1-prior-art.md)** in this plan folder — that document is Step 1's
-> starting point. Seed v2 from the real v1 code (`git show 'f6a7d029^:…'`); the v1 test suite at
-> `f6a7d029^:tests/features/eds/services/templatePatchRegistry.test.ts` seeds the RED phase. *(Re-cloning for TDD
+> starting point. Seed v2 from the real v1 code (`git show '304144cd^:…'`); the v1 test suite at
+> `304144cd^:tests/features/eds/services/templatePatchRegistry.test.ts` seeds the RED phase. *(Re-cloning for TDD
 > requires `git fetch --unshallow` first, or the v1 history won't be present.)*
 
 ## Design anchor (reuse, do not reinvent)

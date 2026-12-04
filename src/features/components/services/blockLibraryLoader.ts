@@ -185,6 +185,12 @@ export function getBlockLibrarySource(libraryId: string): AddonSource | undefine
     return lib?.source;
 }
 
+/** Whether a repository is one of the catalog's libraries, so not one an SC added by its address. */
+export function isCatalogBlockLibrary({ owner, repo }: AddonSource): boolean {
+    const asked = `${owner}/${repo}`.toLowerCase();
+    return config.libraries.some((lib) => `${lib.source.owner}/${lib.source.repo}`.toLowerCase() === asked);
+}
+
 /**
  * Resolve a block library ID to its DA.live content source.
  *

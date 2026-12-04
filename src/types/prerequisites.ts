@@ -26,6 +26,8 @@
  * @module types/prerequisites
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * A point in a command's output that signals known progress.
  *
@@ -44,7 +46,7 @@ export interface ProgressMilestone {
 /** Individual installation step configuration. */
 export interface InstallStep {
     name: string;
-    message: string;
+    message: PlainText;
     commands?: string[];
     commandTemplate?: string;
     estimatedDuration?: number;

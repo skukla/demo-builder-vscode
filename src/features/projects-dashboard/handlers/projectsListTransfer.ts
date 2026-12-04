@@ -7,6 +7,8 @@
  * @module features/projects-dashboard/handlers/projectsListTransfer
  */
 
+import { PROJECT_NOT_FOUND } from '@/core/handlers/projectCommandHelper';
+import { plain } from '@/core/utils/plainText';
 import { validateProjectPath } from '@/core/validation/PathSafetyValidator';
 import { narrateOutcomeToModal, progressSurfaceOf, pushOperationProgress } from '@/core/vscode/operationProgress';
 import { withModalAsking } from '@/core/vscode/operationPrompt';
@@ -17,6 +19,7 @@ import {
     exportProjectSettings,
     importSettingsFromUri,
     pickImportFile,
+    type TransferRefusal,
 } from '@/features/projects-dashboard/services/settingsTransferService';
 import type { MessageHandler, HandlerContext, HandlerResponse } from '@/types/handlers';
 
@@ -45,8 +48,10 @@ export const handleImportFromFile: MessageHandler<ImportFromFilePayload> = narra
         const result = picked.fsPath.toLowerCase().endsWith('.zip')
             ? await importDemoBundle(context, picked.fsPath, report)
             : await importSettingsFromUri(context, picked);
-        const answer = result.data as { success?: boolean; error?: string } | undefined;
-        if (id && answer?.success === false) return { success: false, error: answer.error ?? 'The file could not be imported.' };
+        const answer = result.data as Partial<TransferRefusal> | undefined;
+        if (id && answer?.success === false && answer.error !== 'cancelled') {
+            return { success: false, error: answer.error ?? plain('The file could not be imported.') };
+        }
         return result;
     },
     (payload) => payload?.id,
@@ -69,7 +74,7 @@ export const handleCopyFromExisting: MessageHandler<CopyFromExistingPayload> = n
         const result = await withModalAsking(id, () => copySettingsFromProject(context));
         // The modal ends on the OUTER answer, so a copy that could not read the
         // project's settings must say so there rather than end on a tick.
-        const copied = result.data as { success?: boolean; error?: string } | undefined;
+        const copied = result.data as Partial<TransferRefusal> | undefined;
         if (copied?.success === false && copied.error !== 'cancelled') {
             return { success: false, error: copied.error };
         }
@@ -88,7 +93,7 @@ export const handleExportProject: MessageHandler<{ projectPath: string }> = asyn
     if (!payload?.projectPath) {
         return {
             success: false,
-            error: 'No project path provided',
+            error: plain('No project path provided'),
         };
     }
 
@@ -97,7 +102,7 @@ export const handleExportProject: MessageHandler<{ projectPath: string }> = asyn
     } catch {
         return {
             success: false,
-            error: 'Invalid project path',
+            error: plain('Invalid project path'),
         };
     }
 
@@ -105,7 +110,7 @@ export const handleExportProject: MessageHandler<{ projectPath: string }> = asyn
     if (!project) {
         return {
             success: false,
-            error: 'Project not found',
+            error: PROJECT_NOT_FOUND,
         };
     }
 

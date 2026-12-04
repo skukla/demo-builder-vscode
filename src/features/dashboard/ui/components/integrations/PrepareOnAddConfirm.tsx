@@ -23,6 +23,7 @@ import { PreparationStepRow } from './PreparationStepRow';
 import type { ModalWait } from '@/core/ui/components/ui/Modal';
 import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import { postAdd } from '@/features/dashboard/ui/integrationsSurface/liveAddBuilder';
 import type { AddPreparationAnswer, AddPreparationPreview } from '@/types/storePreparation';
@@ -37,7 +38,7 @@ export const PREPARE_ON_ADD_COPY = {
         `Applies ${name}'s demo setup to this Commerce store before its ERP is filled. It records what it changes, so Undo this step in the demo setup, or removing the integration, puts it back.`,
     everyWebsite: (labels: readonly string[]) =>
         `${labels.join(', ')} ${labels.length === 1 ? 'changes a setting' : 'change settings'} every website on this Commerce shares, other demos' websites included.`,
-    unread: (reason: string) => `Couldn't read the store now. ${reason} The add reads the store again and says what it could not do.`,
+    unread: (reason: PlainText) => `Couldn't read the store now. ${reason} The add reads the store again and says what it could not do.`,
 };
 
 /** The add waiting for its confirm: the integration, its name, and the payload the flow built. */
@@ -88,7 +89,7 @@ const READING: ModalWait = WAIT_STAGES.checkingDemoSetup;
 interface PreviewState {
     preparation?: AddPreparationPreview;
     /** The add's own refusal (already added, another project's): nothing to confirm. */
-    error?: string;
+    error?: PlainText;
 }
 
 /** Ask the add, without confirm, what it will change in the store. A hook: the webviews' service layer (ADR-017). */
@@ -97,14 +98,14 @@ function useAddPreview(payload: AddAppBuilderComponentRequestPayload): PreviewSt
     useEffect(() => {
         let live = true;
         webviewClient
-            .request<{ success?: boolean; error?: string; data?: AddPreparationAnswer }>('addAppBuilderComponent', payload)
+            .request<{ success?: boolean; error?: PlainText; data?: AddPreparationAnswer }>('addAppBuilderComponent', payload)
             .then((answer) => {
                 if (!live) return;
                 if (answer?.success === false || !answer?.data?.preparation) {
-                    setState({ error: answer?.error ?? 'The add did not say what it would change.' });
+                    setState({ error: answer?.error ?? plain('The add did not say what it would change.') });
                 } else setState({ preparation: answer.data.preparation });
             })
-            .catch(() => live && setState({ error: "Demo Builder didn't get an answer in time. Try again." }));
+            .catch(() => live && setState({ error: plain("Demo Builder didn't get an answer in time. Try again.") }));
         return () => {
             live = false;
         };

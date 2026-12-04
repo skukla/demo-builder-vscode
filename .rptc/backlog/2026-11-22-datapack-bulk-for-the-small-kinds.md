@@ -11,7 +11,7 @@ status: backlog
 
 Filed 2026-11-22, when items were linked to their plans. Step 2 of
 `.rptc/complete/datapack-batching/overview.md`, the plan behind [[DI-8]]. The plan's other steps
-shipped (`26f6cdb78`, `9dd98255e`, `ad99a2362`, and a live Luma install and removal on
+shipped (`b989cf14b`, `0d4986993`, `419a69a3a`, and a live Luma install and removal on
 2026-11-06); this one was never built.
 
 ## What is left

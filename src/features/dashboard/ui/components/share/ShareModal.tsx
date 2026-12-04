@@ -44,6 +44,7 @@ import { ChoiceCard } from '@/core/ui/components/selection/ChoiceCard';
 import { ConfirmActionWindow } from '@/core/ui/components/ui/ConfirmActionDialog';
 import type { ActionButton, ModalWait } from '@/core/ui/components/ui/Modal';
 import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
+import { plain } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import { shareConfirmCopy } from '@/features/data-installer/ui/components/packMenu';
 import type { DemoPackageCheck, DemoPackagePreview } from '@/types/webviewRequests';
@@ -141,8 +142,9 @@ function mainButton(form: ShareForm, state: StorefrontState, flow: UseShareLink,
  * failed): reserved at the reason the host gives for a details file that is not ours, which wraps
  * to two lines at L.
  */
-const REASON_ROOM =
-    'demo.demo-builder.json is already there and was not written by Demo Builder, or was edited since. Edit it yourself.';
+const REASON_ROOM = plain(
+    'demo.demo-builder.json is already there and was not written by Demo Builder, or was edited since. Edit it yourself.',
+);
 
 /**
  * The link form at its longest (rules 13 and 14): the note a press can leave under the repository.

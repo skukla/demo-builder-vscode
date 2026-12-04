@@ -2,8 +2,8 @@
  * The project dashboard's Reset and Delete (step-05 S4, owner 2026-11-13, P5-Q2).
  *
  * Reset opens the projects list's one-row batch window ON the dashboard, on the dashboard's own
- * project: the same window, the same words ("Reset Kukla Luma?", "Reset", "Resetting Kukla Luma",
- * "Kukla Luma Reset"), and after the run the dashboard stays and asks for its status again.
+ * project: the same window, the same words ("Reset Acme Luma?", "Reset", "Resetting Acme Luma",
+ * "Acme Luma Reset"), and after the run the dashboard stays and asks for its status again.
  *
  * Delete opens the same window on the dashboard too (owner, release test 2.7, 2026-11-16). The
  * dashboard stays while it is open; only once its project is actually deleted does closing the
@@ -29,8 +29,8 @@ import { ProjectsBatchModal } from '@/features/projects-dashboard/ui/components/
 import { useDashboardResetDelete } from '@/features/dashboard/ui/hooks/useDashboardResetDelete';
 import { asDisplayName } from '@/core/utils/projectDisplayName';
 
-const NAME = asDisplayName('Kukla Luma');
-const PATH = '/projects/kukla-luma';
+const NAME = asDisplayName('Acme Luma');
+const PATH = '/projects/acme-luma';
 const ONE_ROW = { path: PATH, name: NAME };
 const QUESTIONS: PrepareEnvelope = { success: true, data: resetQuestions([ONE_ROW]) };
 
@@ -77,7 +77,7 @@ describe("the dashboard's Reset", () => {
             action: 'reset',
             projectPaths: [PATH],
         });
-        expect(screen.getByRole('dialog', { name: 'Reset Kukla Luma?' })).toBeInTheDocument();
+        expect(screen.getByRole('dialog', { name: 'Reset Acme Luma?' })).toBeInTheDocument();
     });
 
     it('asks by name with the red Reset button, and runs nothing before it is pressed', async () => {
@@ -89,7 +89,7 @@ describe("the dashboard's Reset", () => {
 
         // The questions, not the read wait before them, which carries the same title.
         await screen.findByRole('button', { name: 'Reset' });
-        const dialog = screen.getByRole('dialog', { name: 'Reset Kukla Luma?' });
+        const dialog = screen.getByRole('dialog', { name: 'Reset Acme Luma?' });
         expect(dialog).toHaveAttribute('data-status', 'warning');
         expect(screen.getByRole('button', { name: 'Reset' })).toHaveAttribute(
             'data-variant',
@@ -112,12 +112,12 @@ describe("the dashboard's Reset", () => {
             id: PROJECTS_BATCH_OPERATION_ID,
             progress: 'modal',
         });
-        expect(screen.getByRole('dialog', { name: 'Resetting Kukla Luma' })).toBeInTheDocument();
+        expect(screen.getByRole('dialog', { name: 'Resetting Acme Luma' })).toBeInTheDocument();
 
         await push('projectsBatchRow', { path: PATH, state: 'done' });
         await push('operationProgress', { id: PROJECTS_BATCH_OPERATION_ID, state: 'succeeded' });
         // Walk F222: the title names the project; the outcome is under the large mark.
-        expect(screen.getByRole('dialog', { name: 'Kukla Luma' }).querySelector('.result-mark')).toHaveAttribute(
+        expect(screen.getByRole('dialog', { name: 'Acme Luma' }).querySelector('.result-mark')).toHaveAttribute(
             'data-status',
             'success'
         );
@@ -170,7 +170,7 @@ describe("the dashboard's Delete", () => {
 
         expect(mockRequest).toHaveBeenCalledWith('prepareProjectsBatch', { action: 'delete', projectPaths: [PATH] });
         await screen.findByRole('button', { name: 'Delete' });
-        expect(screen.getByRole('dialog', { name: 'Delete Kukla Luma?' })).toHaveAttribute('data-status', 'warning');
+        expect(screen.getByRole('dialog', { name: 'Delete Acme Luma?' })).toHaveAttribute('data-status', 'warning');
         expect(mockRequest).not.toHaveBeenCalledWith('runProjectsBatch', expect.anything());
     });
 

@@ -60,5 +60,5 @@ the extension was proven by its suites only.
 
 ## Shipped so far
 
-- 2026-10-09  fix(erp): an ERP on everything is the catch-all for products no other ERP claims (`5d1a60d89`)
+- 2026-10-09  fix(erp): an ERP on everything is the catch-all for products no other ERP claims (`bd96bdc1a`)
 - 2026-11-20  Released in v1.0.0-beta.153

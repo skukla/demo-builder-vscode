@@ -24,6 +24,7 @@
  * @module core/state/workingProjectStateManager
  */
 
+import { ExecutionLock } from '@/core/utils/executionLock';
 import type { Project } from '@/types/base';
 import type { StateManager } from '@/types/state';
 
@@ -82,6 +83,30 @@ export function createNonSwitchingStateManager(real: StateManager): StateManager
             const value: unknown = Reflect.get(target, prop, receiver);
             return typeof value === 'function' ? value.bind(target) : value;
         },
+    });
+}
+
+/** One at a time: two checks that read the same project together would each save without the other's change. */
+const freshSaves = new ExecutionLock('saveOnFreshRead');
+
+/**
+ * Save one change on a project as it is on disk NOW, for work that read the project before a long
+ * wait (an update check's GitHub reads). The manifest writer writes the whole object, so saving the
+ * earlier copy would undo whatever was saved meanwhile. Never moves the open project.
+ *
+ * @param real - the real manager, or any view of it
+ * @param path - the project's folder; one that is gone is left alone
+ * @param change - makes the change on the fresh copy, and says whether there was one to save
+ */
+export async function saveOnFreshRead(
+    real: StateManager,
+    path: string,
+    change: (project: Project) => boolean,
+): Promise<void> {
+    await freshSaves.run(async () => {
+        const project = await real.loadProjectFromPath(path);
+        if (!project || !change(project)) return;
+        await createNonSwitchingStateManager(real).saveProject(project);
     });
 }
 

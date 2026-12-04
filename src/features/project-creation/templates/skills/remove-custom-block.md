@@ -29,7 +29,7 @@ This tool is destructive — it deletes the block's code, pushes the deletion an
 
 ## Inputs you must supply
 
-- **`projectName`** — the Demo Builder project name. Get it from `list_projects` if you don't already have it.
+- **`projectName`** — the Demo Builder project, by its folder name or its title. Get it from `list_projects` if you don't already have it.
 - **`blockId`** — the block's folder name under `blocks/` (e.g., `hero-cta`, `product-grid`): lowercase words joined by hyphens. Use the exact slug, not the human title; anything else is refused.
 - **`confirm`** — must be `true` to actually perform the removal.
 

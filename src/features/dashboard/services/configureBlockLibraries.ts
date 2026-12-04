@@ -24,6 +24,7 @@ import {
 } from '@/features/components/services/blockLibraryLoader';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import { parseCustomBlockLibrarySettings } from '@/features/project-creation/services/customBlockLibraryUtils';
+import { sameRepo } from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { CustomBlockLibrary } from '@/types/blockLibraries';
 import { isEdsProject } from '@/types/typeGuards';
@@ -55,15 +56,21 @@ export function buildBlockLibraryChoices(
     const stack = getStackById(project.selectedStack ?? '');
     if (stack?.frontend !== COMPONENT_IDS.EDS_STOREFRONT) return NO_CHOICES;
     const packageId = project.selectedPackage ?? '';
+    const fromSetting = parseCustomBlockLibrarySettings(
+        Array.isArray(customLibrarySetting) ? customLibrarySetting.filter(isNonEmptyString) : [],
+    );
+    // One the project has is offered as the project has it, and though the setting no longer lists
+    // it: the screen matches a ticked card by its exact repository, so it could not be unticked
+    // otherwise (EDS-85).
+    const own = (project.customBlockLibraries ?? []).filter(isCustomBlockLibrary);
+    const ownOf = (lib: CustomBlockLibrary): CustomBlockLibrary =>
+        own.find((one) => sameRepo(one.source, lib.source)) ?? lib;
+    const ownOnly = own.filter((lib) => !fromSetting.some((other) => sameRepo(lib.source, other.source)));
     return {
         included: getAlwaysIncludedBlockLibraries(stack, packageId),
         native: getNativeBlockLibraries(stack, packageId),
         available: getAvailableBlockLibraries(stack, packageId),
-        customDefaults: parseCustomBlockLibrarySettings(
-            Array.isArray(customLibrarySetting)
-                ? customLibrarySetting.filter(isNonEmptyString)
-                : [],
-        ),
+        customDefaults: [...fromSetting.map(ownOf), ...ownOnly],
     };
 }
 

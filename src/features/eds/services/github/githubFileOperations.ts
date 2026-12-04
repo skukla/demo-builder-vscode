@@ -19,14 +19,13 @@ import type {
     GitHubFileResult,
     GitHubApiError,
     GitHubTreeEntry,
-    GitHubTreeInput,
 } from '../types';
 import { GitHubAuthenticatedOperations } from './githubAuthenticatedOperations';
 import { GitHubRepoArchive } from './githubRepoArchive';
 import type { GitHubTokenService } from './githubTokenService';
 import { GitHubTreeCommits } from './githubTreeCommits';
 import {
-    describePushProtectionBlock,
+    pushProtectionError,
     describeRejectionDiagnostics,
 } from './githubWriteRejection';
 import { getLogger } from '@/core/logging/debugLogger';
@@ -154,7 +153,7 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
             // GitHub's push-protection message names no file, and this pipeline
             // writes eight of them — so the raw error cannot say which was refused.
             // The path is right here; put it in the message.
-            const blocked = describePushProtectionBlock(error, path);
+            const blocked = pushProtectionError(error, path);
             if (blocked) {
                 // The thrown message stays short for the UI; the FULL response body
                 // goes to the debug log. This block cannot be reproduced locally —
@@ -162,7 +161,7 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
                 // GitHub said here is the only evidence that will ever exist.
                 const detail = describeRejectionDiagnostics(error);
                 if (detail) this.logger.debug(`[GitHub] ${detail}`);
-                throw new Error(blocked);
+                throw blocked;
             }
             throw error;
         }
@@ -311,6 +310,11 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
      * @returns Blob content as string (decoded from base64)
      */
     async getBlobContent(owner: string, repo: string, sha: string): Promise<string> {
+        return Buffer.from(await this.getBlobBase64(owner, repo, sha), 'base64').toString('utf-8');
+    }
+
+    /** A blob's bytes as GitHub sends them, in base64: what a file that is not text must be copied as. */
+    async getBlobBase64(owner: string, repo: string, sha: string): Promise<string> {
         const octokit = await this.ensureAuthenticated();
 
         const response = await octokit.request('GET /repos/{owner}/{repo}/git/blobs/{file_sha}', {
@@ -319,8 +323,27 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
             file_sha: sha,
         });
 
-        // GitHub returns base64-encoded content
-        return Buffer.from(response.data.content, 'base64').toString('utf-8');
+        return response.data.content;
+    }
+
+    /**
+     * The newest commits that changed anything under a path, newest first.
+     *
+     * @param from - The commit, branch or tag to look back from
+     * @param limit - How many at most (GitHub allows 100)
+     */
+    async listCommitsTouching(
+        owner: string,
+        repo: string,
+        path: string,
+        from: string,
+        limit: number,
+    ): Promise<Array<{ sha: string; headline: string }>> {
+        const octokit = await this.ensureAuthenticated();
+        const response = await octokit.request('GET /repos/{owner}/{repo}/commits', {
+            owner, repo, path, sha: from, per_page: limit,
+        });
+        return response.data.map(({ sha, commit }) => ({ sha, headline: commit.message.split('\n')[0] }));
     }
 
     // =========================================================================
@@ -348,14 +371,8 @@ export class GitHubFileOperations extends GitHubAuthenticatedOperations {
     }
 
     /** Owned by {@link GitHubTreeCommits.commitTreeToBranch}. */
-    commitTreeToBranch(
-        owner: string,
-        repo: string,
-        branch: string,
-        treeEntries: GitHubTreeInput[],
-        message: string,
-    ): Promise<string> {
-        return this.treeCommits.commitTreeToBranch(owner, repo, branch, treeEntries, message);
+    commitTreeToBranch(...args: Parameters<GitHubTreeCommits['commitTreeToBranch']>): Promise<string> {
+        return this.treeCommits.commitTreeToBranch(...args);
     }
 
     /** Owned by {@link GitHubRepoArchive.resetRepoToTemplate}. */

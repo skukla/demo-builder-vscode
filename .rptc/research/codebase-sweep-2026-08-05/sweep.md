@@ -28,9 +28,9 @@ sweep will surface this group again and should not redo the reasoning.
   crossfade because it has nothing to crossfade between. A legitimate variant that
   shares class names, not a copy that drifted.
 - **Drift claim retracted.** `step-view-anim` reaching `IntegrationsStep` through its
-  own commits (`d4b2bc35`, `bff00a7b`) looked like the same behaviour implemented
+  own commits (`8843bc08`, `ab8bdeda`) looked like the same behaviour implemented
   twice. It was Integrations building its own thing. Meanwhile the three real shell
-  changes — `018ba72e`, `1016ed0b`, `30929207` — each touched Commerce AND Storefront
+  changes — `831cf58e`, `9f45b9b1`, `30929207` — each touched Commerce AND Storefront
   **in one commit**. Kept in sync, never fixed separately.
 
 **Neither bar is met:** Rule of Three wants three sites (there are two); the

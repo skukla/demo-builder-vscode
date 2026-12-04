@@ -15,7 +15,7 @@ jest.mock('@/features/data-installer/services/projectDatapackInstallDeps', () =>
     buildSampleDataDeps: jest.fn(() => ({})),
 }));
 
-import { plain } from '@/core/utils/plainText';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET, RESULT_LEFT_IN_STORE, RESULT_NO_TARGET } from '../../../../helpers/datapackRemovalFixtures';
 import { createMockHandlerContext } from '../../../../helpers/handlerContextTestHelpers';
 import { createMockLogger } from '../../../../helpers/loggerFake';
@@ -26,7 +26,7 @@ import type { AlsoLeaving } from '@/features/data-installer/services/importReque
 import { removeSampleData } from '@/features/data-installer/services/projectDatapackInstall';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
 import { datapackLeftSomething, datapackNote, datapackStepLine } from '@/features/eds/services/reset/resetDatapackStep';
-import { keptSays } from '@/features/data-installer/handlers/demoDataClear';
+import { removalSaid } from '@/features/data-installer/handlers/demoDataClear';
 import { uninstalledFirst } from '@/features/data-installer/ui/clearDemoDataWords';
 import { removeDataBeforeDelete } from '@/features/projects-dashboard/services/datapackDataRemoval';
 import type { Project } from '@/types/base';
@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe("removeProjectSampleDataOutcome, when the demo's pack is not the SC's (Save As, 2026-11-03)", () => {
     const sentence = 'You changed 2 things since it was installed.';
-    const needsName = { response: { success: false, error: 'Name it.', code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } };
+    const needsName = { response: { success: false, error: plain('Name it.'), code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } };
 
     it('asks for a name, with what changed, then saves under it and removes', async () => {
         mockedSettle.mockResolvedValueOnce(needsName).mockResolvedValueOnce({});
@@ -120,7 +120,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     });
 
     it('removes nothing when that name is refused, and says why, asking nothing again', async () => {
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'You already have a datapack named My Copy.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('You already have a datapack named My Copy.'), code: ErrorCode.CHANGES_NEED_ANSWER } });
 
         const why = await keptReason(project(), context(), jest.fn(), { given: { saveAs: 'My Copy' } });
 
@@ -131,7 +131,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
 
     it("with no answer given, reads as today: the SC's own pack is saved into, another keeps its data", async () => {
         const sentence = 'You changed 2 things since it was installed.';
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'Name it.', code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('Name it.'), code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
 
         const why = await keptReason(project(), context(), jest.fn(), { given: undefined });
 
@@ -143,7 +143,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     // step-05 S7: the agent's reset stops on this, so the outcome says it was the missing answer.
     it('marks the data kept for want of an answer, so a caller can refuse rather than go on', async () => {
         const sentence = 'You changed 2 things since it was installed.';
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'Name it.', code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('Name it.'), code: ErrorCode.CHANGES_NEED_ANSWER, data: { sentence } } });
 
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined })).resolves.toStrictEqual({
             kept: `${sentence} They were not answered.`,
@@ -168,7 +168,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
 
     // Owner 2026-11-14 (item 5): a save into the SC's own pack is named, so the run's row can say it.
     it("names the SC's own pack the changes were saved into first, and nothing for a new one", async () => {
-        const into = (name: string, displayName: string) => ({ saved: { id: { name, version: 'v2' }, dataTypes: ['products'], note: `Saved to ${displayName}.`, displayName } });
+        const into = (name: string, displayName: string) => ({ saved: { id: { name, version: 'v2' }, dataTypes: ['products'], note: plainLine`Saved to ${plainName(displayName)}.`, displayName } });
         mockedSettle.mockResolvedValueOnce(into('bodea', 'My Bodea'));
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined })).resolves.toStrictEqual({ savedInto: 'My Bodea' });
 
@@ -198,9 +198,24 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
         expect(datapackLeftSomething(removal)).toBe(false);
         expect(datapackNote(removal)).toBe('Took 1 product out of the shared catalog Gold; it stays in the store.');
         expect(datapackStepLine(removal)).toBe('Its datapack was uninstalled. Took 1 product out of the shared catalog Gold; it stays in the store.');
-        expect(uninstalledFirst('Bodea', false, keptSays(removal).kept)).toBe(
-            'Uninstalled the datapack Bodea first. Took 1 product out of the shared catalog Gold; it stays in the store.',
+        // Clear's result says it too, in the words a clearing's removal hands over.
+        const inClear = { detached: plain('Took 1 product out of the shared catalog Gold.') };
+        expect(uninstalledFirst('Bodea', false, removalSaid(inClear).said)).toBe(
+            'Uninstalled the datapack Bodea first. Took 1 product out of the shared catalog Gold.',
         );
+    });
+
+    // A removal that kept part says it all in its own line: the row's note does not say it again.
+    it('says it once when the removal kept part too', async () => {
+        const said = plain('Took 1 product out of the shared catalog Gold; it stays in the store.');
+        const kept = plain('Kept the category Racks: it holds 1 product you added.');
+        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'success', leftInStore: true, scLines: [said, kept], detached: said });
+
+        const removal = await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
+
+        expect(removal).toStrictEqual({ leftInStore: true, scLines: [said, kept], detached: said });
+        expect(datapackNote(removal)).toBeUndefined();
+        expect(datapackStepLine(removal)).toBe(`Part of its datapack was left in Commerce: ${said} ${kept}`);
     });
 
     // Last review F1: a clean removal's other lines (settings put back, what the store had first) are the
@@ -215,7 +230,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
         expect(removal).toStrictEqual({});
         expect(datapackNote(removal)).toBeUndefined();
         expect(datapackStepLine(removal)).toBe('Its datapack was uninstalled.');
-        expect(keptSays(removal)).toStrictEqual({});
+        expect(removalSaid(removal)).toStrictEqual({});
         expect(deleted).toStrictEqual({});
     });
 
@@ -237,7 +252,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
     });
 
     it('CONTROL: a refused answer keeps the data without that mark: it was answered', async () => {
-        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'You already have a datapack named My Copy.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+        mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('You already have a datapack named My Copy.'), code: ErrorCode.CHANGES_NEED_ANSWER } });
 
         await expect(removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: { saveAs: 'My Copy' } })).resolves.toStrictEqual({
             kept: 'You already have a datapack named My Copy.',
@@ -261,7 +276,7 @@ describe('removeProjectSampleDataOutcome: what stays and what goes', () => {
     });
 
     it('removes nothing when the changes could not be saved, says why, and does not throw', async () => {
-        mockedSettle.mockResolvedValue({ response: { success: false, error: 'The library is not answering.', code: ErrorCode.CHANGES_NOT_SAVED } });
+        mockedSettle.mockResolvedValue({ response: { success: false, error: plain('The library is not answering.'), code: ErrorCode.CHANGES_NOT_SAVED } });
         const logger = createMockLogger();
 
         await expect(keptReason(project(), createMockHandlerContext({ logger }), jest.fn())).resolves.toBe('The library is not answering.');
@@ -276,7 +291,7 @@ describe('removeProjectSampleDataOutcome: what stays and what goes', () => {
 
         await expect(keptReason(project(), context, jest.fn())).resolves.toBeUndefined();
 
-        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'failed', reason: 'Commerce refused 2 products.' });
+        mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'failed', reason: 'Commerce refused 2 products.', said: plain('Commerce refused 2 products.') });
         await expect(keptReason(project(), context, jest.fn())).resolves.toBe('Commerce refused 2 products.');
 
         mockedRemove.mockResolvedValueOnce({ ran: false });
@@ -343,7 +358,7 @@ describe('the project record after the removal', () => {
         ['ran and did not succeed', () => mockedRemove.mockResolvedValueOnce({ ran: true, outcome: 'failed', reason: 'Commerce refused 2 products.' })],
         ['was skipped', () => mockedRemove.mockResolvedValueOnce({ ran: false, skipped: true, reason: 'The service holds no data for this datapack.' })],
         ['threw', () => mockedRemove.mockRejectedValueOnce(new Error('socket hang up'))],
-        ['never started: the changes could not be saved', () => mockedSettle.mockResolvedValueOnce({ response: { success: false, error: 'The library is not answering.', code: ErrorCode.CHANGES_NOT_SAVED } })],
+        ['never started: the changes could not be saved', () => mockedSettle.mockResolvedValueOnce({ response: { success: false, error: plain('The library is not answering.'), code: ErrorCode.CHANGES_NOT_SAVED } })],
     ])('keeps the pack named when the removal %s', async (_case, arrange) => {
         arrange();
         const context = createMockHandlerContext({ logger: createMockLogger() });
@@ -405,7 +420,7 @@ describe("why a removal stopped, on Reset's row and Delete's stop", () => {
 
         const said = await removeDataBeforeDelete(createMockHandlerContext({ logger: createMockLogger() }), project(), jest.fn());
 
-        expect(said).toStrictEqual({ saved: 'Took 2 products out of the shared catalog Gold; they stay in the store.' });
+        expect(said).toStrictEqual({ note: 'Took 2 products out of the shared catalog Gold; they stay in the store.' });
     });
 
     it('CONTROL: a sentence Demo Builder wrote itself is kept as it is', async () => {

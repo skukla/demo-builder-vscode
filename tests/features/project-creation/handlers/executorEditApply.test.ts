@@ -206,6 +206,29 @@ describe('finishEditWithoutRebuild — an integration added', () => {
         expect(progress).not.toHaveBeenCalledWith('Project Created', 100, expect.any(String));
     });
 
+    it('offers Retry by the raw words of a failed add, not by our sentence (PL-124)', async () => {
+        const { context, progress, ask } = setup();
+        (addWithSteps as jest.Mock).mockResolvedValueOnce({
+            success: false,
+            error: "The app didn't deploy.",
+            agentDetail: 'aio app deploy timed out',
+        });
+        const failures: unknown[] = [];
+        const skipping: StepRunner = async (_step, attempt) => {
+            failures.push(await attempt());
+        };
+
+        await finishEditWithoutRebuild(context, ADD_ERP, progress, ask, skipping);
+
+        expect(failures).toEqual([
+            expect.objectContaining({
+                reason: "The app didn't deploy.",
+                retryable: true,
+                agentDetail: 'aio app deploy timed out',
+            }),
+        ]);
+    });
+
     it('hands a failed add to the step runner, and a skip finishes the Edit without it (F307)', async () => {
         const { context, stateManager, progress, ask, project } = setup();
         (addWithSteps as jest.Mock).mockResolvedValueOnce({ success: false, error: 'deploy failed' });

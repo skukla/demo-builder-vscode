@@ -20,14 +20,16 @@ import { deployMeshCreateOrUpdate } from './meshRedeploy';
 import type { SecretStorageLike } from '@/core/di/serviceLocator';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
 import { ensureMeshApiSubscribed } from '@/features/app-builder/services/ensureMeshApiSubscribed';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { ensureProjectAdobeContext } from '@/features/authentication/services/ensureProjectAdobeContext';
 import { getComponentRegistryManager } from '@/features/components/services/componentRegistryInstance';
 import { projectRequiresAppBuilder } from '@/features/components/services/projectAppBuilderPredicate';
+import { MESH_NOT_DEPLOYED, meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
@@ -42,7 +44,10 @@ export interface DeployMeshHeadlessResult {
     success: boolean;
     meshId?: string;
     endpoint?: string;
-    error?: string;
+    /** The sentence a person reads. */
+    error?: PlainText;
+    /** The deploy's own words, for an agent. */
+    agentDetail?: string;
     /** Set when a guard stopped the deploy before it ran. */
     blockedBy?: MeshDeployBlock;
     /** True when a preflight prompt was dismissed (auth/org) — not an error. */
@@ -52,7 +57,7 @@ export interface DeployMeshHeadlessResult {
      * Why the storefront was NOT republished after a successful deploy, when it
      * was not. The mesh itself deployed; this is said, never swallowed.
      */
-    storefrontNotRepublished?: string;
+    storefrontNotRepublished?: PlainText;
 }
 
 export interface DeployMeshHeadlessDeps {
@@ -69,7 +74,7 @@ export interface DeployMeshHeadlessDeps {
     /** Status telegraph (dashboard badge). No-op for headless callers. */
     onStatus?: (
         status: MeshDeployStatus,
-        message?: string,
+        message?: PlainText,
         endpoint?: string
     ) => void | Promise<void>;
     /** Deploy progress (notification). No-op for headless callers. */
@@ -88,7 +93,7 @@ export async function deployMeshHeadless(
     const { project, stateManager, logger, extensionPath, onStatus, onProgress } = deps;
     const { authManager } = deps;
 
-    await onStatus?.('deploying', 'Checking requirements');
+    await onStatus?.('deploying', plain('Checking requirements'));
     onProgress?.(OPERATION_STAGES.checkingRequirements.label);
 
     // PRE-FLIGHT: auth + correct org context (the shared gate). Passes silently
@@ -99,7 +104,7 @@ export async function deployMeshHeadless(
         project,
         logger,
         logPrefix: '[Mesh Deployment]',
-        warningMessage: 'Adobe sign-in required to deploy mesh.',
+        warningMessage: plain('Adobe sign-in required to deploy mesh.'),
     });
     if (!preflight.ready) {
         return {
@@ -116,13 +121,13 @@ export async function deployMeshHeadless(
     if (projectRequiresAppBuilder(project, registry)) {
         const permission = await authManager.testDeveloperPermissions();
         if (!permission.hasPermissions) {
-            await onStatus?.('error', 'Developer access required');
+            await onStatus?.('error', plain('Developer access required'));
             return {
                 success: false,
                 blockedBy: 'permission',
                 error:
                     permission.error ||
-                    'Your account lacks Developer or System Admin role for this organization.',
+                    plain('Your account lacks Developer or System Admin role for this organization.'),
             };
         }
     }
@@ -132,7 +137,7 @@ export async function deployMeshHeadless(
         return { success: false, blockedBy: 'no-mesh' };
     }
 
-    await onStatus?.('deploying', 'Starting deployment');
+    await onStatus?.('deploying', plain('Starting deployment'));
     meshComponent.status = 'deploying';
     await stateManager.saveProject(project);
 
@@ -217,7 +222,7 @@ export async function deployMeshHeadless(
             // A failed deploy result throws into the catch below (single error path:
             // 'error' status + component error-state persist), matching the command.
             if (!result.success) {
-                throw new Error(result.error || 'Mesh deployment failed');
+                throw new PlainError(result.error ?? MESH_NOT_DEPLOYED, result.agentDetail);
             }
 
             const deployedMeshId = result.data?.meshId;
@@ -244,15 +249,16 @@ export async function deployMeshHeadless(
             return { success: true, meshId: deployedMeshId, endpoint: deployedEndpoint };
         });
     } catch (error) {
-        await onStatus?.('error', 'Deployment failed');
+        await onStatus?.('error', plain('Deployment failed'));
         // Same as the success path: recordDeployOutcome below mirrors 'error'
         // onto the instance, so setting it by hand here only risks the two
         // disagreeing.
-        // Persist WHY. Redacted + first-line-only: this lands in the project
-        // manifest on disk, and raw `aio` output can carry tokens and home paths.
+        // Persist WHY, as our sentence: this lands in the project manifest on disk and
+        // on the mesh's tile, and raw `aio` output can carry tokens and home paths.
+        const reason = meshDeploymentFailure(error).plain;
         recordDeployOutcome(project, 'mesh', meshComponent.id, {
             status: 'error',
-            error: sanitizeErrorForLogging(error instanceof Error ? error : String(error)),
+            error: reason,
         });
         // The SUMMARY has to move too. The success path above sets it to
         // 'deployed'; leaving it untouched here meant a failed redeploy kept
@@ -264,7 +270,8 @@ export async function deployMeshHeadless(
         await stateManager.saveProject(project);
         return {
             success: false,
-            error: error instanceof Error ? error.message : String(error),
+            error: reason,
+            ...agentDetailOf(error),
         };
     }
 }

@@ -76,7 +76,7 @@ starting an Add Integration flow.
   already caught `switchOrg` this way.
 - `mode="destination"` renders `destinationStages(slice)`, which starts at `dest-signin` when
   signed out. Confirm the integrations panel answers `check-auth` / `authenticate` (it does
-  as of `47254ac9`).
+  as of `243d5d17`).
 - The modal is `fitContent`; a stage set this short should collapse to it. If the dialog
   looks oversized, check the container's `type` FIRST (`spectrum-webview-ui` — a
   `type="fullscreen"` DialogContainer outranks every size and CSS override).

@@ -16,11 +16,13 @@ import {
 } from '../services/meshCheckHelpers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { validateWorkspaceId } from '@/core/validation/validators/AdobeResourceValidator';
 import { ensureAuthenticated, getEndpoint } from '@/features/mesh/handlers/shared';
 import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext } from '@/types/handlers';
-import { parseJSON, toError } from '@/types/typeGuards';
+import { parseJSON } from '@/types/typeGuards';
 
 /**
  * Type for workspace configuration structure
@@ -75,7 +77,8 @@ type MeshCheckResult = {
     meshId?: string;
     meshStatus?: 'deployed' | 'not-deployed' | 'pending' | 'error';
     endpoint?: string;
-    error?: string;
+    error?: PlainText;
+    agentDetail?: string;
     code?: ErrorCode;
 };
 
@@ -99,9 +102,8 @@ export async function handleCheckApiMesh(
             success: false,
             apiEnabled: false,
             meshExists: false,
-            error:
-                'No workspace ID to check: pass workspaceId, or open a project that has an ' +
-                'Adobe workspace configured.',
+            error: plain('There is no Adobe workspace to check for an API Mesh.'),
+            agentDetail: 'Pass workspaceId, or open a project that has an Adobe workspace configured.',
             code: ErrorCode.MESH_CONFIG_INVALID,
         };
     }
@@ -115,7 +117,8 @@ export async function handleCheckApiMesh(
             success: false,
             apiEnabled: false,
             meshExists: false,
-            error: `Invalid workspace ID: ${(validationError as Error).message}`,
+            error: plain("The Adobe workspace ID isn't valid."),
+            ...agentDetailOf(validationError),
             code: ErrorCode.MESH_CONFIG_INVALID,
         };
     }
@@ -123,17 +126,15 @@ export async function handleCheckApiMesh(
     context.logger.debug(`[API Mesh] Checking workspace ${workspaceId}`);
 
     // PRE-FLIGHT: Check authentication before any Adobe CLI operations
-    const authResult = await ensureAuthenticated(context, 'check mesh status');
-    if (!authResult.authenticated) {
+    const { authenticated, ...refusal } = await ensureAuthenticated(context, plain('check mesh status'));
+    if (!authenticated) {
         return {
             success: false,
             apiEnabled: false,
             meshExists: false,
-            error: authResult.error,
-            code: authResult.code,
             // Carried through so the AGENT is told which sign-in to offer;
             // defaultShape returns a failure whole when it has more than error/code.
-            ...(authResult.needsAuth ? { needsAuth: authResult.needsAuth } : {}),
+            ...refusal,
         };
     }
 
@@ -286,7 +287,7 @@ async function runMeshCheck(
                         meshId: meshCheck.meshId,
                         meshStatus: 'error',
                         endpoint,
-                        error: 'Mesh is in error state from a previous deployment. Deployment will attempt automatic recovery.',
+                        error: plain('Mesh is in error state from a previous deployment. Deployment will attempt automatic recovery.'),
                     };
 
                 case 'pending':
@@ -298,7 +299,7 @@ async function runMeshCheck(
                         meshId: meshCheck.meshId,
                         meshStatus: 'pending',
                         endpoint,
-                        error: 'Mesh is currently being provisioned. This could take up to 2 minutes.',
+                        error: plain('Mesh is currently being provisioned. This could take up to 2 minutes.'),
                     };
 
                 default:
@@ -308,7 +309,7 @@ async function runMeshCheck(
                         success: true,
                         apiEnabled: true,
                         meshExists: false,
-                        error: 'Unable to determine mesh status. Try refreshing or check Adobe Console.',
+                        error: plain('Unable to determine mesh status. Try refreshing or check Adobe Console.'),
                     };
             }
         } catch (configError) {
@@ -376,7 +377,8 @@ async function runMeshCheck(
             success: false,
             apiEnabled: false,
             meshExists: false,
-            error: toError(error).message,
+            error: failureSentence(plain("Couldn't check the API Mesh"), error),
+            ...agentDetailOf(error),
             code: ErrorCode.UNKNOWN,
         };
     }

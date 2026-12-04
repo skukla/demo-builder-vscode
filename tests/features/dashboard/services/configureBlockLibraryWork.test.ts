@@ -346,7 +346,8 @@ describe('applyPendingBlockLibraryWork', () => {
         const { lines } = await applyPendingBlockLibraryWork(project, makeDeps());
 
         expect(lines).toEqual([
-            { level: 'error', text: 'Failed to remove My Blocks: main is protected' },
+            // GitHub's words go to the log; the line says it in ours (PL-124 slice 5).
+            { level: 'error', text: 'Failed to remove My Blocks.' },
             { level: 'info', text: `Added ${DEMO_TEAM.name} (1 block).` },
         ]);
     });

@@ -46,7 +46,7 @@ export function buildWorkspaceRegistryDeps(authManager: AuthenticationService): 
             // answering 409 — has never been seen: three deletes on 2026-09-20 answered 200
             // in about three seconds, none holding registrations. If it starts happening,
             // the project teardown's registration sweep is the thing to reuse.
-            return 'error' in result ? { error: result.error } : undefined;
+            return 'error' in result ? result : undefined;
         },
         workspaceExtensionPointsOf: async (project, workspace) =>
             (await entities()).extensionPoints.listWorkspaceExtensionPoints(
@@ -59,7 +59,7 @@ export function buildWorkspaceRegistryDeps(authManager: AuthenticationService): 
                 keys,
                 targetOf(project),
             );
-            return 'error' in result ? { error: result.error } : result.remaining;
+            return 'error' in result ? result : result.remaining;
         },
     };
 }

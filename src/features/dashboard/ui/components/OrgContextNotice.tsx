@@ -16,6 +16,7 @@
 import React from 'react';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { DialogButton } from '@/core/ui/components/ui/Modal';
+import { plain } from '@/core/utils/plainText';
 import type { OrgMismatchInfo } from '@/features/authentication/services/detectProjectOrgMismatch';
 import type { OrgCheckState } from '@/features/dashboard/ui/hooks/useDashboardStatus';
 
@@ -58,7 +59,7 @@ export function OrgContextNotice({
     return (
         <div className="page-container-padded">
             <InlineNotice
-                title="Wrong Adobe Organization"
+                title={plain('Wrong Adobe Organization')}
                 testId="org-mismatch-banner"
                 hint={switchAttempted ? SWITCH_HINT : undefined}
                 action={

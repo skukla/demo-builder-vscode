@@ -8,6 +8,7 @@
  * @module features/data-installer/services/instanceKey
  */
 
+import { type PlainText, plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//iu;
@@ -37,6 +38,6 @@ export function onAnotherInstance(recorded: string | undefined, now: string | un
  * The engine's refusal, naming the pack as the SC knows it: its remembered name, else its id's
  * name, never `name@version` (the SC never manages versions, owner 2026-11-12).
  */
-export function installedOnAnotherInstanceLine(id: DatapackId, name?: string): string {
-    return `${name ?? id.name} is installed on another Commerce instance. Uninstall it there first.`;
+export function installedOnAnotherInstanceLine(id: DatapackId, name?: string): PlainText {
+    return plainLine`${plainName(name ?? id.name)} is installed on another Commerce instance. Uninstall it there first.`;
 }

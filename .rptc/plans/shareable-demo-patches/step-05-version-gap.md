@@ -30,7 +30,7 @@ mainline) is newer than a storefront a colleague wants to add, what should we do
      merge is impossible and the only mechanical path is a reset onto the current
      boilerplate, which throws away the colleague's customisations. Not offered.
      **Corrected 2026-10-20 (EDS-56):** a reset was not the only path. The 3-way apply of the
-     template's change since a known commit (`5d805a57a`, 2026-09-15) needs no shared history
+     template's change since a known commit (`ee513931e`, 2026-09-15) needs no shared history
      and keeps the edits; Check for Updates' "Adobe boilerplate" row now uses it on a
      generated repository whose starting commit is known.
 4. **Never refuse on age.** A floor exists only as a warning: below the oldest boilerplate

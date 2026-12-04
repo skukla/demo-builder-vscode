@@ -486,4 +486,4 @@ out of scope for this cycle."
 
 ## Shipped so far
 
-- 2026-11-15  docs(backlog): multi-site fast follow holds storefront and backend data (`8d048520c`)
+- 2026-11-15  docs(backlog): multi-site fast follow holds storefront and backend data (`9efe17c86`)

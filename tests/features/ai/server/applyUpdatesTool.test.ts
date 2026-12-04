@@ -13,15 +13,19 @@ jest.mock('@/features/updates/services/updateSelections', () => ({
     countSelections: jest.fn(),
 }));
 
+jest.mock('@/core/vscode/agentConsentSetting', () => ({ agentConsentRequired: jest.fn(() => true) }));
+
 // Only the pair update is replaced: the probe the check uses stays real.
 jest.mock('@/features/dashboard/handlers/integrationUpdateHandlers', () => ({
     ...jest.requireActual('@/features/dashboard/handlers/integrationUpdateHandlers'),
     updateIntegrationPairFor: jest.fn(),
 }));
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import { registerApplyUpdatesTool } from '@/features/ai/server/applyUpdatesTool';
 import { updateIntegrationPairFor } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
 import { applyUpdatesHeadless } from '@/features/updates/services/updateApplyService';
 import {
@@ -34,6 +38,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
 import { callRequestsConsent } from '@/features/ai/server/inExtensionMcpServer';
 import { emptyResult, type ApplyUpdatesResult } from '@/features/updates/services/updateApplyResult';
+import { plain } from '@/core/utils/plainText';
 
 const computeMock = computeProjectUpdateSelections as jest.Mock;
 const applyMock = applyUpdatesHeadless as jest.Mock;
@@ -75,6 +80,11 @@ function fakeServer() {
         },
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await tools.get('apply_updates')!(args)).content[0].text);
+        },
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(args?: unknown): Promise<AgentOutcome> {
+            const confirmed = (args as { confirm?: boolean } | undefined)?.confirm === true;
+            return outcomeOf(await tools.get('apply_updates')!(args), { confirmed, waits: true });
         },
     };
 }
@@ -214,7 +224,7 @@ describe('apply_updates', () => {
             successCount: 1,
             failCount: 0,
             errors: [],
-            installed: ['Added 1 block from Demo Builder Blocks to test-storefront.'],
+            installed: [plain('Added 1 block from Demo Builder Blocks to test-storefront.')],
         };
         applyMock.mockResolvedValueOnce(applyResult({ blockLibraryInstall: installResult, totalApplied: 1 }));
         const s = fakeServer();
@@ -260,7 +270,7 @@ describe('apply_updates', () => {
         const boilerplate = {
             successCount: 0,
             failCount: 1,
-            errors: ['Tailspin (Adobe boilerplate): The update stopped on 1 file that was edited (…).'],
+            errors: [plain('Tailspin (Adobe boilerplate): The update stopped on 1 file that was edited (…).')],
             clashes: [{
                 project: 'Tailspin',
                 projectName: 'tailspin',
@@ -306,8 +316,59 @@ describe('apply_updates', () => {
         const s = fakeServer();
         registerApplyUpdatesTool(s, ctxFactory);
         const res = await s.call({ confirm: true });
-        expect(res).toMatchObject({ error: expect.stringMatching(/Stop the running demo/), available: 1 });
+        expect(res).toMatchObject({ success: false, error: expect.stringMatching(/Stop the running demo/), available: 1 });
         expect(applyMock).not.toHaveBeenCalled();
+    });
+
+    // AI-90: "Applying updates, done" used to show after each of these.
+    it('an update refused before it starts reads as failed in the window, and says why', async () => {
+        const s = fakeServer();
+        registerApplyUpdatesTool(s, ctxFactory);
+        getCurrentProject.mockResolvedValueOnce({ name: 'p', path: '/p', status: 'running' });
+        expect(await s.outcome({ confirm: true })).toMatchObject({ kind: 'failed', said: '"p" is running.' });
+
+        getCurrentProject.mockResolvedValueOnce(undefined);
+        expect(await s.outcome({ confirm: true })).toMatchObject({ kind: 'failed', said: 'No project is open.' });
+    });
+
+    // AI-91: an apply that applied nothing answered `applied: 0`, and the window said done.
+    describe('what the window says of an apply', () => {
+        const FAILED = { successCount: 0, failCount: 1, errors: [plain('The mesh could not be updated.')] };
+        const DEFERRED = { ...emptyResult(), deferred: [plain('Open Tailspin to update its ERP.')] };
+        const KEPT = {
+            ...FAILED,
+            clashes: [{ project: 'P', projectName: 'p', track: 'template' as const, files: ['a.js'], keptIn: '/p/a' }],
+        };
+        const outcomeWith = async (result: Partial<ApplyUpdatesResult>): Promise<AgentOutcome> => {
+            applyMock.mockResolvedValueOnce(applyResult(result));
+            const s = fakeServer();
+            registerApplyUpdatesTool(s, ctxFactory);
+            return s.outcome({ confirm: true });
+        };
+
+        it.each([
+            ['every update failed', { component: FAILED, totalFailed: 1 }, 'The mesh could not be updated.'],
+            ['the only one was left out', { integration: DEFERRED }, 'Open Tailspin to update its ERP.'],
+            ['nothing was chosen', {}, 'No update was applied.'],
+        ])('failed, and why, when %s', async (_, result, said) => {
+            expect(await outcomeWith(result)).toMatchObject({ kind: 'failed', said });
+        });
+
+        it.each([
+            ['some were applied and one failed', { component: FAILED, totalApplied: 2, totalFailed: 1 }],
+            ['a clash was kept to fix, as asked', { template: KEPT, totalFailed: 1 }],
+        ])('done when %s', async (_, result) => {
+            expect(await outcomeWith(result)).toEqual({ kind: 'done' });
+        });
+
+        it('nothing when the call only asked what there is', async () => {
+            const s = fakeServer();
+            registerApplyUpdatesTool(s, ctxFactory);
+
+            expect(await s.outcome({})).toEqual({ kind: 'askedAgent' });
+            countMock.mockReturnValue(0);
+            expect(await s.outcome({})).toEqual({ kind: 'askedAgent' });
+        });
     });
 
     it('applies on confirm and returns per-category counts + phases', async () => {
@@ -322,8 +383,19 @@ describe('apply_updates', () => {
             expect.anything(),
             expect.objectContaining({ extensionPath: '/ext' }),
             expect.any(Function),
-            { templateConflicts: 'stop' },
+            { templateConflicts: 'stop', librariesConfirmed: true },
         );
+    });
+
+    // EDS-112: the SC's confirmation in VS Code answers for a library under Ask First.
+    it('counts as confirmed only when VS Code asks before an agent changes anything', async () => {
+        jest.mocked(agentConsentRequired).mockReturnValueOnce(false);
+        const s = fakeServer();
+        registerApplyUpdatesTool(s, ctxFactory);
+
+        await s.call({ confirm: true });
+
+        expect(applyMock.mock.calls[0][3]).toMatchObject({ librariesConfirmed: false });
     });
 
     // Owner, 2026-10-22: the window says what is still waiting after a run; so does the
@@ -362,9 +434,9 @@ describe('apply_updates', () => {
         await s.call({ confirm: true, onClash: 'reset' });
 
         expect(applyMock.mock.calls.map((c) => c[3])).toEqual([
-            { templateConflicts: 'stop' },
-            { templateConflicts: 'keep' },
-            { templateConflicts: 'reset' },
+            { templateConflicts: 'stop', librariesConfirmed: true },
+            { templateConflicts: 'keep', librariesConfirmed: true },
+            { templateConflicts: 'reset', librariesConfirmed: true },
         ]);
         expect(s.definition().inputSchema.onClash.isOptional()).toBe(true);
         expect(s.definition().inputSchema.resetTemplateOnConflict).toBeUndefined();
@@ -459,7 +531,7 @@ describe('apply_updates — integrations', () => {
     });
 
     it('with confirm, hands the apply a context that can run the pair update, and reports the category', async () => {
-        const integration = { successCount: 1, failCount: 0, errors: [], applied: ['Updated from a to b.'] };
+        const integration = { successCount: 1, failCount: 0, errors: [], applied: [plain('Updated from a to b.')] };
         applyMock.mockResolvedValueOnce(applyResult({ integration, totalApplied: 1 }));
         const s = fakeServer();
         registerApplyUpdatesTool(s, ctxFactory);

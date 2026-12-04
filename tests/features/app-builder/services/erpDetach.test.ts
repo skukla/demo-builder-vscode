@@ -122,11 +122,13 @@ describe('detachErpWrites', () => {
         });
     });
 
-    it('fails with the reason when the action errors', async () => {
+    it('fails in our words when the action errors, keeping the raw reason apart', async () => {
         const result = await detachErpWrites(URLS, deps(answering(500, { error: 'ledger unreadable' })));
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toMatch(/^The ERP's changes in Commerce were not undone: ERP detach answered 500/);
+        expect(result.detail).toMatch(/^The ERP's changes in Commerce were not undone[.:]/);
+        expect(result.detail).not.toContain('answered 500');
+        expect(result.reason).toMatch(/ERP detach answered 500/);
     });
 
     it('fails without calling anything when there is no sign-in', async () => {

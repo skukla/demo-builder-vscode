@@ -22,6 +22,7 @@ import { mockRequest, mockOnMessage } from '../../../../helpers/webviewClientMoc
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 import { AdobeProjectPicker } from '@/features/authentication/ui/components/AdobeProjectPicker';
 import { AdobeProject, WizardState } from '@/types/webview';
 import '@testing-library/jest-dom';
@@ -513,12 +514,12 @@ describe('AdobeProjectPicker — delete affordance', () => {
         });
 
         it('should surface a rejected request as an inline error and keep the row enabled', async () => {
-            mockRequest.mockRejectedValue(new Error('Request timed out'));
+            mockRequest.mockRejectedValue(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout'));
 
             renderPicker();
             await pressDeleteAndSettle('Delete project Test Project 1');
 
-            expect(screen.getByText('Request timed out')).toBeInTheDocument();
+            expect(screen.getByText("Deleting the project didn't finish: No answer came in time.")).toBeInTheDocument();
             expect(projectRow('Test Project 1')).not.toHaveAttribute('aria-disabled');
             expect(screen.getByLabelText('Delete project Test Project 1')).toBeInTheDocument();
         });

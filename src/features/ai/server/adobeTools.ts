@@ -25,6 +25,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { hasErrorCode } from '@/core/errors';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
+import { DIFFERENT_ORG } from '@/features/authentication/services/authenticationErrors';
 import {
     isProjectOwnedBy,
     resolveCurrentImsUserId,
@@ -55,12 +56,17 @@ export interface OrgMismatchTarget {
  * Adobe-touching tool returns when it detects ORG_MISMATCH.
  */
 export function orgMismatchResult(targetOrg?: OrgMismatchTarget) {
-    return asText({
-        error_type: 'ORG_MISMATCH',
-        action_required: 'Select the correct Adobe organization (or re-login to switch account), then retry.',
-        non_retryable: true,
-        ...(targetOrg ? { target_org: targetOrg } : {}),
-    });
+    return asText(
+        {
+            // A refusal, so the window never says "done" after it (AI-89).
+            success: false,
+            error_type: 'ORG_MISMATCH',
+            action_required: 'Select the correct Adobe organization (or re-login to switch account), then retry.',
+            non_retryable: true,
+            ...(targetOrg ? { target_org: targetOrg } : {}),
+        },
+        DIFFERENT_ORG,
+    );
 }
 
 /** True when `err` is an ORG_MISMATCH-coded error (from ensureOrgContext / entity fetch). */

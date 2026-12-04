@@ -10,13 +10,13 @@
  *
  *   README.md documented `demoBuilder.ai.surface` and `demoBuilder.ai.dockToRight`
  *   — with a two-row behaviour table and an "Extension surface" walkthrough — for
- *   months after commit 7bbe1bd9e removed both settings AND the surface itself.
+ *   months after commit 954e016f1 removed both settings AND the surface itself.
  *   Users were being told to configure something that does not exist.
  *
  *   The rule this suite enforces had broken its own rule. Both CLAUDE.md and the
  *   handbook said "the real key is `demoBuilder.daLive.defaultOrg`" in the present
  *   tense, correcting one dead identifier with another: that setting was dropped in
- *   6e14114b9 when the DA.live org became a GitHub-namespace picker with no setting.
+ *   e065db47b when the DA.live org became a GitHub-namespace picker with no setting.
  *
  * WHY THE GENRE FILTER MATTERS. A CHANGELOG entry recording a removal must name
  * the removed thing, and a research doc records what was true when written. Those
@@ -55,13 +55,13 @@ const DELIBERATE: Record<string, string> = {
     'CLAUDE.md  demoBuilder.eds.defaultDaLiveOrg':
         'the WRONG key from the 2026-08-16 incident, quoted as the thing that was wrong',
     'CLAUDE.md  demoBuilder.daLive.defaultOrg':
-        'the key that incident should have named; itself dropped in 6e14114b9, which the paragraph now says',
+        'the key that incident should have named; itself dropped in e065db47b, which the paragraph now says',
     'docs/development/handbook.md  demoBuilder.eds.defaultDaLiveOrg':
         'same incident, quoted as the wrong key',
     'docs/development/handbook.md  demoBuilder.daLive.defaultOrg':
         'same incident, quoted as the key it should have named and since removed',
     'README.md  demoBuilder.ai.surface':
-        'named in the note recording that it was REMOVED in 7bbe1bd9e',
+        'named in the note recording that it was REMOVED in 954e016f1',
     'README.md  demoBuilder.ai.dockToRight': 'named in the same removal note',
 };
 

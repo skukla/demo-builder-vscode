@@ -29,7 +29,7 @@ Would an SC with no `user.name` / `user.email` in git hit the same stop? On macO
 git usually works one out from the account's full name and the host name (with a
 warning), so most likely not, but nothing has tested it, and a fresh account with no
 full name, or a managed machine, may differ. The commit's author also lands in the
-storefront's history, so a made-up `kukla@MacBook.local` address is visible there.
+storefront's history, so a made-up `acme@MacBook.local` address is visible there.
 
 ## Recommendation
 

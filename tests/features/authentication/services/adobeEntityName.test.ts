@@ -15,7 +15,7 @@ import {
 
 describe('deriveAdobeEntityName', () => {
     it('strips spaces so a friendly title becomes an alphanumeric name', () => {
-        expect(deriveAdobeEntityName('Kukla Test', 'ZZZZ')).toBe('KuklaTestZZZZ');
+        expect(deriveAdobeEntityName('Acme Test', 'ZZZZ')).toBe('AcmeTestZZZZ');
     });
 
     it('strips punctuation, hyphens, and underscores', () => {
@@ -48,7 +48,7 @@ describe('deriveAdobeEntityName', () => {
     });
 
     it('is fully alphanumeric for a typical title (default random suffix)', () => {
-        expect(deriveAdobeEntityName('Kukla Test')).toMatch(/^[A-Za-z0-9]+$/);
+        expect(deriveAdobeEntityName('Acme Test')).toMatch(/^[A-Za-z0-9]+$/);
     });
 });
 
@@ -144,7 +144,7 @@ describe('toAdobeTitle', () => {
     });
 
     it('leaves a title the schema already accepts alone', () => {
-        expect(toAdobeTitle('Kukla Tailspin')).toBe('Kukla Tailspin');
+        expect(toAdobeTitle('Acme Tailspin')).toBe('Acme Tailspin');
     });
 
     it('keeps it to 45 characters, with no trailing space', () => {

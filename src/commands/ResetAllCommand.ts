@@ -7,9 +7,11 @@ import { BaseCommand } from '@/core/base/baseCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { LAST_UPDATE_CHECK_VERSION } from '@/core/constants';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { validatePathSafety } from '@/core/validation/PathSafetyValidator';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { getDaLiveAuthService } from '@/features/eds/handlers/edsHelpers';
 
 export class ResetAllCommand extends BaseCommand {
@@ -19,12 +21,12 @@ export class ResetAllCommand extends BaseCommand {
             const isDevelopment = this.context.extensionMode === vscode.ExtensionMode.Development;
 
             if (!isDevelopment) {
-                vscode.window.showWarningMessage('Reset command is only available in development mode');
+                showPlainWarning(plain('Reset command is only available in development mode'));
                 return;
             }
 
-            const confirm = await vscode.window.showWarningMessage(
-                'This will delete all Demo Builder data and state. Are you sure?',
+            const confirm = await showPlainWarning(
+                plain('This will delete all Demo Builder data and state. Are you sure?'),
                 { modal: true },
                 'Yes, Reset Everything',
                 'Cancel',
@@ -155,7 +157,7 @@ export class ResetAllCommand extends BaseCommand {
             const sanitizedMessage = sanitizeErrorForLogging(error as Error);
             const sanitizedError = new Error(sanitizedMessage);
             sanitizedError.name = (error as Error).name;
-            await this.showError('Failed to reset Demo Builder', sanitizedError);
+            await this.showError(plain('Failed to reset Demo Builder'), sanitizedError);
         }
     }
 }

@@ -15,6 +15,7 @@ import { press } from '../../../../helpers/reactSettle';
 
 // Below the mock import on purpose — see webview-test-authoring §3.
 import { ResultBody } from '@/core/ui/components/feedback/ResultBody';
+import { plain } from '@/core/utils/plainText';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { datapackResultWords } from '@/features/data-installer/ui/components/datapackResultWords';
 import {
@@ -79,7 +80,7 @@ describe('the title', () => {
     });
 
     it('titles an export that could not run, with why as its message', () => {
-        expect(exportResult(null, 'Open a project first.')).toEqual({
+        expect(exportResult(null, plain('Open a project first.'))).toEqual({
             variant: 'error',
             title: 'Export Failed',
             message: 'Open a project first.',
@@ -96,12 +97,14 @@ describe('the per-type lines', () => {
         ).toBeInTheDocument();
     });
 
-    it('says which type failed and why', () => {
+    // PL-124 slice 5: the service's raw reason is not ours, so it reads the fallback.
+    it('says which type failed, and the fallback for a reason no one here wrote', () => {
         renderResult([CAPTURED, REFUSED]);
 
         expect(
-            screen.getByText('Categories failed: the target was unreachable')
+            screen.getByText("Categories failed: Demo Builder couldn't tell what went wrong.")
         ).toBeInTheDocument();
+        expect(screen.queryByText(/the target was unreachable/)).toBeNull();
     });
 
     // The control, and the reason the count is guarded: "0 left out" on every clean row is noise

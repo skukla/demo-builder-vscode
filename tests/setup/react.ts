@@ -48,7 +48,6 @@ const mockVSCodeApi = {
 beforeEach(() => {
     // CRITICAL: Enable fake timers for all React tests
     // This prevents hangs from debounce hooks (useDebouncedValue, useDebouncedLoading)
-    // and polling hooks (usePollingWithTimeout)
     jest.useFakeTimers();
 
     // Clear RAF mocks

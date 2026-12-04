@@ -23,7 +23,7 @@ import { STORE_CONFIG_KIND } from './services/datapackCatalog';
 import { ENGINE_PHASES, FINISHING_STOP, type InstallCheck, type JobStanding, LINKING_OPTIONS, PREPARING_UNINSTALL, REPLACE_STOP, SAVE_STOP } from './types';
 import { dataTypeLabel } from './ui/dataTypeLabel';
 import { andList } from '@/core/utils/andList';
-import { notYetPlain, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { OperationRow } from '@/types/webviewPayloads';
 
 /** One step: a row, and Install's data types under it (`OperationRow.types`). */
@@ -61,9 +61,9 @@ const STEP_LINES: Record<string, string> = {
 
 const waiting = (running: boolean | undefined): Pick<OperationRow, 'status' | 'line'> =>
     running ? { status: 'pending', line: 'Waiting' } : { status: 'pending', line: 'Not run' };
-const failed = (reason: string | undefined): Pick<OperationRow, 'status' | 'problem'> => ({
+const failed = (reason: PlainText | undefined): Pick<OperationRow, 'status' | 'problem'> => ({
     status: 'error',
-    problem: { text: reason ? notYetPlain(reason) : plain('Stopped'), failed: true },
+    problem: { text: reason ?? plain('Stopped'), failed: true },
 });
 
 /**

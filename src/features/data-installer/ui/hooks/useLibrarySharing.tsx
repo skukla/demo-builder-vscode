@@ -6,8 +6,8 @@
  */
 
 import React, { useCallback, useLayoutEffect } from 'react';
-import type { PlainText } from '@/core/utils/plainText';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** A pack's sharing change: start it, whether it is running, and why it failed. */

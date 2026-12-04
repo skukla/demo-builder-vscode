@@ -229,7 +229,7 @@ describe('Drawer', () => {
     });
 
     it('leaves Tab in the MIDDLE of the panel to the browser, both directions', () => {
-        // The edges are what the two edge tests above cover; from the middle
+        // The edges are what the edge tests above cover; from the middle
         // neither wrap applies, and the direction alone must not decide it.
         renderDrawer(true);
         const middle = screen.getByTestId('middle');

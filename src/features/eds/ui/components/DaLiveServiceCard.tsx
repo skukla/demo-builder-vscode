@@ -22,6 +22,7 @@
 import { Flex, Text, Picker, Item } from '@adobe/react-spectrum';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ServiceCardShell, ServiceCardStatus } from './ServiceCardShell';
+import type { PlainText } from '@/core/utils/plainText';
 
 /** Stable empty-array reference for the availableOrgs default (re-render guard). */
 const EMPTY_ORGS: readonly string[] = [];
@@ -37,7 +38,7 @@ export interface DaLiveServiceCardProps {
     /** Verified organization name */
     verifiedOrg?: string;
     /** Error message to display */
-    error?: string;
+    error?: PlainText;
     /** Whether to show the input form */
     showInput: boolean;
     /** Whether DA.live setup is already complete */

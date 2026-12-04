@@ -7,6 +7,8 @@
 
 import type { PrerequisiteDefinition } from '../services/PrerequisitesManager';
 import { classifyTransience } from '@/core/errors';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainLine } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { HandlerContext } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
@@ -82,8 +84,8 @@ export async function handlePrerequisiteCheckError(
         required: !prereq.optional,
         installed: false,
         message: isTimeoutErr
-            ? `Check timed out after ${TIMEOUTS.PREREQUISITE_CHECK / 1000} seconds. Click Recheck to try again.`
-            : `Failed to check: ${errorMessage}`,
+            ? plainLine`Check timed out after ${TIMEOUTS.PREREQUISITE_CHECK / 1000} seconds. Click Recheck to try again.`
+            : failureSentence(plain('The check failed'), error),
         canInstall: false,
     };
     await context.sendMessage('prerequisite-status', failed);

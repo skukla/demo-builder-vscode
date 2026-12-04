@@ -20,6 +20,8 @@
  * @module features/eds/services/addedEntriesRecord
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+
 /** Something a library has that the install left out: the SC removed it by hand. */
 export interface RemovedByHandEntry {
     library: string;
@@ -71,7 +73,7 @@ export function claimMissingBlockFolder(
  *
  * @param entries - what the run left out
  */
-export function describeEntriesRemovedByHand(entries: RemovedByHandEntry[]): string | undefined {
+export function describeEntriesRemovedByHand(entries: RemovedByHandEntry[]): PlainText | undefined {
     if (entries.length === 0) return undefined;
     const filesById = new Map<string, Set<string>>();
     for (const { id, file } of entries) {
@@ -79,9 +81,10 @@ export function describeEntriesRemovedByHand(entries: RemovedByHandEntry[]): str
         files.add(file);
         filesById.set(id, files);
     }
+    // A block and the files it was taken out of, as the SC's storefront names them.
     const parts = [...filesById].map(([id, files]) => `${id} (${[...files].join(', ')})`);
-    const noun = parts.length === 1 ? 'entry' : 'entries';
-    return `Left out ${parts.length} block ${noun} removed by hand: ${parts.join('; ')}.`;
+    const noun = parts.length === 1 ? plain('entry') : plain('entries');
+    return plainLine`Left out ${parts.length} block ${noun} removed by hand: ${plainName(parts.join('; '))}.`;
 }
 
 /**
@@ -92,7 +95,7 @@ export function describeEntriesRemovedByHand(entries: RemovedByHandEntry[]): str
 export function describeUpdateLeftOut(
     item: { project: { name: string }; library: { name: string } },
     leftOut: RemovedByHandEntry[],
-): string | undefined {
+): PlainText | undefined {
     const sentence = describeEntriesRemovedByHand(leftOut);
-    return sentence && `${item.library.name} in ${item.project.name}: ${sentence}`;
+    return sentence && plainLine`${plainName(item.library.name)} in ${plainName(item.project.name)}: ${sentence}`;
 }

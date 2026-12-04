@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { UPDATES_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 import type {
     ApplyUpdatesResponse,
@@ -46,9 +47,9 @@ import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 /** The run's title: the modal's while it runs, and the notification's on handover. */
 export const APPLYING_TITLE = 'Applying Updates';
 /** How the run ends, in the window's titles and the notification's when it ran in the background. */
-export const APPLIED_TITLE = 'Updates Applied';
-export const NOT_APPLIED_TITLE = "Couldn't Apply the Updates";
-export const SOME_NOT_APPLIED_TITLE = "Some Updates Didn't Apply";
+export const APPLIED_TITLE = plain('Updates Applied');
+export const NOT_APPLIED_TITLE = plain("Couldn't Apply the Updates");
+export const SOME_NOT_APPLIED_TITLE = plain("Some Updates Didn't Apply");
 
 /** What the modal shows. */
 export type UpdatesView =
@@ -72,7 +73,7 @@ export interface RowFix {
     /** Check Again is asking. */
     checking: boolean;
     /** Why Fix with AI did not open. */
-    problem?: string;
+    problem?: PlainText;
 }
 
 /** Fixing the updates that did not apply, a row at a time. */

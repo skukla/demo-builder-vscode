@@ -68,7 +68,7 @@ describe('Adobe boilerplate', () => {
 
     it("tells the person and the agent what the update put back (the template's page labels)", async () => {
         const note = "Fixed the checkout page's labels.";
-        mockSyncBoilerplate.mockResolvedValue({ success: true, strategy: 'merge', syncedCommit: TESTED, notes: [note] });
+        mockSyncBoilerplate.mockResolvedValue({ success: true, strategy: 'merge', syncedCommit: TESTED, notes: [{ line: note }] });
 
         const res = await applyUpdatesHeadless(
             { ...emptySelections(), boilerplate: [{ project: storefront(), base: BASE, tested: TESTED }] },
@@ -78,11 +78,29 @@ describe('Adobe boilerplate', () => {
         expect(res.boilerplate).toEqual({ successCount: 1, failCount: 0, errors: [], applied: [note] });
     });
 
+    it('a clash that could not be kept gives why to the agent, Fix with AI and the log', async () => {
+        mockSyncBoilerplate.mockResolvedValue({ success: false, strategy: 'merge', conflicts: ['scripts/commerce.js'] });
+        const ctx = makeCtx();
+
+        const res = await applyUpdatesHeadless(
+            { ...emptySelections(), boilerplate: [{ project: storefront(), base: BASE, tested: TESTED }] },
+            ctx,
+            undefined,
+            { templateConflicts: 'keep' },
+        );
+
+        const why = 'the update did not say what clashed';
+        expect(res.boilerplate.clashes?.[0]).toMatchObject({ notKept: why });
+        expect(res.boilerplate.agentDetail).toEqual([why]);
+        expect((ctx.logger.warn as jest.Mock).mock.calls.some(([line]) => String(line).includes(why))).toBe(true);
+    });
+
     it('reports a stop as a failure, keeps the old base, and never resets', async () => {
         mockSyncBoilerplate.mockResolvedValue({
             success: false,
             strategy: 'merge',
             error: 'Your edits and the template changed the same lines in 1 file(s): scripts/commerce.js.',
+            said: 'Your edits and the template changed the same lines in 1 file(s): scripts/commerce.js.',
             conflicts: ['scripts/commerce.js'],
         });
         const project = storefront();

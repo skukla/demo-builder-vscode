@@ -62,14 +62,26 @@ describe('DatapackActivityView sources', () => {
         expect(row).not.toHaveTextContent('products p2');
     });
 
-    it('does not call a run that worked failed', async () => {
-        resolveWith([makeEntry({ source: 'demo-builder', outcome: 'success', detail: 'Kept the category Sale.' })]);
+    it('does not call a run that worked failed, and shows its plain line', async () => {
+        resolveWith([makeEntry({ source: 'demo-builder', outcome: 'success', detail: 'Kept the category Sale.', shown: plain('Kept the category Sale.') })]);
 
         render(<DatapackActivityView />);
         const [row] = await screen.findAllByTestId('activity-row');
 
         expect(row).not.toHaveTextContent(/failed/i);
         expect(row).toHaveTextContent('Kept the category Sale.');
+    });
+
+    // PL-124 slice 5 review F1: a run that worked with only its note (Commerce's words) says nothing more.
+    it('gives a run that worked with only a note no line, never the fixed failure sentence', async () => {
+        resolveWith([makeEntry({ source: 'demo-builder', outcome: 'success', detail: 'Kept the category Sale.' })]);
+
+        render(<DatapackActivityView />);
+        const [row] = await screen.findAllByTestId('activity-row');
+
+        expect(row).not.toHaveTextContent(/failed/i);
+        expect(row).not.toHaveTextContent("Demo Builder couldn't tell what went wrong.");
+        expect(row).not.toHaveTextContent('Kept the category Sale.');
     });
 
     it("shows Demo Builder's runs and says why the service's are missing when it could not be read", async () => {

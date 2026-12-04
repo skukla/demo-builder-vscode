@@ -12,7 +12,8 @@
  *
  * THE `@/core/di` CHAIN IS WORTH READING. Both suites mocked it and both then
  * repeated three lines to install their command executor on the mocked
- * `ServiceLocator`. Deleting that wiring changed nothing: 25 tests still pass,
+ * `ServiceLocator`. Deleting that wiring on 2026-08-31 changed nothing: 25 tests
+ * still passed,
  * because both suites hand the executor DIRECTLY to the function or constructor
  * they are testing, which is the whole point of the DI suite. And with the
  * wiring gone the mock had no caller either — the only thing that had "needed"

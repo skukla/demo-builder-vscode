@@ -283,7 +283,7 @@ describe('reset_project on a storefront, with removeData', () => {
         getCurrentProject.mockResolvedValue(storefront());
         mockedEds.mockResolvedValueOnce({
             success: false,
-            error: 'Push refused',
+            error: plain('Push refused'),
             errorType: 'GITHUB',
         });
 

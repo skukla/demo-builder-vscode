@@ -15,13 +15,16 @@
  */
 
 import * as vscode from 'vscode';
-import { checkDaLiveWithoutAsking, refuseGitHubSignIn } from './deleteSignInRefusals';
+import { AUTH_FAILED, AUTH_REQUIRED, checkDaLiveWithoutAsking, refuseGitHubSignIn } from './deleteSignInRefusals';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import type { GitHubSignInTokenStore } from '@/features/eds/handlers/edsGitHubHandlers';
 import { ensureDaLiveAuth as ensureDaLiveAuthShared, getDaLiveAuthService } from '@/features/eds/handlers/edsHelpers';
 import { DaLiveAuthService } from '@/features/eds/services/daLive/daLiveAuthService';
 import type { ImsTokenVerdict } from '@/features/eds/services/daLive/daLiveSignInCheck';
+import { knownGitHubPlain } from '@/features/eds/services/errorFormatters';
 import { HelixService } from '@/features/eds/services/helix/helixService';
 import type { CleanupResultItem, EdsProjectMetadata } from '@/features/eds/services/resourceCleanupHelpers';
 import type { ProductPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
@@ -63,7 +66,7 @@ export interface CleanupOptions {
  * teardown's and the site code's own results, for a caller that reports them in detail.
  */
 export interface EdsCleanupOutcome {
-    stopped?: string;
+    stopped?: PlainText;
     storefront?: StorefrontTeardownResult;
     siteCode?: CodeRemovalResult;
 }
@@ -183,7 +186,7 @@ async function ensureDaLiveAuth(
         name: resourceName,
         success: false,
         skipped: true,
-        error: authResult.error || 'Authentication required',
+        error: authResult.error || AUTH_REQUIRED,
     });
     return null;
 }
@@ -257,6 +260,7 @@ async function performDaLiveCleanup(
             name: resourceName,
             success: torn.contentDeleted,
             error: torn.error,
+            ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
         });
         return { stopped: torn.stopped, storefront: torn };
     } catch (error) {
@@ -265,7 +269,8 @@ async function performDaLiveCleanup(
             type: 'daLive',
             name: resourceName,
             success: false,
-            error: (error as Error).message,
+            error: failureSentence(plain("The DA.live site couldn't be deleted"), error),
+            ...agentDetailOf(error),
         });
     }
     return {};
@@ -338,7 +343,7 @@ async function performGitHubCleanup(
 
         const [owner, repo] = githubRepo.split('/');
         if (!owner || !repo) {
-            results.push({ type: 'github', name: githubRepo, success: false, error: 'Invalid repository name format' });
+            results.push({ type: 'github', name: githubRepo, success: false, error: plain('Invalid repository name format') });
             return {};
         }
 
@@ -368,7 +373,8 @@ async function performGitHubCleanup(
         return { siteCode: deletion.code };
     } catch (error) {
         context.logger.error('[Delete Project] GitHub cleanup failed', error as Error);
-        results.push({ type: 'github', name: githubRepo, success: false, error: (error as Error).message });
+        const why = failureSentence(plain("The GitHub repository couldn't be deleted"), error, knownGitHubPlain);
+        results.push({ type: 'github', name: githubRepo, success: false, error: why, ...agentDetailOf(error) });
     }
     return {};
 }
@@ -386,12 +392,12 @@ async function promptGitHubAuth(
     logger: Logger,
 ): Promise<boolean> {
     const selection = await askDuringOperation(
-        { title: 'Sign In to GitHub', message: 'Sign in to GitHub to delete the repository.' },
+        { title: plain('Sign In to GitHub'), message: plain('Sign in to GitHub to delete the repository.') },
         'Sign In',
     );
 
     if (selection !== 'Sign In') {
-        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: 'Authentication required' });
+        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: AUTH_REQUIRED });
         return false;
     }
 
@@ -399,13 +405,13 @@ async function promptGitHubAuth(
         const { signInToGitHub } = await import('@/features/eds/handlers/edsGitHubHandlers');
         const outcome = await signInToGitHub(tokenService, logger);
         if ('error' in outcome) {
-            const error = outcome.cancelled ? 'Authentication required' : 'Authentication failed';
+            const error = outcome.cancelled ? AUTH_REQUIRED : AUTH_FAILED;
             results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error });
             return false;
         }
         return true;
     } catch {
-        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: 'Authentication failed' });
+        results.push({ type: 'github', name: githubRepo, success: false, skipped: true, error: AUTH_FAILED });
         return false;
     }
 }

@@ -26,6 +26,7 @@ import {
 } from './useSetupChecklist';
 import { isLeftToDo } from '@/core/ui/components/integrations/setupLeftToDo';
 import { GuideDialog } from '@/core/ui/components/ui/GuideDialog';
+import { plainLine, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 export interface SetupGuideProps {
@@ -69,11 +70,11 @@ function firstOpen(items: SetupChecklistItem[], startAt?: string): number {
  * why, or it could not be saved and why. Never the raw transport text (`useSetupChecklist` words
  * it). It sat under the left list, small and muted, away from what the SC was reading.
  */
-function problemOn(stepId: string | undefined, actions: SetupChecklistActions): string | undefined {
+function problemOn(stepId: string | undefined, actions: SetupChecklistActions): PlainText | undefined {
     const failure = actions.failures.find((candidate) => candidate.stepId === stepId);
-    if (failure) return `Couldn't check this step. ${failure.reason}`;
+    if (failure) return plainLine`Couldn't check this step. ${failure.reason}`;
     return actions.error && actions.errorStepId === stepId
-        ? `Couldn't save the step. ${actions.error}`
+        ? plainLine`Couldn't save the step. ${actions.error}`
         : undefined;
 }
 

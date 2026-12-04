@@ -10,6 +10,7 @@
 import * as vscode from 'vscode';
 import { handleRequestStatus } from './statusHandlers';
 import { COMPONENT_IDS } from '@/core/constants';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import {
     BLOCK_LIBRARY_OPERATION_ID,
@@ -17,8 +18,10 @@ import {
     SYNC_OPERATION_ID,
 } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
+import { showPlainError } from '@/core/vscode/plainNotice';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { republishSteps } from '@/features/eds/services/storefront/republishSteps';
 import { ErrorCode } from '@/types/errorCodes';
@@ -32,6 +35,20 @@ import { isEdsProject } from '@/types/typeGuards';
 export interface StorefrontActionPayload {
     id?: string;
     progress?: 'modal';
+}
+
+/** What the Sync Storefront and Refresh Block Library commands answer. */
+interface StorefrontCommandOutcome {
+    success: boolean;
+    error?: PlainText;
+    agentDetail?: string;
+    cancelled?: boolean;
+}
+
+/** A storefront job's outcome as this window's answer: its sentence, and the raw words for an agent. */
+function answerOf(outcome: StorefrontCommandOutcome | undefined) {
+    const { success = true, error, agentDetail } = outcome ?? {};
+    return { success, error, ...(agentDetail ? { agentDetail } : {}) };
 }
 
 /**
@@ -49,15 +66,13 @@ export const handleSyncStorefront: MessageHandler<StorefrontActionPayload> = nar
                 inModal: progressSurfaceOf(payload) === 'modal',
             },
             async () => {
-                const outcome = await vscode.commands.executeCommand<{
-                    success: boolean;
-                    error?: string;
-                    cancelled?: boolean;
-                }>('demoBuilder.syncStorefront');
+                const outcome = await vscode.commands.executeCommand<StorefrontCommandOutcome>(
+                    'demoBuilder.syncStorefront',
+                );
                 // A cancelled run is not a failure to show: the SC dismissed the
                 // commit-message prompt, or the command reported it itself.
                 if (outcome?.cancelled) return { success: true };
-                return { success: outcome?.success ?? true, error: outcome?.error };
+                return answerOf(outcome);
             },
         ),
     (payload) => payload?.id ?? '',
@@ -83,7 +98,7 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
             if (!project) {
                 return {
                     success: false,
-                    error: 'No project loaded',
+                    error: plain('No project loaded'),
                     code: ErrorCode.PROJECT_NOT_FOUND,
                 };
             }
@@ -91,7 +106,7 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
             if (!isEdsProject(project)) {
                 return {
                     success: false,
-                    error: 'Block library refresh applies to EDS projects only',
+                    error: plain('Block library refresh applies to EDS projects only'),
                     code: ErrorCode.INVALID_OPERATION,
                 };
             }
@@ -103,18 +118,27 @@ export const handleRefreshBlockLibrary: MessageHandler<StorefrontActionPayload> 
                     inModal: progressSurfaceOf(payload) === 'modal',
                 },
                 async () => {
-                    const outcome = await vscode.commands.executeCommand<{
-                        success: boolean;
-                        error?: string;
-                        cancelled?: boolean;
-                    }>('demoBuilder.refreshBlockLibrary');
+                    const outcome = await vscode.commands.executeCommand<StorefrontCommandOutcome>(
+                        'demoBuilder.refreshBlockLibrary',
+                    );
                     if (outcome?.cancelled) return { success: true };
-                    return { success: outcome?.success ?? true, error: outcome?.error };
+                    return answerOf(outcome);
                 },
             );
         },
         (payload) => payload?.id ?? '',
     );
+
+/**
+ * A republish that threw, in our words (the shared `failureSentence`): a PlainError's own sentence
+ * after ours; other words stay in the log. The notification and the progress window say the same.
+ */
+function republishFailed(error: unknown): PlainText {
+    return failureSentence(plain('Failed to republish content'), error);
+}
+
+const NO_REPOSITORY = plain('Repository information not found. Republish is only available for EDS projects.');
+const BAD_REPOSITORY = plain('Invalid repository format');
 
 /**
  * Handle 'republishContent' message - Republish DA.live content to CDN (EDS only)
@@ -127,7 +151,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
     narrateOutcomeToModal(async (context, payload) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     // Read EDS metadata from the storefront component instance
@@ -137,19 +161,14 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
     const daLiveSite = edsInstance?.metadata?.daLiveSite as string | undefined;
 
     if (!repoFullName) {
-        vscode.window.showErrorMessage(
-            'Repository information not found. Republish is only available for EDS projects.',
-        );
-        return {
-            success: false,
-            error: 'Repository information not found. Republish is only available for EDS projects.',
-        };
+        showPlainError(NO_REPOSITORY);
+        return { success: false, error: NO_REPOSITORY };
     }
 
     const [repoOwner, repoName] = repoFullName.split('/');
     if (!repoOwner || !repoName) {
-        vscode.window.showErrorMessage('Invalid repository format');
-        return { success: false, error: 'Invalid repository format' };
+        showPlainError(BAD_REPOSITORY);
+        return { success: false, error: BAD_REPOSITORY };
     }
 
     const effectiveDaLiveOrg = daLiveOrg || repoOwner;
@@ -184,7 +203,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 if (!daLiveAuthResult.authenticated) {
                     return {
                         success: false,
-                        error: daLiveAuthResult.error || 'DA.live authentication required',
+                        error: daLiveAuthResult.error ?? plain('DA.live authentication required'),
                         errorType: 'DALIVE_AUTH_REQUIRED',
                         cancelled: daLiveAuthResult.cancelled,
                     };
@@ -215,7 +234,7 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 });
 
                 if (!contentResult.success) {
-                    return { success: false, error: contentResult.error };
+                    return answerOf(contentResult);
                 }
                 if (!contentResult.cdnVerified) {
                     context.logger.warn(
@@ -237,13 +256,12 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                     ? { success: true, details: contentResult.storePageLines }
                     : { success: true };
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : String(error);
                 context.logger.error('[Dashboard] Republish failed', error as Error);
                 // A modal shows the reason itself, with Debug Logs beside it.
                 if (progressSurfaceOf(payload) !== 'modal') {
-                    vscode.window.showErrorMessage(`Failed to republish content: ${errorMessage}`);
+                    showPlainError(republishFailed(error));
                 }
-                return { success: false, error: errorMessage };
+                return { success: false, error: republishFailed(error) };
             }
         },
     );

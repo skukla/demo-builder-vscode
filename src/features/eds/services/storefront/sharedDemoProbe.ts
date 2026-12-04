@@ -30,6 +30,7 @@ import { CANONICAL_STOREFRONT_FILES, classifyRepoForStorefront } from './repoSto
 import { parseStorefrontConfigJson } from './servedStorefrontConfig';
 import { asLineage, readBoilerplate } from './storefrontProvenance';
 import { readSharedDemoDescription } from '@/core/state/projectFileReader';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { bundledDemoPackages } from '@/features/components/services/storefrontResolver';
 import type { DemoPackage } from '@/types/demoPackages';
@@ -52,7 +53,7 @@ const HEADLESS_DEPENDENCY = 'next';
 /** The `config.json` flag ADR-009 injects for B2B storefronts. */
 const B2B_FLAG = 'commerce-b2b-enabled';
 
-const CANNOT_READ = "Couldn't find this repository, or you don't have access to it.";
+const CANNOT_READ = plain("Couldn't find this repository, or you don't have access to it.");
 
 /** The sign-in is the problem, not the repository: a missing token, or one GitHub has stopped accepting. */
 export function isCredentialFailure(error: unknown): boolean {
@@ -75,20 +76,20 @@ async function unreadableReason(
     repo: string,
     deps: SharedDemoProbeDeps,
     logger: Logger,
-): Promise<string> {
+): Promise<PlainText> {
     const status = (error as { status?: number }).status;
     const message = (error as Error).message ?? '';
     if (isCredentialFailure(error)) {
-        return 'Your GitHub sign-in is no longer valid. Sign in to GitHub again, then try this link.';
+        return plain('Your GitHub sign-in is no longer valid. Sign in to GitHub again, then try this link.');
     }
     if (status === 403 || /rate limit/i.test(message)) {
-        return 'GitHub refused the read. Signing in to GitHub raises the limit it allows.';
+        return plain('GitHub refused the read. Signing in to GitHub raises the limit it allows.');
     }
     if (status === 404 || /not found/i.test(message)) {
         return cannotReadReason(owner, repo, deps.fetchImpl ?? fetch, logger);
     }
     logger.warn(`[SharedDemo] Unexpected failure reading ${owner}/${repo}: ${message}`);
-    return `GitHub did not respond for ${owner}/${repo}: ${message}`;
+    return plainLine`GitHub did not respond for ${plainName(`${owner}/${repo}`)}. Try again in a moment.`;
 }
 
 /**
@@ -97,12 +98,12 @@ async function unreadableReason(
  * when the site answers the sentence names both halves (found live 2026-09-13:
  * `main--razer--org-j.aem.live` is up; its repository is private).
  */
-async function cannotReadReason(owner: string, repo: string, fetchImpl: typeof fetch, logger: Logger): Promise<string> {
+async function cannotReadReason(owner: string, repo: string, fetchImpl: typeof fetch, logger: Logger): Promise<PlainText> {
     const site = `main--${repo}--${owner}.aem.live`;
     try {
         const response = await fetchImpl(`https://${site}/`, { method: 'HEAD', signal: AbortSignal.timeout(TIMEOUTS.QUICK) });
         if (response.ok) {
-            return `The site ${site} is up, but its repository ${owner}/${repo} couldn't be found, or you don't have access to it. Ask its owner to make it public or give you access.`;
+            return plainLine`The site ${plainName(site)} is up, but its repository ${plainName(`${owner}/${repo}`)} couldn't be found, or you don't have access to it. Ask its owner to make it public or give you access.`;
         }
     } catch (error) {
         logger.debug(`[SharedDemo] ${site} did not answer: ${(error as Error).message}`);
@@ -199,7 +200,7 @@ export async function probeSharedDemo(
 
     if (readiness.kind === 'empty') {
         base.missing = [...CANONICAL_STOREFRONT_FILES];
-        base.warnings.push('This repository is empty.');
+        base.warnings.push(plain('This repository is empty.'));
         return withoutSite(applyDescription(base, description.value));
     }
 
@@ -221,7 +222,7 @@ export async function probeSharedDemo(
     if (contentSource) {
         base.contentSource = contentSource;
     } else {
-        base.warnings.push("This demo's pages aren't on DA.live, so they can't be copied. The site will start empty.");
+        base.warnings.push(plain("This demo's pages aren't on DA.live, so they can't be copied. The site will start empty."));
     }
     if (config?.scope && Object.values(config.scope).some(Boolean)) {
         base.storeCodes = config.scope;
@@ -380,14 +381,14 @@ class RepoReader {
     }
 
     /** The description file: its value when it validates, a warning when it is present and does not. */
-    async description(): Promise<{ value?: SharedDemoDescription; warnings: string[] }> {
+    async description(): Promise<{ value?: SharedDemoDescription; warnings: PlainText[] }> {
         const text = await this.text(SHARED_DEMO_FILE_NAME);
         if (!text) return { warnings: [] };
         const result = readSharedDemoDescription(text);
         if (!result.ok) {
             return {
                 warnings: [
-                    "This demo's description file couldn't be read, so what the repository itself says was used.",
+                    plain("This demo's description file couldn't be read, so what the repository itself says was used."),
                 ],
             };
         }

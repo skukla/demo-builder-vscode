@@ -1,7 +1,7 @@
 # Source layout
 
-Three entry points, three layers. Features own business domains, `core/` holds what
-they share, `commands/` orchestrates.
+Features own business domains, `core/` holds what they share, `commands/`
+orchestrates.
 
 ```
 src/
@@ -48,23 +48,24 @@ three levels deep does not.
 
 ## Which direction they go
 
-- A **feature** imports `@/core/*` and `@/types`. It does **not** import another
-  feature — if two need the same thing, it moves to `core/`. Enforced by eslint.
+- A **feature** imports `@/core/*` and `@/types`, and uses another feature through its
+  `services/`, types and config; code no single feature owns moves to `core/`. **Not
+  enforced** (owner's choice, PL-68; see `features/CLAUDE.md`).
 - A **command** may import any feature. Orchestrating them is its job.
-- **`core/` imports neither.** Enforced by the `layerDirection` ledger, which holds
-  seven pre-existing crossings and may only shrink.
+- **`core/` imports neither.** Enforced by the `layerDirection` ledger, which may
+  only shrink.
 
 **Every module is imported by the path that DECLARES the symbol** — `@/core/*`
 included. This file said the opposite until 2026-08-31 ("`@/core/*` and `@/types`
 are imported through their barrels"); the rule was replaced when the curation that
 justified core barrels turned out not to be happening, and the re-export indexes
-are being retired against a shrink-only ledger
+were retired, and new ones are banned
 ([ADR-022](../docs/architecture/adr/022-barrel-files.md), amended 2026-08-31).
 
 ## Build
 
 `npm run compile` for a full build, `npm run watch:all` while iterating. esbuild
-produces the extension bundle, the MCP proxy, and **eight** webview bundles — the
+produces the extension bundle, the MCP proxy, and one webview bundle per entry — the
 list lives in `WEBVIEW_ENTRIES` in `esbuild.config.js`, and a feature stylesheet
 reaches only the bundles whose entry imports it.
 

@@ -28,9 +28,11 @@ import {
     withComponentProgress,
     type GuardableResult,
 } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { getAppBuilderComponent, recordInstallation } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import type { AppBuilderComponentRunnerDeps } from '@/features/app-builder/services/appBuilderComponentRunner';
 import {
@@ -123,7 +125,7 @@ export async function resolveComponentRecord(
             ok: false,
             error: {
                 success: false,
-                error: `Integration "${target.id}" not found.`,
+                error: plainLine`Integration "${plainName(target.id)}" not found.`,
                 code: ErrorCode.PROJECT_NOT_FOUND,
             },
         };
@@ -169,7 +171,7 @@ export const handleGetAppBuilderInstallStatus: MessageHandler<{ id?: string }> =
     if (!baseUrl) {
         return {
             success: false,
-            error: `"${id}" is not an App Management app (it deploys no install API), so it has no install state.`,
+            error: plainLine`"${plainName(id)}" is not an App Management app (it deploys no install API), so it has no install state.`,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -177,7 +179,7 @@ export const handleGetAppBuilderInstallStatus: MessageHandler<{ id?: string }> =
     if (!auth) {
         return {
             success: false,
-            error: 'Adobe sign-in required to read the install state.',
+            error: plain('Adobe sign-in required to read the install state.'),
             code: ErrorCode.AUTH_REQUIRED,
         };
     }
@@ -204,8 +206,7 @@ export const handleGetAppBuilderInstallStatus: MessageHandler<{ id?: string }> =
             },
         };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { success: false, error: `Could not read the install state: ${message}` };
+        return failedInWords(context, plain('Could not read the install state'), error);
     }
 };
 
@@ -248,7 +249,7 @@ interface InstallPass {
     appVersion: string | undefined;
 }
 
-type InstallPassCheck = (id: string, state: AppBuilderComponentState) => string | undefined;
+type InstallPassCheck = (id: string, state: AppBuilderComponentState) => PlainText | undefined;
 
 /** Which pass this is, and where its progress shows. */
 interface InstallPassOptions {
@@ -269,7 +270,7 @@ async function runInstallPass(
     context: HandlerContext,
     options: InstallPassOptions,
     /** Resolves to the outcome, or to a reason string when the pass is not wired (nothing persisted). */
-    pass: (input: InstallPass) => Promise<AppManagementInstallResult | string>,
+    pass: (input: InstallPass) => Promise<AppManagementInstallResult | PlainText>,
 ): Promise<HandlerResponse> {
     const { requestedId, title, progress, check } = options;
     const target = await resolveComponentRecord(
@@ -323,9 +324,10 @@ async function runInstallPass(
             // drawer and the status read serve THIS record.
             recordInstallation(state, outcome);
             await context.stateManager.saveProject(project);
-            return outcome.status === 'failed'
-                ? { success: false, error: outcome.detail, detail: outcome.detail }
-                : { success: true, detail: outcome.detail };
+            if (outcome.status !== 'failed') return { success: true, detail: outcome.detail };
+            const { detail, reason } = outcome;
+            if (reason) context.logger.warn(`[AppManagement] ${id}: ${reason}`);
+            return { success: false, error: detail, detail, ...(reason ? { agentDetail: reason } : {}) };
         },
     );
 
@@ -333,16 +335,21 @@ async function runInstallPass(
     await postComponentsSnapshot(context);
     return result.success
         ? { success: true, installation: state.installation }
-        : { success: false, error: result.error, code: result.code };
+        : {
+              success: false,
+              error: result.error,
+              ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+              code: result.code,
+          };
 }
 
 /** Why an integration cannot take an install pass at all, if it cannot. */
-function refuseInstallPass(id: string, state: AppBuilderComponentState): string | undefined {
+function refuseInstallPass(id: string, state: AppBuilderComponentState): PlainText | undefined {
     if (resolveLifecycle(id, state) !== 'app-management') {
-        return `"${id}" does not install into Commerce (only App Management apps do).`;
+        return plainLine`"${plainName(id)}" does not install into Commerce (only App Management apps do).`;
     }
     if (state.status !== 'deployed') {
-        return `"${id}" is not deployed yet — deploy it first (the deploy runs the install).`;
+        return plainLine`"${plainName(id)}" is not deployed yet — deploy it first (the deploy runs the install).`;
     }
     return undefined;
 }
@@ -366,7 +373,7 @@ export const handleInstallAppBuilderComponent: MessageHandler<{
                 // Always wired by buildDefaultRunnerDeps; the field is optional only
                 // for bare unit-test deps, so a guard beats asserting it away.
                 if (!deps.installAppManagement) {
-                    return 'The install pass is not available.';
+                    return plain('The install pass is not available.');
                 }
                 return deps.installAppManagement(project, id, report, { appVersion });
             },
@@ -401,7 +408,7 @@ export const handleReinstallAppBuilderComponent: MessageHandler<{
             async ({ project, id, deps, report, appVersion }) => {
                 const { installAppManagement, uninstallAppManagement } = deps;
                 if (!installAppManagement || !uninstallAppManagement) {
-                    return 'The reinstall is not available.';
+                    return plain('The reinstall is not available.');
                 }
                 return reinstallAppManagementApp({
                     uninstall: () => uninstallAppManagement(project, id, report),

@@ -16,6 +16,7 @@
 
 import { postComponentsSnapshot, resolveComponentTarget } from './appBuilderComponentHandlers';
 import { getAppBuilderComponent, setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { resolveRestTarget } from '@/features/ai/server/commerceRestClient';
 import { setupChecklistOf, withAdobeNames } from '@/features/app-builder/services/setupChecklist';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
@@ -49,7 +50,7 @@ export async function openChecklist(context: HandlerContext, idArg: unknown): Pr
     const steps = state ? getAppBuilderComponentEntry(state.catalogId ?? id)?.setupSteps : undefined;
     if (!state || !steps || steps.length === 0) {
         return {
-            error: { success: false, error: `"${id}" has no setup steps.`, code: ErrorCode.INVALID_OPERATION },
+            error: { success: false, error: plainLine`"${plainName(id)}" has no setup steps.`, code: ErrorCode.INVALID_OPERATION },
         };
     }
     return { project, id, state, steps };
@@ -98,10 +99,10 @@ export const handleSetSetupStep: MessageHandler<{ id?: string; stepId?: string; 
     if ('error' in opened) return opened.error;
     const step = opened.steps.find((candidate) => candidate.id === payload?.stepId);
     if (!step) {
-        return { success: false, error: `There is no setup step "${payload?.stepId}".`, code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plainLine`There is no setup step "${plainName(String(payload?.stepId))}".`, code: ErrorCode.CONFIG_INVALID };
     }
     if (!payload?.state || !STATES.has(payload.state)) {
-        return { success: false, error: 'A step is marked done, dismissed or open.', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('A step is marked done, dismissed or open.'), code: ErrorCode.CONFIG_INVALID };
     }
     const { state: _previous, ...kept } = opened.state.setupSteps?.[step.id] ?? {};
     const record: SetupStepRecord = payload.state === 'open' ? kept : { ...kept, state: payload.state as 'done' | 'dismissed' };
@@ -120,7 +121,7 @@ function stepsToCheck(
     if (!step?.check) {
         return {
             success: false,
-            error: `There is no setup step "${String(stepId)}" Demo Builder can check.`,
+            error: plainLine`There is no setup step "${plainName(String(stepId))}" Demo Builder can check.`,
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -141,8 +142,16 @@ export const handleCheckSetupSteps: MessageHandler<{ id?: string; stepId?: strin
     if (!Array.isArray(steps)) return steps;
     const { read, scope } = await setupCheckReader(context, opened.project);
     const erpScope = { ...scope, erpNames: erpNamesOf(opened.project, opened.id) };
-    const records = await checkedRecords(steps, opened.state.setupSteps, (check) => runSetupCheck(check, read, erpScope));
-    return saveSteps(context, opened, records);
+    const raw: string[] = [];
+    const records = await checkedRecords(steps, opened.state.setupSteps, async (check) => {
+        const result = await runSetupCheck(check, read, erpScope);
+        if (result.agentDetail) raw.push(`${check}: ${result.agentDetail}`);
+        return result;
+    });
+    const agentDetail = raw.join(' ');
+    if (agentDetail) context.logger.warn(`[Setup] Could not check: ${agentDetail}`);
+    const answer = await saveSteps(context, opened, records);
+    return agentDetail ? { ...answer, agentDetail } : answer;
 };
 
 /**

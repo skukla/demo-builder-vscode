@@ -14,6 +14,7 @@
  * @module features/data-installer/saveAsName
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { BatchDatapack } from '@/types/projectsBatch';
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -35,17 +36,17 @@ export function freeName(datapack: string, taken: readonly string[]): string {
 }
 
 /** Why the name cannot be used, as the house problem line says it; none when it can. */
-export function nameProblem(name: string, taken: readonly string[]): string | undefined {
+export function nameProblem(name: string, taken: readonly string[]): PlainText | undefined {
     const trimmed = name.trim();
-    if (trimmed === '') return 'Give it a name.';
-    if (taken.some((each) => sameName(each, trimmed))) return `You already have a datapack named ${trimmed}.`;
+    if (trimmed === '') return plain('Give it a name.');
+    if (taken.some((each) => sameName(each, trimmed))) return plainLine`You already have a datapack named ${plainName(trimmed)}.`;
     return undefined;
 }
 
 /** The longest reason {@link nameProblem} could give against these names: the room kept under a name field. */
-export function longestNameProblem(taken: readonly string[]): string {
-    const reasons = [nameProblem('', []) ?? '', ...taken.map((name) => nameProblem(name, [name]) ?? '')];
-    return reasons.reduce((longest, each) => (each.length > longest.length ? each : longest), '');
+export function longestNameProblem(taken: readonly string[]): PlainText {
+    const reasons = [nameProblem('', []) ?? plain(''), ...taken.map((name) => nameProblem(name, [name]) ?? plain(''))];
+    return reasons.reduce((longest, each) => (each.length > longest.length ? each : longest), plain(''));
 }
 
 /** A project whose datapack's changes the save question asks about: a batch's row, or Clear Commerce Instance's. */
@@ -101,8 +102,8 @@ function takenFor(row: PackRow, rows: readonly PackRow[], names: SaveNames, ownN
 }
 
 /** Why each row's name cannot be used, by project path; a row whose name can is absent. */
-export function nameProblems(rows: readonly PackRow[], names: SaveNames, ownNames: readonly string[]): Record<string, string> {
-    const problems: Record<string, string> = {};
+export function nameProblems(rows: readonly PackRow[], names: SaveNames, ownNames: readonly string[]): Record<string, PlainText> {
+    const problems: Record<string, PlainText> = {};
     for (const row of rows) {
         const problem = nameProblem(names[row.path] ?? '', takenFor(row, rows, names, ownNames));
         if (problem) problems[row.path] = problem;

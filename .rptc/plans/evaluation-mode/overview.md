@@ -78,14 +78,14 @@ a build log, not a menu.
 
 **Parked rows (checked 2026-11-23):** 03, 04, 05, 07, 08, prompt-threads and 10 were built, then
 taken off develop on 2026-08-26 when the owner put the Prompt Workbench aside to revisit it
-([[AI-3b]], `ebb2e0aa1`). Their code survives only on `origin/feature/evaluation-mode-dry-run`;
+([[AI-3b]], `d48b0d9a4`). Their code survives only on `origin/feature/evaluation-mode-dry-run`;
 the `feature/prompt-workbench` branch AI-3b names no longer exists. Still on develop: 01, 01b, 02,
-06 and 06b (06b built in `dc9febc5a`, wired at `inExtensionMcpServer.ts`; its live check is owed).
+06 and 06b (06b built in `6318cf043`, wired at `inExtensionMcpServer.ts`; its live check is owed).
 
 | Step | File | Ships | Status |
 |---|---|---|---|
-| 01 | `step-01-dry-run-gate.md` | ✅ SHIPPED `f40a7a954` — the server-enforced gate; mutation is impossible | done |
-| 01b | `step-01b-tool-self-description.md` | ✅ SHIPPED `dce810b0d`+`0c4cb2950`+`7de43fdf9`+`219d305c9`+`e9dab5afe` — tools declare read/write, carry an authored phrase, and the consent dialog names its target | done |
+| 01 | `step-01-dry-run-gate.md` | ✅ SHIPPED `07ff4041b` — the server-enforced gate; mutation is impossible | done |
+| 01b | `step-01b-tool-self-description.md` | ✅ SHIPPED `3803d9aee`+`0a0ded802`+`b3792703a`+`f6bc77e95`+`568ae3383` — tools declare read/write, carry an authored phrase, and the consent dialog names its target | done |
 | 02 | `step-02-trace-recorder.md` | ✅ SHIPPED — What was called — reads included — blocked, and how big the answers were | done |
 | 03 | `step-03-runner-and-tool.md` | ✅ SHIPPED — one runner, two doors live (`evaluate_prompt` + command); door 3 is the step-04 view | parked |
 | 04 | `step-04-workbench.md` | ✅ SHIPPED — the view, the refine loop, run-for-real, save | parked |

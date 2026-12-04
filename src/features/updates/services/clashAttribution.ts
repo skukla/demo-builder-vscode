@@ -15,7 +15,7 @@
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { injectTokenIntoUrl } from '@/features/eds/services/github/githubHelpers';
 import { safeInQuotes, type GitStep } from '@/features/updates/services/templateMergeBase';
-import { describeTemplateConflicts, failure } from '@/features/updates/services/templateSyncMessages';
+import { describeTemplateConflicts, refusal } from '@/features/updates/services/templateSyncMessages';
 import type { ClashEdit, TemplateClash, TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
 
 /** The colleague's demo a storefront was copied from, at the commit it last matched. */
@@ -60,7 +60,7 @@ export async function stoppedOnClash(
     token?: string,
 ): Promise<TemplateSyncResult> {
     const edits = await whoseEdits(git, conflicts, copiedFrom && { ...copiedFrom, url: fetchUrl(copiedFrom, token) });
-    return { ...failure('merge', describeTemplateConflicts(edits)), conflicts, clash, edits };
+    return { ...refusal('merge', describeTemplateConflicts(edits)), conflicts, clash, edits };
 }
 
 const FULL_SHA = /^[0-9a-f]{40}$/;

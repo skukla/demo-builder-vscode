@@ -39,6 +39,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { makeAddedDemo } from '../../../helpers/demoPackageFixtures';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { plainFailure } from '@/core/utils/plainText';
 
 function setup(overrides: Partial<Project> = {}) {
     const project = createMockProject({
@@ -143,8 +144,41 @@ describe('applyPackageChange', () => {
         const { project, context, progress } = setup();
         (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({ success: false, error: 'GitHub App missing' });
 
+        const thrown = await applyPackageChange(context, project, toBodea, { resets: true }, progress).catch(
+            (e: unknown) => e,
+        );
+
+        // The SC reads the sentence; the reset's reason stays in the raw message for the log (PL-124).
+        expect(plainFailure(thrown)).toBe(
+            'The storefront reset failed. The new package is saved; use Reset to try again.',
+        );
+        expect((thrown as Error).message).toBe(
+            'The storefront reset failed. The new package is saved; use Reset to try again. GitHub App missing',
+        );
+    });
+
+    // EDS-95: the reset that is tried next has nothing to say about them.
+    it('names the site admins a failed reset lost', async () => {
+        const { project, context, progress } = setup();
+        (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({ success: false, error: 'It stopped.', lostAdmins: 'Re-add a***@example.com.' });
+
+        const thrown = await applyPackageChange(context, project, toBodea, { resets: true }, progress).catch(
+            (e: unknown) => e,
+        );
+
+        expect(plainFailure(thrown)).toMatch(/use Reset to try again\. .*a\*\*\*@example\.com/);
+    });
+
+    it('keeps the raw words behind a failed reset, which Retry is decided on', async () => {
+        const { project, context, progress } = setup();
+        (resetEdsProjectWithUI as jest.Mock).mockResolvedValueOnce({
+            success: false,
+            error: 'The reset stopped at "Copying the content".',
+            agentDetail: 'fetch failed',
+        });
+
         await expect(applyPackageChange(context, project, toBodea, { resets: true }, progress)).rejects.toThrow(
-            'The storefront reset failed: GitHub App missing. The new package is saved; use Reset to try again.',
+            'use Reset to try again. The reset stopped at "Copying the content". fetch failed',
         );
     });
 

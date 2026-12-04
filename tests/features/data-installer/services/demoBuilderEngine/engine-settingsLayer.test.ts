@@ -185,16 +185,23 @@ describe('a settings layer the install cannot use', () => {
         expect(await readInstallRecord(files, PROJECT, PACK)).toBeUndefined();
     });
 
-    it('keeps the data and names the path when a setting holds no value anywhere; removal takes the data back', async () => {
+    it('keeps the data, says it plainly and keeps the path for agents, when a setting holds no value anywhere; removal takes the data back', async () => {
         const settings = configStore({ default: {} });
-        const { engine, sent, files } = harness({ findLayer: async () => foundLayer([settingRow(GRID, '24')]) }, settings);
+        const ends: Array<{ reason?: string }> = [];
+        const { engine, sent, files } = harness(
+            { findLayer: async () => foundLayer([settingRow(GRID, '24')]), onJobEnd: (end) => void ends.push(end) },
+            settings,
+        );
 
         const started = await engine.startImport(request());
         const status = await finished(engine, started.activationId);
 
         expect(sent).toEqual([CATEGORY_POST]);
         expect(status.perType.categories).toBe('success');
-        expect(status.note).toContain(`${GRID}@default`);
+        // The path is the agent's (the job's raw reason); the note says it in plain words (PL-124 slice 5).
+        expect(ends[0]?.reason).toContain(`${GRID}@default`);
+        expect(status.note).toContain("Demo Builder can't read what the store holds now for 1 of the datapack's settings");
+        expect(status.note).not.toContain(GRID);
         expect(status.note).toContain("The datapack's data is installed");
 
         const removal = await engine.startDelete(request());

@@ -10,6 +10,7 @@
  * module mock proved leaky across suites sharing a worker.
  */
 
+import { plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import {
     assertValidGitHubSlug,
@@ -201,7 +202,7 @@ describe('extractResetParams - repository validation', () => {
 
         expect(extractResetParams(project, mockPackages)).toStrictEqual({
             success: false,
-            error: 'Invalid repoOwner: must contain only alphanumeric characters, hyphens, and underscores',
+            error: 'The GitHub owner "bad owner" can only have letters, numbers, hyphens and underscores.',
             code: CONFIG_INVALID,
         });
     });
@@ -215,7 +216,7 @@ describe('extractResetParams - repository validation', () => {
 
         expect(extractResetParams(project, mockPackages)).toStrictEqual({
             success: false,
-            error: 'Invalid repoName: must contain only alphanumeric characters, hyphens, and underscores',
+            error: 'The repository name "bad.repo" can only have letters, numbers, hyphens and underscores.',
             code: CONFIG_INVALID,
         });
     });
@@ -265,7 +266,7 @@ describe('extractResetParams - DA.live validation', () => {
 
         expect(extractResetParams(project, mockPackages)).toStrictEqual({
             success: false,
-            error: 'Invalid daLiveOrg: must contain only alphanumeric characters, hyphens, and underscores',
+            error: 'The DA.live organization "da org" can only have letters, numbers, hyphens and underscores.',
             code: CONFIG_INVALID,
         });
     });
@@ -279,7 +280,7 @@ describe('extractResetParams - DA.live validation', () => {
 
         expect(extractResetParams(project, mockPackages)).toStrictEqual({
             success: false,
-            error: 'Invalid daLiveSite: must contain only alphanumeric characters, hyphens, and underscores',
+            error: 'The DA.live site "da/site" can only have letters, numbers, hyphens and underscores.',
             code: CONFIG_INVALID,
         });
     });
@@ -439,7 +440,7 @@ describe('resolveStorefrontConfig', () => {
 
 describe('assertValidGitHubSlug', () => {
     it.each(['acme', 'Acme-Demo_01', '_'])('accepts %s', (value) => {
-        expect(() => assertValidGitHubSlug(value, 'repoOwner')).not.toThrow();
+        expect(() => assertValidGitHubSlug(value, plain('The GitHub owner'))).not.toThrow();
     });
 
     it.each([
@@ -448,8 +449,8 @@ describe('assertValidGitHubSlug', () => {
         ['a bad character in the middle', 'ac me'],
         ['an empty value', ''],
     ])('rejects %s (%s) naming the field', (_label, value) => {
-        expect(() => assertValidGitHubSlug(value, 'daLiveOrg')).toThrow(
-            'Invalid daLiveOrg: must contain only alphanumeric characters, hyphens, and underscores',
+        expect(() => assertValidGitHubSlug(value, plain('The DA.live organization'))).toThrow(
+            `The DA.live organization "${value}" can only have letters, numbers, hyphens and underscores.`,
         );
     });
 });

@@ -304,7 +304,11 @@ describe('when the template deletes a file', () => {
     it('the local copy stops the same way on an entry nothing recorded', async () => {
         const { outcome, copy } = await applyInLocalCopy([{ id: 'cards' }, TABS, { id: 'hero' }]);
 
-        expect(outcome).toEqual({ kind: 'failed', reason: expect.stringContaining('deletes component-definition.json') });
+        expect(outcome).toEqual({
+            kind: 'failed',
+            reason: expect.stringContaining('deletes component-definition.json'),
+            said: expect.stringContaining('deletes component-definition.json'),
+        });
         expect(fs.existsSync(path.join(copy, DEFINITION))).toBe(true);
     }, REAL_GIT_TIMEOUT_MS);
 

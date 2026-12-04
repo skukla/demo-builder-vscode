@@ -133,7 +133,7 @@ describe('toIntegrationCards', () => {
         });
     });
 
-    // Untested until iteration 2 of the verify loop, which proved it by reverting
+    // Untested until iteration 2 of the verify loop (2026-08-15), which proved it by reverting
     // `kindLabel: KIND_LABELS[row.kind]` to `kindLabel: row.kind` and watching all
     // 1004 suites stay green. The labels must match the dashboard's word for word:
     // both surfaces name the same four things, and `kindLabel` is what a detail

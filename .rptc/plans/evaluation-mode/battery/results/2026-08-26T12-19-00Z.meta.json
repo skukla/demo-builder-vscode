@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-08-26T12-19-00Z",
-  "serving": "feature/evaluation-mode-dry-run@a9d99b76b+ built 2026-08-26T03:18:24.720Z",
+  "serving": "feature/evaluation-mode-dry-run@82ad67a33+ built 2026-08-26T03:18:24.720Z",
   "promptCount": 10,
   "allowlist": 46,
   "cache": "unspecified",

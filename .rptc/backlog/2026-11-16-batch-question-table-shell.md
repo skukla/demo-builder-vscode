@@ -28,5 +28,5 @@ three times.
 
 ## Shipped so far
 
-- 2026-11-23  Loop 2026-11-23: built (ef0ca5ae7, on loop/2026-11-23-backlog). BatchQuestionTable in projects-dashboard owns the wrapper, lead, capped scroll and Project head; the three windows pass columns and rows. 978 tests pass unchanged plus one new assertion (Reset draws no head with no datapack column; proven to fail when the head is forced). core BatchSaveTable considered and left (a different question, two features). Reviewed (opus, 2 low fixed); the stylesheet check's dynamic-class ceiling caught a template-string class and it is now cn().
-- 2026-11-23  docs(backlog): loop notes for PL-98; the report so far (`2305655a4`)
+- 2026-11-23  Loop 2026-11-23: built (513d57e48, on loop/2026-11-23-backlog). BatchQuestionTable in projects-dashboard owns the wrapper, lead, capped scroll and Project head; the three windows pass columns and rows. 978 tests pass unchanged plus one new assertion (Reset draws no head with no datapack column; proven to fail when the head is forced). core BatchSaveTable considered and left (a different question, two features). Reviewed (opus, 2 low fixed); the stylesheet check's dynamic-class ceiling caught a template-string class and it is now cn().
+- 2026-11-23  docs(backlog): loop notes for PL-98; the report so far (`f6dfea505`)

@@ -1,30 +1,22 @@
 /**
- * Default AI prompts — seeded once into the global prompt store.
- *
- * The prompt library has no source seed: entries are user-created and live in
- * globalState (pinned/global scope) or the project manifest (project scope). To
- * ship a ready-made recipe in every project's library, we seed it once into the
- * GLOBAL store at activation. Global prompts surface across every project (that
- * is the store's whole purpose), so existing projects get it too — no per-project
- * write, no creation-flow change.
+ * What the prompt library holds from the start: the built-in prompts, seeded once, and the prompts
+ * project files still hold from before beta.154 (AI-85).
  *
  * Seeding is guarded by a per-id ledger: each default is recorded after its first
  * seed and never re-added. So a user who deletes a starter prompt keeps it
  * deleted, and new defaults can ship in a later release without disturbing
- * prompts already in the store. Reuses the existing global store + merge — the
- * CRUD/read paths treat a seeded prompt as an ordinary global prompt.
+ * prompts already in the store. From then on a seeded prompt is one of the SC's own.
  */
 
-import { GLOBAL_AI_PROMPTS_KEY } from '../handlers/aiHandlers';
 import { DRAFT_BLOCK_EXAMPLES_PROMPT } from './draftBlockExamplesPrompt';
+import { movePromptsFromProjects, readAiPrompts, writeAiPrompts, type PromptState } from '@/core/state/aiPromptStore';
 import type { AiPrompt } from '@/types/base';
 
 /** globalState key holding the ids of defaults already seeded (the dedup ledger). */
 export const SEEDED_DEFAULT_PROMPT_IDS_KEY = 'demoBuilder.ai.seededDefaultPromptIds';
 
 /**
- * Built-in starter prompts. Pinned, because the scope rule stores pinned prompts
- * in the global store (visible in every project). The create-eds-project prompt
+ * Built-in starter prompts. Pinned, so they are shown first. The create-eds-project prompt
  * pairs with the create-eds-project skill written into each project's
  * `.claude/skills/`.
  */
@@ -49,10 +41,18 @@ export const DEFAULT_AI_PROMPTS: readonly AiPrompt[] = [
     DRAFT_BLOCK_EXAMPLES_PROMPT,
 ];
 
-/** Minimal structural view of `vscode.Memento` — keeps the seeder vscode-free and unit-testable. */
-interface GlobalStateLike {
-    get<T>(key: string, defaultValue: T): T;
-    update(key: string, value: unknown): Thenable<void>;
+/**
+ * Fill the prompt library at start-up. Awaited there, so it is whole the first time it is opened.
+ *
+ * @param globalState - extension storage
+ * @param projects - where the projects are listed
+ */
+export async function fillPromptLibrary(
+    globalState: PromptState,
+    projects: { getAllProjects(): Promise<Array<{ path: string }>> },
+): Promise<void> {
+    await seedDefaultAiPrompts(globalState);
+    await movePromptsFromProjects(globalState, (await projects.getAllProjects()).map((project) => project.path));
 }
 
 /**
@@ -62,19 +62,19 @@ interface GlobalStateLike {
  * a ledger and never re-added (so a deleted starter prompt stays deleted), and a
  * default whose id already exists in the store is ledgered without duplicating it.
  */
-export async function seedDefaultAiPrompts(globalState: GlobalStateLike): Promise<void> {
+export async function seedDefaultAiPrompts(globalState: PromptState): Promise<void> {
     const seededIds = globalState.get<string[]>(SEEDED_DEFAULT_PROMPT_IDS_KEY, []);
     const unseeded = DEFAULT_AI_PROMPTS.filter(p => !seededIds.includes(p.id));
     if (unseeded.length === 0) {
         return;
     }
 
-    const existing = globalState.get<AiPrompt[]>(GLOBAL_AI_PROMPTS_KEY, []);
+    const existing = readAiPrompts(globalState);
     const existingIds = new Set(existing.map(p => p.id));
     const toAdd = unseeded.filter(p => !existingIds.has(p.id));
 
     if (toAdd.length > 0) {
-        await globalState.update(GLOBAL_AI_PROMPTS_KEY, [...existing, ...toAdd]);
+        await writeAiPrompts(globalState, [...existing, ...toAdd]);
     }
     // Ledger every unseeded id — including any skipped because the user already
     // had that id — so we never retry the seed on a later activation.

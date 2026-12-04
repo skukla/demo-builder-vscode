@@ -16,8 +16,10 @@
 
 import type * as vscode from 'vscode';
 import { compareCommits } from './githubApiClient';
+import { saveOnFreshRead } from '@/core/state/workingProjectStateManager';
 import { readLkgSha } from '@/features/eds/services/patches/lkgReader';
 import {
+    readBoilerplateBase,
     resolveBoilerplateBase,
     writeBoilerplateBase,
     type BoilerplateBase,
@@ -25,6 +27,7 @@ import {
 } from '@/features/updates/services/boilerplateBase';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
+import type { StateManager } from '@/types/state';
 
 /** One storefront whose Adobe code can move from `base.commit` to `tested`. */
 export interface BoilerplateUpdate {
@@ -38,8 +41,8 @@ export interface BoilerplateCheckDeps {
     secrets: vscode.SecretStorage;
     logger: Logger;
     github: BoilerplateGitHub;
-    /** Saves a project whose base was just found. */
-    save(project: Project): Promise<void>;
+    /** Where the base just found for a project is saved. */
+    stateManager: StateManager;
     /** The pointer read; the patches repo's in production. */
     readTested?: typeof readLkgSha;
     /** GitHub's compare; the REST one in production. */
@@ -70,7 +73,12 @@ async function checkOne(project: Project, deps: BoilerplateCheckDeps): Promise<B
     const { base } = lookup;
     if (!lookup.recorded) {
         writeBoilerplateBase(project, base);
-        await deps.save(project);
+        await saveOnFreshRead(deps.stateManager, project.path, (fresh) => {
+            // An update that ran meanwhile recorded a newer one.
+            if (readBoilerplateBase(fresh)) return false;
+            writeBoilerplateBase(fresh, base);
+            return true;
+        });
     }
     const tested = await (deps.readTested ?? readLkgSha)(base.lkgSource, logger);
     if (!tested) {

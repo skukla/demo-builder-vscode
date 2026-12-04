@@ -10,7 +10,9 @@
  */
 
 import * as vscode from 'vscode';
+import { failedInWords } from './failedInWords';
 import { handleRequestStatus } from './statusHandlers';
+import { plain } from '@/core/utils/plainText';
 import { privatePackNote } from '@/features/data-installer/handlers/privatePackPrompt';
 import { ErrorCode } from '@/types/errorCodes';
 import { MessageHandler } from '@/types/handlers';
@@ -25,7 +27,7 @@ import { MessageHandler } from '@/types/handlers';
 export const handleEditProject: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { extractSettingsFromProject } = await import(
@@ -63,12 +65,12 @@ export const handleEditProject: MessageHandler = async (context) => {
 export const handleRenameProject: MessageHandler<{ newName: string }> = async (context, data) => {
     const newName = data?.newName;
     if (!newName) {
-        return { success: false, error: 'New name is required', code: ErrorCode.CONFIG_INVALID };
+        return { success: false, error: plain('New name is required'), code: ErrorCode.CONFIG_INVALID };
     }
 
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { renameProjectCore } = await import(
@@ -96,7 +98,7 @@ export const handleExportProjectSettings: MessageHandler<{
 }> = async (context, data) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { exportProjectSettingsToFile } = await import(
@@ -108,13 +110,6 @@ export const handleExportProjectSettings: MessageHandler<{
         const packNote = await privatePackNote(context, project);
         return { success: true, data: { ...result, ...(packNote ? { packNote } : {}) } };
     } catch (error) {
-        context.logger.error(
-            '[Dashboard] Failed to export project settings',
-            error instanceof Error ? error : undefined,
-        );
-        return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Failed to export project settings',
-        };
+        return failedInWords(context, plain('Failed to export project settings'), error);
     }
 };

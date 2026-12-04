@@ -21,6 +21,7 @@ jest.mock('@/core/ui/utils/vscode-api', () => ({
 // Below the mock on purpose: `jest.mock` hoists above this file's imports only.
 import { StepContentArea } from '@/features/project-creation/ui/steps/projectCreationStepContent';
 import { StepFooterArea } from '@/features/project-creation/ui/steps/projectCreationStepFooter';
+import { plain } from '@/core/utils/plainText';
 
 const PAUSED: CreationProgress = {
     currentOperation: 'Installing Release Save Test 2',
@@ -29,7 +30,7 @@ const PAUSED: CreationProgress = {
     logs: [],
     position: { index: 8, total: 11 },
     pause: {
-        reason: 'A category already uses this web address.',
+        reason: plain('A category already uses this web address.'),
         actions: ['Fix with AI', 'Check Again'],
         canSkip: true,
     },

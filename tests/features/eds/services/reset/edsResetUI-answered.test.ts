@@ -15,6 +15,7 @@ import {
     vscode,
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -212,7 +213,7 @@ describe('resetEdsProjectWithUI — within an Edit', () => {
 
     it('raises no result toast: the Edit reports the outcome', async () => {
         await run(
-            { success: false, error: 'pipeline died' },
+            { success: false, error: plain('pipeline died') },
             { withinEdit: { report: jest.fn() } }
         );
 
@@ -303,7 +304,7 @@ describe('resetEdsProjectWithUI — answered by a batch', () => {
     it('carries the content-kept line on a failure, and on the failure thrown after the datapack step', async () => {
         const demo = (): Project => ({ ...withPack(), demo: makeAddedDemo() });
         const options = { githubAppService: fakeGitHubAppService, meshDeps, context: createContext(), withinEdit: { report: jest.fn() }, repoOperations: { getRepository: jest.fn() } };
-        mockedReset.mockResolvedValueOnce({ success: false, error: 'pipeline died' });
+        mockedReset.mockResolvedValueOnce({ success: false, error: plain('pipeline died') });
 
         const failed = await resetEdsProjectWithUI({ ...options, project: demo() });
         mockedReset.mockRejectedValueOnce(new Error('pipeline died'));

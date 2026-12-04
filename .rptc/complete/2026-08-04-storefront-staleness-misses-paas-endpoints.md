@@ -36,7 +36,7 @@ Nothing errors — the user sees a storefront pointed at the wrong backend.
    `STOREFRONT_CONFIG_ENV_VARS`. That is the fix; everything below is the durable part.
 2. **Derive one list from the other, or test that they match.** Two hand-maintained lists over
    one schema will diverge again — this is the shape the
-   `architecture-duplication-scan` calibration (`4897b8d4`) was written to catch. Preferred:
+   `architecture-duplication-scan` calibration (`59b39ea5`) was written to catch. Preferred:
    `configGenerator` exports the keys it reads per backend and the detector consumes them.
    Minimum: a test that fails when a key read by the generator is absent from the watch list.
 3. Audit the rest of both lists in the same pass — the endpoints are the two found, not

@@ -14,6 +14,7 @@
 
 import type { RepoInfo } from '../handlers/storefrontSetup/storefrontSetupTypes';
 import { GITHUB_APP_INSTALL_URL, type GitHubAppService } from './github/githubAppService';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -91,7 +92,7 @@ export type AppInstallationOutcome =
 /**
  * The reason the code endpoint (`POST admin.hlx.page/code/...`) gives in its
  * `x-error` when the AEM Code Sync App does not cover the repository. Read from a
- * live 400 on skukla/kukla-tailspin, 2026-09-30 (EDS-23): the full header is
+ * live 400 on skukla/acme-tailspin, 2026-09-30 (EDS-23): the full header is
  * `[admin] github bot not installed on repository.` — matched without the prefix
  * and the full stop so a re-worded wrapper around it still counts.
  */
@@ -117,11 +118,8 @@ export function isAppNotOnRepositoryError(message: string): boolean {
  * @param repo - repository name
  * @returns the message, with the install page linked
  */
-export function buildAppNotOnRepositoryMessage(owner: string, repo: string): string {
-    return (
-        `The AEM Code Sync GitHub App is not on ${owner}/${repo}, so its code cannot reach ` +
-        `the CDN. Add the repository to the App at ${GITHUB_APP_INSTALL_URL}, then publish again.`
-    );
+export function buildAppNotOnRepositoryMessage(owner: string, repo: string): PlainText {
+    return plainLine`The AEM Code Sync GitHub App is not on ${plainName(`${owner}/${repo}`)}, so its code cannot reach the CDN. Add the repository to the App at ${plain(GITHUB_APP_INSTALL_URL)}, then publish again.`;
 }
 
 /**
@@ -329,8 +327,9 @@ function statusProbe(
  * Build the user-facing error for an undetermined App check.
  *
  * Read mid-setup by someone who wants to get unstuck, so: what failed, what to
- * do, nothing else. The two cases need different advice — a rejected sign-in is
- * fixed by re-authorizing, an unreachable service is not.
+ * do, nothing else. The cases need different advice: a rejected sign-in (401, 403) is
+ * fixed by re-authorizing, an AEM that is down or busy by waiting (EDS-87), and an
+ * unreachable one by the connection.
  *
  * The closing "Reinstalling the app won't help" earns its place: the failure
  * this replaces sent a user through eleven reinstalls, and it is the last thing
@@ -341,34 +340,29 @@ export function buildUndeterminedAppCheckError(
     httpStatus?: number,
     noCredential?: boolean,
     codeStatus?: number,
-): string {
-    const repo = `${repoInfo.repoOwner}/${repoInfo.repoName}`;
+): PlainText {
+    const repo = plainName(`${repoInfo.repoOwner}/${repoInfo.repoName}`);
 
     // AEM DID answer — with an inner 400, which reads the same whether or not the
     // App covers the repository (EDS-23). Not a connection problem.
     if (codeStatus === 400) {
-        return (
-            `AEM's status check cannot tell whether AEM Code Sync is on ${repo} (code status ` +
-            `400). Storefront setup confirms it when it publishes the code.`
-        );
+        return plainLine`AEM's status check cannot tell whether AEM Code Sync is on ${repo}. Storefront setup confirms it when it publishes the code.`;
     }
 
     if (noCredential) {
-        return `Couldn't verify AEM Code Sync for ${repo} — you're not signed in to GitHub. `
-            + `Sign in on the Storefront step, then re-run setup.`;
+        return plainLine`Couldn't verify AEM Code Sync for ${repo} — you're not signed in to GitHub. Sign in on the Storefront step, then re-run setup.`;
     }
 
-    if (httpStatus === undefined) {
-        return (
-            `Couldn't verify AEM Code Sync for ${repo} — no response from AEM. ` +
-            `Check your connection and re-run setup.`
-        );
+    // AEM can refuse or fail outright, or inside an answer of its own: the advice is the same.
+    const status = httpStatus ?? codeStatus;
+    if (status === undefined) {
+        return plainLine`Couldn't verify AEM Code Sync for ${repo} — no response from AEM. Check your connection and re-run setup.`;
     }
 
-    return (
-        `Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in ` +
-        `(HTTP ${httpStatus}). Select "Change" beside your GitHub account on the ` +
-        `Storefront step, then re-run setup. Reinstalling the app won't help.`
-    );
+    if (status !== 401 && status !== 403) {
+        return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM couldn't answer. Wait a minute, then re-run setup. Reinstalling the app won't help.`;
+    }
+
+    return plainLine`Couldn't verify AEM Code Sync for ${repo} — AEM rejected your GitHub sign-in. Select "Change" beside your GitHub account on the Storefront step, then re-run setup. Reinstalling the app won't help.`;
 }
 

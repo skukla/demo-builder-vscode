@@ -97,9 +97,10 @@ const ceilings = [...ceilSrc.matchAll(/(\w+):\s*\{[^}]*?bytes:\s*([\d_]+)/g)].ma
 const ceilingByTool = new Set(ceilings.map((c) => c.tool));
 
 // A tool is COVERED by a ceiling or by an explicit exemption (a response that is a
-// fixed short status by construction). Counting ceilings alone reports a ~50%
-// boundedness that is simply wrong — 39 of the 46 descriptor tools are exempt on
-// purpose, and the exemption is listed per-tool so a new tool cannot join silently.
+// fixed short status by construction). Counting ceilings alone reported a ~50%
+// boundedness on 2026-08-24 that was simply wrong — that day, 39 of the 46 descriptor tools were
+// exempt on purpose, and the exemption is listed per-tool so a new tool cannot join
+// silently.
 const sizeTest = read(path.join(ROOT, 'tests/features/ai/server/responseSize.test.ts'));
 const exemptBlock = /const EXEMPT = new Set\(\[([\s\S]*?)\]\)/.exec(sizeTest);
 const exempt = new Set(
