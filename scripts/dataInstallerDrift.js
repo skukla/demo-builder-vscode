@@ -45,6 +45,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { shapeDrift, checkEndpoint: coreCheckEndpoint } = require('./lib/driftCore');
+const { vscodeSetting } = require('./lib/localSettings');
 const { recordRun } = require('./lib/pipelineLast');
 
 const FIXTURES = path.join(__dirname, '..', 'tests', 'fixtures', 'data-installer');
@@ -190,7 +191,8 @@ function readOrgCode() {
 }
 
 /**
- * The base URL to probe, from `DATA_INSTALLER_API_BASE_URL`.
+ * The base URL to probe: `DATA_INSTALLER_API_BASE_URL`, else the address this machine's own
+ * VS Code settings give the extension.
  *
  * This read the SHIPPED DEFAULT of `demoBuilder.dataInstaller.apiBaseUrl` until
  * 2026-08-16. That default is now permanently empty — the bundled value was a
@@ -200,15 +202,18 @@ function readOrgCode() {
  * "Failed to parse URL": loudly, but for the wrong reason, and with no way to
  * ever pass.
  *
- * So the endpoint comes from the environment, which is where a value that must
- * not live in the repo belongs. Empty is refused rather than returned — an empty
- * base is exactly the failure this replaced.
+ * Both places are outside the repo, where a value that must not be committed belongs.
+ * Empty is refused rather than returned — an empty base is exactly the failure this replaced.
+ *
+ * @param {(key: string) => string | undefined} [setting] for tests
  */
-function readBaseUrl() {
-    const configured = (process.env.DATA_INSTALLER_API_BASE_URL ?? '').trim();
+function readBaseUrl(setting = vscodeSetting) {
+    const configured =
+        (process.env.DATA_INSTALLER_API_BASE_URL ?? '').trim() ||
+        setting('demoBuilder.dataInstaller.apiBaseUrl');
     if (!configured) {
         throw new Error(
-            'no endpoint to probe: set DATA_INSTALLER_API_BASE_URL to the Data Installer API base URL',
+            'no endpoint to probe: set demoBuilder.dataInstaller.apiBaseUrl in VS Code, or DATA_INSTALLER_API_BASE_URL',
         );
     }
     return configured.replace(/\/$/, '');

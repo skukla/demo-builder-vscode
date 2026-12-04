@@ -37,6 +37,7 @@
  */
 import { spawnSync } from 'child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { createRequire } from 'module';
 import { dirname } from 'path';
 
 import { runBounded } from './boundedRun.mjs';
@@ -51,7 +52,8 @@ const arg = (name, fallback) => {
     const i = process.argv.indexOf(name);
     return i === -1 ? fallback : process.argv[i + 1];
 };
-const MINUTES = Number(arg('--minutes', '480'));
+const NIGHT_MINUTES = 480;
+const MINUTES = Number(arg('--minutes', NIGHT_MINUTES));
 const LIMIT = Number(arg('--limit', '0'));
 const PER_MODULE_MIN = Number(arg('--timeout-min', '12'));
 const REDO = process.argv.includes('--redo');
@@ -288,6 +290,14 @@ async function main() {
     );
     console.log(`now pinned: ${pinned().size}${all ? ` of ${all.length} included` : ''}`);
     console.log(`log: ${LOG}`);
+
+    // The periodic check is the stale list to its end, or a full night of it; the release check
+    // reads this date (PL-107). A trial run, or a night that measured nothing, is not.
+    const finished = i === queue.length || MINUTES >= NIGHT_MINUTES;
+    const measured = tally.measured > 0 || queue.length === 0;
+    if (STALE && !ONLY && !LIMIT && finished && measured) {
+        createRequire(import.meta.url)('./lib/pipelineLast.js').recordRun('mutation-re-measure');
+    }
 }
 
 await main();

@@ -21,8 +21,10 @@ periodic:
   sweep:                { budget: 3 releases or 30 days, last: 2026-12-04 }
   test-divergence-scan: { budget: 3 releases or 30 days, last: 2026-11-21 }
   eds-drift:            { budget: 3 releases or 30 days }
-  data-installer-drift: { budget: 3 releases or 30 days }
-  battery:              { budget: 3 releases or 30 days }
+  data-installer-drift: { budget: 3 releases or 30 days, last: 2026-12-04 }
+  battery:              { budget: 3 releases or 30 days, last: 2026-12-04 }
+  test-strategy-scan:   { budget: 3 releases or 30 days, last: 2026-12-04 }
+  mutation-re-measure:  { budget: 3 releases or 30 days }
 repo_hooks: .githooks
 backlog:
   commit_trailer: required
@@ -75,7 +77,6 @@ tools:
   plain_words: { run: node scripts/plainWords.mjs, about: "Demo Builder's failure words (PL-124). Subcommands: help, scan, ledger-sync, gaps [FILE], split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain...", listed: false, copy: false }
   program_metrics: { run: node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs, about: "the convergence program's impact meter — one dated snapshot; impact is the diff between two", listed: false, copy: false }
   craft_census: { run: node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs, about: "every suite classified against the accepted test-craft patterns and double styles (ADR-016)", listed: false, copy: false }
-  test_census: { run: node .rptc/plans/pattern-conformance-audit/harness/test-census.mjs, about: "for each ADR-015 queue file, can its tests OBJECT to a bad refactor, or would they pass regardless", listed: false, copy: false }
   classify: { run: node .rptc/plans/pattern-conformance-audit/harness/classify.mjs, about: "fills the audit ledger with one verdict per (unit, pattern)", listed: false, copy: false }
   webview_visual_baseline: { run: bash .claude/skills/webview-visual-baseline/serve.sh, about: "computed-style fingerprint of every webview — the baseline that makes an ADR-018 CSS change provable. `serve.sh` is the ONE launcher (--build/--restage/--sto...", listed: false, copy: false }
   sweep: { run: npm run sweep, about: "Every scripted periodic check, from the registry. About 15 minutes: start it with job_start", listed: false, copy: false }
@@ -83,7 +84,6 @@ tools:
   battery: { run: bash .rptc/plans/evaluation-mode/battery/sweep.sh, about: "The full prompt battery: tier 1, skills, tier 2, coverage gates. Needs a live dev host; minutes, so job_start", listed: false, copy: false }
   battery_run: { run: node .rptc/plans/evaluation-mode/battery/run.mjs, about: "Run battery prompts; pass --only id,id or --tier2. Needs a live dev host", listed: false, copy: false }
   mcp_probe: { run: node .claude/skills/mcp-live-probe/probe.mjs, about: "Talk to the running MCP server: info, wait [commit], list, schema <tool>, call <tool> <json>", listed: false }
-  check_ledger: { run: node .rptc/plans/pattern-conformance-audit/harness/check-ledger.mjs, about: "Every src file has an adjudicated dependency-injection verdict (test-strategy-scan)", listed: false }
   node_resolve_check: { run: npm run node:resolve -- --check, about: "The Node version Demo Builder ships on still matches every component (cut-release precondition)", listed: false }
   docs_tools: { run: npm run docs:tools, about: "Regenerate docs/systems/mcp-tools.md from the tool registrations", listed: false, copy: false }
   block_examples: { run: node scripts/block-examples/tool.mjs, about: "render [--only a,b]: run the block-example render check, log kept in a file, counts and failures printed; cache: list the GitHub files it has read", listed: false, copy: false }

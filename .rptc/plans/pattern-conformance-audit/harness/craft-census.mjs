@@ -32,6 +32,7 @@
  */
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 
 const HARNESS = new URL('.', import.meta.url).pathname;
 const ROOT = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' }).trim();
@@ -117,4 +118,11 @@ for (const fl of Object.keys(detectors)) {
         console.log(`-- ${fl}:`);
         for (const h of hits) console.log('   ', h.unit);
     }
+}
+console.log('every suite by name: craft-census.json, beside this script (not committed)');
+
+// The release check reads this date (PL-107). `program-metrics` runs the census for its numbers
+// and shows nobody the output, so it passes `--no-date`.
+if (!process.argv.includes('--no-date')) {
+    createRequire(import.meta.url)(`${ROOT}/scripts/lib/pipelineLast.js`).recordRun('test-strategy-scan');
 }

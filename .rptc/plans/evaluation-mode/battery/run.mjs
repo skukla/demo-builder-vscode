@@ -331,6 +331,13 @@ function currentProjectMeta() {
     }
 }
 const currentProject = currentProjectMeta();
+// With none open, an agent started at the projects root rightly asks "which project?" and the
+// run scores that as a miss. On 2026-12-04 four of the first seven prompts did, all hits before.
+if (!TIER2 && !currentProject && PROMPTS.some((p) => !p.cwd)) {
+    console.error('No project is open in Demo Builder, so the battery did not run.');
+    console.error('Open one with a real storefront and Commerce store, and run it again.');
+    process.exit(1);
+}
 if (currentProject === 'Battery Scratch') {
     console.log('  WARNING: the current project is Battery Scratch (no real backend).');
     console.log('           Data-dependent prompts will answer for an empty shell.\n');
@@ -574,7 +581,7 @@ try {
 } finally {
     if (tier2Token) {
         const { restore } = await import('./tier2-harness.mjs');
-        const notes = restore();
+        const notes = await restore();
         console.log('\n=== TIER-2 RESTORE (read this FIRST) ===');
         for (const n of notes) console.log('  ' + n);
         if (notes.some((n) => n.includes('tier2 RED:'))) {

@@ -373,11 +373,13 @@ describe('modeFindings', () => {
  * `readBaseUrl` had NO test of its own, which is how a function could be broken
  * by an unrelated security fix and stay broken silently.
  *
- * The env var is the fix because the value must not live in the repo. It is the
- * same place a local operator or CI already puts an endpoint.
+ * The value must not live in the repo, so it comes from the environment or from the VS Code
+ * setting the extension itself reads (PL-107). Each test hands the settings in, so the
+ * answer never depends on the machine it runs on.
  */
 describe('readBaseUrl', () => {
     const KEY = 'DATA_INSTALLER_API_BASE_URL';
+    const unset = () => undefined;
     const original = process.env[KEY];
 
     afterEach(() => {
@@ -388,7 +390,17 @@ describe('readBaseUrl', () => {
     it('reads the endpoint from the environment', () => {
         process.env[KEY] = 'https://example.test/api/v1/web/data-installer-api';
 
-        expect(readBaseUrl()).toBe('https://example.test/api/v1/web/data-installer-api');
+        expect(readBaseUrl(() => 'https://setting.test')).toBe(
+            'https://example.test/api/v1/web/data-installer-api'
+        );
+    });
+
+    it('reads the VS Code setting when the environment has none', () => {
+        delete process.env[KEY];
+        const setting = jest.fn().mockReturnValue('https://setting.test/api/');
+
+        expect(readBaseUrl(setting)).toBe('https://setting.test/api');
+        expect(setting).toHaveBeenCalledWith('demoBuilder.dataInstaller.apiBaseUrl');
     });
 
     it('strips a trailing slash, so callers can join with one', () => {
@@ -401,12 +413,12 @@ describe('readBaseUrl', () => {
     it('refuses when nothing is set, rather than returning an empty string', () => {
         delete process.env[KEY];
 
-        expect(() => readBaseUrl()).toThrow(/DATA_INSTALLER_API_BASE_URL/);
+        expect(() => readBaseUrl(unset)).toThrow(/DATA_INSTALLER_API_BASE_URL/);
     });
 
     it('refuses an empty env var too', () => {
         process.env[KEY] = '';
 
-        expect(() => readBaseUrl()).toThrow(/DATA_INSTALLER_API_BASE_URL/);
+        expect(() => readBaseUrl(unset)).toThrow(/DATA_INSTALLER_API_BASE_URL/);
     });
 });

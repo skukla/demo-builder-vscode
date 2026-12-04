@@ -13,9 +13,9 @@ set_project_pinned
 #
 # Wave 2 — act on the CURRENT project, which is battery-scratch because the
 # agent runs inside its folder (setup() THROWS if the connection is not scoped to it):
-#   save_ai_prompt (unpinned): writes the current project's manifest
-#     (aiHandlers 'save-ai-prompt'; pinned:true would write the owner's
-#     GLOBAL prompts — the prompt text pins pinned:false).
+#   save_ai_prompt: the exception. It writes the owner's prompt library, one
+#     list for every project (aiPromptHandlers.ts, AI-85). The harness deletes
+#     the one prompt it asks for, by id, when the run ends.
 #   export_project_settings: writes ONE file inside the project dir, which
 #     never carries a credential (createExportSettings).
 #   rename_project: folder + state move via renameProjectCore, current

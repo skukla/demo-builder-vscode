@@ -58,7 +58,7 @@ m.archExemptionRows =
     m.archExemptions.commandBase + m.archExemptions.typesPurity + m.archExemptions.hookRefs;
 
 // ── Test-double styles + craft flags (from the craft census, re-run live) ───
-sh(`node ${HARNESS}/craft-census.mjs > /dev/null 2>&1 || true`);
+sh(`node ${HARNESS}/craft-census.mjs --no-date > /dev/null 2>&1 || true`);
 const craft = JSON.parse(readFileSync(`${HARNESS}/craft-census.json`, 'utf8'));
 m.suites = craft.rows.length;
 m.doubleStyles = craft.rows.reduce((a, r) => ((a[r.doubleStyle] = (a[r.doubleStyle] ?? 0) + 1), a), {});

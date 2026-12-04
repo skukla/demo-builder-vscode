@@ -98,11 +98,6 @@ const RUNNERS: readonly ToolboxTool[] = [
         about: 'Talk to the running MCP server: info, wait [commit], list, schema <tool>, call <tool> <json>',
     },
     {
-        name: 'check_ledger',
-        run: 'node .rptc/plans/pattern-conformance-audit/harness/check-ledger.mjs',
-        about: 'Every src file has an adjudicated dependency-injection verdict (test-strategy-scan)',
-    },
-    {
         name: 'node_resolve_check',
         run: 'npm run node:resolve -- --check',
         about: 'The Node version Demo Builder ships on still matches every component (cut-release precondition)',

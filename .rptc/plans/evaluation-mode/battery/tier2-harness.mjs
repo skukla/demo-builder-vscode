@@ -6,7 +6,7 @@
  *
  * Tier-2 agents run INSIDE the scratch folder, and the extension scopes a
  * connection to the project folder its session started in (connectionScope.ts,
- * since 2026-10-19). Nothing global moves, so nothing has to be put back.
+ * since 2026-10-19). The owner's open project never moves, so it never has to be put back.
  * Until 2026-11-21 this flipped the dashboard's current-project pointer through
  * set_current_project and read it back; once that tool became per-connection,
  * the read-back (a second connection) always disagreed and setup refused.
@@ -16,7 +16,9 @@
  *             scratch folder: get_current_project must answer battery-scratch,
  *             scoped to the session's directory. Anything else THROWS, because
  *             several of the allowed tools write to whatever project is current.
- *   restore:  reset the scratch content. Never throws; it reports.
+ *   restore:  reset the scratch content, and delete the prompt the save-prompt test left in the
+ *             owner's library, which is one list for every project (AI-85). Never throws; it
+ *             reports.
  */
 
 import { spawn } from 'node:child_process';
@@ -31,7 +33,9 @@ export const SCRATCH_NAME = 'battery-scratch';
 export const SCRATCH_DIR = join(PROJECTS, SCRATCH_NAME);
 /** The project config whose demo-builder entry starts the proxy, as run.mjs uses it. */
 const PROJECT_MCP = join(PROJECTS, 'bodea', '.mcp.json');
-const SCOPE_CHECK_TIMEOUT_MS = 60_000;
+const TOOL_CALL_TIMEOUT_MS = 60_000;
+/** The id the `t2-save-prompt` prompt in prompts.json asks for. */
+const SAVED_PROMPT_ID = 'battery-t2';
 
 /** The hand-curated tier-2 write list, one per cleared handler (see tier2-writes.txt). */
 export function tier2Writes() {
@@ -55,24 +59,30 @@ export function resetScratch() {
 }
 
 /**
- * What get_current_project answers for a session started in `cwd`, asked through the real
- * proxy (the route an agent's session takes, so the scope it reports is the one an agent
- * gets). Resolves the parsed tool answer; rejects on a timeout or a malformed reply.
+ * What a Demo Builder tool answers a session started in `cwd`, asked through the real proxy
+ * (the route an agent's session takes, so the scope is the one an agent gets). Resolves the
+ * parsed answer; rejects on a timeout or a malformed reply.
  */
-export function currentProjectSeenFrom(cwd) {
+function callTool(cwd, name, args = {}) {
     const server = JSON.parse(readFileSync(PROJECT_MCP, 'utf8')).mcpServers['demo-builder'];
     return new Promise((resolve, reject) => {
         const child = spawn(server.command, server.args, { cwd, env: { ...process.env, ...server.env } });
-        const timer = setTimeout(() => { child.kill(); reject(new Error('no answer from the proxy')); }, SCOPE_CHECK_TIMEOUT_MS);
+        const timer = setTimeout(() => { child.kill(); reject(new Error('no answer from the proxy')); }, TOOL_CALL_TIMEOUT_MS);
+        // A spawn that fails is an event, not an exception: unheard, it would end the run here.
+        child.on('error', (err) => { clearTimeout(timer); reject(err); });
         let buffered = '';
         child.stdout.on('data', (chunk) => {
             buffered += chunk;
             for (const line of buffered.split('\n').slice(0, -1)) {
-                const message = JSON.parse(line);
-                if (message.id !== 2) continue;
+                try {
+                    const message = JSON.parse(line);
+                    if (message.id !== 2) continue;
+                    resolve(JSON.parse(message.result.content[0].text));
+                } catch (err) {
+                    reject(err);
+                }
                 clearTimeout(timer);
                 child.kill();
-                try { resolve(JSON.parse(message.result.content[0].text)); } catch (err) { reject(err); }
             }
             buffered = buffered.slice(buffered.lastIndexOf('\n') + 1);
         });
@@ -81,7 +91,7 @@ export function currentProjectSeenFrom(cwd) {
             protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'battery-tier2', version: '1' },
         } });
         send({ jsonrpc: '2.0', method: 'notifications/initialized' });
-        send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_current_project', arguments: {} } });
+        send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } });
     });
 }
 
@@ -92,7 +102,7 @@ export function currentProjectSeenFrom(cwd) {
  */
 export async function setup() {
     resetScratch();
-    const seen = await currentProjectSeenFrom(SCRATCH_DIR);
+    const seen = await callTool(SCRATCH_DIR, 'get_current_project');
     if (seen.currentProject?.path !== SCRATCH_DIR || seen.scope !== 'session-directory') {
         throw new Error(
             `tier2 setup: a session in the scratch folder works on ${seen.currentProject?.path ?? 'no project'} `
@@ -104,16 +114,24 @@ export async function setup() {
 }
 
 /**
- * Reset scratch. Never throws — it reports; the CALLER prints the returned lines at the
- * TOP of the results (design acceptance: a silent bad restore is worse than no harness).
+ * Reset scratch and delete the saved prompt. Never throws — it reports; the CALLER prints the
+ * returned lines at the TOP of the results (design acceptance: a silent bad restore is worse
+ * than no harness).
  */
-export function restore() {
+export async function restore() {
     const notes = [];
     try {
         resetScratch();
         notes.push('tier2: scratch reset to fixture');
     } catch (err) {
         notes.push(`tier2 RED: scratch reset failed — ${err.message}`);
+    }
+    try {
+        const { aiPrompts } = await callTool(SCRATCH_DIR, 'delete_ai_prompt', { promptId: SAVED_PROMPT_ID, confirm: true });
+        if (aiPrompts.some((p) => p.id === SAVED_PROMPT_ID)) throw new Error('it is still in the list');
+        notes.push("tier2: the test prompt is out of the owner's prompt library");
+    } catch (err) {
+        notes.push(`tier2 RED: the prompt ${SAVED_PROMPT_ID} may still be in the owner's library — ${err.message}`);
     }
     // The repo must not accumulate scratch state: verify nothing outside the
     // scratch dir changed is the RUN's job (git status is the caller's world).

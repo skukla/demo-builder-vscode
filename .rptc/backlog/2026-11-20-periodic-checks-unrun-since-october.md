@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: high
-status: built
+status: active
 ---
 
 # Four periodic checks have no recorded run since at least October
@@ -35,8 +35,9 @@ transcript kept is from 2026-10-10, so "none" means none since then, not never:
 2. The two drift checks need the owner's credentials (`EDS_DRIFT_*` and the data-installer ones);
    run them with him.
 3. Make the answer readable without transcripts: give each periodic check a `last:` date the
-   freshness tool reads, as reflect and codebase-sweep have, so the release check refuses a cut
-   when one is overdue. The date must be written by running the check, never by hand.
+   freshness tool reads, as reflect and codebase-sweep have, so the release check names the
+   overdue ones and the `cut-release` skill holds the cut until they ran. The date must be written
+   by running the check, never by hand.
 
 ## Shipped so far
 
@@ -46,3 +47,6 @@ transcript kept is from 2026-10-10, so "none" means none since then, not never:
 - 2026-11-21  feat(pipeline): five periodic checks record their own last run (`3ba2303f7`)
 - 2026-11-21  fix(test-divergence-scan): an object handed into a shared builder is not a hand-rolled fake (`f477ce026`)
 - 2026-11-20  docs(backlog): file the pipeline review's Demo Builder items (`6337dc622`)
+- 2026-12-04  Open again: data-installer-drift ran 2026-12-04, every contract matches. Still never dated: eds-drift (needs a DA.live sign-in) and the battery (ran on 2026-11-21 in pieces; only sweep.sh in one go writes the date). Cause: each check wants its settings typed in by hand, and test-strategy-scan and the mutation re-measure have no date.
+- 2026-12-04  The checks find their own settings: data-installer:drift reads the VS Code setting, eds:drift takes the storefront published last and the gh token (only the DA.live token is typed in). test-strategy-scan is one census again (its other two parts were dead) and it and the mutation re-measure are periodic steps that write their own date. Still to run: eds-drift (DA.live sign-in) and one night of the mutation re-measure.
+- 2026-12-04  The battery ran on 2026-12-04: 115 of 116 prompts reached for the right tool, and the other read the storefront's own source, which its note accepts. It left its test prompt in the owner's prompt library (one list for every project since AI-85); the harness now deletes it by id at the end, seen live. Left: eds-drift (needs a DA.live sign-in) and one night of the mutation re-measure.

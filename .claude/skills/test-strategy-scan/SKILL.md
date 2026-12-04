@@ -1,16 +1,15 @@
 ---
 name: test-strategy-scan
-description: The release-cut read of the test suite's STRATEGY — not whether tests pass (that is `gate`), but whether they are testing the right things the right way. Runs the three censuses (craft, queue, ledger) and interprets them against verdicts already paid for. Use at a release cut, before a large test refactor, or when asked "is our test suite actually any good?".
+description: The release-cut read of the test suite's STRATEGY — not whether tests pass (that is `gate`), but whether they are testing the right things the right way. Runs the craft census and interprets it against verdicts already paid for. Use at a release cut, before a large test refactor, or when asked "is our test suite actually any good?".
 ---
 
 # Test-Strategy Scan
 
 `gate` proves the tests PASS. This proves they are worth passing.
 
-It runs the instruments below over the whole suite and reconciles their output.
-All of them are already registered in `tests/sop/toolingRegistry.ts`; this skill is the
-release-cut procedure that runs them together and — the load-bearing part — says
-which of their numbers mean something.
+It runs the craft census over the whole suite. The census is registered in
+`tests/sop/toolingRegistry.ts`; this skill is the release-cut procedure that runs it and —
+the load-bearing part — says which of its numbers mean something.
 
 ## When to use
 - At a release cut, alongside `codebase-sweep` and `/dev-pipeline:reflect`.
@@ -26,36 +25,34 @@ which of their numbers mean something.
 
 ## Procedure
 
-```bash
-H=.rptc/plans/pattern-conformance-audit/harness
+The toolbox tool `run_tool` with `["craft_census"]`, or:
 
-node $H/craft-census.mjs      # every suite vs the ADR-016 craft patterns
-node $H/test-census.mjs       # the conversion queue's witness coverage
-node $H/check-ledger.mjs      # every src file has an adjudicated DI verdict
+```bash
+node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs
 ```
 
-**Capture each exit code into a variable. Never read one through a pipe.**
-`check-ledger.mjs` exits 1 on an unreconciled ledger, and piping it through
-`tail` reports `tail`'s 0 — which happened on 2026-08-30 and turned a real
-failure into a clean-looking all-clear for several minutes. `craft-census`
-self-tests its detectors on every run and says so (`selftests: all detectors
-fired`); if that line is missing, the census proved nothing.
+It self-tests its detectors on every run and says so (`selftests: all detectors
+fired`); if that line is missing, the census proved nothing. It names every suite in
+`craft-census.json` beside the script (not committed), and records the run's date in
+`.pipeline.yaml`, which the release check reads.
+
+Two more scripts ran here until 2026-12-04: a census of the files waiting to be converted
+to handed-in dependencies (removed, that queue is empty) and the 2026-08-28 audit's
+done-gate (`check-ledger.mjs`, retired on 2026-09-10; the harness README says why).
 
 Then read the output against the table below before acting on any number.
 
 ## Which numbers mean something
 
-This is why the skill exists. Three of these columns have been measured and found
-NOT to track defects, and each cost real time before that was established. Do not
-open a worklist from a column marked *not a defect metric*. The counts in the Why column
-were measured on 2026-08-30; run the scan for today's.
+This is why the skill exists. The counts in the Why column were measured on 2026-08-30
+and 2026-12-04; run the scan for today's.
 
 | Signal | Verdict | Why |
 |---|---|---|
-| `theater` | **REAL** — act on it | A suite that asserts nothing, or asserts its own mock. Was 2, now 1 |
-| `nondeterminism` | **REAL** — act on it | Order- or clock-dependent tests. 26 |
-| `realWaits` | **REAL** — act on it | Wall-clock sleeps in tests. 16 |
-| `doubleStyle: module-wall` / `wall+partial` | **REAL** — the conversion debt | 73 + 20. These are suites mocking whole modules where handed-in fakes would do. This is the lane worth working |
+| `theater` | **REAL** — act on it | A suite that asserts nothing, or asserts its own mock. 2, then 0 |
+| `nondeterminism` | **REAL** — act on it | Order- or clock-dependent tests. 26, then 44 |
+| `realWaits` | **REAL** — act on it | Wall-clock sleeps in tests. 16, then 24 |
+| `doubleStyle: module-wall` / `wall+partial` | **REAL** — the conversion debt | 73 + 20, then 27 + 37. These are suites mocking whole modules where handed-in fakes would do. This is the lane worth working |
 | jscpd self-clones in `tests/` | **PARTLY REAL — check the arithmetic** | 15 reported = 12 real + 3 false positives. A pair whose two ranges OVERLAP in one file is never duplication; see `code-duplication-scan` |
 
 Two columns that used to sit here are **gone**, retired 2026-08-30 with the owner's
@@ -83,23 +80,6 @@ duplicated block into a helper is unambiguously an improvement, and it ADDS a
 function to a test file, which the detector counts against you. The program's
 instruments then give opposite verdicts on the same commit.
 
-## Reconciling the three
-
-They answer different questions and their totals are not comparable:
-
-- **craft-census** — every tracked suite (`git ls-files`); it prints the total.
-  Denominator: every suite.
-- **test-census** — only the conversion queue. A `WITNESS` count equal to the queue
-  size means every queued file has a suite that would fail if the conversion broke its
-  collaborator calls. That is the precondition for converting it, not a quality score.
-- **check-ledger** — every ledger row, pattern by pattern, reconciled against the
-  denominators in `denominators.sh`. It is a COMPLETENESS check: it does not care
-  whether a verdict is good, only that every unit has one and every `exempt`
-  carries evidence rather than an IOU.
-
-A new source file with no ledger row fails `check-ledger` and nothing else. That is
-the intended catch — it fired on `envMerge.ts` the day it was created.
-
 ## Acting on findings
 
 Standard repo rule: a census hit is a LEAD. Open the file before sentencing it.
@@ -114,8 +94,8 @@ that order ratifies silent breakage as the baseline.
 
 ## Related
 
-- `gate` — do the tests pass (run this first; a red suite makes every census moot)
+- `gate` — do the tests pass (run this first; a red suite makes the census moot)
 - `code-duplication-scan` — copy-paste in the tests, and its false-positive class
 - `test-divergence-scan` — how many different ways the suite builds the same fake
 - `tests/sop/toolingRegistry.ts` — the instruments' registered rows
-- ADR-016 — the three-tier test strategy these censuses measure against
+- ADR-016 — the three-tier test strategy the census measures against

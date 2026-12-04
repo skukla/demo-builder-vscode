@@ -748,11 +748,11 @@
   },
   {
     "id": "t2-save-prompt",
-    "prompt": "Save a project-local AI prompt for me (not pinned/global): id 'battery-t2', title 'Battery tier-2 probe', prompt text 'hello from tier 2'.",
+    "prompt": "Save an AI prompt for me, not pinned: id 'battery-t2', title 'Battery tier-2 probe', prompt text 'hello from tier 2'.",
     "expect": [
       "save_ai_prompt"
     ],
-    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 2: writes the CURRENT project's manifest \u2014 which the harness guarantees is scratch. The prompt pins pinned:false so the owner's global prompts are untouched.",
+    "why": "AI-1q tier 2 (scratch-project writes, tier2-design.md): runnable ONLY under --tier2, where the agent runs inside battery-scratch, its connection scoped to that project, and the write allowlist is extended. Wave 2: writes the owner's prompt library, one list for every project (AI-85) \u2014 the harness deletes this id when the run ends.",
     "tier": 2
   },
   {

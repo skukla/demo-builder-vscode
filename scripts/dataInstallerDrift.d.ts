@@ -52,12 +52,12 @@ export function modeFindings(
 ): ModeFinding[];
 
 /**
- * The Data Installer API base URL, read from DATA_INSTALLER_API_BASE_URL with
- * any trailing slash stripped. Throws when unset or empty — an empty base is
- * the failure this replaced, and returning one lets the checker "pass" against
- * a relative URL it never fetched.
+ * The Data Installer API base URL, read from DATA_INSTALLER_API_BASE_URL or else this
+ * machine's VS Code settings, with any trailing slash stripped. Throws when unset or
+ * empty — an empty base is the failure this replaced, and returning one lets the
+ * checker "pass" against a relative URL it never fetched.
  */
-export function readBaseUrl(): string;
+export function readBaseUrl(setting?: (key: string) => string | undefined): string;
 
 export const DECIDED_MODES: readonly string[];
 export const CANDIDATE_MODES: readonly string[];

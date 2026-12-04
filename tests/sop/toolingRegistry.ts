@@ -291,10 +291,10 @@ const JUDGEMENT: readonly Instrument[] = [
         id: 'test-strategy-scan',
         kind: 'skill',
         cadence: 'periodic',
-        what: "the release-cut read of the test suite's STRATEGY: runs the three censuses (craft, queue, ledger) together and says which of their columns actually track defects",
+        what: "the release-cut read of the test suite's STRATEGY: runs the craft census and says what its columns mean",
         runs: null,
         unwiredReason:
-            'guided review; it INTERPRETS three registered instruments rather than adding a check of its own, and three of their columns are known not to track defects',
+            'guided review; it INTERPRETS a registered instrument (craft-census) rather than adding a check of its own',
     },
     {
         id: 'agent-gap-scan',
@@ -511,7 +511,7 @@ const NPM_CHECKS: readonly Instrument[] = [
         runs: 'npm run eds:drift',
         writes: true,
         unwiredReason:
-            'needs interactive credentials; wired into CI it would fail on missing env and get disabled',
+            'needs a signed-in person (the DA.live token); wired into CI it would fail without one and get disabled',
     },
     {
         id: 'data-installer:drift',
@@ -521,7 +521,7 @@ const NPM_CHECKS: readonly Instrument[] = [
         what: 'datapack contract drift',
         runs: 'npm run data-installer:drift',
         writes: true,
-        unwiredReason: 'needs interactive credentials — same reason as eds:drift',
+        unwiredReason: 'needs a signed-in person (`aio login`); the same reason as eds:drift',
     },
     {
         id: 'plain:words',
@@ -607,7 +607,7 @@ const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
         runs: 'node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs',
         writes: true,
         unwiredReason:
-            'writes a dated snapshot + re-runs the censuses; run at program checkpoints, not on a schedule',
+            'writes a dated snapshot + re-runs the craft census; run at program checkpoints, not on a schedule',
     },
     {
         id: 'craft-census',
@@ -619,17 +619,6 @@ const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
         runs: 'node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs',
         writes: true,
         unwiredReason: 'writes craft-census.json',
-    },
-    {
-        id: 'test-census',
-        kind: 'rptc-instrument',
-        cadence: 'on-demand',
-        resultKind: 'report',
-        path: '.rptc/plans/pattern-conformance-audit/harness/test-census.mjs',
-        what: 'for each ADR-015 queue file, can its tests OBJECT to a bad refactor, or would they pass regardless',
-        runs: 'node .rptc/plans/pattern-conformance-audit/harness/test-census.mjs',
-        writes: true,
-        unwiredReason: 'writes test-census.json',
     },
     {
         id: 'classify',
