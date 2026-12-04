@@ -216,13 +216,37 @@ which lists every object the install made. It never removes by name.
   and the engine's runs open it to `reuse`: a GET the check made is answered from what it read,
   anything else reads Commerce. Any write through the project's client throws the kept reads away,
   and they last `CACHE_TTL.MEDIUM`. The check never reuses, so an Admin edit is always seen by the
-  next check. Debug Logs say "reusing what the changes check read from Commerce N s ago".
+  next check. Debug Logs say "reusing what the changes check read from Commerce N s ago". What keeps part of
+  the datapack in the store (DI-40) is read straight after with `reuse`, so the
+  uninstall reads afresh whatever that question had to read itself. Before anything of the SC's is deleted the engine reads Commerce itself (`freshCommerce`).
 - **An uninstall counts in one bare count** ("2,062 of 2,197", walk F131): each run's objects, and
   products as each Import API call deletes them (`bulkRemoval.ts` `deleted`).
 - **The check after an install reuses the read-back's products** (`verifyInstall.ts`). The read-back
   that records what an install wrote reads the products it wrote; the check, ten seconds later,
   reused to read all 2,048 again (14.8 s). A first install's check now reads no products. A
   reinstall that wrote nothing still reads them, since its read-back read none.
+- **An uninstall offers to remove everything** (DI-40, owner 2026-12-04). When things the SC added keep part
+  of the datapack in Commerce, the check reads them (`get-datapack-removal-changes` with `holders`) and
+  Uninstall, or a Switch to a different datapack, asks **"Remove Everything?"** first: "These keep part of
+  Bodea in Commerce. Remove Everything deletes them too, for good." over each by kind and name ("Company: Acme
+  Industrial (3 customers)", "Product: Acme Test Rack, in the category Racks"), with **Keep These** at the
+  footer's start, **Cancel**, and a red **Remove Everything**. The list scrolls inside the window. Then the
+  save question below, when there are changes. Nothing found, nothing asked. Reset, Delete, the wizard's Edit and
+  Configure's Uninstall First ask the same question in their progress window, or in VS Code's dialog when
+  they have none; a dialog cannot scroll, so past 15 things it offers only Keep These and says to use the
+  Datapacks screen. Cancel there stops the reset, delete or edit too, before it touches anything. With nobody
+  to ask they are kept. An agent's answer agrees only to the list it was handed last, whichever project that
+  was of: it is the one its consent dialog names (`shownHolders.ts`).
+  - **What is asked about** is the uninstall's own keep decision (`decideRemovals`, `KeptContainer.heldBy`),
+    asked again as if each thing found were gone until nothing new comes up (`removalHolders.ts`). What would
+    free nothing is left out. What may go with each is Clear's own decision for the datapack's websites
+    (`holderFamilies.ts`). Clears ask nothing more: their window lists everything they delete.
+  - **What is deleted** is that list and nothing else, checked again on the store as it then is, through the
+    clearing's own run (`runWipe`); then the uninstall runs as always. A thing added since, or one Commerce
+    refuses to delete, keeps its part, and the result says so. Uninstalling again finishes the job.
+  - **What an earlier datapack left** (a switch that kept something) joins the record the next uninstall goes
+    by (`takeInLeftovers`, `installRecordUpdate.ts`), so it goes with it, or is in the same question. Both
+    Clears finish those records too (`packOnRecord`), also when the project names no datapack any more.
 - **Anything the SC changed since the install is settled first** (step 05,
   `handlers/removalChanges.ts`). The job window's check reads it (`get-datapack-removal-changes`,
   the preview's own read) and, when there is something to lose, Uninstall or Switch asks **"Save

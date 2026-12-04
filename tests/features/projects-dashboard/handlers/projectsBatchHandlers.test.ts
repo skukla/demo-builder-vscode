@@ -196,7 +196,7 @@ describe("runProjectsBatch's reset of a storefront project", () => {
             context,
             logPrefix: '[ProjectsBatch]',
             withinEdit: { report },
-            answered: { removeDatapack: true, changes: 'drop' },
+            answered: { removeDatapack: true, added: 'ask', changes: 'drop' },
         });
     });
 });
@@ -324,7 +324,7 @@ describe("runProjectsBatch's reset of a headless project", () => {
         expect(runProjectResetAnswered).toHaveBeenCalledWith(
             { commandManager: undefined, authManager: undefined, project, context, logPrefix: '[ProjectsBatch]' },
             report,
-            { removeDatapack: true, changes: { saveAs: 'My Bodea' } },
+            { removeDatapack: true, added: 'ask', changes: { saveAs: 'My Bodea' } },
         );
         expect(result).toBe(outcome);
     });
@@ -335,6 +335,6 @@ describe("runProjectsBatch's reset of a headless project", () => {
 
         await runReset(createMockHandlerContext(), createMockProject({ selectedStack: 'headless-paas' }), { path: '/p', removeDatapack: false }, jest.fn());
 
-        expect((runProjectResetAnswered as jest.Mock).mock.calls[0][2]).toStrictEqual({ removeDatapack: false });
+        expect((runProjectResetAnswered as jest.Mock).mock.calls[0][2]).toStrictEqual({ removeDatapack: false, added: 'ask' });
     });
 });

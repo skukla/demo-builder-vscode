@@ -10,7 +10,7 @@
  * refused instead (PL-104 fix 6).
  */
 
-import { removeDataBeforeDelete } from './datapackDataRemoval';
+import { type DataAnswers, removeDataBeforeDelete } from './datapackDataRemoval';
 import {
     edsCleanupSteps,
     performEdsCleanup,
@@ -23,19 +23,16 @@ import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import type { PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
-import type { SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
-/** What a delete runs with once it has been answered. */
-export interface AnsweredDelete {
+/**
+ * What a delete runs with once it has been answered: how a pack with changes is answered when its data
+ * goes (given up front by the batch's save question, `GivenSaveAs`), and what keeps part of it in the store.
+ */
+export interface AnsweredDelete extends DataAnswers {
     cleanupOptions: CleanupOptions;
-    /**
-     * How a pack with changes is answered when its data goes: given up front by the batch's save
-     * question (`GivenSaveAs`).
-     */
-    askName?: SaveAsAnswering;
     /** Where each cleanup step's result is added. */
     cleanupResults: CleanupResultItem[];
     services?: DeletionServices;
@@ -50,6 +47,8 @@ export interface ProjectDeleteRun extends EdsCleanupOutcome {
     note?: PlainText;
     /** Removing the datapack's data found nothing of it ever installed (`removeDataBeforeDelete`). */
     nothingInstalled?: true;
+    /** With `stopped`: what an agent's user has to answer about first (DI-40). */
+    added?: PlainText[];
 }
 
 /**
@@ -67,13 +66,13 @@ export async function runProjectDelete(
     answered: AnsweredDelete,
     report: ReportStage,
 ): Promise<ProjectDeleteRun> {
-    const { cleanupOptions, askName, cleanupResults, services } = answered;
+    const { cleanupOptions, askName, added, cleanupResults, services } = answered;
     let data: ProjectDeleteRun = {};
     // The data first: while the project is here a second try can find it, so a removal that
     // does not finish keeps the project (walk F96).
     if (cleanupOptions.removeDatapackData) {
-        const removal = await removeDataBeforeDelete(context, project, report, askName);
-        if (removal.stopped) return { stopped: removal.stopped };
+        const removal = await removeDataBeforeDelete(context, project, report, { ...(askName ? { askName } : {}), ...(added ? { added } : {}) });
+        if (removal.stopped) return { stopped: removal.stopped, ...(removal.added ? { added: removal.added } : {}) };
         data = {
             ...(removal.note ? { note: removal.note } : {}),
             ...(removal.nothingInstalled ? { nothingInstalled: true as const } : {}),

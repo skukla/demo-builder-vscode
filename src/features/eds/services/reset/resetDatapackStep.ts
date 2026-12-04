@@ -9,6 +9,7 @@
  */
 
 import { beginSampleDataRemovalCheck, removeProjectSampleDataOutcome, type SaveAsAnswer } from './edsResetDatapack';
+import type { AddedAnswering } from './resetDatapackAdded';
 import { type PlainText, plain, plainJoin, plainLine } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
@@ -21,6 +22,8 @@ import type { HandlerContext } from '@/types/handlers';
 export interface AnsweredDatapack {
     removeDatapack: boolean;
     changes?: SaveAsAnswer;
+    /** What of the SC's keeps part of it in the store (DI-40): a window asks; an agent answered, or is refused with the list. */
+    added?: AddedAnswering;
 }
 
 /**
@@ -41,6 +44,10 @@ export interface DatapackRemoval {
     kept?: PlainText;
     partly?: boolean;
     unanswered?: true;
+    /** The person canceled the question about what they added (DI-40): nothing came out, and what it was part of stops too. */
+    canceled?: true;
+    /** With `unanswered`: it was about these, which keep part of the datapack in the store (DI-40), not about the changes. */
+    added?: PlainText[];
     leftInStore?: true;
     /**
      * What it kept and why for the SC, a line each, in plain words. The engine's raw note (Commerce's
@@ -58,6 +65,9 @@ export interface DatapackRemoval {
      */
     detached?: PlainText;
 }
+
+/** A reset's whole answer after a Cancel: the uninstall runs first, so nothing was touched. */
+export const RESET_CANCELED = plain('You canceled the uninstall. Nothing was reset.');
 
 /** What a removal that kept part says, as one line for a row, a stop or a result; none when it said nothing. */
 export function removalSays(removal: Pick<DatapackRemoval, 'scLines'>): PlainText | undefined {
@@ -80,7 +90,7 @@ export async function removeAnsweredDatapack(
     answered: AnsweredDatapack | undefined,
 ): Promise<DatapackRemoval | undefined> {
     if (answered?.removeDatapack !== true || (await beginSampleDataRemovalCheck(project)) !== true) return undefined;
-    const removal = await removeProjectSampleDataOutcome(project, context, report, { given: answered.changes });
+    const removal = await removeProjectSampleDataOutcome(project, context, report, { given: answered.changes }, answered.added ? { added: answered.added } : {});
     return removal.noTarget ? undefined : removal;
 }
 

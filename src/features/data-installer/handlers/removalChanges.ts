@@ -16,7 +16,7 @@
  * @module features/data-installer/handlers/removalChanges
  */
 
-import { type ChangesAnswer, type DatapackRemovalChanges, type DatapackRemovalScope, changesFromPreview, changesSentence } from '../removalChanges';
+import { type ChangesAnswer, type DatapackRemovalChanges, type DatapackRemovalScope, type RemovalHolder, changesFromPreview, changesSentence } from '../removalChanges';
 import { changesOnRemoval } from '../services/dataInstallerConfig';
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
 import { addedSinceInstall } from '../services/demoBuilderEngine/demoAdditions';
@@ -25,6 +25,8 @@ import { leftoversOf, readRemovalRecord } from '../services/demoBuilderEngine/in
 import { kindsOnRecord } from '../services/demoBuilderEngine/packRemoval';
 import { previewChanges } from '../services/demoBuilderEngine/storeChanges';
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
+import { isSamePack } from '../services/importRequest';
+import { followSave } from '../services/shownHolders';
 import { installedElsewhere } from './installedElsewhere';
 import { failure, saveIntoFor, saveToPack } from './packSave';
 import { showAdded } from './removalAdded';
@@ -67,8 +69,6 @@ export interface SavedFirst {
     /** The pack saved into, as the SC knows it; a reset's row names it (owner, 2026-11-14). */
     displayName?: string;
 }
-
-const isSamePack = (a: DatapackId, b: DatapackId): boolean => a.name === b.name && a.version === b.version;
 
 /** The store to read the installed version from: the one named, else the one the project records. */
 function installedIn(project: Project, pack: DatapackId, named: DatapackStoreName | undefined): DatapackStoreName {
@@ -160,6 +160,7 @@ async function saveFirst(context: HandlerContext, request: RemovalChangesRequest
     if (!result.success) return { response: notSaved(result) };
     const data = result.data as SaveStoreChangesResult;
     const named = data.displayName ? { displayName: data.displayName } : {};
+    followSave(opened.project.path, request.pack, { name: data.datapackName, version: data.version });
     return { saved: { id: { name: data.datapackName, version: data.version }, dataTypes: Object.keys(data.counts), note: data.message, ...named } };
 }
 
@@ -310,9 +311,10 @@ export const removalChangesHandlers = defineHandlers({
         const project = await context.stateManager.getCurrentProject();
         if (!project) return { success: false, error: plain('Open a project before uninstalling a datapack.') };
         const changes = await readChanges(context, project, input.pack, input.source, payload?.added === true);
-        if ('response' in changes) return changes.response;
         // Read after the changes, whose reads it reuses; it keeps none of its own, so the uninstall reads those afresh.
-        const holders = payload?.holders === true ? await showAdded(context, project, input.pack, nextOf(payload)) : undefined;
-        return { success: true, data: { ...changes, ...(holders ? { holders } : {}) } };
+        // Asked about even when the changes could not be read: an uninstall without saving is still offered then.
+        const holders: { holders?: RemovalHolder[] } = payload?.holders === true ? { holders: await showAdded(context, project, input.pack, nextOf(payload)) } : {};
+        if ('response' in changes) return { ...changes.response, ...(holders.holders ? { data: holders } : {}) };
+        return { success: true, data: { ...changes, ...holders } };
     },
 });

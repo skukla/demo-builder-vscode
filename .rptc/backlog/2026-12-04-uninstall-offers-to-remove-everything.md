@@ -33,3 +33,39 @@ Delete, and for an agent, who must ask the SC.
 - Never offer what another project's install record lists.
 - Records earlier datapacks left in the project are handled by the next uninstall too.
 - It deletes real companies and customers, so it needs its own live cycle, with the owner's go.
+
+## Built (2026-12-04, branch `fix/di-40-uninstall-everything`, not merged)
+
+Nothing here has run against a real store yet. The live cycle is 11.10 to 11.13 in
+`.rptc/plans/beta-154-release-tests/overview.md`.
+
+**The question**, "Remove Everything?": "These keep part of Bodea in Commerce. Remove Everything deletes them
+too, for good." over one line each, such as "Company: Acme Industrial (3 customers)" and "Product: Acme Test
+Rack, in the category Racks". Keep These, Cancel, and a red Remove Everything. When the SC also changed the
+datapack's records, "Save Your Changes First?" comes after it.
+
+- **Where:** Uninstall and Switch on the Datapacks screen, Reset and Delete with Uninstall Datapack, the
+  wizard's Edit, Configure's Uninstall First. VS Code's own dialog (Edit, Configure) cannot scroll: past 15
+  things it offers only to keep them and names the Datapacks screen. With nobody to ask they are kept.
+- **An agent** is answered `ADDED_NEED_ANSWER` with the list, and passes `added: "remove"` or `"keep"`. `remove`
+  counts only for a list an agent was handed.
+- **Finding them:** `removalHolders.ts` asks the uninstall's own keep decision (`decideRemovals`), as if each
+  thing found were gone, until nothing new comes up. What would free nothing is left out.
+- **Deleting them:** exactly the agreed list, checked against the store again, through the clearing's own run
+  (`runWipe`). Then the uninstall runs as always. What was added since, or what Commerce refuses, keeps its
+  part and is said. Uninstalling again finishes the job.
+- **Earlier datapacks:** the next uninstall in the project, and both Clears, also finish what an earlier
+  datapack's record still lists. A record from another Commerce instance is left alone.
+- **No Commerce route is new.**
+
+### Never offered, so it stays and is said
+
+- What another project on this machine installed, and what the store had before the datapack.
+- A company with a customer on another website, or with an order there. A customer of another website.
+- A product or cart rule that another website also uses, and a product on no website.
+- Commerce's own customer groups, the public catalog and the Default attribute set.
+- A shared catalog someone else put on the datapack's customer group, and a category a cart rule that stays
+  names. The datapack's root category while a store shows it.
+- Anything that could not be read.
+
+A company's orders on the datapack's own website do not keep it. They stay as they are.

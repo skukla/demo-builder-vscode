@@ -293,10 +293,11 @@ describe('what each row accepts', () => {
         expect(keys('validate_datapack_import')).toEqual(expected);
         // The start may wait on the job it began, rather than an agent polling it (2026-11-05), and
         // answers for the changes in the pack it replaces, as a reset does (walk F97).
-        expect(keys('install_datapack')).toEqual([...expected, 'changes', 'saveAs', 'waitSeconds'].sort());
+        expect(keys('install_datapack')).toEqual([...expected, 'added', 'changes', 'saveAs', 'waitSeconds'].sort());
         // Its one addition: the answer to the changes it names (step 05).
         // And Save As's name, for changes kept when the project's pack is not the user's; and the wait.
-        expect(keys('uninstall_datapack')).toEqual([...expected, 'changes', 'saveAs', 'waitSeconds'].sort());
+        // And the answer about what the user added that keeps part of it in the store (DI-40).
+        expect(keys('uninstall_datapack')).toEqual([...expected, 'added', 'changes', 'saveAs', 'waitSeconds'].sort());
     });
 
     // Step 06 C3: clear_demo_data uninstalls the project's datapack first, so it takes the same answer

@@ -59,8 +59,8 @@ async function askedWith(askName: SaveAsAnswering | undefined): Promise<SaveAsAn
 
 /** The removal asks about changes in a pack that is not the user's, as the real one does. */
 function removalAsks() {
-    mockedRemove.mockImplementation(async (_ctx, _project, _report, askName?: SaveAsAnswering) => {
-        const answer = await askedWith(askName);
+    mockedRemove.mockImplementation(async (_ctx, _project, _report, answers) => {
+        const answer = await askedWith(answers?.askName);
         return answer === undefined ? { stopped: plainLine`Its datapack's data was not removed, so the project was kept: ${SENTENCE} They were not answered.` } : {};
     });
 }
@@ -109,7 +109,7 @@ describe("delete_project and the datapack's data", () => {
         const answer = await tool.server.call({ ...CONFIRMED, removeData: true });
 
         expect(mockRunProjectDelete.mock.calls[0][2].cleanupOptions).toMatchObject({ removeDatapackData: true, nobodyToAsk: true });
-        expect(mockedRemove).toHaveBeenCalledWith(tool.ctx(), PROJECT, expect.any(Function), expect.any(Function));
+        expect(mockedRemove).toHaveBeenCalledWith(tool.ctx(), PROJECT, expect.any(Function), { askName: expect.any(Function), added: 'refuse' });
         expect(order).toEqual(['data', 'files']);
         expect(answer).toMatchObject({ deleted: true, datapackData: { removed: true } });
     });
@@ -152,6 +152,23 @@ describe("delete_project and the datapack's data", () => {
         expect(await register().server.outcome({ ...CONFIRMED, removeData: true, changes: 'keep' })).toEqual({ kind: 'askedAgent' });
     });
 
+    // DI-40: the agent is handed the list, and deletes nothing until its user answered.
+    it('refuses with what the user added that keeps part of it in the store, until added answers', async () => {
+        const added = [plain('Company: Acme Industrial (3 customers)')];
+        mockedRemove.mockResolvedValue({ stopped: plain('Its datapack was not uninstalled, so the project was kept.'), added });
+
+        const answer = await register().server.call({ ...CONFIRMED, removeData: true });
+
+        expect(mockedFiles).not.toHaveBeenCalled();
+        expect(answer).toMatchObject({ deleted: false, code: 'ADDED_NEED_ANSWER', added });
+        expect(answer.agentDetail).toContain('removeData:true and added:"remove"');
+        expect(await register().server.outcome({ ...CONFIRMED, removeData: true })).toEqual({ kind: 'askedAgent' });
+
+        mockedRemove.mockResolvedValue({});
+        expect((await register().server.call({ ...CONFIRMED, removeData: true, added: 'remove' })).deleted).toBe(true);
+        expect(mockedRemove.mock.calls.at(-1)?.[3]).toMatchObject({ added: 'remove' });
+    });
+
     // Up front, as the window's answers go (step-05 S1, Phase 8: agents match the screen), so a
     // drop reaches the user's own pack too, as Delete Without Saving does.
     it.each([
@@ -160,14 +177,14 @@ describe("delete_project and the datapack's data", () => {
     ])('hands the removal the answer %j as given, then deletes', async (args, expected) => {
         const answer = await register().server.call({ ...CONFIRMED, removeData: true, ...args });
 
-        expect(mockedRemove.mock.calls[0][3]).toStrictEqual(expected);
+        expect(mockedRemove.mock.calls[0][3]).toStrictEqual({ askName: expected, added: 'refuse' });
         expect(answer.deleted).toBe(true);
     });
 
     it("drops nothing on keep without a name: the removal asks, and the user's own pack is saved into", async () => {
         await register().server.call({ ...CONFIRMED, removeData: true, changes: 'keep' });
 
-        const answering = mockedRemove.mock.calls[0][3];
+        const answering = mockedRemove.mock.calls[0][3]?.askName;
         expect(typeof answering).toBe('function');
         expect(answering).not.toStrictEqual({ given: 'drop' });
     });

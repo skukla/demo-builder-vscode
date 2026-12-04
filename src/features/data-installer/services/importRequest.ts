@@ -82,6 +82,9 @@ export interface NextDatapack {
     sameDatapack?: true;
 }
 
+/** The same datapack in the same version. */
+export const isSamePack = (a: DatapackId, b: DatapackId): boolean => a.name === b.name && a.version === b.version;
+
 /** Whether the datapack installed next is another version of this one: what stays is its own then (owner, 2026-12-04). */
 export const takesOnWhatStays = (pack: DatapackId, next: NextDatapack | undefined): boolean =>
     next !== undefined && (next.sameDatapack === true || next.pack.name === pack.name);

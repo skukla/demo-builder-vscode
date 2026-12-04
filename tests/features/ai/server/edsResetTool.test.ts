@@ -431,12 +431,13 @@ describe('reset_project on an Edge Delivery project', () => {
         const def = s.def();
         expect(def.needsAuth).toEqual(['adobe', 'dalive']);
         expect(def.annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
-        // removeData, changes and saveAs: Uninstall Datapack, as delete_project takes it (step-05 S7).
+        // removeData, changes, saveAs and added: Uninstall Datapack, as delete_project takes it (step-05 S7).
         // No block-library or CDN switch: the reset decides both, for every door (PL-104 fix 1).
         expect(Object.keys(def.inputSchema!)).toEqual([
             'removeData',
             'changes',
             'saveAs',
+            'added',
             'confirm',
         ]);
     });

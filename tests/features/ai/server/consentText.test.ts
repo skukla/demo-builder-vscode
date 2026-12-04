@@ -5,6 +5,7 @@
 
 import { buildConsentPrompt, renderTargetForConsent } from '@/features/ai/server/consentText';
 import { rememberShownClear } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import { forgetShownHolders, handOut } from '@/features/data-installer/services/shownHolders';
 import { plain } from '@/core/utils/plainText';
 
 describe('renderTargetForConsent', () => {
@@ -33,6 +34,28 @@ describe('buildConsentPrompt for a reset that can uninstall the datapack', () =>
 
         expect(prompt?.detail).toContain('Commerce');
         expect(prompt?.detail.endsWith(`${OPEN}\nUninstall Datapack: true\nYour changes: drop`)).toBe(true);
+    });
+
+    // DI-40: "remove" alone would not say what goes.
+    it('names what the user added that goes too, from the list the agent was handed, and nothing when they are kept', () => {
+        handOut('agent', '/projects/acme', { pack: { name: 'bodea', version: 'main' }, holders: [{ kind: 'b2b_companies', name: 'Acme Industrial', others: 3 }], agreed: [] });
+
+        const prompt = buildConsentPrompt('reset_project', { confirm: true, removeData: true, added: 'remove' }, OPEN);
+        expect(prompt?.detail).toContain('Also deletes what you added:\nCompany: Acme Industrial (3 customers)');
+        expect(prompt?.detail).toContain('What you added: remove');
+        const uninstall = buildConsentPrompt('uninstall_datapack', { confirm: true, datapackName: 'bodea', version: 'main', added: 'remove' }, OPEN);
+        expect(uninstall?.detail).toContain('Company: Acme Industrial (3 customers)');
+        expect(buildConsentPrompt('reset_project', { confirm: true, removeData: true, added: 'keep' }, OPEN)?.detail).not.toContain('Acme Industrial');
+        forgetShownHolders();
+    });
+
+    it('names nothing for a reset or a delete that does not uninstall the datapack', () => {
+        handOut('agent', '/projects/acme', { pack: { name: 'bodea', version: 'main' }, holders: [{ kind: 'b2b_companies', name: 'Acme Industrial', others: 3 }], agreed: [] });
+
+        expect(buildConsentPrompt('reset_project', { confirm: true, added: 'remove' }, OPEN)?.detail).not.toContain('Acme Industrial');
+        expect(buildConsentPrompt('delete_project', { name: 'acme', added: 'remove' })?.detail).not.toContain('Acme Industrial');
+        expect(buildConsentPrompt('delete_project', { name: 'acme', removeData: true, added: 'remove' })?.detail).toContain('Acme Industrial');
+        forgetShownHolders();
     });
 
     it('CONTROL: a plain reset names only the open project', () => {

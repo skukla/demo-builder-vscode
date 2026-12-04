@@ -24,7 +24,7 @@
 
 import { z } from 'zod';
 import { agentCloudOutcome, type CloudCleanupChoice, resolveCloudCleanup } from './agentProjectCleanup';
-import { CHANGES_DESCRIPTION, changesAnswer, changesNeedAnswer, type DatapackAnswerArgs } from './datapackAnswerArgs';
+import { ADDED_ARG, addedAnswer, CHANGES_DESCRIPTION, changesAnswer, changesNeedAnswer, type DatapackAnswerArgs, removalNeedsAnswer } from './datapackAnswerArgs';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
@@ -55,7 +55,7 @@ export function registerDeleteProjectTool(
             needsAuth: false,
             annotations: { readOnlyHint: false, destructiveHint: true },
             description:
-                `Permanently delete a project: its local files, optionally (removeData:true) its datapack's data in Commerce first, which datapackData reports (the user's changes in it are saved into their own pack; when the pack is not theirs it answers code CHANGES_NEED_ANSWER and deletes nothing until changes is keep with saveAs, or drop; changes:"drop" loses the user's changes in any pack, their own included; a removal that does not finish, or that leaves part in Commerce, deletes nothing and error names what was left), and optionally its GitHub repo and DA.live site (which also unpublishes the storefront and removes its product pages; productPages in the result says what happened to them; daLiveSite.publishSummary says whether the pages are gone, checked on the live host, or that it could not tell). When the pages are still live it stops: nothing else is deleted, the project is kept, and stopped says why. Irreversible. Requires confirm:true and confirmName="<project name>".`,
+                `Permanently delete a project: its local files, optionally (removeData:true) its datapack's data in Commerce first, which datapackData reports (the user's changes in it are saved into their own pack; when the pack is not theirs it answers code CHANGES_NEED_ANSWER and deletes nothing until changes is keep with saveAs, or drop; changes:"drop" loses the user's changes in any pack, their own included; when things the user added keep part of the datapack in Commerce it answers code ADDED_NEED_ANSWER with them in added and deletes nothing until added answers; a removal that does not finish, or that leaves part in Commerce, deletes nothing and error names what was left), and optionally its GitHub repo and DA.live site (which also unpublishes the storefront and removes its product pages; productPages in the result says what happened to them; daLiveSite.publishSummary says whether the pages are gone, checked on the live host, or that it could not tell). When the pages are still live it stops: nothing else is deleted, the project is kept, and stopped says why. Irreversible. Requires confirm:true and confirmName="<project name>".`,
             inputSchema: {
                 name: z.string().describe('The project to delete: its folder name or its title (from list_projects)'),
                 confirm: z.boolean().optional().describe('Must be true to proceed'),
@@ -86,6 +86,7 @@ export function registerDeleteProjectTool(
                     .object({ displayName: z.string().min(1).describe('The name the user gave the new datapack, e.g. My Bodea') })
                     .optional()
                     .describe('With changes:"keep": the new datapack of the user\'s that their changes are saved as'),
+                ...ADDED_ARG,
             },
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -193,10 +194,11 @@ async function runAgentDelete(
         const run = await runProjectDelete(
             ctx,
             project,
-            { cleanupOptions, askName: answer === undefined ? askName : { given: answer }, cleanupResults: results },
+            { cleanupOptions, askName: answer === undefined ? askName : { given: answer }, added: addedAnswer(data.args), cleanupResults: results },
             (stage) => reportPhase(stage),
         );
         if (unanswered !== undefined) return { stop: changesNeedAnswer(unanswered, 'deleted') };
+        if (run.added) return { stop: removalNeedsAnswer({ ...(run.stopped ? { kept: run.stopped } : {}), added: run.added }, 'deleted') };
         return { run, results };
     } catch (err) {
         const error = err instanceof Error ? err.message : String(err);

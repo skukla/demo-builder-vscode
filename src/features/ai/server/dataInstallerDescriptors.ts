@@ -35,7 +35,7 @@
  */
 
 import { z } from 'zod';
-import { CLEAR_CHANGES_DESCRIPTION, type InstanceAnswerArgs, instanceClearRequest } from './datapackAnswerArgs';
+import { ADDED_ARG, CLEAR_CHANGES_DESCRIPTION, type InstanceAnswerArgs, instanceClearRequest } from './datapackAnswerArgs';
 import { AGENT_PAGE_SIZE } from './projectors';
 import type { ToolDescriptor } from './toolDescriptors';
 import { plain } from '@/core/utils/plainText';
@@ -525,7 +525,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             'in the same job, as uninstall_datapack uninstalls it, then this one installs; an uninstall that fails installs ' +
             'nothing (stoppedAt replacing) and the project keeps naming the old pack, else it names the new one. ' +
             "A different pack's switch clears the old pack's shared catalogs away and keeps the user's own products and categories " +
-            'in the store, saying what it took out; another version of the same pack leaves a shared catalog holding them as it is, with them in it. Changes ' +
+            'in the store, saying what it took out; when other things the user added keep part of the old pack in Commerce, this answers code ADDED_NEED_ANSWER ' +
+            'and installs nothing until added answers, as uninstall_datapack does; another version of the same pack leaves a shared catalog holding them as it is, with them in it. Changes ' +
             "the user made since it was installed are saved into the user's own pack first; when the old pack is not " +
             'theirs, this names the changes and installs nothing until changes answers: keep saves them as a new pack ' +
             'named by saveAs, drop loses them. Ask the user. Installing the same version again uninstalls nothing.',
@@ -541,6 +542,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
                 .optional()
                 .describe("Only when this uninstalls the project's pack first (a switch, or another version of it): the user's changes to it since install, keep saves them first (into their own pack, or as saveAs), drop loses them"),
             saveAs: SAVE_AS,
+            ...ADDED_ARG,
         },
     },
     {
@@ -552,13 +554,19 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             "Uninstall a datapack: take its data out of the Commerce instance so the project can be reused (the screen's Uninstall). " +
             'Cannot be undone. Returns an activationId; with waitSeconds (up to 45) it waits for the uninstall to end, ' +
             'showing its progress, and carries the outcome as job; else follow with get_datapack_import_status. ' +
-            'It takes everything the install record lists, whatever dataTypes names (it may be omitted), and never deletes ' +
-            "anything the pack did not make. A shared catalog of the pack's that would go once emptied first has the products and " +
+            'It takes everything the install record lists, whatever dataTypes names (it may be omitted), with whatever an earlier datapack ' +
+            'left in this Commerce instance, and never deletes anything the pack did not make unless the user agreed to it by name: when ' +
+            "things the user added keep part of it in Commerce (a company in its shared catalog, a product in its category), this answers " +
+            'code ADDED_NEED_ANSWER naming each in data.added and uninstalls nothing. Show the user every line and ask, since Commerce does not ' +
+            "record who made a thing and one may be a colleague's; then call again with added: remove deletes all of them and the whole pack " +
+            '(one added since is kept, and the note says so), keep leaves them and what they hold. Never offered, so always kept: what another ' +
+            "project's datapack lists, what other websites also use, and Commerce's own groups and catalog. " +
+            "A shared catalog of the pack's that would go once emptied first has the products and " +
             "categories the pack did not make taken out of it (they stay in the store; the note says \"Took 1 product out of the shared " +
             'catalog Gold; it stays in the store."), then goes; a catalog kept for any other reason is left exactly as it was. If ' +
             'taking things out of a catalog fails part way, what was taken out is assigned back to that catalog, and the note says ' +
             'whatever could not be. A category, set, company, shared catalog or customer group the pack made ' +
-            "that still holds things it did not make (a customer, a company, a product in its category) is kept (a kept company with its admin and its catalog), and " +
+            "that still holds things it did not make (kept by the user, or never offered) is kept (a kept company with its admin and its catalog), and " +
             "the outcome's note says which; store configuration it set, its settings layer's included, is put back " +
             "first, unless changed since, and the note names each by path. The project stops naming the pack only once an uninstall " +
             'finishes having taken everything out; what Commerce will not take back stays, named in the note with its reason, and uninstalling again tries it again. A pack Demo Builder has no install record of ' +
@@ -583,6 +591,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             dataTypes: z.array(z.string()).min(1).optional().describe('May be omitted: an uninstall takes everything the install record lists'),
             changes: z.enum(['keep', 'drop']).optional().describe("The user's changes since install: keep saves them first (into their own pack, or as saveAs), drop loses them"),
             saveAs: SAVE_AS,
+            ...ADDED_ARG,
         },
     },
     {

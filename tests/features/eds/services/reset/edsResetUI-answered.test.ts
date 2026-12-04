@@ -265,6 +265,23 @@ describe('resetEdsProjectWithUI — answered by a batch', () => {
         expect(result).toStrictEqual({ success: true, filesReset: 3, datapackRemoval: { kept: 'Its changes could not be saved.' } });
     });
 
+    // DI-40: their Cancel on "Remove Everything?" is of the whole reset, which has touched nothing yet.
+    it('resets nothing once the question about what keeps the datapack was canceled', async () => {
+        (removeProjectSampleDataOutcome as jest.Mock).mockResolvedValue({ kept: plain('You canceled the uninstall.'), canceled: true });
+
+        const result = await resetEdsProjectWithUI({
+            githubAppService: fakeGitHubAppService,
+            meshDeps,
+            project: withPack(),
+            context: createContext(),
+            withinEdit: { report: jest.fn() },
+            answered: { removeDatapack: true, changes: 'drop', added: 'ask' },
+        });
+
+        expect(result).toStrictEqual({ success: false, error: 'You canceled the uninstall. Nothing was reset.' });
+        expect(mockedReset).not.toHaveBeenCalled();
+    });
+
     // step-07 (owner, 2026-11-14): no install target was ever recorded, so there was nothing to remove.
     it('carries no datapack step into the result when no install target was ever recorded', async () => {
         mockedReset.mockResolvedValue({ success: true, filesReset: 3 });

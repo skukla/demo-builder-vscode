@@ -147,6 +147,18 @@ describe('a headless reset whose removal left part in Commerce', () => {
     });
 });
 
+// DI-40: their Cancel on "Remove Everything?" is of the whole reset, which has touched nothing yet.
+describe('a headless reset whose question about what keeps the datapack was canceled', () => {
+    it('resets nothing, and the row says so once', async () => {
+        mockedRemove.mockResolvedValue({ kept: plain('You canceled the uninstall.'), canceled: true });
+
+        const { outcome } = run(withPack(), { removeDatapack: true, changes: 'drop', added: 'ask' });
+
+        await expect(outcome).resolves.toEqual({ success: false, error: 'You canceled the uninstall. Nothing was reset.' });
+        expect(mockCloneAllComponents).not.toHaveBeenCalled();
+    });
+});
+
 // step-07 (owner, 2026-11-14): no install target was ever recorded, so nothing can have been installed.
 describe('a headless reset of a project with no install target recorded', () => {
     it('carries on with no line on the row', async () => {

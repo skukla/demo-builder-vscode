@@ -123,7 +123,16 @@ describe('reset_project on a headless project, with removeData', () => {
         expect(mockedHeadless.mock.calls[0][2]).toStrictEqual({
             removeDatapack: true,
             changes: { saveAs: 'My Bodea' },
+            added: 'refuse',
         });
+    });
+
+    it.each(['remove', 'keep'] as const)('hands it the answer about what the user added: %s (DI-40)', async (added) => {
+        getCurrentProject.mockResolvedValue(project());
+
+        await call({ removeData: true, added });
+
+        expect(mockedHeadless.mock.calls[0][2]).toMatchObject({ added });
     });
 
     it('hands it no answer about the changes when the call gave none', async () => {
@@ -134,6 +143,7 @@ describe('reset_project on a headless project, with removeData', () => {
         expect(mockedHeadless.mock.calls[0][2]).toStrictEqual({
             removeDatapack: true,
             changes: undefined,
+            added: 'refuse',
         });
     });
 

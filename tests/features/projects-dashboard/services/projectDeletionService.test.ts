@@ -500,7 +500,7 @@ describe("the datapack's data", () => {
 
         const result = await deleteAnswered(ctx, project, SERVICES, ['github', 'datapackData']);
 
-        expect(mockRemoveDataBeforeDelete).toHaveBeenCalledWith(ctx, project, expect.any(Function), { given: undefined });
+        expect(mockRemoveDataBeforeDelete).toHaveBeenCalledWith(ctx, project, expect.any(Function), { askName: { given: undefined } });
         expect(order).toEqual(['data', 'repository', 'files']);
         expect(result.stopped).toBeUndefined();
     });

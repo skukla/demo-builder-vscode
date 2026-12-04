@@ -41,6 +41,7 @@ import { runAndWatch } from './importJobWatch';
 import { type StartImportPayload, afterWait, prepareImport, readInput, startDatapackImport } from './importStart';
 import { importTargetHandlers } from './importTargetHandlers';
 import { readJobRecord } from './jobRecordRead';
+import { settleAdded } from './removalAdded';
 import { startingRemovalStage, type SavedFirst, removalChangesHandlers, removalStageReporter, settleChangesBeforeRemoval } from './removalChanges';
 import { restoreDatapackHandlers } from './restoreDatapack';
 import { saveQuestionTipHandlers } from './saveQuestionTip';
@@ -188,6 +189,12 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
             };
         }
 
+        // What of the SC's keeps part of it in the store, before their changes are saved: a save must not
+        // land for an uninstall that still waits on an answer (DI-40).
+        const added = await settleAddedBeforeReset(context, payload);
+        if ('response' in added) {
+            return added.response;
+        }
         const settled = await settleBeforeReset(context, payload);
         if ('response' in settled) {
             return settled.response;
@@ -199,7 +206,8 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
         if ('response' in prepared) {
             return withSavedNote(prepared.response, saved);
         }
-        const { engine, request } = prepared;
+        const { engine } = prepared;
+        const request = { ...prepared.request, ...(added.agreed ? { agreed: added.agreed } : {}) };
 
         const started = await runAndWatch(context, engine, request, {
             operation: 'reset',
@@ -238,6 +246,15 @@ async function dryRunVerdict(engine: DatapackEngine, request: ImportRequest): Pr
         };
     }
     return engine.validateImport(request);
+}
+
+/** What keeps part of the datapack in the store: agreed to, or asked about, once the request itself can be read. */
+async function settleAddedBeforeReset(context: HandlerContext, payload: StartImportPayload | undefined): ReturnType<typeof settleAdded> {
+    const input = readInput(payload, 'remove');
+    // A request that cannot be read is refused by `settleBeforeReset`, next.
+    if ('error' in input) return {};
+    const pack = { name: input.datapackName, version: input.version };
+    return settleAdded(context, await context.stateManager.getCurrentProject(), { pack, answer: payload?.added });
 }
 
 /**

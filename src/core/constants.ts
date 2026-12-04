@@ -414,7 +414,10 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v72 (2026-12-03, AI-86): a new project's name may have spaces, and the project tools take a title
 // as well as a folder name (create-eds-project, register- and remove-custom-block, the home
 // AGENTS.md). Existing bundles would go on telling SCs that names can't have spaces.
-export const AI_CONTEXT_VERSION = 72;
+// v73 (2026-12-04, DI-40): the datapacks skill says what ADDED_NEED_ANSWER asks (what the user added that
+// keeps part of a datapack in Commerce) and how `added` answers it. Existing bundles would not know the
+// question, whose answer deletes the user's own things.
+export const AI_CONTEXT_VERSION = 73;
 
 /**
  * Component IDs for standardized component instance access

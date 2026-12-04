@@ -38,6 +38,8 @@ export type JobPhase =
     | 'records'
     | 'dry-wait'
     | 'dry-result'
+    /** Remove Everything's question: what of the SC's keeps part of the datapack in the store (DI-40). */
+    | 'added'
     | 'save-first'
     /** Restore's question: where Commerce goes back to. */
     | 'question'
@@ -62,6 +64,8 @@ export type JobEvent =
     | { type: 'dry-run' }
     | { type: 'dry-answered' }
     | { type: 'start' }
+    /** Switch or Uninstall pressed with things of the SC's keeping part of the datapack in the store. */
+    | { type: 'added' }
     /** Switch or Uninstall pressed with changes to lose: the save question. */
     | { type: 'save-first' }
     /** A start sent with no answer (nothing had changed when read) that the host refused with CHANGES_NEED_ANSWER: the save question. */
@@ -89,8 +93,9 @@ const FROM: Record<JobEvent['type'], readonly JobPhase[]> = {
     'dry-run': ['summary', 'dry-result'],
     'dry-answered': ['dry-wait'],
     // From done only for an uninstall: its "One Step Left" Check runs it again (`kindTakes`).
-    start: ['summary', 'dry-result', 'save-first', 'question', 'ended', 'done'],
-    'save-first': ['summary', 'question'],
+    start: ['summary', 'dry-result', 'added', 'save-first', 'question', 'ended', 'done'],
+    added: ['summary'],
+    'save-first': ['summary', 'added', 'question'],
     'needs-answer': ['run'],
     asks: ['check'],
     ended: ['run', 'check'],
@@ -112,6 +117,8 @@ function next(state: JobState, event: JobEvent): JobState {
             return { ...state, phase: 'run', lastAction: state.kind === 'uninstall' ? 'reset' : 'start' };
         case 'running':
             return { ...state, phase: 'run' };
+        case 'added':
+            return { ...state, phase: 'added' };
         case 'save-first':
         case 'needs-answer':
             return { ...state, phase: 'save-first' };
@@ -129,6 +136,8 @@ function next(state: JobState, event: JobEvent): JobState {
  * to its original over unsaved edits (J9-7), from its question.
  */
 const ASKS_SAVE: readonly JobKind[] = ['switch', 'uninstall', 'restore'];
+/** The kinds that ask what to do about the SC's things the datapack's parts hold: those that uninstall it. */
+const ASKS_ADDED: readonly JobKind[] = ['switch', 'uninstall'];
 /** What an uninstall's question does not offer. */
 // An uninstall has Review Records (walk F151, owner 2026-11-16): what it takes and what it keeps.
 const NOT_UNINSTALL: ReadonlyArray<JobEvent['type']> = ['dry-run'];
@@ -172,6 +181,7 @@ export function datapackJob(state: JobState, event: JobEvent): JobState {
     if (!FROM[event.type].includes(state.phase)) return state;
     if (!kindTakes(state, event)) return state;
     if ((event.type === 'save-first' || event.type === 'needs-answer') && !ASKS_SAVE.includes(state.kind)) return state;
+    if (event.type === 'added' && !ASKS_ADDED.includes(state.kind)) return state;
     if (state.kind === 'uninstall' && NOT_UNINSTALL.includes(event.type)) return state;
     if (state.kind === 'watch' && (event.type === 'back' || event.type === 'start')) return state;
     return next(state, event);

@@ -178,7 +178,7 @@ export async function applyDatapackChange(
         const report = (stage: string, step?: string) => progressTracker(stage, 90, step ?? '');
         const held = project.datapack?.name ?? '';
         const name = rememberedPackName(context.context.globalState, held) ?? held;
-        const removal = await removeProjectSampleDataOutcome(project, context, report, askSaveAsNameWith(vscode), nextOf(project, config.datapack));
+        const removal = await removeProjectSampleDataOutcome(project, context, report, askSaveAsNameWith(vscode), { ...nextOf(project, config.datapack), added: 'ask' });
         const stopped = datapackNotChanged(removal, name);
         if (stopped) return { stopped };
         const note = datapackNote(removal);

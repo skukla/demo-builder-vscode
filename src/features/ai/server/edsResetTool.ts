@@ -4,7 +4,8 @@
  * question the window would put in a dialog is a refusal here, naming what to do, and the reset
  * stops with nothing touched: a missing sign-in is a `needsAuth` handoff, the wrong Adobe
  * organization is ORG_MISMATCH, a missing AEM Code Sync app answers the install link, and changes
- * in a datapack nobody answered for answer CHANGES_NEED_ANSWER.
+ * in a datapack nobody answered for answer CHANGES_NEED_ANSWER, and what the user added that keeps
+ * part of it in the store ADDED_NEED_ANSWER.
  *
  * The tool itself — the registration, the project lookup and the `confirm:true`
  * gate — lives in `resetProjectTool.ts`, which sends a headless project to the
@@ -18,7 +19,7 @@
 
 import { runWithAdobeTarget } from './adobeTargetStore';
 import { orgMismatchResult } from './adobeTools';
-import { answeredOf, changesNeedAnswer, datapackAnswer, type DatapackAnswerArgs } from './datapackAnswerArgs';
+import { answeredOf, datapackAnswer, type DatapackAnswerArgs, removalNeedsAnswer } from './datapackAnswerArgs';
 import { requireDaLive, requireGitHub } from './edsToolGuards';
 import { asText } from './mcpToolResult';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -131,7 +132,7 @@ function agentAsker(ctx: HandlerContext, project: Project, refusal: Refusal): Re
         },
         appMissing: async (missing) => refuse(appMissingAnswer(project, missing)),
         changesUnanswered: async (removal) =>
-            refuse(asText({ reset: false, project: project.name, ...changesNeedAnswer(removal.kept ?? '', 'reset') })),
+            refuse(asText({ reset: false, project: project.name, ...removalNeedsAnswer(removal, 'reset') })),
     };
 }
 

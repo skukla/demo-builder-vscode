@@ -9,6 +9,7 @@
  * @module features/eds/services/reset/edsResetDatapack
  */
 
+import { type RemovalOptions, settleAddedFor } from './resetDatapackAdded';
 import type { DatapackRemoval } from './resetDatapackStep';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -25,7 +26,6 @@ import type { DatapackRemovalChanges } from '@/features/data-installer/removalCh
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { typesLine } from '@/features/data-installer/services/datapackTypesLine';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
-import type { RemovalContext } from '@/features/data-installer/services/projectDatapackInstall';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
@@ -167,7 +167,8 @@ function anyRemoved(perType: Record<string, string> | undefined): boolean {
  * it, since going on would leave the data with no record (walk F96, step-07 D2). A removal that took
  * everything clears the project's pack (`forgetRemovedPack`); one that left part in the store on
  * purpose keeps it. It says also whether part of the data came out before it stopped, for a reset
- * row to say what happened to the store (review, 2026-11-13). `after` is what follows it:
+ * row to say what happened to the store (review, 2026-11-13). What of the SC's keeps part of the
+ * datapack in the store is settled first (`options.added`, DI-40). The rest of `options` is what follows it:
  * a clearing's (Clear Demo Data, Clear Commerce Instance) `alsoLeaving`, everything its wipe deletes
  * next, so what holds only that counts as going (DI-24); an Edit's `next`, the datapack it installs,
  * which takes on what stays when it is another version of this one. A reset passes nothing.
@@ -179,9 +180,11 @@ export async function removeProjectSampleDataOutcome(
     context: HandlerContext,
     report: ReportStage,
     askName?: SaveAsAnswering,
-    after?: RemovalContext,
+    options: RemovalOptions = {},
 ): Promise<DatapackRemoval> {
     try {
+        const added = await settleAddedFor(project, context, options);
+        if ('kept' in added) return added.kept;
         // The SC's changes first: this door's question was already asked, and keeping the work is
         // the likely intent. Reported, as everything here is: a save that fails removes nothing and
         // the reset stands.
@@ -213,7 +216,7 @@ export async function removeProjectSampleDataOutcome(
                 'remove',
             ),
             // A clearing's wipe counts as going (step-06 C3 re-review, DI-24); an Edit's next datapack, see `NextDatapack`.
-            ...(after ? [after] : []),
+            added.after,
         );
 
         if (result.ran && result.outcome !== 'success') {

@@ -91,6 +91,7 @@ export function connectionAnswerDeps(context: HandlerContext): ConnectionAnswerD
                         context,
                         report,
                         askSaveAsNameWith(vscode),
+                        { added: 'ask' },
                     );
                     return { success: notUninstalled(displayName, removal) === undefined };
                 },

@@ -168,8 +168,9 @@ describe('AI_CONTEXT_VERSION', () => {
     // 70: the datapacks skill names check.alreadyThere (DI-19).
     // 71: sign_in switches the GitHub account, and what `enterpriseManaged` means (AI-87).
     // 72: a project's name may have spaces, and the tools take its title (AI-86).
-    it('is 72 (project names with spaces, AI-86)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(72);
+    // 73: what ADDED_NEED_ANSWER asks, and how `added` answers it (DI-40).
+    it('is 73 (an uninstall asks about what the user added, DI-40)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(73);
     });
 });
 

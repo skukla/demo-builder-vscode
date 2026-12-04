@@ -148,7 +148,8 @@ function useClearPress(check: ClearCheck | null, ownNames: readonly string[], on
     const [sending, setSending] = useState(false);
     const datapack = check?.datapack;
     const from = useMemo(() => (datapack ? { datapack: datapack.pack, heldName: datapack.name } : null), [datapack]);
-    const changes = useSwitchChanges(datapack !== undefined, from, ownNames);
+    // The clearing's own list names everything it deletes, so nothing more is asked (DI-40).
+    const changes = useSwitchChanges(datapack !== undefined, from, ownNames, null);
     const go = (answer?: RemovalAnswer): void => {
         if (!check) return;
         // By name, for the run window's title: the clearing itself goes by the token (owner, 2026-11-15).

@@ -52,8 +52,8 @@ const CALL_AGAIN = /\bcall again with confirm: ?true\b/iu;
 export const NOT_FIXED_YET = 'NOT_FIXED_YET';
 /** A Commerce change that would leave an installed datapack behind (`configureProjectTool.ts`). */
 export const DATAPACK_NEEDS_ANSWER = 'DATAPACK_NEEDS_ANSWER';
-/** Those two, and a removal waiting on what to do about the SC's changes (`removalChanges.ts`). */
-const ASKED_CODES: readonly unknown[] = ['CHANGES_NEED_ANSWER', NOT_FIXED_YET, DATAPACK_NEEDS_ANSWER];
+/** Those two, and a removal waiting on what to do about the SC's changes (`removalChanges.ts`) or about what they added (`removalAdded.ts`). */
+const ASKED_CODES: readonly unknown[] = ['CHANGES_NEED_ANSWER', 'ADDED_NEED_ANSWER', NOT_FIXED_YET, DATAPACK_NEEDS_ANSWER];
 
 /** The envelope's text, parsed when it is JSON; the text itself when it is prose. */
 function bodyOf(result: unknown): unknown {

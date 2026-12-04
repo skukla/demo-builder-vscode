@@ -88,7 +88,7 @@ export const handlePrepareProjectsBatch: MessageHandler<PrepareProjectsBatchRequ
 const runReset: RunReset = async (context, project, answer, report) => {
     const commandManager = ServiceLocator.getCommandExecutor();
     const authManager = ServiceLocator.getAuthenticationService();
-    const answered = { removeDatapack: answer.removeDatapack, ...(answer.changes ? { changes: answer.changes } : {}) };
+    const answered = { removeDatapack: answer.removeDatapack, added: 'ask' as const, ...(answer.changes ? { changes: answer.changes } : {}) };
     const { isEdsProject } = await import('@/types/typeGuards');
     if (isEdsProject(project)) {
         const { resetEdsProjectWithUI } = await import('@/features/eds/services/reset/edsResetUI');

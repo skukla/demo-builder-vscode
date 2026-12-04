@@ -77,6 +77,7 @@ describe('delete_project', () => {
                 'removeData',
                 'changes',
                 'saveAs',
+                'added',
             ]);
             expect(z.object(shape).safeParse({ name: 'alpha' }).success).toBe(true);
             expect(z.object(shape).safeParse({}).success).toBe(false);
@@ -504,6 +505,7 @@ describe('what each input is described as', () => {
             changes:
                 "With removeData: keep saves the user's changes in the pack as a new datapack named by saveAs; drop loses them, in the user's own pack too. Left out, changes in the user's own pack are saved into it",
             saveAs: 'With changes:"keep": the new datapack of the user\'s that their changes are saved as',
+            added: expect.stringContaining('Never answer for the user'),
         });
     });
 });

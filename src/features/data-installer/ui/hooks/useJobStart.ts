@@ -9,6 +9,7 @@
  */
 
 import { type Dispatch, useCallback, useRef, useState } from 'react';
+import type { AddedAnswer } from '../../removalChanges';
 import type { ImportJobRecord } from '../../types';
 import type { JobEvent, JobKind } from '../components/job/datapackJob';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
@@ -21,10 +22,11 @@ import type { RestoreDatapackResult, RestorePoint, UpdateDatapackResult } from '
 export type StartAnswer = { activationId: string } | RestoreDatapackResult | UpdateDatapackResult;
 
 /**
- * What a press adds to the start's body: a switch's or an uninstall's answer about the SC's changes;
+ * What a press adds to the start's body: a switch's or an uninstall's answers about the SC's changes and
+ * about what keeps part of the datapack in the store (`added`, DI-40);
  * Restore's point and, for Original over unsaved edits, that answer (J9-7); Update's types ticked.
  */
-export type StartExtra = Partial<RemovalAnswer> & { to?: RestorePoint; dataTypes?: string[]; version?: string };
+export type StartExtra = Partial<RemovalAnswer> & { added?: AddedAnswer; to?: RestorePoint; dataTypes?: string[]; version?: string };
 
 /** A switch's or an uninstall's start may save the SC's changes first, and answers after it (walk F105). */
 const SAVE_THEN_WRITE = { timeout: TIMEOUTS.DATAPACK_SAVE_THEN_WRITE };
@@ -77,7 +79,8 @@ export function useJobStart(kind: JobKind, body: () => object, dispatch: Dispatc
         (record: ImportJobRecord | null): void => {
             if (kind === 'uninstall' && record) {
                 again.current = { datapackName: record.datapackName, version: record.version };
-                answer.current = { changes: 'drop' };
+                // What was agreed to or kept stays as answered: the store is checked again either way.
+                answer.current = { changes: 'drop', ...(answer.current?.added ? { added: answer.current.added } : {}) };
                 setSavesFirst(false);
             }
             retry();

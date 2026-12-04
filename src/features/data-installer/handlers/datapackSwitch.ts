@@ -22,10 +22,11 @@ import { versionLabel } from '../packVersions';
 import { INSTALL_REJECTED, refusalWords } from '../plainFailure';
 import type { DatapackEngine } from '../services/datapackEngine';
 import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
-import type { ImportRequest } from '../services/importRequest';
+import { type ImportRequest, takesOnWhatStays } from '../services/importRequest';
 import { replacedName, replacesHeld } from '../switchWords';
 import type { ValidationResult } from '../types';
 import { heldDisplayName } from './libraryWriter';
+import { settleAdded } from './removalAdded';
 import {
     type SavedFirst,
     removalStageReporter,
@@ -40,6 +41,8 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 export interface ReplaceAnswerPayload {
     changes?: string;
     saveAs?: { displayName?: unknown };
+    /** What of the SC's keeps part of the old datapack in the store: `remove` or `keep` (DI-40). */
+    added?: string;
 }
 
 /** The import to start, and what it replaces when it replaces anything. */
@@ -112,10 +115,15 @@ export async function settleReplacement(
         const error = refusalWords(verdict, REJECTED);
         return { response: { success: false, error, ...(verdict.reason && verdict.reason !== error ? { agentDetail: verdict.reason } : {}) } };
     }
+    const pack = { name: held.name, version: held.version };
+    // Before the changes are saved, as an uninstall settles it. Another version of it takes on what stays.
+    const project = await context.stateManager.getCurrentProject();
+    const added = takesOnWhatStays(pack, { pack: request.id }) ? {} : await settleAdded(context, project, { pack, answer: payload?.added, next: request.id });
+    if ('response' in added) return { response: nothingInstalled(added.response) };
     const settled = await settleChangesBeforeRemoval(
         context,
         {
-            pack: { name: held.name, version: held.version },
+            pack,
             ...(held.store ? { source: held.store } : {}),
             ...(answer ? { answer } : {}),
             // The SC's own pack is saved into without asking; any other is asked about (CHANGES_NEED_ANSWER).
@@ -129,7 +137,7 @@ export async function settleReplacement(
     const heldName = await heldDisplayName(context, held);
     return {
         // By the pack the demo had: a save as a new datapack renames only what is removed (owner's rule, 2026-12-04).
-        request: { ...request, replaces: replaced, ...(held.name === request.id.name ? { sameDatapack: true as const } : {}) },
+        request: { ...request, replaces: replaced, ...(added.agreed ? { agreed: added.agreed } : {}), ...(held.name === request.id.name ? { sameDatapack: true as const } : {}) },
         replaces: replacedName(held, heldName),
         ...(held.name === request.id.name ? { replacesVersion: versionLabel(held.version) } : {}),
         ...(settled.saved ? { saved: settled.saved, savedAs: savedLabel(settled.saved, held, heldName, payload) } : {}),

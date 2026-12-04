@@ -45,6 +45,11 @@ jest.mock('@/features/data-installer/handlers/importJobWatch', () => ({
     runAndWatch: jest.fn(),
 }));
 
+jest.mock('@/features/data-installer/handlers/removalAdded', () => ({
+    ...jest.requireActual('@/features/data-installer/handlers/removalAdded'),
+    showAdded: jest.fn(),
+}));
+
 import * as vscode from 'vscode';
 import { createMockProject } from '../../../helpers/projectFake';
 import { makeImportHarness, mockedInstalledByDemoBuilder, setupSettings } from './importHandlers.testUtils';
@@ -54,6 +59,7 @@ import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { runAndWatch } from '@/features/data-installer/handlers/importJobWatch';
+import { showAdded } from '@/features/data-installer/handlers/removalAdded';
 import { contextForProject, settleChangesBeforeRemoval } from '@/features/data-installer/handlers/removalChanges';
 import type { StoreChangesPayload } from '@/features/data-installer/handlers/storeChangesHandlers';
 import { buildDatapackEngine, projectCommerce } from '@/features/data-installer/services/buildDatapackEngine';
@@ -63,6 +69,7 @@ import type { ImportRequest } from '@/features/data-installer/services/importReq
 import { addedSinceInstall } from '@/features/data-installer/services/demoBuilderEngine/demoAdditions';
 import { type InstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { type SaveResult, saveStoreChanges } from '@/features/data-installer/services/demoBuilderEngine/saveStore';
+import { forgetShownHolders, handOut } from '@/features/data-installer/services/shownHolders';
 import { StoreChangesError } from '@/features/data-installer/services/demoBuilderEngine/storeAccess';
 import { type ChangePreview, type KindChanges, previewChanges } from '@/features/data-installer/services/demoBuilderEngine/storeChanges';
 import type { Project } from '@/types/base';
@@ -216,6 +223,20 @@ describe('keep', () => {
         expect(mockedPreview).not.toHaveBeenCalled();
         expect(startDelete).toHaveBeenCalledWith(expect.objectContaining({ id: SAVED_ID, source: 'library', commerceInstance: 'inst', target: { websiteCode: 'acme', storeCode: 'acme_en' } }));
         expect(result).toEqual({ success: true, data: { activationId: 'act-1', savedNote: SAVED.sentence, saved: SAVED_ID } });
+    });
+
+    // DI-40: the window's Retry names the saved version, and the list it showed was of the one before.
+    it('keeps what they agreed to remove for a Retry of the version the save made', async () => {
+        const agreed = [{ kind: 'b2b_companies', id: '9' }];
+        handOut('window', '/nonexistent/projects/acme', { pack: BODEA, holders: [{ kind: 'b2b_companies', name: 'Acme Industrial' }], agreed });
+        await reset({ ...KEEP, added: 'remove' });
+        recordsFor(SAVED_ID);
+
+        const again = await reset({ datapackName: SAVED_ID.name, version: SAVED_ID.version, changes: 'drop', added: 'remove' }, { ...PROJECT, datapack: { ...SAVED_ID, store: 'library' } });
+
+        expect(again.success).toBe(true);
+        expect(startDelete).toHaveBeenLastCalledWith(expect.objectContaining({ id: SAVED_ID, agreed }));
+        forgetShownHolders();
     });
 
     it('asks the removal only for the kinds the saved version holds: a kind it lacks is refused', async () => {
@@ -532,6 +553,17 @@ describe('get-datapack-removal-changes', () => {
         const result = await read();
 
         expect(result).toEqual({ success: false, error: 'The pack cannot be read.' });
+    });
+
+    // DI-40: an uninstall without saving is still offered then, so what keeps the datapack is still asked about.
+    it('still answers what keeps the datapack in the store when the changes cannot be read', async () => {
+        const holders = [{ kind: 'b2b_companies', name: 'Acme Industrial' }];
+        jest.mocked(showAdded).mockResolvedValue(holders);
+        mockedPreview.mockRejectedValue(new StoreChangesError(plain('The pack cannot be read.')));
+
+        const result = await read({ datapackName: 'bodea', version: 'main', holders: true });
+
+        expect(result).toEqual({ success: false, error: 'The pack cannot be read.', data: { holders } });
     });
 
     it('needs a pack, and writes nothing', async () => {

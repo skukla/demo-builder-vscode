@@ -146,6 +146,10 @@ The shared-catalog detach only. Everything below stays kept, as before DI-25, an
 
 ## Parked: waiting on a test-store probe
 
+Since 2026-12-04 the SC is asked about each of these and can have them deleted with the datapack (DI-40,
+`2026-12-04-uninstall-offers-to-remove-everything.md`). What stays parked is taking them out and leaving
+them in the store.
+
 Each case below waits on a probe on the test store, with the owner's go. Nothing here has been run live.
 
 - **A company holding a customer the pack did not make** (the owner's buyer case). Adobe's B2B docs show
@@ -164,7 +168,7 @@ Each case below waits on a probe on the test store, with the owner's go. Nothing
 ## Open
 
 - **A switch to a different datapack when the old catalog must stay**, because the SC's company is in it:
-  it is kept and said, and no later uninstall takes it. As before DI-25.
+  it is kept and said. Since DI-40 the SC is asked first, and the project's next uninstall takes it.
 - **Another version on a different website or store view** takes nothing over. The kept catalog is said.
 - **An uninstall that stops partway**, after the catalog was emptied, says why it stopped and not what it
   took out. Uninstalling again finishes the job. The things stay in the store, and the Debug Logs have the

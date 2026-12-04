@@ -248,7 +248,7 @@ describe('removeProjectSampleDataOutcome, answered up front by a batch', () => {
         await removeProjectSampleDataOutcome(project(), context(), jest.fn(), { given: undefined });
 
         expect(mockedRemove.mock.calls[0][2]).toEqual({ alsoLeaving: leaving });
-        expect(mockedRemove.mock.calls[1]).toHaveLength(2);
+        expect(mockedRemove.mock.calls[1][2]).toStrictEqual({});
     });
 
     it('CONTROL: a refused answer keeps the data without that mark: it was answered', async () => {

@@ -29,6 +29,7 @@ import {
     datapackNote,
     datapackStepLine,
     FailedAfterDatapack,
+    RESET_CANCELED,
     removeAnsweredDatapack,
     type AnsweredDatapack,
     type DatapackRemoval,
@@ -315,6 +316,7 @@ async function resetWithDatapack(
     const step: { removal?: DatapackRemoval } = {};
     const removeFirst = async (): Promise<PlainText | undefined> => {
         step.removal = await removeAnsweredDatapack(deps.project, deps.context, report, answered);
+        if (step.removal?.canceled) return RESET_CANCELED;
         return stopUnanswered && step.removal?.unanswered ? step.removal.kept : undefined;
     };
     try {
@@ -344,7 +346,7 @@ function asRowOutcome({ success, error }: ProjectResetOutcome, removal: Datapack
     if (success && error) warnings.push(error);
     // A removal is a warning only beside a failure (the SC then needs to know the store was emptied) or
     // when it kept part. What a clean one took out of a shared catalog is the note (DI-25), never amber.
-    if (removal && (!success || datapackLeftSomething(removal))) warnings.push(datapackStepLine(removal));
+    if (removal && !removal.canceled && (!success || datapackLeftSomething(removal))) warnings.push(datapackStepLine(removal));
     const reason = !success && error ? { error } : {};
     const note = success ? datapackNote(removal) : undefined;
     return { success, ...reason, ...(warnings.length > 0 ? { warnings } : {}), ...(note ? { note } : {}) };

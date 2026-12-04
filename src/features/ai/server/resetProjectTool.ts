@@ -31,7 +31,7 @@
 
 import { z } from 'zod';
 import { runWithAdobeTarget } from './adobeTargetStore';
-import { answeredOf, CHANGES_DESCRIPTION, changesNeedAnswer, datapackAnswer, type DatapackAnswerArgs } from './datapackAnswerArgs';
+import { ADDED_ARG, answeredOf, CHANGES_DESCRIPTION, datapackAnswer, type DatapackAnswerArgs, removalNeedsAnswer } from './datapackAnswerArgs';
 import { adobeAuthed, runEdsReset } from './edsResetTool';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
@@ -76,7 +76,7 @@ type Phases = Array<{ step: number; totalSteps: number; message: string }>;
 async function headlessAnswer(project: Project, outcome: ProjectResetOutcome, answered: AnsweredDatapack | undefined, phases: Phases): Promise<ToolResult> {
     const removal = outcome.datapackRemoval;
     if (removal?.unanswered) {
-        return asText({ reset: false, project: project.name, ...changesNeedAnswer(removal.kept ?? '', 'reset') });
+        return asText({ reset: false, project: project.name, ...removalNeedsAnswer(removal, 'reset') });
     }
     const datapack = await datapackAnswer(project, answered, removal);
     if (!outcome.success) {
@@ -194,7 +194,9 @@ export function registerResetProjectTool(
                 "project's datapack, removing its data from Commerce before the reset, as the Reset window's Uninstall " +
                 'Datapack box does; datapack in the result says what happened to it. Changes the user made to a pack ' +
                 'that is not theirs need changes:"keep" with saveAs, or changes:"drop": without one it answers code ' +
-                'CHANGES_NEED_ANSWER and resets nothing; changes:"drop" loses the user\'s changes in any pack, their own included. Requires confirm:true.',
+                'CHANGES_NEED_ANSWER and resets nothing; changes:"drop" loses the user\'s changes in any pack, their own included. ' +
+                'When things the user added keep part of the datapack in Commerce, it answers code ADDED_NEED_ANSWER with them in added and resets ' +
+                'nothing until added answers. Requires confirm:true.',
             inputSchema: {
                 removeData: z
                     .boolean()
@@ -205,6 +207,7 @@ export function registerResetProjectTool(
                     .object({ displayName: z.string().min(1).describe('The name the user gave the new datapack, e.g. My Bodea') })
                     .optional()
                     .describe('With changes:"keep": the new datapack of the user\'s that their changes are saved as'),
+                ...ADDED_ARG,
                 confirm: z
                     .boolean()
                     .optional()

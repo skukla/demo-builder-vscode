@@ -120,6 +120,7 @@ describe('the check', () => {
             datapackName: 'luma',
             version: 'v1',
             source: 'library',
+            holders: true,
         });
         expect(sends('get-datapack-removal-changes')).toBe(1);
         expect(sends('preview-datapack-changes')).toBe(0);
@@ -227,9 +228,110 @@ describe('Uninstall with nothing changed', () => {
             commerceInstance: 'inst',
             source: 'library',
             confirm: true,
+            // The check found nothing to ask about: what comes after it is kept, never deleted unseen (DI-40).
+            added: 'keep',
         });
         const call = mockRequest.mock.calls.find(([type]) => type === 'reset-datapack');
         expect(call?.[2]).toBe(TIMEOUTS.DATAPACK_SAVE_THEN_WRITE);
+    });
+
+    // DI-40 (owner, 2026-12-04): one question naming each thing, and one answer for all of them.
+    describe('with things of the SC\'s keeping part of it in Commerce', () => {
+        const HOLDERS: DatapackRemovalChanges['holders'] = [
+            { kind: 'b2b_companies', name: 'Acme Industrial', others: 3 },
+            { kind: 'products', name: 'Acme Test Rack', where: { kind: 'category', name: 'Racks' } },
+        ];
+
+        it.each([
+            ['Remove Everything', 'remove'],
+            ['Keep These', 'keep'],
+        ])('asks "Remove Everything?", naming each, and %s uninstalls with that answer', async (label, added) => {
+            holding({ ...NOTHING, holders: HOLDERS }, { statusAfter: UNINSTALLING });
+            await openUninstall();
+            await heading('Uninstall My Luma?');
+            await press(button('Uninstall'));
+
+            expect(await heading('Remove Everything?')).toBeInTheDocument();
+            expect(screen.getByText('These keep part of My Luma in Commerce. Remove Everything deletes them too, for good.')).toBeInTheDocument();
+            expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Company: Acme Industrial (3 customers)', 'Product: Acme Test Rack, in the category Racks']);
+            expect(sends('reset-datapack')).toBe(0);
+
+            await press(button(label));
+            expect(sent('reset-datapack')).toMatchObject({ confirm: true, added });
+            expect(sent('reset-datapack')).not.toHaveProperty('changes');
+        });
+
+        it('then asks about the SC\'s changes, and the uninstall carries both answers', async () => {
+            holding({ ...CHANGED_MINE, holders: HOLDERS }, { statusAfter: UNINSTALLING });
+            await openUninstall();
+            await heading('Uninstall My Luma?');
+            await press(button('Uninstall'));
+            await press(button('Remove Everything'));
+
+            expect(await heading('Save Your Changes First?')).toBeInTheDocument();
+            expect(sends('reset-datapack')).toBe(0);
+            await press(button('Save and Uninstall'));
+            expect(sent('reset-datapack')).toMatchObject({ added: 'remove', changes: 'keep' });
+        });
+
+        // The extension agrees to the last list it was asked to show: reading one here, unseen, would widen the answer.
+        it('reads the changes again without the list when the host refuses for an answer about them', async () => {
+            holding({ ...NOTHING, holders: HOLDERS }, { reset: { success: false, error: 'You changed 3 things.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+            await openUninstall();
+            await heading('Uninstall My Luma?');
+            await press(button('Uninstall'));
+            const before = mockRequest.mock.calls.length;
+            await press(button('Remove Everything'));
+            await settle();
+
+            expect(await heading('Save Your Changes First?')).toBeInTheDocument();
+            const again = mockRequest.mock.calls.slice(before).filter(([type]) => type === 'get-datapack-removal-changes');
+            expect(again).toHaveLength(1);
+            expect(again[0][1]).not.toHaveProperty('holders');
+            await press(button('Uninstall Without Saving'));
+            expect(mockRequest.mock.calls.filter(([type]) => type === 'reset-datapack').pop()?.[1]).toMatchObject({ added: 'remove', changes: 'drop' });
+        });
+
+        it('is still asked after a check of the changes that failed', async () => {
+            holding({ success: false, error: 'Commerce could not be read.', data: { holders: HOLDERS } }, { statusAfter: UNINSTALLING });
+            await openUninstall();
+            await heading('Uninstall My Luma?');
+            await press(button('Uninstall'));
+
+            expect(await heading('Remove Everything?')).toBeInTheDocument();
+            await press(button('Remove Everything'));
+            await heading('Save Your Changes First?');
+            await press(button('Uninstall Without Saving'));
+            expect(sent('reset-datapack')).toMatchObject({ added: 'remove', changes: 'drop' });
+        });
+
+        it('is asked again after Back, once the changes were read again without the list', async () => {
+            holding({ ...NOTHING, holders: HOLDERS }, { reset: { success: false, error: 'You changed 3 things.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+            await openUninstall();
+            await heading('Uninstall My Luma?');
+            holding(CHANGED_MINE, { reset: { success: false, error: 'You changed 3 things.', code: ErrorCode.CHANGES_NEED_ANSWER } });
+            await press(button('Uninstall'));
+            await press(button('Remove Everything'));
+            await heading('Save Your Changes First?');
+            holding(CHANGED_MINE, { reset: { success: false, error: 'The library is not answering.', code: ErrorCode.CHANGES_NOT_SAVED } });
+            await press(button('Save and Uninstall'));
+            await findResult('My Luma', "Couldn't Save Changes");
+            await press(button('Back'));
+            await press(button('Uninstall'));
+
+            expect(await heading('Remove Everything?')).toBeInTheDocument();
+        });
+
+        it('Cancel closes, sending nothing', async () => {
+            holding({ ...NOTHING, holders: HOLDERS });
+            const { onClose } = await openUninstall();
+            await heading('Uninstall My Luma?');
+            await press(button('Uninstall'));
+            await press(button('Cancel'));
+
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(sends('reset-datapack')).toBe(0);
+        });
     });
 
     it('asks "Save Your Changes First?" over the changes read again when the host refuses for an answer, and sends the answer given', async () => {

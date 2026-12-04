@@ -35,6 +35,8 @@ const CONSENT_KEY_LABELS: Record<string, string> = {
     projectName: 'Project',
     // uninstall_datapack: "keep" or "drop" alone would not say whose changes.
     changes: 'Your changes',
+    // The same tools: what the user added that keeps part of the datapack in the store.
+    added: 'What you added',
     // delete_project and reset_project: the button's box, Uninstall Datapack.
     removeData: 'Uninstall Datapack',
 };

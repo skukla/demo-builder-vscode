@@ -107,6 +107,8 @@ describe('the check', () => {
             datapackName: 'luma',
             version: 'v1',
             source: 'library',
+            holders: true,
+            next: { name: 'bodea', version: 'main' },
         });
     });
 });
@@ -154,6 +156,19 @@ describe('the summary', () => {
         expect(screen.getByText("Your changes couldn't be checked.")).toBeInTheDocument();
         expect(button('Switch')).toBeInTheDocument();
     });
+});
+
+// DI-40: what keeps part of the datapack being uninstalled, named for that one and not the new one.
+it('asks "Remove Everything?" about the datapack it uninstalls, and the switch carries the answer', async () => {
+    holding({ ...NOTHING, holders: [{ kind: 'b2b_companies', name: 'Acme Industrial', others: 3 }] }, { statusAfter: SWITCHING });
+    await openSwitch();
+    await press(button('Switch'));
+
+    expect(await heading('Remove Everything?')).toBeInTheDocument();
+    expect(screen.getByText('This keeps part of Luma in Commerce. Remove Everything deletes it too, for good.')).toBeInTheDocument();
+    expect(sends('start-datapack-import')).toBe(0);
+    await press(button('Remove Everything'));
+    expect(sent('start-datapack-import')).toMatchObject({ datapackName: 'bodea', added: 'remove' });
 });
 
 describe('Switch with nothing changed', () => {

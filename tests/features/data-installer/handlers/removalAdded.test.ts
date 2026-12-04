@@ -124,6 +124,19 @@ beforeEach(() => {
 });
 
 describe('an agent', () => {
+    // Its consent dialog names the list handed out last, so that is the only one an answer can agree to.
+    it('handed another project\'s list since is handed this one\'s again', async () => {
+        const other = { ...PROJECT, path: '/nonexistent/projects/other' };
+        await asAgent(() => settleAdded(context, PROJECT, { pack: PACK }));
+        await asAgent(() => settleAdded(context, other, { pack: PACK }));
+
+        const answer = await asAgent(() => settleAdded(context, PROJECT, { pack: PACK, answer: 'remove' }));
+
+        expect(answer).toMatchObject({ response: { code: ErrorCode.ADDED_NEED_ANSWER } });
+        // Handed again, so the next answer is about it.
+        await expect(asAgent(() => settleAdded(context, PROJECT, { pack: PACK, answer: 'remove' }))).resolves.toEqual({ agreed: AGREED });
+    });
+
     it('is handed the list, by name and whole, and nothing is agreed to', async () => {
         const answer = await asAgent(() => settleAdded(context, PROJECT, { pack: PACK }));
 

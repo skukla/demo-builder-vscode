@@ -19,6 +19,7 @@ import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { removeProjectSampleDataOutcome, type SaveAsAnswering } from '@/features/eds/services/reset/edsResetDatapack';
+import type { AddedAnswering } from '@/features/eds/services/reset/resetDatapackAdded';
 import { datapackNote, removalSays, type DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -37,6 +38,12 @@ export async function hasRemovableData(project: Project): Promise<boolean> {
     return installedByDemoBuilder(project.path, { name: held.name, version: held.version });
 }
 
+/** How the removal's two questions are answered. */
+export interface DataAnswers {
+    askName?: SaveAsAnswering;
+    added?: AddedAnswering;
+}
+
 /** What the removal before a delete says: why the delete stops, or its note. */
 export interface DeleteDataRemoval {
     stopped?: PlainText;
@@ -44,13 +51,16 @@ export interface DeleteDataRemoval {
     note?: PlainText;
     /** Nothing ran: no install record and no website and store view, so nothing was installed. */
     nothingInstalled?: true;
+    /** It stopped for want of an agent's answer about these, which keep part of the datapack in the store (DI-40). */
+    added?: PlainText[];
 }
 
 /**
  * Remove it, the changes settled first.
  *
- * @param askName - the SC's answer about a pack that is not theirs: asked in the window, or
+ * @param answers.askName - the SC's answer about a pack that is not theirs: asked in the window, or
  *   given up front (a batch, an agent)
+ * @param answers.added - and about what of theirs keeps part of it in the store (DI-40)
  * @returns `stopped`, why the data was not all removed, so the delete stops; `note`, for the batch row
  *   (owner, 2026-11-14): where the changes went first, and what stays in the store, out of a shared
  *   catalog (DI-25). A removal that stopped
@@ -58,10 +68,10 @@ export interface DeleteDataRemoval {
  *   in Commerce on purpose names what, in its plain words; `nothingInstalled` when nothing ran,
  *   since nothing of the pack was ever installed (an agent must not read it as removed).
  */
-export async function removeDataBeforeDelete(context: HandlerContext, project: Project, report: ReportStage, askName?: SaveAsAnswering): Promise<DeleteDataRemoval> {
-    const removal = await removeProjectSampleDataOutcome(project, context, report, askName);
+export async function removeDataBeforeDelete(context: HandlerContext, project: Project, report: ReportStage, { askName, added }: DataAnswers = {}): Promise<DeleteDataRemoval> {
+    const removal = await removeProjectSampleDataOutcome(project, context, report, askName, added ? { added } : {});
     const stopped = stopOf(removal);
-    if (stopped) return { stopped };
+    if (stopped) return { stopped, ...(removal.added ? { added: removal.added } : {}) };
     if (removal.noTarget) return { nothingInstalled: true };
     const note = datapackNote(removal);
     return note ? { note } : {};

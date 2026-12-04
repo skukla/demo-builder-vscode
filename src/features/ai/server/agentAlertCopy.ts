@@ -46,7 +46,9 @@
  */
 
 import { plain, plainLine, plainLines, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { holderLine } from '@/features/data-installer/holderWords';
 import { type ShownProject, shownClearFor } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import { newestForAgent } from '@/features/data-installer/services/shownHolders';
 
 /** Authored strings for one tool's alerts. */
 export interface AgentAlertCopy {
@@ -157,6 +159,25 @@ function instanceClearLines(args: unknown): PlainText | undefined {
     return plainLines([websitesLine(shown.websites), ...instanceProjectLines(projects), instanceAnswersLine(call, projects)]);
 }
 
+/** How many things of the user's the dialog names; the agent was handed them all. */
+const ADDED_NAMED = 15;
+
+/**
+ * What an uninstall told `added: "remove"` deletes besides the datapack, by name, from the list the agent was
+ * handed (DI-40): the argument alone would not say what. Nothing for any other answer.
+ */
+function addedLines(args: unknown): PlainText | undefined {
+    if ((args as { added?: unknown } | null | undefined)?.added !== 'remove') return undefined;
+    const lines = (newestForAgent()?.holders ?? []).map(holderLine);
+    if (lines.length === 0) return undefined;
+    const more = lines.length > ADDED_NAMED ? plainLine`And ${lines.length - ADDED_NAMED} more` : undefined;
+    return plainLines([plain('Also deletes what you added:'), ...lines.slice(0, ADDED_NAMED), more]);
+}
+
+/** The same for a whole project's reset or delete, which touches Commerce only when told to (`removeData`). */
+const addedWithDataLines = (args: unknown): PlainText | undefined =>
+    (args as { removeData?: unknown } | null | undefined)?.removeData === true ? addedLines(args) : undefined;
+
 /** What a file load's Replace (`update`) or Keep Both (`saveAs`) does, in one sentence; nothing for a plain add. */
 function fileLoadChoiceLine(args: unknown): PlainText | undefined {
     const call = (args ?? {}) as { update?: unknown; saveAs?: unknown };
@@ -180,7 +201,8 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         action: plain('Delete this project'),
         consequence:
             plain("Removes the project from this machine, its GitHub repository and DA.live site if the agent asked or your cleanup setting deletes everything, and its datapack's data from Commerce only if the agent asked (Uninstall Datapack below), your changes in it saved first unless the agent was told to drop them. This can't be undone."),
-        target: ['name', 'removeData', 'changes', 'saveAs'],
+        target: ['name', 'removeData', 'changes', 'saveAs', 'added'],
+        describe: addedWithDataLines,
         sessionGrant: false,
     },
     delete_github_repo: {
@@ -317,14 +339,16 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         consequence:
             plain("Puts the project back to its starting point: a storefront's code and content return to the original template, a headless project's components are deleted and installed again. Anything customised there is lost, and its datapack's data is removed from Commerce too if the agent asked (Uninstall Datapack below), your changes in it saved first unless the agent was told to drop them."),
         target: [],
-        choices: ['removeData', 'changes', 'saveAs'],
+        choices: ['removeData', 'changes', 'saveAs', 'added'],
+        describe: addedWithDataLines,
         sessionGrant: false,
     },
     uninstall_datapack: {
         action: plain('Uninstall a datapack'),
         consequence:
             plain("Deletes what this datapack put in Commerce and puts back any store configuration it changed. This can't be undone."),
-        target: ['datapackName', 'version', 'changes'],
+        target: ['datapackName', 'version', 'changes', 'added'],
+        describe: addedLines,
         sessionGrant: false,
     },
     clear_demo_data: {
@@ -523,7 +547,8 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         action: plain('Install a datapack'),
         consequence:
             plain('Writes the chosen data types and what they need into the live Commerce instance, then the datapack\'s store configuration when all of it is chosen. Installing again updates or removes what the datapack made earlier of those types, keeping anything changed in the Admin. Switching to another datapack, or another version of the one this demo uses, uninstalls that one first. Takes several minutes and cannot be paused.'),
-        target: ['datapackName', 'version', 'changes'],
+        target: ['datapackName', 'version', 'changes', 'added'],
+        describe: addedLines,
         sessionGrant: false,
     },
     create_datapack: {

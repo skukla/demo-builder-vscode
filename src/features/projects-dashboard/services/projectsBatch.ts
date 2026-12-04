@@ -16,8 +16,9 @@
  *   questions taking turns (`operationPrompt`). Each project reports into its own row, and one that
  *   fails does not stop the rest.
  *
- * Each delete is `runProjectDelete`, each reset that kind of project's answered run; neither asks
- * anything, and both report into this window.
+ * Each delete is `runProjectDelete`, each reset that kind of project's answered run; both report into
+ * this window, which asks the one thing only the uninstall itself finds: what of the SC's keeps part of
+ * the datapack in the store (DI-40).
  *
  * @module features/projects-dashboard/services/projectsBatch
  */
@@ -229,7 +230,7 @@ export async function runDeleteBatch(context: HandlerContext, answers: readonly 
             if (!project) return { error: NO_LONGER_HERE };
             const cleanupOptions = { deleteGitHubRepo: answer.deleteGitHubRepo, deleteDaLiveSite: answer.deleteDaLiveSite, removeDatapackData: answer.removeDatapackData };
             // Given up front, by the save question, as a reset batch's are (`edsResetUI`).
-            const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, cleanupResults: [] }, rowReport);
+            const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, added: 'ask', cleanupResults: [] }, rowReport);
             if (ran.stopped) return { error: ran.stopped };
             // Where the changes went first, said on the row (owner, 2026-11-14), and what stays in the store (DI-25).
             return ran.note ? { note: ran.note } : undefined;

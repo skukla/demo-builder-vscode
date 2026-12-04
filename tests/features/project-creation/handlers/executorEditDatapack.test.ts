@@ -254,8 +254,8 @@ describe('applyDatapackChange', () => {
         await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
         await applyDatapackChange(context, project, { projectName: 'tailspin' }, { changes: true, removeOld: true }, progress);
 
-        expect(mockedRemove.mock.calls[0][4]).toEqual({ next: { pack, target: { websiteCode: 'base', storeCode: 'default' } } });
-        expect(mockedRemove.mock.calls[1][4]).toBeUndefined();
+        expect(mockedRemove.mock.calls[0][4]).toEqual({ next: { pack, target: { websiteCode: 'base', storeCode: 'default' } }, added: 'ask' });
+        expect(mockedRemove.mock.calls[1][4]).toStrictEqual({ added: 'ask' });
     });
 
     it('says it is the same datapack by the name the project had, before its changes are saved under another', async () => {

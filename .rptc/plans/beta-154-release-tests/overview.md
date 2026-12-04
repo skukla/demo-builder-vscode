@@ -511,7 +511,8 @@ there. The uninstall took 55 seconds for 56 products.
 
 1. Install the datapack again. In Commerce Admin, assign your own product and your own company to the
    catalog.
-2. Ask the agent to uninstall the datapack (`uninstall_datapack`). Expect its note to name the catalog as
+2. Ask the agent to uninstall the datapack (`uninstall_datapack`). Since DI-40 expect it to name your company
+   and ask first. Say to keep it (`added: "keep"`). Expect its note to name the catalog as
    kept, and no "Took … out of the shared catalog" line.
 3. In Commerce Admin, expect the catalog still there with your product and your company in it.
 4. Back to zero: take your company out of the catalog in Commerce Admin, then uninstall again. Expect
@@ -552,7 +553,8 @@ Reset window, is not run: it needs the owner at the screen.
 #### 11.6 What still stays
 
 1. Install the datapack again. In Commerce Admin, add your own buyer to the datapack's company.
-2. Pick **Uninstall**. Expect the result to name the company as kept, and the buyer still in it.
+2. Pick **Uninstall**. Since DI-40 expect "Remove Everything?" naming your buyer. Press **Keep These**. Expect
+   the result to name the company as kept, and the buyer still in it.
 3. Back to zero: delete your buyer in Commerce Admin, then uninstall again. Expect "Uninstalled", and the
    company gone.
 
@@ -605,6 +607,79 @@ product stayed.
 3. Switch to your copy. Expect nothing skipped, and your product in the catalog again with the datapack's
    own products, categories and companies.
 4. Uninstall it, and delete the copy from the library.
+
+**Result:**
+
+#### 11.10 Uninstall offers to remove everything, and does it (DI-40)
+
+On the branch `fix/di-40-uninstall-everything`, not on develop. Never run live before this. It deletes a real
+company, its customers and a product, so it starts on the owner's go, on the empty test website only, with a
+private copy of the B2B datapack under its own names.
+
+The cycle through the tools, for the agent:
+
+1. **The start.** Read and write down what the instance has (`run_commerce_rest`): companies, customer groups,
+   shared catalogs, attribute sets, the test website's customers and products, and its root's categories.
+2. `install_datapack`. Expect its check to say everything matches. `preview_datapack_changes`, then
+   `install_datapack` again: nothing to add, update or remove, and no "Took out" line.
+3. **Your things** (`write_commerce_rest`): a customer on the test website and a company with that customer as
+   its admin. Put the company in the datapack's shared catalog. Add one more customer to the company. Add a
+   product on the test website in one of the datapack's categories.
+4. `uninstall_datapack` with `confirm: true` and no `added`. Expect `ADDED_NEED_ANSWER`. Expect `data.added` to
+   have "Company: <name> (2 customers)" and "Product: <name>, in the category <category>", and nothing else.
+   Expect nothing deleted. (The number is everyone in the company, its admin too.)
+5. **Added since.** Put one more product in the same category, then `uninstall_datapack` with
+   `added: "remove"`. Expect Demo Builder's own dialog to name the company and the first product. Expect both
+   gone with the company's customers and the rest of the datapack, the late product still there, and the note to
+   name the category it keeps.
+6. `uninstall_datapack` again. Expect it to name only the late product. Answer `added: "remove"`.
+7. **Back to the start.** Read the lists of step 1 again. Expect them the same, one by one. Expect
+   `get_datapack_import_target` to name no datapack.
+
+And on the screen, for the owner: repeat steps 2 and 3, open the datapack's menu in **Datapacks**, pick
+**Uninstall**, then press **Uninstall**. Expect "Remove Everything?" with those two lines, **Keep These** at the
+left, **Cancel** and a red **Remove Everything**. Press **Remove Everything**. Expect "Uninstalled" and nothing
+kept.
+
+**Result:**
+
+#### 11.11 Keep These, then uninstall again (DI-40)
+
+1. Do steps 2 and 3 of 11.10.
+2. `uninstall_datapack` with `added: "keep"`. Expect no question. Expect the company, its customers and the
+   product still there, and the note to name the shared catalog, its customer group and the category as kept.
+   Expect the project still to name the datapack.
+3. `uninstall_datapack` again with no `added`. Expect `ADDED_NEED_ANSWER` with the same two lines.
+4. Call it with `added: "remove"`. Expect the store back to the lists of 11.10's step 1.
+
+**Result:**
+
+#### 11.12 A switch that kept something, finished by a later uninstall (DI-40)
+
+Needs a second datapack that is safe on the test website.
+
+1. Install the B2B copy and put your company in its shared catalog, as in 11.10.
+2. `install_datapack` with the other datapack and no `added`. Expect `ADDED_NEED_ANSWER` naming your company,
+   and nothing uninstalled or installed.
+3. Call it with `added: "keep"`. Expect the switch done, and the note to name the kept catalog.
+4. `uninstall_datapack` for the other datapack, no `added`. Expect it to name your company: the first
+   datapack's catalog is finished too. Call it with `added: "remove"`. Expect both datapacks gone, the first
+   one's catalog and customer group with them, and the lists of 11.10's step 1 the same again.
+5. Repeat steps 1 to 3. Delete your company yourself, then `uninstall_datapack` the other datapack. Expect no
+   question, and the first datapack's catalog and group gone.
+6. Repeat steps 1 to 3, then `check_demo_data`. Expect the first datapack's catalog under what goes. Clear, and
+   expect the store back to the start.
+
+**Result:**
+
+#### 11.13 Reset and Delete ask too (DI-40)
+
+1. Do steps 2 and 3 of 11.10 in a throwaway project. `reset_project` with `removeData` and no `added`. Expect
+   `added` in its answer with the two lines, and nothing reset. Answer `added: "keep"`. Expect the reset done,
+   and what stayed named.
+2. On the projects list, pick **Delete** for it and tick **Uninstall Datapack**. Expect "Remove Everything?" in
+   the same window while it runs. Press **Remove Everything**. Expect the project deleted and the store back to
+   the start.
 
 **Result:**
 

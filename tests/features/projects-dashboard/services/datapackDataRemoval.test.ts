@@ -49,9 +49,9 @@ describe('removing it before the delete', () => {
         const report = jest.fn();
         const askName = jest.fn();
 
-        await expect(removeDataBeforeDelete(context, project, report, askName)).resolves.toStrictEqual({});
+        await expect(removeDataBeforeDelete(context, project, report, { askName, added: 'ask' })).resolves.toStrictEqual({});
 
-        expect(mockedRemove).toHaveBeenCalledWith(project, context, report, askName);
+        expect(mockedRemove).toHaveBeenCalledWith(project, context, report, askName, { added: 'ask' });
     });
 
     it('says the project was kept, and why, when the data did not all come out', async () => {

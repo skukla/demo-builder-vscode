@@ -585,7 +585,8 @@ left behind, "Part of its datapack was left in Commerce, so the project was kept
 note; step-07 D1). The user's changes in it are settled as
 `uninstall_datapack` settles them: saved into their own pack without asking; when the pack is not
 theirs, the call answers `code: CHANGES_NEED_ANSWER` and deletes nothing until `changes` is `keep`
-with `saveAs`, or `drop`. `changes: drop` loses the user's changes in any pack, their own included, as the window's Without Saving answer does (step-05 S1). It is off unless the call asks, `deleteAll` never turns it on (it writes to
+with `saveAs`, or `drop`. What the user added that keeps part of it in Commerce is settled first, by
+`added` (`ADDED_NEED_ANSWER`, under `uninstall_datapack` below). `changes: drop` loses the user's changes in any pack, their own included, as the window's Without Saving answer does (step-05 S1). It is off unless the call asks, `deleteAll` never turns it on (it writes to
 a store), and `localOnly` refuses it with a `note`. `datapackData.removed` in the answer says whether
 it went; a project with no datapack Demo Builder installed answers `removed: false` with a `note`. A
 `removed: true` answer can carry a `note` too: the user's own datapack the changes were saved into
@@ -655,7 +656,7 @@ the code, and `note` says "Content kept: the demo's pages can't be reached." (a 
 agent's reset cleared the content and left the site empty.
 
 **Uninstall Datapack on a reset (step-05 S7, 2026-11-13).** `reset_project` takes `removeData`,
-`changes` and `saveAs`, the same arguments `delete_project` takes, and both kinds of reset run the
+`changes`, `saveAs` and `added`, the same arguments `delete_project` takes, and both kinds of reset run the
 Reset window's own datapack step with them (`removeAnsweredDatapack`, the answer passed as given):
 a headless reset removes the data once the components are read and before anything is removed, a
 storefront reset before the storefront reset runs, as the window's does. With no answer, the user's
@@ -907,8 +908,38 @@ what they need, and leaves the rest of the pack alone; `validate_datapack_import
 lists, whichever `dataTypes` it is sent (it may be omitted), and its job reports the kinds on the
 record; a pack the service installed has no record, and is answered with Clear Demo Data. Every removal path, `uninstall_datapack`
 included, keeps a category or set the pack made that holds something it did not, and the
-outcome's `note` says so ("Kept the set Racks: it holds 2 products you added."). No removal deletes
-anything the pack did not make (DI-25): a shared catalog of the pack's that the removal's own decision
+outcome's `note` says so ("Kept the set Racks: it holds 2 products you added.").
+
+**An uninstall offers to remove everything (DI-40, 2026-12-04).** No removal deletes anything the pack
+did not make unless the user agreed to it by name. Before anything is saved or removed, `uninstall_datapack`,
+`install_datapack` when it switches to a different pack, `reset_project` and `delete_project` with
+`removeData` look for what the user added that would keep part of the pack in Commerce: a company in its
+shared catalog, a product or category in its category, a customer or cart rule on its customer group, a
+product with its attribute set or attribute, a coupon on its cart rule, a buyer in its company
+(`removalHolders.ts`, which asks the uninstall's own keep decision). Found any, the call answers
+`code: ADDED_NEED_ANSWER` with each by kind and name in `data.added` (`added` on the project tools) and
+removes nothing. Show the user every line: Commerce does not record who made a thing, so on a shared store one
+may be a colleague's. Then call again with `added`:
+
+- `remove`: exactly the list the agent was handed goes, then the whole pack. `added: "remove"` with no list
+  handed to an agent is no answer, and answers the list. The list is checked against the store again before
+  anything is deleted: what was added since is kept and said in the note, and a thing that no longer holds
+  anything is left alone. What Commerce refuses to delete is said; uninstalling again finishes the job. The
+  consent dialog names them.
+- `keep`: nothing of theirs is deleted, and what they hold stays and is said, as before.
+
+What goes is judged as Clear Demo Data judges it for the pack's websites (`holderFamilies.ts`): a company
+with everyone in it, a product with the variants only it sells. Never offered, so always kept: what another
+project's install record lists, what the store had before the pack, a company or customer of another
+website or with an order there, a product or cart rule other websites also use, and Commerce's own groups and
+public catalog. Nothing is asked before another version of the same pack, which takes on what stays.
+
+**What an earlier pack left goes too.** A switch that kept something leaves it on the old pack's install
+record, which the project no longer names. The next uninstall in that project takes that record in
+(`takeInLeftovers`), with what holds it in the same question, and so do both Clears; a record from another
+Commerce instance is left alone.
+
+Products and categories that are only in the pack's shared catalog are never in the question (DI-25): a shared catalog of the pack's that the removal's own decision
 says would go once emptied first has the products and categories the pack did not make taken out of
 it through the catalog's unassign route, then goes, and the note says "Took 1 product out of the
 shared catalog Gold; it stays in the store." (`catalogDetach.ts`). A catalog kept for any other reason
@@ -917,7 +948,7 @@ refused too does the note say what is no longer in the kept catalog. Review Reco
 way, writing nothing. Reset and Delete show the line too; Clear Demo Data and Clear Commerce Instance
 show it without "it stays in the store", since the rest of a clearing may delete it. A
 company assigned to the catalog is not unassigned (that moves it and its customers to General), and the pack's companies, customer groups and categories are still kept while
-they hold anything it did not make. A clearing takes out nothing its wipe deletes next. A `uninstall_datapack`
+they hold anything it did not make and the user kept. A clearing takes out nothing its wipe deletes next. A `uninstall_datapack`
 clears the project's datapack only when the removal finishes having taken everything out: one that
 stops, or keeps a container holding the SC's things, leaves the project naming the pack, so the
 next removal can finish the job (live, 2026-10-30). If the SC changed anything the pack made,
@@ -941,7 +972,8 @@ installs. Before anything is removed the user's changes to the old pack are sett
 a project reset settles them (`settleChangesBeforeRemoval`, in `datapackSwitch.ts`): with no
 answer they are saved into the user's own pack first; when the pack is not theirs the call answers
 `code: CHANGES_NEED_ANSWER` with the sentence, removing and installing nothing, until `changes` is
-`"keep"` with `saveAs` (a new pack of theirs) or `"drop"` (lost). A save moves the record onto the version it made, so that version is
+`"keep"` with `saveAs` (a new pack of theirs) or `"drop"` (lost). Before that, a switch to a different
+pack answers `ADDED_NEED_ANSWER` as `uninstall_datapack` does, until `added` answers. A save moves the record onto the version it made, so that version is
 what is removed. The job record carries `replaces` (the pack replaced as the user knows it, "My Luma, Nov 9,
 11:01 AM" or "Luma, eds-compatible"), `replacing` (where removing it stands) and, when the changes
 were saved first, `savedAs` (where they went, "Nov 9, 1:56 PM"); a removal that fails installs
@@ -1096,7 +1128,8 @@ uninstalled first, or why it keeps its data).
 set back to the default value"); `data.records`, every record of each type by name, `removed` and
 `kept` (with a `tree` for categories); `data.total`; and a `token`. The list is made as if this
 project's datapack were already uninstalled (step 06 C3): `clear_demo_data` uninstalls it first, so
-what it installed counts as removed, and `data.datapack` names it. Only a pack Demo Builder installed
+what it installed counts as removed, and `data.datapack` names it. What earlier packs left in this project
+(a switch that kept something) counts as removed too (DI-40). Only a pack Demo Builder installed
 (its install record is beside the project) is dropped this way and uninstalled; a pack the service
 installed has no record, and what it put in is cleared with the rest; once a clearing ends with nothing
 refused, every type read (by the list and again at run time) and nothing kept or only taken off a

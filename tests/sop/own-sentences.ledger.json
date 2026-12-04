@@ -502,6 +502,7 @@
         "src/features/eds/services/reset/edsResetConfigStep.ts | error: outcome.registered ? undefined : (outcome.error ?? `registration failed (${outcome.statusCode ?? 'unknown'})`)": "ownLiteral",
         "src/features/eds/services/reset/edsResetDatapack.ts | reason = error instanceof Error ? error.message : String(error)": "rethrowRaw",
         "src/features/eds/services/reset/edsResetDatapack.ts | reason = error instanceof Error ? error.message : String(error) #2": "rethrowRaw",
+        "src/features/eds/services/reset/edsResetRun.ts | error: RESET_CANCELED": "passedOn",
         "src/features/eds/services/reset/edsResetRun.ts | new FailedAfterDatapack(error, datapackRemoval, kept.contentKept)": "passedOn",
         "src/features/eds/services/reset/resetDatapackStep.ts | class FailedAfterDatapack extends Error": "customClass",
         "src/features/eds/services/reset/resetSourceDecision.ts | error: check.message": "rethrowRaw",
