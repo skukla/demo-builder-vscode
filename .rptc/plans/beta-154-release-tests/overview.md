@@ -677,7 +677,9 @@ Needs a second datapack that is safe on the test website.
 1. Do steps 2 and 3 of 11.10 in a throwaway project. `reset_project` with `removeData` and no `added`. Expect
    `added` in its answer with the two lines, and nothing reset. Answer `added: "keep"`. Expect the reset done,
    and what stayed named.
-2. On the projects list, pick **Delete** for it and tick **Uninstall Datapack**. Expect "Remove Everything?" in
+2. On the projects list, pick **Reset** for it and tick **Uninstall Datapack**. At "Remove Everything?" press
+   **Cancel**. Expect the row to say "You canceled the uninstall. Nothing was reset.", and nothing changed.
+3. On the projects list, pick **Delete** for it and tick **Uninstall Datapack**. Expect "Remove Everything?" in
    the same window while it runs. Press **Remove Everything**. Expect the project deleted and the store back to
    the start.
 

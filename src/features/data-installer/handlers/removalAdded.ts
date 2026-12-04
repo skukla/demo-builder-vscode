@@ -3,9 +3,10 @@
  * them, reads only (`removalHolders.ts`), and gets an answer before anything is removed. Beside
  * `removalChanges.ts`, which does the same for the SC's changes to what the datapack made.
  *
- * **Nothing is deleted on an answer nobody was shown a list for.** Each list handed out, to a window or to an
- * agent, is kept by its project (`shownHolders.ts`), and `remove` agrees to that list and nothing else. With no list handed
- * out, `remove` is no answer and the list is the reply. The engine then checks the list against the store again.
+ * **Nothing is deleted on an answer nobody was shown a list for.** The last list handed to a window, and the last
+ * handed to an agent, are kept (`shownHolders.ts`), and `remove` agrees to that list and nothing else, for the
+ * project and datapack it was of. Otherwise `remove` is no answer and the list is the reply. The engine then
+ * checks the list against the store again.
  *
  * Nothing found, nothing asked. A list that could not be made (Commerce did not answer, another project's
  * install record is unreadable) offers nothing, and the uninstall keeps what it must and says so, as before.
