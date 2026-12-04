@@ -1,5 +1,7 @@
 # beta.154 release tests
 
+Backlog item: PL-133
+
 The last thing before beta.154 is cut. Every test here is walked live, on the normal build in the
 owner's dev host, and marked with its result and date. The cut waits until every test is
 **passed**, or the owner has moved it out by name.
@@ -19,7 +21,14 @@ until they merge. Labels for section 1 read from the source on 2026-11-29: the d
 - Back to zero after every run: delete the throwaway project with its repository and DA.live site.
 - A failure is written here with what was seen, then fixed, then the test is walked again.
 
-Mark each test's **Result** line: `passed 2026-MM-DD`, or `failed 2026-MM-DD: what happened`.
+Mark each test's **Result** line: `passed 2026-MM-DD`, or `failed 2026-MM-DD: what happened`. Only the
+owner passes a test. A line **Seen by the agent** says what an agent saw on the live system, for the owner
+to confirm.
+
+**Where the Commerce runs may go (owner, 2026-12-03):** the existing instance, the empty test website of the
+project Scratch 1028 only, ending with it empty. Bodea itself must not be installed there: its
+products, companies and groups are the ones the instance's own Bodea website uses. The agent used a
+private copy of the datapack with its own names instead, and deleted it.
 
 ## Steps at the cut, beside `cut-release`
 
@@ -43,6 +52,12 @@ an SC still on beta.153 gets the fix as well.
 
 | # | Seen in | What | Fix |
 |---|---|---|---|
+| W1 | 2.2 | The library's Bodea gives 42 of its 60 prices for customer groups as an amount where the original says percent off: a 7,500 rack costs 10. No other library datapack has such prices | DI-38: the library's Bodea is corrected (2026-12-04, with the owner's yes). Seen live with a private copy: 10 percent off |
+| W2 | 2.1, installed again | Installing an unchanged B2B datapack again tries to delete its company admins. Commerce refused | DI-37 (`851d6f032`), seen live 2026-12-04: the second install sent nothing |
+| W3 | 12.3 | Clear Demo Data listed an attribute as removed, left it, and said Done | DI-35 (`eaee1a1f5`), seen live 2026-12-04: the attribute went and was counted |
+| W4 | before 2.1 | The preview counts companies, customer groups and shared catalogs the store already has as new | DI-36 (`2857a24ac`), seen live 2026-12-04 on an instance that has Bodea |
+| W6 | 11.3 | Uninstalling again after an uninstall that kept something asks to save "12 items changed since install": the first uninstall took them out itself | DI-39 (`01dee9aac`), seen live 2026-12-04: no question, and the rest went |
+| W5 | 14.4 | The test said no cloud calls, but every headless demo needs an API Mesh, so an Adobe workspace | The test is corrected |
 
 ## 1. The DA.live block library without Universal Editor (EDS-71)
 
@@ -149,6 +164,9 @@ Demo Data if anything stays).
 
 #### 2.1 Bodea installs through B2B Companies
 
+**Seen by the agent 2026-12-04:** a private copy of Bodea installed to the end. The 3 companies have an
+admin with a customer group each. Installing it again found W2.
+
 1. In a throwaway project on a Commerce backend with B2B, open **Datapacks** and install Bodea.
 2. Expect the install to get past B2B Companies. Before this fix it stopped there, because the
    company admin was made with no customer group.
@@ -158,6 +176,10 @@ Demo Data if anything stays).
 **Result:**
 
 #### 2.2 Tier prices for all groups, and the orange ending
+
+**Seen by the agent 2026-12-04:** one customer was not added, and the note says why (the datapack names a
+customer group it does not have). Prices went in as the datapack has them, which found W1. The orange
+ending itself needs the owner's eyes.
 
 1. Still on the Bodea install: open Review Records for Products. Expect the tier prices that apply
    to ALL GROUPS present on the products, not skipped.
@@ -169,6 +191,8 @@ Demo Data if anything stays).
 **Result:**
 
 #### 2.3 Installing the same B2B datapack again (DI-37)
+
+**Seen by the agent 2026-12-04:** as written, through the tools. The second install took 2 seconds.
 
 Needs a datapack whose companies' admins are not among its customers, installed by Demo Builder.
 
@@ -182,6 +206,9 @@ Needs a datapack whose companies' admins are not among its customers, installed 
 **Result:**
 
 #### 2.4 The preview knows what the store already has (DI-36)
+
+**Seen by the agent 2026-12-04:** step 2 only, through the tool: 3 companies, 2 groups, 2 shared catalogs and
+168 catalog products counted as already there. Nothing was installed there.
 
 1. On an instance that already holds a datapack's companies, customer groups and shared catalogs, put there
    by something other than this project, open **Install** for that datapack (do not press it).
@@ -201,6 +228,10 @@ Ends back at zero.
 
 #### 3.1 Uninstall when the store already had some of the datapack's products
 
+**Seen by the agent 2026-12-04:** with 2 of Carvello's products made by hand first, the install said "2
+products were already in your store, so they were left as they are. Uninstall leaves them there." Their
+names and prices were unchanged. Uninstalled through Clear Demo Data, not through Uninstall.
+
 1. In a store that already has a few of the datapack's SKUs (made by hand before the install),
    install the datapack. Expect the install to say up front that those records stay as they were.
 2. Open the datapack's menu and pick **Uninstall**. Confirm.
@@ -212,6 +243,10 @@ Ends back at zero.
 
 #### 3.2 Verify counts what it should
 
+**Seen by the agent 2026-12-04:** 49 checked, 2 counted apart as already there. After one price was
+changed by hand, the check named that product with both prices, and Uninstall refused until told what
+to do with the change.
+
 1. After the install in 3.1, read the "Verify Installation" row. Expect products the store had
    before to be left out of the check and counted apart ("already in your store weren't checked").
 2. Change one product the datapack made, in Commerce Admin. Run the check again. Expect the row to
@@ -220,6 +255,8 @@ Ends back at zero.
 **Result:**
 
 #### 3.3 Uninstall twice, with a shared catalog kept the first time (DI-39)
+
+**Seen by the agent 2026-12-04:** steps 1, 2 and 4, through the tools. Step 5 is not run.
 
 Needs a B2B datapack with a shared catalog that holds companies, categories and products.
 
@@ -242,6 +279,9 @@ to Commerce. Ends back at zero.
 
 #### 4.1 Clear removes the SC's buyer from the datapack's company (DI-24)
 
+**Seen by the agent 2026-12-04, through the tool, not the window:** the list named the company and the
+buyer, both went, and the instance was as before.
+
 1. In a throwaway project with Bodea installed, in Commerce Admin add a buyer of your own to the
    datapack's company.
 2. In **Datapacks**, open **Clear** and pick **Clear Demo Data**. Read the list.
@@ -253,6 +293,9 @@ to Commerce. Ends back at zero.
 **Result:**
 
 #### 4.2 Clear after its own uninstall (DI-21)
+
+**Seen by the agent 2026-12-04, Clear Demo Data only:** it uninstalled first, then cleared the rest, with no
+refusal. It left one listed attribute behind (W3).
 
 1. With Bodea installed, run **Clear Demo Data**. Confirm.
 2. Expect the datapack uninstalled first, then the rest cleared, and no refusal caused by the
@@ -274,6 +317,8 @@ to Commerce. Ends back at zero.
 **Result:**
 
 #### 4.4 Clear removes what the store had before the datapack (DI-35)
+
+**Seen by the agent 2026-12-04:** steps 1 to 4, through the tools. Step 5 is not run.
 
 1. On the test website, make the yes/no attribute `winter_tire` in Commerce Admin, then install Carvello.
 2. Run `check_demo_data` (or open **Clear Demo Data**). Expect `winter_tire` in the list of attributes.
@@ -331,12 +376,16 @@ Tools read from `src/mcp-server.ts` and the tool descriptors 2026-11-30. Read-on
 
 #### 7.1 read_debug_logs takes several words
 
+**Seen by the agent 2026-12-04:** one answer for two words, as expected.
+
 1. Ask the agent: "Read the debug logs for 'mesh' and 'deploy' together." Expect lines that match
    either word, in one answer.
 
 **Result:**
 
 #### 7.2 list_github_repos says whose repositories
+
+**Seen by the agent 2026-12-04:** each repository comes with its owner's name.
 
 1. Ask the agent: "List my GitHub repositories." Expect the answer to name the account or
    organisation it listed.
@@ -402,6 +451,13 @@ them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.t
 
 ## 11. DI-25 (PLACEHOLDER: on a branch, not on develop)
 
+**Seen by the agent 2026-12-04, on a build of `fix/di-25-uninstall-additions` (`ba944e5ed`), whose own section 11
+is the live cycle:** 11.1 to 11.3 went as written there. The SC's product and category were taken out, the
+catalog went and both stayed. A catalog an SC's company uses was kept as it was, and went after the company
+was taken out (it found W6). Assigning a category does not bring its products in or take them out.
+Assigning or unassigning twice is harmless. The uninstall took 55 seconds. 11.1's second install was looked at
+in the preview only, which still shows W2. 11.4 (Reset) is not run: it also resets the project's storefront.
+
 Do not walk until merged. Drafted from the plan. Read the labels from the code when it merges
 (`datapackWords.ts` has today's "Save and Uninstall" and "Uninstall Without Saving"). Starts on the
 owner's go. Writes to Commerce. Ends back at zero.
@@ -435,6 +491,9 @@ the packs corrected in the library on 2026-12-03 install over a Data Installer s
 
 #### 12.1 Carvello into an empty store, then again
 
+**Seen by the agent 2026-12-04:** all five steps as expected. 51 products match, the preview after it was
+empty, the second install sent nothing, and the uninstall left the instance as it was.
+
 1. Install Carvello from My Datapacks. Expect a plain "Installed", with no rows "not added".
 2. In Commerce Admin, open the attribute **Winter Tire?** Expect a Yes/No attribute. Open a tire
    and expect its Winter Tire? value as the datapack has it.
@@ -447,6 +506,9 @@ the packs corrected in the library on 2026-12-03 install over a Data Installer s
 
 #### 12.2 Carvello over a store the Data Installer filled
 
+**Not run:** the Data Installer service was not used. 12.3 was run over an attribute made by hand the way
+the service makes it.
+
 1. Install Carvello with the Data Installer service, into the same store.
 2. Install Carvello from My Datapacks. Expect it to finish. Before this fix it stopped at
    Attributes over the option "string".
@@ -457,6 +519,11 @@ the packs corrected in the library on 2026-12-03 install over a Data Installer s
 **Result:**
 
 #### 12.3 The old form of the datapack, then uninstall
+
+**Seen by the agent 2026-12-04:** the old form installed over a store that already had Winter Tire?, where
+it stopped before the fix. Step 3: Commerce answered with an empty text, and the attribute still has Yes and
+No only, so the cause is confirmed live. After the uninstall the attribute was still there. Step 5
+found W3.
 
 1. Add the copy of Carvello kept from before the correction as a datapack of its own (its attributes
    still have the option "string"), and install it over the same store.
@@ -582,7 +649,12 @@ is created before step 4.
 
 #### 14.4 An agent's project has a name with spaces (AI-86)
 
-Headless, with a stack that deploys nothing, so no cloud calls. Ends by deleting the project.
+Headless. Every headless demo needs an API Mesh, so select an Adobe workspace first, one whose mesh may be
+replaced (the agent's `select_org`, `select_project`, `select_workspace`). Starts on the owner's go. Ends by
+deleting the project.
+
+**Seen by the agent 2026-12-04:** the name "Walk Demo 154" was accepted, and the creation stopped before
+making anything, because no workspace was selected.
 
 1. Ask the agent: "Create a headless project called Walk Demo 154." Expect it to go ahead with that name.
 2. Expect the projects list to show "Walk Demo 154", and the project's folder to be `walk-demo-154`.
@@ -592,6 +664,9 @@ Headless, with a stack that deploys nothing, so no cloud calls. Ends by deleting
 **Result:**
 
 #### 14.5 One prompt list for every project (AI-85)
+
+**Seen by the agent 2026-12-04:** after the update, a prompt saved in one project was in the list of
+another, once, and gone from the project's file.
 
 Look only, no cloud calls. Best on a machine that had beta.153 with prompts saved in two projects, one of
 them pinned. Before the update, note the prompts in each project.
