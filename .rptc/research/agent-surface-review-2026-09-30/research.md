@@ -2,7 +2,7 @@
 
 Written 2026-09-30, at the owner's request ("review back against all the tool calls you've
 made so far to surface areas of improvement, perhaps for the MCP tooling"), while the
-AccuformNMC catalog loaded.
+Wingtip catalog loaded.
 
 **The evidence** is this session's own transcript (`11282aa5…`, 2026-09-17 → 2026-09-30,
 616 MB): every Demo Builder tool call went through the live probe, so the calls are Bash

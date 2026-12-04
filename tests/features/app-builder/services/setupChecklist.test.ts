@@ -93,7 +93,7 @@ describe('setupChecklistOf', () => {
     it("fills each ERP's own name into a value entered once per ERP, and keeps the placeholder with none", () => {
         const warehouse = (erpNames?: string[]) =>
             setupChecklistOf('erp-integration', {}, erpNames)?.find((item) => item.id === 'second-source')?.enter;
-        expect(warehouse(['Tailspin ERP', 'Accuform ERP'])).toStrictEqual(['Tailspin Warehouse', 'Accuform Warehouse']);
+        expect(warehouse(['Tailspin ERP', 'Wingtip ERP'])).toStrictEqual(['Tailspin Warehouse', 'Wingtip Warehouse']);
         // A name without a trailing "ERP" is used whole.
         expect(warehouse(['Northwind'])).toStrictEqual(['Northwind Warehouse']);
         expect(warehouse()).toStrictEqual(['<ERP name> Warehouse']);

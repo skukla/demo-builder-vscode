@@ -198,7 +198,7 @@ async function planErpAdd(
     const served = servingIntegration(project, integrationId, catalog);
     if ('error' in served) return served;
     const { system } = served;
-    // An ERP's name ends in what it is, as the pair's does (pairNames): "Accuform" → "Accuform ERP".
+    // An ERP's name ends in what it is, as the pair's does (pairNames): "Wingtip" → "Wingtip ERP".
     const name = withSystemWord(payload?.name?.trim() ?? '', systemWordOf(system));
     const retryId = name ? unfinishedNamed(project, integrationId, system, name) : undefined;
     // The name, then the rules (AB-64): both are the SC's input, refused the same way.

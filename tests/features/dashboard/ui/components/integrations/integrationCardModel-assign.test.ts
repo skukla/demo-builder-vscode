@@ -27,7 +27,7 @@ function erp(over: Partial<IdentifiedAppBuilderComponent> = {}): IdentifiedAppBu
         id: 'demo-erp',
         kind: 'system',
         status: 'deployed',
-        name: 'Accuform ERP',
+        name: 'Wingtip ERP',
         source: { owner: 'skukla', repo: 'demo-erp' },
         url: 'https://ns.adobeio-static.net/index.html',
         ...over,
@@ -51,7 +51,7 @@ describe('Assign products on an ERP card', () => {
     });
 
     it('adds the undo once an assignment is recorded, right under Assign products', () => {
-        const assigned = erp({ erpAssignment: { at: '2026-10-09T10:00:00Z', value: 'accuform', previous: [] } });
+        const assigned = erp({ erpAssignment: { at: '2026-10-09T10:00:00Z', value: 'wingtip', previous: [] } });
         expect(deriveSystemCard(assigned, undefined, usedBy(), CATALOG).menuActions.slice(0, 3)).toStrictEqual([
             'open',
             'assign-products',

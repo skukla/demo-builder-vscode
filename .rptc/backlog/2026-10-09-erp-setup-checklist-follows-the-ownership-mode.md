@@ -27,7 +27,7 @@ products and a stock holding that ERP's warehouse.
 
 - Read each ERP's rule (the integration answers it; `readErpOwnershipOptionsForProject`).
 - Attribute mode present: keep the attribute steps (AB-74 extended the check to attribute
-  sets), and add a live line per ERP: "Accuform ERP: 96 products tagged".
+  sets), and add a live line per ERP: "Wingtip ERP: 96 products tagged".
 - Only website and catch-all rules: hide the attribute steps.
 - Website mode present: check, per chosen website, that it has products and that a stock
   selling to it includes that ERP's warehouse (the existing `erp-source-in-website-stock`

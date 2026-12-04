@@ -211,7 +211,7 @@ describe('clearing, with the ERP integration serving the store', () => {
         const close = async () => ({
             ...STORE_CLOSE,
             closed: { ...STORE_CLOSE.closed, alreadyClosed: 1, failed: [{ orderId: '000000701', error: 'order 000000701: the ERP number clear failed: Commerce answered 400' }] },
-            erpRemoved: { tailspin: 'unsupported' as const, accuform: { failed: 'the ERP answered 503' } },
+            erpRemoved: { tailspin: 'unsupported' as const, wingtip: { failed: 'the ERP answered 503' } },
         });
         const store = twoOrders();
         const { erp } = fakeErp({ close });
@@ -224,7 +224,7 @@ describe('clearing, with the ERP integration serving the store', () => {
             "Tailspin's ERP was not brought in line with Commerce: it could not finish 1 of the orders (order 000000701: the ERP number clear failed: Commerce answered 400).",
         );
         expect(outcome.sentence).toContain('Tailspin ERP keeps its copies of them: it must be updated to remove orders.');
-        expect(outcome.sentence).toContain('Accuform ERP could not remove them (the ERP answered 503).');
+        expect(outcome.sentence).toContain('Wingtip ERP could not remove them (the ERP answered 503).');
     });
 
     it('brings the ERP in line for a served store with no open orders: its closed ones leave the ERP too', async () => {

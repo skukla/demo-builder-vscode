@@ -83,7 +83,7 @@ No storefront setting changes: a storefront points at a store view, and the stor
 decides its categories. Two things have to happen after the switch:
 
 1. **Catalog Service has to show the new categories.** The storefront reads categories and
-   products from it, not from the store, and it can lag (Tailspin's Accuform products read out
+   products from it, not from the store, and it can lag (Tailspin's Wingtip products read out
    of stock until the Data Feed was resynced in the Admin). How it takes a root change is
    untested; the first try says.
 2. **Demo Builder's category pages and catalog menu are rebuilt** for an Edge Delivery

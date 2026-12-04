@@ -17,7 +17,7 @@ function erpNamed(owner: string, erpNames: readonly string[]): string {
 
 /**
  * Why the undo will not run, naming the ERPs (release test row 4.14, 2026-10-28: "their ERP"
- * left the SC to guess which). "11 products are assigned to Accuform ERP. Undo Accuform ERP's
+ * left the SC to guess which). "11 products are assigned to Wingtip ERP. Undo Wingtip ERP's
  * last product assignment first, or the undo would clear them."
  */
 export function taggedRefusal(owners: string[], erpNames: readonly string[]): PlainText {

@@ -69,7 +69,7 @@ export const BUYER_ON_TAILSPIN = member(65, 'db08.buyer@example.com', TAILSPIN_I
 export const ADMIN_ON_BODEA = member(64, 'db08.admin@example.com', BODEA_ID);
 export const BUYER_ON_BODEA = member(65, 'db08.buyer@example.com', BODEA_ID);
 /** Someone with no company on the going group, on another website: the catalog stays. */
-export const STRANGER_IN_GROUP: CommerceCustomer = { id: 80, email: 'tailspin.buyer@example.com', firstname: 'Jr', lastname: 'Buyer', website_id: TAILSPIN_ID, group_id: 25 };
+export const STRANGER_IN_GROUP: CommerceCustomer = { id: 80, email: 'tailspin.buyer@example.com', firstname: 'Pat', lastname: 'Buyer', website_id: TAILSPIN_ID, group_id: 25 };
 /** Someone with no company on a group no catalog uses, on the test website. */
 export const LONE_SHOPPER: CommerceCustomer = { id: 70, email: 'zz.shopper@example.com', firstname: 'Zz', lastname: 'Shopper', website_id: TEST_SITE_ID, group_id: 30 };
 export const GROUP_30: CommerceCustomerGroup = { id: 30, code: 'ZZ Loose Group' };
@@ -109,9 +109,9 @@ const carrying = (sku: string, setId: number, codes: string[], websites: number[
 export const WIPER_1 = carrying('ZZ-WIPER-1', 40, ['wiper_size', 'description']);
 export const WIPER_2 = carrying('ZZ-WIPER-2', 40, ['wiper_size']);
 /** On Tailspin's website, in the going set: the set stays. */
-export const TAILSPIN_WIPER = carrying('JR-WIPER', 40, ['wiper_size'], [TAILSPIN_ID]);
+export const TAILSPIN_WIPER = carrying('TS-WIPER', 40, ['wiper_size'], [TAILSPIN_ID]);
 /** On Tailspin's website, in its own set, carrying an attribute the going set also holds. */
-export const TAILSPIN_CAN = carrying('JR-CAN', 41, ['can_size'], [TAILSPIN_ID]);
+export const TAILSPIN_CAN = carrying('TS-CAN', 41, ['can_size'], [TAILSPIN_ID]);
 /** On the test website, in the Default set, carrying an attribute the Default set holds. */
 export const DEFAULT_SET_PRODUCT = carrying('ZZ-PLAIN', 4, ['cs_format']);
 /** On the test website, carrying an ERP integration's attribute. */

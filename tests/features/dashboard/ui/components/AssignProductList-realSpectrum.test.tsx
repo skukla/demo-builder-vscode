@@ -23,17 +23,17 @@ import { AssignProductList, LIST_COPY } from '@/features/dashboard/ui/components
 import type { ErpAssignOptions } from '@/types/erpAssign';
 
 const STORE: ErpAssignOptions = {
-    erp: { id: 'demo-erp-2', name: 'Accuform ERP', listId: 'accuform' },
-    ownerValue: 'accuform',
+    erp: { id: 'demo-erp-2', name: 'Wingtip ERP', listId: 'wingtip' },
+    ownerValue: 'wingtip',
     categories: [{ value: '7', label: 'Signs › Exit Signs' }],
     setsWithoutOwner: [{ id: 9, name: 'Gear', products: 1 }],
     products: [
-        { sku: 'ACC-1', name: 'Exit sign', attributeSetId: 4, categoryIds: ['7'], owner: '' },
-        { sku: 'ACC-3', name: 'Floor sign', attributeSetId: 4, categoryIds: ['7'], owner: 'accuform' },
-        { sku: 'ACC-9', name: 'Gear tag', attributeSetId: 9, categoryIds: ['7'], owner: '' },
+        { sku: 'ALM-1', name: 'Exit sign', attributeSetId: 4, categoryIds: ['7'], owner: '' },
+        { sku: 'ALM-3', name: 'Floor sign', attributeSetId: 4, categoryIds: ['7'], owner: 'wingtip' },
+        { sku: 'ALM-9', name: 'Gear tag', attributeSetId: 9, categoryIds: ['7'], owner: '' },
     ],
-    owners: { 'ACC-1': ['tailspin'], 'ACC-3': ['accuform'], 'ACC-9': ['tailspin'] },
-    names: { tailspin: 'Tailspin ERP', accuform: 'Accuform ERP' },
+    owners: { 'ALM-1': ['tailspin'], 'ALM-3': ['wingtip'], 'ALM-9': ['tailspin'] },
+    names: { tailspin: 'Tailspin ERP', wingtip: 'Wingtip ERP' },
 };
 
 it('renders its table, headings and rows, through the real Spectrum package', () => {
@@ -43,7 +43,7 @@ it('renders its table, headings and rows, through the real Spectrum package', ()
 
     render(
         <Provider theme={defaultTheme}>
-            <AssignProductList options={STORE} value="accuform" selected={new Set()} onChange={() => undefined} />
+            <AssignProductList options={STORE} value="wingtip" selected={new Set()} onChange={() => undefined} />
         </Provider>,
     );
 
@@ -62,7 +62,7 @@ it('takes its height from the store\'s rows, capped by the window', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(
         <Provider theme={defaultTheme}>
-            <AssignProductList options={STORE} value="accuform" selected={new Set()} onChange={() => undefined} />
+            <AssignProductList options={STORE} value="wingtip" selected={new Set()} onChange={() => undefined} />
         </Provider>,
     );
     expect(screen.getByRole('grid', { name: 'Products' }).style.height).toBe('min(135px, var(--assign-list-cap))');

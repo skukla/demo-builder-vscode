@@ -53,11 +53,11 @@ describe('the step banner', () => {
     });
 
     it('says a refusal without the step name the run puts in front of it', () => {
-        const run = ended({ problem: plain('attributes: 11 products are assigned to Accuform ERP.') });
+        const run = ended({ problem: plain('attributes: 11 products are assigned to Wingtip ERP.') });
         expect(statusOf(step('attributes', { state: 'done', setupApplied: true }), run)).toEqual({
             label: STATUS_COPY.undoFailed,
             tone: 'warning',
-            line: '11 products are assigned to Accuform ERP.',
+            line: '11 products are assigned to Wingtip ERP.',
         });
     });
 

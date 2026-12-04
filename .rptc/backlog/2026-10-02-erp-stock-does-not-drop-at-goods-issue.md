@@ -10,7 +10,7 @@ parent: AB-26
 
 # The ERP's on-hand stock does not drop when it posts a shipment
 
-Found live on Tailspin, 2026-10-02: after the Tailspin ERP shipped one 51BSCU-BLBK (order
+Found live on Tailspin, 2026-10-02: after the Tailspin ERP shipped one CAB201-BLBK (order
 5000000012), the ERP still showed 3 on hand while Commerce showed 2. demo-erp `lib/fulfilment.js`
 has no stock movement at goods issue; a return's receipt does add stock back (`lib/returns.js`
 restock). The ERP's number only catches up when a later Commerce event imports Commerce's

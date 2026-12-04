@@ -11,7 +11,7 @@ plan: ai-15-project-per-surface
 # A screen opened for one project acts on whichever project is current
 
 **What happened (2026-10-09, 14:30 to 14:35 UTC).** The owner had the Integrations screen
-open for Tailspin and removed Acme ERP, then tried Add another ERP ("Accuform ERP"). At
+open for Tailspin and removed Acme ERP, then tried Add another ERP ("Wingtip ERP"). At
 14:32 an agent's `create_project` finished a scratch project and made it the current one
 (`state.json` `currentProjectPath`). The screen still said Tailspin, but every handler
 behind it resolves `stateManager.getCurrentProject()` (`appBuilderComponentOperation.ts`

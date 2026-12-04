@@ -2,7 +2,7 @@
 
 Written 2026-10-01 at the owner's request ("read the docs to try to figure out how to
 research the propagation of products. After the backend indexes, products should show"),
-while 96 AccuformNMC products created over REST sat invisible to the Tailspin storefront
+while 96 Wingtip products created over REST sat invisible to the Tailspin storefront
 two hours after their stock rows landed. Facts are tagged by source; measurements are
 from the shared ACCS sandbox (tenant `UoGYsHrcxMyeoVd2zUktZi`, website `tailspin`).
 
@@ -52,16 +52,16 @@ Catalog Sync dashboard's model.
 
 | Check | Result |
 |---|---|
-| `products(skus:["ACC-MDAN","51BSCB"])` with the Tailspin headers | both returned; the Accuform sign with its three formats |
-| `products(skus:["ACC-MDAN"]) { inStock }` | **false**, two hours after stock rows; Tailspin's `51BSCB`, `NFPA_PRINTED_1200`: true |
+| `products(skus:["WNG-SIGN1","CAB202"])` with the Tailspin headers | both returned; the Wingtip sign with its three formats |
+| `products(skus:["WNG-SIGN1"]) { inStock }` | **false**, two hours after stock rows; Tailspin's `CAB202`, `PLACARD_1200`: true |
 | `productSearch(phrase:"")` on `tailspin_us` | **0** (bodea_us 30, citisignal_us 39, base: "No index was found") |
-| REST `inventory/get-product-salable-quantity/ACC-MDAN-AL/3` (Tailspin Stock) | 100 |
-| REST `inventory/export-stock-salable-qty/website/tailspin` | all 72 Accuform variants qty 100; the 24 configurables 0 (expected for a parent) |
-| REST `stockStatuses/ACC-MDAN-AL` (legacy, Default Stock) | qty 100, status 1 |
-| REST `stockStatuses/ACC-MDAN` (the configurable) | qty 0, **status 0**; Tailspin's `NFPA_PRINTED_1200`: status 1 |
+| REST `inventory/get-product-salable-quantity/WNG-SIGN1-AL/3` (Tailspin Stock) | 100 |
+| REST `inventory/export-stock-salable-qty/website/tailspin` | all 72 Wingtip variants qty 100; the 24 configurables 0 (expected for a parent) |
+| REST `stockStatuses/WNG-SIGN1-AL` (legacy, Default Stock) | qty 100, status 1 |
+| REST `stockStatuses/WNG-SIGN1` (the configurable) | qty 0, **status 0**; Tailspin's `PLACARD_1200`: status 1 |
 | Bodea control `stockStatuses/accesspoint` | status 0 while Catalog Service says in stock → Catalog Service does NOT read the legacy status |
 
-So Commerce's own inventory views all say the Accuform variants are salable on the Tailspin
+So Commerce's own inventory views all say the Wingtip variants are salable on the Tailspin
 website, and Catalog Service still holds the configurables as out of stock. The one thing
 that changed for these products after creation is stock (rows added afterwards, a zero
 Default Source row deleted, then a bulk re-save of all 96). Everything points at the FEED
@@ -71,11 +71,11 @@ the children's stock change.
 
 ## The next three checks, in order
 
-1. **Data Feed Sync Status → Products feed → Details**, filter SKU `ACC-MDAN` and one
+1. **Data Feed Sync Status → Products feed → Details**, filter SKU `WNG-SIGN1` and one
    variant: what is the Export Status and the Last Sync Date? Anything after 01:50Z (the
    bulk re-save) means the export ran and the stale `in_stock` is downstream; anything
    earlier means the export has not picked them up. Note the Request ID either way.
-2. **Data Management Dashboard → ACC-MDAN → synced JSON**: read `in_stock` and the
+2. **Data Management Dashboard → WNG-SIGN1 → synced JSON**: read `in_stock` and the
    children's. That is Catalog Service's truth and settles whether the gap is before or
    after the service.
 3. **Schedule Resync** on the 96 items (or "make a minor edit"), then re-run the two

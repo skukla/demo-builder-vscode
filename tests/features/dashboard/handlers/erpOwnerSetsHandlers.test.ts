@@ -126,13 +126,13 @@ describe('removeErpOwnerFromAttributeSets', () => {
     });
 
     it('refuses while a product in those sets is tagged, so no tag is lost', async () => {
-        mockList.mockResolvedValue([{ sku: 'A', attributeSetId: 4, owner: 'accuform' }, { sku: 'B', attributeSetId: 9, owner: 'x' }]);
+        mockList.mockResolvedValue([{ sku: 'A', attributeSetId: 4, owner: 'wingtip' }, { sku: 'B', attributeSetId: 9, owner: 'x' }]);
         const { context } = setup({ erpOwnerSets: RECORD });
         const result = await handleRemoveErpOwnerFromAttributeSets(context, { id: 'erp-integration', confirm: true });
         // No ERP is linked in this fake, so the erp_owner value itself names it.
         expect(result).toMatchObject({
             success: false,
-            error: "1 product is assigned to accuform. Undo accuform's last product assignment first, or the undo would clear them.",
+            error: "1 product is assigned to wingtip. Undo wingtip's last product assignment first, or the undo would clear them.",
         });
         expect(mockRemove).not.toHaveBeenCalled();
     });

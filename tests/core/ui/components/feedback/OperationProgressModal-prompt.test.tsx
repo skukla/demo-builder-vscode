@@ -494,8 +494,8 @@ describe('a next step the run offered', () => {
         action: 'assign-erp-products' as const,
         id: 'erp-integration',
         erp: 'demo-erp-2',
-        name: 'Accuform ERP',
-        message: 'Next: Accuform ERP owns no products yet. Assign Products to it.',
+        name: 'Wingtip ERP',
+        message: 'Next: Wingtip ERP owns no products yet. Assign Products to it.',
     };
 
     it("shows the screen's button for it on success, and starts it after closing", async () => {

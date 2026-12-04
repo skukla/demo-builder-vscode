@@ -26,15 +26,15 @@ import {
 import { LIST_COPY } from '@/features/dashboard/ui/components/AssignProductList';
 import type { ErpAssignOptions, ErpAssignOptionsResult, ErpAssignPreview } from '@/types/erpAssign';
 
-const TARGET = { id: 'erp-integration', erp: 'demo-erp-2', name: 'Accuform ERP' };
+const TARGET = { id: 'erp-integration', erp: 'demo-erp-2', name: 'Wingtip ERP' };
 
 /**
  * Four products: two Tailspin's by the catch-all (one a sign, one a cabinet), one already
- * Accuform's, and one in an attribute set without erp_owner.
+ * Wingtip's, and one in an attribute set without erp_owner.
  */
 const STORE: ErpAssignOptions = {
-    erp: { id: 'demo-erp-2', name: 'Accuform ERP', listId: 'accuform' },
-    ownerValue: 'accuform',
+    erp: { id: 'demo-erp-2', name: 'Wingtip ERP', listId: 'wingtip' },
+    ownerValue: 'wingtip',
     categories: [
         // Labelled by path below the store's root, as listCategoryLabels gives them.
         { value: '7', label: 'Signs › Exit Signs' },
@@ -43,13 +43,13 @@ const STORE: ErpAssignOptions = {
     website: 'Tailspin Website',
     setsWithoutOwner: [{ id: 9, name: 'Gear', products: 1 }],
     products: [
-        { sku: 'ACC-1', name: 'Exit sign', attributeSetId: 4, categoryIds: ['7'], brand: 'Accuform', owner: '' },
+        { sku: 'ALM-1', name: 'Exit sign', attributeSetId: 4, categoryIds: ['7'], brand: 'Wingtip', owner: '' },
         { sku: 'CAB-30', name: 'Safety cabinet', attributeSetId: 4, categoryIds: ['8'], brand: 'Tailspin', owner: '' },
-        { sku: 'ACC-3', name: 'Floor sign', attributeSetId: 4, categoryIds: ['7'], brand: 'Accuform', owner: 'accuform' },
-        { sku: 'ACC-9', name: 'Gear tag', attributeSetId: 9, categoryIds: ['7'], brand: 'Accuform', owner: '' },
+        { sku: 'ALM-3', name: 'Floor sign', attributeSetId: 4, categoryIds: ['7'], brand: 'Wingtip', owner: 'wingtip' },
+        { sku: 'ALM-9', name: 'Gear tag', attributeSetId: 9, categoryIds: ['7'], brand: 'Wingtip', owner: '' },
     ],
-    owners: { 'ACC-1': ['tailspin'], 'CAB-30': ['tailspin'], 'ACC-3': ['accuform'], 'ACC-9': ['tailspin'] },
-    names: { tailspin: 'Tailspin ERP', accuform: 'Accuform ERP' },
+    owners: { 'ALM-1': ['tailspin'], 'CAB-30': ['tailspin'], 'ALM-3': ['wingtip'], 'ALM-9': ['tailspin'] },
+    names: { tailspin: 'Tailspin ERP', wingtip: 'Wingtip ERP' },
 };
 
 function answers(data: ErpAssignOptions): ErpAssignOptionsResult {
@@ -117,7 +117,7 @@ describe('AssignErpProductsModal', () => {
         // No intro and no attribute code: the title says what it does, the count where from.
         expect(screen.queryByText(/erp_owner=/)).toBeNull();
         expect(screen.getAllByRole('columnheader').map((heading) => heading.textContent).filter(Boolean)).toStrictEqual(['SKU', 'Name', 'Category', 'Owner']);
-        expect(shownSkus()).toEqual(['ACC-1', 'ACC-3', 'ACC-9', 'CAB-30']);
+        expect(shownSkus()).toEqual(['ALM-1', 'ALM-3', 'ALM-9', 'CAB-30']);
         expect(cells('CAB-30')).toStrictEqual(['CAB-30', 'Safety cabinet', 'Flammables', 'Tailspin ERP']);
         expect(screen.getByText('4 products on Tailspin Website')).toBeInTheDocument();
         // Nothing selected: nothing to show or clear yet.
@@ -132,7 +132,7 @@ describe('AssignErpProductsModal', () => {
         fireEvent.change(screen.getByTestId('spectrum-searchfield'), { target: { value: 'cab-' } });
         expect(shownSkus()).toEqual(['CAB-30']);
         fireEvent.change(screen.getByTestId('spectrum-searchfield'), { target: { value: 'floor' } });
-        expect(shownSkus()).toEqual(['ACC-3']);
+        expect(shownSkus()).toEqual(['ALM-3']);
     });
 
     it('narrows by a top-level category, then by one of its subcategories', async () => {
@@ -146,10 +146,10 @@ describe('AssignErpProductsModal', () => {
         expect(screen.queryByRole('button', { name: LIST_COPY.subcategory })).toBeNull();
 
         filterBy(LIST_COPY.category, 'Signs');
-        expect(shownSkus()).toEqual(['ACC-1', 'ACC-3', 'ACC-9']);
+        expect(shownSkus()).toEqual(['ALM-1', 'ALM-3', 'ALM-9']);
         expect(offered(LIST_COPY.subcategory)).toStrictEqual([LIST_COPY.anySubcategory, 'Exit Signs']);
         filterBy(LIST_COPY.subcategory, '7');
-        expect(shownSkus()).toEqual(['ACC-1', 'ACC-3', 'ACC-9']);
+        expect(shownSkus()).toEqual(['ALM-1', 'ALM-3', 'ALM-9']);
 
         // A new category starts its subcategory over.
         filterBy(LIST_COPY.category, 'Cabinets');
@@ -159,9 +159,9 @@ describe('AssignErpProductsModal', () => {
     it('narrows by category and owner, together', async () => {
         await open();
         filterBy(LIST_COPY.category, 'Signs');
-        expect(shownSkus()).toEqual(['ACC-1', 'ACC-3', 'ACC-9']);
+        expect(shownSkus()).toEqual(['ALM-1', 'ALM-3', 'ALM-9']);
         filterBy(LIST_COPY.owner, 'tailspin');
-        expect(shownSkus()).toEqual(['ACC-1', 'ACC-9']);
+        expect(shownSkus()).toEqual(['ALM-1', 'ALM-9']);
         expect(screen.getByText('2 of 4 products on Tailspin Website')).toBeInTheDocument();
         filterBy(LIST_COPY.owner, 'none');
         expect(screen.getByText(LIST_COPY.nothing)).toBeInTheDocument();
@@ -169,11 +169,11 @@ describe('AssignErpProductsModal', () => {
 
     it('hands back the ticked SKUs on Assign, says where they move from, and counts them in the button', async () => {
         const { onAssign } = await open();
-        pick('ACC-1');
+        pick('ALM-1');
         pick('CAB-30');
         expect(screen.getByTestId('assign-preview')).toHaveTextContent('2 selected, all from Tailspin ERP.');
         fireEvent.click(screen.getByRole('button', { name: 'Assign 2 Products' }));
-        expect(onAssign).toHaveBeenCalledWith(TARGET, { by: 'skus', skus: ['ACC-1', 'CAB-30'] });
+        expect(onAssign).toHaveBeenCalledWith(TARGET, { by: 'skus', skus: ['ALM-1', 'CAB-30'] });
     });
 
     it('keeps a selection while the filters change, shows only what is selected, and clears it', async () => {
@@ -181,10 +181,10 @@ describe('AssignErpProductsModal', () => {
         filterBy(LIST_COPY.category, 'Cabinets');
         pick('CAB-30');
         filterBy(LIST_COPY.category, 'Signs');
-        pick('ACC-1');
+        pick('ALM-1');
         filterBy(LIST_COPY.category, 'any');
         fireEvent.click(screen.getByRole('button', { name: LIST_COPY.selectedOnly }));
-        expect(shownSkus()).toEqual(['ACC-1', 'CAB-30']);
+        expect(shownSkus()).toEqual(['ALM-1', 'CAB-30']);
         expect(screen.getByRole('button', { name: 'Assign 2 Products' })).not.toHaveAttribute('aria-disabled', 'true');
         fireEvent.click(screen.getByRole('button', { name: LIST_COPY.clear }));
         expect(screen.getByRole('button', { name: ASSIGN_COPY.actionIdle })).toHaveAttribute('aria-disabled', 'true');
@@ -193,30 +193,30 @@ describe('AssignErpProductsModal', () => {
     it('selects every product shown that can be tagged, and a click on a row takes it out again', async () => {
         await open();
         filterBy(LIST_COPY.category, 'Signs');
-        // ACC-3 is already Accuform's and ACC-9 cannot be tagged: one of three is open.
+        // ALM-3 is already Wingtip's and ALM-9 cannot be tagged: one of three is open.
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select All' }));
         expect(screen.getByRole('button', { name: 'Assign 1 Product' })).toBeInTheDocument();
-        pick('ACC-1');
+        pick('ALM-1');
         expect(screen.getByRole('button', { name: ASSIGN_COPY.actionIdle })).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('sorts by the column heading clicked, and again the other way', async () => {
         await open();
         fireEvent.click(screen.getByRole('columnheader', { name: LIST_COPY.columns.owner }));
-        expect(shownSkus()).toEqual(['ACC-3', 'ACC-9', 'ACC-1', 'CAB-30']);
+        expect(shownSkus()).toEqual(['ALM-9', 'ALM-1', 'CAB-30', 'ALM-3']);
         fireEvent.click(screen.getByRole('columnheader', { name: LIST_COPY.columns.sku }));
-        expect(shownSkus()).toEqual(['ACC-1', 'ACC-3', 'ACC-9', 'CAB-30']);
+        expect(shownSkus()).toEqual(['ALM-1', 'ALM-3', 'ALM-9', 'CAB-30']);
         fireEvent.click(screen.getByRole('columnheader', { name: LIST_COPY.columns.sku }));
-        expect(shownSkus()).toEqual(['CAB-30', 'ACC-9', 'ACC-3', 'ACC-1']);
+        expect(shownSkus()).toEqual(['CAB-30', 'ALM-9', 'ALM-3', 'ALM-1']);
     });
 
     // Its own products are greyed here, so until a pick the line says where to give them away
     // (owner, 2026-10-19).
     it('says how to move its own products elsewhere until something is picked', async () => {
         await open();
-        const hint = LIST_COPY.elsewhere('Accuform ERP');
+        const hint = LIST_COPY.elsewhere('Wingtip ERP');
         expect(screen.getByText(hint)).toBeInTheDocument();
-        pick('ACC-1');
+        pick('ALM-1');
         expect(screen.queryByText(hint)).toBeNull();
         expect(screen.getByTestId('assign-preview')).toBeInTheDocument();
     });
@@ -231,28 +231,28 @@ describe('AssignErpProductsModal', () => {
             setsWithoutOwner: [],
         };
         const { onAssign } = await open(catchAll);
-        expect(row('ACC-1')).toHaveAttribute('aria-disabled', 'true');
-        expect(cells('ACC-1')[3]).toBe('Tailspin ERP');
-        pick('ACC-3');
-        expect(screen.getByTestId('assign-preview')).toHaveTextContent('1 selected, from Accuform ERP.');
+        expect(row('ALM-1')).toHaveAttribute('aria-disabled', 'true');
+        expect(cells('ALM-1')[3]).toBe('Tailspin ERP');
+        pick('ALM-3');
+        expect(screen.getByTestId('assign-preview')).toHaveTextContent('1 selected, from Wingtip ERP.');
         fireEvent.click(screen.getByRole('button', { name: 'Assign 1 Product' }));
-        expect(onAssign).toHaveBeenCalledWith({ ...TARGET }, { by: 'skus', skus: ['ACC-3'] });
+        expect(onAssign).toHaveBeenCalledWith({ ...TARGET }, { by: 'skus', skus: ['ALM-3'] });
     });
 
     // Its own are greyed but not ticked, and the Owner says whose they are (owner, 2026-10-19:
     // a ticked row that would not untick read as stuck).
     it("locks a product already this ERP's, unticked, and one whose attribute set has no erp_owner, saying why", async () => {
         await open();
-        expect(row('ACC-3')).not.toHaveAttribute('aria-selected');
-        expect(row('ACC-3')).toHaveAttribute('aria-disabled', 'true');
-        expect(cells('ACC-3')[3]).toBe('Accuform ERP');
+        expect(row('ALM-3')).not.toHaveAttribute('aria-selected');
+        expect(row('ALM-3')).toHaveAttribute('aria-disabled', 'true');
+        expect(cells('ALM-3')[3]).toBe('Wingtip ERP');
         // Greyed: Spectrum draws a disabled row like the rest, so its text carries the grey.
-        expect(within(row('ACC-3')).getByText('Accuform ERP')).toHaveClass('text-gray-500');
-        expect(within(row('ACC-1')).getByText('Tailspin ERP')).not.toHaveClass('text-gray-500');
-        expect(row('ACC-9')).toHaveAttribute('aria-disabled', 'true');
-        expect(row('ACC-9')).toHaveTextContent(LIST_COPY.blocked);
+        expect(within(row('ALM-3')).getByText('Wingtip ERP')).toHaveClass('text-gray-500');
+        expect(within(row('ALM-1')).getByText('Tailspin ERP')).not.toHaveClass('text-gray-500');
+        expect(row('ALM-9')).toHaveAttribute('aria-disabled', 'true');
+        expect(row('ALM-9')).toHaveTextContent(LIST_COPY.blocked);
         // A click on a locked row changes nothing.
-        pick('ACC-9');
+        pick('ALM-9');
         expect(screen.getByRole('button', { name: ASSIGN_COPY.actionIdle })).toHaveAttribute('aria-disabled', 'true');
     });
 
@@ -270,7 +270,7 @@ describe('AssignErpProductsModal', () => {
         const refusal = 'Tailspin ERP owns every product no other ERP claims, not the products tagged with erp_owner.';
         await open({ ...STORE, ownerValue: undefined, refusal });
         // Walk F222: the window's title, the outcome under the large amber mark.
-        expect(screen.getByRole('heading')).toHaveTextContent(ASSIGN_COPY.title('Accuform ERP'));
+        expect(screen.getByRole('heading')).toHaveTextContent(ASSIGN_COPY.title('Wingtip ERP'));
         expect(screen.getByText('Nothing to Assign')).toHaveClass('result-outcome');
         expect(document.querySelector('.result-mark')).toHaveAttribute('data-status', 'warning');
         expect(screen.getByText(refusal)).toBeInTheDocument();

@@ -24,8 +24,8 @@ const row = (sku: string, websiteCodes: string[], attributes: Record<string, str
 const PRODUCTS = [
     row('J-1', ['tailspin']),
     row('J-2', ['tailspin']),
-    row('A-1', ['tailspin'], { erp_owner: 'accuform' }),
-    row('A-2', ['base'], { erp_owner: 'accuform' }),
+    row('A-1', ['tailspin'], { erp_owner: 'wingtip' }),
+    row('A-2', ['base'], { erp_owner: 'wingtip' }),
     row('B-1', ['base']),
 ];
 const WEBSITES = [{ code: 'base' }, { code: 'tailspin' }];
@@ -36,13 +36,13 @@ const TAILSPIN_ALL: ErpOwnsEntry & { name: string } = { erp: 'tailspin', name: '
 describe('previewErpAdd', () => {
     it('the catch-all keeps what the tagged ERP does not claim', () => {
         const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [TAILSPIN_ALL] }, {
-            erp: 'accuform',
-            name: 'Accuform ERP',
-            owns: { mode: 'attribute', attribute: 'erp_owner=accuform' },
+            erp: 'wingtip',
+            name: 'Wingtip ERP',
+            owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' },
         });
         expect(preview.erps).toStrictEqual([
             { erp: 'tailspin', name: 'Tailspin ERP', count: 3, describe: 'every product no other ERP claims', examples: ['J-1', 'J-2', 'B-1'], isNew: false, narrowed: false },
-            { erp: 'accuform', name: 'Accuform ERP', count: 2, describe: 'products whose erp_owner is accuform', examples: ['A-1', 'A-2'], isNew: true, narrowed: false },
+            { erp: 'wingtip', name: 'Wingtip ERP', count: 2, describe: 'products whose erp_owner is wingtip', examples: ['A-1', 'A-2'], isNew: true, narrowed: false },
         ]);
         expect(preview.nobody).toStrictEqual({ count: 0, examples: [] });
         expect(preview.overlap).toStrictEqual({ count: 0, examples: [] });
@@ -70,20 +70,20 @@ describe('previewErpAdd', () => {
     // rule naming another ERP's tag keeps its exact words, so the odd setup stays visible.
     // The preview itself keeps the exact rule and the SKUs: an agent works with those.
     it("the dialog's lines say an ERP's own tag in the SC's words, any other attribute exactly", () => {
-        const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
-        const accuform: ErpOwnsEntry & { name: string } = { erp: 'accuform', name: 'Accuform ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
-        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [acme] }, accuform);
+        const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' } };
+        const wingtip: ErpOwnsEntry & { name: string } = { erp: 'wingtip', name: 'Wingtip ERP', owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' } };
+        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [acme] }, wingtip);
 
-        expect(previewLines(preview, [acme, accuform], NAMED)).toStrictEqual([
+        expect(previewLines(preview, [acme, wingtip], NAMED)).toStrictEqual([
             // Both claim A-1 and A-2: each counts them, and the overlap line says so.
-            { who: 'Acme ERP', count: '2 products', says: 'Products whose erp_owner is accuform' },
-            { who: 'Accuform ERP', count: '2 products', says: 'Products assigned to it' },
+            { who: 'Acme ERP', count: '2 products', says: 'Products whose erp_owner is wingtip' },
+            { who: 'Wingtip ERP', count: '2 products', says: 'Products assigned to it' },
             { who: 'None', count: '3 products', says: 'Products no ERP owns' },
             { who: 'Two ERPs', count: '2 products', says: 'Their orders are refused until a rule changes' },
         ]);
         expect(preview.erps.map((erp) => erp.describe)).toStrictEqual([
-            'products whose erp_owner is accuform',
-            'products whose erp_owner is accuform',
+            'products whose erp_owner is wingtip',
+            'products whose erp_owner is wingtip',
         ]);
     });
 
@@ -92,23 +92,23 @@ describe('previewErpAdd', () => {
     it('marks an ERP already added, owning nothing by its own tag, as one to assign to', () => {
         const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=acme' } };
         const fresh: ErpOwnsEntry & { name: string } = { erp: 'fresh', name: 'Fresh ERP', owns: { mode: 'attribute', attribute: 'erp_owner=fresh' } };
-        const accuform: ErpOwnsEntry & { name: string } = { erp: 'accuform', name: 'Accuform ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
-        const input = { websites: WEBSITES, erps: [TAILSPIN_ALL, accuform, acme] };
+        const wingtip: ErpOwnsEntry & { name: string } = { erp: 'wingtip', name: 'Wingtip ERP', owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' } };
+        const input = { websites: WEBSITES, erps: [TAILSPIN_ALL, wingtip, acme] };
         const preview = previewErpAdd(PRODUCTS, input, fresh);
-        expect(previewLines(preview, [TAILSPIN_ALL, accuform, acme, fresh], NAMED)).toStrictEqual([
+        expect(previewLines(preview, [TAILSPIN_ALL, wingtip, acme, fresh], NAMED)).toStrictEqual([
             { who: 'Tailspin ERP', count: '3 products', says: 'All products not assigned to another ERP' },
-            { who: 'Accuform ERP', count: '2 products', says: 'Products assigned to it' },
+            { who: 'Wingtip ERP', count: '2 products', says: 'Products assigned to it' },
             { who: 'Acme ERP', count: '0 products', says: 'None yet.', assignable: true },
             { who: 'Fresh ERP', count: '0 products', says: 'None. Assign products after adding.' },
         ]);
     });
 
     it('says the catch-all and an ERP holding its own products plainly', () => {
-        const accuform = { erp: 'accuform', name: 'Accuform ERP', owns: { mode: 'attribute' as const, attribute: 'erp_owner=accuform' } };
-        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [TAILSPIN_ALL] }, accuform);
-        expect(previewLines(preview, [TAILSPIN_ALL, accuform], NAMED)).toStrictEqual([
+        const wingtip = { erp: 'wingtip', name: 'Wingtip ERP', owns: { mode: 'attribute' as const, attribute: 'erp_owner=wingtip' } };
+        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [TAILSPIN_ALL] }, wingtip);
+        expect(previewLines(preview, [TAILSPIN_ALL, wingtip], NAMED)).toStrictEqual([
             { who: 'Tailspin ERP', count: '3 products', says: 'All products not assigned to another ERP' },
-            { who: 'Accuform ERP', count: '2 products', says: 'Products assigned to it' },
+            { who: 'Wingtip ERP', count: '2 products', says: 'Products assigned to it' },
         ]);
     });
 
@@ -123,11 +123,11 @@ describe('previewErpAdd', () => {
     });
 
     it('counts products two product rules both claim, and what nobody owns', () => {
-        const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } };
+        const acme: ErpOwnsEntry & { name: string } = { erp: 'acme', name: 'Acme ERP', owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' } };
         const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [acme] }, {
-            erp: 'accuform',
-            name: 'Accuform ERP',
-            owns: { mode: 'attribute', attribute: 'erp_owner=accuform' },
+            erp: 'wingtip',
+            name: 'Wingtip ERP',
+            owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' },
         });
         expect(preview.overlap).toStrictEqual({ count: 2, examples: ['A-1', 'A-2'] });
         expect(preview.nobody).toStrictEqual({ count: 3, examples: ['J-1', 'J-2', 'B-1'] });
@@ -145,8 +145,8 @@ describe('previewErpAdd', () => {
     });
 
     it('says nothing next when the new ERP owns products', () => {
-        const rule = { mode: 'attribute' as const, attribute: 'erp_owner=accuform' };
-        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [TAILSPIN_ALL] }, { erp: 'accuform', name: 'Accuform ERP', owns: rule });
+        const rule = { mode: 'attribute' as const, attribute: 'erp_owner=wingtip' };
+        const preview = previewErpAdd(PRODUCTS, { websites: WEBSITES, erps: [TAILSPIN_ALL] }, { erp: 'wingtip', name: 'Wingtip ERP', owns: rule });
         expect(ownsNothingNext(preview, rule)).toBeUndefined();
         expect(productCount(1)).toBe('1 product');
     });

@@ -358,7 +358,7 @@ describe('the workspace a component is deployed into', () => {
                 catalogId: 'demo-erp',
                 source: { owner: 'skukla', repo: 'demo-erp' },
                 usedBy: 'erp-integration',
-                workspace: { id: 'ws-accuform', name: 'AccuformERP' },
+                workspace: { id: 'ws-wingtip', name: 'WingtipERP' },
             },
         });
         const catalog = [ERP_INTEGRATION, DEMO_ERP];

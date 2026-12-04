@@ -35,7 +35,7 @@ function project(): Partial<Project> {
             'demo-erp': { ...ERP, name: 'Tailspin', deployedUrls: FIRST_URLS },
             'demo-erp-2': {
                 ...ERP,
-                name: 'Accuform',
+                name: 'Wingtip',
                 catalogId: 'demo-erp',
                 usedBy: 'erp-integration',
                 deployedUrls: ADDED_URLS,
@@ -101,7 +101,7 @@ describe('giveAddedErpItsOwnTheme', () => {
         expect(patches()).toStrictEqual([]);
         expect(result).toEqual({
             warning:
-                "Accuform's look was not checked against the other ERPs: " +
+                "Wingtip's look was not checked against the other ERPs: " +
                 "The ERP didn't accept the request. " +
                 'Set it on its Settings screen.',
         });
@@ -119,7 +119,7 @@ describe('giveAddedErpItsOwnTheme', () => {
         expect(patches()).toHaveLength(1);
         expect(result).toEqual({
             warning:
-                'Accuform looks like another ERP and its theme could not be changed to harbour: ' +
+                'Wingtip looks like another ERP and its theme could not be changed to harbour: ' +
                 "The ERP didn't accept the request. " +
                 'Set it on its Settings screen.',
         });
@@ -131,6 +131,6 @@ describe('giveAddedErpItsOwnTheme', () => {
         const result = await run();
 
         expect(mockCallErpApi).not.toHaveBeenCalled();
-        expect(result.warning).toMatch(/^Accuform's look was not checked against the other ERPs: Adobe sign-in required/);
+        expect(result.warning).toMatch(/^Wingtip's look was not checked against the other ERPs: Adobe sign-in required/);
     });
 });

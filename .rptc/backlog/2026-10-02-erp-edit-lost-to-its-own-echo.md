@@ -10,7 +10,7 @@ parent: AB-26
 
 # A second ERP edit to a product can lose to the first edit's echo
 
-Found live on Tailspin, 2026-10-02, product 51BSCU-BLBK, from the Tailspin ERP's own journal:
+Found live on Tailspin, 2026-10-02, product CAB201-BLBK, from the Tailspin ERP's own journal:
 
 - 16:06:34 the ERP renames the product ("… (test)"); Commerce follows.
 - 16:06:45 Commerce's save comes back and is imported into the ERP (name "… (test)").

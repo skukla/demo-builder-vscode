@@ -40,7 +40,7 @@ describe('erpListIdFor', () => {
         ['Northwind ERP', 'northwind'],
         ['Contoso ERP', 'contoso'],
         ['Tailspin ERP', 'tailspin'],
-        ['AccuformNMC', 'accuformnmc'],
+        ['WingtipWorks', 'wingtipworks'],
         ['Brand B (EMEA) ERP', 'brand-b-emea'],
         ['  ERP  ', 'erp'],
         ['ERP', 'erp'],

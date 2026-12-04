@@ -375,7 +375,7 @@ describe('applyErpOwnership', () => {
     });
 });
 
-// Tailspin, 2026-10-22: adding Accuform left Tailspin ERP on a rule nobody set
+// Tailspin, 2026-10-22: adding Wingtip left Tailspin ERP on a rule nobody set
 // (erp_owner=tailspin), it owned 0, and the add's pass marked its products discontinued. An add
 // never asks to take an existing ERP's whole catalogue away, so the pass refuses that and says so.
 describe('applyErpOwnership — an add never empties an ERP it did not change', () => {
