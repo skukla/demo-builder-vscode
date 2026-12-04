@@ -612,9 +612,13 @@ product stayed.
 
 #### 11.10 Uninstall offers to remove everything, and does it (DI-40)
 
-On the branch `fix/di-40-uninstall-everything`, not on develop. Never run live before this. It deletes a real
-company, its customers and a product, so it starts on the owner's go, on the empty test website only, with a
-private copy of the B2B datapack under its own names.
+It deletes a real company, its customers and a product, so it starts on the owner's go, on the empty test
+website only, with a private copy of the B2B datapack under its own names.
+
+**Seen by the agent 2026-12-04:** the tools' cycle as expected, and the store back to its start, list by list.
+The first run failed step 5: the agreed product stayed, because the late one kept the category anyway. Fixed and
+run again: the agreed products went and only the late one stayed. Demo Builder's own dialog was not seen, since
+this machine has it turned off. The screen part is the owner's.
 
 The cycle through the tools, for the agent:
 
@@ -645,6 +649,8 @@ kept.
 
 #### 11.11 Keep These, then uninstall again (DI-40)
 
+**Seen by the agent 2026-12-04:** all four steps as expected, and the store back to its start.
+
 1. Do steps 2 and 3 of 11.10.
 2. `uninstall_datapack` with `added: "keep"`. Expect no question. Expect the company, its customers and the
    product still there, and the note to name the shared catalog, its customer group and the category as kept.
@@ -655,6 +661,11 @@ kept.
 **Result:**
 
 #### 11.12 A switch that kept something, finished by a later uninstall (DI-40)
+
+**Seen by the agent 2026-12-04:** steps 1 to 5 as expected, with Carvello as the second datapack, and the store
+back to its start each time. Step 6: the check listed all of both datapacks, the first one's catalog and group
+too, and nothing else. The clear itself was not run, because it would also refill the project's ERP. The same
+things were then taken out with the uninstall.
 
 Needs a second datapack that is safe on the test website.
 

@@ -550,7 +550,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-37` | fix | [Installing an unchanged B2B datapack again tries to delete its company admins](2026-12-04-reinstall-tries-to-delete-company-admins.md) | — | high | active |
 | `DI-38` | fix | [Bodea from our library sells a 7,500 rack for 10 to its best customers](2026-12-04-bodea-percent-prices-as-amounts.md) | — | high | active |
 | `DI-39` | fix | [After an uninstall that kept something, uninstalling again asks about changes the uninstall made](2026-12-04-second-uninstall-asks-about-its-own-changes.md) | — | high | active |
-| `DI-40` | feature | [Uninstall offers to remove everything, and does it when the SC agrees](2026-12-04-uninstall-offers-to-remove-everything.md) | — | high | active |
+| `DI-40` | feature | [Uninstall offers to remove everything, and does it when the SC agrees](2026-12-04-uninstall-offers-to-remove-everything.md) | — | high | built |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
 | `DI-3` | question | └ [Spike: export a pack to the service through the item APIs, end to end](2026-09-11-spike-export-a-pack-through-the-item-apis.md) | — | low | superseded |

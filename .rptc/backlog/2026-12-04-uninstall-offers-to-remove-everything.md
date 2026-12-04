@@ -4,7 +4,7 @@ kind: feature
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # Uninstall offers to remove everything, and does it when the SC agrees
@@ -34,10 +34,11 @@ Delete, and for an agent, who must ask the SC.
 - Records earlier datapacks left in the project are handled by the next uninstall too.
 - It deletes real companies and customers, so it needs its own live cycle, with the owner's go.
 
-## Built (2026-12-04, branch `fix/di-40-uninstall-everything`, not merged)
+## Built (2026-12-04)
 
-Nothing here has run against a real store yet. The live cycle is 11.10 to 11.13 in
-`.rptc/plans/beta-154-release-tests/overview.md`.
+Run live through the agent's tools on the empty test website: uninstall, keep, and a switch, each ending with
+the store as it was. Not run live: the windows, Reset and Delete, and Clear after a switch (only its list was
+read). Those are 11.10 to 11.13 in `.rptc/plans/beta-154-release-tests/overview.md`.
 
 **The question**, "Remove Everything?": "These keep part of Bodea in Commerce. Remove Everything deletes them
 too, for good." over one line each, such as "Company: Acme Industrial (3 customers)" and "Product: Acme Test
