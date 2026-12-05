@@ -63,7 +63,8 @@ export interface CategoryResult {
     errors: PlainText[];
     /**
      * The raw words behind those failures, and behind what an update that landed could not finish
-     * (its app not installed into Commerce), for an agent and the Retry check. Never shown.
+     * (its app not installed into Commerce), for an agent and the Retry check; and the files a block
+     * library update brought, which its line only counts. Never shown.
      */
     agentDetail?: string[];
     /**
@@ -72,7 +73,7 @@ export interface CategoryResult {
      * to open that project).
      */
     deferred?: PlainText[];
-    /** One plain line per integration pair updated (AB-73) or block library that replaced blocks (EDS-91). */
+    /** One plain line per integration pair updated (AB-73) or block library that brought blocks or files (EDS-91). */
     applied?: PlainText[];
     /** One plain line per block library installed: what was added to the storefront. */
     installed?: PlainText[];

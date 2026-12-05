@@ -12,10 +12,10 @@
 
 import type * as vscode from 'vscode';
 import { COMPONENT_IDS } from '@/core/constants';
-import { plain, PlainError, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainList, type PlainText } from '@/core/utils/plainText';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import {
-    describeUpdateLeftOut,
+    describeEntriesRemovedByHand,
     type RemovedByHandEntry,
 } from '@/features/eds/services/addedEntriesRecord';
 import { describeLeftBlock, type LeftBlock } from '@/features/eds/services/blockLibraryRemoval';
@@ -150,36 +150,43 @@ export function countUpdated({ replaced, files }: Pick<LibraryUpdateOutcome, 're
 }
 
 /**
- * The lines an update shows under its row and gives an agent: how many blocks got their new
- * version, which of the brand's files did, and everything it did not touch, with why. Empty for an
- * update that had none of these.
+ * The lines an update shows under its row and gives an agent: how many blocks and files it brought
+ * up to date, and everything it did not touch, with why. Empty for an update that had none of these.
+ *
+ * The files it brought are named only in `detail`, for an agent: under the row they were a run of
+ * paths that said nothing a count did not (owner's walk, 2026-12-05). A block or file left is still
+ * named on screen, since the SC may want to look at it.
+ *
+ * @param lead - which library in which project, where the lines are not read under the library's
+ * own row (an agent's call over several libraries); none under its row, which names it already
  */
 export function describeLibraryUpdate(
-    item: { project: { name: string }; library: { name: string } },
     outcome: LibraryUpdateOutcome,
-): { applied?: PlainText[]; leftOut?: PlainText[] } {
-    const where = plainLine`${plainName(item.library.name)} in ${plainName(item.project.name)}`;
+    lead?: PlainText,
+): { applied?: PlainText[]; leftOut?: PlainText[]; detail?: string } {
+    const led = (line: PlainText): PlainText => (lead ? plainLine`${lead}: ${line}` : line);
     const { replaced, files, left, leftFiles } = outcome;
     const applied: PlainText[] = [];
-    if (replaced.length > 0) {
-        applied.push(plainLine`${where}: ${countUpdated({ replaced, files: [] })} replaced with the new version.`);
-    }
-    if (files.length > 0) {
-        const count = countUpdated({ replaced: [], files });
-        applied.push(plainLine`${where}: ${count} brought up to date: ${plainList(files.map(plainName))}.`);
+    if (replaced.length + files.length > 0) {
+        applied.push(led(plainLine`${countUpdated({ replaced, files })} brought up to date.`));
     }
     const leftOut: PlainText[] = [];
     const leave = (count: PlainText, each: LeftBlock[]): void => {
         if (each.length === 0) return;
         const as = each.length === 1 ? plain('as it is') : plain('as they are');
-        leftOut.push(plainLine`${where}: Left ${count} ${as}: ${plainList(each.map(describeLeftBlock))}.`);
+        leftOut.push(led(plainLine`Left ${count} ${as}: ${plainList(each.map(describeLeftBlock))}.`));
     };
     leave(countUpdated({ replaced: left.map(({ id }) => id), files: [] }), left);
     leave(countUpdated({ replaced: [], files: leftFiles.map(({ id }) => id) }), leftFiles);
-    const removed = describeUpdateLeftOut(item, outcome.removedByHand);
-    if (removed) leftOut.push(removed);
+    const removed = describeEntriesRemovedByHand(outcome.removedByHand);
+    if (removed) leftOut.push(led(removed));
+    let detail: string | undefined;
+    if (files.length > 0) {
+        detail = `${lead ? `${lead}: ` : ''}files brought up to date: ${files.join(', ')}`;
+    }
     return {
         ...(applied.length > 0 ? { applied } : {}),
         ...(leftOut.length > 0 ? { leftOut } : {}),
+        ...(detail ? { detail } : {}),
     };
 }

@@ -84,7 +84,11 @@ const EXTENSION_FAILED = plain("Not updated. Demo Builder couldn't tell what wen
 
 /** Tells the screen where one row has got to, and counts the rows that did not apply. */
 interface RowTeller {
-    /** `agentDetail`: the raw words behind the message. Only the Retry check and Fix with AI's prompt read them. */
+    /**
+     * `agentDetail`: the raw words behind a failed row's message. Only the Retry check and Fix with AI's
+     * prompt read them. A category's `agentDetail` can also hold a success fact (the files a library
+     * update brought), so only a failed row's is sent here.
+     */
     tell: (id: string, state: UpdateRowState, message?: PlainText, agentDetail?: string) => void;
     notApplied: () => number;
 }

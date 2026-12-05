@@ -92,8 +92,9 @@ block never reached an existing project. It now also replaces the blocks the SC 
   update brings them, each judged like a block of one file. One the storefront never had is added;
   one the SC took out stays out, told apart by the storefront's own git history. A link in
   `head.html` goes in with the file the update adds, and all of them when they never came (creation and a
-  reset go on when that one write fails); a link the SC took out stays out. Each
-  file brought or left is named. An imported project's code is the sender's, so its update, like its
+  reset go on when that one write fails); a link the SC took out stays out. Under the library's
+  row the update counts the blocks and files it brought, and names each one it left; an agent's
+  `apply_updates` names the files brought too (`agentDetail`). An imported project's code is the sender's, so its update, like its
   reset, brings none. `tests/templates/brand-assets-library.test.ts` holds every brand to having its
   files in the repository of its own library.
 - **Images and fonts are copied as they are.** Until EDS-91 a copy was written as text, which broke

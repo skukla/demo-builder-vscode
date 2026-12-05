@@ -241,9 +241,15 @@ async function applyAddons(
         try {
             const behavior = await behaviorFor(item);
             const outcome = await applyBlockLibraryUpdateResolved(item, behavior, ctx);
-            const { applied, leftOut } = describeLibraryUpdate(item, outcome);
+            // Under its own row (the Updates window runs one library at a time) the lines need no
+            // name; over several, each says which library in which project.
+            const lead = blockLibraries.length > 1
+                ? plainLine`${plainName(item.library.name)} in ${plainName(getProjectDisplayName(item.project))}`
+                : undefined;
+            const { applied, leftOut, detail } = describeLibraryUpdate(outcome, lead);
             if (applied) (result.applied ??= []).push(...applied);
             if (leftOut) (result.leftOut ??= []).push(...leftOut);
+            if (detail) (result.agentDetail ??= []).push(detail);
             // Kept, by the setting or by a person's answer: not applied.
             if (behavior === 'disabled') {
                 (result.deferred ??= []).push(whyKept(item.library.name, setting === 'disabled', questions !== undefined));

@@ -552,12 +552,14 @@ describe('add-ons', () => {
             failCount: 0,
             errors: [],
             leftOut: [
-                'Lib A in demo: Left out 1 block entry removed by hand: promo (component-models.json).',
+                'Left out 1 block entry removed by hand: promo (component-models.json).',
             ],
         });
     });
 
-    it('says how many blocks got their new version, and names each file it brought, and each block and file it left (EDS-91, EDS-113)', async () => {
+    // Owner's walk, 2026-12-05: under the library's own row, "Bodea Blocks in bodea:" twice and a run
+    // of file paths was noise. One count on screen; the files go to the agent.
+    it('counts the blocks and files it brought, names each block and file it left, and gives an agent the files (EDS-91, EDS-113)', async () => {
         mockApplyBlockLibraryUpdateResolved.mockResolvedValue({
             removedByHand: [],
             replaced: ['hero', 'tabs'],
@@ -572,15 +574,37 @@ describe('add-ons', () => {
             successCount: 1,
             failCount: 0,
             errors: [],
-            applied: [
-                'Lib A in demo: 2 blocks replaced with the new version.',
-                'Lib A in demo: 2 files brought up to date: styles/a.css, head.html.',
-            ],
+            applied: ['2 blocks and 2 files brought up to date.'],
             leftOut: [
-                'Lib A in demo: Left 2 blocks as they are: quote (changed since it was added), promo (could not be compared with the library).',
-                'Lib A in demo: Left 1 file as it is: scripts/a.js (removed since it was added).',
+                'Left 2 blocks as they are: quote (changed since it was added), promo (could not be compared with the library).',
+                'Left 1 file as it is: scripts/a.js (removed since it was added).',
             ],
+            agentDetail: ['files brought up to date: styles/a.css, head.html'],
         });
+    });
+
+    it('over several libraries, starts each line with the library and its project', async () => {
+        mockApplyBlockLibraryUpdateResolved.mockResolvedValue({
+            removedByHand: [],
+            replaced: ['hero'],
+            left: [],
+            files: ['styles/a.css'],
+            leftFiles: [],
+        });
+        // Named by its name, never its folder ("demo").
+        const titled = { ...lib(), project: { ...edsProject(), title: 'Demo Store' } };
+        const other = { ...titled, library: installedLibrary('Lib B') };
+
+        const res = await applyUpdatesHeadless({ ...emptySelections(), blockLibrary: [titled, other] }, makeCtx());
+
+        expect(res.addon.applied).toEqual([
+            'Lib A in Demo Store: 1 block and 1 file brought up to date.',
+            'Lib B in Demo Store: 1 block and 1 file brought up to date.',
+        ]);
+        expect(res.addon.agentDetail).toEqual([
+            'Lib A in Demo Store: files brought up to date: styles/a.css',
+            'Lib B in Demo Store: files brought up to date: styles/a.css',
+        ]);
     });
 
     it('a failed block library is recorded by name', async () => {

@@ -87,15 +87,3 @@ export function describeEntriesRemovedByHand(entries: RemovedByHandEntry[]): Pla
     return plainLine`Left out ${parts.length} block ${noun} removed by hand: ${plainName(parts.join('; '))}.`;
 }
 
-/**
- * The line both block-library UPDATE surfaces (the Check for Updates toast and
- * `apply_updates`) show when an update left something out because
- * the SC had removed it by hand; undefined when it left nothing out.
- */
-export function describeUpdateLeftOut(
-    item: { project: { name: string }; library: { name: string } },
-    leftOut: RemovedByHandEntry[],
-): PlainText | undefined {
-    const sentence = describeEntriesRemovedByHand(leftOut);
-    return sentence && plainLine`${plainName(item.library.name)} in ${plainName(item.project.name)}: ${sentence}`;
-}

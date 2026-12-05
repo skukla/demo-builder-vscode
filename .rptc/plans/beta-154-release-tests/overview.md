@@ -59,6 +59,7 @@ an SC still on beta.153 gets the fix as well.
 | W6 | 11.3 | Uninstalling again after an uninstall that kept something asks to save "12 items changed since install": the first uninstall took them out itself | DI-39 (`01dee9aac`), seen live 2026-12-04: no question, and the rest went |
 | W7 | 14.5 | After **All Projects**, the Prompt Library named the last project with an API Mesh as open: working out the mesh status for the projects list opened each project. In beta.153 too | The list saves without opening. Seen live by the owner, 2026-12-04 |
 | W8 | applying an update, 2026-12-05 | "Replace the Blocks?" took the whole tall Updates window for two lines and hid the list. Every question in that window with a heading did this since 4 November | The owner chose a mockup: the Updates window's four questions sit under their row with the list in view (sign-ins still take the window). "Stop the Demo" sits at the top of the list, since no row has started yet |
+| W9 | applying an update, 2026-12-05 | A library update's success note said "Bodea Blocks in bodea:" twice (the folder name, under a row that already names both) and listed file paths | Under its row the note is one count: "8 blocks and 2 files brought up to date." Blocks and files left alone are still named. An agent still gets the file names |
 | W5 | 14.4 | The test said no cloud calls, but every headless demo needs an API Mesh, so an Adobe workspace | The test is corrected |
 
 ## 1. The DA.live block library without Universal Editor (EDS-71)
