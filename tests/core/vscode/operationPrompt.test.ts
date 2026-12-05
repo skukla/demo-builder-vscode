@@ -190,6 +190,26 @@ describe('a modal is hosting the operation', () => {
         await expect(asking).resolves.toBe('Skip for Now');
     });
 
+    // Owner walk, 2026-12-05: "Replace the Blocks?" took a whole tall window for two lines and hid the
+    // list. A question about the row being run goes to the window without its heading, so it is asked
+    // under that row.
+    it('hands the window a question about the row without its heading', async () => {
+        const send = jest.fn();
+        startModalRun('op-row', send);
+
+        const asking = withModalAsking('op-row', () =>
+            askDuringOperation({ title: plain('Replace the Blocks?'), message: plain('Replace them?'), underRow: true }, 'Replace', 'Keep'),
+        );
+        await settle();
+
+        expect(send).toHaveBeenCalledWith(
+            'operationProgress',
+            expect.objectContaining({ prompt: { message: 'Replace them?', actions: ['Replace', 'Keep'] } }),
+        );
+        answerOperationPrompt('op-row', 'Keep');
+        await expect(asking).resolves.toBe('Keep');
+    });
+
     // DI-40: the things a question is about, each by name, with the red answer.
     it('hands the window the things it is about, and that its answer deletes them', async () => {
         const send = jest.fn();

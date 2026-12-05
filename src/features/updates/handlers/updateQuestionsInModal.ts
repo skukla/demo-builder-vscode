@@ -38,7 +38,7 @@ export const questionsInModal: UpdateQuestions = {
         const first = plainLine`This update changes something that was already edited in ${plainName(getProjectDisplayName(project))}'s storefront. Use AI to keep both changes. ${whenItGoesLiveSentence(agentConsentRequired())}`;
         const message = canReset ? plainLine`${first}\nOr use the update and drop those edits.` : first;
         const answer = await askDuringOperation(
-            { title: plain('The update clashes with your edits'), message },
+            { title: plain('The update clashes with your edits'), message, underRow: true },
             FIX_WITH_AI,
             LEAVE_IT,
             ...(canReset ? [USE_THE_UPDATE] : []),
@@ -50,7 +50,7 @@ export const questionsInModal: UpdateQuestions = {
         // The reason is the AI's to act on, not the SC's (owner, 2026-10-24).
         const message = plainLine`The AI didn't finish fixing ${plainName(getProjectDisplayName(project))}'s storefront. You can have it keep going, pick it up later from Check for Updates, or drop it and skip this update.`;
         const answer = await askDuringOperation(
-            { title: plain('The fix is not finished'), message },
+            { title: plain('The fix is not finished'), message, underRow: true },
             FIX_WITH_AI,
             KEEP_FOR_LATER,
             DROP_THE_FIX,
@@ -65,6 +65,7 @@ export const questionsInModal: UpdateQuestions = {
             {
                 title: plain('Replace the Blocks?'),
                 message: plainLine`"${REPLACE_BLOCKS}" puts in the new versions. A block or brand file you edited stays as it is. "${KEEP_BLOCKS}" leaves them all as they are.`,
+                underRow: true,
             },
             REPLACE_BLOCKS,
             KEEP_BLOCKS,
@@ -99,7 +100,7 @@ export async function stopRunningDemos(
     for (const project of projectsOf(selections).filter((p) => p.status === 'running')) {
         const name = getProjectDisplayName(project);
         const answer = await askDuringOperation(
-            { title: plain('Stop the Demo to Update It?'), message: plainLine`${plainName(name)} is running. Stop it to update it?` },
+            { title: plain('Stop the Demo to Update It?'), message: plainLine`${plainName(name)} is running. Stop it to update it?`, underRow: true },
             STOP_AND_UPDATE,
             SKIP,
         );

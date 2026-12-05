@@ -112,6 +112,13 @@ export interface Question {
     items?: readonly PlainText[];
     /** The first answer deletes something: its button is red. */
     destructive?: true;
+    /**
+     * About the row the run is on. Every hosting window gets it without its heading, since a titled
+     * question takes the window (`questionTakesWindow`); so set it only for a window that runs a list,
+     * which then asks it under that row with the list in view (the Updates window). VS Code's dialog,
+     * with no list to point at, still shows the heading (owner, 2026-12-05).
+     */
+    underRow?: true;
 }
 
 /** Whether a question asked now is asked in a window, which can hold any list; else in VS Code's dialog. */
@@ -155,9 +162,9 @@ export async function askDuringOperation(
             : showPlainWarning(message, ...actions);
     }
 
-    const { tone, dismiss, destructive } = question;
+    const { tone, dismiss, destructive, underRow } = question;
     const more = { ...(tone ? { tone } : {}), ...(dismiss ? { dismiss } : {}), ...(items ? { items: [...items] } : {}), ...(destructive ? { destructive } : {}) };
-    return (await askInModal(id, { title, message, actions, ...more })).action;
+    return (await askInModal(id, { ...(underRow ? {} : { title }), message, actions, ...more })).action;
 }
 
 /**
