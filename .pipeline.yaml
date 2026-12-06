@@ -20,11 +20,11 @@ periodic:
   # Each check below writes its own date through scripts/lib/pipelineLast.js when it ran (PL-107).
   sweep:                { budget: 3 releases or 30 days, last: 2026-12-04 }
   test-divergence-scan: { budget: 3 releases or 30 days, last: 2026-11-21 }
-  eds-drift:            { budget: 3 releases or 30 days }
+  eds-drift:            { budget: 3 releases or 30 days, last: 2026-12-05 }
   data-installer-drift: { budget: 3 releases or 30 days, last: 2026-12-04 }
   battery:              { budget: 3 releases or 30 days, last: 2026-12-04 }
   test-strategy-scan:   { budget: 3 releases or 30 days, last: 2026-12-04 }
-  mutation-re-measure:  { budget: 3 releases or 30 days }
+  mutation-re-measure:  { budget: 3 releases or 30 days, last: 2026-12-05 }
 repo_hooks: .githooks
 backlog:
   commit_trailer: required
