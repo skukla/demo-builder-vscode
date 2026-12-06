@@ -5,15 +5,23 @@
  * which is what lets the mutation run see the file (EDS-8, 2026-10-08).
  *
  * `GitHubAppInstallDialog` is stubbed to print the props it is handed: the real one
- * polls for the install.
+ * polls for the install. The message channel is stubbed so a paused step's buttons
+ * can be seen posting their answer (F307).
  */
 
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import React from 'react';
 
 import type { CreationProgress } from '@/types/webview';
+
+const mockPostMessage = jest.fn();
+
+jest.mock('@/core/ui/utils/vscode-api', () => ({
+    vscode: { postMessage: (...args: unknown[]) => mockPostMessage(...args) },
+}));
 
 jest.mock('@/features/eds/ui/components/GitHubAppInstallDialog', () => ({
     GitHubAppInstallDialog: (props: {
@@ -74,6 +82,26 @@ const INSTALL = {
     message: 'GitHub App installation required for code sync',
 };
 
+/** A step that failed and waits for the SC (F307). */
+const PAUSED: CreationProgress = {
+    currentOperation: 'Installing Release Save Test 2',
+    progress: 92,
+    message: 'Checking for conflicts',
+    logs: [],
+    position: { index: 8, total: 11 },
+    pause: {
+        reason: plain('A category already uses this web address.'),
+        actions: ['Fix with AI', 'Check Again'],
+        canSkip: true,
+    },
+};
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+beforeEach(() => {
+    mockPostMessage.mockReset();
+});
+
 describe('StepContentArea', () => {
     describe('the install dialog', () => {
         it('renders the dialog with the data the pre-flight decided', () => {
@@ -97,6 +125,56 @@ describe('StepContentArea', () => {
 
             expect(screen.queryByTestId('install-dialog')).not.toBeInTheDocument();
             expect(container.textContent).toBe('');
+        });
+
+        it('does not show the dialog outside the install phase, even with its data left over', () => {
+            // The pre-flight's data outlives the install: once the run resumes, the
+            // screen is the running step, not the dialog again.
+            renderContent({
+                phase: 'creating',
+                githubAppInstallData: INSTALL,
+                isActive: true,
+                progress: progressOf({ currentOperation: 'Getting the code' }),
+            });
+
+            expect(screen.queryByTestId('install-dialog')).not.toBeInTheDocument();
+            expect(screen.getByText('Getting the code')).toBeInTheDocument();
+        });
+    });
+
+    describe('a paused step', () => {
+        it('shows the step, why it failed and its buttons in place of the spinner', () => {
+            renderContent({ isActive: true, progress: PAUSED });
+
+            expect(screen.getByText('Installing Release Save Test 2 (8 of 11)')).toBeInTheDocument();
+            expect(screen.getByText('A category already uses this web address.')).toBeInTheDocument();
+            // The first action is the one the step recommends, so it is the accent button.
+            expect(screen.getByRole('button', { name: 'Fix with AI' })).toHaveAttribute(
+                'data-variant',
+                'accent',
+            );
+            expect(screen.getByRole('button', { name: 'Check Again' })).toHaveAttribute(
+                'data-variant',
+                'secondary',
+            );
+            expect(screen.queryByText('Checking for conflicts')).not.toBeInTheDocument();
+        });
+
+        it('posts the button pressed to the extension', async () => {
+            renderContent({ isActive: true, progress: PAUSED });
+
+            await user().click(screen.getByRole('button', { name: 'Check Again' }));
+
+            expect(mockPostMessage).toHaveBeenCalledWith('creation-pause-answer', {
+                answer: 'Check Again',
+            });
+        });
+
+        it('shows the running step again once the pause is taken down', () => {
+            renderContent({ isActive: true, progress: { ...PAUSED, pause: undefined } });
+
+            expect(screen.getByText('Checking for conflicts')).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Check Again' })).not.toBeInTheDocument();
         });
     });
 
@@ -269,6 +347,14 @@ describe('StepContentArea', () => {
 
             expect(screen.getByText('Project Creation Cancelled')).toBeInTheDocument();
             expect(container.querySelectorAll('.text-gray-600')).toHaveLength(0);
+        });
+
+        it('shows the cancelled heading when cancelled before the first progress event', () => {
+            // Cancel pressed during Initializing: there is no progress event to read
+            // an error from, and the screen must still say what happened.
+            renderContent({ showGenericError: true, isCancelled: true, progress: undefined });
+
+            expect(screen.getByText('Project Creation Cancelled')).toBeInTheDocument();
         });
     });
 

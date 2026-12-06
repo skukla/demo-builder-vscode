@@ -109,7 +109,7 @@ describe('publishLibraryPaths', () => {
 
         // /a twice (its one retry), /b and /c once each.
         expect(helix.previewAndPublishPage).toHaveBeenCalledTimes(4);
-        expect(result).toEqual({ published: 2, failed: 1 });
+        expect(result).toStrictEqual({ published: 2, failed: 1 });
     });
 
     it('reports what it dropped rather than logging a bare success', async () => {
@@ -119,6 +119,23 @@ describe('publishLibraryPaths', () => {
         await publishLibraryPaths(helix, 'owner', 'repo', ['/a'], logger);
 
         expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('1'));
+    });
+
+    /**
+     * A run where most of the library fails (a site with no doc pages yet) must
+     * count every failure, not only the handful the warning names, and still
+     * give each page its one retry whichever batch it went out in.
+     */
+    it('counts and retries every failure when more pages fail than one batch holds', async () => {
+        const helix = makeHelix();
+        helix.previewAndPublishPage.mockRejectedValue(new Error('404'));
+        const paths = Array.from({ length: 7 }, (_, i) => `/.da/library/blocks/b${i}`);
+
+        const result = await publishLibraryPaths(helix, 'owner', 'repo', paths, logger);
+
+        expect(helix.previewAndPublishPage).toHaveBeenCalledTimes(14);
+        expect(result).toStrictEqual({ published: 0, failed: 7 });
+        expect(logger.warn).toHaveBeenCalledTimes(1);
     });
 
     it('does not call the admin API at all for an empty list', async () => {

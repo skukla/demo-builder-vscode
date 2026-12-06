@@ -19,9 +19,21 @@
 
 import './CommerceStep.testUtils';
 import React from 'react';
-import { fireEvent, screen, act } from '@testing-library/react';
+import { fireEvent, render, screen, act } from '@testing-library/react';
+import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import '@testing-library/jest-dom';
-import { PAAS, ACCS, setup, stepView } from './commerceStepTestHarness';
+import {
+    PAAS,
+    ACCS,
+    PACKAGES,
+    STACKS,
+    baseState,
+    setup,
+    stepTab,
+    stepView,
+} from './commerceStepTestHarness';
+import { CommerceStep } from '@/features/project-creation/ui/steps/CommerceStep';
+import type { WizardState } from '@/types/webview';
 
 jest.mock('@/features/project-creation/ui/components/ConnectStoreStepContent', () => ({
     ConnectStoreStepContent: (props: {
@@ -172,6 +184,75 @@ describe('CommerceStep — the stack the config form runs off', () => {
         });
 
         expect(panel()).toHaveAttribute('data-stack-id', '');
+    });
+
+    it('renders with no stack when the brand does not offer the chosen backend', () => {
+        // An ACCS project whose brand was switched to one without ACCS: no stack
+        // fits, so the form gets an empty id rather than a made-up one.
+        setup({
+            selectedPackage: 'buildright',
+            selectedBackend: ACCS,
+            activeCommerceStep: 'connection' as const,
+        });
+
+        expect(panel()).toHaveAttribute('data-stack-id', '');
+    });
+});
+
+/**
+ * The wizard owns `updateState` and may hand in a new one on any render. Every
+ * write must go to the one handed in LAST: a callback pinned to the first would
+ * write into a state the wizard has already replaced, and the change is lost.
+ */
+describe('CommerceStep — writes go to the latest updateState', () => {
+    function renderThenSwapUpdateState(initial: Partial<WizardState>) {
+        const first = jest.fn();
+        const second = jest.fn();
+        const view = (updateState: (partial: Partial<WizardState>) => void) => (
+            <Provider theme={defaultTheme}>
+                <CommerceStep
+                    state={baseState(initial)}
+                    updateState={updateState}
+                    setCanProceed={jest.fn()}
+                    packages={PACKAGES}
+                    stacks={STACKS}
+                />
+            </Provider>
+        );
+        const { rerender } = render(view(first));
+        rerender(view(second));
+        first.mockClear();
+        return { first, second };
+    }
+
+    it('moves the active sub-step through the latest updateState', () => {
+        const { first, second } = renderThenSwapUpdateState(onConnection);
+
+        fireEvent.click(stepTab('backend'));
+
+        expect(second).toHaveBeenCalledWith({ activeCommerceStep: 'backend' });
+        expect(first).not.toHaveBeenCalled();
+    });
+
+    it('records the store view through the latest updateState', () => {
+        const { first, second } = renderThenSwapUpdateState(onConnection);
+
+        fireEvent.click(screen.getByTestId('configs-with-view'));
+
+        expect(second).toHaveBeenCalledWith({
+            componentConfigs: { 'adobe-commerce': { ADOBE_COMMERCE_STORE_VIEW_CODE: 'default' } },
+            commerceStoreViewChosen: true,
+        });
+        expect(first).not.toHaveBeenCalled();
+    });
+
+    it('records store discovery starting through the latest updateState', () => {
+        const { first, second } = renderThenSwapUpdateState(onConnection);
+
+        fireEvent.click(screen.getByTestId('start-loading'));
+
+        expect(second).toHaveBeenCalledWith({ commerceStoreLoading: true });
+        expect(first).not.toHaveBeenCalled();
     });
 });
 

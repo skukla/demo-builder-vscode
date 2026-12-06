@@ -147,6 +147,17 @@ describe('asking GitHub', () => {
         expect(logger.error).not.toHaveBeenCalled();
     });
 
+    it('a latest version npm reports that is not semver: silent skip, no error', async () => {
+        // A tag the registry answers with that cannot be compared is a skip, the same
+        // as no answer. Comparing it anyway throws inside semver and lands in the
+        // error log the SC pastes, as though the check itself were broken.
+        getLatestNpmVersionMock.mockResolvedValue('next');
+
+        await expect(checker.checkForUpdates(makeMcpProject())).resolves.toBeNull();
+
+        expect(logger.error).not.toHaveBeenCalled();
+    });
+
     it('a rejected lookup is an error carrying the cause', async () => {
         const boom = new Error('boom');
         getLatestNpmVersionMock.mockRejectedValue(boom);

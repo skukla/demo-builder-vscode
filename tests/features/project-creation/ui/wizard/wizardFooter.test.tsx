@@ -92,6 +92,17 @@ describe('WizardFooter', () => {
         expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
     });
 
+    it('keeps the button row to the same width as the step content above it', () => {
+        renderFooter({ canGoBack: true });
+
+        // Unconstrained, Cancel and Continue drift to the window's edges on a wide panel.
+        for (const name of ['Cancel', 'Back', 'Continue']) {
+            expect(
+                screen.getByRole('button', { name }).closest('.footer-content-container'),
+            ).not.toBeNull();
+        }
+    });
+
     it('shows no refusal when there is none', () => {
         renderFooter();
 

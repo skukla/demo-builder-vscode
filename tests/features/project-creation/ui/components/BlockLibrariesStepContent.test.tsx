@@ -295,6 +295,11 @@ describe('BlockLibrariesStepContent', () => {
 
             expect(screen.getByText(/Edit this list in/)).toBeInTheDocument();
             expect(screen.getByText('Block Library Settings')).toBeInTheDocument();
+            // `.settings-link` spaces the line under the cards it is about; Configure's
+            // bundle loads wizard-misc.css for this one rule.
+            expect(
+                screen.getByText(/Edit this list in/).closest('.settings-link'),
+            ).not.toBeNull();
         });
 
         it('should call onOpenCustomSettings when settings link is clicked', () => {

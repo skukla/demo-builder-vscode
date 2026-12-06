@@ -22,6 +22,17 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import '@testing-library/jest-dom';
 import { StepFooterArea } from '@/features/project-creation/ui/steps/projectCreationStepFooter';
 
+const mockPostMessage = jest.fn();
+
+// Skip This Step posts its answer to the extension (F307).
+jest.mock('@/core/ui/utils/vscode-api', () => ({
+    vscode: { postMessage: (...args: unknown[]) => mockPostMessage(...args) },
+}));
+
+beforeEach(() => {
+    mockPostMessage.mockReset();
+});
+
 const BASE = {
     isActive: false,
     isStarting: false,
@@ -139,5 +150,29 @@ describe('Finish Setup on the finished screen', () => {
         expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
             'View Projects',
         ]);
+    });
+});
+
+// F307: a failed step waits for the SC, and the footer offers Skip This Step beside Cancel.
+describe('the footer of a paused step', () => {
+    it('offers Skip This Step beside Cancel, and posts it when pressed', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        renderFooter({ isActive: true, canSkipStep: true });
+
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Skip This Step' }));
+
+        expect(mockPostMessage).toHaveBeenCalledWith('creation-pause-answer', {
+            answer: 'Skip This Step',
+        });
+    });
+
+    it('offers no Skip This Step while the run is not paused, or is being cancelled', () => {
+        const { unmount } = renderFooter({ isActive: true, canSkipStep: false });
+        expect(screen.queryByRole('button', { name: 'Skip This Step' })).not.toBeInTheDocument();
+        unmount();
+
+        renderFooter({ isActive: true, canSkipStep: true, isCancelling: true });
+        expect(screen.queryByRole('button', { name: 'Skip This Step' })).not.toBeInTheDocument();
     });
 });
