@@ -20,12 +20,24 @@ import type { AddonSource } from '@/types/demoPackages';
 import {
     createComponentDef,
     createDestComponentDef,
+    primeCommitPath,
     setupBlockCollectionMocks,
     setupSuccessfulInstall,
     type MockGithubFileOps,
 } from './blockCollectionHelpers.testUtils';
 
 const UE_FILES = ['component-definition.json', 'component-filters.json', 'component-models.json'];
+
+/** Where a library is read: its branch, unless a test gives it a release. */
+const mockRefOfSource = jest.fn(
+    async ({ branch }: { branch: string }): Promise<{ ref: string; version?: string }> => ({
+        ref: branch,
+    }),
+);
+jest.mock('@/core/releases/componentRelease', () => ({
+    ...jest.requireActual('@/core/releases/componentRelease'),
+    refOfSource: (source: { branch: string }) => mockRefOfSource(source),
+}));
 
 describe('installBlockCollections (single library)', () => {
     const TEST_SOURCE: AddonSource = { owner: 'stephen-garner-adobe', repo: 'isle5', branch: 'main' };
@@ -177,6 +189,59 @@ describe('installBlockCollections (single library)', () => {
             const call = mockGithubFileOps.commitTreeToBranch.mock.calls[0];
             expect(call[2]).toBe('main');
             expect((call[3] as unknown[]).length).toBeGreaterThan(0);
+            // The blocks already there are read off the same branch the commit lands on.
+            expect(mockGithubFileOps.listRepoFiles)
+                .toHaveBeenCalledWith('dest-owner', 'dest-repo', 'main');
+        });
+    });
+
+    describe('what a library is copied as', () => {
+        it("makes an image a blob in the storefront's repository, not text", async () => {
+            primeCommitPath(mockGithubFileOps);
+            mockGithubFileOps.listRepoFiles
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([
+                    { path: 'blocks/hero/hero.png', type: 'blob', sha: 'img-sha' },
+                ]);
+            mockGithubFileOps.getBlobBase64.mockResolvedValue('aW1n');
+            const createBlob = jest.mocked(mockGithubFileOps.treeCommits.createBlob);
+            createBlob.mockResolvedValue('new-blob');
+
+            await installBlockCollections(
+                mockGithubFileOps, 'dest-owner', 'dest-repo',
+                [{ source: TEST_SOURCE, name: 'block collection' }],
+                mockLogger,
+            );
+
+            expect(createBlob).toHaveBeenCalledWith('dest-owner', 'dest-repo', 'aW1n');
+            expect(mockGithubFileOps.commitTreeToBranch.mock.calls[0][3]).toStrictEqual([
+                { path: 'blocks/hero/hero.png', mode: '100644', type: 'blob', sha: 'new-blob' },
+            ]);
+        });
+
+        it('reads a released library at its tag, and records the release', async () => {
+            setupSuccessfulInstall(mockGithubFileOps, null, createDestComponentDef(), ['hero']);
+            mockRefOfSource.mockResolvedValueOnce({ ref: 'v1.2.0', version: '1.2.0' });
+            mockGithubFileOps.getRefCommit.mockResolvedValue('tag-commit-sha');
+
+            const result = await installBlockCollections(
+                mockGithubFileOps, 'dest-owner', 'dest-repo',
+                [{ source: TEST_SOURCE, name: 'block collection' }],
+                mockLogger,
+            );
+
+            const { owner, repo } = TEST_SOURCE;
+            expect(mockGithubFileOps.listRepoFiles).toHaveBeenCalledWith(owner, repo, 'v1.2.0');
+            expect(mockGithubFileOps.getRefCommit).toHaveBeenCalledWith(owner, repo, 'v1.2.0');
+            expect(result.libraryVersions).toStrictEqual([
+                {
+                    source: TEST_SOURCE,
+                    name: 'block collection',
+                    commitSha: 'tag-commit-sha',
+                    version: '1.2.0',
+                    blockIds: ['hero'],
+                },
+            ]);
         });
     });
 

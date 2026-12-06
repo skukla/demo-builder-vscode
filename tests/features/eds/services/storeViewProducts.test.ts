@@ -3,10 +3,11 @@
  *
  * One anonymous Catalog Service search, scoped by the same headers the storefront
  * sends. The four answers and what separates them are the contract; the request
- * itself is asserted too, because a mocked fetch cannot see a malformed call.
+ * itself is asserted too, because a mocked fetch cannot see a malformed call. The count
+ * request's body and timeout moved to `catalogEnumeration.test.ts` on 2026-12-06, beside
+ * `countAccsCatalogProducts`, which builds that request.
  */
 
-import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { probeStoreViewProducts } from '@/features/eds/services/storeViewProducts';
 import type { StoreViewCodes } from '@/types/commerceStore';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -98,27 +99,5 @@ describe('probeStoreViewProducts — the request', () => {
             'Magento-Website-Code': 'tailspin',
             'Content-Type': 'application/json',
         });
-    });
-
-    it('asks for one product and the total count, not a page of them', async () => {
-        fetchMock().mockResolvedValueOnce(counted(1));
-
-        await probeStoreViewProducts(ENDPOINT, SCOPE, logger);
-
-        const body = JSON.parse(fetchMock().mock.calls[0][1].body);
-        expect(body.query).toContain('productSearch');
-        expect(body.query).toContain('total_count');
-        expect(body.variables).toStrictEqual({ pageSize: 1 });
-    });
-
-    it('bounds the wait with the quick timeout', async () => {
-        const timeout = jest.spyOn(AbortSignal, 'timeout');
-        fetchMock().mockResolvedValueOnce(counted(1));
-
-        await probeStoreViewProducts(ENDPOINT, SCOPE, logger);
-
-        expect(timeout).toHaveBeenCalledWith(TIMEOUTS.QUICK);
-        expect(fetchMock().mock.calls[0][1].signal).toBe(timeout.mock.results[0].value);
-        timeout.mockRestore();
     });
 });

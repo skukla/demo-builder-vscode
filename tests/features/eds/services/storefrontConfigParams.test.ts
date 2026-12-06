@@ -11,11 +11,13 @@ import type { ConfigGeneratorParams, EnvironmentType } from '@/features/eds/serv
 import {
     buildConfigGeneratorParams,
     configGeneratorParamsFrom,
+    extractConfigParams,
     extractConfigParamsFromConfigs,
     mapBackendToEnvironmentType,
     mergeComponentConfigs,
     type ConfigParamSources,
 } from '@/features/eds/services/storefrontConfigParams';
+import type { AppBuilderComponentState } from '@/types/base';
 import type { AddedDemo } from '@/types/projectFile';
 import { createMockProject, edsStorefrontInstance } from '../../../helpers/projectFake';
 
@@ -442,5 +444,55 @@ describe('configGeneratorParamsFrom — the one assembly creation, reset and rep
         });
 
         expect(buildConfigGeneratorParams(project)).toEqual(configGeneratorParamsFrom({ ...sources, demo }));
+    });
+
+    it('answers empty coordinates when the storefront has no saved metadata', () => {
+        const params = configGeneratorParamsFrom({ ...sources, metadata: undefined });
+        const blank = { githubOwner: '', repoName: '', daLiveOrg: '', daLiveSite: '' };
+        expect(params).toMatchObject(blank);
+    });
+
+    it('reads a project with no instances and no selections as PaaS, with no coordinates', () => {
+        const params = buildConfigGeneratorParams(
+            createMockProject({ componentInstances: undefined, componentSelections: undefined }),
+        );
+        expect(params).toMatchObject({ githubOwner: '', environmentType: 'paas' });
+    });
+
+    const mesh: AppBuilderComponentState = {
+        kind: 'mesh', status: 'deployed', source: { owner: 'acme', repo: 'mesh' },
+        endpoint: 'https://mesh.test/graphql',
+    };
+    const gateway: AppBuilderComponentState = {
+        kind: 'integration', status: 'deployed', source: { owner: 'acme', repo: 'gateway' },
+        providesEnvVars: { MESH_ENDPOINT: 'https://provided.test/graphql' },
+    };
+    it.each<[string, Record<string, AppBuilderComponentState>, string]>([
+        ['the deployed mesh endpoint', { mesh }, 'https://mesh.test/graphql'],
+        [
+            'an endpoint another component provides, before the mesh record',
+            { mesh, gateway },
+            'https://provided.test/graphql',
+        ],
+    ])('gives a saved project %s over the configured one', (_label, components, expected) => {
+        const project = createMockProject({
+            componentSelections: { backend: sources.backendId },
+            componentConfigs: sources.componentConfigs,
+            appBuilderComponents: components,
+        });
+        expect(buildConfigGeneratorParams(project).commerceEndpoint).toBe(expected);
+    });
+
+    it("reads a saved project's Commerce half without the repository coordinates", () => {
+        const storefront = { ...edsStorefrontInstance(), metadata: sources.metadata };
+        const params = extractConfigParams(createMockProject({
+            selectedAddons: sources.selectedAddons,
+            componentSelections: { backend: sources.backendId },
+            componentConfigs: sources.componentConfigs,
+            componentInstances: { 'eds-storefront': storefront },
+        }));
+        expect(params).toMatchObject({ environmentType: 'accs', selectedAddons: ['b2b'] });
+        expect(params).not.toHaveProperty('githubOwner');
+        expect(params).not.toHaveProperty('daLiveOrg');
     });
 });

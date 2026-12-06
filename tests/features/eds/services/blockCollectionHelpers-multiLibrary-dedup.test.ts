@@ -284,6 +284,8 @@ describe('installBlockCollections', () => {
             expect(result.success).toBe(false);
             expect(result.blocksCount).toBe(0);
             expect(result.blockIds).toStrictEqual([]);
+            // What GitHub answered, not "no blocks found": the libraries were never read.
+            expect(result.error).toBe('API rate limit');
         });
 
         // EDS-85: one dead repository used to leave every library out, at creation and at reset.

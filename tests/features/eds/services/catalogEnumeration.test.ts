@@ -7,7 +7,11 @@
  * the shape we asked for".
  */
 
-import { enumerateAccsCatalog } from '@/features/eds/services/catalogEnumeration';
+import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import {
+    countAccsCatalogProducts,
+    enumerateAccsCatalog,
+} from '@/features/eds/services/catalogEnumeration';
 import type { ConfigGeneratorParams } from '@/features/eds/services/configGenerator';
 import { extractConfigParams } from '@/features/eds/services/storefrontConfigParams';
 import {
@@ -242,5 +246,65 @@ describe("catalog enumeration — the caller's own cap", () => {
             { sku: 'ONLY', urlKey: 'only' },
         ]);
         expect((global.fetch as jest.Mock).mock.calls).toHaveLength(1);
+    });
+});
+
+/**
+ * The count one scope's search holds (`countAccsCatalogProducts`), which answers the
+ * store-view product check. The two request tests moved here from
+ * `storeViewProducts.test.ts` on 2026-12-06; each now calls the count directly instead
+ * of through `probeStoreViewProducts`, and its assertions are unchanged.
+ */
+describe('catalog enumeration — counting one scope', () => {
+    const ENDPOINT = 'https://catalog.example.test/graphql';
+    const SCOPE: Partial<ConfigGeneratorParams> = { environmentType: 'accs', storeViewCode: 'us' };
+    const counted = (totalCount: number) =>
+        graphqlResponse({ data: { productSearch: { total_count: totalCount, items: [] } } });
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        global.fetch = jest.fn();
+    });
+
+    it.each([[42], [0]])('answers the count the search holds: %d', async (total) => {
+        // Zero is a count, not a missing one: an empty store view is an answer.
+        (global.fetch as jest.Mock).mockResolvedValueOnce(counted(total));
+
+        await expect(countAccsCatalogProducts(ENDPOINT, SCOPE)).resolves.toBe(total);
+    });
+
+    it.each([
+        ['productSearch answers with no count', { data: { productSearch: {} } }],
+        ['the data carries no productSearch', { data: {} }],
+        ['the payload has no data at all', {}],
+    ])('states which field was missing when %s', async (_label, payload) => {
+        (global.fetch as jest.Mock).mockResolvedValueOnce(graphqlResponse(payload));
+
+        await expect(countAccsCatalogProducts(ENDPOINT, SCOPE)).rejects.toThrow(
+            'Catalog response missing productSearch.total_count',
+        );
+    });
+
+    it('asks for one product and the total count, not a page of them', async () => {
+        (global.fetch as jest.Mock).mockResolvedValueOnce(counted(1));
+
+        await countAccsCatalogProducts(ENDPOINT, SCOPE);
+
+        const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+        expect(body.query).toContain('productSearch');
+        expect(body.query).toContain('total_count');
+        expect(body.variables).toStrictEqual({ pageSize: 1 });
+    });
+
+    it('bounds the wait with the quick timeout', async () => {
+        const timeout = jest.spyOn(AbortSignal, 'timeout');
+        (global.fetch as jest.Mock).mockResolvedValueOnce(counted(1));
+
+        await countAccsCatalogProducts(ENDPOINT, SCOPE);
+
+        expect(timeout).toHaveBeenCalledWith(TIMEOUTS.QUICK);
+        const [, init] = (global.fetch as jest.Mock).mock.calls[0];
+        expect(init.signal).toBe(timeout.mock.results[0].value);
+        timeout.mockRestore();
     });
 });

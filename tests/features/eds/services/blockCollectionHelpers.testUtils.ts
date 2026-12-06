@@ -120,8 +120,13 @@ export function setupBlockCollectionMocks(): BlockCollectionHarness {
     const mockGithubFileOps = {
         listRepoFiles: jest.fn(),
         getBlobContent: jest.fn(),
+        // A file that is not text goes over as bytes, a blob made in the storefront first.
+        getBlobBase64: jest.fn(),
+        treeCommits: { createBlob: jest.fn() },
         getFileContent: jest.fn(),
         getBranchInfo: jest.fn(),
+        // The commit a released library's tag names.
+        getRefCommit: jest.fn(),
         createTree: jest.fn(),
         createCommit: jest.fn(),
         updateBranchRef: jest.fn(),
