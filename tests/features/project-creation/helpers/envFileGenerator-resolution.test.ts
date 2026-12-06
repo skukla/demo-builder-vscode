@@ -6,24 +6,18 @@
  * declared default, empty — is only visible in the bytes written, so these tests
  * assert the whole file rather than a substring: a header, one comment per
  * described var, and a blank line closing each group.
+ *
+ * The tests of how regeneration reads a saved project moved to
+ * envFileRegeneration.test.ts on 2026-12-06, so the mutation run of
+ * envFileRegeneration.ts finds them.
  */
 
 import { promises as fsPromises } from 'fs';
 import { generateComponentEnvFile } from '@/features/project-creation/helpers/envFileGenerator';
-import { regenerateProjectEnvFiles } from '@/features/project-creation/helpers/envFileRegeneration';
 import type { ComponentConfigs } from '@/types/components';
-import {
-    ComponentRegistry,
-    EnvVarDefinition,
-    TransformedComponentDefinition,
-} from '@/types/components';
-import {
-    createMockLogger,
-    createMockSetupContext,
-    TEST_COMPONENT_PATH,
-} from './envFileGenerator.testUtils';
+import { EnvVarDefinition, TransformedComponentDefinition } from '@/types/components';
+import { createMockSetupContext, TEST_COMPONENT_PATH } from './envFileGenerator.testUtils';
 import { createMockProject } from '../../../helpers/projectFake';
-import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 
 jest.mock('fs', () => ({ promises: { writeFile: jest.fn() } }));
 jest.mock('@/features/project-creation/helpers/formatters', () => ({
@@ -268,63 +262,5 @@ describe('derivedFrom', () => {
         });
 
         expect(writtenLines()).toContain('DERIVED=from-a');
-    });
-});
-
-describe('regeneration reads the backend the project recorded', () => {
-    const secretsFake = createMockSecretStorage().secrets;
-
-    const registry = {
-        envVars: ENV_VARS,
-        components: { frontends: [componentFor(['ACCS_WEBSITE_CODE'])] },
-        services: {},
-    } as unknown as ComponentRegistry;
-
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-
-    it('prefers the backend copy of a scope key over a stale duplicate listed first', async () => {
-        await regenerateProjectEnvFiles(
-            createMockProject({
-                path: '/p',
-                componentSelections: { backend: 'adobe-commerce-accs' },
-                componentInstances: {
-                    'test-component': {
-                        id: 'test-component',
-                        name: 'test-component',
-                        status: 'ready',
-                        path: '/p/component',
-                    },
-                },
-                componentConfigs: {
-                    'eds-accs-mesh': { ACCS_WEBSITE_CODE: 'stale-base' },
-                    'adobe-commerce-accs': { ACCS_WEBSITE_CODE: 'citisignal' },
-                },
-            }),
-            registry,
-            createMockLogger(),
-            secretsFake
-        );
-
-        expect(writtenLines()).toContain('ACCS_WEBSITE_CODE=citisignal');
-    });
-
-    it('skips a componentInstances entry with no instance recorded against it', async () => {
-        await regenerateProjectEnvFiles(
-            createMockProject({
-                path: '/p',
-                componentInstances: {
-                    ghost: undefined,
-                } as unknown as NonNullable<
-                    ReturnType<typeof createMockProject>['componentInstances']
-                >,
-            }),
-            registry,
-            createMockLogger(),
-            secretsFake
-        );
-
-        expect(fsPromises.writeFile).not.toHaveBeenCalled();
     });
 });

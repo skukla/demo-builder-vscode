@@ -1,8 +1,11 @@
 /**
  * Unit tests for env-var RESOLUTION (envVarResolution.ts), seen through the .env
- * writer and the regeneration entry points: which keys a
- * component's .env ends up holding once backend-specific service definitions are
- * folded in, and which registry categories a component id is looked up across.
+ * writer: which keys a component's .env ends up holding once backend-specific
+ * service definitions are folded in.
+ *
+ * The registry-lookup tests for the regeneration entry points moved to
+ * envFileRegeneration.test.ts on 2026-12-06, so the mutation run of
+ * envFileRegeneration.ts finds them.
  *
  * A component names `requiredServices`; each service can declare env vars either
  * flatly or per backend. The rules that decide the final key list — a service var
@@ -14,21 +17,11 @@
 import { promises as fsPromises } from 'fs';
 import { generateComponentEnvFile } from '@/features/project-creation/helpers/envFileGenerator';
 import {
-    regenerateComponentEnvFile,
-    regenerateProjectEnvFiles,
-} from '@/features/project-creation/helpers/envFileRegeneration';
-import {
     ComponentRegistry,
     EnvVarDefinition,
     TransformedComponentDefinition,
 } from '@/types/components';
-import {
-    createMockSetupContext,
-    createMockLogger,
-    TEST_COMPONENT_PATH,
-} from './envFileGenerator.testUtils';
-import { createMockProject } from '../../../helpers/projectFake';
-import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
+import { createMockSetupContext, TEST_COMPONENT_PATH } from './envFileGenerator.testUtils';
 
 jest.mock('fs', () => ({ promises: { writeFile: jest.fn() } }));
 jest.mock('@/features/project-creation/helpers/formatters', () => ({
@@ -291,98 +284,5 @@ describe('service env vars fold into a component .env', () => {
         );
 
         expect(writtenKeys()).toEqual(['OWN_VAR', 'SERVICE_VAR', 'PAAS_ONLY_VAR']);
-    });
-});
-
-/** Every registry category is searched when an installed component is looked up. */
-describe('registry lookup across categories', () => {
-    const secretsFake = createMockSecretStorage().secrets;
-
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-
-    function registryWith(
-        category: 'frontends' | 'backends' | 'dependencies' | 'mesh' | 'integrations'
-    ): ComponentRegistry {
-        return {
-            envVars: ENV_VARS,
-            components: { [category]: [componentRequiring(undefined, ['OWN_VAR'])] },
-            services: {},
-        } as unknown as ComponentRegistry;
-    }
-
-    it.each(['frontends', 'backends', 'dependencies', 'mesh', 'integrations'] as const)(
-        'finds a component filed under %s',
-        async (category) => {
-            await regenerateComponentEnvFile(
-                createMockProject({ path: '/p' }),
-                registryWith(category),
-                createMockLogger(),
-                'test-component',
-                '/p/component',
-                secretsFake
-            );
-
-            expect(writtenKeys()).toEqual(['OWN_VAR']);
-        }
-    );
-
-    it('throws, naming the component, when no category holds the id', async () => {
-        await expect(
-            regenerateComponentEnvFile(
-                createMockProject({ path: '/p' }),
-                registryWith('frontends'),
-                createMockLogger(),
-                'not-in-registry',
-                '/p/component',
-                secretsFake
-            )
-        ).rejects.toThrow(
-            'No registry definition for component "not-in-registry" — cannot generate its .env.'
-        );
-        expect(fsPromises.writeFile).not.toHaveBeenCalled();
-    });
-
-    it('regenerates for a project that never recorded a backend selection', async () => {
-        await regenerateProjectEnvFiles(
-            createMockProject({
-                path: '/p',
-                componentSelections: undefined,
-                componentInstances: {
-                    'test-component': {
-                        id: 'test-component',
-                        name: 'test-component',
-                        status: 'ready',
-                        path: '/p/component',
-                    },
-                },
-            }),
-            registryWith('frontends'),
-            createMockLogger(),
-            secretsFake
-        );
-
-        expect(writtenKeys()).toEqual(['OWN_VAR']);
-    });
-
-    it('skips an instance recorded with no install path', async () => {
-        await regenerateProjectEnvFiles(
-            createMockProject({
-                path: '/p',
-                componentInstances: {
-                    'test-component': {
-                        id: 'test-component',
-                        name: 'test-component',
-                        status: 'ready',
-                    },
-                },
-            }),
-            registryWith('frontends'),
-            createMockLogger(),
-            secretsFake
-        );
-
-        expect(fsPromises.writeFile).not.toHaveBeenCalled();
     });
 });

@@ -12,10 +12,14 @@
  * The stack here is deliberately NOT an EDS one, so the GitHub App pre-flight
  * check is skipped and creation starts immediately. The pre-flight path has its
  * own suite.
+ *
+ * The last block calls the hook directly, for the flags a caller reads that the
+ * step's screens cannot tell apart: activity before any progress, the GitHub App
+ * install hold, and where an opening is headed.
  */
 
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 
@@ -48,6 +52,7 @@ jest.mock('@/core/ui/utils/vscode-api', () => ({
 
 // Below the mocks on purpose: `jest.mock` hoists above this file's imports only.
 import { ProjectCreationStep } from '@/features/project-creation/ui/steps/ProjectCreationStep';
+import { useCreationProgressPhase } from '@/features/project-creation/ui/hooks/useCreationProgressPhase';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 
 import { press, settle } from '../../../../helpers/reactSettle';
@@ -247,5 +252,56 @@ describe('useCreationProgressPhase (through ProjectCreationStep)', () => {
             expect(mockPostMessage).toHaveBeenCalledWith('finishSetup');
             expect(mockPostMessage).not.toHaveBeenCalledWith('openProject');
         });
+    });
+});
+
+// Called directly, not through ProjectCreationStep: the flags the step reads off the hook.
+describe('useCreationProgressPhase: the flags the hook hands its caller', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('is not active before the first progress event arrives', () => {
+        const { result } = renderHook(() => useCreationProgressPhase(undefined, false));
+
+        expect(result.current.phase).toBe('creating');
+        expect(result.current.isActive).toBe(false);
+    });
+
+    it('holds the GitHub App install phase, not active, while progress is still running', () => {
+        const running = progressOf({ currentOperation: 'Cloning components' });
+        const { result } = renderHook(() => useCreationProgressPhase(running, false));
+        expect(result.current.isActive).toBe(true);
+
+        act(() => result.current.setPhase('github-app-install'));
+
+        expect(result.current.phase).toBe('github-app-install');
+        expect(result.current.isGitHubAppInstall).toBe(true);
+        expect(result.current.isActive).toBe(false);
+    });
+
+    it('in Edit, says the opening is headed for the project dashboard', () => {
+        const created = progressOf({ currentOperation: 'Project Created' });
+        const { result } = renderHook(() => useCreationProgressPhase(created, true));
+        expect(result.current.opensDashboard).toBe(false);
+
+        act(() => result.current.handleOpenProject());
+
+        expect(result.current.isOpeningProject).toBe(true);
+        expect(result.current.opensDashboard).toBe(true);
+    });
+
+    it('without the Edit flag, opens the projects list', () => {
+        const created = progressOf({ currentOperation: 'Project Created' });
+        const { result } = renderHook(() => useCreationProgressPhase(created));
+
+        act(() => result.current.handleOpenProject());
+        act(() => {
+            jest.advanceTimersByTime(TIMEOUTS.PROJECT_OPEN_TRANSITION);
+        });
+
+        expect(result.current.opensDashboard).toBe(false);
+        expect(mockPostMessage).toHaveBeenCalledWith('openProject');
+        expect(mockPostMessage).not.toHaveBeenCalledWith('backToProject');
     });
 });
