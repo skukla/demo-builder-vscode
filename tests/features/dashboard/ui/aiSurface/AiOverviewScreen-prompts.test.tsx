@@ -55,7 +55,7 @@ describe('AiOverviewScreen — user prompts', () => {
             expect(screen.getByTestId('ai-new-prompt-tile')).toBeInTheDocument();
         });
 
-        it('clicking "+ New" opens PromptEditDialog in create mode (empty fields)', async () => {
+        it('clicking "+ New" opens PromptEditDialog in create mode (empty fields, caret in Title)', async () => {
             await renderScreen();
             await act(async () => {
                 fireEvent.click(screen.getByTestId('ai-new-prompt-tile'));
@@ -65,6 +65,9 @@ describe('AiOverviewScreen — user prompts', () => {
             const promptInput = screen.getByLabelText(/prompt/i, { selector: 'textarea' }) as HTMLTextAreaElement;
             expect(titleInput.value).toBe('');
             expect(promptInput.value).toBe('');
+            // Create mode asks for the caret in Title; edit mode does not. The shared
+            // Spectrum double records the request as data-autofocus.
+            expect(titleInput).toHaveAttribute('data-autofocus', 'true');
         });
 
         it('clicking Edit on a user prompt opens PromptEditDialog with values prefilled', async () => {

@@ -117,6 +117,7 @@ describe('useIntegrationsScreenActions', () => {
 
     it('opens and closes the destination journey without touching the add one', () => {
         const { result } = setup();
+        expect(result.current.destOpen).toBe(false);
 
         act(() => result.current.openDestination());
         expect(result.current.destOpen).toBe(true);

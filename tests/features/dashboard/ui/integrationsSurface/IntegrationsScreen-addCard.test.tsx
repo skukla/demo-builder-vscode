@@ -71,6 +71,11 @@ describe('IntegrationsScreen — the add card', () => {
         settleStatus(handlers);
 
         expect(screen.getAllByRole('button', { name: 'Add Integration' })).toHaveLength(1);
+        // The page's one call to action, so it is the accent button.
+        expect(screen.getByRole('button', { name: 'Add Integration' })).toHaveAttribute(
+            'data-variant',
+            'accent'
+        );
         expect(screen.queryByRole('button', { name: 'grid-add' })).not.toBeInTheDocument();
     });
 });

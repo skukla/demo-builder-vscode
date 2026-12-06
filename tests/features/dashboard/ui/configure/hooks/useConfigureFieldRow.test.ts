@@ -65,8 +65,8 @@ const getFieldValue = jest.fn(() => 'https://example.com');
 const updateField = jest.fn();
 const normalizeUrlField = jest.fn();
 
-function render() {
-    const props: UseConfigureFieldRowProps = {
+function propsWith(overrides: Partial<UseConfigureFieldRowProps> = {}): UseConfigureFieldRowProps {
+    return {
         project: createMockProject({ adobe: { organization: 'org-1@AdobeOrg' } }),
         componentConfigs: CONFIGS,
         componentSecretFlags: SECRET_FLAGS,
@@ -75,8 +75,14 @@ function render() {
         validationErrors: ERRORS,
         touchedFields: TOUCHED,
         normalizeUrlField,
+        ...overrides,
     };
-    return renderHook(() => useConfigureFieldRow(props));
+}
+
+function render(overrides: Partial<UseConfigureFieldRowProps> = {}) {
+    return renderHook((p: UseConfigureFieldRowProps) => useConfigureFieldRow(p), {
+        initialProps: propsWith(overrides),
+    });
 }
 
 describe('useConfigureFieldRow', () => {
@@ -93,6 +99,16 @@ describe('useConfigureFieldRow', () => {
             isFetching: true,
             secretFlags: SECRET_FLAGS,
         });
+    });
+
+    // ConfigureScreen-store-discovery pins the same thing, but this hook's own mutation run
+    // counts only useConfigureFieldRow*.test.* suites.
+    it('runs store detection with no org for a project not signed in to Adobe', () => {
+        render({ project: createMockProject({ adobe: undefined }) });
+
+        expect(useAutoStoreDetect).toHaveBeenCalledWith(
+            expect.objectContaining({ orgId: undefined }),
+        );
     });
 
     it('returns the detection key as the Business Structure signal', () => {
@@ -128,5 +144,15 @@ describe('useConfigureFieldRow', () => {
             // The store-view product check asks here (EDS-46).
             accsEndpoint: 'https://na1.api.commerce.adobe.com/tenant/graphql',
         });
+    });
+
+    it('renders the row from the latest validation errors, not the first', () => {
+        const { result, rerender } = render();
+        const fixed = { ADOBE_COMMERCE_URL: plain('Enter the store URL') };
+
+        rerender(propsWith({ validationErrors: fixed }));
+
+        const row = result.current.renderFieldRow(urlField, plainGroup) as ReactElement;
+        expect(row.props).toHaveProperty('validationErrors', fixed);
     });
 });

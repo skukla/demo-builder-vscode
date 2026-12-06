@@ -13,6 +13,7 @@ import {
     useIntegrationCards,
     type IntegrationCardsSource,
 } from '@/features/dashboard/ui/integrationsSurface/useIntegrationCards';
+import type { IntegrationCardModel } from '@/features/dashboard/ui/components/integrations/integrationCardModel';
 import type { StatusDisplay } from '@/features/dashboard/ui/hooks/dashboardStatusTypes';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState } from '@/types/base';
@@ -176,4 +177,58 @@ describe('useIntegrationCards', () => {
         const step = result.current[0].setupChecklist?.find((item) => item.id === 'app-management-listing');
         expect(step?.enter).toStrictEqual(['Acme Tailspin', 'Tailspin ERP']);
     });
+
+    it('names the destination workspace for an integration with no workspace of its own', () => {
+        const input = source({
+            components: { 'erp-integration': DEPLOYED },
+            destination: { projectTitle: 'Acme Tailspin', workspaceTitle: 'Production' },
+        });
+        const { result } = renderHook(() => useIntegrationCards(input));
+
+        const step = appManagementStep(result.current[0]);
+        expect(step?.enter).toStrictEqual(['Acme Tailspin', 'Production']);
+    });
+
+    it('keeps the App Management step, with nothing to name, before a destination is known', () => {
+        const input = source({ components: { 'erp-integration': DEPLOYED } });
+        const { result } = renderHook(() => useIntegrationCards(input));
+
+        const step = appManagementStep(result.current[0]);
+        expect(step).toBeDefined();
+        expect(step).not.toHaveProperty('enter');
+    });
+
+    it("names the destination on an add's pending card, which has no record yet", () => {
+        const input = source({
+            components: {},
+            destination: { projectTitle: 'Acme Tailspin', workspaceTitle: 'Production' },
+        });
+        const { result } = renderHook(() => useIntegrationCards(input));
+
+        act(() =>
+            webviewClientHandlers.get('appBuilderComponentStatusUpdate')?.({
+                id: 'erp-integration',
+                status: 'deploying',
+            }),
+        );
+
+        expect(ids(result.current)).toStrictEqual(['erp-integration']);
+        expect(appManagementStep(result.current[0])?.enter).toStrictEqual([
+            'Acme Tailspin',
+            'Production',
+        ]);
+    });
+
+    it('shows the mesh card from its status alone while the project holds no mesh record yet', () => {
+        const input = source({ meshStatusDisplay: MESH_DISPLAY, meshStatus: 'deploying' });
+        const { result } = renderHook(() => useIntegrationCards(input));
+
+        expect(ids(result.current)).toStrictEqual(['mesh', 'a']);
+        expect(result.current[0].componentId).toBeUndefined();
+    });
 });
+
+/** The App Management step of a card's demo setup checklist. */
+function appManagementStep(card: IntegrationCardModel) {
+    return card.setupChecklist?.find((item) => item.id === 'app-management-listing');
+}

@@ -96,7 +96,7 @@ jest.mock('@/core/ui/components/feedback/CtaEmptyState', () => ({
         <div data-testid="empty-state">
             {title}
             {actions?.map((a: any) => (
-                <button key={a.label} onClick={a.onPress}>
+                <button key={a.label} onClick={a.onPress} data-variant={a.variant}>
                     {a.label}
                 </button>
             ))}
@@ -132,7 +132,16 @@ jest.mock('@/features/dashboard/ui/components/integrations/IntegrationsGrid', ()
     // nothing in the suite ever invoked handleDeployMesh/handleReAuthenticate.
     // `grid-add` renders only when the screen hands `onAdd` — the add card's
     // presence is the screen's decision (PL-62), so the stub must not fake it.
-    IntegrationsGrid: ({ cards, viewMode, onAdd, onDeployMesh, onReAuthenticate }: any) => (
+    // `guide-<id>` is a card's way into its setup guide (`onOpenGuide`), kept outside
+    // the card so the card's text stays its name and status.
+    IntegrationsGrid: ({
+        cards,
+        viewMode,
+        onAdd,
+        onDeployMesh,
+        onReAuthenticate,
+        onOpenGuide,
+    }: any) => (
         <div data-testid="grid" data-view-mode={viewMode}>
             {cards.map((c: any) => (
                 <div
@@ -142,6 +151,11 @@ jest.mock('@/features/dashboard/ui/components/integrations/IntegrationsGrid', ()
                 >
                     {c.name}, {c.statusLabel}
                 </div>
+            ))}
+            {cards.map((c: any) => (
+                <button key={`guide-${c.id}`} onClick={() => onOpenGuide(c.id)}>
+                    {`guide-${c.id}`}
+                </button>
             ))}
             {onAdd && <button onClick={onAdd}>grid-add</button>}
             <button onClick={onDeployMesh}>grid-deploy-mesh</button>
@@ -184,12 +198,20 @@ jest.mock('@/features/dashboard/ui/integrationsSurface/AddIntegrationFlowAdapter
 }));
 
 // The progress modal has its own suite (via the grid harness); a stub proves the
-// SCREEN hosts it and hands it the operation.
+// SCREEN hosts it and hands it the operation. `data-resume` is whether the modal is
+// told the run's first steps have gone by; `data-next` is the next-step action it
+// offers (empty for none); the close button drives `onClose`.
 jest.mock('@/core/ui/components/feedback/OperationProgressModal', () => ({
-    OperationProgressModal: ({ operation }: any) =>
+    OperationProgressModal: ({ operation, onClose, next }: any) =>
         operation ? (
-            <div data-testid="operation-modal" data-id={operation.id}>
+            <div
+                data-testid="operation-modal"
+                data-id={operation.id}
+                data-resume={String(operation.resume)}
+                data-next={next?.action ?? ''}
+            >
                 {operation.name}
+                <button onClick={onClose}>close-operation</button>
             </div>
         ) : null,
 }));
