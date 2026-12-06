@@ -62,8 +62,11 @@ describe('handleGetStoreStructure', () => {
     it('errors with PROJECT_NOT_FOUND when no project is loaded', async () => {
         const result = await handleGetStoreStructure(ctx(undefined));
 
-        expect(result.success).toBe(false);
-        expect(result.code).toBe(ErrorCode.PROJECT_NOT_FOUND);
+        expect(result).toEqual({
+            success: false,
+            error: 'No project found',
+            code: ErrorCode.PROJECT_NOT_FOUND,
+        });
         expect(mockRead).not.toHaveBeenCalled();
     });
 
@@ -107,6 +110,22 @@ describe('handleGetStoreStructure', () => {
 
         expect(result).toEqual({ success: false, error: 'No Commerce URL configured.' });
         expect(mockEnsureAuth).not.toHaveBeenCalled();
+    });
+
+    it('keeps the raw detail behind a failed read for the agent', async () => {
+        mockRead.mockResolvedValue({
+            success: false,
+            error: 'The store could not be read.',
+            agentDetail: 'HTTP 502 from the store endpoint',
+        });
+
+        const result = await handleGetStoreStructure(ctx(PROJECT));
+
+        expect(result).toEqual({
+            success: false,
+            error: 'The store could not be read.',
+            agentDetail: 'HTTP 502 from the store endpoint',
+        });
     });
 
     it('asks for sign-in it cannot perform rather than throwing, with no auth manager', async () => {
@@ -172,10 +191,12 @@ describe('handleGetStoreStructure', () => {
         expect(result).toEqual({ success: true, data });
         expect(mockRead).toHaveBeenNthCalledWith(1, PROJECT, {});
         expect(mockRead).toHaveBeenNthCalledWith(2, PROJECT, { imsToken: 'ims-token' });
-        // The project's own org/workspace ride along so the guard targets it.
+        // The project's own org/workspace ride along so the guard targets it, and the
+        // guard's prompt says what the sign-in is for.
         expect(mockEnsureAuth).toHaveBeenCalledWith(
             expect.objectContaining({
                 projectContext: expect.objectContaining({ organization: 'org-1' }),
+                warningMessage: 'Adobe sign-in required to read store structure.',
             })
         );
     });

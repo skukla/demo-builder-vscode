@@ -23,51 +23,17 @@
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { DatapackCard } from '@/features/data-installer/ui/components/DatapackCard';
-import type { DatapackGroup } from '@/features/data-installer/services/datapackCatalog';
-import type { DatapackSummary } from '@/features/data-installer/types';
-
-const COVER = 'https://example.invalid/Bodea-B2B.png';
-const THUMB = 'https://example.invalid/300/200';
-
-function makeVersion(overrides: Partial<DatapackSummary> = {}): DatapackSummary {
-    return {
-        id: { name: 'bodea', version: 'main' },
-        displayName: 'Bodea',
-        shared: true,
-        dataTypes: ['categories', 'products'],
-        art: { cover: COVER, thumbnail: THUMB },
-        ...overrides,
-    };
-}
-
-function makeGroup(overrides: Partial<DatapackGroup> = {}): DatapackGroup {
-    return {
-        key: 'installer:bodea',
-        name: 'bodea',
-        displayName: 'Bodea',
-        store: 'installer',
-        shared: true,
-        mine: false,
-        team: false,
-        versions: [makeVersion()],
-        ...overrides,
-    };
-}
-
-function renderCard(group: DatapackGroup, selectedVersion = group.versions[0].id.version) {
-    const onVersionChange = jest.fn();
-    const onOpen = jest.fn();
-    const view = render(
-        <DatapackCard
-            group={group}
-            selectedVersion={selectedVersion}
-            onVersionChange={onVersionChange}
-            onOpen={onOpen}
-        />
-    );
-    return { ...view, onVersionChange, onOpen, card: screen.getByTestId('datapack-card') };
-}
+// The fixtures, the render helper and the tag reader moved, unchanged, to the
+// family's testUtils, which also owns the SUT import.
+import {
+    COVER,
+    DatapackCard,
+    THUMB,
+    makeGroup,
+    makeVersion,
+    renderCard,
+    tagsShown,
+} from './DatapackCard.testUtils';
 
 describe('DatapackCard', () => {
     it('renders the display name', () => {
@@ -296,6 +262,11 @@ describe('DatapackCard', () => {
             const values = Array.from(select.querySelectorAll('option')).map((o) => o.value);
 
             expect(values).toEqual(['main', 'tierpricingfix']);
+            // The picker's accessible name says whose versions these are.
+            expect(within(card).getByTestId('spectrum-picker')).toHaveAttribute(
+                'aria-label',
+                'Version of Bodea',
+            );
         });
 
         it('reports a pick through onVersionChange', () => {
@@ -483,7 +454,11 @@ describe('DatapackCard — the is-selected border', () => {
     });
 
     it('is present when the card is the chosen one', () => {
-        expect(renderWith({ selected: true, isInstalled: false })).toHaveClass('is-selected');
+        // The base class too: `is-selected` only styles a `.datapack-card`.
+        expect(renderWith({ selected: true, isInstalled: false })).toHaveClass(
+            'datapack-card',
+            'is-selected',
+        );
     });
 
     it('is present when the pack is installed, with no choosing going on', () => {
@@ -606,12 +581,6 @@ describe('DatapackCard — where the pack lives', () => {
         expect(tagsShown()).toStrictEqual(['Demo Builder']);
     });
 });
-
-/** Every tag the card shows, in order: the whole list, so a tag added or lost is seen. */
-function tagsShown(): string[] {
-    const tags = document.querySelector('.datapack-card-tags');
-    return tags ? Array.from(tags.children, (tag) => tag.textContent ?? "") : [];
-}
 
 
 /** The SC's own library pack says Shared only when it is shared (owner, 2026-10-30); a private one shows nothing extra. */

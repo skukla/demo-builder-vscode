@@ -63,6 +63,14 @@ describe('the key scheme', () => {
         // secret, whose middle segment is a component id from a different catalog.
         expect(commerceSecretKey('p', 'c', 'V')).not.toContain('appBuilderComponentSecret');
     });
+
+    // The key is persisted: credentials already saved sit under exactly this string, so a
+    // changed prefix or order would strand every one of them for existing projects.
+    it('keeps the stored key byte for byte: prefix, project, component, variable', () => {
+        expect(
+            commerceSecretKey('/p/one', 'adobe-commerce-paas', 'ADOBE_COMMERCE_ADMIN_PASSWORD'),
+        ).toBe('demoBuilder.componentSecret./p/one.adobe-commerce-paas.ADOBE_COMMERCE_ADMIN_PASSWORD');
+    });
 });
 
 describe('falling back to componentConfigs (today, every read)', () => {

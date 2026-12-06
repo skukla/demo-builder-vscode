@@ -98,6 +98,12 @@ describe('the Datapacks step', () => {
         expect(datapackStep(s)?.lockReason).toBeUndefined();
         expect(isCommerceStepComplete(s, 'sample-data', CTX)).toBe(false);
         expect(datapackHeldReason(s)).toBe('Set the website and store view in Configure first.');
+        // Edit leaves the connection, store and catalog steps to Configure, so the strip
+        // goes straight from Backend to Datapacks (owner, 2026-10-17).
+        expect(commerceSectionStates(s, CTX).map((sec) => sec.id)).toStrictEqual([
+            'backend',
+            'sample-data',
+        ]);
     });
 
     it('in Edit after the backend changed, asks for them here, since the strip shows them again', () => {
@@ -108,5 +114,12 @@ describe('the Datapacks step', () => {
             componentConfigs: VIEW_ONLY_PAAS,
         });
         expect(datapackHeldReason(s)).toBe('Choose a website and store view first');
+        expect(commerceSectionStates(s, CTX).map((sec) => sec.id)).toStrictEqual([
+            'backend',
+            'connection',
+            'business-structure',
+            'catalog',
+            'sample-data',
+        ]);
     });
 });

@@ -155,6 +155,17 @@ describe('validate_component_selection', () => {
         expect(dispatched()).toEqual(['checkCompatibility']);
     });
 
+    // The parenthesis is for a detail the handler gave; without one the line ends at the
+    // error, and a refusal carrying no error at all still says what failed.
+    it.each([
+        ['no detail', { success: false, error: 'Failed to check compatibility.' }, 'Error: Failed to check compatibility.'],
+        ['no error', { success: false }, 'Error: compatibility check failed'],
+    ])('surfaces a failed compatibility check with %s as plain prose', async (_label, refusal, said) => {
+        respond({ checkCompatibility: refusal });
+
+        expect(await serve().raw(PAIR)).toBe(said);
+    });
+
     // What the tool DECLARES, not what it answers. `needsAuth` and `readOnlyHint`
     // are what the dry run and `tools/list` gate on, and nothing else in the suite
     // looks at the object the registrar hands over.
@@ -177,6 +188,16 @@ describe('validate_component_selection', () => {
                 'backend',
                 'dependencies',
             ]);
+        });
+
+        // `tools/list` is all an agent reads before calling: a tool or an input with no
+        // words leaves it guessing what to pass.
+        it('describes the tool and every input it declares', () => {
+            const { declaration } = serve();
+            const inputs = Object.entries(declaration.inputSchema ?? {});
+
+            expect(declaration.description.trim()).not.toBe('');
+            expect(inputs.filter(([, schema]) => !schema.description?.trim())).toStrictEqual([]);
         });
     });
 
