@@ -36,7 +36,7 @@
  * zero, which is the failure mode this whole instrument keeps having.
  */
 import { spawnSync } from 'child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { dirname } from 'path';
 
@@ -47,6 +47,14 @@ import { findStaleRows } from './mutationStaleRows.mjs';
 const BASELINE = 'reports/mutation/baseline.json';
 const FOCUS_REPORT = 'reports/mutation/focus.json';
 const LOG = 'reports/mutation/sweep-log.jsonl';
+/**
+ * The focused config's sandbox folder. Stryker's own `cleanTempDir` did not empty it: the
+ * 2026-12-05 night left six sandboxes, 20 GB, behind, and the VSIX contents test then
+ * failed on the unknown folder. So the sweep removes it after every module and on exit,
+ * as `mutationMeasure.mjs` already does for the same folder.
+ */
+const TEMP_DIR = '.stryker-tmp-focus';
+const removeSandbox = () => rmSync(TEMP_DIR, { recursive: true, force: true });
 
 const arg = (name, fallback) => {
     const i = process.argv.indexOf(name);
@@ -169,7 +177,10 @@ async function main() {
     );
     // Restore on every exit path, Ctrl-C included — an interrupted overnight run is the
     // normal case, not the exception.
-    process.on('exit', () => restoreFocusConfigs(savedConfigs));
+    process.on('exit', () => {
+        restoreFocusConfigs(savedConfigs);
+        removeSandbox();
+    });
     process.on('SIGINT', () => process.exit(130));
     process.on('SIGTERM', () => process.exit(143));
 
@@ -190,6 +201,8 @@ async function main() {
             break;
         }
         i += 1;
+        // A widened second run (measureWidened) leaves its sandbox behind; clear it first.
+        removeSandbox();
         const started = Date.now();
         const label = `[${i}/${queue.length}] ${mod}`;
 
@@ -211,6 +224,7 @@ async function main() {
         }
 
         const stryker = await run('npx', ['stryker', 'run', 'stryker.focus.config.json'], PER_MODULE_MIN * 60_000);
+        removeSandbox();
         const mins = ((Date.now() - started) / 60_000).toFixed(1);
 
         if (stryker.timedOut) {
@@ -291,11 +305,11 @@ async function main() {
     console.log(`now pinned: ${pinned().size}${all ? ` of ${all.length} included` : ''}`);
     console.log(`log: ${LOG}`);
 
-    // The periodic check is the stale list to its end, or a full night of it; the release check
-    // reads this date (PL-107). A trial run, or a night that measured nothing, is not.
-    const finished = i === queue.length || MINUTES >= NIGHT_MINUTES;
-    const measured = tally.measured > 0 || queue.length === 0;
-    if (STALE && !ONLY && !LIMIT && finished && measured) {
+    // The periodic check is the stale list to its end with nothing left stale; the release
+    // check reads this date (PL-107). The rule and its reasons: scripts/lib/staleSweepDone.js.
+    const { staleSweepDone } = createRequire(import.meta.url)('./lib/staleSweepDone.js');
+    const finished = staleSweepDone({ reached: i, queued: queue.length, ...tally });
+    if (STALE && !ONLY && !LIMIT && finished) {
         createRequire(import.meta.url)('./lib/pipelineLast.js').recordRun('mutation-re-measure');
     }
 }
