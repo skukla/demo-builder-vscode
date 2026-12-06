@@ -218,6 +218,87 @@ describe('progressCapture', () => {
         });
     });
 
+    it('hands nothing back for an event missing only the install page, or only the repository', async () => {
+        const base = createMockHandlerContext({ sendMessage: jest.fn(async () => undefined) });
+        const seen: HandBack[] = [];
+        const ctx = withCapturedProgress(base, []);
+
+        await withHandBackSinks([(h) => seen.push(h)], async () => {
+            await ctx.sendMessage('storefront-setup-github-app-required', { owner: 'acme', repo: 'shop' });
+            await ctx.sendMessage('storefront-setup-github-app-required', {
+                owner: 'acme',
+                installUrl: APP_REQUIRED.installUrl,
+            });
+        });
+
+        expect(seen).toStrictEqual([]);
+    });
+
+    // Only the App-required event asks a person for anything; a progress push that
+    // happens to name the repository is still just progress.
+    it('hands nothing back for another event that carries the same fields', async () => {
+        const base = createMockHandlerContext({ sendMessage: jest.fn(async () => undefined) });
+        const seen: HandBack[] = [];
+        const ctx = withCapturedProgress(base, []);
+
+        await withHandBackSinks([(h) => seen.push(h)], () =>
+            ctx.sendMessage('storefront-setup-progress', APP_REQUIRED),
+        );
+
+        expect(seen).toStrictEqual([]);
+    });
+
+    it('forwards nothing for a storefront push whose line is not text, and no blank step or detail', async () => {
+        const base = createMockHandlerContext({ sendMessage: jest.fn(async () => undefined) });
+        const lines: string[] = [];
+        const ctx = withCapturedProgress(base, []);
+
+        await withPhaseSinks([(m) => lines.push(m)], async () => {
+            await ctx.sendMessage('storefront-setup-progress', { phase: 'repo', message: 42, subMessage: 'x' });
+            await ctx.sendMessage('storefront-setup-progress', { phase: 'repo', message: 'Creating', subMessage: '' });
+            await ctx.sendMessage('storefront-setup-progress', { phase: 'repo', message: 'Pushing', subMessage: 3 });
+            await ctx.sendMessage('storefront-setup-progress', { phase: 'repo', message: 'Naming', stage: '' });
+            await ctx.sendMessage('storefront-setup-progress', { phase: 'repo', message: 'Linking', stage: 5 });
+        });
+
+        expect(lines).toStrictEqual(['Creating', 'Pushing', 'Naming', 'Linking']);
+    });
+
+    it('names no step in the timeline when the line under it is not text', () => {
+        const events: CapturedEvent[] = [
+            { type: 'storefront-setup-progress', data: { phase: 'content', stage: 'Copying the content', message: 7 } },
+        ];
+
+        expect(toPhaseTimeline(events)[0].message).toBeUndefined();
+    });
+
+    it('falls back to the operation, then to no phase, for a progress push that names none', () => {
+        const events: CapturedEvent[] = [
+            { type: 'x-progress', data: { operation: 'deploy', message: 'Deploying' } },
+            { type: 'x-progress', data: { message: 'Working' } },
+        ];
+
+        expect(toPhaseTimeline(events).map((e) => e.phase)).toStrictEqual(['deploy', '']);
+    });
+
+    it('calls an error with no phase an error', () => {
+        expect(toPhaseTimeline([{ type: 'x-error', data: { error: 'boom' } }])).toStrictEqual([
+            { phase: 'error', status: 'error', message: 'boom' },
+        ]);
+    });
+
+    it('still shows the App wait in the timeline when the event does not say where to install it', () => {
+        const events: CapturedEvent[] = [{ type: 'storefront-setup-github-app-required', data: { owner: 'acme' } }];
+
+        expect(toPhaseTimeline(events)).toStrictEqual([
+            {
+                phase: 'site-config',
+                status: 'progress',
+                message: 'Waiting for the user to install the AEM Code Sync GitHub App',
+            },
+        ]);
+    });
+
     it('matches the named type exactly — a longer type ending in it is not a match', () => {
         const events: CapturedEvent[] = [{ type: 'x-github-auth-status', data: { a: 1 } }];
 

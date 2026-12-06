@@ -144,7 +144,7 @@ describe('DataInstallerTransport', () => {
             const err = (await makeTransport(f).request('logs').catch((e: unknown) => e)) as Error;
 
             expect(err).toBeInstanceOf(DataInstallerApiError);
-            expect(err.message).toContain('logs');
+            expect(err.message).toBe('logs: request failed');
             expect((err as DataInstallerApiError).status).toBe(0);
         });
 
@@ -190,6 +190,19 @@ describe('DataInstallerTransport', () => {
             expect(f.mock.calls[0][1].method).toBe('GET');
             expect(f.mock.calls[1][1].method).toBe('POST');
             expect(f.mock.calls[1][1].body).toBe('{"a":1}');
+        });
+
+        // A JSON body the service is not told is JSON is read as something else.
+        it('labels a request with a body as JSON, and one without as nothing', async () => {
+            const f = jsonFetch({ datapacks: [] });
+            const transport = makeTransport(f);
+
+            await transport.request('find-datapacks');
+            await transport.request('batch-get-data-items', { method: 'POST', body: { a: 1 } });
+
+            const contentType = (n: number) => (f.mock.calls[n][1].headers as Record<string, string>)['Content-Type'];
+            expect(contentType(0)).toBeUndefined();
+            expect(contentType(1)).toBe('application/json');
         });
 
         it('resolves the token per request, since tokens expire mid-session', async () => {

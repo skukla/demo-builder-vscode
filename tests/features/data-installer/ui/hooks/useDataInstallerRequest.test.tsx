@@ -235,11 +235,53 @@ describe('failure keys', () => {
             load({});
         }, [load]);
         return (
-            <span data-testid="failure-keys">
-                {failure ? Object.keys(failure).sort().join(',') : 'none'}
-            </span>
+            <div>
+                <span data-testid="failure-keys">
+                    {failure ? Object.keys(failure).sort().join(',') : 'none'}
+                </span>
+                <span data-testid="failure-json">{JSON.stringify(failure)}</span>
+            </div>
         );
     }
+
+    /** The failure as the hook handed it over, once one has arrived. */
+    async function failureShown(): Promise<unknown> {
+        await waitFor(() => expect(screen.getByTestId('failure-keys')).not.toHaveTextContent('none'));
+        return JSON.parse(screen.getByTestId('failure-json').textContent ?? 'null');
+    }
+
+    // The SC is told the work may still have finished only when this is true.
+    it('marks a THROWN error as unanswered', async () => {
+        mockRequest.mockRejectedValue(new Error('Request timeout: validate-datapack-import'));
+
+        render(<KeysProbe />);
+
+        expect(await failureShown()).toEqual({ message: 'No answer came in time.', unanswered: true });
+    });
+
+    // The failure offers to open the setting its message sends the SC to.
+    it('carries the setting a refusal names', async () => {
+        mockRequest.mockResolvedValue({
+            success: false,
+            error: 'No Data Installer address is set. Set it in Settings.',
+            setting: 'demoBuilder.dataInstaller.apiBaseUrl',
+        });
+
+        render(<KeysProbe />);
+
+        expect(await failureShown()).toEqual({
+            message: 'No Data Installer address is set. Set it in Settings.',
+            setting: 'demoBuilder.dataInstaller.apiBaseUrl',
+        });
+    });
+
+    it('still says something when a refusal arrives with no message', async () => {
+        mockRequest.mockResolvedValue({ success: false });
+
+        render(<KeysProbe />);
+
+        expect(await failureShown()).toEqual({ message: 'The Data Installer request did not succeed.' });
+    });
 
     beforeEach(() => {
         mockRequest.mockReset();

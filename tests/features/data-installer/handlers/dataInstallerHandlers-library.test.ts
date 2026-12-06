@@ -7,12 +7,14 @@ import * as vscode from 'vscode';
 import {
     BASE,
     dataInstallerHandlers,
+    LIBRARY,
     makeHeadlessContext,
     MockedClient,
     mockedEnsureAuth,
     resetDataInstallerHandlerMocks,
     resolveDataInstallerAccess,
     resolveDatapackAccess,
+    setupLibrary,
 } from './dataInstallerHandlers.testUtils';
 import { NO_ACCESS_DISMISSED_KEY } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { DataInstallerApiError } from '@/features/data-installer/services/dataInstallerErrors';
@@ -30,17 +32,6 @@ beforeEach(() => {
  * the wrong section gets the wrong URL and the base-URL assertion catches it.
  */
 describe('the library store', () => {
-    const LIBRARY = 'https://library.example.test/api/v1/web/datapack-store';
-
-    function setupLibrary(library: unknown, installer: unknown = BASE): void {
-        (vscode.workspace.getConfiguration as jest.Mock).mockImplementation((section: string) => ({
-            get: jest.fn((key: string, fallback?: unknown) => {
-                if (key !== 'apiBaseUrl') return fallback;
-                return section === 'demoBuilder.datapackStore' ? library : installer;
-            }),
-        }));
-    }
-
     it('builds the client on the library address when asked for the library', async () => {
         setupLibrary(LIBRARY);
 

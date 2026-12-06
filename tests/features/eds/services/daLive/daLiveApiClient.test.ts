@@ -23,8 +23,11 @@ describe('DaLiveApiClient', () => {
             await expect(makeClient('tok-123').getImsToken()).resolves.toBe('tok-123');
         });
 
-        it('throws DaLiveAuthError when the provider yields null', async () => {
-            await expect(makeClient(null).getImsToken()).rejects.toBeInstanceOf(DaLiveAuthError);
+        it('throws DaLiveAuthError telling the SC to sign in when the provider yields null', async () => {
+            const err = await makeClient(null).getImsToken().catch((e: unknown) => e);
+
+            expect(err).toBeInstanceOf(DaLiveAuthError);
+            expect(err).toMatchObject({ plain: 'Not authenticated. Please log in to Adobe.' });
         });
     });
 
@@ -104,6 +107,7 @@ describe('DaLiveApiClient', () => {
 
             expect(thrown).toBeInstanceOf(DaLiveNetworkError);
             expect(thrown?.retryAfter).toBe(120);
+            expect(thrown?.plain).toBe('Rate limited. Please wait before making more requests.');
             // Thrown, not retried: the wait is the caller's to schedule.
             expect(fetchMock).toHaveBeenCalledTimes(1);
         });
@@ -182,6 +186,22 @@ describe('DaLiveApiClient', () => {
             expect(fetchMock).toHaveBeenCalledTimes(1);
         });
 
+        // A failure that came too late reads as "no answer in time", not "couldn't reach": the
+        // name alone says so (a cancelled or deadline-cut request), or the message's wording.
+        it.each([
+            ['an AbortError', 'AbortError', 'cancelled by the caller'],
+            ['a TimeoutError', 'TimeoutError', 'deadline passed'],
+            ['a "timeout" message', 'Error', 'connect timeout'],
+            ['a "time out" message', 'Error', 'socket time out'],
+        ])('says no answer came in time for %s', async (_case, name, message) => {
+            const late = Object.assign(new Error(message), { name });
+            jest.spyOn(global, 'fetch').mockRejectedValue(late);
+
+            await expect(
+                makeClient('t').fetchWithRetry('https://da/x', { method: 'GET' })
+            ).rejects.toMatchObject({ plain: 'No answer came in time.' });
+        });
+
         it('says "Unknown error" rather than nothing when the failure carries no message', async () => {
             jest.spyOn(global, 'fetch').mockRejectedValue(new Error(''));
 
@@ -210,10 +230,20 @@ describe('DaLiveApiClient', () => {
     describe('createErrorFromResponse', () => {
         const client = makeClient('t');
 
-        it('throws DaLiveAuthError on 401', () => {
-            expect(() =>
-                client.createErrorFromResponse({ status: 401 } as Response, plain('read'))
-            ).toThrow(DaLiveAuthError);
+        it('throws DaLiveAuthError telling the SC their sign-in expired on 401', () => {
+            const call = () => client.createErrorFromResponse({ status: 401 } as Response, plain('read'));
+
+            expect(call).toThrow(DaLiveAuthError);
+            expect(call).toThrow(expect.objectContaining({ plain: 'Authentication expired. Please log in again.' }));
+        });
+
+        // The status code is for the log and the agent (list_content answers with
+        // err.message); the SC's sentence leaves it out.
+        it('keeps an unexpected status out of the sentence and in the raw text', () => {
+            const err = client.createErrorFromResponse({ status: 418 } as Response, plain('read'));
+
+            expect(err.plain).toBe('Unexpected error while trying to read.');
+            expect(err.message).toBe('Unexpected error (418) while trying to read.');
         });
 
         it.each([

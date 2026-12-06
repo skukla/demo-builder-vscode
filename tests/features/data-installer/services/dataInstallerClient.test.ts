@@ -12,62 +12,18 @@
  *     unsigned one is refused 401, which read as "the service is down".
  *
  * Failure mapping, timeouts and the drift canary moved to
- * `dataInstallerTransport.test.ts` with the transport (2026-10-08).
+ * `dataInstallerTransport.test.ts` with the transport (2026-10-08). Reading an item a page at a
+ * time moved to `dataInstallerClient-paging.test.ts` (2026-12-06); both take their fetch stubs
+ * from `dataInstallerClient.testUtils.ts`.
  */
 
-import * as path from 'path';
-
+import { BASE, TOKEN, callArgs, headerOf, jsonFetch, load, makeClient, okTextFetch } from './dataInstallerClient.testUtils';
 import { DataInstallerClient } from '@/features/data-installer/services/dataInstallerClient';
 import {
     DataInstallerApiError,
     DataInstallerInputError,
 } from '@/features/data-installer/services/dataInstallerErrors';
 import { resetDriftReported } from '@/features/data-installer/services/dataInstallerTransport';
-
-const FIXTURES = path.join(__dirname, '../../../fixtures/data-installer');
-const load = (name: string): unknown => require(path.join(FIXTURES, name));
-
-const BASE = 'https://example-namespace.adobeioruntime.net/api/v1/web/data-installer-api';
-const TOKEN = 'a-very-secret-bearer-token-value';
-
-/** A fetch stub that returns one JSON body with the given status. */
-function jsonFetch(body: unknown, status = 200, statusText = 'OK'): jest.Mock {
-    return jest.fn().mockResolvedValue({
-        ok: status >= 200 && status < 300,
-        status,
-        statusText,
-        text: async () => JSON.stringify(body),
-    });
-}
-
-/** A fetch stub whose SUCCESS body is not JSON at all. */
-function okTextFetch(text: string): jest.Mock {
-    return jest.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        text: async () => text,
-    });
-}
-
-function makeClient(fetchImpl: jest.Mock, extra: Record<string, unknown> = {}): DataInstallerClient {
-    return new DataInstallerClient({
-        baseUrl: BASE,
-        getToken: async () => TOKEN,
-        fetchImpl: fetchImpl as unknown as typeof fetch,
-        ...extra,
-    });
-}
-
-/** The (url, init) pair the client passed to fetch on its Nth call. */
-function callArgs(fetchImpl: jest.Mock, n = 0): { url: string; init: RequestInit } {
-    const [url, init] = fetchImpl.mock.calls[n];
-    return { url: String(url), init: (init ?? {}) as RequestInit };
-}
-
-function headerOf(init: RequestInit, name: string): string | undefined {
-    return (init.headers as Record<string, string> | undefined)?.[name];
-}
 
 describe('DataInstallerClient', () => {
     beforeEach(() => {
@@ -160,50 +116,6 @@ describe('DataInstallerClient', () => {
             expect(typeof item.records).toBe('object');
         });
 
-        // 2026-11-05: Demo Builder's store answers a large item in pages under App Builder's 1 MB result.
-        it('reads an item a page at a time from a store that pages it, joining the pages in order', async () => {
-            const pageOf = (rows: number[], next: number | null) => ({
-                ok: true,
-                status: 200,
-                statusText: 'OK',
-                text: async () => JSON.stringify({ count: 1, data: JSON.stringify(rows), next_row: next }),
-            });
-            const f = jest.fn().mockResolvedValueOnce(pageOf([1, 2], 2)).mockResolvedValueOnce(pageOf([3], null));
-
-            const item = await makeClient(f).getDataItem({ name: 'luma', version: 'main' }, 'products');
-
-            expect(item.records).toEqual([1, 2, 3]);
-            expect(callArgs(f, 0).url).toContain('rows_from=0');
-            expect(callArgs(f, 1).url).toContain('rows_from=2');
-        });
-
-        it("joins an Import API body's pages into one body, its items in order", async () => {
-            const body = (items: string[]) => ({ source: { entity: 'catalog_product', items } });
-            const pageOf = (items: string[], next: number | null) => ({
-                ok: true,
-                status: 200,
-                statusText: 'OK',
-                text: async () => JSON.stringify({ count: 1, data: JSON.stringify(body(items)), next_row: next }),
-            });
-            const f = jest.fn().mockResolvedValueOnce(pageOf(['a', 'b'], 2)).mockResolvedValueOnce(pageOf(['c'], null));
-
-            const item = await makeClient(f).getDataItem({ name: 'luma', version: 'import-form' }, 'product_export');
-
-            expect(item.records).toEqual(body(['a', 'b', 'c']));
-        });
-
-        it('takes a whole answer in one call from a store that does not page, and never pages backwards', async () => {
-            const whole = jsonFetch(load('get-data-item.json'));
-            const backwards = jsonFetch({ count: 1, data: '[1]', next_row: 0 });
-
-            await makeClient(whole).getDataItem({ name: 'citisignal_new', version: 'main' }, 'categories');
-            const item = await makeClient(backwards).getDataItem({ name: 'luma', version: 'main' }, 'products');
-
-            expect(whole).toHaveBeenCalledTimes(1);
-            expect(backwards).toHaveBeenCalledTimes(1);
-            expect(item.records).toEqual([1]);
-        });
-
         it('reads a job status as a per-type map with hasRecord', async () => {
             const snap = await makeClient(jsonFetch(load('datapack-process-status-complete.json'))).getJobStatus('a');
             expect(snap.hasRecord).toBe(true);
@@ -227,7 +139,10 @@ describe('DataInstallerClient', () => {
             const client = makeClient(jsonFetch({}));
             await expect(
                 client.batchGetDataItems({ name: 'x', version: 'main' }, []),
-            ).rejects.toThrow(/data_types/);
+            ).rejects.toThrow(
+                'batch-get-data-items requires an explicit non-empty data_types list; ' +
+                    'omitting it returns 400 from the deployed service.',
+            );
         });
     });
 

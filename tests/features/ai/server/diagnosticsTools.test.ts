@@ -9,40 +9,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import type { ZodTypeAny } from 'zod';
-import { registerDiagnosticsTools } from '@/features/ai/server/diagnosticsTools';
-
-/** The tool DEFINITION, as the registrar declares it. */
-interface ToolDefinition {
-    needsAuth?: boolean;
-    annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean };
-    title?: string;
-    description?: string;
-    inputSchema?: Record<string, ZodTypeAny>;
-}
-
-function fakeServer() {
-    const tools = new Map<string, (args: any) => Promise<{ content: Array<{ text: string }> }>>();
-    const defs = new Map<string, ToolDefinition>();
-    return {
-        registerTool(
-            name: string,
-            def: unknown,
-
-            handler: (args: any) => Promise<{ content: Array<{ text: string }> }>
-        ) {
-            tools.set(name, handler);
-            defs.set(name, def as ToolDefinition);
-        },
-        text(name: string, args?: unknown) {
-            return tools.get(name)!(args);
-        },
-        def(name: string): ToolDefinition {
-            return defs.get(name)!;
-        },
-        tools,
-    };
-}
+import { fakeServer, registerDiagnosticsTools, writeDebugLog } from './diagnosticsTools.testUtils';
 
 describe('registerDiagnosticsTools (read_debug_logs)', () => {
     let logDir: string;
@@ -55,12 +22,8 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
         fs.rmSync(logDir, { recursive: true, force: true });
     });
 
-    function writeDebugLog(lines: string[]): void {
-        fs.writeFileSync(path.join(logDir, 'Demo Builder Debug Logs.log'), lines.join('\n'));
-    }
-
     it('returns the tail of the debug channel with a counted header', async () => {
-        writeDebugLog(['one', 'two', 'three', 'four']);
+        writeDebugLog(logDir, ['one', 'two', 'three', 'four']);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -74,7 +37,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
 
     // 2026-11-06: one install's timeline was read off the log file by hand; runs interleave.
     it("reads a time window from its start, keeping a stamped line's unstamped follow-ons with it", async () => {
-        writeDebugLog([
+        writeDebugLog(logDir, [
             '2026-11-06 09:19:00.000 [info] before',
             '2026-11-06 09:19:03.873 [info] [Data Installer #7] start',
             '    at a stack line',
@@ -101,7 +64,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
 
     // 2026-11-06, live: "16:20:00" sorted after every dated stamp, and the window came back empty.
     it("takes a bare time as that time on the log's latest day", async () => {
-        writeDebugLog([
+        writeDebugLog(logDir, [
             '2026-11-05 09:20:00.000 [info] yesterday',
             '2026-11-06 09:19:00.000 [info] before',
             '2026-11-06 09:25:10.000 [info] inside',
@@ -120,7 +83,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
     });
 
     it('filters case-insensitively BEFORE taking the tail', async () => {
-        writeDebugLog([
+        writeDebugLog(logDir, [
             '[info] noise 1',
             '[error] Failed to create project',
             '[info] noise 2',
@@ -147,7 +110,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
         ];
 
         it('keeps a line that matches any of the terms, by default', async () => {
-            writeDebugLog(LOG);
+            writeDebugLog(logDir, LOG);
             const server = fakeServer();
             registerDiagnosticsTools(server, logDir);
 
@@ -161,7 +124,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
         });
 
         it('keeps only a line that matches every term when matchAll is set', async () => {
-            writeDebugLog(LOG);
+            writeDebugLog(logDir, LOG);
             const server = fakeServer();
             registerDiagnosticsTools(server, logDir);
 
@@ -176,7 +139,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
         });
 
         it('treats a one-term list as that term', async () => {
-            writeDebugLog(LOG);
+            writeDebugLog(logDir, LOG);
             const server = fakeServer();
             registerDiagnosticsTools(server, logDir);
 
@@ -208,7 +171,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
     });
 
     it('truncates pathological lines so one JSON dump cannot blow the response', async () => {
-        writeDebugLog(['short', `long ${'x'.repeat(2000)}`]);
+        writeDebugLog(logDir, ['short', `long ${'x'.repeat(2000)}`]);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -222,7 +185,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
     // an ellipsis to a line that already fits, which is the off-by-one the
     // boundary test exists to hold.
     it('leaves a line of exactly the cap alone', async () => {
-        writeDebugLog(['y'.repeat(500)]);
+        writeDebugLog(logDir, ['y'.repeat(500)]);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -232,7 +195,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
     });
 
     it('drops blank and whitespace-only lines before counting', async () => {
-        writeDebugLog(['one', '', '   ', 'two', '']);
+        writeDebugLog(logDir, ['one', '', '   ', 'two', '']);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -245,7 +208,7 @@ describe('registerDiagnosticsTools (read_debug_logs)', () => {
     // tool whose every input is optional. Every `args?.` in the handler is what
     // stands between that and a TypeError.
     it('reads with defaults when called with no arguments', async () => {
-        writeDebugLog(['alpha', 'beta']);
+        writeDebugLog(logDir, ['alpha', 'beta']);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -280,7 +243,7 @@ describe('read_debug_logs — the response byte cap', () => {
 
     it('keeps only the newest lines that fit in the budget', async () => {
         const lines = Array.from({ length: 130 }, (_, i) => `${i}`.padEnd(374, 'x'));
-        fs.writeFileSync(path.join(logDir, 'Demo Builder Debug Logs.log'), lines.join('\n'));
+        writeDebugLog(logDir, lines);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -295,7 +258,7 @@ describe('read_debug_logs — the response byte cap', () => {
 
     it('returns everything when the whole tail fits', async () => {
         const lines = Array.from({ length: 20 }, (_, i) => `line ${i}`);
-        fs.writeFileSync(path.join(logDir, 'Demo Builder Debug Logs.log'), lines.join('\n'));
+        writeDebugLog(logDir, lines);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 
@@ -309,7 +272,7 @@ describe('read_debug_logs — the response byte cap', () => {
     it('counts the echoed filter terms against the budget', async () => {
         const terms = Array.from({ length: 10 }, (_, i) => `${i}`.padEnd(200, 't'));
         const lines = Array.from({ length: 130 }, () => terms[0].padEnd(374, 'x'));
-        fs.writeFileSync(path.join(logDir, 'Demo Builder Debug Logs.log'), lines.join('\n'));
+        writeDebugLog(logDir, lines);
         const server = fakeServer();
         registerDiagnosticsTools(server, logDir);
 

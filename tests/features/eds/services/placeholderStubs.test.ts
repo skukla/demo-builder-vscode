@@ -104,6 +104,11 @@ describe('buildPlaceholderStubJson', () => {
         // so "the built-in defaults apply until then" was false there: it showed "undefined".
         expect(dataSheet().data[0].Value).not.toMatch(/defaults apply/);
     });
+
+    // Someone opening the file in the repository reads why it is there, and that it changes nothing.
+    it('says what the file is for, and that it sets no label', () => {
+        expect(dataSheet().data[0].Value).toMatch(/answers the storefront's request so the browser console stays quiet; it sets no label\.$/);
+    });
 });
 
 /**
@@ -154,6 +159,24 @@ describe('placeholderLabelFiles', () => {
         const files = await placeholderLabelFiles(['placeholders/checkout'], reader({ 'placeholders/checkout.json': content }));
 
         expect(files.get('placeholders/checkout.json')).toBe(buildPlaceholderStubJson());
+    });
+
+    // A hand-edited sheet can hold anything; only label rows (objects) are carried over.
+    it('keeps only the rows that are label rows, dropping text, null, lists and numbers', async () => {
+        const label = { Key: 'Cart.Title', Value: 'Basket' };
+        const mixed = JSON.stringify({ data: ['text', null, ['Key', 'Value'], 7, label] });
+
+        const files = await placeholderLabelFiles(['placeholders/cart'], reader({ 'placeholders/cart.json': mixed }));
+
+        expect((multiSheet(files.get('placeholders/cart.json')).data as { data: unknown }).data).toStrictEqual([label]);
+    });
+
+    it('writes the plain stub over a sheet whose rows are none of them label rows', async () => {
+        const junk = JSON.stringify({ data: ['text', null, ['Key', 'Value'], 7] });
+
+        const files = await placeholderLabelFiles(['placeholders/cart'], reader({ 'placeholders/cart.json': junk }));
+
+        expect(files.get('placeholders/cart.json')).toBe(buildPlaceholderStubJson());
     });
 
     it('writes the plain stub when the read fails, and reads only the areas it stubs', async () => {
@@ -324,7 +347,8 @@ describe('removeShadowingPlaceholderFiles', () => {
             'my-commerce-demo',
             'main',
             [{ path: 'placeholders/checkout.json', mode: '100644', type: 'blob', sha: null }],
-            expect.any(String),
+            // The commit lands in the SC's repository history, where it has to say why files went.
+            'chore: remove template label files that hide the copied sheets',
         );
     });
 

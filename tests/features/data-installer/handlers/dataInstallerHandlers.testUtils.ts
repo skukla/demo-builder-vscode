@@ -47,6 +47,22 @@ export function setupSettings(values: { apiBaseUrl?: unknown; enabled?: boolean 
     });
 }
 
+/** The datapack library's address in these suites. */
+export const LIBRARY = 'https://library.example.test/api/v1/web/datapack-store';
+
+/**
+ * Stub both stores' addresses, per settings section, so a guard reading the wrong section gets
+ * the wrong URL and a base-URL assertion catches it.
+ */
+export function setupLibrary(library: unknown, installer: unknown = BASE): void {
+    (vscode.workspace.getConfiguration as jest.Mock).mockImplementation((section: string) => ({
+        get: jest.fn((key: string, fallback?: unknown) => {
+            if (key !== 'apiBaseUrl') return fallback;
+            return section === 'demoBuilder.datapackStore' ? library : installer;
+        }),
+    }));
+}
+
 /** A context with the fields the guard and handlers actually touch. */
 export function makeAccessContext(overrides: Partial<HandlerContext> = {}): HandlerContext {
     const tokenManager = {

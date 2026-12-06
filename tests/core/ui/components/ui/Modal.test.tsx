@@ -525,8 +525,7 @@ describe('Modal: a wait shows nothing else, and says what it waits for', () => {
         expect(screen.getByRole('heading', { name: 'Install' })).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByText('The form')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+        expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Close']);
     });
 
     it("says what it is doing in the progress window's three rows: label, detail, expectation", () => {

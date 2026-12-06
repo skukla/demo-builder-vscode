@@ -7,7 +7,7 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { render, type RenderResult } from '@testing-library/react';
 import React from 'react';
 
-export { Modal, type ActionButton } from '@/core/ui/components/ui/Modal';
+export { Modal, DialogButton, type ActionButton } from '@/core/ui/components/ui/Modal';
 
 /** Render inside the Spectrum Provider. */
 export function renderWithProvider(ui: React.ReactElement): RenderResult {

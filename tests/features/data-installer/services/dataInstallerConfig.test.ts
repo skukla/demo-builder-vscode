@@ -13,6 +13,7 @@ import * as vscode from 'vscode';
 
 import {
     affectsDatapackList,
+    changesOnRemoval,
     dataInstallerEnabled,
     DATA_INSTALLER_MAX_URL_LENGTH,
     actionUrl,
@@ -287,23 +288,60 @@ describe('affectsDatapackList', () => {
     });
 });
 
+/** Stub every setting: the ones given answer, any other answers the default its reader passes. */
+function stubSettings(values: Record<string, unknown>): void {
+    (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({
+        get: jest.fn((key: string, fallback?: unknown) => (key in values ? values[key] : fallback)),
+    });
+}
+
+// An address never set reads as not set up, not as an unusable one: the two send the SC to
+// different fixes.
+describe('an address never set', () => {
+    it('is not configured, for the Data Installer', () => {
+        stubSettings({});
+
+        expect(resolveDataInstallerBaseUrl()).toEqual({ ok: false, reason: 'not-configured' });
+    });
+
+    it('is not configured, for the datapack store', () => {
+        stubSettings({});
+
+        expect(resolveDatapackStoreBaseUrl()).toEqual({ ok: false, reason: 'not-configured' });
+    });
+});
+
+// Step 05: what a removal does about the SC's changes when nothing answers.
+describe('changesOnRemoval', () => {
+    it('saves only when the setting says save', () => {
+        stubSettings({ changesOnRemoval: 'save' });
+
+        expect(changesOnRemoval()).toBe('save');
+    });
+
+    it.each([
+        ['never set', {}],
+        ['set to ask', { changesOnRemoval: 'ask' }],
+        ['set to something it does not know', { changesOnRemoval: 'yes please' }],
+    ])('asks when %s', (_, values) => {
+        stubSettings(values);
+
+        expect(changesOnRemoval()).toBe('ask');
+    });
+});
+
 // Owner, 2026-11-05: the address is pasted once, and `enabled` turns the Data Installer on and off.
 describe('the Data Installer turned off', () => {
-    const settings = (values: Record<string, unknown>): void => {
-        (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({
-            get: jest.fn((key: string, fallback?: unknown) => (key in values ? values[key] : fallback)),
-        });
-    };
     const ADDRESS = 'https://example.test/api';
 
     it('is not asked, though its address is kept', () => {
-        settings({ apiBaseUrl: ADDRESS, enabled: false });
+        stubSettings({ apiBaseUrl: ADDRESS, enabled: false });
 
         expect(resolveDataInstallerBaseUrl()).toEqual({ ok: false, reason: 'turned-off' });
     });
 
     it('is on when the setting was never touched', () => {
-        settings({ apiBaseUrl: ADDRESS });
+        stubSettings({ apiBaseUrl: ADDRESS });
 
         expect(dataInstallerEnabled()).toBe(true);
         expect(resolveDataInstallerBaseUrl()).toEqual({ ok: true, baseUrl: ADDRESS });

@@ -20,7 +20,9 @@ import {
     generateOAuthState,
     injectTokenIntoUrl,
     mapToGitHubUser,
+    notSignedInToGitHub,
 } from '@/features/eds/services/github/githubHelpers';
+import { PlainError } from '@/core/utils/plainText';
 
 const mockOctokit = Octokit as unknown as jest.Mock & { plugin: jest.Mock };
 
@@ -51,6 +53,17 @@ describe('githubHelpers', () => {
             expect(ERROR_MESSAGES.SERVICE_UNAVAILABLE).toBe(
                 'GitHub service is temporarily unavailable'
             );
+        });
+    });
+
+    describe('notSignedInToGitHub', () => {
+        // The SC reads the sentence; the log keeps the raw reason callers match on.
+        it('tells the SC they are not signed in, and keeps the raw reason behind it', () => {
+            const error = notSignedInToGitHub();
+
+            expect(error).toBeInstanceOf(PlainError);
+            expect(error.plain).toBe("You're not signed in to GitHub.");
+            expect(error.message).toBe(ERROR_MESSAGES.NOT_AUTHENTICATED);
         });
     });
 
