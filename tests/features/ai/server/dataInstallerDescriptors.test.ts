@@ -135,6 +135,11 @@ describe('create_datapack name echo', () => {
     it('needs no echo from a call naming no pack, which writes into the demo\'s own pack', () => {
         expect(preflight()({ selections: { products: { sku: ['VR-Rack'] } } })).toBeUndefined();
     });
+
+    // A call naming no pack writes the project's own: a stray echo has nothing to match, so it passes.
+    it('lets a call naming no pack through even with a confirmName', () => {
+        expect(preflight()({ confirmName: 'anything', wholeKinds: ['products'] })).toBeUndefined();
+    });
 });
 
 // Owner, 2026-11-14 ("Close it"): an agent cannot take the Demo Builder mark off, since that would
@@ -273,69 +278,14 @@ describe('what each row declares', () => {
     });
 });
 
+// Each row's keys, closed lists and bounds are pinned in dataInstallerDescriptors-schemas.test.ts.
 describe('what each row accepts', () => {
-    const keys = (tool: string) => Object.keys(row(tool)!.inputSchema ?? {}).sort();
-
-    // The dry run's whole point is taking the SAME request body as the real
-    // import, so the three share one schema.
-    it('gives the import trio the datapack id plus the full import target', () => {
-        const expected = [
-            'commerceInstance',
-            'dataTypes',
-            'datapackName',
-            // Which store holds the pack, installer or library (DI-5).
-            'source',
-            'storeCode',
-            'version',
-            'websiteCode',
-        ].sort();
-
-        expect(keys('validate_datapack_import')).toEqual(expected);
-        // The start may wait on the job it began, rather than an agent polling it (2026-11-05), and
-        // answers for the changes in the pack it replaces, as a reset does (walk F97).
-        expect(keys('install_datapack')).toEqual([...expected, 'added', 'changes', 'saveAs', 'waitSeconds'].sort());
-        // Its one addition: the answer to the changes it names (step 05).
-        // And Save As's name, for changes kept when the project's pack is not the user's; and the wait.
-        // And the answer about what the user added that keeps part of it in the store (DI-40).
-        expect(keys('uninstall_datapack')).toEqual([...expected, 'added', 'changes', 'saveAs', 'waitSeconds'].sort());
-    });
-
     // Step 06 C3: clear_demo_data uninstalls the project's datapack first, so it takes the same answer
     // about the user's changes as reset_project and delete_project, read the same way.
-    it("gives clear_demo_data the check's token and the answer about the datapack's changes", () => {
-        const schema = row('clear_demo_data')!.inputSchema!;
-
-        expect(keys('clear_demo_data')).toEqual(['changes', 'saveAs', 'token']);
-        expect(schema.changes.parse('drop')).toBe('drop');
-        expect(() => schema.changes.parse('maybe')).toThrow();
+    it("says clear_demo_data uninstalls the project's datapack first, and what refuses", () => {
         expect(row('clear_demo_data')!.description).toMatch(/uninstalls this project's datapack first/);
         expect(row('clear_demo_data')!.description).toMatch(/CHANGES_NEED_ANSWER/);
         expect(row('check_demo_data')!.description).toMatch(/as if this project's datapack were already uninstalled/);
-    });
-
-    // Restore picks its version and target from the project, so an agent names the pack, the point
-    // (its own datapack's last save or original, J9-7) and, for Original over unsaved edits, whether
-    // to save them first; and may wait. The row's gate supplies confirm. No version, no target.
-    it('gives restore_datapack the pack, the point, the save answer and the wait, nothing that could name a version', () => {
-        expect(keys('restore_datapack')).toEqual(['changes', 'datapackName', 'to', 'waitSeconds']);
-    });
-
-    // Update reads its newer version from the library; an agent names the pack and, optionally, the
-    // data types (agents keep chosen-type installs, step-03 Q2). No version, no target.
-    it('gives update_datapack the pack, the data types and the wait', () => {
-        expect(keys('update_datapack')).toEqual(['dataTypes', 'datapackName', 'waitSeconds']);
-    });
-
-    it('lets uninstall_datapack answer keep or drop, and gives an agent no way to turn on "always"', () => {
-        const schema = row('uninstall_datapack')!.inputSchema!;
-
-        expect(schema.changes.parse('keep')).toBe('keep');
-        expect(schema.changes.parse('drop')).toBe('drop');
-        expect(schema.changes.parse(undefined)).toBeUndefined();
-        expect(() => schema.changes.parse('maybe')).toThrow();
-        // Nothing reads an `alwaysSave` any more (the window's box was removed, step 03, S6): the
-        // setting is the SC's to change, in Settings.
-        expect(schema).not.toHaveProperty('alwaysSave');
     });
 
     // Step 03, S6 (decisions J8-1, Phase 8): the screen's Replace became Switch, so the tool says it too.
@@ -378,25 +328,10 @@ describe('what each row accepts', () => {
         expect(description).toContain('install only when the user asks');
     });
 
-    // Overview 7b (2026-11-10): Add Unused Items is removed, and its `unused` with it.
-    it('gives the export item list a single data type to enumerate and a limit', () => {
-        expect(keys('list_datapack_export_items')).toEqual(
-            ['dataType', 'datapackName', 'limit', 'source', 'version'].sort(),
-        );
-    });
-
-    it('gives the export the picks, the Save As name, and the ACO choice with its name echo', () => {
-        expect(keys('create_datapack')).toEqual(
-            ['aco', 'confirmName', 'dataTypes', 'datapackName', 'saveAs', 'selections', 'storeViews', 'version', 'wholeKinds'].sort(),
-        );
-    });
-
     // Step 14: what the SC added by hand goes in when picked; no pack named saves the project's, or picks alone.
     // Save As's name makes a new pack of the user's (2026-11-03).
-    it('gives the save the picks and the Save As name, and lets it name no pack', () => {
-        expect(keys('save_store_changes_to_pack')).toEqual(['datapackName', 'saveAs', 'selections', 'source', 'version', 'wholeKinds'].sort());
+    it('takes the picks as {kind: {field: [ids]}} and a non-empty Save As name', () => {
         const schema = row('save_store_changes_to_pack')!.inputSchema!;
-        expect(() => schema.datapackName.parse(undefined)).not.toThrow();
         expect(() => schema.selections.parse({ products: { sku: ['VR-Rack'] }, cart_rules: { rule_id: [7] } })).not.toThrow();
         expect(() => schema.selections.parse({ products: ['VR-Rack'] })).toThrow();
         expect(schema.saveAs.parse({ displayName: 'My Bodea' })).toEqual({ displayName: 'My Bodea' });
@@ -433,12 +368,6 @@ describe('what each row accepts', () => {
         }
     });
 
-    it('asks the status read how long it may wait, at most 45 seconds, and where the skipped rows start', () => {
-        expect(keys('get_datapack_import_status')).toEqual(['skippedFrom', 'waitSeconds']);
-        const schema = row('get_datapack_import_status')!.inputSchema!;
-        expect(schema.waitSeconds.parse(45)).toBe(45);
-        expect(() => schema.waitSeconds.parse(46)).toThrow();
-    });
 
     // An empty dataTypes is a request that would do nothing, and an agent that
     // sends one has misunderstood the call rather than made a small mistake.

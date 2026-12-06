@@ -3,6 +3,7 @@
  * on, and choosing one without moving the person's current project (AI-15).
  */
 
+import type { z } from 'zod';
 import { registerCurrentProjectTool } from '@/features/ai/server/currentProjectTool';
 import type { AgentWorkingProject } from '@/types/handlers';
 import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
@@ -128,6 +129,16 @@ describe('get_current_project', () => {
         });
     });
 
+    // An agent loads a deferred tool by searching descriptions, and its client shows the title.
+    it('declares a title and a description that says what a null answer means', () => {
+        const s = fakeServer();
+        registerCurrentProjectTool(s, ctxFactory);
+
+        const def = s.definitions.get('get_current_project');
+        expect(def?.title).toBe('Get Current Project');
+        expect(def?.description).toMatch(/null means no project is selected/);
+    });
+
     it('registers under the get_current_project name', () => {
         const registered: string[] = [];
         const s = {
@@ -188,6 +199,70 @@ describe('set_current_project', () => {
         expect(res.error).toMatch(/No project at \/etc/);
         expect(working.path).toBeUndefined();
         expect(stateManager.loadProjectFromPath).not.toHaveBeenCalled();
+    });
+
+    it('accepts any project the projects list shows, not only when it is the only one', async () => {
+        const working: AgentWorkingProject = {};
+        const { s, stateManager } = server(working);
+        (stateManager.getAllProjects as jest.Mock).mockResolvedValue([
+            { name: 'beta', path: '/p/beta', lastModified: new Date() },
+            { name: 'alpha', path: '/p/alpha', lastModified: new Date() },
+        ]);
+
+        const res = await s.call({ projectPath: '/p/alpha' }, 'set_current_project');
+
+        expect(res).toEqual({ currentProject: { name: 'alpha', path: '/p/alpha' }, scope: 'agent-chosen' });
+        expect(working.path).toBe('/p/alpha');
+    });
+
+    it.each([
+        ['an empty path', ''],
+        ['a path that is not text', 42],
+    ])('asks for a path from list_projects when given %s', async (_label, projectPath) => {
+        const working: AgentWorkingProject = {};
+        const { s, stateManager } = server(working);
+
+        const res = await s.call({ projectPath }, 'set_current_project');
+
+        expect(res).toEqual({ error: 'projectPath is required (from list_projects).' });
+        expect(working.path).toBeUndefined();
+        expect(stateManager.getAllProjects).not.toHaveBeenCalled();
+    });
+
+    it('refuses on a connection that has no working project to point', async () => {
+        const stateManager = createMockStateManager({
+            getAllProjects: jest.fn().mockResolvedValue([{ name: 'alpha', path: '/p/alpha', lastModified: new Date() }]),
+            loadProjectFromPath: jest.fn().mockResolvedValue(ALPHA),
+        });
+        const s = fakeServer();
+        registerCurrentProjectTool(s, () =>
+            createMockHandlerContext({ stateManager, context: createMockExtensionContext(), logger: createMockLogger() })
+        );
+
+        const res = await s.call({ projectPath: '/p/alpha' }, 'set_current_project');
+
+        expect(res).toEqual({ error: 'This connection cannot choose a project.' });
+    });
+
+    // Read by the server, never by the handler: choosing a project needs no sign-in, counts as a
+    // write (outside a dry run) and is not destructive (no consent dialog).
+    it('declares no sign-in, a non-destructive write, and a projectPath input from list_projects', () => {
+        const { s } = server({});
+
+        const def = s.definitions.get('set_current_project');
+        expect(def).toMatchObject({
+            needsAuth: false,
+            annotations: { readOnlyHint: false, destructiveHint: false },
+            title: 'Set Current Project',
+        });
+        expect(def?.description).toMatch(/Choose the project your other tools act on/);
+        // Two tools pick "a project"; the description is what keeps an agent from using the wrong one.
+        expect(def?.description).toMatch(/Unrelated to select_project/);
+        // A raw shape, as this tool registers it (not a wrapped z.object).
+        const input = def?.inputSchema as Record<string, z.ZodTypeAny>;
+        expect(input.projectPath.description).toMatch(/list_projects/);
+        expect(input.projectPath.safeParse('/p/alpha').success).toBe(true);
+        expect(input.projectPath.safeParse(42).success).toBe(false);
     });
 });
 

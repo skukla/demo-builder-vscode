@@ -10,7 +10,7 @@
  */
 
 import { _clearExternalPatchCacheForTests } from '@/features/eds/services/patches/externalPatchFetcher';
-import { readLkgSha } from '@/features/eds/services/patches/lkgReader';
+import { readLatestPatchesRelease, readLkgSha, readPatchesRelease } from '@/features/eds/services/patches/lkgReader';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
@@ -286,5 +286,64 @@ describe('readLkgSha — release-ref consistency', () => {
         expect(rawUrls).toEqual([
             'https://raw.githubusercontent.com/patch-owner/patches/main/last-known-good',
         ]);
+    });
+});
+
+// ==========================================================================
+// Which release a storefront is built from (readPatchesRelease / readLatestPatchesRelease)
+// ==========================================================================
+
+/** GitHub's newest-release API answers with `tag`, or with a 404 when there is none. */
+function releasesAnswer(tag: string | undefined): jest.Mock {
+    return jest.fn().mockImplementation((url: string) => {
+        if (String(url).includes('api.github.com')) {
+            return Promise.resolve(
+                tag
+                    ? { ok: true, status: 200, json: () => Promise.resolve({ tag_name: tag }) }
+                    : { ok: false, status: 404, json: () => Promise.resolve({}) },
+            );
+        }
+        return Promise.reject(new Error(`unexpected fetch ${String(url)}`));
+    });
+}
+
+describe('readPatchesRelease', () => {
+    it('names the release the session reads patches from', async () => {
+        global.fetch = releasesAnswer('v1.2.3');
+
+        expect(await readPatchesRelease(SOURCE, mockLogger)).toBe('v1.2.3');
+    });
+
+    // Someone else's repository with no releases is read at main: that is no release to name.
+    it('names no release when the repository has none and patches come from main', async () => {
+        global.fetch = releasesAnswer(undefined);
+
+        expect(await readPatchesRelease(SOURCE, mockLogger)).toBeUndefined();
+    });
+
+    it('names no release, and does not throw, when the release of a repository the builder owns cannot be read', async () => {
+        global.fetch = jest.fn().mockImplementation((url: string) => {
+            if (String(url).includes('api.github.com')) {
+                return Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) });
+            }
+            return Promise.resolve({ status: 200, headers: { get: () => null } });
+        });
+
+        await expect(readPatchesRelease({ owner: 'skukla', repo: 'eds-demo-patches' }, mockLogger)).resolves.toBeUndefined();
+    });
+});
+
+describe('readLatestPatchesRelease', () => {
+    // A window left open must hear of a release cut after it first asked.
+    it("asks GitHub again rather than repeating the session's answer", async () => {
+        global.fetch = releasesAnswer('v1.0.0');
+        await readPatchesRelease(SOURCE, mockLogger);
+        global.fetch = releasesAnswer('v1.1.0');
+
+        const sessionAnswer = await readPatchesRelease(SOURCE, mockLogger);
+        const latest = await readLatestPatchesRelease(SOURCE, mockLogger);
+
+        expect(sessionAnswer).toBe('v1.0.0');
+        expect(latest).toBe('v1.1.0');
     });
 });

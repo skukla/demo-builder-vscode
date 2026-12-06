@@ -58,6 +58,26 @@ it('a failed update puts the types it asked for back on the update note', async 
     expect(addUpdateBehind).toHaveBeenCalledWith(expect.anything(), expect.any(String), REQUEST.id, ['products', 'cart_rules']);
 });
 
+// The note lives beside a project; with none to name, there is nowhere to put it.
+it('a failed update started with no project open writes no note', async () => {
+    failing();
+    const { context } = makeImportHarness(null);
+
+    await run(context, 'update');
+
+    expect(addUpdateBehind).not.toHaveBeenCalled();
+});
+
+it('a failed update writes no note when the project could not be read as it started', async () => {
+    failing();
+    const { context } = makeImportHarness();
+    jest.mocked(context.stateManager.getCurrentProject).mockRejectedValue(new Error('manifest unreadable'));
+
+    await run(context, 'update');
+
+    expect(addUpdateBehind).not.toHaveBeenCalled();
+});
+
 it('CONTROL: a successful update, or a failed install, leaves the note alone', async () => {
     const { context } = makeImportHarness();
     await run(context, 'update');

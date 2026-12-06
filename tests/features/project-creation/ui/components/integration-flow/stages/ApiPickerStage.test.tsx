@@ -41,6 +41,11 @@ describe('ApiPickerStage', () => {
         expect(screen.getByTestId('api-picker-stage')).toHaveClass('intflow-api-info--full');
     });
 
+    it('tells the user the picks can be changed later in Manage APIs', () => {
+        renderStage();
+        expect(screen.getByText(/change them in Manage APIs/i)).toBeInTheDocument();
+    });
+
     it('toggles a free (unlocked) pick through onToggle', () => {
         const { onToggle } = renderStage();
         fireEvent.click(screen.getByRole('checkbox', { name: /Firefly Services/i }));
