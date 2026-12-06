@@ -83,6 +83,28 @@ describe('useConfigureSections', () => {
         expect(result.current.canSave).toBe(true);
     });
 
+    it('judges again when a value changes, so clearing a required field blocks Save', () => {
+        const props: UseConfigureSectionsProps = {
+            serviceGroups: GROUPS,
+            getValueFromConfigs: filled,
+            isStoredSecret: noneStored,
+            isFieldComplete: complete,
+            isEds: false,
+        };
+        const { result, rerender } = renderHook(
+            (current: UseConfigureSectionsProps) => useConfigureSections(current),
+            { initialProps: props },
+        );
+        expect(result.current.canSave).toBe(true);
+
+        rerender({ ...props, getValueFromConfigs: empty });
+
+        expect(result.current.validationErrors).toStrictEqual({
+            ADOBE_CATALOG_API_KEY: 'Catalog API Key is required',
+        });
+        expect(result.current.canSave).toBe(false);
+    });
+
     it('has no section, and nothing to save, for a project with nothing to configure', () => {
         const { result } = render({ serviceGroups: [] });
 

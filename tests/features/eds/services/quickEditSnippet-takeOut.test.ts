@@ -47,6 +47,16 @@ describe('withoutQuickEditWiring', () => {
         expect(buildQuickEditScriptsJs(out)).toBe(edited);
     });
 
+    it('answers undefined when every block was edited, so none is exactly ours', () => {
+        const edited = WIRED
+            .replace("sk.addEventListener('custom:quick-edit', loadQuickEdit);", 'sk.addEventListener("x", f);')
+            .replace('if (hasQE)', 'if (hasQE === true)')
+            .replace('return waitForFirstImage(section);', 'return waitForFirstImage(section, 1);');
+        expect(edited).not.toBe(WIRED);
+
+        expect(withoutQuickEditWiring(edited)).toBeUndefined();
+    });
+
     it('takes nothing out when wiring again would not give the same file back', () => {
         // The un-exported anchor is back, so wiring again would also add `export`.
         const unexported = WIRED.replace(QUICK_EDIT_LOAD_PAGE_EXPORTED, 'async function loadPage() {');

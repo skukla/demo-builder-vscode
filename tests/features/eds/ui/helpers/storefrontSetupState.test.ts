@@ -25,6 +25,7 @@ import {
     type StorefrontSetupState,
 } from '@/features/eds/ui/helpers/storefrontSetupState';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { ErrorCode } from '@/types/errorCodes';
 import type { EDSConfig } from '@/types/webview';
 import type { StorefrontGitHubAppRequiredPayload } from '@/types/webviewPayloads';
 
@@ -212,6 +213,13 @@ describe('applyProgress', () => {
         expect(next.startedAt).toBe(1_760_000_000_000);
     });
 
+    it('keeps the line it shows when a push leaves the message out', () => {
+        const next = applyProgress(runningState(), { phase: 'content', progress: 60 });
+
+        expect(next.message).toBe('Copying content');
+        expect(next.progress).toBe(60);
+    });
+
     it('records the repo for cleanup when a push carries it', () => {
         const next = applyProgress(initialSetupState('Starting storefront setup'), {
             phase: 'repository',
@@ -296,6 +304,15 @@ describe('applyError', () => {
             message: 'Publish failed',
             error: 'HTTP 502',
         });
+    });
+
+    it('carries the push code, so a failure with its own way on can offer it', () => {
+        const next = applyError(runningState(), {
+            message: 'Repository creation failed',
+            error: plain('Managed account'),
+            code: ErrorCode.GITHUB_ACCOUNT_MANAGED,
+        });
+        expect(next.errorCode).toBe(ErrorCode.GITHUB_ACCOUNT_MANAGED);
     });
 
     it('supplies its own message when the push has none', () => {

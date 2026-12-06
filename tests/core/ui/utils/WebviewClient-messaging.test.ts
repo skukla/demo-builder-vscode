@@ -217,19 +217,15 @@ describe('WebviewClient - messaging', () => {
         it('requestAuth does not force a re-login unless asked to', () => {
             loaded.client.requestAuth();
 
-            expect(lastMessage()).toMatchObject({
-                type: 'authenticate',
-                payload: { force: false },
-            });
+            expect(lastMessage().type).toBe('authenticate');
+            expect(lastMessage().payload).toStrictEqual({ force: false });
         });
 
         it('requestAuth forces a re-login when asked to', () => {
             loaded.client.requestAuth(true);
 
-            expect(lastMessage()).toMatchObject({
-                type: 'authenticate',
-                payload: { force: true },
-            });
+            expect(lastMessage().type).toBe('authenticate');
+            expect(lastMessage().payload).toStrictEqual({ force: true });
         });
 
         it('requestAuth asks for a fresh sign-in, not an org switch, when asked to', () => {

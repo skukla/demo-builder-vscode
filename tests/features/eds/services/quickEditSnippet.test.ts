@@ -15,9 +15,18 @@ import {
     QUICK_EDIT_SIDEKICK_MARKER,
     QUICK_EDIT_FIRSTIMAGE_ANCHOR,
     QUICK_EDIT_FIRSTIMAGE_MARKER,
+    QUICK_EDIT_JS,
     buildQuickEditScriptsJs,
 } from '@/features/eds/services/quickEditSnippet';
 import { CANONICAL_SCRIPTS_JS } from './quickEditScriptsFixture';
+
+// Moved from quickEditPublisher.test.ts unchanged: the body of the vendored module.
+describe('QUICK_EDIT_JS', () => {
+    it('is the documented Quick Edit module: it takes loadPage and exports init', () => {
+        expect(QUICK_EDIT_JS).toContain("import { loadPage } from '../../scripts/scripts.js'");
+        expect(QUICK_EDIT_JS).toContain('export default function init');
+    });
+});
 
 describe('buildQuickEditScriptsJs', () => {
     it('adds the export keyword to the loadPage declaration', () => {

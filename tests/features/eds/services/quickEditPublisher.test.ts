@@ -26,6 +26,7 @@ import {
     QUICK_EDIT_SIDEKICK_MARKER,
     QUICK_EDIT_FIRSTIMAGE_ANCHOR,
     QUICK_EDIT_FIRSTIMAGE_MARKER,
+    QUICK_EDIT_JS,
     buildQuickEditScriptsJs,
 } from '@/features/eds/services/quickEditSnippet';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -94,10 +95,9 @@ describe('installQuickEdit', () => {
 
         const qeCall = mockGithub.createOrUpdateFile.mock.calls.find(c => c[2] === QUICK_EDIT_JS_PATH);
         expect(qeCall).toBeDefined();
-        const qeContent = qeCall![3] as string;
-        // Faithful to the documented Quick Edit module.
-        expect(qeContent).toContain("import { loadPage } from '../../scripts/scripts.js'");
-        expect(qeContent).toContain('export default function init');
+        // Changed when its content checks moved to quickEditSnippet.test.ts (they check the
+        // module body, which lives there): the write now carries that body exactly.
+        expect(qeCall![3]).toBe(QUICK_EDIT_JS);
     });
 
     it('is idempotent: when both scripts.js anchors are already transformed, no scripts.js write occurs', async () => {
