@@ -1,37 +1,40 @@
 /**
  * The main reset flow, pinned on the ARGUMENTS its collaborators receive.
  *
- * Mutation testing (PL-22, batch MUT-07) found the whole GitHub App check, the
- * progress narration and the parameter object handed to `executeEdsReset`
- * unconstrained: every collaborator is mocked, and a
- * mock answers the same whatever it is handed. These suites read what each was
- * handed instead.
+ * Mutation testing (PL-22, batch MUT-07) found the progress narration and the
+ * parameter object handed to `executeEdsReset` unconstrained: every collaborator
+ * is mocked, and a mock answers the same whatever it is handed. These suites read
+ * what each was handed instead.
  *
  * Driven as the batch and Edit run it: reporting into the caller's window
  * (`withinEdit`), with no question of its own. Three groups:
  *
- * 1. **Before anything runs** — parameter failure, the DA.live guard's answer.
- * 2. **The run** — the progress messages in order, the DA.live / org gate
- *    arguments, and the reset parameters (defaults, byom overlay, mesh
- *    auto-detect).
- * 3. **The AEM Code Sync check** — installed, undetermined (advisory, continues),
- *    not installed (Install App / Continue Anyway / dismiss), and the status
- *    restore on every exit.
+ * 1. **Before anything runs** — parameter failure, and a refusal from any
+ *    pre-flight check stopping the run.
+ * 2. **The AEM Code Sync check when AEM cannot say** — advisory, it continues.
+ * 3. **The run** — the progress messages in order, the reset parameters
+ *    (defaults, byom overlay, mesh auto-detect), and the status arc.
+ *
+ * What each pre-flight check answers (the DA.live guard's error, the org gate's
+ * arguments, the rest of the AEM Code Sync check) moved to
+ * `edsResetPreflight-appCheck.test.ts` on 2026-12-06, beside the module that
+ * answers them.
  */
 
 import {
-    mockAuthService,
+    appCheckMeshDeps as meshDeps,
+    appCheckReport as report,
+    createAppCheckContext as createContext,
+    createAppCheckProject as createProject,
+    isAppInstalled,
     mockEnsureAdobeIOAuth,
     mockEnsureDaLiveAuth,
     mockEnsureProjectOrgContext,
-    resetEdsProjectWithUI,
+    runAppCheck as run,
     vscode,
 } from './edsResetUI.testUtils';
 import { plain } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
-import type { GitHubAppService } from '@/features/eds/services/github/githubAppService';
-import type { Project, ProjectStatus } from '@/types/base';
-import type { HandlerContext } from '@/types/handlers';
 
 jest.setTimeout(5000);
 
@@ -58,87 +61,9 @@ jest.mock('@/core/utils/sleep');
 
 import { extractResetParams } from '@/features/eds/services/reset/edsResetParams';
 import { executeEdsReset } from '@/features/eds/services/reset/edsResetService';
-import { createMeshDepsFake } from '../../../../helpers/meshDepsFake';
-import { createMockStateManager } from '../../../../helpers/stateManagerFake';
-import { createMockLogger } from '../../../../helpers/loggerFake';
-import { createMockHandlerContext } from '../../../../helpers/handlerContextTestHelpers';
-import { createMockSecretStorage } from '../../../../helpers/secretStorageFake';
-import { createMockExtensionContext } from '../../../../helpers/extensionContextFake';
-import { createMockProject } from '../../../../helpers/projectFake';
 
 const mockedReset = executeEdsReset as jest.MockedFunction<typeof executeEdsReset>;
 const mockedParams = extractResetParams as jest.MockedFunction<typeof extractResetParams>;
-const meshDeps = createMeshDepsFake({ authManager: mockAuthService });
-
-/**
- * Handed in through the options seam. `isAppInstalled` is what the resolver
- * calls; `getInstallUrl` is what the Install App branch opens.
- */
-const isAppInstalled = jest.fn();
-const getInstallUrl = jest.fn(
-    (owner: string, repo: string) => `https://github.com/apps/aem-code-sync/new?o=${owner}&r=${repo}`,
-);
-const appService = { isAppInstalled, getInstallUrl } as unknown as GitHubAppService;
-
-function createProject(hasMesh = false): Project {
-    const project = createMockProject({
-        name: 'test-project',
-        path: '/test/project',
-        status: 'running' as ProjectStatus,
-        selectedPackage: 'citisignal',
-        selectedStack: 'eds-paas',
-        adobe: { organization: 'org-123', projectId: 'proj-456', workspace: 'ws-789' },
-        componentInstances: {
-            'eds-storefront': {
-                id: 'eds-storefront',
-                name: 'EDS Storefront',
-                type: 'frontend',
-                status: 'ready',
-                metadata: { githubRepo: 'test-owner/test-repo', daLiveOrg: 'test-org' },
-            },
-        },
-    });
-    if (hasMesh) {
-        project.componentInstances!['commerce-mesh'] = {
-            id: 'commerce-mesh',
-            name: 'API Mesh',
-            subType: 'mesh',
-            path: '/test/mesh',
-            status: 'deployed',
-        };
-    }
-    return project;
-}
-
-/** Records the project's status at every save, so the resetting→restored arc is visible. */
-function createContext(savedStatuses: string[] = []): HandlerContext {
-    return createMockHandlerContext({
-        stateManager: createMockStateManager({
-            getCurrentProject: jest.fn(),
-            saveProject: jest.fn(async (p: Project) => {
-                savedStatuses.push(p.status);
-            }),
-        }),
-        logger: createMockLogger(),
-        debugLogger: createMockLogger(),
-        sendMessage: jest.fn(),
-        context: createMockExtensionContext({ secrets: createMockSecretStorage().secrets }),
-    });
-}
-
-/** The progress sink the SUT narrates into; captured so its messages can be read. */
-const report = jest.fn();
-
-function run(project: Project, context = createContext(), extra: Record<string, unknown> = {}) {
-    return resetEdsProjectWithUI({
-        githubAppService: appService,
-        meshDeps,
-        project,
-        context,
-        withinEdit: { report },
-        ...extra,
-    });
-}
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -160,18 +85,51 @@ describe('resetEdsProjectWithUI — before anything runs', () => {
         expect(mockedReset).not.toHaveBeenCalled();
     });
 
-    it('answers the DA.live guard error verbatim, falling back only when it gave none', async () => {
-        mockEnsureDaLiveAuth.mockResolvedValueOnce({
-            authenticated: false,
-            error: 'Token validation failed',
-        });
-        expect(await run(createProject())).toMatchObject({ error: 'Token validation failed' });
+    // The window's asker puts each pre-flight question to its check; what each check answers is
+    // pinned in the edsResetPreflight suites. Here: a refusal from any of them stops this door.
+    it.each([
+        ['the DA.live sign-in', () => mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false }),
+            { errorType: 'DALIVE_AUTH_REQUIRED' }],
+        ['the Adobe sign-in', () => mockEnsureAdobeIOAuth.mockResolvedValue({ authenticated: false }),
+            { errorType: 'ADOBE_AUTH_REQUIRED' }],
+        ['the Adobe organization', () => mockEnsureProjectOrgContext.mockResolvedValue({ reachable: false }),
+            { errorType: 'ORG_MISMATCH' }],
+        ['the missing App, dismissed', () => isAppInstalled.mockResolvedValue({ isInstalled: false }),
+            { cancelled: true }],
+    ])('stops before the reset when %s refuses', async (_label, refuse, answer) => {
+        refuse();
 
-        mockEnsureDaLiveAuth.mockResolvedValueOnce({ authenticated: false, cancelled: true });
-        expect(await run(createProject())).toMatchObject({
-            error: 'DA.live authentication required',
-            cancelled: true,
-        });
+        const result = await run(createProject());
+
+        expect(result).toMatchObject({ success: false, ...answer });
+        expect(mockedReset).not.toHaveBeenCalled();
+    });
+});
+
+// The rest of the App check is pinned in `edsResetPreflight-appCheck.test.ts`.
+describe('resetEdsProjectWithUI — the AEM Code Sync check, when AEM cannot say', () => {
+    it('continues WITHOUT the install prompt when the check is undetermined, naming the status', async () => {
+        isAppInstalled.mockResolvedValue({ isInstalled: false, transient: true, httpStatus: 503 });
+        const context = createContext();
+
+        await run(createProject(), context);
+
+        expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+        expect(mockedReset).toHaveBeenCalled();
+        expect(context.logger.warn).toHaveBeenCalledWith(
+            expect.stringContaining('Could not verify AEM Code Sync on test-owner/test-repo (HTTP 503)'),
+        );
+    });
+
+    it('says "no response" when the undetermined check carried no HTTP status', async () => {
+        isAppInstalled.mockResolvedValue({ isInstalled: false, transient: true, noCredential: true });
+        const context = createContext();
+
+        await run(createProject(), context);
+
+        expect(context.logger.warn).toHaveBeenCalledWith(
+            expect.stringContaining('(HTTP no response)'),
+        );
     });
 });
 
@@ -193,20 +151,6 @@ describe('resetEdsProjectWithUI — the run', () => {
         // The step's own name is the stage, with its position; its passing message is the
         // line under it (since 2026-10-16).
         expect(report).toHaveBeenLastCalledWith('Publishing code and settings', 'Publishing the code', { index: 2, total: 11 });
-    });
-
-    it('hands the org gate the auth manager, the project and the logger', async () => {
-        const project = createProject();
-        const context = createContext();
-
-        await run(project, context, { logPrefix: '[Dashboard]' });
-
-        expect(mockEnsureProjectOrgContext).toHaveBeenCalledWith({
-            authManager: mockAuthService,
-            project,
-            logger: context.logger,
-            logPrefix: '[Dashboard]',
-        });
     });
 
     // The block library and the CDN check are the reset's own decision, for every door (PL-104 fix 1).
@@ -260,129 +204,5 @@ describe('resetEdsProjectWithUI — the run', () => {
         await expect(run(project)).rejects.toThrow('pipeline died');
 
         expect(project.status).toBe('running');
-    });
-});
-
-describe('resetEdsProjectWithUI — the AEM Code Sync check', () => {
-    it('asks the App service about the extracted repo and continues when installed', async () => {
-        await run(createProject());
-
-        expect(isAppInstalled).toHaveBeenCalledWith('test-owner', 'test-repo');
-        expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
-        expect(mockedReset).toHaveBeenCalled();
-    });
-
-    it('continues WITHOUT the install prompt when the check is undetermined, naming the status', async () => {
-        isAppInstalled.mockResolvedValue({ isInstalled: false, transient: true, httpStatus: 503 });
-        const context = createContext();
-
-        await run(createProject(), context);
-
-        expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
-        expect(mockedReset).toHaveBeenCalled();
-        expect(context.logger.warn).toHaveBeenCalledWith(
-            expect.stringContaining('Could not verify AEM Code Sync on test-owner/test-repo (HTTP 503)'),
-        );
-    });
-
-    it('says "no response" when the undetermined check carried no HTTP status', async () => {
-        isAppInstalled.mockResolvedValue({ isInstalled: false, transient: true, noCredential: true });
-        const context = createContext();
-
-        await run(createProject(), context);
-
-        expect(context.logger.warn).toHaveBeenCalledWith(
-            expect.stringContaining('(HTTP no response)'),
-        );
-    });
-
-    // EDS-23: an inner 400 cannot say the App is missing, so the reset goes on
-    // without the install prompt.
-    it('continues WITHOUT the install prompt on an inner 400', async () => {
-        isAppInstalled.mockResolvedValue({ isInstalled: false, codeStatus: 400, transient: true });
-
-        await run(createProject(), createContext());
-
-        expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
-        expect(mockedReset).toHaveBeenCalled();
-    });
-
-    describe('when the App is NOT installed', () => {
-        beforeEach(() => {
-            isAppInstalled.mockResolvedValue({ isInstalled: false });
-        });
-
-        it('offers Install App / Continue Anyway', async () => {
-            await run(createProject());
-
-            expect(vscode.window.showWarningMessage).toHaveBeenLastCalledWith(
-                expect.stringContaining('AEM Code Sync GitHub App is not installed'),
-                'Install App',
-                'Continue Anyway',
-            );
-        });
-
-        it('Install App opens the install URL for THIS repo, then continues on Continue', async () => {
-            // Two questions in order: the App warning, and the after-install Continue —
-            // which is a question now, so it arrives on the same channel rather than as
-            // an information message.
-            (vscode.window.showWarningMessage as jest.Mock)
-                .mockResolvedValueOnce('Install App')
-                .mockResolvedValueOnce('Continue');
-
-            const result = await run(createProject());
-
-            expect(getInstallUrl).toHaveBeenCalledWith('test-owner', 'test-repo');
-            expect(vscode.Uri.parse).toHaveBeenCalledWith(
-                'https://github.com/apps/aem-code-sync/new?o=test-owner&r=test-repo',
-            );
-            expect(vscode.env.openExternal).toHaveBeenCalledTimes(1);
-            // Through askDuringOperation now, so it reaches the progress modal when
-            // one is narrating the reset; with none up it is this notification.
-            expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-                expect.stringContaining('choose Continue'),
-                'Continue',
-                'Cancel',
-            );
-            expect(mockedReset).toHaveBeenCalled();
-            expect(result.success).toBe(true);
-        });
-
-        it('Install App then Cancel aborts, restoring the status before returning', async () => {
-            (vscode.window.showWarningMessage as jest.Mock)
-                .mockResolvedValueOnce('Install App');
-            (vscode.window.showInformationMessage as jest.Mock).mockResolvedValue('Cancel');
-            const statuses: string[] = [];
-
-            const result = await run(createProject(), createContext(statuses));
-
-            expect(result).toEqual({ success: false, cancelled: true });
-            expect(mockedReset).not.toHaveBeenCalled();
-            expect(statuses).toEqual(['resetting', 'running', 'running']);
-        });
-
-        it('Continue Anyway runs the reset without opening anything', async () => {
-            (vscode.window.showWarningMessage as jest.Mock)
-                .mockResolvedValueOnce('Continue Anyway');
-
-            const result = await run(createProject());
-
-            expect(vscode.env.openExternal).not.toHaveBeenCalled();
-            expect(mockedReset).toHaveBeenCalled();
-            expect(result.success).toBe(true);
-        });
-
-        it('dismissing the prompt aborts as cancelled', async () => {
-            (vscode.window.showWarningMessage as jest.Mock)
-                .mockResolvedValueOnce(undefined);
-            const statuses: string[] = [];
-
-            const result = await run(createProject(), createContext(statuses));
-
-            expect(result).toEqual({ success: false, cancelled: true });
-            expect(vscode.env.openExternal).not.toHaveBeenCalled();
-            expect(mockedReset).not.toHaveBeenCalled();
-            expect(statuses).toEqual(['resetting', 'running', 'running']);
-        });
     });
 });

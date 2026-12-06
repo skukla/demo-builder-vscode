@@ -213,6 +213,26 @@ describe('resetEdsProjectWithUI - Adobe I/O Auth', () => {
         expect(result.errorType).toBe('ADOBE_AUTH_REQUIRED');
     });
 
+    // An agent's creation that deployed nothing records no `adobe` at all, not an empty one.
+    it('asks an ACCS project with no Adobe record at all to sign in, naming no project', async () => {
+        const project = createMockProject({
+            ...createProjectWithMesh(),
+            adobe: undefined,
+            componentSelections: { backend: 'adobe-commerce-accs' },
+        });
+        const context = createResetContext(project);
+        mockEnsureAdobeIOAuth.mockResolvedValue({ authenticated: false });
+
+        const result = await resetEdsProjectWithUI({ meshDeps, project, context, packages: testPackages, withinEdit: { report: jest.fn() } });
+
+        expect(mockEnsureAdobeIOAuth).toHaveBeenCalledWith(
+            expect.objectContaining({
+                projectContext: { organization: undefined, projectId: undefined, workspace: undefined },
+            }),
+        );
+        expect(result.errorType).toBe('ADOBE_AUTH_REQUIRED');
+    });
+
     it('asks a PaaS project with no recorded org nothing (control)', async () => {
         const project = createMockProject({
             ...createProjectWithMesh(),
@@ -249,6 +269,15 @@ describe('recordSignedInOrg', () => {
 
         expect(project.adobe).toMatchObject({ organization: 'ORG1@AdobeOrg', organizationName: 'Adobe Demo System' });
         expect(context.stateManager.saveProject).toHaveBeenCalledWith(project);
+    });
+
+    it('records the org on a project that has no Adobe record at all', async () => {
+        const project = createMockProject({ adobe: undefined });
+        const context = contextFor();
+
+        await recordSignedInOrg(project, context, authLandingIn([{ id: 'ORG1@AdobeOrg', code: 'C1', name: 'Adobe Demo System' }]), '[Reset]');
+
+        expect(project.adobe).toStrictEqual({ organization: 'ORG1@AdobeOrg', organizationName: 'Adobe Demo System' });
     });
 
     it('records nothing when the SDK cannot say which org, and the reset goes on', async () => {

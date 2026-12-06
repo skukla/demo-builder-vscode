@@ -1,10 +1,11 @@
 /**
  * EDS Reset Service — what its steps HAND their collaborators.
  *
- * The name migration, the repo reset, the code sync, the permission grant, the
- * config step and the content pipeline, each asserted by the arguments it
- * receives and the progress the caller sees. The result of a reset and the
- * final steps live in `edsResetFinalize.test.ts`.
+ * The name migration, the repo reset, the code sync, the permission grant and the
+ * config step, each asserted by the arguments it receives and the progress the
+ * caller sees. The result of a reset and the final steps live in
+ * `edsResetFinalize.test.ts`; what the content pipeline is handed and reports, in
+ * `edsResetContentStep.test.ts` (moved there 2026-12-06).
  */
 
 const mockCodeServed = jest.fn();
@@ -15,7 +16,6 @@ jest.mock('@/features/eds/services/storefront/codeServed', () => ({
 
 import {
     CATALOG_MENU_SITE,
-    helixInstance,
     mockExecuteEdsPipeline,
     mockHelixService,
     mockMigrate,
@@ -26,17 +26,12 @@ import {
     mockTakeOutCatalogMenu,
     mockTakeOutProductPages,
     mockTokenProvider,
-    pipelineProgressCallback,
     resetOrchestrationMocks,
     runReset,
-    REPO_RESULT,
     SERVICES,
 } from './edsResetService.orchestrationHarness';
-import { mockEnsureDaLiveAuth } from './edsResetService.sharedMocks';
 
 import { RESET_STEP } from '@/core/utils/resetStages';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
-import type { CodePatchResult } from '@/features/eds/services/patches/codePatchRegistry';
 
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
@@ -46,7 +41,7 @@ import {
     getDaLiveAuthService,
     getGitHubServices,
 } from '@/features/eds/handlers/edsHelpers';
-import { DaLiveAuthError, GitHubAppNotInstalledError } from '@/features/eds/services/types';
+import { GitHubAppNotInstalledError } from '@/features/eds/services/types';
 import { plain } from '@/core/utils/plainText';
 import { createMockPipelineResult } from '../../../../helpers/pipelineResultFake';
 import { createMockProject } from '../../../../helpers/projectFake';
@@ -256,161 +251,6 @@ describe('executeEdsReset - repo, code sync and permissions', () => {
             expect.any(Function),
             SERVICES
         );
-    });
-});
-
-// =============================================================================
-// Steps 3-11: the content pipeline
-// =============================================================================
-
-describe('executeEdsReset - content pipeline', () => {
-    it('runs the pipeline with the full option set, seeded from the repo reset', async () => {
-        const codeResult: CodePatchResult = {
-            patchId: 'p1',
-            target: 'scripts/a.js',
-            applied: false,
-            reason: 'gone',
-        };
-        mockResetRepoToTemplate.mockResolvedValue({
-            ...REPO_RESULT,
-            canonicalCodePatchResults: [codeResult],
-        });
-        const contentPatchSource = { owner: 'po', repo: 'pr', path: 'content' };
-        const codePatchSource = { owner: 'po', repo: 'pr', path: 'code' };
-        const brandAssets = { source: { owner: 'b', repo: 'r', branch: 'main' }, files: [] };
-
-        const { project } = await runReset({
-            contentSource: { org: 'content-org', site: 'content-site' },
-            accountContentSource: { org: 'acct-org', site: 'acct-site' },
-            contentPatches: ['cp'],
-            contentPatchSource,
-            codePatches: ['kp'],
-            codePatchSource,
-            brandAssets,
-            byomOverlayUrl: 'https://byom.example.com',
-        });
-
-        expect(mockExecuteEdsPipeline.mock.calls[0][0]).toStrictEqual({
-            repoOwner: 'test-owner',
-            repoName: 'test-repo',
-            daLiveOrg: 'test-org',
-            daLiveSite: 'test-repo',
-            clearExistingContent: true,
-            skipContent: false,
-            contentSource: { org: 'content-org', site: 'content-site' },
-            // The authored-pages sheet refresh before the bulk publish (EDS-61).
-            beforeContentPublish: expect.any(Function),
-            accountContentSource: { org: 'acct-org', site: 'acct-site' },
-            contentPatches: ['cp'],
-            contentPatchSource,
-            includeBlockLibrary: false,
-            codePatches: ['kp'],
-            codePatchSource,
-            brandAssets,
-            patchReport: {
-                results: [
-                    {
-                        kind: 'code',
-                        patchId: 'p1',
-                        target: 'scripts/a.js',
-                        applied: false,
-                        reason: 'gone',
-                    },
-                ],
-            },
-            // The project's libraries (none ticked: the always-included ones), whose
-            // sites the block library reads, and no added demo.
-            blockLibraries: withAlwaysIncludedBlockLibraries(undefined, 'citisignal'),
-            demoContentSource: undefined,
-            purgeCache: true,
-            skipPublish: false,
-            byomOverlayUrl: 'https://byom.example.com',
-            project,
-        });
-    });
-
-    it('skips content when there is no content source, and starts from an empty patch report', async () => {
-        mockResetRepoToTemplate.mockResolvedValue({
-            ...REPO_RESULT,
-            canonicalCodePatchResults: undefined,
-        });
-
-        await runReset({ includeBlockLibrary: true });
-
-        expect(mockExecuteEdsPipeline.mock.calls[0][0]).toEqual(
-            expect.objectContaining({
-                skipContent: true,
-                contentSource: undefined,
-                includeBlockLibrary: true,
-                patchReport: { results: [] },
-            })
-        );
-    });
-
-    it('hands the pipeline the content ops, the file ops, the Helix service and the logger', async () => {
-        const { context } = await runReset();
-
-        const { fileOperations } = getGitHubServices(context.context.secrets);
-        expect(mockExecuteEdsPipeline.mock.calls[0][1]).toStrictEqual({
-            daLiveContentOps: expect.any(DaLiveContentOperations),
-            githubFileOps: fileOperations,
-            helixService: helixInstance,
-            logger: context.logger,
-        });
-    });
-
-    it('fails the reset with the pipeline error when the pipeline reports failure', async () => {
-        mockExecuteEdsPipeline.mockResolvedValue({
-            success: false,
-            error: plain("The content couldn't be copied to DA.live."),
-            agentDetail: 'copy 500',
-        });
-
-        const { result } = await runReset();
-
-        expect(result).toStrictEqual({
-            success: false,
-            error: 'The reset stopped at "Publishing code and settings". The content couldn\'t be copied to DA.live.',
-            agentDetail: 'copy 500',
-        });
-    });
-
-    it('fails the reset with a generic message when the pipeline fails without one', async () => {
-        mockExecuteEdsPipeline.mockResolvedValue({ success: false });
-
-        const { result } = await runReset();
-
-        expect(result).toStrictEqual({
-            success: false,
-            error: 'The reset stopped at "Publishing code and settings". Content pipeline failed.',
-        });
-    });
-
-    it('reports the session expiry and the resume on the content-copy step around a DA.live re-auth', async () => {
-        mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError(plain('expired')))
-            .mockResolvedValueOnce(
-                createMockPipelineResult({ contentFilesCopied: 3, libraryPaths: [] })
-            );
-
-        const { progress } = await runReset();
-
-        const copying = progress
-            .filter((p) => p.step === RESET_STEP.copyingContent)
-            .map((p) => p.message);
-        expect(copying).toStrictEqual(['Sign in to DA.live again', 'Resuming the content copy']);
-    });
-
-    it('says where the reset stopped when the DA.live sign-in is cancelled', async () => {
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('expired')));
-        mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, cancelled: true });
-
-        const { result } = await runReset();
-
-        expect(result).toStrictEqual({
-            success: false,
-            error: 'The reset stopped at "Copying the content". The DA.live sign-in was cancelled.',
-        });
     });
 });
 
@@ -630,56 +470,6 @@ describe('executeEdsReset - category pages and the catalog menu (EDS-24)', () =>
 
         expect(mockTakeOutCatalogMenu).toHaveBeenCalled();
         expect(mockPutBackCatalogMenu).not.toHaveBeenCalled();
-    });
-});
-
-describe('executeEdsReset - pipeline progress mapping', () => {
-    // 'something-new' stands for any operation the map does not name: it falls back
-    // to the content-copy step (`edsResetContentStep.ts`).
-    it.each<[string, keyof typeof RESET_STEP]>([
-        ['content-clear', 'clearingOldContent'],
-        ['content-copy', 'copyingContent'],
-        ['block-library', 'settingUpAuthoring'],
-        ['eds-settings', 'settingUpAuthoring'],
-        ['cache-purge', 'publishingPages'],
-        ['sheet-publish', 'publishingPages'],
-        ['library-publish', 'publishingPages'],
-        ['leftover-pages', 'removingOldPages'],
-        ['page-check', 'checkingCopiedPages'],
-        ['catalog-prewarm', 'warmingProductPages'],
-        ['something-new', 'copyingContent'],
-    ])('maps %s to the %s step with the message unchanged', async (operation, stage) => {
-        const { progress } = await runReset();
-        progress.length = 0;
-
-        pipelineProgressCallback()({ operation, message: 'Working', current: 2, total: 9 });
-
-        expect(progress).toStrictEqual([
-            { step: RESET_STEP[stage], totalSteps: 11, message: 'Working' },
-        ]);
-    });
-
-    // The publish's progress numbers are HALF-way numbers during its preview, so the
-    // reset no longer turns them into a page count: the pipeline's own message
-    // already carries the real one (2026-10-16).
-    it('passes content-publish progress through as the pipeline worded it', async () => {
-        const { progress } = await runReset();
-        progress.length = 0;
-
-        pipelineProgressCallback()({
-            operation: 'content-publish',
-            message: 'Previewing the pages: 3 of 64 pages',
-            current: 1,
-            total: 64,
-        });
-
-        expect(progress).toStrictEqual([
-            {
-                step: RESET_STEP.publishingPages,
-                totalSteps: 11,
-                message: 'Previewing the pages: 3 of 64 pages',
-            },
-        ]);
     });
 });
 

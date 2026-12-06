@@ -62,4 +62,15 @@ describe('executeEdsReset - the lost admins at its end', () => {
         expect(result.error).toMatch(/^The reset stopped at /);
         expect(result.error).toContain(UPDATED);
     });
+
+    // A config step that names no lost grants (the field absent, not empty) lost nobody.
+    it('names nobody when neither step lost an admin', async () => {
+        mockMigrate.mockResolvedValue({ skipped: true, migrated: false });
+        mockPublishConfig.mockResolvedValue({ configWritten: true });
+
+        const { result } = await runReset();
+
+        expect(result.success).toBe(true);
+        expect(result).not.toHaveProperty('lostGrants');
+    });
 });

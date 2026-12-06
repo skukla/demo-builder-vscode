@@ -42,8 +42,11 @@ describe('handleRefreshBlockLibraryHeadless', () => {
 
     it('errors with PROJECT_NOT_FOUND when no project is loaded', async () => {
         const result = await handleRefreshBlockLibraryHeadless(ctx(undefined));
-        expect(result.success).toBe(false);
-        expect(result.code).toBe(ErrorCode.PROJECT_NOT_FOUND);
+        expect(result).toEqual({
+            success: false,
+            error: 'No project loaded',
+            code: ErrorCode.PROJECT_NOT_FOUND,
+        });
         expect(mockRefresh).not.toHaveBeenCalled();
     });
 
@@ -112,7 +115,17 @@ describe('handleRefreshBlockLibraryHeadless', () => {
     it('surfaces a refresh failure error', async () => {
         mockRefresh.mockResolvedValue({ success: false, error: 'publish failed' });
         const result = await handleRefreshBlockLibraryHeadless(ctx({ name: 'p', path: '/p' }));
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('publish failed');
+        // No agentDetail key when the core gave none.
+        expect(result).toStrictEqual({ success: false, error: 'publish failed' });
+    });
+
+    it('names the failure itself when the core gave no sentence, and passes the raw words to an agent', async () => {
+        mockRefresh.mockResolvedValue({ success: false, agentDetail: 'HTTP 502 from admin.da.live' });
+        const result = await handleRefreshBlockLibraryHeadless(ctx({ name: 'p', path: '/p' }));
+        expect(result).toEqual({
+            success: false,
+            error: 'Block library refresh failed',
+            agentDetail: 'HTTP 502 from admin.da.live',
+        });
     });
 });

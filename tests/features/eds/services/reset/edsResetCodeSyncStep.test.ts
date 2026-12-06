@@ -232,13 +232,31 @@ describe('confirmResetCodeServed', () => {
         expect(steps).toStrictEqual([[RESET_STEP.checkingSettings, 'Checking the site serves the new code']]);
     });
 
+    it('checks THIS repository at the reset commit, through a Helix service on the same credentials', async () => {
+        mockCodeServed.mockResolvedValue({ files: [] });
+
+        await confirmResetCodeServed(params, 'sha-1', clients, jest.fn());
+
+        expect(mockHelixService).toHaveBeenCalledWith(clients.logger, githubTokenService, tokenProvider);
+        expect(mockCodeServed).toHaveBeenCalledWith(
+            clients.githubFileOps,
+            mockHelixService.mock.results[0].value,
+            { owner: 'acme', repo: 'storefront' },
+            'sha-1',
+            clients.logger,
+        );
+    });
+
     it('says on the same step when some code did not reach the site', async () => {
         mockCodeServed.mockResolvedValue({ files: ['scripts/a.js', 'scripts/b.js'], sentence: '2 files are not live yet.' });
         const steps: Array<[number, string]> = [];
 
         const served = await confirmResetCodeServed(params, 'sha-1', clients, (s, m) => steps.push([s, m]));
 
-        expect(steps.map(([step]) => step)).toStrictEqual([RESET_STEP.checkingSettings, RESET_STEP.checkingSettings]);
+        expect(steps).toStrictEqual([
+            [RESET_STEP.checkingSettings, 'Checking the site serves the new code'],
+            [RESET_STEP.checkingSettings, '⚠️ 2 files are not live yet.'],
+        ]);
         // PL-101: the files, for the reset to save as the project's Republish the Code step.
         expect(served).toStrictEqual({ files: ['scripts/a.js', 'scripts/b.js'], sentence: '2 files are not live yet.' });
     });

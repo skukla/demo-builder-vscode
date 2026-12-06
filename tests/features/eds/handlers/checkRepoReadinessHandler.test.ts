@@ -87,7 +87,12 @@ describe('handleCheckRepoReadiness', () => {
     it('refuses a request without both owner and repo', async () => {
         const result = await handleCheckRepoReadiness(ctx(), { owner: 'skukla' });
 
-        expect(result.success).toBe(false);
+        // The SC reads `error`; an agent reads `agentDetail`.
+        expect(result).toEqual({
+            success: false,
+            error: 'Name the repository by its owner and name.',
+            agentDetail: 'owner and repo are required',
+        });
         expect(classify).not.toHaveBeenCalled();
     });
 });

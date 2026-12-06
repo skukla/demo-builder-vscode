@@ -56,14 +56,14 @@ describe('GitHubRepoOperations — Octokit paths', () => {
             });
         });
 
-        it('turns a 404 into "Repository not found"', async () => {
+        it('turns a 404 into "Repository not found", keeping the status callers tell it apart by', async () => {
             // Given: no such repository
             mockRequest.mockRejectedValue({ status: 404 });
 
             // When/Then
-            await expect(build().getRepository('owner', 'gone')).rejects.toThrow(
-                'Repository not found'
-            );
+            const failure = build().getRepository('owner', 'gone');
+            await expect(failure).rejects.toThrow('Repository not found');
+            await expect(failure).rejects.toMatchObject({ status: 404 });
         });
 
         it('turns a 403 into an access-denied error', async () => {

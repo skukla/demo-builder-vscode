@@ -79,6 +79,8 @@ describe('requestConfigService', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toContain('auth failed');
+            // Our sentence, so it also rides out as `said` for the SC.
+            expect(result.said).toBe(result.error);
             expect(result.statusCode).toBe(401);
         });
 
@@ -89,6 +91,7 @@ describe('requestConfigService', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toContain('Not authorized');
+            expect(result.said).toBe(result.error);
             expect(result.statusCode).toBe(403);
         });
 
@@ -99,6 +102,7 @@ describe('requestConfigService', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toContain('already exists');
+            expect(result.said).toBe(result.error);
             expect(result.statusCode).toBe(409);
         });
 
@@ -123,6 +127,19 @@ describe('requestConfigService', () => {
             const result = await del();
 
             expect(result).toEqual({ success: true, statusCode: 404 });
+        });
+
+        // Only a 404 means already gone: any other refusal of a DELETE is a failure.
+        it('reports any other refusal of a DELETE as a failure', async () => {
+            fetchSpy.mockResolvedValueOnce(new Response('upstream exploded', { status: 500 }));
+
+            const result = await del();
+
+            expect(result).toEqual({
+                success: false,
+                statusCode: 500,
+                error: 'Configuration Service error (500): upstream exploded',
+            });
         });
 
         it('carries the response body out for a status it has no specific message for', async () => {
@@ -172,6 +189,7 @@ describe('requestConfigService', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toContain('DA.live authentication required');
+            expect(result.said).toBe(result.error);
             expect(fetchSpy).not.toHaveBeenCalled();
         });
     });

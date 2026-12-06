@@ -11,6 +11,7 @@
  * template never reaches a commit.
  */
 
+import AdmZip from 'adm-zip';
 import { GitHubRepoArchive, GitHubTreeCommits, mockRequest } from './githubFileOperations.testUtils';
 import { buildArchiveUrl } from '@/features/eds/services/github/githubRepoArchive';
 import type { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';
@@ -155,12 +156,13 @@ describe('downloadRepoArchive', () => {
         );
     });
 
-    it('fails with the HTTP status when GitHub refuses', async () => {
+    it('fails with the HTTP status when GitHub refuses, and a sentence the SC can read', async () => {
         global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404 }) as unknown as typeof fetch;
 
-        await expect(archive().downloadRepoArchive('me', 'shop')).rejects.toThrow(
-            'Failed to download archive: HTTP 404',
-        );
+        const failure = archive().downloadRepoArchive('me', 'shop');
+
+        await expect(failure).rejects.toThrow('Failed to download archive: HTTP 404');
+        await expect(failure).rejects.toMatchObject({ plain: 'Failed to download archive' });
     });
 
     it('refuses without a GitHub token, before any download', async () => {
@@ -171,6 +173,32 @@ describe('downloadRepoArchive', () => {
             new GitHubRepoArchive(noToken, new GitHubTreeCommits(noToken)).downloadRepoArchive('me', 'shop'),
         ).rejects.toThrow('Not authenticated');
         expect(global.fetch).not.toHaveBeenCalled();
+    });
+});
+
+describe('downloadRepoContents', () => {
+    // The storefront code reader calls this with no ref, so the default is what it reads.
+    it('reads the main branch when no ref is given', async () => {
+        const zip = new AdmZip();
+        zip.addFile('me-shop-abc123/', Buffer.alloc(0));
+        zip.addFile('me-shop-abc123/head.html', Buffer.from('<head/>'));
+        const bytes = zip.toBuffer();
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            arrayBuffer: () =>
+                Promise.resolve(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)),
+        }) as unknown as typeof fetch;
+
+        const files = await new GitHubRepoArchive(
+            tokenService,
+            new GitHubTreeCommits(tokenService),
+        ).downloadRepoContents('me', 'shop');
+
+        expect(global.fetch).toHaveBeenCalledWith(
+            'https://github.com/me/shop/archive/refs/heads/main.zip',
+            expect.anything(),
+        );
+        expect([...files.keys()]).toEqual(['head.html']);
     });
 });
 

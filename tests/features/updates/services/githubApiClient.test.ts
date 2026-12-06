@@ -10,6 +10,7 @@ import {
     compareCommits,
     fetchWithTimeout,
     getLatestBranchCommit,
+    readGitHubToken,
 } from '@/features/updates/services/githubApiClient';
 
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -54,6 +55,23 @@ describe('githubApiClient', () => {
             const headers = await buildGitHubHeaders(mockSecrets);
 
             expect(headers['Authorization']).toBeUndefined();
+        });
+
+        it('should omit auth header when the stored token is not a string', async () => {
+            const mockSecrets = createMockSecretStorage({ 'github-token': '{"token":123}' }).secrets;
+
+            const headers = await buildGitHubHeaders(mockSecrets);
+
+            expect(headers['Authorization']).toBeUndefined();
+        });
+    });
+
+    describe('readGitHubToken', () => {
+        // The declared answer for "no usable token" is null, not merely something falsy.
+        it('answers null when the stored value is not JSON', async () => {
+            const mockSecrets = createMockSecretStorage({ 'github-token': 'bare' }).secrets;
+
+            await expect(readGitHubToken(mockSecrets)).resolves.toBeNull();
         });
     });
 

@@ -103,6 +103,9 @@ import { createMockPipelineResult } from '../../../../helpers/pipelineResultFake
 // Fixtures
 // =============================================================================
 
+/** The DA.live session guard, which `resetOrchestrationMocks` sets to signed in. */
+export { mockEnsureDaLiveAuth };
+
 export const mockTokenProvider = { getAccessToken: jest.fn().mockResolvedValue('mock-token') };
 
 export const SERVICES: ConfigStepServices = {
