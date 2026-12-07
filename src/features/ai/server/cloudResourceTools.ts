@@ -244,7 +244,7 @@ export function registerCloudResourceTools(
             needsAuth: ['github'],
             annotations: { readOnlyHint: false, destructiveHint: true },
             description:
-                'Permanently delete a GitHub repository (irreversible), and for a storefront its code on aem.live. A storefront is kept (kept:true, deleted:false) when there is no working DA.live sign-in, because its code cannot be removed once the repository is gone. Requires confirm:true and confirmName="owner/repo".',
+                'Permanently delete a GitHub repository (irreversible), and for a storefront its code on aem.live and its AEM site configuration. A storefront is kept (kept:true, deleted:false) when there is no working DA.live sign-in, because its code cannot be removed once the repository is gone. A repository that is already gone answers repositoryAlreadyGone:true with siteCode (whether aem.live still serves its code, which can no longer be listed for removal), and its leftover AEM site configuration is removed if there is one (siteConfiguration, also set when it could not be checked): the way to clear an orphaned site entry. Requires confirm:true and confirmName="owner/repo".',
             inputSchema: {
                 owner: z.string().describe('Repository owner (GitHub username or org)'),
                 repo: z.string().describe('Repository name (not the full owner/repo)'),
@@ -276,7 +276,7 @@ export function registerCloudResourceTools(
             try {
                 // The button's path: a storefront's code on aem.live goes after the repository (EDS-67).
                 const { repoLifecycle, fileOperations } = getGitHubServices(ctx.context.secrets);
-                const { code, siteConfig, kept } = await deleteStorefrontRepository({ owner, repo }, {
+                const { code, siteConfig, kept, repositoryAlreadyGone } = await deleteStorefrontRepository({ owner, repo }, {
                     files: fileOperations,
                     deleteRepository: (o, r) => repoLifecycle.deleteRepository(o, r),
                     tokenProvider: tryCreateDaLiveTokenProvider(ctx.context),
@@ -284,6 +284,16 @@ export function registerCloudResourceTools(
                 });
                 // A storefront with no working DA.live sign-in is kept, so its code can go later.
                 if (kept) return asText({ deleted: false, kept: true, repo: fullName, error: kept }, kept);
+                // Already gone: only its orphaned AEM site entry was looked for (EDS-117).
+                if (repositoryAlreadyGone) {
+                    return asText({
+                        deleted: false,
+                        repositoryAlreadyGone: true,
+                        repo: fullName,
+                        ...(code ? { siteCode: agentSiteCode(code) } : {}),
+                        ...(siteConfig ? { siteConfiguration: siteConfig } : {}),
+                    });
+                }
                 return asText({
                     deleted: true,
                     repo: fullName,
