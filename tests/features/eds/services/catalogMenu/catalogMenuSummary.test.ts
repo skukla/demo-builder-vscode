@@ -68,11 +68,25 @@ describe('describeBuild', () => {
         expect(text).toBe(
             "The product page service wouldn't serve category pages for this store, so 2 category pages " +
                 "(/a, /b) weren't published; republish the storefront to try again. " +
+                "If it fails again, the store's categories may not be visible to shoppers: report it, and " +
+                'choose Skip This Step if project creation has paused on it. ' +
                 'Added the catalog menu to your nav.',
         );
         expect(text).not.toMatch(/DA\.live|html2md|404/);
         expect(describeBuild({ ...BUILD, published: [], failed: [declined('/a')] })).toContain(
             'so 1 category page (/a) wasn\'t published;',
+        );
+    });
+
+    it('names only the categories turned down when several were and others were published', () => {
+        const declined = (path: string) => ({
+            path,
+            error: `Failed to preview page: 404 Not Found (Unable to fetch '${path}.md' from 'html2md')`,
+            declined: true as const,
+        });
+        expect(describeBuild({ ...BUILD, published: ['/a'], failed: [declined('/b'), declined('/c')] })).toContain(
+            "The product page service wouldn't serve 2 category pages (/b, /c); republish the storefront to try " +
+                'again. If it fails again, those categories may not be visible to shoppers:',
         );
     });
 
@@ -93,6 +107,8 @@ describe('describeBuild', () => {
         expect(text).toBe(
             'Published 1 category page. ' +
                 "The product page service wouldn't serve 1 category page (/b); republish the storefront to try again. " +
+                'If it fails again, that category may not be visible to shoppers: report it, and ' +
+                'choose Skip This Step if project creation has paused on it. ' +
                 "1 category page couldn't be published; republish the storefront to try again " +
                 '(/c: No answer came in time). Added the catalog menu to your nav.',
         );
@@ -122,7 +138,7 @@ describe('describeBuild', () => {
 
     it('says which pages an author wrote at category addresses are kept in front of the overlay', () => {
         expect(describeBuild({ ...BUILD, authored: ['/apparel'] })).toContain(
-            "Kept 1 page you wrote at a category's address (/apparel): the product page overlay leaves it alone.",
+            "Kept 1 page you wrote at a category's address (/apparel): the product page service leaves it alone.",
         );
     });
 
@@ -148,7 +164,7 @@ describe('describeBuild', () => {
         });
         expect(text).toContain(
             'Removed 2 category pages Demo Builder wrote in DA.live; ' +
-                'the product page overlay serves those addresses now.',
+                'the product page service serves those addresses now.',
         );
         expect(text).toContain("1 page couldn't be removed; republish the storefront to try again (/tools).");
         expect(text).toContain('Left 1 page alone because you edited it (/gloves).');

@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The catalog menu step no longer blames DA.live when the product page service turns category pages down.** When the service would not serve a category page, Helix fell back to DA.live and reported its 404, so the step looked like a DA.live failure. It now says "The product page service wouldn't serve category pages for this store, so N category pages weren't published", names them, and says to republish the storefront to try again. Helix's own words stay in the Debug Logs. The cause of the refusal itself is still open. [EDS-114]
+- **The catalog menu step no longer blames DA.live when the product page service turns category pages down.** When the service would not serve a category page, Helix fell back to DA.live and reported its 404, so the step looked like a DA.live failure. It now says "The product page service wouldn't serve category pages for this store, so N category pages weren't published", names them, and says to republish the storefront to try again. If it fails again, it says the store's categories may not be visible to shoppers, to report it, and to choose Skip This Step when project creation has paused on it. Helix's own words stay in the Debug Logs. The step's other sentences now say "product page service" too, in place of "product page overlay"; the setting keeps its title. The cause of the refusal itself is still open. [EDS-114]
 
 ## [1.0.0-beta.153] - 2026-11-20
 
