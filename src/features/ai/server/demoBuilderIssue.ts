@@ -19,7 +19,7 @@
 import * as path from 'path';
 import manifestSchema from '@/core/state/config/manifest.schema.json';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import appBuilderCatalog from '@/features/components/config/app-builder-components.json';
 import blockLibraries from '@/features/components/config/block-libraries.json';
 import componentsCatalog from '@/features/components/config/components.json';
@@ -30,8 +30,16 @@ import type { Project } from '@/types/base';
 /** Where Demo Builder's issues are filed. Public. */
 export const ISSUES_NEW_URL = 'https://github.com/skukla/demo-builder-vscode/issues/new';
 
-/** Room for the body in the link: GitHub refuses a URL much past 8,000 characters. */
-const MAX_BODY = 5000;
+/** The longest link the draft may open, encoded: GitHub refuses a URL much past 8,000 characters. */
+export const MAX_LINK = 8000;
+
+/** Heads a draft too long for a link, so the SC knows it is cut and where the rest is. */
+const CUT_NOTE =
+    "**This report is too long for a GitHub link, so the draft below stops part way. The whole " +
+    'report is on your clipboard: select all of this text and paste over it before you submit.**\n\n';
+
+/** Marks where a cut draft stops. */
+const CUT_END = '\n\n_(The rest is on your clipboard.)_';
 
 /** What the SC's AI found, in its words. */
 export interface IssueDraft {
@@ -62,11 +70,12 @@ export function redactForIssue(text: string, known: readonly string[]): string {
     // Whole words only: hiding "main" must not blank "maintain".
     for (const name of names) out = out.replace(new RegExp(`(?<![\\w-])${escapeRegExp(name)}(?![\\w-])`, 'giu'), '<name>');
     out = out.replace(URL, '<url>').replace(EMAIL, '<email>');
-    return sanitizeErrorForLogging(out);
+    // Every line, not the first: a field is often several paragraphs, a list or a code block.
+    return sanitizeLinesForLogging(out);
 }
 
-/** The issue's body: what failed, what the AI found, the error, the version; cut short to fit a link. */
-export function issueBody(draft: IssueDraft, version: string, known: readonly string[]): string {
+/** The issue's whole body: what failed, what the AI found, the error, the version. */
+function issueBody(draft: IssueDraft, version: string, known: readonly string[]): string {
     const lines = [
         '**What failed**',
         redactForIssue(draft.whatFailed, known),
@@ -82,15 +91,49 @@ export function issueBody(draft: IssueDraft, version: string, known: readonly st
         "_Drafted by an SC's AI through Demo Builder. Names, addresses and codes from the demo were " +
             'replaced before it opened._',
     ];
-    const body = lines.join('\n');
-    return body.length > MAX_BODY ? `${body.slice(0, MAX_BODY)}\n\n(cut short)` : body;
+    return lines.join('\n');
 }
 
-/** GitHub's new-issue page with the draft filled in. */
-export function issueUrl(draft: IssueDraft, version: string, known: readonly string[]): string {
+/** The draft as it opens, and the whole body when the link could not carry all of it. */
+export interface IssueLink {
+    /** GitHub's new-issue page with the draft filled in, at most {@link MAX_LINK} long. */
+    url: string;
+    /** Every word of the redacted body, for the SC to paste when `cut`. */
+    fullBody: string;
+    /** Whether the link carries only the start of the body. */
+    cut: boolean;
+}
+
+/** The longest start of `text` whose encoded form fits in `room` characters. */
+function fitEncoded(text: string, room: number): string {
+    let used = 0;
+    let end = 0;
+    for (const char of text) {
+        used += encodeURIComponent(char).length;
+        if (used > room) break;
+        end += char.length;
+    }
+    return text.slice(0, end);
+}
+
+/**
+ * GitHub's new-issue page with the draft filled in. A body too long for the link is cut, never
+ * silently: the draft opens with a note saying so, an open code block is closed, and the whole
+ * body comes back for the caller to put on the SC's clipboard.
+ */
+export function issueLink(draft: IssueDraft, version: string, known: readonly string[]): IssueLink {
     const title = redactForIssue(draft.title, known).slice(0, 200);
-    const body = issueBody(draft, version, known);
-    return `${ISSUES_NEW_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+    const fullBody = issueBody(draft, version, known);
+    const head = `${ISSUES_NEW_URL}?title=${encodeURIComponent(title)}&body=`;
+    const whole = head + encodeURIComponent(fullBody);
+    if (whole.length <= MAX_LINK) return { url: whole, fullBody, cut: false };
+
+    // Room for the note, the end marker and a closing fence.
+    const reserved = encodeURIComponent(`${CUT_NOTE}\n\`\`\`${CUT_END}`).length;
+    let start = fitEncoded(fullBody, MAX_LINK - head.length - reserved);
+    if ((start.match(/```/gu) ?? []).length % 2 === 1) start += '\n```';
+    const body = `${CUT_NOTE}${start}${CUT_END}`;
+    return { url: head + encodeURIComponent(body), fullBody, cut: true };
 }
 
 /** Every text value anywhere in a manifest or a catalog, however deep. */
