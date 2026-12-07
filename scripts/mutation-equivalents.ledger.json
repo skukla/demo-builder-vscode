@@ -4421,19 +4421,6 @@
             "source": "PL-22 batch MUT-02"
         },
         {
-            "module": "src/features/eds/services/daLive/daLiveContentReferences.ts",
-            "anchors": [
-                "if (!href || href === '/') return;"
-            ],
-            "line": 89,
-            "mutants": 3,
-            "category": "branch",
-            "reason": "All three mutants (drop the guard, replace || with &&, and drop the href === '/' operand) let an empty-or-root href fall through to the final guard on line 119, which admits a path only when it is non-empty and not '/'. Whatever this guard would have returned for, that one refuses to add. Verified by re-running consider() over a 33-href corpus with the guard removed and with && substituted: identical output per href in both cases. The final guard is NOT equivalent in the same way - '/.html' collapses to '/' after the extension strip and only line 119 catches it - so it is killed by a test rather than recorded here.",
-            "decision": "none - subsumed by the final add guard on line 119, which is separately tested.",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-02"
-        },
-        {
             "module": "src/features/eds/services/daLive/daLiveFileCopy.ts",
             "anchors": [
                 "} else if (!result.applied && result.reason) {"
@@ -12957,31 +12944,6 @@
             "source": "EDS-8 split, 2026-10-08"
         },
         {
-            "module": "src/features/eds/services/helix/helixPageDiscovery.ts",
-            "anchors": [
-                "if (webPath === '/index' || webPath.endsWith('/index')) {"
-            ],
-            "mutants": 2,
-            "category": "branch",
-            "reason": "The first clause is a subset of the second: '/index' ends with '/index'. Forcing it off, or blanking its literal, changes nothing the second clause does not already decide.",
-            "decision": "none \u2014 kept as the readable statement of the root case",
-            "recorded": "2026-10-08",
-            "source": "EDS-8 split, 2026-10-08"
-        },
-        {
-            "module": "src/features/eds/services/helix/helixPageDiscovery.ts",
-            "anchors": [
-                "webPath = webPath.slice(0, -6) || '/';",
-                "return webPath || '/';"
-            ],
-            "mutants": 2,
-            "category": "string",
-            "reason": "Two guards for one case: the root index slices to '' and the first fallback fills '/'; blank that fallback and the return's fallback fills it instead. The return's own fallback is then reachable only by a document whose path is the site prefix itself, which a listing of that site never yields.",
-            "decision": "none \u2014 a double guard, not a defect",
-            "recorded": "2026-10-08",
-            "source": "EDS-8 split, 2026-10-08"
-        },
-        {
             "module": "src/features/project-creation/ui/hooks/useGitHubAppPreflight.ts",
             "anchors": [
                 "setPhase('creating');"
@@ -14560,6 +14522,31 @@
             "decision": "Recorded, not killed: the optional chains are what the optional 'adobe' type requires.",
             "recorded": "2026-10-10",
             "source": "PL-70 batch MUT-01"
+        },
+        {
+            "module": "src/features/eds/services/daLive/daLiveContentReferences.ts",
+            "anchors": [
+                "if (!href || href === '/') return;"
+            ],
+            "line": 94,
+            "mutants": 3,
+            "category": "branch",
+            "reason": "All three mutants (drop the guard, replace || with &&, and drop the href === '/' operand) let an empty-or-root href fall through to the final guard, `if (href && href !== '/') refs.add(href);`, which admits a path only when it is non-empty and not '/'. Whatever this guard would have returned for, that one refuses to add. Verified by re-running consider() over a 33-href corpus with the guard removed and with && substituted: identical output per href in both cases. The final guard is NOT equivalent in the same way - '/.html' collapses to '/' after the extension strip and only the final guard catches it - so it is killed by a test rather than recorded here.",
+            "decision": "none - subsumed by the final add guard, `if (href && href !== '/') refs.add(href);`, which is separately tested.",
+            "recorded": "2026-09-05",
+            "source": "PL-22 batch MUT-02"
+        },
+        {
+            "module": "src/features/eds/services/helix/helixPageDiscovery.ts",
+            "anchors": [
+                "return webPath || '/';"
+            ],
+            "mutants": 1,
+            "category": "string",
+            "reason": "The root index is already '/' by the line above (`/index` becomes `/`), so webPath is empty only for a document whose path is the site prefix itself, which a listing of that site never yields. Blanking the fallback changes nothing a listing can reach.",
+            "decision": "none - a guard for an unreachable case, not a defect",
+            "recorded": "2026-12-07",
+            "source": "EDS-75 own-sitemap leftovers (kept from the 2026-10-08 EDS-8 entry when its other anchor was removed)"
         }
     ]
 }

@@ -42,14 +42,17 @@ describe('HelixPageDiscovery.listAllPages', () => {
         expect(pages).toEqual(['/about']);
     });
 
-    it('collapses index documents onto their folder, and the root index onto /', async () => {
+    it('names an index document by its folder with the trailing slash, the root index as /', async () => {
+        // aem.live serves a folder's index at `/x/`; `/x` is the document `x`, and 404s.
+        // Published as `/x`, the page never went live (EDS-75, 2026-12-07: the account and
+        // order folder pages, `/sales/order/view/` among them, answered 404 on a new storefront).
         listDirectory
             .mockResolvedValueOnce([file('/org/site/index.html'), folder('/org/site/products')])
             .mockResolvedValueOnce([file('/org/site/products/index.html')]);
 
         const pages = await discovery.listAllPages('org', 'site');
 
-        expect(pages).toEqual(['/', '/products']);
+        expect(pages).toEqual(['/', '/products/']);
     });
 
     it('strips only the trailing .html, not one inside the name', async () => {

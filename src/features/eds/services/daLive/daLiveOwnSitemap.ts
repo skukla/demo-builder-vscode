@@ -6,8 +6,11 @@
  * source's pages and pointed at the source's images: measured 2026-11-18, a created
  * storefront's sitemap was the template's byte for byte, 131 paths, 60 of them French
  * pages the demo never had (EDS-75). So the main copy leaves the sheet out, and it is
- * written once every page is in: the source's rows for the pages that were copied,
- * with the source site's address replaced by the destination's.
+ * written once every page is in: the source's rows for the pages that were copied
+ * and that the publish puts live, with every Edge Delivery site's address replaced
+ * by the destination's. A template's rows can name a second template site (measured
+ * 2026-12-07: the Starter template's `/customer/sidebar-fragment` image is on
+ * `boilerplate-b2b-accs`), so any such address moves, not only the source's.
  *
  * Image addresses keep their file name and change only the site. Page images are
  * `media_<hash>` files named for their content, so a copied page's image is served
@@ -20,6 +23,7 @@
  * @module features/eds/services/daLive/daLiveOwnSitemap
  */
 
+import { isSkippedByPublish } from '../helix/helixPageDiscovery';
 import type { DaLiveApiClient } from './daLiveApiClient';
 import { COPY_FAILED } from './daLiveFileCopy';
 import { copySpreadsheetFile, isSpreadsheetPath, sheetWebPath } from './daLiveSpreadsheetCopy';
@@ -57,12 +61,14 @@ function asSitemapPath(contentPath: string): string {
     return contentPath.replace(/\/index$/, '/');
 }
 
-/** Every string value of a row with the source site's address replaced by the destination's. */
-function rehomeRow(row: SheetRow, sourceOrigin: string, destOrigin: string): SheetRow {
+/** An Edge Delivery site's address: `https://<branch>--<site>--<org>.aem.live` (or `.page`, `hlx.`). */
+const EDS_ORIGIN = /https:\/\/[a-z0-9-]+--[a-z0-9-]+--[a-z0-9-]+\.(?:aem|hlx)\.(?:live|page)/gi;
+
+/** Every string value of a row with any Edge Delivery site's address replaced by the destination's. */
+function rehomeRow(row: SheetRow, destOrigin: string): SheetRow {
     const rehomed: SheetRow = {};
     for (const [key, value] of Object.entries(row)) {
-        rehomed[key] =
-            typeof value === 'string' ? value.split(sourceOrigin).join(destOrigin) : value;
+        rehomed[key] = typeof value === 'string' ? value.replace(EDS_ORIGIN, destOrigin) : value;
     }
     return rehomed;
 }
@@ -74,22 +80,21 @@ function liveOrigin(site: { org: string; site: string }): string {
 
 /**
  * The source's sitemap sheets rewritten for the destination: only rows whose
- * `path` was copied, every address moved to the destination site. Columns are
- * kept even when no row is, so the sheet is still a sitemap.
+ * `path` was copied and is published (a page the publish skips, such as one named
+ * `metadata`, is never live), every address moved to the destination site.
+ * Columns are kept even when no row is, so the sheet is still a sitemap.
  */
 function ownSitemapSheets(
     sheets: ServedSheet[],
     copiedPaths: readonly string[],
-    source: { org: string; site: string },
     destination: { org: string; site: string },
 ): ServedSheet[] {
-    const copied = new Set(copiedPaths.map(asSitemapPath));
-    const sourceOrigin = liveOrigin(source);
+    const live = new Set(copiedPaths.filter((p) => !isSkippedByPublish(p)).map(asSitemapPath));
     const destOrigin = liveOrigin(destination);
     return sheets.map((sheet) => {
         const rows = sheet.rows
-            .filter((row) => typeof row.path === 'string' && copied.has(row.path))
-            .map((row) => rehomeRow(row, sourceOrigin, destOrigin));
+            .filter((row) => typeof row.path === 'string' && live.has(row.path))
+            .map((row) => rehomeRow(row, destOrigin));
         const columns = sheet.columns ?? Object.keys(sheet.rows[0] ?? {});
         return { ...sheet, rows, total: rows.length, columns };
     });
@@ -123,7 +128,7 @@ export async function writeOwnSitemap(
         SITEMAP_PATH,
         destination,
         SITEMAP_PATH,
-        (sheets) => ownSitemapSheets(sheets, copiedPaths, source, destination),
+        (sheets) => ownSitemapSheets(sheets, copiedPaths, destination),
     );
     if (!written) {
         outcome.failedFiles.push({ path: SITEMAP_PATH, error: COPY_FAILED });

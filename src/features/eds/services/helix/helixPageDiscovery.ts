@@ -4,7 +4,7 @@
  * Walks the site's DA.live tree and returns the web paths a publish should
  * cover: HTML documents only, minus the exclusion lists that keep non-content
  * files (metadata, redirects, placeholders) and config folders out of a
- * publish, with `/index` collapsed to its folder.
+ * publish, with `/x/index` named by its folder's address `/x/`.
  *
  * Extracted from `helixSiteContent.ts` on 2026-10-08 (EDS-8). This knows
  * DA.live's listing shape and nothing about the Admin API.
@@ -17,11 +17,11 @@ import { DaLiveAuthError } from '../types';
 import type { Logger } from '@/types/logger';
 
 /**
- * File names to exclude from publishing (non-content files). Exported because a reset's
- * leftover-page check (`storefront/leftoverPages.ts`) must not read "not republished"
- * as "left over" for a page this step never publishes.
+ * File names to exclude from publishing (non-content files). Read outside this
+ * module only through {@link isSkippedByPublish}: a reset's leftover-page check must
+ * not read "not republished" as "left over" for a page this step never publishes.
  */
-export const EXCLUDED_NAMES = [
+const EXCLUDED_NAMES = [
     'metadata', // metadata.json
     'redirects', // redirects.json
     'placeholders', // placeholders.json
@@ -30,20 +30,35 @@ export const EXCLUDED_NAMES = [
 ];
 
 /**
- * Folder names to exclude from publishing. Exported for the same reason as
- * {@link EXCLUDED_NAMES}.
+ * Folder names to exclude from publishing. Read outside this module the same way
+ * as {@link EXCLUDED_NAMES}.
  *
  * `enrichment` is NOT here: its pages are what a storefront's enrichment block loads
  * (`fetchIndex('enrichment/enrichment')`), so a copy that leaves them unpublished
  * shows an empty block (EDS-40, measured on a colleague's demo 2026-10-12). The
  * generated robots.txt already keeps them out of search.
  */
-export const EXCLUDED_FOLDERS = [
+const EXCLUDED_FOLDERS = [
     '.helix',
     '.milo',
     'placeholders',
     'experiments', // A/B test variants: kept off a copy on purpose (owner, 2026-10-12; EDS-40 research)
 ];
+
+/**
+ * Whether the whole-site publish leaves a page out: one with an excluded name, or
+ * under an excluded folder. A copied page it leaves out is never on the live site,
+ * so the reset's leftover check, the missing-page check and the storefront's own
+ * sitemap all read it with this.
+ *
+ * @param path - a content or web path, with or without a leading or trailing slash
+ */
+export function isSkippedByPublish(path: string): boolean {
+    const segments = path.split('/').filter(Boolean);
+    const name = segments[segments.length - 1] ?? '';
+    if (EXCLUDED_NAMES.includes(name)) return true;
+    return segments.slice(0, -1).some((folder) => EXCLUDED_FOLDERS.includes(folder));
+}
 
 /** What page discovery needs: the DA.live listing and somewhere to log. */
 export interface HelixPageDiscoveryDeps {
@@ -128,7 +143,12 @@ export class HelixPageDiscovery {
     /**
      * Convert a DA.live path to a web path
      * DA.live path: /org/site/accessories.html -> /accessories
-     * DA.live path: /org/site/products/index.html -> /products
+     * DA.live path: /org/site/products/index.html -> /products/
+     *
+     * A folder's index keeps its trailing slash: aem.live serves it at `/products/`,
+     * and `/products` is the document `products`, which 404s. Published without the
+     * slash, the page never went live (EDS-75, 2026-12-07: `/sales/order/view/` and the
+     * other folder pages answered 404 on a new storefront while the template served them).
      */
     private daLivePathToWebPath(daLivePath: string, pathPrefix: string): string {
         // Strip the org/site prefix
@@ -137,10 +157,7 @@ export class HelixPageDiscovery {
         // Remove .html extension
         webPath = webPath.replace(/\.html$/i, '');
 
-        // Convert /index to /
-        if (webPath === '/index' || webPath.endsWith('/index')) {
-            webPath = webPath.slice(0, -6) || '/';
-        }
+        webPath = webPath.replace(/\/index$/, '/');
 
         return webPath || '/';
     }

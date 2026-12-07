@@ -46,6 +46,14 @@ describe('extractReferencedPaths', () => {
         expect(extractReferencedPaths(html, base)).toStrictEqual([]);
     });
 
+    it("ignores a language switcher's link to another locale (#nolocal)", () => {
+        // The template's /store-switcher, measured 2026-12-07: following its French
+        // link copied /fr/index into a demo with no French pages (EDS-75).
+        const html = '<ul><li><a href="/#nolocal">EN</a></li><li><a href="/fr/#nolocal">FR</a></li></ul>' +
+            '<a href="/customer/nav">keep</a>';
+        expect(extractReferencedPaths(html, base)).toStrictEqual(['/customer/nav']);
+    });
+
     it('ignores media, assets, icons, and product-overlay paths', () => {
         const html = [
             '<a href="/media_abc123.png">img</a>',
