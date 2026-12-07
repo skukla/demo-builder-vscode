@@ -20,6 +20,12 @@
  * until answered). A removal that does not finish deletes nothing. Off unless asked, and no
  * setting turns it on: it writes to a store. Deleting a datapack itself is the library's job
  * (delete_library_datapack), never a project delete's.
+ *
+ * `removeAdobe` is the button's fourth box, "Remove the API Mesh and Integrations" (AB-87): on
+ * unless the call says false, as the box starts ticked, and never under `localOnly`. It runs after
+ * the storefront, through the Integrations screen's own Remove. With nobody to ask, Adobe must
+ * already be signed in, or nothing is deleted; it is kept when another local project uses the
+ * same Adobe workspace; and a removal that stops keeps the project and names what is still in Adobe.
  */
 
 import { z } from 'zod';
@@ -31,9 +37,11 @@ import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { knownCause } from '@/core/utils/failureSentence';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { projectByName } from '@/core/utils/projectByName';
+import { projectDeleteAdobeDoor } from '@/features/dashboard/handlers/projectDeleteAdobeDoor';
 import type { AskSaveAsName } from '@/features/eds/services/reset/edsResetDatapack';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { type SharedOnline, sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
+import type { AdobeRemoval } from '@/features/projects-dashboard/services/adobeDeploymentRemoval';
 import { hasRemovableData } from '@/features/projects-dashboard/services/datapackDataRemoval';
 import { runProjectDelete, type ProjectDeleteRun } from '@/features/projects-dashboard/services/projectDeletionService';
 import type { Project } from '@/types/base';
@@ -55,7 +63,7 @@ export function registerDeleteProjectTool(
             needsAuth: false,
             annotations: { readOnlyHint: false, destructiveHint: true },
             description:
-                `Permanently delete a project: its local files, optionally (removeData:true) its datapack's data in Commerce first, which datapackData reports (the user's changes in it are saved into their own pack; when the pack is not theirs it answers code CHANGES_NEED_ANSWER and deletes nothing until changes is keep with saveAs, or drop; changes:"drop" loses the user's changes in any pack, their own included; when things the user added keep part of the datapack in Commerce it answers code ADDED_NEED_ANSWER with them in added and deletes nothing until added answers; a removal that does not finish, or that leaves part in Commerce, deletes nothing and error names what was left), and optionally its GitHub repo and DA.live site (which also unpublishes the storefront and removes its product pages; productPages in the result says what happened to them; daLiveSite.publishSummary says whether the pages are gone, checked on the live host, or that it could not tell). When the pages are still live it stops: nothing else is deleted, the project is kept, and stopped says why. Irreversible. Requires confirm:true and confirmName="<project name>".`,
+                `Permanently delete a project: its local files, optionally (removeData:true) its datapack's data in Commerce first, which datapackData reports (the user's changes in it are saved into their own pack; when the pack is not theirs it answers code CHANGES_NEED_ANSWER and deletes nothing until changes is keep with saveAs, or drop; changes:"drop" loses the user's changes in any pack, their own included; when things the user added keep part of the datapack in Commerce it answers code ADDED_NEED_ANSWER with them in added and deletes nothing until added answers; a removal that does not finish, or that leaves part in Commerce, deletes nothing and error names what was left), and optionally its GitHub repo and DA.live site (which also unpublishes the storefront and removes its product pages; productPages in the result says what happened to them; daLiveSite.publishSummary says whether the pages are gone, checked on the live host, or that it could not tell). When the pages are still live it stops: nothing else is deleted, the project is kept, and stopped says why. After the storefront it removes the project's API Mesh and App Builder integrations from Adobe unless removeAdobe:false (adobe in the result lists removed and left); Adobe must already be signed in, else nothing is deleted; each one in an Adobe workspace another local project uses is kept, adobe.kept says why and adobe.left lists it; a removal that stops keeps the project and adobe.left names what is still in Adobe; an Edge Delivery storefront this call did not take down is republished without them, and adobe.warnings says when the demo's storefront won't work without the mesh. Irreversible. Requires confirm:true and confirmName="<project name>".`,
             inputSchema: {
                 name: z.string().describe('The project to delete: its folder name or its title (from list_projects)'),
                 confirm: z.boolean().optional().describe('Must be true to proceed'),
@@ -80,6 +88,12 @@ export function registerDeleteProjectTool(
                     .optional()
                     .describe(
                         "Also remove the project's datapack data from its Commerce instance, before anything else (default: false under every cleanupBehavior; refused under localOnly)",
+                    ),
+                removeAdobe: z
+                    .boolean()
+                    .optional()
+                    .describe(
+                        "Also remove the project's API Mesh and App Builder integrations from Adobe, after the storefront (default: true; refused under localOnly). Needs an Adobe sign-in",
                     ),
                 changes: z.enum(['keep', 'drop']).optional().describe(CHANGES_DESCRIPTION),
                 saveAs: z
@@ -134,6 +148,7 @@ export function registerDeleteProjectTool(
                 deleteGithubRepo: tickOf(args?.deleteGithubRepo),
                 deleteDaLiveSite: tickOf(args?.deleteDaLiveSite),
                 removeData: tickOf(args?.removeData),
+                removeAdobe: tickOf(args?.removeAdobe),
             });
             // What another project here still uses is never deleted with this one, as the button never offers it.
             const { choice, kept } = keepShared(asked, await sharedOnlineOf(ctx.stateManager, extractEdsMetadata(project), [project.path]));
@@ -143,16 +158,19 @@ export function registerDeleteProjectTool(
 
             const data = choice.removeData ? { datapackData: dataOutcome(removable, ran.run) } : {};
             const cloud = agentCloudOutcome(project, ran.run, ran.results);
-            // Stopped: the data was not all removed, or pages are still live (EDS-65). The
-            // project is how a second try finds what is left.
+            const adobe = ran.run.adobe ? { adobe: agentAdobeOutcome(ran.run.adobe) } : {};
+            // Stopped: the data was not all removed, pages are still live (EDS-65), or the Adobe
+            // side did not all come out (AB-87). The project is how a second try finds what is left.
             if (ran.run.stopped) {
-                return asText({ deleted: false, name: folder, ...(cloud.stopped ? data : {}), ...cloud, error: ran.run.stopped }, ran.run.stopped);
+                const dataRan = stoppedAfterData(ran.run, cloud);
+                return asText({ deleted: false, name: folder, ...(dataRan ? data : {}), ...cloud, ...adobe, error: ran.run.stopped }, ran.run.stopped);
             }
             return asText({
                 deleted: true,
                 name: folder,
                 ...data,
                 ...cloud,
+                ...adobe,
                 ...(kept.length > 0 ? { kept } : {}),
                 ...(choice.refusedBySetting ? { note: choice.refusedBySetting } : {}),
             });
@@ -190,11 +208,12 @@ async function runAgentDelete(
         removeDatapackData: data.removable,
         nobodyToAsk: true as const,
     };
+    const adobe = choice.removeAdobe ? { adobe: projectDeleteAdobeDoor(ctx) } : {};
     try {
         const run = await runProjectDelete(
             ctx,
             project,
-            { cleanupOptions, askName: answer === undefined ? askName : { given: answer }, added: addedAnswer(data.args), cleanupResults: results },
+            { cleanupOptions, askName: answer === undefined ? askName : { given: answer }, added: addedAnswer(data.args), cleanupResults: results, ...adobe },
             (stage) => reportPhase(stage),
         );
         if (unanswered !== undefined) return { stop: changesNeedAnswer(unanswered, 'deleted') };
@@ -238,6 +257,25 @@ function dataOutcome(removable: boolean, run: ProjectDeleteRun): { removed: bool
     if (!removable) return { removed: false, note: NO_DATA };
     if (run.nothingInstalled) return { removed: false, note: NOTHING_INSTALLED };
     return run.note ? { removed: true, note: run.note } : { removed: true };
+}
+
+/** Whether the delete stopped after the datapack's data went: online, or at the Adobe step itself. */
+function stoppedAfterData(run: ProjectDeleteRun, cloud: { stopped?: string }): boolean {
+    return cloud.stopped !== undefined || run.adobe?.stopped !== undefined;
+}
+
+/**
+ * What the delete did in Adobe, for an agent: the names removed and left, why they were kept, and
+ * what was not cleaned up. Why it stopped is the answer's own `error`, so it is not said twice.
+ */
+function agentAdobeOutcome(adobe: AdobeRemoval): Record<string, unknown> {
+    return {
+        removed: adobe.removed,
+        left: adobe.left,
+        ...(adobe.kept ? { kept: adobe.kept } : {}),
+        ...(adobe.agentDetail ? { agentDetail: adobe.agentDetail } : {}),
+        ...(adobe.warnings ? { warnings: adobe.warnings } : {}),
+    };
 }
 
 /** A checkbox argument: a boolean as given, anything else left for the setting to decide. */

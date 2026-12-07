@@ -47,6 +47,7 @@ jest.mock('@/features/dashboard/handlers/erpSetupTeardown', () => ({
     undoErpSetup: (...a: unknown[]) => mockUndoErpSetup(...a),
 }));
 import { ErrorCode } from '@/types/errorCodes';
+import { removeWithCleanup } from '@/features/dashboard/handlers/appBuilderComponentRemove';
 
 // The family's shared reset. Dropped on the first attempt at this split, which is
 // the playbook's own first rule — extract the shared setup FIRST — and it showed up
@@ -110,6 +111,40 @@ describe('handleRemoveAppBuilderComponent', () => {
 
         expect(result.success).toBe(true);
         expect((result.data as { warning?: string }).warning).toBe(MESH_NEEDED_NOTE);
+    });
+
+    // AB-87, owner 2026-12-07: a delete that keeps the storefront republishes it, and says the same.
+    function neededMeshProject() {
+        const mesh = { kind: 'mesh' as const, status: 'deployed' as const, source: { owner: 'a', repo: 'mesh' } };
+        return setupMocks({
+            selectedPackage: 'citisignal',
+            selectedStack: 'headless-paas',
+            appBuilderComponents: { 'headless-commerce-mesh': mesh },
+        });
+    }
+
+    it('during a project delete that keeps the storefront, says the demo needs the mesh and asks for the republish', async () => {
+        const { mockContext, mockProject } = neededMeshProject();
+
+        const result = await removeWithCleanup(mockContext, mockProject, 'headless-commerce-mesh', jest.fn(), { projectGoing: true });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalledWith(mockProject, 'headless-commerce-mesh', expect.anything(), { force: false });
+        expect(result.warnings).toEqual([MESH_NEEDED_NOTE]);
+    });
+
+    it('during a project delete that takes the storefront, says nothing of the mesh and asks for no republish', async () => {
+        const { mockContext, mockProject } = neededMeshProject();
+
+        const result = await removeWithCleanup(mockContext, mockProject, 'headless-commerce-mesh', jest.fn(), {
+            projectGoing: true,
+            storefrontGoing: true,
+        });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalledWith(mockProject, 'headless-commerce-mesh', expect.anything(), {
+            force: false,
+            storefrontGoing: true,
+        });
+        expect(result.warnings).toBeUndefined();
     });
 
     it('says nothing extra for a mesh the package does not require', async () => {
@@ -333,6 +368,29 @@ describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integra
             success: true,
             data: { warning: "Ownership was not applied across the remaining ERPs: Adobe sign-in required. Use Fill ERPs from Commerce on the integration's card." },
         });
+    });
+
+    it('during a project delete, what is left names no project to use again and no card (AB-87)', async () => {
+        const { mockContext, mockProject } = twoErps();
+        mockRemoveAppBuilderComponent.mockResolvedValue({
+            success: true,
+            runtimeCleanup: { verified: true, deleted: [], failed: ['kit-b'] },
+        });
+        mockApplyErpOwnership.mockResolvedValue({ status: 'failed', detail: 'Adobe sign-in required.' });
+
+        const result = await removeWithCleanup(mockContext, mockProject, 'demo-erp-2', jest.fn(), {
+            projectGoing: true,
+            storefrontGoing: true,
+        });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalledWith(mockProject, 'demo-erp-2', expect.anything(), {
+            force: false,
+            storefrontGoing: true,
+        });
+        expect(result.warnings).toEqual([
+            'Acme ERP was removed, but its Runtime cleanup did not finish — 1 item(s) are still deployed: kit-b.',
+            'Ownership was not applied across the remaining ERPs: Adobe sign-in required.',
+        ]);
     });
 
     it('runs no pass when the systems left are not ERPs (AB-85)', async () => {

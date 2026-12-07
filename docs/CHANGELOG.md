@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Deleting a project also removes its API Mesh and integrations from Adobe.** The Delete window has a new box, Remove the API Mesh and Integrations, ticked to start. They are removed the way the Integrations screen's Remove takes them out, after the storefront. If one does not come out, the project is kept and the window lists what is still in Adobe, so you can delete again. When another project on this machine uses the same Adobe workspace, what is in that workspace is kept and the window says which project. If you keep the storefront, it is republished without what was removed, as Remove does; when the demo needs the API Mesh, the window says the storefront won't work without it. The agent's `delete_project` does the same unless told `removeAdobe:false`; it needs you already signed in to Adobe, and deletes nothing otherwise. Not yet checked live. [AB-87]
+
 ## [1.0.0-beta.153] - 2026-11-20
 
 Datapacks you never manage versions of, a project creation that stops on a failed step instead of failing, reset and delete for several projects at once, and windows that ask, run and end the same way everywhere.

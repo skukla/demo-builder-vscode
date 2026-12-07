@@ -8,7 +8,7 @@ including the secrets the project kept in VS Code's secret storage.
 
 Deleting a project by hand removes the local folder and **leaves its cloud
 resources behind**: the GitHub repository, the DA.live content, the Helix site
-registration, and backend resources. Those keep existing, keep counting against
+registration, the API Mesh and App Builder integrations in Adobe, and backend resources. Those keep existing, keep counting against
 your org, and the next project of the same name collides with them.
 
 This guide previously said a Delete Project command was something "future versions

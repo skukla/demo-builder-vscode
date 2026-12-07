@@ -5,21 +5,19 @@
  * suites test them.
  */
 
-jest.mock('@/features/projects-dashboard/services/projectDeletionService', () => ({ runProjectDelete: jest.fn() }));
-jest.mock('@/features/projects-dashboard/services/datapackDataRemoval', () => ({ hasRemovableData: jest.fn() }));
-jest.mock('@/features/data-installer/handlers/removalChanges', () => ({ readRemovalChangesOf: jest.fn() }));
-jest.mock('@/features/eds/services/storefront/sharedRepoProjects', () => ({ sharedOnlineOf: jest.fn() }));
-jest.mock('@/features/data-installer/handlers/ownDatapackNames', () => ({ ownNames: jest.fn() }));
-// The library, for a pack's display name: unreachable unless a test says otherwise.
-jest.mock('@/features/data-installer/handlers/libraryWriter', () => ({
-    openLibraryWriter: jest.fn(async () => ({ ok: false, reason: 'not in this test' })),
-    libraryDisplayName: jest.fn(async () => undefined),
-    heldDisplayName: jest.fn(async (_context: unknown, held: { name: string }) => held.name),
-}));
-
+// The shared wall first: it owns the subject import (webview-test-authoring §3).
+import {
+    byOrganization,
+    contextWith,
+    prepareDeleteBatch,
+    prepareResetBatch,
+    runDeleteBatch,
+    runResetBatch,
+    saveNamesOf,
+    setting,
+    type ProjectsBatchRowStatus,
+} from './projectsBatch.testUtils';
 import { PlainError, plain } from '@/core/utils/plainText';
-import * as vscode from 'vscode';
-import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import { libraryDisplayName } from '@/features/data-installer/handlers/libraryWriter';
 import { ownNames } from '@/features/data-installer/handlers/ownDatapackNames';
@@ -27,18 +25,9 @@ import { readRemovalChangesOf } from '@/features/data-installer/handlers/removal
 import { sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { hasRemovableData } from '@/features/projects-dashboard/services/datapackDataRemoval';
 import { runProjectDelete } from '@/features/projects-dashboard/services/projectDeletionService';
-import {
-    byOrganization,
-    prepareDeleteBatch,
-    prepareResetBatch,
-    runDeleteBatch,
-    runResetBatch,
-    saveNamesOf,
-} from '@/features/projects-dashboard/services/projectsBatch';
 import { FailedAfterDatapack } from '@/features/eds/services/reset/resetDatapackStep';
 import { CONTENT_KEPT_LINE } from '@/features/eds/services/reset/demoSourceCheck';
 import type { Project } from '@/types/base';
-import type { ProjectsBatchRowStatus } from '@/types/projectsBatch';
 
 const mockedShared = sharedOnlineOf as jest.MockedFunction<typeof sharedOnlineOf>;
 const mockedHasData = hasRemovableData as jest.MockedFunction<typeof hasRemovableData>;
@@ -60,14 +49,6 @@ const storefront = (name: string, org?: string): Project =>
             },
         },
     });
-
-function contextWith(...projects: Project[]) {
-    const context = createMockHandlerContext();
-    (context.stateManager.loadProjectFromPath as jest.Mock).mockImplementation(async (path: string) => projects.find((p) => p.path === path) ?? null);
-    return context;
-}
-
-const setting = (value: string) => (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({ get: () => value });
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -248,7 +229,7 @@ describe('saveNamesOf', () => {
     it("reads the SC's datapacks' names when a pack has changes, and the setting", async () => {
         mockedOwnNames.mockResolvedValue(['My Luma', 'My Bodea']);
         setting('save');
-        const context = createMockHandlerContext();
+        const context = contextWith();
 
         const names = await saveNamesOf(context, [{ datapack: { name: 'Bodea', changes: 'asks' } }]);
 
@@ -257,7 +238,7 @@ describe('saveNamesOf', () => {
     });
 
     it('asks the library nothing when no pack has changes a save could take', async () => {
-        const names = await saveNamesOf(createMockHandlerContext(), [
+        const names = await saveNamesOf(contextWith(), [
             { datapack: { name: 'Bodea' } },
             { datapack: { name: 'Unread', changes: 'unchecked' } },
             {},

@@ -6,6 +6,8 @@
  * sign-in dialog. So each sign-in the delete would ask for is refused instead, with the
  * sentence saying which and what to do, and the step that needed it does not run. The
  * DA.live check is the guard's own, so the refusal falls exactly where the button asks.
+ * The Adobe one is the exception: it refuses the whole delete, because the project's files are the
+ * only record of what is deployed in Adobe (`adobeRefusalBeforeDelete` says why, AB-87).
  * Beside them, the two words a skipped step carries when the delete did ask and the sign-in
  * was declined or did not work.
  *
@@ -30,6 +32,11 @@ export const DA_LIVE_NOT_SIGNED_IN = plain(
 /** Why a delete with nobody to ask skipped the repository. */
 export const GITHUB_NOT_SIGNED_IN = plain(
     'Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.',
+);
+
+/** Why a delete with nobody to ask and no Adobe sign-in did not run at all (AB-87): nothing was deleted. */
+export const ADOBE_NOT_SIGNED_IN = plain(
+    'Not signed in to Adobe, so the API Mesh and integrations could not be removed and nothing was deleted. Sign in to Adobe, then delete again.',
 );
 
 /**
