@@ -577,6 +577,14 @@ one IMS refuses or cannot be asked about, the repository is kept (`kept: true` /
 `stopped` with the sentence to sign in to DA.live and delete again), and `delete_project`
 keeps the project too.
 
+**The site's AEM configuration goes with its repository.** Once a storefront's repository
+is deleted, its AEM Configuration Service record (`/config/{owner}/sites/{repo}.json`, with
+the site's access grants and publish keys) is deleted too, and a re-read confirms it is gone
+(EDS-73). `delete_github_repo` answers it as `siteConfiguration`, and `delete_project` under
+`githubRepo.siteConfiguration`: `{ removed: true }`, or `removed: false` with `summary`, the
+sentence for the user, and `agentDetail` when the service said why. A kept repository keeps
+its record. The Delete window lists anything left this way under the project's row.
+
 **A project's datapack data comes out only when asked.** `delete_project` takes `removeData`, the
 button's "Uninstall Datapack" box (walk F96, 2026-11-09): the data the project's datapack put in
 its Commerce instance, removed FIRST, through the reset's own removal, so a removal that does not

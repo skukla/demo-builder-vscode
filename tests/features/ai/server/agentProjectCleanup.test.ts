@@ -155,6 +155,25 @@ describe("agentCloudOutcome: the agent's answer from the button delete", () => {
         });
     });
 
+    // EDS-73: the agent is told what happened to the site's AEM configuration too.
+    it("carries the site's AEM configuration beside the code, under the repository", () => {
+        const summary = plain("The site's AEM configuration couldn't be deleted.");
+        const rows: CleanupResultItem[] = [{ type: 'github', name: 'acme/site', success: true }];
+
+        const outcome = agentCloudOutcome(
+            storefrontProject(),
+            { siteCode: { removed: 12, failed: [], stillServing: false }, siteConfig: { removed: false, summary } },
+            rows,
+        );
+
+        expect(outcome.githubRepo).toStrictEqual({
+            name: 'acme/site',
+            deleted: true,
+            siteCode: { removed: 12, notRemoved: 0, stillServing: false },
+            siteConfiguration: { removed: false, summary },
+        });
+    });
+
     it('says the pages may still be live, with why, when a sign-in kept the teardown from running', () => {
         const refused = plain('Not signed in to DA.live, so the storefront was not taken down.');
 

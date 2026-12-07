@@ -29,7 +29,7 @@ describe('deleteGitHubRepos', () => {
             ['acme', 'two'],
         ]);
         expect(onRepo.mock.calls).toEqual([['acme/one'], ['acme/two']]);
-        expect(outcome).toEqual({ deleted: ['acme/one', 'acme/two'], failed: [], codeLeft: [], kept: [] });
+        expect(outcome).toEqual({ deleted: ['acme/one', 'acme/two'], failed: [], aemLeft: [], kept: [] });
     });
 
     it('carries on past a failure, and refuses a name that is not owner/repo without calling GitHub', async () => {
@@ -67,7 +67,24 @@ describe('deleteGitHubRepos', () => {
         });
 
         expect(outcome.deleted).toEqual(['acme/left', 'acme/clean']);
-        expect(outcome.codeLeft).toEqual([{ repo: 'acme/left', summary }]);
+        expect(outcome.aemLeft).toEqual([{ repo: 'acme/left', summary }]);
+    });
+
+    // EDS-73: the site's AEM configuration goes with the repository; one left is said too.
+    it("lists a deleted storefront whose AEM configuration may still be there, with the SC's sentence", async () => {
+        const summary = plain("The site's AEM configuration is still there after the delete.");
+        const deleteRepository = jest
+            .fn()
+            .mockResolvedValueOnce({ code: { removed: 40, failed: [], stillServing: false }, siteConfig: { removed: false, summary } })
+            .mockResolvedValueOnce({ code: { removed: 40, failed: [], stillServing: false }, siteConfig: { removed: true } });
+
+        const outcome = await deleteGitHubRepos(['acme/left', 'acme/clean'], {
+            logger: createMockLogger(),
+            deleteRepository,
+        });
+
+        expect(outcome.deleted).toEqual(['acme/left', 'acme/clean']);
+        expect(outcome.aemLeft).toEqual([{ repo: 'acme/left', summary }]);
     });
 
     // Owner, 2026-10-28: with no working DA.live sign-in a storefront is kept, because
@@ -81,13 +98,13 @@ describe('deleteGitHubRepos', () => {
             deleteRepository,
         });
 
-        expect(outcome).toEqual({ deleted: ['acme/notes'], failed: [], codeLeft: [], kept: [{ repo: 'acme/shop', reason }] });
+        expect(outcome).toEqual({ deleted: ['acme/notes'], failed: [], aemLeft: [], kept: [{ repo: 'acme/shop', reason }] });
     });
 });
 
 describe('describeRepoOutcome', () => {
     it('is a success only when everything went, code included', () => {
-        expect(describeRepoOutcome({ deleted: ['a/b', 'a/c'], failed: [], codeLeft: [], kept: [] })).toEqual({
+        expect(describeRepoOutcome({ deleted: ['a/b', 'a/c'], failed: [], aemLeft: [], kept: [] })).toEqual({
             level: 'success',
             message: 'Deleted 2 repositories',
         });
@@ -97,7 +114,7 @@ describe('describeRepoOutcome', () => {
         const outcome = describeRepoOutcome({
             deleted: ['a/b'],
             failed: [],
-            codeLeft: [{ repo: 'a/b', summary: plain('Its code is still on aem.live.') }],
+            aemLeft: [{ repo: 'a/b', summary: plain('Its code is still on aem.live.') }],
             kept: [],
         });
 
@@ -107,12 +124,12 @@ describe('describeRepoOutcome', () => {
 
     it('keeps naming the failures alongside what was deleted', () => {
         expect(
-            describeRepoOutcome({ deleted: ['a/b'], failed: [{ repo: 'a/c', error: 'x' }], codeLeft: [], kept: [] }),
+            describeRepoOutcome({ deleted: ['a/b'], failed: [{ repo: 'a/c', error: 'x' }], aemLeft: [], kept: [] }),
         ).toEqual({ level: 'warning', message: 'Deleted 1, failed 1: a/c' });
     });
 
     it('is an error when nothing was deleted', () => {
-        expect(describeRepoOutcome({ deleted: [], failed: [{ repo: 'a/c', error: 'x' }], codeLeft: [], kept: [] })).toEqual({
+        expect(describeRepoOutcome({ deleted: [], failed: [{ repo: 'a/c', error: 'x' }], aemLeft: [], kept: [] })).toEqual({
             level: 'error',
             message: 'Failed to delete all 1 repositories.',
         });
@@ -127,7 +144,7 @@ describe('describeRepoOutcome — a kept storefront', () => {
             describeRepoOutcome({
                 deleted: ['a/notes'],
                 failed: [],
-                codeLeft: [],
+                aemLeft: [],
                 kept: [{ repo: 'a/shop', reason }, { repo: 'a/other', reason }],
             }),
         ).toEqual({ level: 'warning', message: `Deleted 1. Kept a/shop, a/other. ${reason}` });

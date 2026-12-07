@@ -11,6 +11,7 @@ import type { DeletionServices } from './projectDeletionService.testUtils';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import type { ImsTokenVerdict } from '@/features/eds/services/daLive/daLiveSignInCheck';
+import type { ConfigServiceResult } from '@/features/eds/services/configService/configServiceRequest';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import type { HandlerContext } from '@/types/handlers';
 import type { Project } from '@/types/base';
@@ -76,6 +77,12 @@ export const mockListPublishedPaths = jest.fn();
 export const mockDeleteCode = jest.fn();
 /** IMS's verdict on the DA.live sign-in; a storefront's repository is kept unless `valid`. */
 export const mockCheckDaLiveSignIn = jest.fn(async (_token: string): Promise<ImsTokenVerdict> => 'valid');
+/** The AEM Configuration Service's site record, deleted once the repository is gone (EDS-73). */
+export const mockDeleteSiteRegistration = jest.fn(
+    async (_org: string, _site: string): Promise<ConfigServiceResult> => ({ success: true, statusCode: 204 }),
+);
+/** The re-read that confirms the record is gone: `false` is gone, `undefined` could not tell. */
+export const mockReadSiteRegistered = jest.fn(async (_org: string, _site: string): Promise<boolean | undefined> => false);
 export const SERVICES: DeletionServices = {
     initKeyStore: mockInitKeyStore,
     makeHelix: () => ({
@@ -87,6 +94,10 @@ export const SERVICES: DeletionServices = {
     }),
     /** IMS's verdict on the DA.live token before a storefront's repository goes (EDS-67). */
     checkDaLiveSignIn: mockCheckDaLiveSignIn,
+    makeConfigService: () => ({
+        deleteSiteConfig: mockDeleteSiteRegistration,
+        readSiteRegistered: mockReadSiteRegistered,
+    }),
 };
 
 /** The resources the SC left ticked in the batch's Delete question. */

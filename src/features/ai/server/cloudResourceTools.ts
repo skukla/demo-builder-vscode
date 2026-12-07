@@ -276,7 +276,7 @@ export function registerCloudResourceTools(
             try {
                 // The button's path: a storefront's code on aem.live goes after the repository (EDS-67).
                 const { repoLifecycle, fileOperations } = getGitHubServices(ctx.context.secrets);
-                const { code, kept } = await deleteStorefrontRepository({ owner, repo }, {
+                const { code, siteConfig, kept } = await deleteStorefrontRepository({ owner, repo }, {
                     files: fileOperations,
                     deleteRepository: (o, r) => repoLifecycle.deleteRepository(o, r),
                     tokenProvider: tryCreateDaLiveTokenProvider(ctx.context),
@@ -284,7 +284,13 @@ export function registerCloudResourceTools(
                 });
                 // A storefront with no working DA.live sign-in is kept, so its code can go later.
                 if (kept) return asText({ deleted: false, kept: true, repo: fullName, error: kept }, kept);
-                return asText({ deleted: true, repo: fullName, ...(code ? { siteCode: agentSiteCode(code) } : {}) });
+                return asText({
+                    deleted: true,
+                    repo: fullName,
+                    ...(code ? { siteCode: agentSiteCode(code) } : {}),
+                    // The site's AEM configuration, keyed by the repository just deleted (EDS-73).
+                    ...(siteConfig ? { siteConfiguration: siteConfig } : {}),
+                });
             } catch (err) {
                 const error = err instanceof Error ? err.message : String(err);
                 return asText({ deleted: false, repo: fullName, error }, knownCause(err));

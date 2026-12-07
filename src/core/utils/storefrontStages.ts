@@ -181,6 +181,14 @@ export const STOREFRONT_STAGES = {
         expectation: 'Usually a few minutes',
         detail: 'Removing code from the CDN',
     },
+    // The site's AEM Configuration Service record, once the repository is gone (EDS-73,
+    // `siteRegistrationRemoval.ts`): one DELETE and one re-read. Not yet measured live; two
+    // calls of the kind the other settings steps make in under a second each.
+    removingSiteRegistration: {
+        label: 'Deleting the site configuration',
+        expectation: 'Usually a few seconds',
+        detail: 'Removing the AEM site configuration',
+    },
     removingProjectFiles: {
         label: 'Deleting project files',
         expectation: 'Usually a few seconds',

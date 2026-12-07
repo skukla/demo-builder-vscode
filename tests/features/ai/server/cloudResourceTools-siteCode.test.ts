@@ -90,6 +90,20 @@ describe('delete_github_repo — the code removal it hands the delete to', () =>
         expect(res.siteCode).toStrictEqual({ removed: 8, notRemoved: 1, stillServing: 'unknown', summary });
     });
 
+    // EDS-73: the site's AEM configuration goes with the repository, and the agent is told how.
+    it("says what happened to the site's AEM configuration, with the sentence when it may be left", async () => {
+        const summary = plain("The site's AEM configuration is still there after the delete.");
+        deleteRepo.mockResolvedValue({
+            code: { removed: 9, failed: [], stillServing: false },
+            siteConfig: { removed: false, summary, agentDetail: '500 from admin' },
+        });
+        const { server } = serve();
+
+        const res = await server.call('delete_github_repo', CONFIRMED);
+
+        expect(res.siteConfiguration).toStrictEqual({ removed: false, summary, agentDetail: '500 from admin' });
+    });
+
     // Owner, 2026-10-28: once the repository is gone its code can never be listed for removal.
     it('says the repository was kept, not deleted, when there is no working DA.live sign-in', async () => {
         const kept = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');

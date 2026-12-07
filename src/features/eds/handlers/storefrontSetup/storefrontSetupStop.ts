@@ -19,8 +19,8 @@
 
 import type { StorefrontSetupResult } from './storefrontSetupTypes';
 import { OPERATION_STAGES, detailFor } from '@/core/utils/operationStages';
-import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
-import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
+import type { PlainText } from '@/core/utils/plainText';
+import { whatWasLeft, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { performEdsCleanup } from '@/features/projects-dashboard/services/edsExternalCleanup';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
@@ -100,8 +100,7 @@ export async function removeWhatSetupMade(
         results,
         report,
     );
-    const failed = results.filter((row) => !row.success);
-    const left = failed.map((row) => plainLine`${plainName(row.name)}: ${row.error ?? plain('not removed')}`);
+    const left = whatWasLeft(results);
     if (outcome.stopped && !left.some((line) => line.endsWith(outcome.stopped ?? ''))) {
         left.push(outcome.stopped);
     }

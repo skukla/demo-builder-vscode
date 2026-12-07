@@ -130,6 +130,23 @@ jest.mock('@/features/eds/services/daLive/daLiveConfigService', () => ({
 }));
 
 /**
+ * The PRODUCTION Configuration Service default (EDS-73), so a delete handed no `services`
+ * never reaches admin.hlx.page. The record is gone on the re-read by default.
+ */
+export const mockDefaultDeleteSiteRegistration = jest.fn().mockResolvedValue({ success: true, statusCode: 204 });
+export const mockDefaultReadSiteRegistered = jest.fn().mockResolvedValue(false);
+jest.mock('@/features/eds/services/configService/configurationService', () => ({
+    ConfigurationService: class {
+        deleteSiteConfig(...a: unknown[]) {
+            return mockDefaultDeleteSiteRegistration(...a);
+        }
+        readSiteRegistered(...a: unknown[]) {
+            return mockDefaultReadSiteRegistered(...a);
+        }
+    },
+}));
+
+/**
  * The PRODUCTION Helix default, so a call that passes no `services` is testable.
  * Without it, a delete handed no `services` would construct a real HelixService
  * and call its real static key-store init.

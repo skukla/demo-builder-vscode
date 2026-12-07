@@ -16,7 +16,9 @@
  *   2. delete the repository (the caller's own delete, handed in), only once the DA.live
  *      sign-in step 3 needs is known to work;
  *   3. delete each file from the code bus, a few at a time;
- *   4. ask aem.live for `scripts/aem.js`, past the CDN cache, and say whether it answers.
+ *   4. ask aem.live for `scripts/aem.js`, past the CDN cache, and say whether it answers;
+ *   5. delete the site's AEM Configuration Service record, keyed by the repository just
+ *      deleted, and confirm by a re-read that it is gone (`siteRegistrationRemoval.ts`, EDS-73).
  *
  * Why 3 follows 2: measured 2026-10-28, a DELETE with the DA.live IMS Bearer AFTER the
  * repository was gone answered 204 and the live URL then answered 404, while an
@@ -42,6 +44,7 @@
 
 import { hlxIgnored, parseHlxIgnore } from './hlxIgnore';
 import { checkLiveStatus } from './liveStatusCheck';
+import { removeSiteRegistration, type MakeConfigService, type SiteRegistrationRemoval } from './siteRegistrationRemoval';
 import { aemLiveBaseUrl } from './storefrontProbe';
 import type { DaLiveTokenProvider } from './storefrontTeardown';
 import type { LiveStatusCheck } from './storefrontUnpublish';
@@ -93,6 +96,11 @@ export interface StorefrontRepoDeletion {
     /** What happened to the site's code; undefined when the repository was not a storefront. */
     code?: CodeRemovalResult;
     /**
+     * What happened to the site's AEM Configuration Service record (EDS-73); undefined when
+     * the repository was not a storefront.
+     */
+    siteConfig?: SiteRegistrationRemoval;
+    /**
      * Set when the repository was NOT deleted, because there was no working DA.live
      * sign-in to remove its site code with: the SC's sentence. Nothing was changed.
      */
@@ -117,6 +125,8 @@ export interface StorefrontRepoDeletionDeps {
     checkLive?: LiveStatusCheck;
     /** Whether IMS accepts the DA.live token; defaults to IMS's validate_token. */
     checkSignIn?: (token: string) => Promise<ImsTokenVerdict>;
+    /** Injectable for tests; defaults to the real Configuration Service (EDS-73). */
+    makeConfigService?: MakeConfigService;
     /** The step as it starts, for a caller narrating progress. */
     onStep?: (step: string) => void;
     /** The line under the step: how many code files are done, "120 of 480 files". */
@@ -279,12 +289,13 @@ export async function deleteStorefrontRepository(
 
     deps.onStep?.(OPERATION_STAGES.removingSiteCode.label);
     const checkLive = deps.checkLive ?? checkLiveStatus;
+    const tokenProvider: DaLiveTokenProvider = { getAccessToken: () => usableToken(deps.tokenProvider) };
     if (!listed) {
         logger.warn(`[Code Removal] ${owner}/${repo}: ${NOT_LISTED}`);
-        return { code: { removed: 0, failed: [], stillServing: await stillServes(owner, repo, checkLive), summary: NOT_LISTED } };
+        const code = { removed: 0, failed: [], stillServing: await stillServes(owner, repo, checkLive), summary: NOT_LISTED };
+        return { code, siteConfig: await removeRecord(target, tokenProvider, deps) };
     }
 
-    const tokenProvider: DaLiveTokenProvider = { getAccessToken: () => usableToken(deps.tokenProvider) };
     const helix = (deps.makeHelix ?? ((l, tp) => new HelixService(l, undefined, tp)))(logger, tokenProvider);
     const failed = await removeCodePaths(owner, repo, paths, helix, deps);
     const stillServing = await stillServes(owner, repo, checkLive);
@@ -295,5 +306,16 @@ export async function deleteStorefrontRepository(
     );
     return {
         code: { removed: paths.length - failed.length, failed, stillServing, ...(summary ? { summary } : {}) },
+        siteConfig: await removeRecord(target, tokenProvider, deps),
     };
+}
+
+/** The site's Configuration Service record, after its code: keyed by the repository just deleted. */
+function removeRecord(
+    target: { owner: string; repo: string },
+    tokenProvider: DaLiveTokenProvider,
+    deps: StorefrontRepoDeletionDeps,
+): Promise<SiteRegistrationRemoval> {
+    deps.onStep?.(OPERATION_STAGES.removingSiteRegistration.label);
+    return removeSiteRegistration(target, { tokenProvider, logger: deps.logger, makeConfigService: deps.makeConfigService });
 }

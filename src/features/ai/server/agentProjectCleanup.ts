@@ -25,6 +25,7 @@ import {
     type CleanupResultItem,
     type EdsProjectMetadata,
 } from '@/features/eds/services/resourceCleanupHelpers';
+import type { SiteRegistrationRemoval } from '@/features/eds/services/storefront/siteRegistrationRemoval';
 import type { CodeRemovalResult } from '@/features/eds/services/storefront/storefrontCodeRemoval';
 import type { StorefrontTeardownResult } from '@/features/eds/services/storefront/storefrontTeardown';
 import type { ProjectDeleteRun } from '@/features/projects-dashboard/services/projectDeletionService';
@@ -82,8 +83,19 @@ export interface CloudCleanupOutcome {
      * pages down (EDS-65).
      */
     stopped?: string;
-    /** `siteCode` is set for a storefront's repository: what happened to its code on aem.live. */
-    githubRepo?: { name: string; deleted: boolean; error?: string; agentDetail?: string; siteCode?: AgentSiteCode };
+    /**
+     * `siteCode` and `siteConfiguration` are set for a storefront's repository: what happened
+     * to its code on aem.live, and to its AEM configuration.
+     */
+    githubRepo?: {
+        name: string;
+        deleted: boolean;
+        error?: string;
+        agentDetail?: string;
+        siteCode?: AgentSiteCode;
+        /** The removal's own answer, which is already words and no ids (EDS-73). */
+        siteConfiguration?: SiteRegistrationRemoval;
+    };
     daLiveSite?: {
         name: string;
         contentDeleted: boolean;
@@ -181,12 +193,13 @@ function daLiveSiteOutcome(
     };
 }
 
-/** The repository's outcome, and what happened to its code on aem.live when it went. */
+/** The repository's outcome, and what happened to its code on aem.live and its AEM configuration when it went. */
 function githubRepoOutcome(
     metadata: EdsProjectMetadata,
-    code: CodeRemovalResult | undefined,
+    run: Pick<ProjectDeleteRun, 'siteCode' | 'siteConfig'>,
     results: CleanupResultItem[],
 ): CloudCleanupOutcome['githubRepo'] {
+    const { siteCode: code, siteConfig } = run;
     if (!metadata.githubRepo) return undefined;
     const row = rowOf(results, 'github', metadata.githubRepo);
     if (!row) return undefined;
@@ -196,6 +209,7 @@ function githubRepoOutcome(
         ...(row.error ? { error: row.error } : {}),
         ...(row.agentDetail ? { agentDetail: row.agentDetail } : {}),
         ...(row.success && code ? { siteCode: agentSiteCode(code) } : {}),
+        ...(row.success && siteConfig ? { siteConfiguration: siteConfig } : {}),
     };
 }
 
@@ -213,7 +227,7 @@ export function agentCloudOutcome(project: Project, run: ProjectDeleteRun, resul
     if (!metadata) return {};
     const outcome: CloudCleanupOutcome = {};
     const daLiveSite = daLiveSiteOutcome(metadata, run.storefront, results);
-    const githubRepo = githubRepoOutcome(metadata, run.siteCode, results);
+    const githubRepo = githubRepoOutcome(metadata, run, results);
     const stoppedOnline = run.stopped !== undefined && (run.storefront?.stopped === run.stopped || githubRepo?.error === run.stopped);
     if (stoppedOnline) outcome.stopped = run.stopped;
     if (githubRepo) outcome.githubRepo = githubRepo;

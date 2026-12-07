@@ -185,11 +185,12 @@ export class ConfigurationService {
     /**
      * Delete a site's configuration from the Configuration Service.
      *
-     * Removes the entire site config entry. Should be called during
-     * project cleanup, before deleting the GitHub repo.
+     * Removes the entire site config entry, with its access grants and publish keys.
+     * Called by `updateSiteConfig` before it re-registers, and by a storefront's
+     * repository delete after the repository is gone (`siteRegistrationRemoval.ts`, EDS-73).
      *
-     * @param org - DA.live org name (Configuration Service lookup key)
-     * @param site - DA.live site name
+     * @param org - the lookup key's org: the GitHub owner (`buildSiteConfigParams`)
+     * @param site - the lookup key's site: the GitHub repository
      * @returns Result with success/error status
      */
     async deleteSiteConfig(org: string, site: string): Promise<ConfigServiceResult> {
@@ -198,6 +199,32 @@ export class ConfigurationService {
         this.logger.info(`[ConfigService] Deleting site config: ${org}/${site}`);
 
         return requestConfigService(this.tokenProvider, this.logger, 'DELETE', url);
+    }
+
+    /**
+     * Whether the site is registered: `false` only on a 404, `undefined` when it could
+     * not be told (a refusal, a server error, a failed request). The re-read that
+     * confirms a delete (EDS-73), since this service can answer success for a write
+     * that did not take effect.
+     */
+    async readSiteRegistered(org: string, site: string): Promise<boolean | undefined> {
+        try {
+            const token = await getImsToken(this.tokenProvider);
+            const response = await fetch(siteConfigUrl(org, site), {
+                method: 'GET',
+                headers: { Authorization: `Bearer ${token}` },
+                signal: AbortSignal.timeout(TIMEOUTS.NORMAL),
+            });
+            if (response.ok) return true;
+            if (response.status === 404) return false;
+            this.logger.debug(`[ConfigService] Registration read for ${org}/${site} -> ${response.status}`);
+            return undefined;
+        } catch (error) {
+            this.logger.debug(
+                `[ConfigService] Registration read for ${org}/${site} failed: ${(error as Error).message}`,
+            );
+            return undefined;
+        }
     }
 
     /**
