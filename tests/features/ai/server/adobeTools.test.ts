@@ -293,6 +293,44 @@ describe('registerAdobeTools', () => {
         expect(seenContext).toMatchObject({ orgId: 'org-1', projectId: 'proj-1' });
     });
 
+    // AI-92: getWorkspaces runs its OWN inner withOrgContext from the ids it is
+    // handed, falling back to the auth cache's project (the last `aio console`
+    // selection). The outer env alone lost to that, so it listed another
+    // project's workspaces. Assert the ARGUMENT: the outer context passed either way.
+    it('list_workspaces hands the stored org and project to getWorkspaces', async () => {
+        const auth = makeAuth();
+        const server = fakeServer();
+        registerAdobeTools(server, ctxFactoryWith(auth));
+        setAdobeTarget({ orgId: 'org-1', projectId: 'proj-1', workspaceId: 'ws-x' });
+
+        await server.call('list_workspaces');
+
+        expect(auth.getWorkspaces).toHaveBeenCalledWith({ orgId: 'org-1', projectId: 'proj-1' });
+    });
+
+    it('list_workspaces asks for a project when only an org is selected, rather than read the cached one', async () => {
+        const auth = makeAuth();
+        const server = fakeServer();
+        registerAdobeTools(server, ctxFactoryWith(auth));
+        setAdobeTarget({ orgId: 'org-2' });
+
+        const res = await server.call('list_workspaces');
+
+        expect(res.error).toMatch(/select_project first/);
+        expect(auth.getWorkspaces).not.toHaveBeenCalled();
+    });
+
+    it('select_workspace checks the id against the stored project, by argument', async () => {
+        const auth = makeAuth();
+        const server = fakeServer();
+        registerAdobeTools(server, ctxFactoryWith(auth));
+        setAdobeTarget({ orgId: 'org-1', projectId: 'proj-1' });
+
+        await server.call('select_workspace', { workspaceId: 'ws-1' });
+
+        expect(auth.getWorkspaces).toHaveBeenCalledWith({ orgId: 'org-1', projectId: 'proj-1' });
+    });
+
     it('list_workspaces answers a diagnosis, not a bare 404, when the selected project is gone', async () => {
         // Watched live 2026-08-27: the persisted Console project had been
         // deleted, getWorkspaces threw a raw 404, and the agent had to diagnose
@@ -343,6 +381,7 @@ describe('registerAdobeTools', () => {
         await server.call('list_workspaces');
 
         expect(seenContext).toBeUndefined();
+        expect(auth.getWorkspaces).toHaveBeenCalledWith(undefined);
     });
 
     it('two sequential select_* calls accumulate into one shared stored target', async () => {
