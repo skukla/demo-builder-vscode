@@ -145,6 +145,35 @@ describe('apply_updates — a library the project no longer selects (EDS-118)', 
         expect(applyMock).not.toHaveBeenCalled();
     });
 
+    // EDS-124: the removal ran before the updater and outside its count, so this said 0.
+    it('counts the removed library in applied', async () => {
+        const out = await call({ confirm: true });
+
+        expect(out.applied).toBe(1);
+    });
+
+    it('counts a library, not its lines: a block list left unrefreshed adds none', async () => {
+        removeMock.mockResolvedValueOnce([
+            { level: 'info', text: plain('Removed 1 block of Isle5 Block Collection.') },
+            { level: 'warning', text: plain('The DA.live block list was not refreshed.') },
+        ]);
+
+        const out = await call({ confirm: true });
+
+        expect(out.applied).toBe(1);
+    });
+
+    it('does not count a removal that failed', async () => {
+        removeMock.mockResolvedValueOnce([
+            { level: 'error', text: plain('Failed to remove Isle5 Block Collection.') },
+        ]);
+
+        const out = await call({ confirm: true });
+
+        expect(out.applied).toBe(0);
+        expect(out.failed).toBe(1);
+    });
+
     it('drops an update of the library it just removed, which would put its blocks back', async () => {
         const update = { project, library: ISLE5, latestCommit: 'def' };
         (computeProjectUpdateSelections as jest.Mock).mockResolvedValue({

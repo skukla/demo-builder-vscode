@@ -277,15 +277,18 @@ export function registerApplyUpdatesTool(
             // A clash at the TOP, before the counts: until 2026-10-30 it sat only under
             // categories.<template|boilerplate>.clashes, and an agent read the run as done.
             const stopped = stoppedUpdates(result);
-            const removedOk = removed.filter((line) => line.level !== 'error').length;
+            // One line per library, plus one when the block list was not refreshed: count libraries.
+            const removalsFailed = removed.filter((line) => line.level === 'error').length;
+            const removedOk = removals.length - removalsFailed;
             const why = whyNothingApplied(result, stopped, removedOk);
             const nothing = why ? (removed.find((line) => line.level === 'error')?.text ?? why) : undefined;
             return asText({
                 ...(stopped.length > 0 ? { stopped, message: describeStopped(stopped) } : {}),
                 // Read as a failure by the window, which said "done" without it (AI-91).
                 ...(nothing ? { success: false } : {}),
-                applied: result.totalApplied,
-                failed: result.totalFailed,
+                // The removals ran before the updater, outside its count (EDS-124).
+                applied: result.totalApplied + removedOk,
+                failed: result.totalFailed + removalsFailed,
                 ...(remaining === undefined ? {} : { remaining }),
                 categories: {
                     forkSync: result.forkSync,
