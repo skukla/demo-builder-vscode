@@ -34,3 +34,23 @@ the API Mesh and Integrations", that undeploys through the existing remove paths
 delete with `meshDeployLock`, `appBuilderRemoveRun` per integration). Kept, and said so, when
 another local project uses the same workspace (the `sharedOnlineOf` pattern in
 `sharedRepoProjects.ts`). The agent's `delete_project` gets it through `runProjectDelete`.
+
+## Still true, and waiting on the owner (checked 2026-12-07)
+
+Re-read on 2026-12-07 at f1603a7e1: `runProjectDelete` still makes no mesh, undeploy or App
+Builder call. Not built, because three choices belong to the owner. The one removal door
+for an integration is `removeWithCleanup` (`src/features/dashboard/handlers/appBuilderComponentRemove.ts`).
+It is handler-layer, so it would be handed into `runProjectDelete` by its two callers,
+`projectsBatchHandlers` and the agent's `delete_project`. It needs an Adobe sign-in. It may
+undo an ERP store setup in Commerce. It can stop part way.
+
+1. **If removing an integration stops, is the project kept?** Recommended: yes. Keep the
+   project and its files, and list what was left, as a stopped datapack removal does today
+   (EDS-65). Deleting the files would lose the only record of what is still deployed.
+2. **The Adobe sign-in during a delete, and its order.** Recommended: ask for it the way the
+   GitHub sign-in is asked for, and refuse the Adobe row when nobody can be asked (the agent
+   with no window). Run the Adobe side AFTER the storefront side: a forced Adobe sign-in
+   cancels the DA.live sign-in the storefront delete needs.
+3. **The default.** Recommended: the new row, "Remove the API Mesh and Integrations", is
+   ticked by default. It is kept, and the window says so, when another local project uses
+   the same Adobe workspace.
