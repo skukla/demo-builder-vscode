@@ -14,7 +14,13 @@
  *    (signed in, the org, the App Builder permission) is checked before anything runs, so a
  *    refusal there deletes nothing.
  * 3. Ticked by default. Kept, and said so, when another local project uses the same Adobe
- *    workspace: its mesh and integrations are that project's too.
+ *    workspace: its mesh and integrations are that project's too. The workspace is each one's
+ *    own: since AB-23 an integration added on its own has a workspace of its own
+ *    (`componentWorkspace.ts`), shared only by a project that records it.
+ *
+ * A later answer (7 December): a storefront the delete leaves (the SC kept it, or its deletion did
+ * not go through) is republished without what was removed, as Remove does; one the delete took
+ * down is not. A mesh the demo needs is then said to be needed, in the removal's own note.
  *
  * @module features/projects-dashboard/services/adobeDeploymentRemoval
  */
@@ -44,11 +50,15 @@ export interface AdobeRemovalDoor {
     isSignedIn(): Promise<boolean>;
     /** The App Builder guard chain: the sign-in (asked for when needed), the org, the permission. */
     guard(project: Project): Promise<{ error: PlainText } | undefined>;
-    /** Remove one mesh or integration as the Integrations screen's Remove does, for a project being deleted. */
+    /**
+     * Remove one mesh or integration as the Integrations screen's Remove does, for a project being
+     * deleted. `storefrontGoing`: the delete took the storefront down, so it is not republished.
+     */
     remove(
         project: Project,
         id: string,
-        report: (stage: string, step?: string) => void
+        report: (stage: string, step?: string) => void,
+        options: { storefrontGoing: boolean }
     ): Promise<AdobeRemovalResult>;
 }
 
@@ -78,7 +88,7 @@ interface AdobeDeployment {
 const API_MESH = 'API Mesh';
 
 /**
- * Every mesh and integration the project has, integrations first and the mesh last, as their
+ * Every mesh and integration the project has, in record order with the mesh last, as their
  * records name them. Empty when it has none, and the delete offers nothing.
  */
 export function adobeDeploymentsOf(project: Project): AdobeDeployment[] {
@@ -93,34 +103,80 @@ export function adobeDeploymentsOf(project: Project): AdobeDeployment[] {
     );
 }
 
+/** The Adobe workspace one mesh or integration is in: its own since AB-23, else the project's. */
+function workspaceOf(project: Project, id: string): string | undefined {
+    return project.appBuilderComponents?.[id]?.workspace?.id ?? project.adobe?.workspace;
+}
+
+/** Every Adobe workspace a project uses: its own and each of its meshes' and integrations'. */
+function workspacesOf(project: Project): Set<string> {
+    const own = Object.values(project.appBuilderComponents ?? {}).map((state) => state.workspace?.id);
+    return new Set([project.adobe?.workspace, ...own].filter((w): w is string => Boolean(w)));
+}
+
+/** One deployment's identity across projects: the workspace it is in, and its id there. None without a workspace. */
+function deploymentKey(project: Project, id: string): string | undefined {
+    const workspace = workspaceOf(project, id);
+    return workspace === undefined ? undefined : `${workspace}/${id}`;
+}
+
+/** Every deployment's identity a project records. */
+function deploymentKeysOf(project: Project): Set<string | undefined> {
+    return new Set(Object.keys(project.appBuilderComponents ?? {}).map((id) => deploymentKey(project, id)));
+}
+
+/** Some of a project's meshes and integrations other projects have too, and those projects' names. */
+export interface SharedDeployments {
+    names: string[];
+    /** The project's own ids of those shared. */
+    ids: ReadonlySet<string>;
+}
+
+/** The projects at these paths, those that load. */
+async function loadAll(stateManager: StateManager, paths: readonly string[]): Promise<Project[]> {
+    const loaded = await Promise.all(paths.map((path) => stateManager.loadProjectFromPath(path, () => [])));
+    return loaded.filter((other): other is Project => Boolean(other));
+}
+
+/** Of the project's meshes and integrations, those `matches` says another project has, with their names. */
+function sharedWith(
+    project: Project,
+    others: readonly Project[],
+    matches: (other: Project, id: string) => boolean,
+): SharedDeployments | undefined {
+    const ids = new Set<string>();
+    const sharing = others.filter((other) => {
+        const shared = adobeDeploymentsOf(project).filter((d) => matches(other, d.id));
+        shared.forEach((d) => ids.add(d.id));
+        return shared.length > 0;
+    });
+    return sharing.length > 0 ? { names: sharing.map((other) => getProjectDisplayName(other)), ids } : undefined;
+}
+
 /**
- * The other local projects that use the project's Adobe workspace: its mesh and integrations are
- * theirs too, so a delete keeps them.
+ * The other local projects that use the Adobe workspace one of the project's meshes or integrations
+ * is in: those are theirs too, so a delete keeps them. One in a workspace of its own nobody else uses
+ * is the project's alone, and goes.
  *
  * @param stateManager - where the local projects are read from (never saved)
  * @param project - the project being deleted
  * @param going - the projects being deleted with it, which do not count (the project's own path included)
- * @returns their names, as their cards name them
+ * @returns their names, as their cards name them, and the ids kept for them; undefined when none
  */
 export async function otherProjectsOnWorkspace(
     stateManager: StateManager,
     project: Project,
     going: readonly string[],
-): Promise<string[]> {
-    const workspace = project.adobe?.workspace;
-    if (!workspace) return [];
-    const others = (await stateManager.getAllProjects()).filter(
-        (summary) => !going.includes(summary.path),
-    );
-    const loaded = await Promise.all(
-        others.map((summary) => stateManager.loadProjectFromPath(summary.path, () => [])),
-    );
-    return loaded
-        .filter((other): other is Project => other?.adobe?.workspace === workspace)
-        .map((other) => getProjectDisplayName(other));
+): Promise<SharedDeployments | undefined> {
+    const others = (await stateManager.getAllProjects()).filter((summary) => !going.includes(summary.path));
+    const loaded = await loadAll(stateManager, others.map((summary) => summary.path));
+    return sharedWith(project, loaded, (other, id) => {
+        const workspace = workspaceOf(project, id);
+        return workspace !== undefined && workspacesOf(other).has(workspace);
+    });
 }
 
-/** What a batch's later projects on the same workspace have too: theirs to remove, by id. */
+/** What stays for others to remove or keep: the ids, and why, said on the row. */
 export interface KeptForLater {
     ids: ReadonlySet<string>;
     /** Why they stay, said on the row. */
@@ -128,29 +184,27 @@ export interface KeptForLater {
 }
 
 /**
- * The projects a batch deletes after this one, on the same Adobe workspace (AB-87): the meshes and
- * integrations they also record are theirs to remove, so this delete leaves them. A later one
- * that stops then still records something real, and nothing is removed twice.
+ * The projects a batch deletes after this one that record the same deployments (AB-87): the same id
+ * in the same Adobe workspace. Those are theirs to remove, so this delete leaves them. A later one
+ * that stops then still records something real, and nothing is removed twice. The same id in
+ * another workspace is another deployment, and this delete removes its own.
  *
  * @param stateManager - where the projects are read from (never saved)
  * @param project - the project being deleted now
  * @param later - the paths the batch deletes after it
- * @returns their names and every id they record, or undefined when none shares the workspace
+ * @returns their names and this project's ids they record too, or undefined when none does
  */
 export async function laterOnWorkspace(
     stateManager: StateManager,
     project: Project,
     later: readonly string[],
-): Promise<{ names: string[]; ids: ReadonlySet<string> } | undefined> {
-    const workspace = project.adobe?.workspace;
-    if (!workspace || later.length === 0) return undefined;
-    const loaded = await Promise.all(later.map((path) => stateManager.loadProjectFromPath(path, () => [])));
-    const sharing = loaded.filter((other): other is Project => other?.adobe?.workspace === workspace);
-    if (sharing.length === 0) return undefined;
-    return {
-        names: sharing.map((other) => getProjectDisplayName(other)),
-        ids: new Set(sharing.flatMap((other) => Object.keys(other.appBuilderComponents ?? {}))),
-    };
+): Promise<SharedDeployments | undefined> {
+    if (later.length === 0) return undefined;
+    const loaded = await loadAll(stateManager, later);
+    return sharedWith(project, loaded, (other, id) => {
+        const key = deploymentKey(project, id);
+        return key !== undefined && deploymentKeysOf(other).has(key);
+    });
 }
 
 /**
@@ -210,13 +264,15 @@ function stopAt(
  * @param options.nobodyToAsk - refuse the sign-in rather than ask for it
  * @param options.report - the delete's step reporter, with the step's name
  * @param options.keep - those a later project in the batch removes instead, left alone here
+ * @param options.storefrontGoing - the delete took the storefront down; else each removal
+ *   republishes it, as Remove does (owner, 2026-12-07)
  */
 export async function removeAdobeDeployments(
     door: AdobeRemovalDoor,
     project: Project,
-    options: { nobodyToAsk: boolean; report: (step?: string) => void; keep?: KeptForLater },
+    options: { nobodyToAsk: boolean; report: (step?: string) => void; keep?: KeptForLater; storefrontGoing: boolean },
 ): Promise<AdobeRemoval> {
-    const { nobodyToAsk, report, keep } = options;
+    const { nobodyToAsk, report, keep, storefrontGoing } = options;
     const targetsOf = (p: Project) => adobeDeploymentsOf(p).filter((d) => !keep?.ids.has(d.id));
     const names = targetsOf(project).map((d) => d.name);
     report('Your Adobe sign-in');
@@ -229,23 +285,33 @@ export async function removeAdobeDeployments(
             [],
             names,
         );
-    const removed = await removeEach(door, project, { report, targetsOf });
-    return keep && !removed.stopped ? { ...removed, kept: keep.kept } : removed;
+    const removed = await removeEach(door, project, { report, targetsOf, storefrontGoing });
+    if (!keep || removed.stopped) return removed;
+    // What was kept is still in Adobe, and said as `left` beside why.
+    const stayed = adobeDeploymentsOf(project).filter((d) => keep.ids.has(d.id)).map((d) => d.name);
+    return { ...removed, left: [...removed.left, ...stayed], kept: keep.kept };
 }
 
 /** The removals themselves, once the guards have passed: each of `targetsOf`, read again each turn. */
 async function removeEach(
     door: AdobeRemovalDoor,
     project: Project,
-    { report, targetsOf }: { report: (step?: string) => void; targetsOf: (p: Project) => AdobeDeployment[] },
+    { report, targetsOf, storefrontGoing }: {
+        report: (step?: string) => void;
+        targetsOf: (p: Project) => AdobeDeployment[];
+        storefrontGoing: boolean;
+    },
 ): Promise<AdobeRemoval> {
     const all = targetsOf(project);
     const warnings: PlainText[] = [];
     for (let target = all[0]; target; target = targetsOf(project)[0]) {
         const { id, name } = target;
         report(name);
-        const result = await door.remove(project, id, (stage, step) =>
-            report(`${name}: ${step ?? stage}`),
+        const result = await door.remove(
+            project,
+            id,
+            (stage, step) => report(`${name}: ${step ?? stage}`),
+            { storefrontGoing },
         );
         const still = targetsOf(project);
         // A removal that answered success but left the record would come round again forever.

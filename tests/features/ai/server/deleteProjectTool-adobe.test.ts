@@ -77,9 +77,23 @@ describe('delete_project and the API Mesh and integrations', () => {
         expect(mockRemove).toHaveBeenCalledWith(
             expect.objectContaining({ name: 'acme-demo' }),
             'commerce-mesh',
-            expect.any(Function)
+            expect.any(Function),
+            // No Edge Delivery storefront: a frontend in the project's folder goes with the files.
+            { storefrontGoing: true }
         );
         expect(res).toMatchObject({ deleted: true, adobe: { removed: ['API Mesh'], left: [] } });
+    });
+
+    it("hands the agent the removal's note that the storefront will not work without the mesh", async () => {
+        const note = plain("This demo needs the API Mesh. Without it, the storefront won't work.");
+        mockRemove.mockImplementation(async (project: Project, id: string) => {
+            delete project.appBuilderComponents?.[id];
+            return { success: true, warnings: [note] };
+        });
+
+        const res = await call();
+
+        expect(res).toMatchObject({ deleted: true, adobe: { removed: ['API Mesh'], warnings: [note] } });
     });
 
     it('keeps them with removeAdobe:false, handing the delete no removal', async () => {

@@ -153,11 +153,12 @@ export interface RemoveOptions {
     /** The pair's removal already ran this system's clean-up (internal). */
     cleanedUp?: boolean;
     /**
-     * The project itself is being deleted (AB-87): its AI bundle is not refreshed and its
-     * storefront is not republished, since both go with the project, and the storefront's
-     * repository and site may already be gone.
+     * A project delete took the storefront down in the same run (AB-87, owner 2026-12-07): there
+     * is nothing left to republish. A delete that leaves the storefront does not set it, so the
+     * storefront is republished as for any Remove. The AI bundle is refreshed either way (local
+     * files only), so a delete that stops keeps a current one.
      */
-    projectGoing?: boolean;
+    storefrontGoing?: boolean;
 }
 
 /**
@@ -275,8 +276,8 @@ async function readDeclaredRuntime(componentPath: string): Promise<DeclaredRunti
  * secret settings (nothing reads them again, and a secret left in SecretStorage is one
  * nobody owns, PL-64); the AI bundle drops what
  * it no longer needs (remove the last App Builder component and its skills used to stay
- * forever); and a component that provided the storefront's var earns a republish. A removal
- * during a project delete does neither (`projectGoing`).
+ * forever); and a component that provided the storefront's var earns a republish, unless a
+ * project delete took the storefront down (`storefrontGoing`).
  */
 async function tidyAfterClear(
     project: Project,
@@ -289,9 +290,8 @@ async function tidyAfterClear(
     if (removedEntry && deps.forgetSecrets) {
         await deps.forgetSecrets(project, removedEntry);
     }
-    if (options.projectGoing) return;
     await refreshBundleQuietly(cleared, deps, 'remove');
-    if (provided) {
+    if (provided && !options.storefrontGoing) {
         await deps.republishStorefront({
             project: cleared,
             secrets: deps.secrets,

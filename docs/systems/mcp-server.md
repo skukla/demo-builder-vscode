@@ -592,10 +592,15 @@ one is removed through the Integrations screen's own Remove (`removeWithCleanup`
 `projectDeleteAdobeDoor`), AFTER the storefront, because a forced Adobe sign-in cancels the DA.live
 sign-in the storefront part needs. With nobody to ask, Adobe must already be signed in; the org and
 the App Builder permission are checked too, and a refusal from any of them is known before anything
-runs, so the call answers `deleted: false` and deletes nothing. When another local project uses the
-same Adobe workspace they are kept, and `adobe.kept` says which project. A removal that stops keeps
+runs, so the call answers `deleted: false` and deletes nothing. Each one in an Adobe workspace
+another local project uses is kept: `adobe.kept` says which project, and `adobe.left` lists what
+stayed (a mesh or integration in a workspace of its own still goes). A removal that stops keeps
 the project (`deleted: false`), and `adobe.left` names what is still in Adobe. The answer's `adobe`
 carries `removed`, `left`, and `warnings` for what a removal that went through could not clean up.
+An Edge Delivery storefront the same call did not take down (its repository and DA.live site kept,
+or their deletion did not go through) is republished without what was removed, as Remove does (owner,
+2026-12-07); when the demo needs the API Mesh, `warnings` then says the storefront won't work
+without it.
 
 **A project's datapack data comes out only when asked.** `delete_project` takes `removeData`, the
 button's "Uninstall Datapack" box (walk F96, 2026-11-09): the data the project's datapack put in

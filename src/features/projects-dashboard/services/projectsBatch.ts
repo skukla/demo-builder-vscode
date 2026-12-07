@@ -119,14 +119,18 @@ async function datapackOf(context: HandlerContext, project: Project, held: NonNu
 
 /**
  * "Remove the API Mesh and Integrations", when the project has any: ticked to start under every
- * setting that offers boxes (AB-87, owner 2026-12-07), and kept, with no box, when a project not in
- * the batch uses the same Adobe workspace.
+ * setting that offers boxes (AB-87, owner 2026-12-07). Kept, with no box, when a project not in the
+ * batch uses the Adobe workspace each one is in; when only some are, the box names the rest.
  */
 async function adobeOptionOf(context: HandlerContext, project: Project, going: readonly string[]): Promise<BatchAdobeOption | undefined> {
-    const names = adobeDeploymentsOf(project).map((d) => d.name);
-    if (names.length === 0) return undefined;
-    const keptFor = await otherProjectsOnWorkspace(context.stateManager, project, going);
-    return { name: names.join(', '), ticked: true, ...(keptFor.length > 0 ? { keptFor } : {}) };
+    const deployments = adobeDeploymentsOf(project);
+    if (deployments.length === 0) return undefined;
+    const shared = await otherProjectsOnWorkspace(context.stateManager, project, going);
+    const removable = deployments.filter((d) => !shared?.ids.has(d.id));
+    if (shared && removable.length === 0) {
+        return { name: deployments.map((d) => d.name).join(', '), ticked: true, keptFor: shared.names };
+    }
+    return { name: removable.map((d) => d.name).join(', '), ticked: true };
 }
 
 /**

@@ -1,7 +1,8 @@
 /**
- * A removal while the project itself is being deleted (AB-87): the mesh still comes down in
- * Adobe, but the project's storefront is not republished and its AI bundle is not refreshed,
- * since both go with the project and the storefront may already be gone.
+ * A removal during a project delete that also deletes the storefront (AB-87, owner 2026-12-07):
+ * the mesh still comes down in Adobe, but the storefront is not republished, since it is gone.
+ * The AI bundle is still refreshed, so a delete that stops keeps a current one. A delete that
+ * keeps the storefront republishes it, as Remove on the Integrations screen does.
  */
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
@@ -47,13 +48,13 @@ function meshProject(): Project {
     });
 }
 
-describe('removeAppBuilderComponent with projectGoing', () => {
+describe('removeAppBuilderComponent with storefrontGoing', () => {
     it('deletes the mesh in Adobe and clears its record', async () => {
         const project = meshProject();
         const deps = createDeps();
 
         const result = await removeAppBuilderComponent(project, 'commerce-mesh', deps, {
-            projectGoing: true,
+            storefrontGoing: true,
         });
 
         expect(result.success).toBe(true);
@@ -64,18 +65,18 @@ describe('removeAppBuilderComponent with projectGoing', () => {
         expect(project.appBuilderComponents?.['commerce-mesh']).toBeUndefined();
     });
 
-    it('does not republish the storefront or refresh the AI bundle', async () => {
+    it('does not republish the storefront, and still refreshes the AI bundle', async () => {
         const deps = createDeps();
 
         await removeAppBuilderComponent(meshProject(), 'commerce-mesh', deps, {
-            projectGoing: true,
+            storefrontGoing: true,
         });
 
         expect(deps.republishStorefront).not.toHaveBeenCalled();
-        expect(deps.refreshAiBundle).not.toHaveBeenCalled();
+        expect(deps.refreshAiBundle).toHaveBeenCalledTimes(1);
     });
 
-    it('still republishes without it (control)', async () => {
+    it('republishes a storefront that stays (control)', async () => {
         const deps = createDeps();
 
         await removeAppBuilderComponent(meshProject(), 'commerce-mesh', deps);

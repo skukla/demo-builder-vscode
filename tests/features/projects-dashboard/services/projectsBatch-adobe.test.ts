@@ -81,6 +81,17 @@ describe('prepareDeleteBatch and the API Mesh and integrations', () => {
         expect(together[0].adobe).toStrictEqual({ name: 'ERP Sync, API Mesh', ticked: true });
     });
 
+    it('offers the one in a workspace of its own when another project shares only the main one (AB-23)', async () => {
+        const a = deployed('a');
+        a.appBuilderComponents!['erp-sync'].workspace = { id: 'ws-erp', name: 'ERPSync' };
+        const other = deployed('other');
+        delete other.appBuilderComponents!['erp-sync'];
+
+        const rows = await prepareDeleteBatch(contextWith(a, other), [a.path]);
+
+        expect(rows[0].adobe).toStrictEqual({ name: 'ERP Sync', ticked: true });
+    });
+
     it('offers nothing for a project with none, or under localOnly', async () => {
         const plainOne = createMockProject({ name: 'p', path: '/projects/p' });
         const a = deployed('a');

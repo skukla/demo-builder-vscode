@@ -24,7 +24,7 @@ export function projectDeleteAdobeDoor(context: HandlerContext): AdobeRemovalDoo
     return {
         isSignedIn: () => ServiceLocator.getAuthenticationService().isAuthenticated(),
         guard: (project) => runGuards(context, project),
-        remove: (project, id, report) =>
-            removeWithCleanup(context, project, id, report, { projectGoing: true }),
+        remove: (project, id, report, { storefrontGoing }) =>
+            removeWithCleanup(context, project, id, report, { projectGoing: true, storefrontGoing }),
     };
 }

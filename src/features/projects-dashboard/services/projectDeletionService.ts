@@ -18,6 +18,7 @@ import {
     otherProjectsOnWorkspace,
     removeAdobeDeployments,
     type KeptForLater,
+    type SharedDeployments,
     type AdobeRemoval,
     type AdobeRemovalDoor,
 } from './adobeDeploymentRemoval';
@@ -32,7 +33,7 @@ import {
 import { deleteProjectFiles } from './projectFilesDeletion';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { extractEdsMetadata, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { adobeKeptSentence } from '@/features/projects-dashboard/deleteWords';
@@ -80,23 +81,54 @@ export interface ProjectDeleteRun extends EdsCleanupOutcome {
 type AdobePlan = { kept?: AdobeRemoval; door?: AdobeRemovalDoor; keep?: KeptForLater };
 
 /**
- * Whether the delete removes anything in Adobe: only when asked, when the project has a mesh or
- * an integration, and when no other local project uses its workspace (then kept, and said so).
- * A later project in the same batch on the workspace keeps only what it records too.
+ * Both kinds of keep as one: what other local projects use, and what later rows record. When only
+ * some of the project's deployments are kept, the sentence names those, since the rest go.
+ */
+function keptOf(
+    deployments: readonly { id: string; name: string }[],
+    ...shared: (SharedDeployments | undefined)[]
+): KeptForLater | undefined {
+    const found = shared.filter((s): s is SharedDeployments => s !== undefined);
+    if (found.length === 0) return undefined;
+    const names = [...new Set(found.flatMap((s) => s.names))];
+    const ids = new Set(found.flatMap((s) => [...s.ids]));
+    const kept = deployments.filter((d) => ids.has(d.id)).map((d) => d.name);
+    if (kept.length === deployments.length) return { ids, kept: adobeKeptSentence(names) };
+    // Some go: the window's sentence (`adobeKeptSentence`) would say all of them stayed.
+    const verb = names.length === 1 ? plain('uses') : plain('use');
+    const who = plainList(names.map(plainName));
+    return { ids, kept: plainLine`${plainList(kept.map(plainName))} kept: ${who} also ${verb} its Adobe workspace.` };
+}
+
+/**
+ * Whether this delete took the storefront down: its repository or its DA.live site actually deleted.
+ * A storefront the SC kept, or whose deletion did not go through, stays, and a removal in Adobe then
+ * republishes it as Remove does (AB-87, owner 2026-12-07).
+ */
+function storefrontWent(rows: readonly CleanupResultItem[]): boolean {
+    return rows.some((row) => (row.type === 'github' || row.type === 'daLive') && row.success);
+}
+
+/**
+ * Whether the delete removes anything in Adobe: only when asked, and when the project has a mesh or
+ * an integration. One in a workspace another local project uses is kept, and said so; a later
+ * project in the same batch that records the same one removes it instead.
  */
 async function planAdobe(context: HandlerContext, project: Project, answered: AnsweredDelete): Promise<AdobePlan> {
     const door = answered.adobe;
     if (!door) return {};
-    const names = adobeDeploymentsOf(project).map((d) => d.name);
-    if (names.length === 0) return {};
+    const deployments = adobeDeploymentsOf(project);
+    if (deployments.length === 0) return {};
     const later = answered.goingAfter ?? [];
-    const sharing = await otherProjectsOnWorkspace(context.stateManager, project, [project.path, ...later]);
-    if (sharing.length > 0) return { kept: { removed: [], left: names, kept: adobeKeptSentence(sharing) } };
-    const after = await laterOnWorkspace(context.stateManager, project, later);
-    const theirs = adobeDeploymentsOf(project).filter((d) => after?.ids.has(d.id));
-    if (!after || theirs.length === 0) return { door };
-    const keep = { ids: after.ids, kept: adobeKeptSentence(after.names) };
-    if (theirs.length === names.length) return { kept: { removed: [], left: names, kept: keep.kept } };
+    const keep = keptOf(
+        deployments,
+        await otherProjectsOnWorkspace(context.stateManager, project, [project.path, ...later]),
+        await laterOnWorkspace(context.stateManager, project, later),
+    );
+    if (!keep) return { door };
+    if (deployments.every((d) => keep.ids.has(d.id))) {
+        return { kept: { removed: [], left: deployments.map((d) => d.name), kept: keep.kept } };
+    }
     return { door, keep };
 }
 
@@ -164,6 +196,8 @@ export async function runProjectDelete(
               nobodyToAsk,
               report: (detail) => step(OPERATION_STAGES.removingIntegrations.label, detail),
               ...(adobe.keep ? { keep: adobe.keep } : {}),
+              // A headless frontend lives in the project's folder, which this delete removes.
+              storefrontGoing: !edsMetadata || storefrontWent(cleanupResults),
           })
         : adobe.kept;
     const adobeOutcome = inAdobe ? { adobe: inAdobe } : {};
