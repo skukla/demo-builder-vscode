@@ -9,7 +9,7 @@ status: shipped
 
 # A new storefront's template code reaches the site, or setup says it did not
 
-Filed 2026-10-27, from a colleague's storefront (mrajkovich/bodea, beta.149).
+Filed 2026-10-27, from a colleague's storefront (beta.149).
 
 ## What happened
 
@@ -19,9 +19,9 @@ repository's first commit (the template's: `styles/styles.css`, `scripts/aem.js`
 aem.page. Every file Demo Builder changed in a later commit was served. Measured file by
 file the same day.
 
-Her Debug Logs show the setup's code publish answered at once:
+The colleague's Debug Logs show the setup's code publish answered at once:
 
-    09:38:01.630  [Helix] Previewing code: https://admin.hlx.page/code/mrajkovich/bodea/main/*
+    09:38:01.630  [Helix] Previewing code: https://admin.hlx.page/code/<owner>/<repo>/main/*
     09:38:02.692  [Helix] Successfully previewed code: /*
     09:38:02.692  [Storefront Setup] Code published to CDN
 

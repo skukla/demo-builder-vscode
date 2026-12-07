@@ -64,7 +64,7 @@ function ownPageSentences(skipped: PageSkip[]): PlainText[] {
 function legacySentence(removed: string[]): PlainText[] {
     if (!removed.length) return [];
     return [
-        plainLine`Removed ${count(removed.length, CATEGORY_PAGE)} Demo Builder wrote in DA.live; the product page overlay serves those addresses now.`,
+        plainLine`Removed ${count(removed.length, CATEGORY_PAGE)} Demo Builder wrote in DA.live; the product page service serves those addresses now.`,
     ];
 }
 
@@ -102,7 +102,7 @@ function sheetSentences(report: BuildFacts): PlainText[] {
         n === 1 ? plain("1 page you wrote at a category's address") : plainLine`${n} pages you wrote at category addresses`;
     const it = plain(n === 1 ? 'it' : 'them');
     const pages = named(report.authored.map(plainName));
-    return [plainLine`Kept ${what} (${pages}): the product page overlay leaves ${it} alone.`];
+    return [plainLine`Kept ${what} (${pages}): the product page service leaves ${it} alone.`];
 }
 
 function publishedSentence(report: BuildFacts): PlainText[] {
@@ -122,6 +122,36 @@ function failedSentence(failed: PageFailure[], verb: PlainText, retry: PlainText
         failed.map((f) => (f.said ? plainLine`${plainName(f.path)}: ${plainClause(f.said)}` : plainName(f.path))),
     );
     return [plainLine`${count(failed.length, noun)} couldn't be ${verb}; ${retry} (${detail}).`];
+}
+
+/** Whose categories the retry advice names: the whole store's, or only the ones turned down. */
+function declinedCategories(declined: number, published: number): PlainText {
+    if (published === 0) return plain("the store's categories");
+    return plain(declined === 1 ? 'that category' : 'those categories');
+}
+
+/**
+ * The pages the product page overlay turned down (EDS-114), as one sentence: Helix's own words name
+ * DA.live, which only answered because the overlay would not, and that sent the SC to the wrong
+ * place. "For this store" only when it turned down every page it was asked for: it can decline one
+ * category it does not find and serve the rest. The raw words stay in the log (`rawReasons`).
+ *
+ * Then that a retry may not help (owner, 2026-12-07): one possible cause, not yet confirmed, is a
+ * store whose categories shoppers cannot see, which a republish does not change
+ * (`.rptc/backlog/2026-12-07-catalog-menu-category-404.md`). "May", because the step cannot tell
+ * which cause it was. Skip This Step is the paused creation's button; reset and republish have none.
+ */
+function declinedSentence(failed: PageFailure[], published: number): PlainText[] {
+    if (!failed.length) return [];
+    const pages = plainLine`${count(failed.length, CATEGORY_PAGE)} (${named(failed.map((f) => plainName(f.path)))})`;
+    const what =
+        published === 0
+            ? plainLine`category pages for this store, so ${pages} ${plain(failed.length === 1 ? 'was' : 'were')}n't published`
+            : pages;
+    return [
+        plainLine`The product page service wouldn't serve ${what}; ${RETRY_BUILD}.`,
+        plainLine`If it fails again, ${declinedCategories(failed.length, published)} may not be visible to shoppers: report it, and choose Skip This Step if project creation has paused on it.`,
+    ];
 }
 
 function navFailure(navError: PageProblem | undefined, retry: PlainText): PlainText {
@@ -175,7 +205,16 @@ export function describeBuild(report: BuildFacts): PlainText {
     return plainJoin([
         ...publishedSentence(report),
         ...sheetSentences(report),
-        ...failedSentence(report.failed, plain('published'), RETRY_BUILD, CATEGORY_PAGE),
+        ...declinedSentence(
+            report.failed.filter((f) => f.declined),
+            report.published.length,
+        ),
+        ...failedSentence(
+            report.failed.filter((f) => !f.declined),
+            plain('published'),
+            RETRY_BUILD,
+            CATEGORY_PAGE,
+        ),
         ...prunedSentence(report.pruned),
         ...templateSentence(report.template),
         ...ownPageSentences(report.skipped),

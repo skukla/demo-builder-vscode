@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (67)
+### ai  (68)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -255,10 +255,11 @@ each item's own file; what has already landed against an item is in its
 | `AI-90` | fix | [Three more agent refusals still flash "done"](2026-12-03-agent-updates-and-delete-refusals.md) | — | low | built |
 | `AI-91` | fix | [Many more agent answers still flash "done" when nothing was done](2026-12-03-agent-answers-with-an-error-and-no-outcome.md) | — | low | built |
 | `AI-92` | fix | [list_workspaces lists another Adobe project's workspaces, not the one just selected](2026-12-07-list-workspaces-ignores-selected-project.md) | — | high | backlog |
+| `AI-93` | fix | [The issue report tool cuts off multi-paragraph fields](2026-12-07-issue-report-draft-truncates-fields.md) | — | med | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (108)
+### eds  (112)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -369,6 +370,10 @@ each item's own file; what has already landed against an item is in its
 | `EDS-116` | fix | [configure_project accepts a block library the storefront cannot take, and says nothing](2026-12-07-configure-project-accepts-wrong-block-library.md) | — | med | backlog |
 | `EDS-117` | fix | [A cancelled creation can leave the AEM site entry, and nothing can remove it after](2026-12-07-cancel-leaves-aem-site-entry.md) | — | med | backlog |
 | `EDS-118` | fix | [An agent cannot remove a catalog block library](2026-12-07-agent-cannot-remove-catalog-block-library.md) | — | med | backlog |
+| `EDS-119` | fix | [Headless create skips a package's native block library](2026-12-07-headless-create-skips-native-block-library.md) | — | high | backlog |
+| `EDS-120` | fix | [Headless create writes the template's store codes into config.json](2026-12-07-headless-create-template-store-codes.md) | — | high | backlog |
+| `EDS-121` | fix | [The catalog menu block breaks a store with more than about 30 menu categories](2026-12-07-catalog-menu-root-field-limit.md) | — | med | built |
+| `EDS-122` | fix | [A package's head.html script is blocked by the storefront's security policy](2026-12-07-brand-head-snippet-missing-nonce.md) | — | high | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (141)
@@ -862,7 +867,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*462 item(s) sit outside the A–G chain.*
+*467 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

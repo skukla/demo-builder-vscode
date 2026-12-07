@@ -62,7 +62,7 @@ export interface CatalogMenuSite {
 
 /** Owner decision D5: one sentence for a storefront whose overlay is off. */
 const OVERLAY_OFF = plain(
-    'Category pages come from the product page overlay, which is off for this storefront, so no category pages were published and the catalog menu was not added.',
+    'Category pages come from the product page service, which is off for this storefront, so no category pages were published and the catalog menu was not added.',
 );
 
 /** What one run of a step did: its sentence, and the counts a store change reports. */

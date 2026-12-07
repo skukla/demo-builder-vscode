@@ -6,7 +6,7 @@
  * either port fails here at compile time rather than in each suite's own copy.
  */
 
-import { plain, plainLine } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine } from '@/core/utils/plainText';
 import type { CategoryPageHost } from '@/features/eds/services/catalogMenu/catalogMenuService';
 import type { StorefrontPages } from '@/features/eds/services/catalogMenu/ownedPages';
 
@@ -65,10 +65,19 @@ export interface FakeCategoryHelix {
     published: string[];
 }
 
+/** What Helix's preview throws when the overlay 404s and DA.live has no page there (EDS-114). */
+export function overlayDeclined(path: string): PlainError {
+    return new PlainError(
+        plain('Failed to preview page'),
+        `Failed to preview page: 404 Not Found (Unable to fetch '${path}.md' from 'html2md')`,
+    );
+}
+
 /**
  * @param options.live - category pages already published
  * @param options.publishAtSetup - false for a backend whose pages come on first visit
  * @param options.failPublish - paths whose publish throws
+ * @param options.declinePublish - paths whose preview 404s from DA.live: the overlay turned them down
  * @param options.failSheet - the sheet publish throws
  * @param options.failSheetRemoval - taking the sheet out throws
  * @returns the host and the calls made on it
@@ -78,6 +87,7 @@ export function fakeCategoryHelix(
         live?: string[];
         publishAtSetup?: boolean;
         failPublish?: string[];
+        declinePublish?: string[];
         failSheet?: boolean;
         failSheetRemoval?: boolean;
     } = {},
@@ -101,6 +111,7 @@ export function fakeCategoryHelix(
         publish: async (path) => {
             events.push(`publish ${path}`);
             if (options.failPublish?.includes(path)) throw new Error(`Helix 502 publishing ${path}`);
+            if (options.declinePublish?.includes(path)) throw overlayDeclined(path);
             live.add(path);
             published.push(path);
         },
