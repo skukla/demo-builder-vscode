@@ -123,6 +123,24 @@ describe('executePhaseHelixConfig — built-in block libraries', () => {
         expect(blockLibraryLoader.isBlockLibraryAvailableForPackage).not.toHaveBeenCalled();
     });
 
+    // EDS-119: an agent's create_project ticks nothing. The shared mock passes the selection
+    // through, so this one test puts the real rule back to pin it at the call site.
+    it("installs the package's native library when nothing was ticked: the agent's create", async () => {
+        type Loader = typeof import('@/features/components/services/blockLibraryLoader');
+        const loaderPath = '@/features/components/services/blockLibraryLoader';
+        // Undone after the test by the config's restoreMocks.
+        jest.spyOn(jest.requireMock<Loader>(loaderPath), 'projectBlockLibraries')
+            .mockImplementation(jest.requireActual<Loader>(loaderPath).projectBlockLibraries);
+        blockLibraryLoader.getBlockLibrarySource.mockImplementation((id: string) => ({ owner: 'o', repo: id, branch: 'main' }));
+        blockLibraryLoader.getBlockLibraryName.mockImplementation((id: string) => id);
+
+        await runPhase({ selectedBlockLibraries: [], packageId: 'bodea' });
+
+        expect(librariesInstalled()).toEqual(expect.arrayContaining([
+            { source: { owner: 'o', repo: 'bodea-blocks', branch: 'main' }, name: 'bodea-blocks' },
+        ]));
+    });
+
     it('installs nothing when the phase was handed no options at all', async () => {
         await runPhase(undefined);
 

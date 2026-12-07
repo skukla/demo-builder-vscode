@@ -51,7 +51,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { agentDetailOf, failureSentence, knownCause } from '@/core/utils/failureSentence';
 import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { projectTargetsStorefront } from '@/features/eds/services/storefrontIdentityGuard';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
@@ -404,9 +404,9 @@ export async function executeStorefrontSetupPhases(
 
     const repoInfo: RepoInfo = { repoOwner: githubOwner, repoName: edsConfig.repoName };
     const template = codeSource(undefined, repoInfo, edsConfig);
-    // Every library the storefront has, the always-included ones too: the block library
+    // Every library the storefront has, the native and always-included ones too: the block library
     // reads their content sites for examples.
-    const blockLibraries = withAlwaysIncludedBlockLibraries(
+    const blockLibraries = projectBlockLibraries(
         options?.selectedBlockLibraries, options?.packageId ?? '',
     );
     const phaseOptions: BlockLibraryOptions = { ...options };

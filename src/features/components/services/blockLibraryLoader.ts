@@ -54,30 +54,34 @@ export function getSelectableBlockLibraries(stack: Stack | undefined, packageId:
 }
 
 /**
- * The libraries a storefront gets whatever was ticked, added to what was.
+ * The ONE answer to which block libraries a project's storefront has: what was
+ * ticked, the libraries native to its package, and the always-included ones.
  *
- * `alwaysIncluded` libraries (Demo Builder Blocks: catalog-menu, which category
- * pages rely on) are never offered as a choice, so no selection names them.
- * Creation, reset, Check for Updates and removal each read the selection through
- * here, so every storefront has them, an existing one is offered them, and none
- * loses them (owner, 2026-10-15). Callers are Edge Delivery paths, so the stack
- * is not re-checked; `onlyForPackages` still is.
+ * Natives and `alwaysIncluded` libraries (Demo Builder Blocks: catalog-menu, which
+ * category pages rely on) are never a choice, so a selection need not name them.
+ * The wizard ticks natives itself; an agent's `create_project` records no choice,
+ * and until EDS-119 its Bodea storefront got none of Bodea's blocks. Creation by
+ * either door, reset, Check for Updates and removal each read the selection
+ * through here, so every storefront has them, an existing one is offered them, and
+ * none loses them (owner, 2026-10-15). Callers are Edge Delivery paths, so the
+ * stack is not re-checked; `onlyForPackages` still is.
  *
  * @param selected - the ticked library ids, if any were recorded
  * @param packageId - the project's package
- * @returns the ticked ids, then each always-included library not already there
+ * @returns the ticked ids, then each native and always-included library not already there
  */
-export function withAlwaysIncludedBlockLibraries(selected: string[] | undefined, packageId: string): string[] {
-    const always = config.libraries
-        .filter((lib) => lib.alwaysIncluded && isBlockLibraryAvailableForPackage(lib.id, packageId))
+export function projectBlockLibraries(selected: string[] | undefined, packageId: string): string[] {
+    const locked = config.libraries
+        .filter((lib) => lib.nativeForPackages?.includes(packageId) || lib.alwaysIncluded)
+        .filter((lib) => isBlockLibraryAvailableForPackage(lib.id, packageId))
         .map((lib) => lib.id);
-    return [...new Set([...(selected ?? []), ...always])];
+    return [...new Set([...(selected ?? []), ...locked])];
 }
 
 /**
  * The libraries every storefront gets (`alwaysIncluded`), for the picker to show locked.
  *
- * Never a choice, so no selection names them (`withAlwaysIncludedBlockLibraries` adds
+ * Never a choice, so no selection names them (`projectBlockLibraries` adds
  * them). Hidden from the picker until 2026-11-03, when an SC reading Configure could not
  * tell the storefront had them (owner).
  *

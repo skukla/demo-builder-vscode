@@ -45,7 +45,7 @@ const CONCURRENCY = 8;
 /**
  * Two files every storefront's pages load. They come in the template's commit and no later
  * commit need touch them, so the changed-file check never looks at them. On
- * mrajkovich/bodea (2026-10-27, EDS-66) AEM accepted the publish of `/*` and never brought
+ * a colleague's storefront (2026-10-27, EDS-66) AEM accepted the publish of `/*` and never brought
  * the template's files: the site served no styles and no scripts, and nothing looked.
  */
 export const TEMPLATE_PROBES: readonly string[] = ['scripts/aem.js', 'styles/styles.css'];
@@ -153,7 +153,7 @@ export async function confirmCodeServed(changed: readonly string[], deps: CodeSe
 /**
  * Confirm the site serves the template's code, publishing ALL the code again when it does
  * not: a missing probe means the template is missing as a whole, which file by file would
- * not mend. Republish does the same, and it is what mended mrajkovich/bodea.
+ * not mend. Republish does the same, and it is what mended a colleague's storefront.
  *
  * @param deps - how to read both copies and publish
  * @returns the probe files the site still does not serve; empty when it serves them

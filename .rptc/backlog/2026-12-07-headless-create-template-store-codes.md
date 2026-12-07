@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Headless create writes the template's store codes into config.json
@@ -28,3 +28,7 @@ first; if it holds, fixing this fixes EDS-114's root cause.
 Fix for beta.154: storefront setup reads the configs with defaults applied, for both doors.
 Consider a check after the code sync that the published `config.json` headers match the
 project's settings.
+
+## Shipped so far
+
+- 2026-12-07  The cause was beta.153's executor.ts:308, which built the setup context from the raw request; EDS-76 (b3ed38ad4, on develop, not yet released) already builds it from the filled settings. Added: creation checks the written config.json names the project's store before pushing it (executorEdsPhase.ts checkConfigJsonStore), and a real-catalog test from the agent's request to the rendered config.json.

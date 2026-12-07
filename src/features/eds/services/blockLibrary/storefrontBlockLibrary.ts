@@ -65,7 +65,7 @@ export interface StorefrontBlockLibraryParams {
     contentSource?: UnresolvedContentSource;
     /** The package's account content source (B2B account pages), tried second. */
     accountContentSource?: SiteRef;
-    /** The block libraries the storefront has (`withAlwaysIncludedBlockLibraries`). */
+    /** The block libraries the storefront has (`projectBlockLibraries`). */
     blockLibraries: string[];
     /** An added demo's content site: example pages for every block. */
     demoSite?: SiteRef;

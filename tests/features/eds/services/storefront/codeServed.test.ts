@@ -257,7 +257,7 @@ describe('confirmStorefrontCodeServed', () => {
     });
 
     /**
-     * mrajkovich/bodea, 2026-10-27 (EDS-66): AEM accepted the publish of `/*` and never
+     * A colleague's storefront, 2026-10-27 (EDS-66): AEM accepted the publish of `/*` and never
      * brought the template's own files, so the site served no styles and no scripts. Those
      * files are in no later commit, so the changed-file check never looked at them.
      */

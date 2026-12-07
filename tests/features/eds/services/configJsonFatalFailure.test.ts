@@ -185,6 +185,68 @@ describe('config.json is validated BEFORE the sync is attempted', () => {
     });
 });
 
+// EDS-120 / EDS-114 (GitHub issue #4, parts 1 and 3). beta.153 wrote an agent-made Bodea
+// project's config.json from the raw request, so it named the template's store (base /
+// default / default) while the project's settings named Bodea's. The product page service
+// looks categories up with the served config.json's store headers; Demo Builder plans the
+// category pages with the project's. So every planned page was one the service would never
+// serve, and each failed its preview with a DA.live 404.
+describe('the store config.json names is the store the project names', () => {
+    function configJsonNaming(website: string, store: string, storeView: string): string {
+        return JSON.stringify({
+            public: {
+                default: {
+                    'commerce-endpoint': 'https://accs.example.test/graphql',
+                    headers: {
+                        all: { Store: storeView },
+                        cs: {
+                            'Magento-Customer-Group': '',
+                            'Magento-Store-Code': store,
+                            'Magento-Store-View-Code': storeView,
+                            'Magento-Website-Code': website,
+                        },
+                    },
+                },
+            },
+        });
+    }
+
+    function bodeaProject() {
+        return createMockProject({
+            componentSelections: { backend: 'adobe-commerce-accs' },
+            componentConfigs: {
+                'adobe-commerce-accs': {
+                    ACCS_GRAPHQL_ENDPOINT: 'https://accs.example.test/graphql',
+                    ACCS_WEBSITE_CODE: 'bodea',
+                    ACCS_STORE_CODE: 'bodea_store',
+                    ACCS_STORE_VIEW_CODE: 'bodea_us',
+                },
+            },
+        });
+    }
+
+    it("stops before pushing a config.json that names another store: beta.153's agent create", async () => {
+        mockReadFileSync.mockReturnValue(configJsonNaming('base', 'default', 'default'));
+
+        const run = syncEdsConfigToRemote(createMockHandlerContext(), bodeaProject(), readyConfig(), true, EDS_PATH, jest.fn(), {});
+        const failure = stepFailureOfError(await run.catch((e: unknown) => e), plain('The step failed'));
+
+        expect(failure.reason).toMatch(/different store/);
+        expect(failure.agentDetail).toContain('base / default / default');
+        expect(failure.agentDetail).toContain('bodea / bodea_store / bodea_us');
+        expect(mockSyncConfigToRemote).not.toHaveBeenCalled();
+    });
+
+    it('CONTROL: pushes a config.json that names the project\'s store', async () => {
+        mockReadFileSync.mockReturnValue(configJsonNaming('bodea', 'bodea_store', 'bodea_us'));
+        mockSyncConfigToRemote.mockResolvedValue({ success: true, githubPushed: true, cdnPublished: true });
+
+        await syncEdsConfigToRemote(createMockHandlerContext(), bodeaProject(), readyConfig(), true, EDS_PATH, jest.fn(), {});
+
+        expect(mockSyncConfigToRemote).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('the skip conditions — when Phase 5 has no work', () => {
     it('skips a non-EDS stack entirely', async () => {
         const context = createMockHandlerContext();

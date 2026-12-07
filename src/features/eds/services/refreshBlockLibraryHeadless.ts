@@ -24,7 +24,7 @@ import type * as vscode from 'vscode';
 import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import {
     ensureDaLiveAuth,
     getDaLiveAuthService,
@@ -172,7 +172,7 @@ export async function refreshBlockLibraryHeadless(
                     // with skipContent no page is copied from them.
                     contentSource: params.contentSource,
                     accountContentSource: params.accountContentSource,
-                    blockLibraries: withAlwaysIncludedBlockLibraries(
+                    blockLibraries: projectBlockLibraries(
                         project.selectedBlockLibraries, project.selectedPackage ?? '',
                     ),
                     demoContentSource: project.demo?.contentSource,

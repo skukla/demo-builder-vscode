@@ -25,7 +25,7 @@ import type { LeftoverPagesResult } from '../storefront/leftoverPages';
 import type { EdsResetParams } from './edsResetParams';
 import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { PIPELINE_RESET_STAGE, RESET_STEP } from '@/core/utils/resetStages';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
 
@@ -138,7 +138,7 @@ export async function runContentPipeline(
                     codePatchSource,
                     brandAssets,
                     patchReport,
-                    blockLibraries: withAlwaysIncludedBlockLibraries(
+                    blockLibraries: projectBlockLibraries(
                         project.selectedBlockLibraries, project.selectedPackage ?? '',
                     ),
                     demoContentSource: project.demo?.contentSource,
