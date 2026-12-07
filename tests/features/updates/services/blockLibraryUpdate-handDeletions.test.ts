@@ -44,6 +44,7 @@ jest.mock('@/features/eds/handlers/edsServiceCache', () => ({
     getGitHubServices: jest.fn(() => ({ tokenService: { getToken: jest.fn() } })),
 }));
 
+import { BRAND_ASSETS_MARKER_END, BRAND_ASSETS_MARKER_START } from '@/features/eds/services/brandAssetPublisher';
 import type { GitHubTreeInput } from '@/features/eds/services/types';
 import {
     applyBlockLibraryUpdateResolved,
@@ -339,7 +340,8 @@ describe('applyBlockLibraryUpdateResolved: the blocks the storefront has (EDS-91
 
 describe('applyBlockLibraryUpdateResolved: the brand\'s own files (EDS-113)', () => {
     const THEME = 'styles/bodea-theme.css';
-    const HEAD = '<link rel="stylesheet" href="/styles/bodea-theme.css">\n<script type="module" src="/scripts/bodea-customer-group.js"></script>';
+    // The brand's lines as the package ships them, the script with its nonce (EDS-122).
+    const HEAD = '<link rel="stylesheet" href="/styles/bodea-theme.css">\n<script nonce="aem" type="module" src="/scripts/bodea-customer-group.js"></script>';
 
     /** A Bodea storefront, whose brand files and block library are in skukla/bodea-source. */
     const bodea = (lib: InstalledBlockLibrary): Project => ({
@@ -370,6 +372,23 @@ describe('applyBlockLibraryUpdateResolved: the brand\'s own files (EDS-113)', ()
         expect(fileOps.commitTreeToBranch.mock.calls[0].slice(3, 5)).toEqual([
             [{ path: THEME, mode: '100644', type: 'blob', content: 'text of theme-new' }],
             'chore: update Bodea Blocks (1 file)',
+        ]);
+    });
+
+    // EDS-122: how an existing Bodea storefront gets the nonce its brand script was written without.
+    it('give head.html\'s old brand script its nonce, in the same commit', async () => {
+        const block = (lines: string) => `${BRAND_ASSETS_MARKER_START}\n${lines}\n${BRAND_ASSETS_MARKER_END}\n`;
+        const old = block(HEAD.replace(' nonce="aem"', ''));
+        fileOps.getBlobContent.mockImplementation(async (_o: string, _r: string, sha: string) => (sha === 'head' ? old : `text of ${sha}`));
+        const lib = library();
+
+        const outcome = await applyBlockLibraryUpdateResolved({ project: bodea(lib), library: lib, latestCommit: 'new' }, 'enabled', makeCtx());
+
+        expect(outcome).toMatchObject({ files: [THEME, 'head.html'], leftFiles: [] });
+        // The replacements' commit; the new blocks' own commit follows it.
+        expect(fileOps.commitTreeToBranch.mock.calls[0][3]).toEqual([
+            { path: THEME, mode: '100644', type: 'blob', content: 'text of theme-new' },
+            { path: 'head.html', mode: '100644', type: 'blob', content: block(HEAD) },
         ]);
     });
 

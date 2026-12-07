@@ -19,6 +19,7 @@ import {
 } from '@/features/eds/services/brandAssetPublisher';
 import {
     CONFIG,
+    VENDORED_SNIPPET,
     THEME_CSS,
     HEAD_HTML,
     repoOwner,
@@ -219,7 +220,7 @@ describe('publishBrandAssets under a concurrent writer', () => {
             const headWrites = writesTo(github, 'head.html');
             expect(headWrites).toHaveLength(2);
             expect(headWrites[1][3]).toBe(
-                `\n${BRAND_ASSETS_MARKER_START}\n${CONFIG.headSnippet}\n${BRAND_ASSETS_MARKER_END}\n`
+                `\n${BRAND_ASSETS_MARKER_START}\n${VENDORED_SNIPPET}\n${BRAND_ASSETS_MARKER_END}\n`
             );
             expect(result.headSnippet!.installed).toBe(true);
         });

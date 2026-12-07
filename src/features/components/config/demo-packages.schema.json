@@ -346,7 +346,7 @@
         "headSnippet": {
           "type": "string",
           "minLength": 1,
-          "description": "Optional HTML snippet vendored into head.html between demo-builder brand-assets markers (idempotent re-vendor on reset). Only <link rel=\"stylesheet\" href=\"/...\"> and <script type=\"module\" src=\"/...\"></script> lines with root-relative paths are accepted; path characters are restricted to A-Za-z0-9 . _ / - (no query strings, spaces, or percent-escapes) \u2014 anything else is refused at publish time (non-fatal warn)"
+          "description": "Optional HTML snippet vendored into head.html between demo-builder brand-assets markers (idempotent re-vendor on reset). Only <link rel=\"stylesheet\" href=\"/...\"> and <script [nonce=\"...\"] type=\"module\" src=\"/...\"></script> lines with root-relative paths are accepted (a script without a nonce is given head.html's, since the storefront's security policy runs only nonced scripts); path characters are restricted to A-Za-z0-9 . _ / - (no query strings, spaces, or percent-escapes) \u2014 anything else is refused at publish time (non-fatal warn)"
         }
       }
     },

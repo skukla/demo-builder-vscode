@@ -223,8 +223,9 @@ describe('demo-packages.json — bodea package details (thin-layer B2B shape)', 
             const headSnippet = (sf.brandAssets as { headSnippet?: string } | undefined)
                 ?.headSnippet;
             expect(headSnippet).toContain('<link rel="stylesheet" href="/styles/bodea-theme.css">');
+            // The storefront's security policy runs only scripts with its nonce (EDS-122).
             expect(headSnippet).toContain(
-                '<script type="module" src="/scripts/bodea-customer-group.js"></script>'
+                '<script nonce="aem" type="module" src="/scripts/bodea-customer-group.js"></script>'
             );
         });
     });

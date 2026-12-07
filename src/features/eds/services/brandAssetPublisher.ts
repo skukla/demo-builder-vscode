@@ -19,6 +19,7 @@
  */
 
 import { isStaleShaFailure, type GitHubFileOperations } from './github/githubFileOperations';
+import { withNoncedLines, withScriptNonces } from './headScriptNonce';
 import { replaceMarkedBlock } from './pdp/pdp404Snippet';
 import { refOfSource } from '@/core/releases/componentRelease';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -97,6 +98,7 @@ export function isAllowedTarget(target: string): boolean {
  *
  *   <link rel="stylesheet" href="/…">
  *   <script type="module" src="/…"></script>
+ *   <script nonce="…" type="module" src="/…"></script>
  *
  * each referencing a root-relative path (`/`, but not protocol-relative
  * `//`). The path is restricted to a whitelisted alphabet rather than a
@@ -110,8 +112,25 @@ export function isAllowedTarget(target: string): boolean {
  */
 const ALLOWED_SNIPPET_LINES = [
     /^<link rel="stylesheet" href="\/(?!\/)[A-Za-z0-9._/-]*">$/i,
-    /^<script type="module" src="\/(?!\/)[A-Za-z0-9._/-]*"><\/script>$/i,
+    /^<script (?:nonce="[A-Za-z0-9_-]+" )?type="module" src="\/(?!\/)[A-Za-z0-9._/-]*"><\/script>$/i,
 ] as const;
+
+/** head.html with the brand's scripts that an earlier version wrote without a nonce given one (EDS-122). */
+function withNoncedBrandScripts(content: string, snippet: string): string {
+    const start = content.indexOf(BRAND_ASSETS_MARKER_START);
+    const end = start < 0 ? -1 : content.indexOf(BRAND_ASSETS_MARKER_END, start);
+    if (end < 0) return content;
+    const block = withNoncedLines(content.slice(start, end), snippetLines(withScriptNonces(snippet, content)));
+    return `${content.slice(0, start)}${block}${content.slice(end)}`;
+}
+
+/** The snippet's non-empty lines, trimmed. */
+function snippetLines(snippet: string): string[] {
+    return snippet
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+}
 
 /**
  * True when every non-empty line of the configured head snippet is an
@@ -125,11 +144,7 @@ function isAllowedHeadSnippet(snippet: string): boolean {
     ) {
         return false;
     }
-    return snippet
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0)
-        .every((line) => ALLOWED_SNIPPET_LINES.some((rule) => rule.test(line)));
+    return snippetLines(snippet).every((line) => ALLOWED_SNIPPET_LINES.some((rule) => rule.test(line)));
 }
 
 /** The commit creation and a reset put the brand's links into head.html with. */
@@ -150,14 +165,20 @@ function withHeadSnippet(content: string, snippet: string): string {
     return replaced;
 }
 
-/** The brand's links head.html does not have, for an update (EDS-113), each with the file it loads. */
-export function missingHeadLinks(content: string, snippet: string): Array<{ line: string; file: string }> {
-    if (!isAllowedHeadSnippet(snippet)) return [];
-    return snippet
-        .split('\n')
-        .map((each) => each.trim())
-        .filter((line) => line.length > 0 && !content.includes(line))
+/**
+ * For an update (EDS-113): head.html with the brand's old un-nonced scripts given their nonce
+ * (EDS-122), and the brand's links it still does not have, each with the file it loads.
+ */
+export function brandHeadState(
+    content: string,
+    snippet: string,
+): { content: string; missing: Array<{ line: string; file: string }> } {
+    if (!isAllowedHeadSnippet(snippet)) return { content, missing: [] };
+    const repaired = withNoncedBrandScripts(content, snippet);
+    const missing = snippetLines(withScriptNonces(snippet, repaired))
+        .filter((line) => !repaired.includes(line))
         .map((line) => ({ line, file: /"\/([^"]+)"/.exec(line)?.[1] ?? '' }));
+    return { content: repaired, missing };
 }
 
 /**
@@ -312,7 +333,7 @@ async function vendorHeadSnippet(
     }
     const desired: DesiredContent = (existing) => {
         const content = existing?.content ?? '';
-        const next = withHeadSnippet(content, snippet);
+        const next = withHeadSnippet(content, withScriptNonces(snippet, content));
         return next === content ? null : next;
     };
     try {

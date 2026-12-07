@@ -210,9 +210,10 @@ describe('the links in head.html', () => {
         expect(await plan()).toMatchObject({ files: [], leftFiles: [{ id: 'head.html', reason: 'changed' }] });
     });
 
-    // Two files with a link each, as Bodea has.
+    // Two files with a link each, as Bodea has. The script goes in with the page's nonce (EDS-122).
     const SCRIPT = 'scripts/acme.js';
-    const SCRIPT_LINK = `<script type="module" src="/${SCRIPT}"></script>`;
+    const BARE_SCRIPT_LINK = `<script type="module" src="/${SCRIPT}"></script>`;
+    const SCRIPT_LINK = BARE_SCRIPT_LINK.replace('<script ', '<script nonce="aem" ');
     const TWO = {
         files: [BRAND.files[0], { from: DATA, to: SCRIPT }],
         headSnippet: `${LINK}\n${SCRIPT_LINK}`,
@@ -239,6 +240,41 @@ describe('the links in head.html', () => {
         const made = await plan(TWO);
 
         expect(made.entries.at(-1)?.content).toBe(mine.replace(END, `${SCRIPT_LINK}\n${END}`));
+    });
+
+    // EDS-122: a script an earlier version wrote without the nonce never ran.
+    it.each([
+        ['as the package now ships it, with the nonce', `${LINK}\n${SCRIPT_LINK}`],
+        ['in a package that still has none', `${LINK}\n${BARE_SCRIPT_LINK}`],
+    ])('give the nonce to a brand script an earlier version wrote without one: snippet %s', async (_what, headSnippet) => {
+        const old = `${BARE_HEAD}\n${START}\n${LINK}\n${BARE_SCRIPT_LINK}\n${END}\n<!-- mine -->\n`;
+        storefront = { 'head.html': old, [THEME]: 'theme 2', [SCRIPT]: 'data' };
+
+        const made = await plan({ ...TWO, headSnippet });
+
+        expect(made).toMatchObject({ files: ['head.html'], leftFiles: [] });
+        expect(made.entries).toEqual([write('head.html', old.replace(BARE_SCRIPT_LINK, SCRIPT_LINK))]);
+    });
+
+    it('give the nonce, and still name head.html, when the SC took a brand link out', async () => {
+        const old = `${BARE_HEAD}\n${START}\n${BARE_SCRIPT_LINK}\n${END}\n`;
+        storefront = { 'head.html': old, [THEME]: 'theme 2', [SCRIPT]: 'data' };
+        lastTouched['head.html'] = 'mine';
+
+        const made = await plan(TWO);
+
+        expect(made.leftFiles).toEqual([{ id: 'head.html', reason: 'changed' }]);
+        expect(made.entries).toEqual([write('head.html', old.replace(BARE_SCRIPT_LINK, SCRIPT_LINK))]);
+    });
+
+    it('leave a script that already has its nonce alone', async () => {
+        storefront = {
+            'head.html': `${BARE_HEAD}\n${START}\n${LINK}\n${SCRIPT_LINK}\n${END}\n`,
+            [THEME]: 'theme 2',
+            [SCRIPT]: 'data',
+        };
+
+        expect(await plan(TWO)).toMatchObject({ files: [], leftFiles: [] });
     });
 
     it.each([

@@ -24,6 +24,7 @@ import {
     THEME_CSS,
     GROUP_JS,
     HEAD_HTML,
+    VENDORED_SNIPPET,
     repoOwner,
     repoName,
     logger,
@@ -241,6 +242,47 @@ describe('publishBrandAssets', () => {
     });
 
     describe('head.html snippet', () => {
+        /** The head.html one publish writes, from a storefront whose head.html is `head`. */
+        async function vendoredFrom(head: string, config = CONFIG): Promise<string> {
+            mockSourceFetch();
+            const github = makeBrandAssetGithub();
+            github.getFileContent.mockImplementation((_o, _r, path: string) =>
+                Promise.resolve(path === 'head.html' ? { content: head, sha: 'head-sha' } : null)
+            );
+            await publishBrandAssets(config, asOps(github), repoOwner, repoName, logger);
+            return writesTo(github, 'head.html')[0][3] as string;
+        }
+
+        // EDS-122: the storefront's security policy runs only scripts that carry its nonce.
+        it("gives a script the nonce of head.html's own scripts, so the page lets it run", async () => {
+            const written = await vendoredFrom(HEAD_HTML.replace('nonce="aem"', 'nonce="site"'));
+
+            expect(written).toContain(
+                '<script nonce="site" type="module" src="/scripts/bodea-customer-group.js"></script>'
+            );
+        });
+
+        it("gives a script the boilerplate's nonce when head.html's scripts carry none", async () => {
+            const written = await vendoredFrom('<meta charset="UTF-8">\n');
+
+            expect(written).toContain(VENDORED_SNIPPET);
+        });
+
+        it('leaves a nonce the package wrote as it is', async () => {
+            const written = await vendoredFrom(HEAD_HTML, { ...CONFIG, headSnippet: VENDORED_SNIPPET });
+
+            expect(written).toContain(VENDORED_SNIPPET);
+            expect(written.match(/nonce=/g)).toHaveLength(2);
+        });
+
+        it('gives the nonce to a script an earlier version wrote without one', async () => {
+            const old = `${HEAD_HTML}\n${BRAND_ASSETS_MARKER_START}\n${CONFIG.headSnippet!}\n${BRAND_ASSETS_MARKER_END}\n`;
+
+            const written = await vendoredFrom(old);
+
+            expect(written).toBe(old.replace(CONFIG.headSnippet!, VENDORED_SNIPPET));
+        });
+
         it('appends a marker-bounded block when the markers are absent', async () => {
             mockSourceFetch();
             const github = makeBrandAssetGithub();
@@ -258,7 +300,7 @@ describe('publishBrandAssets', () => {
             const written = headWrites[0][3] as string;
             expect(written.startsWith(HEAD_HTML)).toBe(true);
             expect(written).toContain(BRAND_ASSETS_MARKER_START);
-            expect(written).toContain(CONFIG.headSnippet!);
+            expect(written).toContain(VENDORED_SNIPPET);
             expect(written).toContain(BRAND_ASSETS_MARKER_END);
             expect(written.indexOf(BRAND_ASSETS_MARKER_START)).toBeLessThan(
                 written.indexOf(BRAND_ASSETS_MARKER_END)
@@ -323,7 +365,7 @@ describe('publishBrandAssets', () => {
             const headWrites = writesTo(github, 'head.html');
             expect(headWrites).toHaveLength(1);
             const written = headWrites[0][3] as string;
-            expect(written).toContain(CONFIG.headSnippet!);
+            expect(written).toContain(VENDORED_SNIPPET);
             expect(written).not.toContain('old-theme.css');
             // Content outside the block is preserved.
             expect(written.startsWith(HEAD_HTML)).toBe(true);

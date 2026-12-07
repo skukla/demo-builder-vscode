@@ -31,6 +31,9 @@ export const CONFIG: BrandAssetsConfig = {
         + '<script type="module" src="/scripts/bodea-customer-group.js"></script>',
 };
 
+/** CONFIG's snippet as it lands in head.html: its script carries the page's nonce (EDS-122). */
+export const VENDORED_SNIPPET = CONFIG.headSnippet!.replace('<script ', '<script nonce="aem" ');
+
 /** Default target repo: head.html exists, brand files absent (fresh create). */
 export function makeBrandAssetGithub(): MockGithub {
     return {
