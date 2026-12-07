@@ -86,6 +86,17 @@ Part A runs now, with the B2B hold still in place. Part B needs step 8 first (th
 7. Open an existing storefront page from DA.live's file list. Expect DA.live's own document editor,
    not the Universal Editor.
 
+**Seen by the agent 2026-12-07:** Project "Walk 154 A" (Starter, Edge Delivery + ACCS) made through the
+agent's create_project, which has no authoring or library choice, so not "DA.live Classic" by name and
+no Isle5 at creation. Isle5 cannot go on a Starter storefront at all on this build (block-libraries.json
+lists it only for the hidden Isle5 package), yet configure_project accepted `isle5` without a word and
+apply_updates then said "up to date". The Demo Team library (offered for Starter) was used instead:
+apply_updates added its 9 blocks to the repository, but the published palette stayed at 13 blocks until
+refresh_block_library ran. After that: 22 blocks (Adobe's, Catalog Menu, the Demo Team ones), 0 still on
+a placeholder, no Commerce page part, no header, footer or modal; templates exactly the 2 expected.
+Catalog Menu's example starts "**How to use:**". Product Recommendations is Adobe's block here (no Isle5)
+and has no "How to use:" paragraph. Step 7 (which editor opens) is for the owner's eyes.
+
 **Result:**
 
 #### 1.2 Draft Examples and promote
@@ -100,6 +111,12 @@ Part A runs now, with the B2B hold still in place. Part B needs step 8 first (th
    the Cart Page (/cart).
 4. Ask the agent: "Which blocks need an example?" Expect no Commerce page parts in its answer.
 
+**Seen by the agent 2026-12-07:** On "Walk 154 A", list_blocks_needing_examples (read from DA.live) gave
+0 blocks, so there was no count and step 2 had nothing to draft. Promoting commerce-cart was refused:
+"commerce-cart" is not offered in the block palette: it is one of the blocks that make up the Cart Page
+(/cart); an author never places it alone. Nothing was written. The dashboard's Draft Examples dot (step 1)
+is for the owner's eyes; by the tool it should be grey with no count.
+
 **Result:**
 
 #### 1.3 Remove a block, then bring it back
@@ -112,6 +129,15 @@ Part A runs now, with the B2B hold still in place. Part B needs step 8 first (th
 4. Put the block's folder back (the agent can restore it from the library), then **Refresh Blocks**.
    Expect it back in the palette with its example.
 
+**Seen by the agent 2026-12-07:** On "Walk 154 A", with no Isle5, the Demo Team library's **video**
+block stood in for Blog Tiles. remove_block_from_library answered code folder deleted, example page
+deleted, sheet row removed, unpublished; `blocks/video` was gone from GitHub (404). But the published
+block list (`/.da/library/blocks.json` on aem.live and aem.page) still listed video, 22 rows, about a
+minute later: the removal does not republish the list. Whether DA.live's palette showed it in that
+window is for the owner's eyes. After refresh_block_library: 21 rows, no video. Folder put back (the 3
+files as the library install wrote them, pushed with sync_storefront), then refresh_block_library: 22
+rows with video, and its example page holds the library's example.
+
 **Result:**
 
 #### 1.4 Add and remove a library
@@ -120,6 +146,15 @@ Part A runs now, with the B2B hold still in place. Part B needs step 8 first (th
    Adobe's and Demo Builder Blocks' to stay.
 2. Tick it again and save. Expect Isle5's blocks back, with examples.
 
+**Seen by the agent 2026-12-07:** Not walkable through the agent. configure_project with the Demo Team
+library unticked answered "applied" and apply_updates then said "up to date": no block left the
+repository or the list. Taking a catalog library's blocks out is reached only from the Configure
+screen's Save (`configureBlockLibraryWork.ts`; the agent's remove_custom_block_library covers custom
+libraries only). So an agent cannot remove a catalog library from a storefront. The selection was put
+back. Ticking a library through the agent did add its blocks (apply_updates installed 9 Demo Team blocks,
+see 1.1), but they reached the palette only after Refresh Blocks. Steps 1 and 2 are for the owner, in
+Configure, on a storefront that has a library to untick (Isle5 can't go on a Starter one).
+
 **Result:**
 
 #### 1.5 Reset
@@ -127,6 +162,13 @@ Part A runs now, with the B2B hold still in place. Part B needs step 8 first (th
 1. Reset the throwaway project.
 2. Expect the palette as after creation (1.1, steps 3 to 6). A block promoted in 1.2 loses its
    example, since a reset puts the code back as the template had it.
+
+**Seen by the agent 2026-12-07:** reset_project on "Walk 154 A": 3471 files reset, blocks re-installed
+from 2 libraries (Demo Builder Blocks and Demo Team), 116 content files copied, 72 pages published,
+block list built with 22 blocks, 4 pages from before the reset taken off the live site. After it the
+published list is the same 22 blocks as before the reset (Adobe's, Catalog Menu, the Demo Team ones,
+video included), no Commerce page part, no header, footer or modal, and the same 2 templates. Nothing had
+been promoted in 1.2, so there was no promoted example to lose.
 
 **Result:**
 
@@ -1064,6 +1106,16 @@ end with it deleted.
    address of the template's site.
 4. Reset the storefront. Expect the same sitemap after it.
 
+**Seen by the agent 2026-12-07:** "Walk 154 A" (Starter, Edge Delivery + ACCS). `/sitemap.json` on the
+`.aem.live` site has 72 rows; the template's has 131, 60 of them French. Much better, but not clean:
+(a) one French row is left, `/fr/` (the copy brought `/fr/index` into DA.live; it is not published and
+answers 404); (b) one row still names the template's site: `/customer/sidebar-fragment`'s image is on
+`main--boilerplate-b2b-accs--adobe-commerce.aem.live`, a different template host than the one the copy
+replaced; (c) 7 of the 72 rows answer 404 on the live site (`/fr/`, `/customer/account/createpassword/`,
+`/customer/account/confirm/`, `/customer/company/accept-invitation/`, `/sales/guest/view/`,
+`/sales/order/view/`, `/docs/library/blocks/metadata`). Every other row is at this site's address.
+After reset_project the sitemap is identical, the same 72 rows with the same three faults.
+
 **Result:**
 
 #### 17.2 Deleting the storefront removes its site configuration (EDS-73)
@@ -1072,6 +1124,15 @@ end with it deleted.
 2. Expect the step **Deleting the site configuration** among the delete's steps, and the delete to end
    with nothing listed as left online under the project.
 3. Ask the agent to check the site in AEM's configuration service for that repository. Expect it gone.
+
+**Seen by the agent 2026-12-07:** delete_project on "Walk 154 A" with repository and DA.live site (it also
+had an API Mesh, so this was 18.2 too). The answer: repository deleted, 498 code files taken off aem.live
+(0 not removed, not still serving), `siteConfiguration: removed: true`, DA.live content deleted, 132
+pages unpublished, "none of the 4 checked still answer", 2 product pages removed, and nothing left in
+Adobe. The step's name in the window ("Deleting the site configuration") is for the owner's eyes; the
+agent gets the field, not the step list. Checked afterwards: GitHub 404, the live home page and
+`config.json` 404, and the configuration service answers 404 for `skukla/sites/walk-154-a` exactly as for
+a made-up site name, while an existing site of the same owner answers 401 (the control).
 
 **Result:**
 
@@ -1096,6 +1157,15 @@ starts on the owner's go. Throwaway projects only; end with each deleted.
 
 1. Create a second throwaway project with the mesh. Delete it with the repository and site ticked.
 2. Expect it to end with no mesh line and no republish error, and the mesh gone from the workspace.
+
+**Seen by the agent 2026-12-07:** No shipped, visible Edge Delivery package needs the API Mesh on this
+build (Starter, CitiSignal and Bodea all say `requiresMesh: false` for Edge Delivery; only the hidden
+BuildRight does), so "a project whose package needs the mesh" can't be made. Used "Walk 154 A" (Starter)
+with the EDS ACCS API Mesh added (add_integration) in a throwaway Adobe project of the agent's own;
+check_mesh said deployed and the published `config.json` named its address. delete_project with
+repository and site: `adobe: removed ["EDS ACCS API Mesh"], left []`, no warnings, no republish error (the
+storefront was taken down, so nothing was republished). check_mesh on that workspace afterwards: no
+mesh. The window's own wording is for the owner, in the projects list.
 
 **Result:**
 
