@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # A package's head.html script is blocked by the storefront's security policy

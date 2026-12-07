@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # list_workspaces lists another Adobe project's workspaces, not the one just selected

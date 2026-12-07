@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A cancelled creation can leave the AEM site entry, and nothing can remove it after
