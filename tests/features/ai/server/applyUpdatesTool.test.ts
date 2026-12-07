@@ -39,30 +39,12 @@ import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake'
 import { callRequestsConsent } from '@/features/ai/server/inExtensionMcpServer';
 import { emptyResult, type ApplyUpdatesResult } from '@/features/updates/services/updateApplyResult';
 import { plain } from '@/core/utils/plainText';
+import { applyResult, EMPTY_SELECTIONS as EMPTY } from './applyUpdatesTool.testUtils';
 
 const computeMock = computeProjectUpdateSelections as jest.Mock;
 const applyMock = applyUpdatesHeadless as jest.Mock;
 const countMock = countSelections as jest.Mock;
 
-/** A whole apply result, typed to the real one: every category the tool reads is there. */
-function applyResult(overrides: Partial<ApplyUpdatesResult> = {}): ApplyUpdatesResult {
-    return {
-        forkSync: emptyResult(),
-        template: emptyResult(),
-        boilerplate: emptyResult(),
-        finish: emptyResult(),
-        component: emptyResult(),
-        adobeMcp: emptyResult(),
-        addon: emptyResult(),
-        blockLibraryInstall: emptyResult(),
-        integration: emptyResult(),
-        totalApplied: 0,
-        totalFailed: 0,
-        ...overrides,
-    };
-}
-
-const EMPTY = { forkSync: [], template: [], boilerplate: [], finish: [], component: [], adobeMcp: [], blockLibrary: [], blockLibraryInstall: [], integration: [] };
 
 function fakeServer() {
 

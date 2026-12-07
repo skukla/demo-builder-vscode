@@ -72,6 +72,12 @@ export interface UpdateContext {
      * reports "not available here" rather than pretending.
      */
     updateIntegrationPair?: IntegrationPairUpdater;
+    /**
+     * Rebuilds and publishes the DA.live block list after an install added blocks, so they
+     * reach the picker (EDS-116): Configure's refresh, supplied by the boundary. Answers a
+     * line when it could not. Optional: without it the list waits for Refresh Blocks.
+     */
+    refreshBlockList?: (project: Project, addedBlockIds: string[]) => Promise<PlainText | undefined>;
 }
 
 /**

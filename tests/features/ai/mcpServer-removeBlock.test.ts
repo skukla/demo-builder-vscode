@@ -125,6 +125,7 @@ function resetMocks(): void {
         committed: true, pushed: true, helixPublished: true, summary: 'ok',
     });
     mockUnpublishPage.mockResolvedValue(true);
+    mockPreviewAndPublishPage.mockResolvedValue(undefined);
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -176,6 +177,32 @@ describe('toolHandlers.removeBlockFromLibrary', () => {
             unpublish: 'success',
             details: expect.stringContaining(BLOCK_ID),
         });
+    });
+
+    // The palette reads the block list sheet, so the removal republishes it, as Configure's Save
+    // does (EDS-115). Unpublishing the doc page alone left the old list live.
+    it('republishes the block list sheet after the row comes out', async () => {
+        mockFilesystem();
+
+        const result = JSON.parse(await remove(PROJECT_NAME, BLOCK_ID));
+
+        expect(mockPreviewAndPublishPage).toHaveBeenCalledWith(
+            GITHUB_OWNER,
+            GITHUB_SITE,
+            '/.da/library/blocks.json',
+            'main',
+            { githubToken: 'github-token', daLiveToken: 'da-live-token' },
+        );
+        expect(result.unpublish).toBe('success');
+    });
+
+    it('reports partial when the block list sheet cannot be republished', async () => {
+        mockFilesystem();
+        mockPreviewAndPublishPage.mockRejectedValue(new Error('Helix admin 503'));
+
+        const result = JSON.parse(await remove(PROJECT_NAME, BLOCK_ID));
+
+        expect(result.unpublish).toBe('partial');
     });
 
     // The code is gone before the push runs, so the commit carries the deletion.

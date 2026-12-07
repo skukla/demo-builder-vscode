@@ -413,7 +413,7 @@ export function registerProjectTools(
             annotations: { readOnlyHint: false, destructiveHint: true },
             title: 'Remove Block',
             description:
-                "Remove a block from the storefront: deletes its code (blocks/<blockId>/) and takes it out of this site's DA.live block library (its example page and row), then commits/pushes the deletion and unpublishes the page. The block list follows the code, so this is how a block leaves it. Undo by restoring the block's code and running Refresh Blocks. Destructive: requires confirm:true.",
+                "Remove a block from the storefront: deletes its code (blocks/<blockId>/) and takes it out of this site's DA.live block library (its example page and row), then commits/pushes the deletion, unpublishes the page and republishes the block list without it. The block list follows the code, so this is how a block leaves it. Undo by restoring the block's code and running Refresh Blocks. Destructive: requires confirm:true.",
             inputSchema: {
                 projectName: projectNameSchema,
                 blockId: z

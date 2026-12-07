@@ -296,7 +296,7 @@ describe('configure_project — mesh staleness', () => {
         expect(out.note).toBeUndefined();
     });
     it('persists exactly once per call', async () => {
-        await serve()({ addons: ['a'], blockLibraries: ['b'] });
+        await serve()({ addons: ['a'], blockLibraries: ['demo-team-blocks'] });
         expect(saveProject).toHaveBeenCalledTimes(1);
     });
 });
@@ -438,13 +438,53 @@ describe('configure_project — a partial payload touches only what it names', (
     });
 
     it('applies block libraries and reports them back', async () => {
-        const out = await serve()({ blockLibraries: ['commerce', 'bodea'] });
+        const out = await serve()({ blockLibraries: ['demo-team-blocks'] });
 
-        expect(out.applied.blockLibraries).toEqual(['commerce', 'bodea']);
+        expect(out.applied.blockLibraries).toEqual(['demo-team-blocks']);
         expect((saveProject.mock.calls[0][0] as Project).selectedBlockLibraries).toEqual([
-            'commerce',
-            'bodea',
+            'demo-team-blocks',
         ]);
+    });
+
+    // A library the storefront cannot take was recorded without a word, the install then skipped
+    // it silently and apply_updates said "up to date" (EDS-116). Refused here, nothing saved.
+    it('refuses a block library only another demo package can take, and saves nothing', async () => {
+        getCurrentProject.mockResolvedValue(createMockProject({
+            ...freshProject(),
+            selectedStack: 'eds-accs',
+            selectedPackage: 'starter',
+        }));
+
+        const out = await serve()({ blockLibraries: ['demo-team-blocks', 'isle5'] });
+
+        expect(out.error).toContain('Isle5 Block Collection');
+        expect(out.availableBlockLibraries).toEqual([
+            { id: 'demo-team-blocks', name: 'Demo Team Block Collection' },
+        ]);
+        expect(saveProject).not.toHaveBeenCalled();
+    });
+
+    it('refuses a block library id the catalog does not have', async () => {
+        const out = await serve()({ blockLibraries: ['no-such-library'] });
+
+        expect(out.error).toContain('no-such-library');
+        expect(saveProject).not.toHaveBeenCalled();
+    });
+
+    // A project may already record a library the picker would not offer now; sending the list
+    // back unchanged must not be refused.
+    it('keeps a library the project already records, offered now or not', async () => {
+        getCurrentProject.mockResolvedValue(createMockProject({
+            ...freshProject(),
+            selectedStack: 'eds-accs',
+            selectedPackage: 'starter',
+            selectedBlockLibraries: ['isle5'],
+        }));
+
+        const out = await serve()({ blockLibraries: ['isle5', 'demo-team-blocks'] });
+
+        expect(out.error).toBeUndefined();
+        expect(out.applied.blockLibraries).toEqual(['isle5', 'demo-team-blocks']);
     });
 
     // Replacing the component's config instead of merging into it would wipe

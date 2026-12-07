@@ -3,9 +3,11 @@
  *
  * The commit-push-publish tail of `promote_block_to_library` and its inverse:
  * sync the storefront, then preview/publish (or unpublish) the block's DA.live
- * library doc page via the Helix admin API. Failures are swallowed into the
- * returned status — never thrown, because the earlier writes may have already
- * succeeded.
+ * library doc page via the Helix admin API, and republish the block list sheet
+ * the row was added to or taken out of (EDS-115: Configure's Save republishes it
+ * through the library refresh, and these tools did not). Failures are swallowed
+ * into the returned status — never thrown, because the earlier writes may have
+ * already succeeded.
  *
  * Split from `mcp-server.ts` (god-file decomposition, 2026-08-23).
  *
@@ -26,6 +28,9 @@ import { syncAndPublish } from '@/features/eds/services/storefront/storefrontSyn
 export function staticTokenProvider(token: string): TokenProvider {
     return { getAccessToken: async () => token };
 }
+
+/** The block list sheet the DA.live palette lists blocks from. */
+const BLOCK_LIST_SHEET = '/.da/library/blocks.json';
 
 // The DA.live operations log to stderr in the real flow; the MCP tools suppress that noise.
 const noopLogger = {
@@ -69,14 +74,11 @@ export async function publishStorefrontAndDaLive(
     if (!ctx.githubRepo || !githubToken) {
         return 'success';
     }
+    const { owner, site, branch = 'main' } = ctx.githubRepo;
+    const tokens = { githubToken, daLiveToken };
     try {
-        await previewAndPublishPage(
-            ctx.githubRepo.owner,
-            ctx.githubRepo.site,
-            `/.da/library/blocks/${blockId}`,
-            ctx.githubRepo.branch ?? 'main',
-            { githubToken, daLiveToken },
-        );
+        await previewAndPublishPage(owner, site, `/.da/library/blocks/${blockId}`, branch, tokens);
+        await previewAndPublishPage(owner, site, BLOCK_LIST_SHEET, branch, tokens);
     } catch {
         return 'partial';
     }
@@ -86,14 +88,15 @@ export async function publishStorefrontAndDaLive(
 /**
  * Reverse of {@link publishStorefrontAndDaLive}: commit/push the storefront
  * removal (the deleted `blocks/<blockId>/` folder), then unpublish the block's
- * library doc page from Helix. Failures are swallowed and reported via the
+ * library doc page from Helix and republish the block list without its row.
+ * Failures are swallowed and reported via the
  * returned status — never thrown, because the code + doc-page + sheet teardown
  * may have already succeeded.
  *
  *   - `'success'` — storefront push + unpublish both succeeded (or nothing to
  *     unpublish because no GitHub repo/token is configured).
- *   - `'partial'` — storefront push succeeded but the unpublish hit an auth
- *     failure (401/403) or errored.
+ *   - `'partial'` — storefront push succeeded but the unpublish or the block
+ *     list publish hit an auth failure (401/403) or errored.
  *   - `'failed'`  — the storefront commit/push itself failed.
  */
 export async function unpublishStorefrontAndDaLive(
@@ -116,14 +119,11 @@ export async function unpublishStorefrontAndDaLive(
     if (!ctx.githubRepo || !githubToken) {
         return 'success';
     }
+    const { owner, site, branch = 'main' } = ctx.githubRepo;
+    const tokens = { githubToken, daLiveToken };
     try {
-        const ok = await unpublishPage(
-            ctx.githubRepo.owner,
-            ctx.githubRepo.site,
-            `/.da/library/blocks/${blockId}`,
-            ctx.githubRepo.branch ?? 'main',
-            { githubToken, daLiveToken },
-        );
+        const ok = await unpublishPage(owner, site, `/.da/library/blocks/${blockId}`, branch, tokens);
+        await previewAndPublishPage(owner, site, BLOCK_LIST_SHEET, branch, tokens);
         return ok ? 'success' : 'partial';
     } catch {
         return 'partial';

@@ -63,7 +63,7 @@ export function registerBlockLibraryTools(
                 'storefront repository and DA.live too, except any the user changed or another library ' +
                 'also has. When its repository is gone, blocks already in the storefront stay, since ' +
                 "they can't be compared with it: the answer's storefront lines say so. get_project lists them as customBlockLibraries. Demo Builder's own libraries " +
-                'are configure_project blockLibraries.',
+                'are taken out of configure_project blockLibraries, then apply_updates removes their blocks.',
             inputSchema: z
                 .object({
                     library: z.string().describe('Its name, owner/repo or GitHub URL'),

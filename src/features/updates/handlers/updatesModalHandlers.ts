@@ -29,6 +29,7 @@ import { UPDATES_OPERATION_ID } from '@/core/utils/operationIds';
 import { plain, plainLine, plainSlice, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type OperationOutcome, type ReportStage } from '@/core/vscode/withOperationProgress';
+import { blockListRefresherFor } from '@/features/dashboard/commands/configureBlockLibraryExecutor';
 import { integrationUpdateProbe, updateIntegrationPairFor } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { findAllUpdates, type FoundUpdates } from '@/features/updates/services/allUpdates';
 import { ExtensionUpdater } from '@/features/updates/services/extensionUpdater';
@@ -292,7 +293,7 @@ async function applyTicked(
         const agentDetail = outcome.state === 'failed' ? outcome.agentDetail : undefined;
         rows.tell(id, outcome.state, withoutProjectName(lineOf(outcome), entry), agentDetail);
     };
-    const updateContext = updateContextFor(context);
+    const updateContext = updateContextFor(context, report);
     // Down the list the SC is watching: one project at a time, as its headings run.
     const projectOrder = [...new Set(shownRows.map((row) => row.group.key))];
     const result = await applyUpdatesHeadless(selections, updateContext, report, {
@@ -401,7 +402,7 @@ function keptRowsOf(kept: KeptEntry[], screenIdOf: (entry: object) => string): K
 }
 
 /** What the apply cores are built from, under this screen's context. */
-function updateContextFor(context: HandlerContext): UpdateContext {
+function updateContextFor(context: HandlerContext, report: ReportStage): UpdateContext {
     return {
         secrets: context.context.secrets,
         extensionPath: context.context.extensionPath,
@@ -409,6 +410,8 @@ function updateContextFor(context: HandlerContext): UpdateContext {
         logger: context.logger,
         commandManager: ServiceLocator.getCommandExecutor(),
         // The pair update the integration card's Update button runs.
-        updateIntegrationPair: (project, id, report) => updateIntegrationPairFor(context, project, id, report),
+        updateIntegrationPair: (project, id, say) => updateIntegrationPairFor(context, project, id, say),
+        // Configure's DA.live block list refresh, so an installed library reaches the picker (EDS-116).
+        refreshBlockList: blockListRefresherFor(context, report),
     };
 }

@@ -45,7 +45,10 @@ import * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { PlainError, plain } from '@/core/utils/plainText';
 import blockLibraries from '@/features/components/config/block-libraries.json';
-import { runPendingBlockLibraryWork } from '@/features/dashboard/commands/configureBlockLibraryExecutor';
+import {
+    blockListRefresherFor,
+    runPendingBlockLibraryWork,
+} from '@/features/dashboard/commands/configureBlockLibraryExecutor';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import type { Project } from '@/types/base';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
@@ -327,5 +330,31 @@ describe('runPendingBlockLibraryWork', () => {
                     '(Your DA.live sign-in has expired). Run Refresh Block Library from the dashboard.',
             },
         ]);
+    });
+});
+
+// The updater's installs are handed this, so blocks they add reach the picker (EDS-116).
+describe('blockListRefresherFor', () => {
+    it('runs the same refresh for the blocks it is handed, and answers nothing when it worked', async () => {
+        const parts = makeParts();
+        const project = withInstallPending();
+
+        const said = await blockListRefresherFor(parts, jest.fn())(project, ['cards']);
+
+        expect(mockRefresh).toHaveBeenCalledWith(
+            expect.objectContaining({ project, context: parts.context, publishOnlyBlocks: ['cards'] }),
+        );
+        expect(said).toBeUndefined();
+    });
+
+    it('answers the sentence Configure says when the refresh failed', async () => {
+        mockRefresh.mockResolvedValue({ success: false, error: 'DA.live answered 503' });
+
+        const said = await blockListRefresherFor(makeParts(), jest.fn())(withInstallPending(), ['cards']);
+
+        expect(said).toBe(
+            'The storefront files were changed, but the DA.live block list was not refreshed ' +
+                '(DA.live answered 503). Run Refresh Block Library from the dashboard.',
+        );
     });
 });

@@ -1,0 +1,16 @@
+# Resolution of review eds-118-115-116-block-library-agent-paths
+
+Date: 2026-12-07
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: src/features/ai/server/applyUpdatesBlockLibraries.ts, src/features/ai/server/applyUpdatesTool.ts, src/features/ai/server/blockLibraryTools.ts, src/features/ai/server/configureProjectTool.ts, src/features/components/services/blockLibraryLoader.ts, src/features/dashboard/commands/configureBlockLibraryExecutor.ts, src/features/updates/handlers/updatesModalHandlers.ts, src/features/updates/services/blockLibraryUninstall.ts, src/features/updates/services/updateApplyService.ts, src/features/updates/services/updateCore.ts, src/mcp-server.ts, src/mcp/blockLibraryPublish.ts, tests/features/ai/mcpServer-promoteBlock.test.ts, tests/features/ai/mcpServer-removeBlock.test.ts, tests/features/ai/server/applyUpdatesTool-blockLibraries.test.ts, tests/features/ai/server/configureProjectTool.test.ts, tests/features/updates/services/updateApplyService-blockLibraryInstall.test.ts
+
+5 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| F1 | medium | Request: item 3 is fixed only for new choices; a project that already records a library its package cannot take (Isle5 on Starter) is still skipped without a word and apply_updates still says up to date. | PROPOSE FIX | Fixed: apply_updates names a recorded library the installer will never take (the same isBlockLibraryAvailableForPackage test the installer skips by) as blockLibrariesNotTaken, beside upToDate and in the check answer, with how to clear it; tested in applyUpdatesTool-blockLibraries.test.ts. |
+| F2 | low | Correctness: the DA.live block list is rebuilt once per installed library, plus once after removals in apply_updates, where Configure rebuilds once per run. | PROPOSE FIX | Fixed for installs: added block ids are collected per project and the list is refreshed once per project per run (refreshBlockListsAfterInstalls). The one extra refresh after removals in apply_updates is kept: removals must run first and end with Configure's own refresh; it happens only when a removal and an install land in the same call. |
+| F3 | low | Correctness: the refresh-failure line added to leftOut names neither project nor library, so in the multi-project Updates window it cannot be traced to a storefront. | PROPOSE FIX | Fixed: the leftOut line is led by the project's display name; the test expects 'demo: ...'. |
+| F4 | low | Fit: three of the new module's exports are one-line wrappers over the executor, and the same refresher is wired differently in updatesModalHandlers.ts:434 (handler context passed directly). | PROPOSE FIX | Fixed: the wrappers are gone; apply_updates calls findPendingBlockLibraryWork, runPendingBlockLibraryWork and blockListRefresherFor directly with its handler context, as the Updates window does. The module keeps only withoutRemovedLibraries and librariesItCannotTake. |
+| F5 | low | Correctness: blockListRefresherFor and the Updates window's refreshBlockList wiring have no direct test; the only caller test mocks the function out. | PROPOSE FIX | Fixed: configureBlockLibraryExecutor.test.ts gains a blockListRefresherFor block (success answers nothing, failure answers Configure's sentence). The Updates window wiring is one line passing the same function and has no handler test of its own. |

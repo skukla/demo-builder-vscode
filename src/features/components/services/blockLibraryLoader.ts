@@ -38,6 +38,22 @@ export function getAvailableBlockLibraries(stack: Stack, packageId: string): Blo
 }
 
 /**
+ * The libraries a project may choose: the picker's list for its stack and package
+ * ({@link getAvailableBlockLibraries}). A project with no recorded stack is checked
+ * against its package alone, as the installer checks it.
+ *
+ * @param stack - the project's stack, when it records one
+ * @param packageId - the project's package ('' when none)
+ * @returns the libraries a selection for this project may name
+ */
+export function getSelectableBlockLibraries(stack: Stack | undefined, packageId: string): BlockLibrary[] {
+    if (stack) return getAvailableBlockLibraries(stack, packageId);
+    return config.libraries.filter(
+        (lib) => !lib.alwaysIncluded && isBlockLibraryAvailableForPackage(lib.id, packageId),
+    );
+}
+
+/**
  * The libraries a storefront gets whatever was ticked, added to what was.
  *
  * `alwaysIncluded` libraries (Demo Builder Blocks: catalog-menu, which category

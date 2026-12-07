@@ -11,8 +11,9 @@
  * `configure.ts` rather than in it because that file is far past its size limit.
  *
  * Nothing here runs until the SC presses the apply notification's action:
- * `ConfigureProjectWebviewCommand.republishStorefront` calls it, and so does the
- * agent's `remove_custom_block_library`, for the one library it was asked to remove.
+ * `ConfigureProjectWebviewCommand.republishStorefront` calls it, and so do the
+ * agent's `remove_custom_block_library`, for the one library it was asked to remove,
+ * and `apply_updates`, for the libraries `configure_project` unticked (EDS-118).
  */
 
 import type * as vscode from 'vscode';
@@ -106,6 +107,22 @@ async function refreshDaLiveBlockList(
         level: 'warning',
         text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed${inBrackets(said)}. Run Refresh Block Library from the dashboard.`,
     };
+}
+
+/**
+ * The same refresh, for the updater's installs (EDS-116): Check for Updates and
+ * `apply_updates` hand it to the installer, so blocks they add reach the DA.live
+ * picker as Configure's do. Answers the line when the list was not refreshed.
+ *
+ * @param parts - the boundary's context, state manager and logger
+ * @param report - where the refresh's stage is told
+ */
+export function blockListRefresherFor(
+    parts: BlockLibraryWorkParts,
+    report: ReportStage,
+): (project: Project, addedBlockIds: string[]) => Promise<PlainText | undefined> {
+    return async (project, addedBlockIds) =>
+        (await refreshDaLiveBlockList(project, parts, report, addedBlockIds))?.text;
 }
 
 /**

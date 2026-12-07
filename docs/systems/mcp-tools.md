@@ -404,6 +404,6 @@ server IS — transport, lifecycle, scoping, security — is in
 | `list_blocks_needing_examples` |  | List the storefront's blocks that have no example authors can use in DA.live's block library: their example page is still Demo Builder's placeholder or missing. Each comes with its title, the table sh |
 | `list_projects` |  | List all Demo Builder projects: name (the folder), title (what the user calls it), path, and pinned when set. To learn which project |
 | `promote_block_to_library` | **confirm** | Give a block in blocks/ its example and title in this site's own DA.live block library (the Insert Block list authors use): writes the block's example page, adds or renames its row, and commits/pushes |
-| `remove_block_from_library` | **confirm** | Remove a block from the storefront: deletes its code (blocks/<blockId>/) and takes it out of this site's DA.live block library (its example page and row), then commits/pushes the deletion and unpublis |
+| `remove_block_from_library` | **confirm** | Remove a block from the storefront: deletes its code (blocks/<blockId>/) and takes it out of this site's DA.live block library (its example page and row), then commits/pushes the deletion, unpublishes |
 | `sync_storefront` |  | Git add, commit, and push changes in the storefront directory |
 | `update_project_config` |  | Low-level whole-file write to .demo-builder.json or a .env file inside the project directory (path must not escape the project root). To SET a config value, use configure_project instead — it validate |
