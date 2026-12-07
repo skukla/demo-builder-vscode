@@ -646,6 +646,7 @@
         "src/features/eds/services/daLive/daLiveBatchCopy.ts | error: COPY_FAILED": "passedOn",
         "src/features/eds/services/daLive/daLiveContentCopy.ts | error: COPY_FAILED": "passedOn",
         "src/features/eds/services/daLive/daLiveContentCopy.ts | error: COPY_FAILED #2": "passedOn",
+        "src/features/eds/services/daLive/daLiveOwnSitemap.ts | error: COPY_FAILED": "passedOn",
         "src/features/eds/services/brandAssetPublisher.ts | reason: 'already current'": "ownLiteral",
         "src/features/eds/services/brandAssetPublisher.ts | new Error(`fetch failed: HTTP ${response.status} ${response.statusText}`)": "ownTemplateRaw",
         "src/features/eds/services/brandAssetPublisher.ts | new Error('malformed brand-assets marker block')": "ownLiteral",

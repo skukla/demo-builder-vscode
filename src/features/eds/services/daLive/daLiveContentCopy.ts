@@ -49,6 +49,7 @@ import type { DaLiveContentDiscovery } from './daLiveContentDiscovery';
 import { auditUncopiedReferences } from './daLiveContentReferences';
 import { backfillMissingPaths, enumerateAndFilterContentPaths } from './daLiveCopyPaths';
 import { COPY_FAILED, copySingleFile as copySingleFileImpl, type CopySingleFile } from './daLiveFileCopy';
+import { SITEMAP_PATH, takeSitemapSheet, writeOwnSitemap } from './daLiveOwnSitemap';
 import { copyDaLiveSite as copyDaLiveSiteImpl, type SiteCopyResult } from './daLiveSiteCopy';
 import type { DaLiveSourceOperations } from './daLiveSourceOperations';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
@@ -86,21 +87,17 @@ export class DaLiveContentCopy {
         const copiedFiles: string[] = [];
         const failedFiles: { path: string; error: string }[] = [];
 
-        // Check if source is a directory (needs recursive handling)
         if (options.recursive) {
-            // List source directory
             const entries = await this.sourceOps.listDirectory(
                 source.org,
                 source.site,
                 source.path,
             );
 
-            // Process all entries
             // In DA.live API, folders don't have an 'ext' field, only files do
             for (const entry of entries) {
                 const isFolder = !entry.ext;
                 if (isFolder) {
-                    // Recursively copy subdirectory
                     const subResult = await this.copyContent(
                         { org: source.org, site: source.site, path: entry.path },
                         {
@@ -113,7 +110,6 @@ export class DaLiveContentCopy {
                     copiedFiles.push(...subResult.copiedFiles);
                     failedFiles.push(...subResult.failedFiles);
                 } else {
-                    // Copy individual file
                     const destPath = entry.path.replace(source.path, destination.path);
                     const success = await this.copySingleFile(
                         token,
@@ -130,7 +126,6 @@ export class DaLiveContentCopy {
                 }
             }
         } else {
-            // Single file copy
             const success = await this.copySingleFile(
                 token,
                 source,
@@ -328,6 +323,8 @@ export class DaLiveContentCopy {
             missingAuthPages,
             { usedDaLiveList, runtimeSurfaceSource, codePaths },
         );
+        // The source's sitemap is not copied as it is; the site's own is written last (EDS-75).
+        const sitemapListed = await takeSitemapSheet(contentPaths, source);
 
         // Internal document references discovered while copying (e.g. the
         // /customer/nav fragment embedded by the account page) land in
@@ -359,7 +356,7 @@ export class DaLiveContentCopy {
             deps,
             { org: source.org, site: source.site },
             dest,
-            contentPaths,
+            sitemapListed ? [...contentPaths, SITEMAP_PATH] : contentPaths,
             discoveredPaths,
             contentPatchIds,
             contentPatchSource,
@@ -383,8 +380,11 @@ export class DaLiveContentCopy {
             missingAuthPages,
             copiedFiles,
         );
+        if (sitemapListed) {
+            await writeOwnSitemap(deps, source, dest, { copiedFiles, failedFiles: realFailures, sheetPaths });
+            totalFiles++;
+        }
 
-        // Final progress update
         progressCallback?.({ processed: totalFiles, total: totalFiles, percentage: 100 });
 
         return {
