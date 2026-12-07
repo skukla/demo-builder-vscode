@@ -18,12 +18,13 @@ import {
     type EdsPipelineServices,
 } from './edsPipeline.testUtils';
 import { createMockProject } from '../../../helpers/projectFake';
-import { publishLibraryPaths } from '@/features/eds/handlers/edsHelpers';
+import { publishLibraryPaths, publishSheetPaths } from '@/features/eds/handlers/edsHelpers';
 
 jest.mock('@/features/eds/handlers/edsHelpers', () => ({
     applyDaLiveOrgConfigSettings: jest.fn().mockResolvedValue(undefined),
     resolveProjectAuthoringExperience: () => 'da-live-classic',
     publishLibraryPaths: jest.fn().mockResolvedValue(undefined),
+    publishSheetPaths: jest.fn().mockResolvedValue({ published: 1, failed: 0 }),
     verifyLibraryPreviewed: jest.fn().mockResolvedValue(true),
 }));
 
@@ -37,6 +38,13 @@ jest.mock('@/features/eds/services/catalogPrewarmService', () => ({
     prewarmCatalog: (...args: unknown[]) => mockPrewarmCatalog(...args),
 }));
 
+const mockRefreshOwnSitemapImages = jest.fn();
+jest.mock('@/features/eds/services/daLive/daLiveOwnSitemapImages', () => ({
+    ...jest.requireActual('@/features/eds/services/daLive/daLiveOwnSitemapImages'),
+    refreshOwnSitemapImages: (...args: unknown[]) => mockRefreshOwnSitemapImages(...args),
+}));
+
+const API_CLIENT = { name: 'the shared DA.live client' };
 const PROJECT = createMockProject({ name: 'demo-project' });
 const CODE_PATCH_SOURCE = { owner: 'patch-owner', repo: 'patches', path: 'ledger' };
 
@@ -63,12 +71,14 @@ describe('executeEdsPipeline - step gating', () => {
             sheetPaths: [],
             codePathsOnSource: [],
         });
+        mockRefreshOwnSitemapImages.mockResolvedValue({ updated: 2, written: true });
 
         services = pipelineServices({
             daLiveContentOps: {
                 copyOps: {
                     copyContentFromSource: mockCopyContentFromSource,
                 },
+                apiClient: API_CLIENT,
                 blockLibOps,
                 sourceOps: {
                     deleteAllSiteContent: jest.fn(),
@@ -344,6 +354,66 @@ describe('executeEdsPipeline - step gating', () => {
             const result = await executeEdsPipeline({ ...params, ...SOURCE, beforeContentPublish }, services);
 
             expect(mockPublishAllSiteContent).toHaveBeenCalled();
+            expect(result.success).toBe(true);
+        });
+    });
+
+    /**
+     * EDS-75 live check, 2026-12-07: a copied page can serve its image under a new name,
+     * known only once the page is published. So the sitemap's rows take their pages' own
+     * images after the page publish and before the sheet publish puts the sitemap live.
+     */
+    describe("the sitemap's images", () => {
+        const SOURCE = { contentSource: { org: 'src-org', site: 'src-site', indexPath: '/full-index.json' } };
+
+        function copyWrites(sheetPaths: string[]): void {
+            mockCopyContentFromSource.mockResolvedValue({
+                success: true,
+                totalFiles: 1,
+                copiedFiles: ['/page'],
+                failedFiles: [],
+                sheetPaths,
+                codePathsOnSource: [],
+            });
+        }
+
+        it('are refreshed on the destination after the pages are published and before the sheets', async () => {
+            copyWrites(['/sitemap.json']);
+
+            await executeEdsPipeline({ ...params, ...SOURCE }, services);
+
+            expect(mockRefreshOwnSitemapImages).toHaveBeenCalledWith(
+                { apiClient: API_CLIENT, logger: services.logger },
+                { org: params.daLiveOrg, site: params.daLiveSite },
+            );
+            const refresh = mockRefreshOwnSitemapImages.mock.invocationCallOrder[0];
+            expect(mockPublishAllSiteContent.mock.invocationCallOrder[0]).toBeLessThan(refresh);
+            expect(refresh).toBeLessThan((publishSheetPaths as jest.Mock).mock.invocationCallOrder[0]);
+        });
+
+        it('are not refreshed when the copy wrote no sitemap', async () => {
+            copyWrites(['/metadata.json']);
+
+            await executeEdsPipeline({ ...params, ...SOURCE }, services);
+
+            expect(mockRefreshOwnSitemapImages).not.toHaveBeenCalled();
+        });
+
+        it('are not refreshed on a run that publishes nothing', async () => {
+            copyWrites(['/sitemap.json']);
+
+            await executeEdsPipeline({ ...params, ...SOURCE, skipPublish: true }, services);
+
+            expect(mockRefreshOwnSitemapImages).not.toHaveBeenCalled();
+        });
+
+        it('never stop the run: a failed refresh still publishes the sitemap', async () => {
+            copyWrites(['/sitemap.json']);
+            mockRefreshOwnSitemapImages.mockRejectedValue(new Error('DA.live 503'));
+
+            const result = await executeEdsPipeline({ ...params, ...SOURCE }, services);
+
+            expect(publishSheetPaths).toHaveBeenCalled();
             expect(result.success).toBe(true);
         });
     });

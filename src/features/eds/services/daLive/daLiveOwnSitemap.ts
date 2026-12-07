@@ -12,10 +12,11 @@
  * 2026-12-07: the Starter template's `/customer/sidebar-fragment` image is on
  * `boilerplate-b2b-accs`), so any such address moves, not only the source's.
  *
- * Image addresses keep their file name and change only the site. Page images are
- * `media_<hash>` files named for their content, so a copied page's image is served
- * under the same name on the new site once the page is previewed (an inference from
- * how aem.live names media, not measured on a created storefront).
+ * Image addresses keep their file name here and change only the site. That name is
+ * not always the one the new site serves: measured 2026-12-07, `.png` page images
+ * kept their names on the copy and `.jpg` ones did not. So once the pages are
+ * published, `daLiveOwnSitemapImages.ts` gives each row its page's own `og:image`.
+ * `/default-meta-image.png` is left as it is: it 404s on the template sites too.
  *
  * Creation and reset both copy through `DaLiveContentCopy.copyContentFromSource`,
  * so both write the same sheet.
@@ -74,7 +75,7 @@ function rehomeRow(row: SheetRow, destOrigin: string): SheetRow {
 }
 
 /** The published origin of an Edge Delivery site. */
-function liveOrigin(site: { org: string; site: string }): string {
+export function liveOrigin(site: { org: string; site: string }): string {
     return `https://main--${site.site}--${site.org}.aem.live`;
 }
 

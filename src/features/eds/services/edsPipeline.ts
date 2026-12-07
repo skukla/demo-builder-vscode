@@ -14,6 +14,7 @@
  * 3. Apply EDS settings (AEM Assets binding, editor row)
  * 4. Purge CDN cache (conditional)
  * 5. Publish content to CDN
+ * 5.4. Give the copied sitemap's rows each published page's own image (EDS-75)
  * 5.5. Publish the sheets step 1 copied, by path (step 5 publishes pages only)
  * 6. Publish block library paths
  * 7. Unpublish the pages Helix still has published that steps 5-6 did not publish,
@@ -30,6 +31,7 @@ import { failedTargets, publishBrandAssets } from './brandAssetPublisher';
 import { prewarmCatalog } from './catalogPrewarmService';
 import { contentIndexUrl } from './contentIndex';
 import type { DaLiveContentOperations } from './daLive/daLiveContentOperations';
+import { refreshOwnSitemapImages, wroteOwnSitemap } from './daLive/daLiveOwnSitemapImages';
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import type { HelixService } from './helix/helixService';
 import { applyBlockCodePatches } from './patches/codePatchPipelineHelpers';
@@ -768,6 +770,23 @@ const PIPELINE_STEPS: PipelineStep[] = [
                 services.logger,
                 onProgress,
             );
+        },
+    },
+    // Step 5.4: the sitemap's images. A copied page can serve its image under a new
+    // name, known only once the page is published, so each sitemap row takes its
+    // page's own og:image here, before step 5.5 publishes the sheet (EDS-75).
+    // Non-fatal: the sitemap is written and published either way.
+    {
+        name: 'sitemap-images',
+        when: ({ params, ctx }) => !params.skipPublish && wroteOwnSitemap(ctx.sheetPaths),
+        onError: 'continue',
+        failureLog: 'Sitemap image refresh failed',
+        run: async ({ params, services }) => {
+            const { updated, written } = await refreshOwnSitemapImages(
+                { apiClient: services.daLiveContentOps.apiClient, logger: services.logger },
+                { org: params.daLiveOrg, site: params.daLiveSite },
+            );
+            services.logger.info(`[EdsPipeline] Sitemap images: ${updated} updated, written: ${written}`);
         },
     },
     // Step 5.5: Sheet Publish — the sheets step 1 copied. Step 5 publishes .html
