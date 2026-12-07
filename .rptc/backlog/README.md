@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (66)
+### ai  (67)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -254,10 +254,11 @@ each item's own file; what has already landed against an item is in its
 | `AI-89` | fix | [A confirmed agent call refused before it starts still flashes "done"](2026-12-03-agent-refusals-without-an-outcome.md) | — | low | built |
 | `AI-90` | fix | [Three more agent refusals still flash "done"](2026-12-03-agent-updates-and-delete-refusals.md) | — | low | built |
 | `AI-91` | fix | [Many more agent answers still flash "done" when nothing was done](2026-12-03-agent-answers-with-an-error-and-no-outcome.md) | — | low | built |
+| `AI-92` | fix | [list_workspaces lists another Adobe project's workspaces, not the one just selected](2026-12-07-list-workspaces-ignores-selected-project.md) | — | high | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (104)
+### eds  (108)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -364,6 +365,10 @@ each item's own file; what has already landed against an item is in its
 | `EDS-112` | fix | [Should an agent's confirmed update replace library blocks when the setting is Ask First?](2026-12-03-agent-library-update-waits-on-ask-first.md) | — | med | built |
 | `EDS-113` | feature | [Should Apply Updates bring a brand's own files to an existing storefront?](2026-12-03-brand-files-never-updated.md) | — | med | built |
 | `EDS-114` | fix | [Catalog menu: every category page 404s on one site](2026-12-07-catalog-menu-category-404.md) | — | med | backlog |
+| `EDS-115` | fix | [A removed block stays in the DA.live palette for about a minute](2026-12-07-removed-block-stays-in-palette.md) | — | low | backlog |
+| `EDS-116` | fix | [configure_project accepts a block library the storefront cannot take, and says nothing](2026-12-07-configure-project-accepts-wrong-block-library.md) | — | med | backlog |
+| `EDS-117` | fix | [A cancelled creation can leave the AEM site entry, and nothing can remove it after](2026-12-07-cancel-leaves-aem-site-entry.md) | — | med | backlog |
+| `EDS-118` | fix | [An agent cannot remove a catalog block library](2026-12-07-agent-cannot-remove-catalog-block-library.md) | — | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (141)
@@ -566,7 +571,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (137)
+### platform  (138)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -707,6 +712,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | built |
 | `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | built |
 | `PL-133` | chore | [Walk the beta.154 release tests](2026-12-04-walk-beta-154.md) | — | high | active |
+| `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | backlog |
 
 <!-- END GENERATED registry -->
 
@@ -855,7 +861,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*455 item(s) sit outside the A–G chain.*
+*461 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
