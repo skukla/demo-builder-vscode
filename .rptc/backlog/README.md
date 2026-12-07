@@ -372,7 +372,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-118` | fix | [An agent cannot remove a catalog block library](2026-12-07-agent-cannot-remove-catalog-block-library.md) | — | med | backlog |
 | `EDS-119` | fix | [Headless create skips a package's native block library](2026-12-07-headless-create-skips-native-block-library.md) | — | high | backlog |
 | `EDS-120` | fix | [Headless create writes the template's store codes into config.json](2026-12-07-headless-create-template-store-codes.md) | — | high | backlog |
-| `EDS-121` | fix | [The catalog menu block breaks a store with more than about 30 menu categories](2026-12-07-catalog-menu-root-field-limit.md) | — | med | backlog |
+| `EDS-121` | fix | [The catalog menu block breaks a store with more than about 30 menu categories](2026-12-07-catalog-menu-root-field-limit.md) | — | med | built |
 | `EDS-122` | fix | [A package's head.html script is blocked by the storefront's security policy](2026-12-07-brand-head-snippet-missing-nonce.md) | — | high | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
