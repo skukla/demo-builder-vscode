@@ -12,7 +12,7 @@
  */
 
 import { z } from 'zod';
-import { issueUrl, knownNamesOf, publicWords } from './demoBuilderIssue';
+import { issueLink, knownNamesOf, publicWords } from './demoBuilderIssue';
 import { asRawText, asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import type { Project } from '@/types/base';
@@ -21,6 +21,8 @@ import type { Project } from '@/types/base';
 export interface ReportIssueDeps {
     /** Opens a URL in the SC's browser. */
     openUrl: (url: string) => Promise<unknown>;
+    /** Puts text on the SC's clipboard: the whole report, when it is too long for the link. */
+    copyText: (text: string) => Promise<unknown>;
     /** Every project on disk, so their names can be taken out of the draft. */
     loadProjects: () => Promise<Project[]>;
     /** Demo Builder's version, for the report. */
@@ -47,7 +49,8 @@ export function registerReportIssueTool(server: McpToolServer, deps: ReportIssue
                 'or its storefront): opens a GitHub issue draft, with every project name, repository, ' +
                 'site, store code, address and token taken out, for the user to read and submit. Use ' +
                 "it instead of changing Demo Builder's own code. Nothing is posted until the user " +
-                'submits it. Requires confirm:true — it opens a browser page; ask the user first.',
+                'submits it. A report too long for the link is also copied to the clipboard, for the user ' +
+                'to paste over the draft. Requires confirm:true — it opens a browser page; ask the user first.',
             // .strict(): a misspelt key would otherwise be dropped from the report.
             inputSchema: z
                 .object({
@@ -70,7 +73,10 @@ export function registerReportIssueTool(server: McpToolServer, deps: ReportIssue
                     confirm: z
                         .boolean()
                         .optional()
-                        .describe('Must be true — this opens a browser page; ask the user first'),
+                        .describe(
+                            'Must be true — this opens a browser page (and copies a long report to the ' +
+                                'clipboard); ask the user first',
+                        ),
                 })
                 .strict(),
         },
@@ -88,10 +94,18 @@ export function registerReportIssueTool(server: McpToolServer, deps: ReportIssue
                 diagnosis: String(args.diagnosis),
                 ...(typeof args.errorText === 'string' ? { errorText: args.errorText } : {}),
             };
-            await deps.openUrl(issueUrl(draft, deps.version, known));
+            const link = issueLink(draft, deps.version, known);
+            // Copied before the page opens, so the draft's note about the clipboard is already true.
+            if (link.cut) await deps.copyText(link.fullBody);
+            await deps.openUrl(link.url);
             return asText({
                 opened: true,
-                next: 'The draft is open on GitHub. Ask the user to read it and press Submit; nothing is posted until they do.',
+                ...(link.cut ? { cut: true } : {}),
+                next: link.cut
+                    ? 'The draft is open on GitHub but too long for the link, so it stops part way; the whole ' +
+                      'report is on the clipboard. Ask the user to paste it over the draft, read it and press ' +
+                      'Submit; nothing is posted until they do.'
+                    : 'The draft is open on GitHub. Ask the user to read it and press Submit; nothing is posted until they do.',
             });
         },
     );

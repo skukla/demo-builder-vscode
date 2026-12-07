@@ -534,7 +534,9 @@ the cause of a failure in Demo Builder itself, instead of changing Demo Builder'
 GitHub issue draft on the public repository's new-issue page, every text value from the SC's project
 manifests taken out unless it is Demo Builder's own public word (`demoBuilderIssue.ts`), and posts
 nothing; the SC reads it and submits. Requires `confirm:true`. Fix with AI's prompt points the agent at
-it.
+it. Every paragraph, list and code block of each field arrives. A report too long for the link opens
+cut, with a note at its top saying so, and the whole report is put on the SC's clipboard first to
+paste over it (the response says `cut: true`); nothing is dropped silently.
 
 `finish_storefront_update` (EDS-57) previews the same way: without `confirm` it returns the
 kept clash's files, the ones still carrying conflict markers, and the diff that would go

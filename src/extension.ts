@@ -851,6 +851,7 @@ async function startInExtensionMcpServer(context: vscode.ExtensionContext): Prom
                 );
                 registerReportIssueTool(mcpServer, {
                     openUrl: (url) => Promise.resolve(vscode.env.openExternal(vscode.Uri.parse(url))),
+                    copyText: (text) => Promise.resolve(vscode.env.clipboard.writeText(text)),
                     loadProjects: loadAllProjects,
                     version: String(context.extension.packageJSON.version ?? ''),
                 });

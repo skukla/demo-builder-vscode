@@ -102,5 +102,5 @@ export function registerWholeSurface(
     registerFinishStorefrontUpdateTool(s, ctxFactory);
     registerViewTools(s, async () => undefined);
     registerLifecycleTools(s, ctxFactory, async () => undefined);
-    registerReportIssueTool(s, { openUrl: async () => undefined, loadProjects: async () => [], version: '0.0.0' });
+    registerReportIssueTool(s, { openUrl: async () => undefined, copyText: async () => undefined, loadProjects: async () => [], version: '0.0.0' });
 }
