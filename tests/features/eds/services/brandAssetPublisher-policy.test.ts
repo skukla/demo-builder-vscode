@@ -229,6 +229,10 @@ describe('publishBrandAssets policy', () => {
 
         it.each([
             ['inline script body', '<script>alert(1)</script>'],
+            [
+                'a nonce that is not a plain word',
+                '<script nonce="a" onload="x" type="module" src="/x.js"></script>',
+            ],
             ['non-link/script tag', '<iframe src="/x.html"></iframe>'],
             [
                 'embedded end marker',

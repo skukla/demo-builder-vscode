@@ -10602,7 +10602,7 @@
             "anchors": [
                 "snippet.includes(BRAND_ASSETS_MARKER_START)"
             ],
-            "line": 123,
+            "line": 142,
             "mutants": 3,
             "category": "branch",
             "reason": "A marker string contains spaces and angle brackets, and the two allowed line shapes match a whole trimmed line against a path alphabet of [A-Za-z0-9._/-] with no room for either. So a snippet carrying a marker always has at least one line that fails the every() check below, and this guard cannot change any verdict. Verified by planting all three mutants on it \u2014 the whole guard off, the || swapped for &&, and the return removed \u2014 with the suite green each time, against the control of swapping every() for some(), which fails.",

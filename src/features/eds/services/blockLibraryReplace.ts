@@ -30,8 +30,8 @@ import { gitBlobSha, isAsInstalled, pathsOfBlock, type LeftBlock, type LeftBlock
 import {
     BRAND_ASSETS_MARKER_START,
     HEAD_SNIPPET_MESSAGE,
+    brandHeadState,
     isAllowedTarget,
-    missingHeadLinks,
     withHeadLinks,
 } from './brandAssetPublisher';
 import type { GitHubFileOperations } from './github/githubFileOperations';
@@ -291,19 +291,20 @@ async function hadLinks({ destOwner, destRepo, library }: BlockReplacementReques
 /**
  * What an update does to head.html: the link of a file it adds goes in, and every link when none ever
  * came. Another one missing for a file the storefront has was taken out by the SC, and stays out.
+ * A brand script written without its nonce gets it (EDS-122); a link the SC took out is still named.
  */
 async function headVerdict(
-    now: string,
-    snippet: string,
-    added: readonly string[],
-    { request, storefront, ops }: Planning,
+    now: string, snippet: string, added: readonly string[], { request, storefront, ops }: Planning,
 ): Promise<{ verdict: Verdict; content?: string }> {
-    const missing = missingHeadLinks(now, snippet).filter(({ file }) => storefront.has(file) || added.includes(file));
-    if (missing.length === 0) return { verdict: 'current' };
-    const neverCame = !now.includes(BRAND_ASSETS_MARKER_START) && !(await hadLinks(request, ops));
+    const head = brandHeadState(now, snippet);
+    const missing = head.missing.filter(({ file }) => storefront.has(file) || added.includes(file));
+    const neverCame = missing.length > 0 && !now.includes(BRAND_ASSETS_MARKER_START) && !(await hadLinks(request, ops));
     const lines = missing.filter(({ file }) => neverCame || added.includes(file)).map(({ line }) => line);
-    const content = lines.length > 0 ? withHeadLinks(now, lines) : undefined;
-    return content === undefined ? { verdict: 'changed' } : { verdict: 'replace', content };
+    const content = lines.length > 0 ? withHeadLinks(head.content, lines) : head.content;
+    const leftOut = missing.length > 0 && lines.length === 0;
+    if (content === undefined) return { verdict: 'changed' };
+    if (content === now) return { verdict: leftOut ? 'changed' : 'current' };
+    return { verdict: leftOut ? 'changed' : 'replace', content };
 }
 
 /**

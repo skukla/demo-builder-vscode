@@ -476,7 +476,7 @@
                 "to": "data/guided-selling/bodea-rack-finder.json"
               }
             ],
-            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
+            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script nonce=\"aem\" type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
           }
         },
         "eds-accs": {
@@ -547,7 +547,7 @@
                 "to": "data/guided-selling/bodea-rack-finder.json"
               }
             ],
-            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
+            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script nonce=\"aem\" type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
           }
         }
       }
