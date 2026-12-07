@@ -176,7 +176,7 @@ admin with a customer group each. Installing it again found W2.
 3. In Commerce Admin, open the company's admin customer. Expect a customer group (the public
    catalog's group, else General).
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 2.2 Tier prices for all groups, and the orange ending
 
@@ -206,7 +206,7 @@ Needs a datapack whose companies' admins are not among its customers, installed 
 3. In Commerce Admin, expect each company to have its admin still.
 4. Uninstall it. Expect the companies and their admins gone.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 2.4 The preview knows what the store already has (DI-36)
 
@@ -255,7 +255,7 @@ to do with the change.
 2. Change one product the datapack made, in Commerce Admin. Run the check again. Expect the row to
    name that product, how it differs, and a next step.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 3.3 Uninstall twice, with a shared catalog kept the first time (DI-39)
 
@@ -384,7 +384,7 @@ Tools read from `src/mcp-server.ts` and the tool descriptors 2026-11-30. Read-on
 1. Ask the agent: "Read the debug logs for 'mesh' and 'deploy' together." Expect lines that match
    either word, in one answer.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 7.2 list_github_repos says whose repositories
 
@@ -393,7 +393,7 @@ Tools read from `src/mcp-server.ts` and the tool descriptors 2026-11-30. Read-on
 1. Ask the agent: "List my GitHub repositories." Expect the answer to name the account or
    organisation it listed.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 ## 8. A removed Commerce credential never leaves the machine (DI-6)
 
@@ -503,7 +503,7 @@ datapack that makes a shared catalog. Below, "the catalog" is that shared catalo
 **Seen by the agent 2026-12-04:** as written. The second install was looked at in the preview only here.
 11.7's second install took 2 seconds and sent nothing.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 11.2 Your product and category stay, the catalog goes
 
@@ -530,7 +530,7 @@ stayed. Assigning a category brings none of its products in, and unassigning it 
 or unassigning twice answers `true` and changes nothing, and so does unassigning a product that is not
 there. The uninstall took 55 seconds for 56 products.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 11.3 A catalog that stays is left exactly as it was
 
@@ -547,7 +547,7 @@ there. The uninstall took 55 seconds for 56 products.
 **Seen by the agent 2026-12-04:** as written. It found W6 the first time. With DI-39 in the build, the
 second uninstall asked nothing, said the "Took …" line, and the catalog and its group were gone.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 11.4 Reset does the same
 
@@ -609,7 +609,7 @@ datapack's 56 products, 10 categories and 2 companies back. No "Kept" or "Took" 
 installing again took 2 seconds and sent nothing. The uninstall said the "Took …" line and removed the
 catalog and its group in 43 seconds.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 11.8 A switch to a different datapack clears the catalog away
 
@@ -621,7 +621,7 @@ catalog and its group in 43 seconds.
 **Seen by the agent 2026-12-04:** the switch said the "Took …" line, the old catalogs were gone, and the
 product stayed.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 11.9 To your own copy and back
 
@@ -683,7 +683,7 @@ kept.
 3. `uninstall_datapack` again with no `added`. Expect `ADDED_NEED_ANSWER` with the same two lines.
 4. Call it with `added: "remove"`. Expect the store back to the lists of 11.10's step 1.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 11.12 A switch that kept something, finished by a later uninstall (DI-40)
 
@@ -743,7 +743,7 @@ empty, the second install sent nothing, and the uninstall left the instance as i
 4. Install Carvello again. Expect "Installed", no "Took out" line, and nothing not added.
 5. **Uninstall** it. Expect "Uninstalled", and Winter Tire? gone from Commerce Admin.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 #### 12.2 Carvello over a store the Data Installer filled
 
@@ -776,7 +776,7 @@ found W3.
    since the Data Installer made it.
 5. Remove the Data Installer's data with **Clear Demo Data**. Expect the store back at zero.
 
-**Result:**
+**Result:** passed 2026-12-07 (from the agent's live run of 2026-12-04, read and passed by the owner)
 
 ## 13. Screens with the chat open (PL-123, DI-33)
 
@@ -1049,3 +1049,28 @@ not the chat.
 3. On a headless project, ask it to start the demo, then to stop it. Each ends with "done" once the
    demo is up, or down.
 4. With updates waiting, ask it what updates there are. The window says nothing about applying them.
+
+## 17. Two bug fixes merged on 7 December (EDS-75, EDS-73)
+
+Added 2026-12-07 when both merged (`8788537dd`, `0541d438b`). Neither has been seen live. Writes to
+GitHub and DA.live, so it starts on the owner's go. Use one throwaway storefront project for both, and
+end with it deleted.
+
+#### 17.1 A new storefront's sitemap is its own (EDS-75)
+
+1. Create a throwaway storefront project.
+2. Open `/sitemap.json` on its live site (the `.aem.live` address on the dashboard).
+3. Expect only the pages this storefront has, each at this site's address. No French pages and no
+   address of the template's site.
+4. Reset the storefront. Expect the same sitemap after it.
+
+**Result:**
+
+#### 17.2 Deleting the storefront removes its site configuration (EDS-73)
+
+1. Delete the same project with its repository and DA.live site.
+2. Expect the step **Deleting the site configuration** among the delete's steps, and the delete to end
+   with nothing listed as left online under the project.
+3. Ask the agent to check the site in AEM's configuration service for that repository. Expect it gone.
+
+**Result:**
