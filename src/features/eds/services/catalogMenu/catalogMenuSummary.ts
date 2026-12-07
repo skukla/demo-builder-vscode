@@ -124,6 +124,22 @@ function failedSentence(failed: PageFailure[], verb: PlainText, retry: PlainText
     return [plainLine`${count(failed.length, noun)} couldn't be ${verb}; ${retry} (${detail}).`];
 }
 
+/**
+ * The pages the product page overlay turned down (EDS-114), as one sentence: Helix's own words name
+ * DA.live, which only answered because the overlay would not, and that sent the SC to the wrong
+ * place. "For this store" only when it turned down every page it was asked for: it can decline one
+ * category it does not find and serve the rest. The raw words stay in the log (`rawReasons`).
+ */
+function declinedSentence(failed: PageFailure[], published: number): PlainText[] {
+    if (!failed.length) return [];
+    const pages = plainLine`${count(failed.length, CATEGORY_PAGE)} (${named(failed.map((f) => plainName(f.path)))})`;
+    const what =
+        published === 0
+            ? plainLine`category pages for this store, so ${pages} ${plain(failed.length === 1 ? 'was' : 'were')}n't published`
+            : pages;
+    return [plainLine`The product page service wouldn't serve ${what}; ${RETRY_BUILD}.`];
+}
+
 function navFailure(navError: PageProblem | undefined, retry: PlainText): PlainText {
     return plainLine`Couldn't update your nav${inBrackets(navError?.said)}; ${retry}.`;
 }
@@ -175,7 +191,16 @@ export function describeBuild(report: BuildFacts): PlainText {
     return plainJoin([
         ...publishedSentence(report),
         ...sheetSentences(report),
-        ...failedSentence(report.failed, plain('published'), RETRY_BUILD, CATEGORY_PAGE),
+        ...declinedSentence(
+            report.failed.filter((f) => f.declined),
+            report.published.length,
+        ),
+        ...failedSentence(
+            report.failed.filter((f) => !f.declined),
+            plain('published'),
+            RETRY_BUILD,
+            CATEGORY_PAGE,
+        ),
         ...prunedSentence(report.pruned),
         ...templateSentence(report.template),
         ...ownPageSentences(report.skipped),

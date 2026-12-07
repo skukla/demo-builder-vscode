@@ -57,6 +57,47 @@ describe('describeBuild', () => {
         );
     });
 
+    it('says the product page service turned the pages down, not DA.live, and how to try again (EDS-114)', () => {
+        const declined = (path: string) => ({
+            path,
+            error: `Failed to preview page: 404 Not Found (Unable to fetch '${path}.md' from 'html2md')`,
+            said: plain('Failed to preview page'),
+            declined: true as const,
+        });
+        const text = describeBuild({ ...BUILD, published: [], failed: [declined('/a'), declined('/b')] });
+        expect(text).toBe(
+            "The product page service wouldn't serve category pages for this store, so 2 category pages " +
+                "(/a, /b) weren't published; republish the storefront to try again. " +
+                'Added the catalog menu to your nav.',
+        );
+        expect(text).not.toMatch(/DA\.live|html2md|404/);
+        expect(describeBuild({ ...BUILD, published: [], failed: [declined('/a')] })).toContain(
+            'so 1 category page (/a) wasn\'t published;',
+        );
+    });
+
+    it('does not say the whole store was turned down when other category pages were published', () => {
+        const text = describeBuild({
+            ...BUILD,
+            published: ['/a'],
+            failed: [
+                {
+                    path: '/b',
+                    error: "Failed to preview page: 404 Not Found (Unable to fetch '/b.md' from 'html2md')",
+                    said: plain('Failed to preview page'),
+                    declined: true,
+                },
+                { path: '/c', error: 'fetch failed', said: plain('No answer came in time.') },
+            ],
+        });
+        expect(text).toBe(
+            'Published 1 category page. ' +
+                "The product page service wouldn't serve 1 category page (/b); republish the storefront to try again. " +
+                "1 category page couldn't be published; republish the storefront to try again " +
+                '(/c: No answer came in time). Added the catalog menu to your nav.',
+        );
+    });
+
     it('names what failed, what was cleaned up and what could not have a page', () => {
         const text = describeBuild({
             ...BUILD,
