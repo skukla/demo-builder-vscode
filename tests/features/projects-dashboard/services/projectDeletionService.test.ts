@@ -428,20 +428,22 @@ describe('the steps it reports', () => {
         await deleteAnswered(context(), edsProject(), SERVICES, ['github', 'daLive']);
 
         expect(mockStageReport.mock.calls).toStrictEqual([
-            [OPERATION_STAGES.checkingRequirements.label, at(1, 8), 'Your DA.live sign-in'],
-            [OPERATION_STAGES.takingPagesOffSite.label, at(2, 8), undefined],
-            [OPERATION_STAGES.removingProductPages.label, at(3, 8), undefined],
-            [OPERATION_STAGES.removingProductPages.label, at(3, 8), 'The page made for each product'],
-            [OPERATION_STAGES.clearingDaLiveContent.label, at(4, 8), undefined],
-            [OPERATION_STAGES.clearingSiteSettings.label, at(5, 8), undefined],
-            [OPERATION_STAGES.deletingRepository.label, at(6, 8), undefined],
+            [OPERATION_STAGES.checkingRequirements.label, at(1, 9), 'Your DA.live sign-in'],
+            [OPERATION_STAGES.takingPagesOffSite.label, at(2, 9), undefined],
+            [OPERATION_STAGES.removingProductPages.label, at(3, 9), undefined],
+            [OPERATION_STAGES.removingProductPages.label, at(3, 9), 'The page made for each product'],
+            [OPERATION_STAGES.clearingDaLiveContent.label, at(4, 9), undefined],
+            [OPERATION_STAGES.clearingSiteSettings.label, at(5, 9), undefined],
+            [OPERATION_STAGES.deletingRepository.label, at(6, 9), undefined],
             // EDS-67: AEM's copy of the code, once the repository is gone.
-            [OPERATION_STAGES.removingSiteCode.label, at(7, 8), undefined],
+            [OPERATION_STAGES.removingSiteCode.label, at(7, 9), undefined],
             // ...counting its files as they go, so a long removal never looks stuck.
-            [OPERATION_STAGES.removingSiteCode.label, at(7, 8), '0 of 2 files'],
-            [OPERATION_STAGES.removingSiteCode.label, at(7, 8), '1 of 2 files'],
-            [OPERATION_STAGES.removingSiteCode.label, at(7, 8), '2 of 2 files'],
-            [OPERATION_STAGES.removingProjectFiles.label, at(8, 8), undefined],
+            [OPERATION_STAGES.removingSiteCode.label, at(7, 9), '0 of 2 files'],
+            [OPERATION_STAGES.removingSiteCode.label, at(7, 9), '1 of 2 files'],
+            [OPERATION_STAGES.removingSiteCode.label, at(7, 9), '2 of 2 files'],
+            // EDS-73: the site's Configuration Service record, keyed by the repository.
+            [OPERATION_STAGES.removingSiteRegistration.label, at(8, 9), undefined],
+            [OPERATION_STAGES.removingProjectFiles.label, at(9, 9), undefined],
         ]);
     });
 
@@ -452,9 +454,10 @@ describe('the steps it reports', () => {
         const steps = mockStageReport.mock.calls.map(([stage, position]) => [stage, position]);
         const distinct = steps.filter((step, i) => i === 0 || step[0] !== steps[i - 1][0]);
         expect(distinct).toStrictEqual([
-            [OPERATION_STAGES.deletingRepository.label, at(1, 3)],
-            [OPERATION_STAGES.removingSiteCode.label, at(2, 3)],
-            [OPERATION_STAGES.removingProjectFiles.label, at(3, 3)],
+            [OPERATION_STAGES.deletingRepository.label, at(1, 4)],
+            [OPERATION_STAGES.removingSiteCode.label, at(2, 4)],
+            [OPERATION_STAGES.removingSiteRegistration.label, at(3, 4)],
+            [OPERATION_STAGES.removingProjectFiles.label, at(4, 4)],
         ]);
     });
 

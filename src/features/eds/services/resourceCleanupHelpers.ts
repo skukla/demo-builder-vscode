@@ -10,7 +10,7 @@
  */
 
 import { COMPONENT_IDS } from '@/core/constants';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { Project } from '@/types/base';
 import type { StateManager } from '@/types/state';
@@ -63,6 +63,16 @@ export interface CleanupResultItem {
     /** Why, for the SC, when it failed; the raw words are in `agentDetail` and the log. */
     error?: PlainText;
     agentDetail?: string;
+}
+
+/**
+ * What a cleanup could not remove, a line each as "name: why": the setup stop's "what was
+ * left" and a delete row's lines under it say the same thing the same way.
+ */
+export function whatWasLeft(results: readonly CleanupResultItem[]): PlainText[] {
+    return results
+        .filter((row) => !row.success)
+        .map((row) => plainLine`${plainName(row.name)}: ${row.error ?? plain('not removed')}`);
 }
 
 // ==========================================================

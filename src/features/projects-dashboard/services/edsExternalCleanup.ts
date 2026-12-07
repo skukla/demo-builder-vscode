@@ -4,7 +4,8 @@
  * Two resources, in this order: the DA.live site (through the shared storefront
  * teardown, which also takes the pages off the CDN and retires the site's Admin
  * API key), then the GitHub repository, with AEM's copy of its code after it
- * (`storefrontCodeRemoval`, EDS-67). Each asks for its own sign-in only when it
+ * (`storefrontCodeRemoval`, EDS-67) and its AEM Configuration Service record (EDS-73).
+ * Each asks for its own sign-in only when it
  * actually runs, and each records what happened on the cleanup results rather
  * than throwing, so one failure never stops the local delete.
  *
@@ -16,6 +17,7 @@
 
 import * as vscode from 'vscode';
 import { AUTH_FAILED, AUTH_REQUIRED, checkDaLiveWithoutAsking, refuseGitHubSignIn } from './deleteSignInRefusals';
+import { reportProductPages, reportSiteCode, reportSiteConfig } from './edsCleanupRows';
 import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, type PlainText } from '@/core/utils/plainText';
@@ -27,8 +29,8 @@ import type { ImsTokenVerdict } from '@/features/eds/services/daLive/daLiveSignI
 import { knownGitHubPlain } from '@/features/eds/services/errorFormatters';
 import { HelixService } from '@/features/eds/services/helix/helixService';
 import type { CleanupResultItem, EdsProjectMetadata } from '@/features/eds/services/resourceCleanupHelpers';
-import type { ProductPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
 import { otherProjectsPublishingTo } from '@/features/eds/services/storefront/sharedRepoProjects';
+import type { MakeConfigService, SiteRegistrationRemoval } from '@/features/eds/services/storefront/siteRegistrationRemoval';
 import {
     deleteStorefrontRepository,
     type CodeRemovalResult,
@@ -69,6 +71,8 @@ export interface EdsCleanupOutcome {
     stopped?: PlainText;
     storefront?: StorefrontTeardownResult;
     siteCode?: CodeRemovalResult;
+    /** What happened to the site's AEM Configuration Service record, after the repository (EDS-73). */
+    siteConfig?: SiteRegistrationRemoval;
 }
 
 
@@ -123,6 +127,8 @@ export interface DeletionServices {
     ) => DeletionHelix;
     /** Whether IMS accepts the DA.live token, before a storefront's repository goes (EDS-67). */
     checkDaLiveSignIn?: (token: string) => Promise<ImsTokenVerdict>;
+    /** The Configuration Service the site's record is removed with, after the repository (EDS-73). */
+    makeConfigService?: MakeConfigService;
 }
 
 /**
@@ -155,7 +161,11 @@ export function edsCleanupSteps(edsMetadata: EdsProjectMetadata, options: Cleanu
     return [
         ...(site ? [OPERATION_STAGES.checkingRequirements.label, ...teardownSteps(site)] : []),
         ...(repoToDelete(edsMetadata, options)
-            ? [OPERATION_STAGES.deletingRepository.label, OPERATION_STAGES.removingSiteCode.label]
+            ? [
+                  OPERATION_STAGES.deletingRepository.label,
+                  OPERATION_STAGES.removingSiteCode.label,
+                  OPERATION_STAGES.removingSiteRegistration.label,
+              ]
             : []),
     ];
 }
@@ -277,41 +287,6 @@ async function performDaLiveCleanup(
 }
 
 /**
- * Put the product pages' outcome on the cleanup results (EDS-26). Clean removal is a
- * success row; anything short of it — refused, live-only, could not list — is shown with
- * its sentence, so "deleted" is never said over pages that may still be up.
- */
-function reportProductPages(
-    productPages: ProductPageRemovalResult | undefined,
-    site: string,
-    results: CleanupResultItem[],
-): void {
-    if (!productPages || productPages.status === 'nothing') return;
-    const clean = productPages.status === 'removed';
-    results.push({
-        type: 'helix',
-        name: `product pages, ${site}`,
-        success: clean,
-        ...(clean ? {} : { error: productPages.summary }),
-    });
-}
-
-/**
- * Put what happened to the site's code on the cleanup results (EDS-67). Nothing left is
- * a success row; anything else carries its sentence, so "deleted" is never said over
- * code that still answers.
- */
-function reportSiteCode(code: CodeRemovalResult | undefined, githubRepo: string, results: CleanupResultItem[]): void {
-    if (!code) return;
-    results.push({
-        type: 'helix',
-        name: `site code, ${githubRepo}`,
-        success: code.summary === undefined,
-        ...(code.summary ? { error: code.summary } : {}),
-    });
-}
-
-/**
  * Delete the GitHub repository with authentication handling, then the site's code on
  * aem.live (`deleteStorefrontRepository`: the files are listed before the repository goes).
  *
@@ -358,6 +333,7 @@ async function performGitHubCleanup(
                 logger: context.logger,
                 makeHelix: services?.makeHelix,
                 checkSignIn: services?.checkDaLiveSignIn,
+                makeConfigService: services?.makeConfigService,
                 onStep: (step) => report(step),
                 onStepDetail: (step, detail) => report(step, detail),
             },
@@ -370,7 +346,8 @@ async function performGitHubCleanup(
         results.push({ type: 'github', name: githubRepo, success: true });
         context.logger.info(`[Delete Project] Deleted GitHub repository: ${githubRepo}`);
         reportSiteCode(deletion.code, githubRepo, results);
-        return { siteCode: deletion.code };
+        reportSiteConfig(deletion.siteConfig, githubRepo, results);
+        return { siteCode: deletion.code, ...(deletion.siteConfig ? { siteConfig: deletion.siteConfig } : {}) };
     } catch (error) {
         context.logger.error('[Delete Project] GitHub cleanup failed', error as Error);
         const why = failureSentence(plain("The GitHub repository couldn't be deleted"), error, knownGitHubPlain);

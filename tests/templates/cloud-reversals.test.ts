@@ -152,7 +152,8 @@ describe('cloud reversals: the scanner', () => {
         const del = entryOf(DELETE_PROJECT);
         expect(importClosure(SOURCES, del).size).toBeGreaterThan(100);
         expect(reaches(SOURCES, del, LEDGER.resources['github-repository'].remove!)).toBe(true);
-        expect(reaches(SOURCES, del, LEDGER.resources['config-service-site'].remove!)).toBe(false);
+        // EDS-73 closed this gap: it was the second known gap until the record went with the repository.
+        expect(reaches(SOURCES, del, LEDGER.resources['config-service-site'].remove!)).toBe(true);
         expect(reaches(SOURCES, del, LEDGER.resources['api-mesh'].remove!)).toBe(false);
     });
 });

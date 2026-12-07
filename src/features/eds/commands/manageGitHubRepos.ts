@@ -43,8 +43,11 @@ interface RepoQuickPickItem extends vscode.QuickPickItem {
 export interface RepoBatchOutcome {
     deleted: string[];
     failed: Array<{ repo: string; error: string }>;
-    /** Deleted storefronts whose code may still be on aem.live, each with the SC's sentence (EDS-67). */
-    codeLeft: Array<{ repo: string; summary: PlainText }>;
+    /**
+     * Deleted storefronts that AEM may still hold something of, a line each with the SC's
+     * sentence: their code on aem.live (EDS-67), their site configuration (EDS-73).
+     */
+    aemLeft: Array<{ repo: string; summary: PlainText }>;
     /**
      * Storefronts NOT deleted, because there was no working DA.live sign-in to remove their
      * code with (owner, 2026-10-28), each with the SC's sentence.
@@ -67,7 +70,7 @@ export interface RepoBatchDeps {
  * @param deps - the delete, and where to log and report
  */
 export async function deleteGitHubRepos(repos: string[], deps: RepoBatchDeps): Promise<RepoBatchOutcome> {
-    const outcome: RepoBatchOutcome = { deleted: [], failed: [], codeLeft: [], kept: [] };
+    const outcome: RepoBatchOutcome = { deleted: [], failed: [], aemLeft: [], kept: [] };
     for (const repo of repos) {
         deps.onRepo?.(repo);
         try {
@@ -75,14 +78,15 @@ export async function deleteGitHubRepos(repos: string[], deps: RepoBatchDeps): P
             if (!owner || !repoName) {
                 throw new PlainError(plainLine`Invalid repository format: ${plainName(repo)}`);
             }
-            const { code, kept } = await deps.deleteRepository(owner, repoName);
+            const { code, siteConfig, kept } = await deps.deleteRepository(owner, repoName);
             if (kept) {
                 outcome.kept.push({ repo, reason: kept });
                 deps.logger.warn(`[GitHub Manage] Kept: ${repo} - ${kept}`);
                 continue;
             }
             outcome.deleted.push(repo);
-            if (code?.summary) outcome.codeLeft.push({ repo, summary: code.summary });
+            if (code?.summary) outcome.aemLeft.push({ repo, summary: code.summary });
+            if (siteConfig && !siteConfig.removed) outcome.aemLeft.push({ repo, summary: siteConfig.summary });
             deps.logger.info(`[GitHub Manage] ✓ Deleted: ${repo}`);
         } catch (error) {
             const errorMsg = (error as Error).message;
@@ -101,7 +105,7 @@ export function describeRepoOutcome(outcome: RepoBatchOutcome): {
     level: 'success' | 'warning' | 'error';
     message: PlainText;
 } {
-    const { deleted, failed, codeLeft, kept } = outcome;
+    const { deleted, failed, aemLeft, kept } = outcome;
     // The repository names, as `owner/repo` ids, in one comma list.
     const repoList = (rows: ReadonlyArray<{ repo: string }>) => plainList(rows.map((r) => plainName(r.repo)));
     if (kept.length > 0) {
@@ -124,8 +128,8 @@ export function describeRepoOutcome(outcome: RepoBatchOutcome): {
         };
     }
     const count = plainLine`Deleted ${deleted.length} repositor${plain(deleted.length !== 1 ? 'ies' : 'y')}`;
-    if (codeLeft.length > 0) {
-        const left = plainJoin(codeLeft.map((c) => plainLine`${plainName(c.repo)}: ${c.summary}`));
+    if (aemLeft.length > 0) {
+        const left = plainJoin(aemLeft.map((c) => plainLine`${plainName(c.repo)}: ${c.summary}`));
         return { level: 'warning', message: plainLine`${count}. ${left}` };
     }
     return { level: 'success', message: count };
@@ -314,7 +318,7 @@ export async function manageGitHubReposCommand(context: vscode.ExtensionContext)
 
         logger.info(
             `[GitHub Manage] Complete - Deleted: ${outcome.deleted.length}, Failed: ${outcome.failed.length}, ` +
-                `kept: ${outcome.kept.length}, code left on aem.live: ${outcome.codeLeft.length}`,
+                `kept: ${outcome.kept.length}, left on AEM: ${outcome.aemLeft.length}`,
         );
     } catch (error) {
         logger.error('[GitHub Manage Command] Error:', error as Error);

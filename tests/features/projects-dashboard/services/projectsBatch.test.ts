@@ -319,6 +319,54 @@ describe('runDeleteBatch', () => {
         expect(told.at(-1)).toStrictEqual({ path: a.path, state: 'done', message: 'Saved to My Luma.' });
     });
 
+    // EDS-73: what a delete could not remove online is said under its row, never dropped.
+    it('lists under a done row each online resource the delete left behind, by name', async () => {
+        const a = storefront('a');
+        const told: ProjectsBatchRowStatus[] = [];
+        mockedDelete.mockImplementationOnce(async (_ctx, _p, answered) => {
+            answered.cleanupResults.push(
+                { type: 'github', name: 'skukla/a', success: true },
+                {
+                    type: 'helix',
+                    name: 'site configuration, skukla/a',
+                    success: false,
+                    error: plain("The site's AEM configuration is still there after the delete."),
+                },
+            );
+            return {};
+        });
+
+        await runDeleteBatch(contextWith(a), [{ path: a.path, deleteGitHubRepo: true, deleteDaLiveSite: false, removeDatapackData: false }], (s) => told.push(s), jest.fn());
+
+        expect(told.at(-1)).toStrictEqual({
+            path: a.path,
+            state: 'done',
+            warnings: ["site configuration, skukla/a: The site's AEM configuration is still there after the delete."],
+        });
+    });
+
+    it('says why a delete stopped once, as the message, and what else was left under it', async () => {
+        const a = storefront('a');
+        const told: ProjectsBatchRowStatus[] = [];
+        const kept = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
+        mockedDelete.mockImplementationOnce(async (_ctx, _p, answered) => {
+            answered.cleanupResults.push(
+                { type: 'helix', name: 'product pages, skukla/a', success: false, error: plain('2 product pages may still be live.') },
+                { type: 'github', name: 'skukla/a', success: false, error: kept },
+            );
+            return { stopped: kept };
+        });
+
+        await runDeleteBatch(contextWith(a), [{ path: a.path, deleteGitHubRepo: true, deleteDaLiveSite: true, removeDatapackData: false }], (s) => told.push(s), jest.fn());
+
+        expect(told.at(-1)).toStrictEqual({
+            path: a.path,
+            state: 'failed',
+            message: kept,
+            warnings: ['product pages, skukla/a: 2 product pages may still be live.'],
+        });
+    });
+
     // PL-124 2e: a delete that throws our own sentence shows it on the row, its raw words in the log.
     it("ends a delete that threw our own sentence with that sentence, the raw words logged", async () => {
         const a = storefront('a');

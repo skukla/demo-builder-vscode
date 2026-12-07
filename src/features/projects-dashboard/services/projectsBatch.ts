@@ -37,7 +37,7 @@ import { readRemovalChangesOf } from '@/features/data-installer/handlers/removal
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
 import { changesOnRemoval } from '@/features/data-installer/services/dataInstallerConfig';
 import { FailedAfterDatapack } from '@/features/eds/services/reset/resetDatapackStep';
-import { extractEdsMetadata } from '@/features/eds/services/resourceCleanupHelpers';
+import { extractEdsMetadata, whatWasLeft, type CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import { sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { getBrandStackSummary } from '@/features/projects-dashboard/utils/componentSummaryUtils';
 import type { Project } from '@/types/base';
@@ -230,10 +230,15 @@ export async function runDeleteBatch(context: HandlerContext, answers: readonly 
             if (!project) return { error: NO_LONGER_HERE };
             const cleanupOptions = { deleteGitHubRepo: answer.deleteGitHubRepo, deleteDaLiveSite: answer.deleteDaLiveSite, removeDatapackData: answer.removeDatapackData };
             // Given up front, by the save question, as a reset batch's are (`edsResetUI`).
-            const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, added: 'ask', cleanupResults: [] }, rowReport);
-            if (ran.stopped) return { error: ran.stopped };
+            const cleanupResults: CleanupResultItem[] = [];
+            const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, added: 'ask', cleanupResults }, rowReport);
+            // What it could not remove online, under the row, never dropped (EDS-73); the
+            // reason it stopped is the row's own message, so it is not said twice.
+            const left = whatWasLeft(cleanupResults).filter((line) => !ran.stopped || !line.endsWith(ran.stopped));
+            const warnings = left.length > 0 ? { warnings: left } : {};
+            if (ran.stopped) return { error: ran.stopped, ...warnings };
             // Where the changes went first, said on the row (owner, 2026-11-14), and what stays in the store (DI-25).
-            return ran.note ? { note: ran.note } : undefined;
+            return { ...warnings, ...(ran.note ? { note: ran.note } : {}) };
         });
         if (!ok) failed++;
     }

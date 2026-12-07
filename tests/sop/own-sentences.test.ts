@@ -107,12 +107,15 @@ import {
  * `PlainText` and still read where it is written (`datapackNotChanged`), out of an object.
  * A twelfth (2026-12-04, DI-40): `handedOn` 332 -> 333, no new sentence: why a B2B container is kept
  * (`b2bContainers.ts`, `Why`) is still typed `PlainText`, now beside what keeps it, in one object.
+ * A thirteenth (2026-12-07, EDS-73): `handedOn` 333 -> 334, no new sentence: a site's AEM
+ * configuration left after its repository went is said by `siteRegistrationRemoval.ts`, typed
+ * `PlainText` where it is written, and handed on whole as a delete's result row (`edsCleanupRows.ts`).
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 333,
+    handedOn: 334,
     callsNotFollowed: 38,
 };
 
