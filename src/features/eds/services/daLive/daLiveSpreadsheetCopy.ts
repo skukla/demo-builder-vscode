@@ -148,6 +148,8 @@ async function readRemainingRows(
  * native sheet document, with every sheet the source has and every page of each,
  * to `<destPath>.json`.
  *
+ * @param rewrite - changes the sheets after they are read in full and before they
+ *   are written; the content copy uses it to write the storefront's own sitemap
  * @throws DaLiveAuthError on a 401, so the caller can pause and prompt for re-auth
  * @returns false for every other failure; this step is not fatal to a copy run
  */
@@ -158,6 +160,7 @@ export async function copySpreadsheetFile(
     sourcePath: string,
     destination: { org: string; site: string },
     destPath: string,
+    rewrite: (sheets: ServedSheet[]) => ServedSheet[] = (sheets) => sheets,
 ): Promise<boolean> {
     const { apiClient, logger } = deps;
 
@@ -186,7 +189,7 @@ export async function copySpreadsheetFile(
                 await readRemainingRows(logger, sourceUrl, sheet);
             }
         }
-        const sheetJson = JSON.stringify(buildSheetDocument(sheets));
+        const sheetJson = JSON.stringify(buildSheetDocument(rewrite(sheets)));
 
         // A sheet lives at <path>.json. Posted to <path>.html it is stored, and
         // served, as a page.

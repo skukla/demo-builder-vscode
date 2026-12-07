@@ -23,3 +23,10 @@ Fix in the library: use a colour the template defines (such as `--color-brand-70
 ## Shipped so far
 
 - 2026-12-03  Still there at 31ca953. Fix tried in a local copy (a #000 fallback in the three places); a message for the demo team is written for the owner to send.
+- 2026-12-07  Re-checked: still there at the library's HEAD `31ca953`; the template's HEAD
+  (`a92bb50`) still defines only `--color-brand-300` to `--color-brand-700`. Line 27 is the one
+  that hides the labels: it is the inactive tab's `background-color`, and its text is
+  `--color-neutral-50` (`#fff`), so an empty background leaves white text on the white page.
+  Lines 47 and 55 are the hover and selected text colours, which fall back to inherited text.
+  The library fix, all three lines: `var(--color-brand-1000, var(--color-brand-700))`.
+  Nothing to change in this repo; the item waits on the library's owners.
