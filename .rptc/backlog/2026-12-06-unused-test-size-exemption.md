@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # The test size check exempts a file that no longer needs it

@@ -43,6 +43,7 @@ jest.mock('@/features/eds/services/catalogMenu/catalogMenuStep', () => ({
 
 import { republishStorefrontContent } from '@/features/eds/services/storefront/storefrontContentRepublishService';
 import { verifyConfigOnCdn } from '@/features/eds/services/configSyncService';
+import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive/daLiveTokenProviders';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { prewarmCatalog } from '@/features/eds/services/catalogPrewarmService';
 import {
@@ -129,6 +130,19 @@ describe('republishStorefrontContent', () => {
         expect(mockPurgeCacheAll).not.toHaveBeenCalled();
     });
 
+    it('says the republish could not start when it fails before its first step', async () => {
+        (createDaLiveServiceTokenProvider as jest.Mock).mockImplementationOnce(() => {
+            throw new Error('no DA.live auth');
+        });
+        const res = await republishStorefrontContent(params());
+        expect(res).toStrictEqual({
+            success: false,
+            error: "The republish couldn't start.",
+            agentDetail: 'no DA.live auth',
+        });
+        expect(mockPreviewCode).not.toHaveBeenCalled();
+    });
+
     // Decided 2026-08-23: Republish is the lightweight retry for a prewarm
     // that failed at creation (a hibernated Live Search index reactivated
     // since), and it refreshes previously-prewarmed PDPs, which the content
@@ -159,6 +173,18 @@ describe('republishStorefrontContent', () => {
             const res = await republishStorefrontContent(params());
             expect(prewarmCatalog).not.toHaveBeenCalled();
             expect(res.success).toBe(true);
+            // The catalog menu step hears the same answer: no overlay, no category pages.
+            expect(mockApplyCatalogMenuStep.mock.calls[0][1].overlay).toBe(false);
+        });
+
+        it('treats a malformed overlay setting as no overlay, and still republishes', async () => {
+            (resolveByomOverlayConfig as jest.Mock).mockImplementationOnce(() => {
+                throw new Error('byom.overlayUrl is not a URL');
+            });
+            const res = await republishStorefrontContent(params());
+            expect(res).toStrictEqual({ success: true, cdnVerified: true });
+            expect(prewarmCatalog).not.toHaveBeenCalled();
+            expect(mockApplyCatalogMenuStep.mock.calls[0][1].overlay).toBe(false);
         });
 
         it('a prewarm failure is non-fatal to the republish', async () => {
@@ -176,6 +202,8 @@ describe('republishStorefrontContent', () => {
 
             const [project, site] = mockApplyCatalogMenuStep.mock.calls[0];
             expect(project).toBe(p.project);
+            // The overlay resolved, so the step may publish category pages through it.
+            expect(site.overlay).toBe(true);
             await site.hasBlock();
             expect(p.githubFiles.getFileContent).toHaveBeenCalledWith(
                 'me',
@@ -389,6 +417,25 @@ describe('republishStorefrontContent', () => {
 
             expect(res.success).toBe(true);
             expect(project.finishSetup?.['republish-code']).not.toHaveProperty('lastCheck', 'passed');
+        });
+
+        it('leaves the republish a success when the checked step cannot be saved', async () => {
+            const { project, githubFiles, persist } = withCodeStep();
+            // Only the save of the checked step fails, whatever other saves the run makes.
+            persist.mockImplementation(async (p: Project) => {
+                if (p.finishSetup?.['republish-code']?.state === 'done') throw new Error('disk full');
+            });
+
+            const res = await republishStorefrontContent(params({ project, githubFiles, persist }));
+
+            expect(res).toStrictEqual({ success: true, cdnVerified: true });
+            expect(persist).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    finishSetup: expect.objectContaining({
+                        'republish-code': expect.objectContaining({ state: 'done' }),
+                    }),
+                }),
+            );
         });
     });
 });

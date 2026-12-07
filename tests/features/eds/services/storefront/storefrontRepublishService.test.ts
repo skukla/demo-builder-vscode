@@ -348,6 +348,38 @@ describe('republishStorefrontConfig — each step and what it answers', () => {
         });
     });
 
+    it('a failed push hands the push\'s raw words on for an agent', async () => {
+        mockSync.mockResolvedValue({
+            success: false,
+            error: 'push rejected',
+            agentDetail: 'GitHub answered 403: resource not accessible',
+        });
+
+        expect(await run().result).toMatchObject({
+            success: false,
+            agentDetail: 'GitHub answered 403: resource not accessible',
+        });
+    });
+
+    it('a published republish hands the push\'s raw words on for an agent too', async () => {
+        mockSync.mockResolvedValue({
+            success: true,
+            githubPushed: true,
+            cdnPublished: true,
+            cdnVerified: false,
+            agentDetail: 'config.json not yet served by the CDN',
+        });
+
+        expect(await run().result).toStrictEqual({
+            success: true,
+            githubPushed: true,
+            cdnPublished: true,
+            cdnVerified: false,
+            cdnError: undefined,
+            agentDetail: 'config.json not yet served by the CDN',
+        });
+    });
+
     it('a published republish answers what landed and carries no CDN error', async () => {
         expect(await run().result).toStrictEqual({
             success: true,
