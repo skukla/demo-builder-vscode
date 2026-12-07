@@ -125,4 +125,33 @@ describe('delete_github_repo — the code removal it hands the delete to', () =>
 
         expect(await server.call('delete_github_repo', CONFIRMED)).toStrictEqual({ deleted: true, repo: 'acme/shop' });
     });
+
+    // EDS-117: the door to an orphaned AEM site entry once its repository is gone.
+    it('says the repository was already gone, and what happened to its site entry', async () => {
+        deleteRepo.mockResolvedValue({
+            repositoryAlreadyGone: true,
+            code: { removed: 0, failed: [], stillServing: false },
+            siteConfig: { removed: true },
+        });
+        const { server } = serve();
+
+        expect(await server.call('delete_github_repo', CONFIRMED)).toStrictEqual({
+            deleted: false,
+            repositoryAlreadyGone: true,
+            repo: 'acme/shop',
+            siteCode: { removed: 0, notRemoved: 0, stillServing: false },
+            siteConfiguration: { removed: true },
+        });
+    });
+
+    it('says only that the repository was already gone when it had no site entry', async () => {
+        deleteRepo.mockResolvedValue({ repositoryAlreadyGone: true });
+        const { server } = serve();
+
+        expect(await server.call('delete_github_repo', CONFIRMED)).toStrictEqual({
+            deleted: false,
+            repositoryAlreadyGone: true,
+            repo: 'acme/shop',
+        });
+    });
 });

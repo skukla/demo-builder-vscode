@@ -91,3 +91,36 @@ export async function removeSiteRegistration(
     logger.info(`[Code Removal] ${owner}/${repo} site configuration deleted`);
     return { removed: true };
 }
+
+/**
+ * The same removal, for a repository that showed no storefront code or was already gone
+ * (EDS-117): the record is read first, so a repository that never had one is left alone and
+ * says nothing. Undefined when there is no record, or when it could not be read and
+ * `whenUnreadable` is `'skip'`; `'try'` attempts the delete anyway, for a door whose whole job
+ * is this record.
+ *
+ * @param target - the GitHub owner and repository the record is keyed by
+ * @param deps - as {@link removeSiteRegistration}, plus what to do when the read gives no answer
+ */
+export async function removeSiteRegistrationIfPresent(
+    target: { owner: string; repo: string },
+    deps: Parameters<typeof removeSiteRegistration>[1] & {
+        whenUnreadable: 'skip' | 'try';
+        onRemoving?: () => void;
+    },
+): Promise<SiteRegistrationRemoval | undefined> {
+    const service = (deps.makeConfigService ?? ((tp, log) => new ConfigurationService(tp, log)))(
+        deps.tokenProvider,
+        deps.logger,
+    );
+    const registered = await service.readSiteRegistered(target.owner, target.repo);
+    if (registered === false) return undefined;
+    if (registered === undefined && deps.whenUnreadable === 'skip') {
+        deps.logger.debug(
+            `[Code Removal] ${target.owner}/${target.repo} site configuration could not be read; left alone`,
+        );
+        return undefined;
+    }
+    deps.onRemoving?.();
+    return removeSiteRegistration(target, { ...deps, makeConfigService: () => service });
+}

@@ -9,9 +9,11 @@
  */
 
 import {
+    mockCheckLiveStatus,
     mockDefaultDeleteSiteRegistration,
     mockDeleteRepository,
     mockGetToken,
+    mockListRepoFiles,
     mockRm,
 } from './projectDeletionService.testUtils';
 import {
@@ -144,6 +146,39 @@ describe("the storefront's Configuration Service record", () => {
 
         expect(result.stopped).toBeUndefined();
         expect(mockRm).toHaveBeenCalled();
+    });
+
+    // EDS-117: a setup stopped before its code landed leaves a repository with no
+    // scripts/aem.js, and the project's own record must still go, read or not.
+    it('is deleted for a repository with no storefront code, even when it cannot be read first', async () => {
+        mockListRepoFiles.mockResolvedValueOnce([{ path: 'README.md' }]);
+        mockReadSiteRegistered.mockResolvedValueOnce(undefined).mockResolvedValueOnce(false);
+
+        const result = await deleteAnswered(context(), edsProject(), SERVICES, ['github']);
+
+        expect(mockDeleteSiteRegistration).toHaveBeenCalledWith('skukla', 'demo-storefront');
+        expect(recordRows(result.cleanupResults)).toStrictEqual([
+            { type: 'helix', name: 'site configuration, skukla/demo-storefront', success: true },
+        ]);
+    });
+
+    it('is deleted when the repository was already gone, and the code row says it could not be listed', async () => {
+        mockListRepoFiles.mockRejectedValueOnce(new Error('Not Found'));
+        mockDeleteRepository.mockRejectedValue(
+            Object.assign(new Error('Not Found'), { status: 404 })
+        );
+        mockReadSiteRegistered.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+        mockCheckLiveStatus.mockResolvedValueOnce(200);
+
+        const result = await deleteAnswered(context(), edsProject(), SERVICES, ['github']);
+
+        expect(recordRows(result.cleanupResults)).toStrictEqual([
+            { type: 'helix', name: 'site configuration, skukla/demo-storefront', success: true },
+        ]);
+        expect(result.cleanupResults.find((r) => r.name.startsWith('site code'))).toMatchObject({
+            success: false,
+            error: expect.stringMatching(/already gone.*could not be listed/),
+        });
     });
 
     it('goes through the real Configuration Service when no seam is handed in', async () => {

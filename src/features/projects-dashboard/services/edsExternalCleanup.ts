@@ -334,6 +334,7 @@ async function performGitHubCleanup(
                 makeHelix: services?.makeHelix,
                 checkSignIn: services?.checkDaLiveSignIn,
                 makeConfigService: services?.makeConfigService,
+                siteRegisteredHere: true, // its record goes even unread (EDS-117)
                 onStep: (step) => report(step),
                 onStepDetail: (step, detail) => report(step, detail),
             },
@@ -344,7 +345,8 @@ async function performGitHubCleanup(
             return { stopped: deletion.kept };
         }
         results.push({ type: 'github', name: githubRepo, success: true });
-        context.logger.info(`[Delete Project] Deleted GitHub repository: ${githubRepo}`);
+        const done = deletion.repositoryAlreadyGone ? 'GitHub repository was already gone' : 'Deleted GitHub repository';
+        context.logger.info(`[Delete Project] ${done}: ${githubRepo}`);
         reportSiteCode(deletion.code, githubRepo, results);
         reportSiteConfig(deletion.siteConfig, githubRepo, results);
         return { siteCode: deletion.code, ...(deletion.siteConfig ? { siteConfig: deletion.siteConfig } : {}) };

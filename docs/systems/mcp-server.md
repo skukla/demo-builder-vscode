@@ -585,6 +585,17 @@ the site's access grants and publish keys) is deleted too, and a re-read confirm
 sentence for the user, and `agentDetail` when the service said why. A kept repository keeps
 its record. The Delete window lists anything left this way under the project's row.
 
+**A record outlives nothing it should (EDS-117).** A repository with no `scripts/aem.js`
+still loses its record when it has one: a creation stopped before its code landed may have
+registered the site. And a repository GitHub already answers 404 for is not an error: the
+delete answers `repositoryAlreadyGone: true` and removes the orphaned record if there is one,
+so `delete_github_repo` with the gone repository's `owner/repo` is how an agent clears a site
+entry left behind. It answers `deleted: false`; `siteCode` says whether aem.live still serves
+the code, which can no longer be listed for removal; `siteConfiguration` is there when a record
+was found, and also when it could not be checked (no DA.live sign-in, or a read that failed).
+A project's delete and a stopped setup remove the record even when it cannot be read first,
+since their storefront registered it.
+
 **A project's API Mesh and integrations go with it unless the call says not to.** `delete_project`
 takes `removeAdobe`, the Delete window's "Remove the API Mesh and Integrations" box (AB-87, owner
 2026-12-07), which starts ticked: left out, it is `true`; `localOnly` refuses it with a `note`. Each

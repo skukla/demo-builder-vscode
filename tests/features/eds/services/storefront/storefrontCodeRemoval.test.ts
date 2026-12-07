@@ -403,13 +403,50 @@ describe("the site's AEM configuration", () => {
         expect(result.siteConfig).toStrictEqual({ removed: true });
     });
 
-    it('is left alone for a repository that is not a storefront', async () => {
+    it('is left alone for a repository that is not a storefront and has no site entry', async () => {
         const d = deps({ files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE } });
 
         const result = await deleteStorefrontRepository(TARGET, d);
 
+        expect(d.record.readSiteRegistered).toHaveBeenCalledWith('acme', 'site');
         expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
         expect(result.siteConfig).toBeUndefined();
+    });
+
+    // EDS-117: a creation stopped while the repository held no storefront code yet could
+    // leave the entry, because a listing with no scripts/aem.js skipped it.
+    it('is removed when it is there, whatever the repository held', async () => {
+        const d = deps({ files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE } });
+        d.record.readSiteRegistered.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(calls.indexOf('deleteSiteConfig acme/site')).toBeGreaterThan(calls.indexOf('deleteRepository'));
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result).toStrictEqual({ siteConfig: { removed: true } });
+    });
+
+    it("is still tried when it cannot be read, when the caller's storefront registered it", async () => {
+        const d = deps({
+            files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE },
+            siteRegisteredHere: true,
+        });
+        d.record.readSiteRegistered.mockResolvedValueOnce(undefined).mockResolvedValueOnce(false);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result).toStrictEqual({ siteConfig: { removed: true } });
+    });
+
+    it('is left alone, quietly, for a non-storefront repository when the entry cannot be read', async () => {
+        const d = deps({ files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE } });
+        d.record.readSiteRegistered.mockResolvedValue(undefined);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+        expect(result).toStrictEqual({});
     });
 
     it('is left alone when the repository is kept', async () => {
@@ -425,5 +462,76 @@ describe("the site's AEM configuration", () => {
 
         await expect(deleteStorefrontRepository(TARGET, d)).rejects.toThrow('403 from GitHub');
         expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+    });
+});
+
+// EDS-117: once the repository is gone, its entry was an orphan no door could reach, since
+// the delete's 404 was rethrown before the record step. The entry is keyed by owner/repo,
+// so the repository delete is the door that takes it out.
+describe('a repository that is already gone', () => {
+    const gone = (): Partial<StorefrontRepoDeletionDeps> => ({
+        files: { listRepoFiles: async () => Promise.reject(new Error('Not Found')), getFileContent: NO_HLXIGNORE },
+        deleteRepository: async () => Promise.reject(Object.assign(new Error('Not Found'), { status: 404 })),
+    });
+
+    it('still removes its site entry, and says the repository was already gone', async () => {
+        const d = deps(gone());
+        d.record.readSiteRegistered.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result).toStrictEqual({
+            repositoryAlreadyGone: true,
+            code: { removed: 0, failed: [], stillServing: false },
+            siteConfig: { removed: true },
+        });
+    });
+
+    it('tries the delete when the entry cannot be read first, and passes on what the service says', async () => {
+        const d = deps(gone());
+        d.record.readSiteRegistered.mockResolvedValue(undefined);
+        d.record.deleteSiteConfig.mockResolvedValue({ success: false, statusCode: 403, error: 'Not authorized', said: 'No admin role on this site.' });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(result.siteConfig).toStrictEqual({
+            removed: false,
+            summary: 'No admin role on this site.',
+            agentDetail: 'Not authorized',
+        });
+    });
+
+    it('says the entry could not be checked when there is no DA.live sign-in to look with', async () => {
+        const d = deps({ ...gone(), tokenProvider: null });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.makeConfigService).not.toHaveBeenCalled();
+        expect(result.repositoryAlreadyGone).toBe(true);
+        expect(result.siteConfig).toMatchObject({ removed: false, summary: expect.stringMatching(/DA\.live sign-in/) });
+    });
+
+    it('answers with no site entry when there is none, and touches no code', async () => {
+        const d = deps(gone());
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+        expect(d.helix.deleteCode).not.toHaveBeenCalled();
+        expect(result).toStrictEqual({
+            repositoryAlreadyGone: true,
+            code: { removed: 0, failed: [], stillServing: false },
+        });
+    });
+
+    it('says its code could not be listed when aem.live may still serve it', async () => {
+        const d = deps({ ...gone(), checkLive: jest.fn(async () => 200) });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect((d.checkLive as jest.Mock).mock.calls[0][0]).toMatch(/^https:\/\/main--site--acme\.aem\.live\/scripts\/aem\.js/);
+        expect(result.code).toMatchObject({ removed: 0, stillServing: true });
+        expect(result.code?.summary).toMatch(/already gone.*could not be listed/);
     });
 });
