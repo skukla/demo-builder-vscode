@@ -1074,3 +1074,45 @@ end with it deleted.
 3. Ask the agent to check the site in AEM's configuration service for that repository. Expect it gone.
 
 **Result:**
+
+## 18. Deleting a project removes its API Mesh and integrations (AB-87)
+
+Added 2026-12-07 when it merged (`2e1070aab`). Not seen live. Writes to Adobe, GitHub and DA.live, so it
+starts on the owner's go. Throwaway projects only; end with each deleted.
+
+#### 18.1 Delete, keeping the storefront
+
+1. Create an Edge Delivery project whose demo package needs the API Mesh. Check the mesh is deployed and
+   the storefront loads.
+2. In the projects list, delete it. Leave **Remove the API Mesh and Integrations** ticked. Untick the
+   GitHub repository and the DA.live site.
+3. Expect the row to say the demo needs the API Mesh and the storefront won't work without it.
+4. Open the storefront's published `config.json`. Expect no mesh address in it.
+5. In the Adobe Developer Console, expect the mesh gone from the workspace.
+
+**Result:**
+
+#### 18.2 Delete everything
+
+1. Create a second throwaway project with the mesh. Delete it with the repository and site ticked.
+2. Expect it to end with no mesh line and no republish error, and the mesh gone from the workspace.
+
+**Result:**
+
+#### 18.3 A shared Adobe workspace
+
+1. Have two local projects on one Adobe workspace, one of them with an integration in its own workspace.
+   Delete that one.
+2. Expect its own integration removed, and the row to name only the mesh as kept because the other
+   project uses its Adobe workspace. Expect the mesh still in Adobe.
+
+**Result:**
+
+#### 18.4 Through the agent
+
+1. Ask the agent to delete a project with a mesh, keeping its repository. Expect the answer to carry the
+   same mesh line and the storefront republished.
+2. Sign out of Adobe and ask it to delete another. Expect nothing deleted and a reply saying to sign in
+   first.
+
+**Result:**
