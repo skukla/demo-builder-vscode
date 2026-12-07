@@ -29,6 +29,7 @@ import { applyAdobeMcpUpdate } from '@/features/updates/services/adobeMcpUpdateC
 import {
     applyBlockLibraryInstall,
     describeInstallOutcome,
+    refreshBlockListsAfterInstalls,
 } from '@/features/updates/services/blockLibraryInstall';
 import { describeLibraryUpdate } from '@/features/updates/services/blockLibraryPlan';
 import { ComponentUpdater } from '@/features/updates/services/componentUpdater';
@@ -269,10 +270,9 @@ async function applyAddons(
 }
 
 /**
- * Install each selected-but-missing block library. Not gated by
- * `syncBehavior`: an install only adds block folders that are not in the
- * storefront yet (see blockLibraryInstall.ts), and the caller's `confirm:true`
- * is the consent for the commit it makes.
+ * Install each selected-but-missing block library, then refresh each project's DA.live block list
+ * (EDS-116). Not gated by `syncBehavior`: an install only adds block folders not in the storefront
+ * yet (blockLibraryInstall.ts), and the caller's `confirm:true` consents to its commit.
  */
 async function applyBlockLibraryInstalls(
     items: UpdateSelections['blockLibraryInstall'],
@@ -280,12 +280,14 @@ async function applyBlockLibraryInstalls(
     onProgress?: OnProgress,
 ): Promise<CategoryResult> {
     const result = emptyResult();
+    const added = new Map<Project, string[]>();
     for (const item of items) {
         onProgress?.(S.addingBlockLibraries.label, item.library.name);
         try {
             const outcome = await applyBlockLibraryInstall(item, ctx);
             result.successCount++;
             (result.installed ??= []).push(describeInstallOutcome(outcome, getProjectDisplayName(item.project)));
+            added.set(item.project, [...(added.get(item.project) ?? []), ...outcome.blockIds]);
         } catch (error) {
             recordFailure(result, plainName(item.library.name), plain('The block library was not added.'), error);
             ctx.logger.error(
@@ -294,6 +296,7 @@ async function applyBlockLibraryInstalls(
             );
         }
     }
+    await refreshBlockListsAfterInstalls(added, ctx, result);
     return result;
 }
 

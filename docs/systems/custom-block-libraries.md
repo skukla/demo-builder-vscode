@@ -35,6 +35,9 @@ from the storefront's block folders and pages
 update no longer adds entries to the storefront's Universal Editor files
 (`component-definition.json`, `component-filters.json`, `component-models.json`).
 Adobe deleted those files from its Commerce templates, and nothing reads them (EDS-71).
+An install from Configure, the Updates window or `apply_updates` then rebuilds and
+publishes the DA.live block list, so the new blocks reach the picker without Refresh
+Blocks (EDS-116).
 
 - **A deleted block folder stays deleted.** `installedBlockLibraries[].blockIds` lists
   the block folders the library copied (at install, and the new ones an update
@@ -112,7 +115,11 @@ Unticking a library on Configure's Block Libraries tab and saving records the ch
 The notification that follows names the library, and its action removes what that
 library added (EDS-39). A library ticked there is installed by the same action. An agent
 removes a custom library with `remove_custom_block_library`, which runs the same two steps
-for that one library. Edit and Check for Updates do not remove anything.
+for that one library. An agent removes a catalog library by leaving it out of
+`configure_project`'s `blockLibraries` (which records the choice, as Save does) and then
+calling `apply_updates`, which runs the same removal for every library the project no
+longer selects, before its updates (EDS-118). Edit and the Updates window do not remove
+anything.
 
 Removal takes out only what the library's record says it added, and only what is
 still as the library added it:

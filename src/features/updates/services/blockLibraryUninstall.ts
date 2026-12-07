@@ -15,8 +15,9 @@
  * kept only for blocks that could not be checked because the library could not
  * be read at its commit. That failure may pass, so the next save tries again.
  *
- * Check for Updates does not offer removals: this is reached from Configure's save and from
- * the agent's `remove_custom_block_library`, both through `configureBlockLibraryWork.ts`.
+ * The Updates window does not offer removals: this is reached from Configure's save, from
+ * the agent's `remove_custom_block_library`, and from `apply_updates` for a library
+ * `configure_project` unticked (EDS-118), all through `configureBlockLibraryWork.ts`.
  */
 
 import { sameRepo } from './blockLibraryPlan';

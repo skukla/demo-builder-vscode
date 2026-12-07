@@ -26,6 +26,7 @@ import { installBlockLibraryFiles, type UpdateContext } from './updateCore';
 import { COMPONENT_IDS } from '@/core/constants';
 import { refOfSource } from '@/core/releases/componentRelease';
 import { PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
@@ -179,4 +180,24 @@ async function versionWithNoBlocks(
         throw new PlainError(plainLine`Could not read the latest commit of ${plainName(`${owner}/${repo}`)}`);
     }
     return { name: library.name, source: library.source, commitSha, blockIds: [], ...(version ? { version } : {}) };
+}
+
+/**
+ * Put the blocks the installs added in each project's DA.live block list, once per project, through
+ * the boundary's refresher (EDS-116). Without a refresher the list waits for Refresh Blocks.
+ *
+ * @param added - the block ids each project's installs added
+ * @param ctx - carries the refresher
+ * @param into - the category result; a project whose list was not refreshed gets a `leftOut`
+ * line led by its name
+ */
+export async function refreshBlockListsAfterInstalls(
+    added: Map<Project, string[]>,
+    ctx: UpdateContext,
+    into: { leftOut?: PlainText[] },
+): Promise<void> {
+    for (const [project, blockIds] of added) {
+        const notListed = blockIds.length > 0 ? await ctx.refreshBlockList?.(project, blockIds) : undefined;
+        if (notListed) (into.leftOut ??= []).push(plainLine`${plainName(getProjectDisplayName(project))}: ${notListed}`);
+    }
 }
