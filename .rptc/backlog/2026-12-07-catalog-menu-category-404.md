@@ -69,3 +69,9 @@ overlay for one planned path before publishing any, and say "the product page ov
 serve category pages for this store" with the reason, instead of N preview failures.
 
 Filed 2026-12-07.
+
+**Update, same day.** Issue #3 was closed as a duplicate of GitHub issue #4, which carries
+the full report. Its part 3 says the agent's `create_project` wrote the template's store
+codes into `config.json` (EDS-120). The product page service asking the wrong store for the
+package's categories is the likeliest cause here: check it first while fixing EDS-120. The
+misleading message is fixed (`ba7ef8fe5`).
