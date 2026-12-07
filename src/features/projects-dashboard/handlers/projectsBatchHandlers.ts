@@ -18,6 +18,7 @@ import { PROJECTS_BATCH_OPERATION_ID } from '@/core/utils/operationIds';
 import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
+import { projectDeleteAdobeDoor } from '@/features/dashboard/handlers/projectDeleteAdobeDoor';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, MessageHandler } from '@/types/handlers';
 import type { PrepareProjectsBatchRequest, PrepareProjectsBatchResponse, ProjectsBatchAction, RunProjectsBatchRequest } from '@/types/projectsBatch';
@@ -151,7 +152,7 @@ export const handleRunProjectsBatch: MessageHandler<RunProjectsBatchRequest & { 
             return await withOperationProgress({ id: PROJECTS_BATCH_OPERATION_ID, title, inModal: true }, async (report) => {
                 const failed =
                     payload.action === 'delete'
-                        ? await runDeleteBatch(runContext, payload.answers, tell, report)
+                        ? await runDeleteBatch(runContext, payload.answers, tell, report, projectDeleteAdobeDoor(runContext))
                         : await runResetBatch(runContext, payload.answers, { tell, report, runReset });
                 // A success with a warning, as the Updates run ends: each row says why.
                 return { success: true, ...notDoneWarning(payload.action, failed) };

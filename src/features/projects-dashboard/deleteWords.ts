@@ -1,9 +1,22 @@
 /**
  * The words a project delete's question uses in the batch window's Delete (`BatchDeleteQuestions`,
- * in the projects list's webview). Pure, so a webview bundle can import it (walk F96).
+ * in the projects list's webview), and the one the delete itself says on the row when it keeps the
+ * API Mesh and integrations (`projectDeletionService`). Pure, so a webview bundle can import it
+ * (walk F96).
  *
  * @module features/projects-dashboard/deleteWords
  */
+
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+
+/**
+ * Why the API Mesh and integrations stay when a project goes (AB-87): another local project uses
+ * the same Adobe workspace. One sentence for the window's row and the run's note alike.
+ */
+export function adobeKeptSentence(names: readonly string[]): PlainText {
+    const verb = names.length === 1 ? plain('uses') : plain('use');
+    return plainLine`API Mesh and integrations kept: ${plainList(names.map(plainName))} also ${verb} this Adobe workspace.`;
+}
 
 /**
  * The question's sentence: what goes whatever is ticked; for one project, the name its repository

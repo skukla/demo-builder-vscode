@@ -20,10 +20,13 @@ import type {
     PrepareProjectsBatchResponse,
 } from '@/types/projectsBatch';
 
-/** The three things a delete may take with a project, in the table's column order. */
-export type DeleteOptionKey = 'repo' | 'site' | 'datapack';
+/**
+ * The things a delete may take with a project, in the table's column order: the API Mesh and
+ * integrations last, as they go last of the online things (AB-87).
+ */
+export type DeleteOptionKey = 'repo' | 'site' | 'datapack' | 'adobe';
 
-export const DELETE_OPTION_KEYS: readonly DeleteOptionKey[] = ['repo', 'site', 'datapack'];
+export const DELETE_OPTION_KEYS: readonly DeleteOptionKey[] = ['repo', 'site', 'datapack', 'adobe'];
 
 /** Which boxes are ticked, by project path. A box a row does not have is never ticked. */
 export type DeleteTicks = Readonly<Record<string, Readonly<Record<DeleteOptionKey, boolean>>>>;
@@ -45,6 +48,8 @@ export function initialDeleteTicks(rows: readonly BatchDeleteRow[]): DeleteTicks
                 site: row.site?.ticked === true,
                 // Uninstall Datapack writes to a store: never ticked to start (walk F96).
                 datapack: false,
+                // Ticked to start unless kept for another project (AB-87, owner 2026-12-07).
+                adobe: offers(row, 'adobe') && row.adobe?.ticked === true,
             },
         ]),
     );
@@ -62,9 +67,14 @@ export function removable(row: { datapack?: BatchDatapack }): boolean {
     return row.datapack !== undefined && row.datapack.changes !== 'unchecked';
 }
 
-/** Whether a delete row has a box for an option: the datapack's only when its changes were read. */
+/**
+ * Whether a delete row has a box for an option: the datapack's only when its changes were read, the
+ * API Mesh and integrations' only when no other project uses the workspace.
+ */
 export function offers(row: BatchDeleteRow, key: DeleteOptionKey): boolean {
-    return key === 'datapack' ? removable(row) : row[key] !== undefined;
+    if (key === 'datapack') return removable(row);
+    if (key === 'adobe') return row.adobe !== undefined && row.adobe.keptFor === undefined;
+    return row[key] !== undefined;
 }
 
 /** A column's state, over the rows that have its option. */
@@ -165,6 +175,8 @@ export function deleteAnswers(rows: readonly BatchDeleteRow[], ticks: DeleteTick
         deleteGitHubRepo: row.repo !== undefined && ticks[row.path]?.repo === true,
         deleteDaLiveSite: row.site !== undefined && ticks[row.path]?.site === true,
         removeDatapackData: removes(row, removing),
+        // Absent unless ticked: absent means they stay (AB-87).
+        ...(offers(row, 'adobe') && ticks[row.path]?.adobe === true ? { removeAdobe: true } : {}),
         ...(removes(row, removing) ? changesAnswer(row.path, changes) : {}),
     }));
 }

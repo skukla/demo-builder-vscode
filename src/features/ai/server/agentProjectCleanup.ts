@@ -37,6 +37,8 @@ export interface CloudCleanupRequest {
     deleteDaLiveSite?: boolean;
     /** Also remove its datapack's data from Commerce first, the button's Uninstall Datapack (walk F96). */
     removeData?: boolean;
+    /** Also remove its API Mesh and integrations from Adobe, the button's fourth box (AB-87). */
+    removeAdobe?: boolean;
 }
 
 /** What the two boxes end up at, and why, so a tool can answer honestly. */
@@ -49,6 +51,11 @@ export interface CloudCleanupChoice {
      * ticking it either.
      */
     removeData?: true;
+    /**
+     * The API Mesh and integrations: on unless the call says false, as the button's box starts
+     * ticked (AB-87, owner 2026-12-07); never under `localOnly`.
+     */
+    removeAdobe: boolean;
     /** Set when `cleanupBehavior` overrode what was asked for. */
     refusedBySetting?: string;
 }
@@ -127,10 +134,11 @@ export function resolveCloudCleanup(request: CloudCleanupRequest): CloudCleanupC
         .get<string>('cleanupBehavior', 'ask');
 
     if (behavior === 'localOnly') {
-        const asked = request.deleteGithubRepo || request.deleteDaLiveSite || request.removeData;
+        const asked = request.deleteGithubRepo || request.deleteDaLiveSite || request.removeData || request.removeAdobe;
         return {
             deleteGithubRepo: false,
             deleteDaLiveSite: false,
+            removeAdobe: false,
             refusedBySetting: asked
                 ? 'demoBuilder.cleanupBehavior is "localOnly", so cloud resources are never deleted. Change the setting to delete them.'
                 : undefined,
@@ -138,10 +146,12 @@ export function resolveCloudCleanup(request: CloudCleanupRequest): CloudCleanupC
     }
 
     const data = request.removeData === true ? { removeData: true as const } : {};
+    const removeAdobe = request.removeAdobe ?? true;
     if (behavior === 'deleteAll') {
         return {
             deleteGithubRepo: request.deleteGithubRepo ?? true,
             deleteDaLiveSite: request.deleteDaLiveSite ?? true,
+            removeAdobe,
             ...data,
         };
     }
@@ -149,6 +159,7 @@ export function resolveCloudCleanup(request: CloudCleanupRequest): CloudCleanupC
     return {
         deleteGithubRepo: request.deleteGithubRepo === true,
         deleteDaLiveSite: request.deleteDaLiveSite === true,
+        removeAdobe,
         ...data,
     };
 }

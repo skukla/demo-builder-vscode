@@ -24,8 +24,9 @@
  */
 
 import * as vscode from 'vscode';
+import { adobeDeploymentsOf, otherProjectsOnWorkspace, type AdobeRemovalDoor } from './adobeDeploymentRemoval';
 import { hasRemovableData } from './datapackDataRemoval';
-import { runProjectDelete } from './projectDeletionService';
+import { runProjectDelete, type ProjectDeleteRun } from './projectDeletionService';
 import { detailFor, expectationFor } from '@/core/utils/operationStages';
 import { PlainError, plain, rawBehind } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
@@ -43,6 +44,7 @@ import { getBrandStackSummary } from '@/features/projects-dashboard/utils/compon
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 import type {
+    BatchAdobeOption,
     BatchDatapack,
     BatchDeleteAnswer,
     BatchDeleteRow,
@@ -116,9 +118,21 @@ async function datapackOf(context: HandlerContext, project: Project, held: NonNu
 }
 
 /**
+ * "Remove the API Mesh and Integrations", when the project has any: ticked to start under every
+ * setting that offers boxes (AB-87, owner 2026-12-07), and kept, with no box, when a project not in
+ * the batch uses the same Adobe workspace.
+ */
+async function adobeOptionOf(context: HandlerContext, project: Project, going: readonly string[]): Promise<BatchAdobeOption | undefined> {
+    const names = adobeDeploymentsOf(project).map((d) => d.name);
+    if (names.length === 0) return undefined;
+    const keptFor = await otherProjectsOnWorkspace(context.stateManager, project, going);
+    return { name: names.join(', '), ticked: true, ...(keptFor.length > 0 ? { keptFor } : {}) };
+}
+
+/**
  * A delete batch's table: per project, the options it has. `deleteAll` ticks the repository and the
- * site, never Uninstall Datapack, which writes to a store; `localOnly` offers none, as the single
- * delete does.
+ * site, never Uninstall Datapack, which writes to a store; the API Mesh and integrations start ticked
+ * (AB-87); `localOnly` offers none, as the single delete does.
  */
 export async function prepareDeleteBatch(context: HandlerContext, paths: readonly string[]): Promise<BatchDeleteRow[]> {
     const behavior = cleanupBehavior();
@@ -133,6 +147,8 @@ export async function prepareDeleteBatch(context: HandlerContext, paths: readonl
             if (eds?.githubRepo && shared.repo.length === 0) row.repo = { name: eds.githubRepo, ticked: tick };
             if (eds?.daLiveOrg && eds.daLiveSite && shared.site.length === 0) row.site = { name: `${eds.daLiveOrg}/${eds.daLiveSite}`, ticked: tick };
             if (project.datapack && (await hasRemovableData(project))) row.datapack = await datapackOf(context, project, project.datapack);
+            const adobe = await adobeOptionOf(context, project, paths);
+            if (adobe) row.adobe = adobe;
             return row;
         }),
     );
@@ -216,29 +232,50 @@ async function runRow(path: string, channels: RowChannels, work: (report: Report
 const tellWaiting = (paths: readonly string[], tell: TellRow): void => paths.forEach((path) => tell({ path, state: 'waiting' }));
 
 /**
+ * What a delete row says under it beside what was left online: what the Adobe removals could not
+ * clean up (amber), and, as its note, the datapack's line and why the Adobe side was kept (AB-87).
+ */
+function adobeSays(ran: ProjectDeleteRun): { warnings: string[]; note?: string } {
+    const warnings = ran.adobe?.warnings ?? [];
+    const note = [ran.note, ran.adobe?.kept].filter(Boolean).join(' ');
+    return { warnings, ...(note ? { note } : {}) };
+}
+
+/**
  * Delete each project as answered, one at a time.
  *
+ * @param adobe - the API Mesh and integrations removal, for the projects whose box was ticked (AB-87)
  * @returns how many failed
  */
-export async function runDeleteBatch(context: HandlerContext, answers: readonly BatchDeleteAnswer[], tell: TellRow, report: ReportStage): Promise<number> {
+export async function runDeleteBatch(
+    context: HandlerContext,
+    answers: readonly BatchDeleteAnswer[],
+    tell: TellRow,
+    report: ReportStage,
+    adobe?: AdobeRemovalDoor,
+): Promise<number> {
     const going = answers.map((answer) => answer.path);
     tellWaiting(going, tell);
     let failed = 0;
-    for (const answer of answers) {
+    for (const [index, answer] of answers.entries()) {
         const ok = await runRow(answer.path, { tell, outer: report, logger: context.logger }, async (rowReport) => {
             const project = await context.stateManager.loadProjectFromPath(answer.path);
             if (!project) return { error: NO_LONGER_HERE };
             const cleanupOptions = { deleteGitHubRepo: answer.deleteGitHubRepo, deleteDaLiveSite: answer.deleteDaLiveSite, removeDatapackData: answer.removeDatapackData };
             // Given up front, by the save question, as a reset batch's are (`edsResetUI`).
             const cleanupResults: CleanupResultItem[] = [];
-            const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, added: 'ask', cleanupResults }, rowReport);
+            // The projects after this one are going too, so they do not keep its workspace, as the window said.
+            const removeAdobe = answer.removeAdobe === true && adobe ? { adobe, goingAfter: going.slice(index + 1) } : {};
+            const ran = await runProjectDelete(context, project, { cleanupOptions, askName: { given: answer.changes }, added: 'ask', cleanupResults, ...removeAdobe }, rowReport);
             // What it could not remove online, under the row, never dropped (EDS-73); the
             // reason it stopped is the row's own message, so it is not said twice.
-            const left = whatWasLeft(cleanupResults).filter((line) => !ran.stopped || !line.endsWith(ran.stopped));
+            const said = adobeSays(ran);
+            const left = [...whatWasLeft(cleanupResults).filter((line) => !ran.stopped || !line.endsWith(ran.stopped)), ...said.warnings];
             const warnings = left.length > 0 ? { warnings: left } : {};
             if (ran.stopped) return { error: ran.stopped, ...warnings };
-            // Where the changes went first, said on the row (owner, 2026-11-14), and what stays in the store (DI-25).
-            return { ...warnings, ...(ran.note ? { note: ran.note } : {}) };
+            // Where the changes went first, said on the row (owner, 2026-11-14), what stays in the store (DI-25),
+            // and why the API Mesh and integrations were kept (AB-87).
+            return { ...warnings, ...(said.note ? { note: said.note } : {}) };
         });
         if (!ok) failed++;
     }

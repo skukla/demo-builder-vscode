@@ -70,7 +70,7 @@ function runRemove(
             noun: kindNoun(getAppBuilderComponent(project, id)?.kind),
             progress,
         },
-        (report) => removeWithCleanup(context, project, id, report, force),
+        (report) => removeWithCleanup(context, project, id, report, { force }),
     );
 }
 
@@ -84,7 +84,9 @@ function runRemove(
  * @param project - the project to remove from; updated and saved by the removal
  * @param id - the component's id
  * @param report - the stage reporter
- * @param force - the SC's "Remove anyway"
+ * @param options.force - the SC's "Remove anyway"
+ * @param options.projectGoing - the project itself is being deleted (AB-87): its storefront is
+ *   not republished and its AI bundle is not refreshed
  * @returns the removal's outcome, with its notes as warnings
  */
 export async function removeWithCleanup(
@@ -92,14 +94,13 @@ export async function removeWithCleanup(
     project: Project,
     id: string,
     report: (stage: string, step?: string, position?: OperationPosition) => void,
-    force = false,
+    options: { force?: boolean; projectGoing?: boolean } = {},
 ): Promise<GuardableResult> {
+    const { force = false, projectGoing = false } = options;
     // Read before the removal: the entry leaves the map when it succeeds. Only an ERP that
     // leaves changes what the ERPs left own, not a system of another type (AB-85).
     const leavingErpOf = isErp(project, id, getAppBuilderComponentCatalog()) ? getAppBuilderComponent(project, id)?.usedBy : undefined;
-    const neededMesh =
-        getAppBuilderComponent(project, id)?.kind === 'mesh' &&
-        isMeshNeededByPackage(project.selectedPackage, project.selectedStack);
+    const neededMesh = !projectGoing && isNeededMesh(project, id);
     // The store setup first, while the integration's Commerce access stands: its undo and
     // the record of old values go with the entry (owner, 2026-10-19). Not fully undone, the
     // removal stops and the card offers Remove anyway, which goes ahead and says what is left.
@@ -120,7 +121,7 @@ export async function removeWithCleanup(
     );
     const removed = withCleanupNotes(
         getAppBuilderComponent(project, id)?.name ?? id,
-        await removeAppBuilderComponent(project, id, deps, { force }),
+        await removeAppBuilderComponent(project, id, deps, { force, ...(projectGoing ? { projectGoing } : {}) }),
     );
     // Said again after the removal, for an agent: it never saw the Remove dialog.
     if (removed.success && neededMesh) {
@@ -132,6 +133,14 @@ export async function removeWithCleanup(
     }
     if (!removed.success || !leavingErpOf) return removed;
     return applyOwnershipAfterRemove(context, removed, project, leavingErpOf, report);
+}
+
+/**
+ * Whether the component is a mesh the project's package needs, so its removal says so. Not asked for
+ * a project being deleted: it needs no mesh, and the note would only alarm.
+ */
+function isNeededMesh(project: Project, id: string): boolean {
+    return getAppBuilderComponent(project, id)?.kind === 'mesh' && isMeshNeededByPackage(project.selectedPackage, project.selectedStack);
 }
 
 /**

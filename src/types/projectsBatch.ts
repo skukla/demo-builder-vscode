@@ -38,6 +38,20 @@ export interface BatchDeleteRow {
      * Datapack Data, unticked to start (walk F96).
      */
     datapack?: BatchDatapack;
+    /**
+     * Present when the project has an API Mesh or integrations: "Remove the API Mesh and
+     * Integrations", ticked to start (AB-87, owner 2026-12-07). `name` lists them.
+     */
+    adobe?: BatchAdobeOption;
+}
+
+/** The API Mesh and integrations a delete may remove, or why they stay. */
+export interface BatchAdobeOption extends BatchDeleteOption {
+    /**
+     * The other local projects on the same Adobe workspace: the window says they are kept and
+     * offers no box, since they are those projects' too.
+     */
+    keptFor?: string[];
 }
 
 /**
@@ -96,6 +110,8 @@ export interface BatchDeleteAnswer {
     deleteDaLiveSite: boolean;
     /** Uninstall Datapack: the pack's data comes out of Commerce before the files go. */
     removeDatapackData: boolean;
+    /** Remove the API Mesh and integrations from Adobe, after the storefront (AB-87). Absent: they stay. */
+    removeAdobe?: boolean;
     /**
      * The save question's answer for a pack with changes: a new pack's name, or `drop`. Absent: a
      * pack of the SC's own is saved into, one that is not theirs keeps its data.

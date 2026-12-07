@@ -152,6 +152,43 @@ describe('ProjectsBatchModal: Delete Selected', () => {
         expect(await screen.findByRole('dialog', { name: 'Deleting Projects' })).toBeInTheDocument();
     });
 
+    // "Remove the API Mesh and Integrations" (AB-87, owner 2026-12-07): ticked to start, beside what
+    // it removes; a note instead of a box where another project uses the same Adobe workspace.
+    it('offers the API Mesh and integrations ticked, or says another project keeps them, and sends the tick', async () => {
+        const rows = prepared([
+            { path: '/p/a', name: asDisplayName('A'), adobe: { name: 'ERP Sync, API Mesh', ticked: true } },
+            { path: '/p/b', name: asDisplayName('B'), adobe: { name: 'API Mesh', ticked: true, keptFor: ['Other Demo'] } },
+        ]);
+        const { user } = await openOn('delete', rows);
+        await screen.findByRole('dialog', { name: 'Delete 2 Projects?' });
+
+        const a = box('Remove the API Mesh and Integrations, A');
+        expect(a).toBeChecked();
+        expect(within(a.closest('td') as HTMLElement).getByText('ERP Sync, API Mesh')).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: 'Remove the API Mesh and Integrations, B' })).toBeNull();
+        expect(screen.getByText('API Mesh and integrations kept: Other Demo also uses this Adobe workspace.')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Delete 2 Projects' }));
+        expect(runRequest()).toEqual(expect.objectContaining({ answers: [
+            { path: '/p/a', deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: false, removeAdobe: true },
+            { path: '/p/b', deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: false },
+        ] }));
+    });
+
+    it('an unticked API Mesh and integrations box sends no removal', async () => {
+        const one = prepared([{ path: '/p/a', name: asDisplayName('A'), adobe: { name: 'API Mesh', ticked: true } }]);
+        const { user } = await openOn('delete', one);
+        await screen.findByRole('dialog', { name: 'Delete A?' });
+
+        // One project: the box names what it removes beside its label.
+        await user.click(box('Remove the API Mesh and Integrations API Mesh'));
+        await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+        expect(runRequest()).toEqual(expect.objectContaining({
+            answers: [{ path: '/p/a', deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: false }],
+        }));
+    });
+
     it('Cancel closes the window and runs nothing', async () => {
         const { user, onClosed } = await openOn('delete', DELETE);
         await screen.findByRole('dialog', { name: /^Delete \d+ Projects?\?$/ });

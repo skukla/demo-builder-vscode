@@ -48,9 +48,9 @@ const ALL = initialRemoveTicks(RESET_ROWS);
 describe('delete choices', () => {
     it('starts each box where the prepare said, and a box a row does not have unticked', () => {
         expect(initialDeleteTicks(DELETE_ROWS)).toEqual({
-            '/p/a': { repo: true, site: true, datapack: false },
-            '/p/b': { repo: false, site: false, datapack: false },
-            '/p/c': { repo: false, site: false, datapack: false },
+            '/p/a': { repo: true, site: true, datapack: false, adobe: false },
+            '/p/b': { repo: false, site: false, datapack: false, adobe: false },
+            '/p/c': { repo: false, site: false, datapack: false, adobe: false },
         });
     });
 
@@ -91,7 +91,7 @@ describe('delete choices', () => {
 
         expect(columnState(DELETE_ROWS, all, 'datapack')).toEqual({ offered: true, all: true, some: true });
         expect(all['/p/b'].datapack).toBe(false);
-        expect(dataTicks(DELETE_ROWS, { ...all, '/p/b': { repo: false, site: false, datapack: true } })).toStrictEqual({
+        expect(dataTicks(DELETE_ROWS, { ...all, '/p/b': { repo: false, site: false, datapack: true, adobe: false } })).toStrictEqual({
             '/p/a': true,
             '/p/b': false,
             '/p/c': true,
@@ -108,6 +108,42 @@ describe('delete choices', () => {
         ]);
         // A pack whose data stays sends no answer about its changes.
         expect(deleteAnswers(DELETE_ROWS, initialDeleteTicks(DELETE_ROWS), { '/p/a': 'drop' })[0]).not.toHaveProperty('changes');
+    });
+});
+
+// "Remove the API Mesh and Integrations" (AB-87, owner 2026-12-07): ticked to start, no box where
+// another local project uses the same Adobe workspace, and its answer sent per project.
+describe('the API Mesh and integrations box', () => {
+    const ROWS: BatchDeleteRow[] = [
+        { path: '/p/a', name: asDisplayName('A'), adobe: { name: 'API Mesh, ERP', ticked: true } },
+        { path: '/p/b', name: asDisplayName('B'), adobe: { name: 'API Mesh', ticked: true, keptFor: ['Other'] } },
+        { path: '/p/c', name: asDisplayName('C') },
+    ];
+
+    it('starts ticked where offered, and unticked where kept for another project or absent', () => {
+        const ticks = initialDeleteTicks(ROWS);
+
+        expect(ticks['/p/a'].adobe).toBe(true);
+        expect(ticks['/p/b'].adobe).toBe(false);
+        expect(ticks['/p/c'].adobe).toBe(false);
+        expect(columnState(ROWS, ticks, 'adobe')).toEqual({ offered: true, all: true, some: true });
+    });
+
+    it('never ticks a kept row from the column header', () => {
+        const none = toggleColumn(ROWS, initialDeleteTicks(ROWS), 'adobe');
+        const again = toggleColumn(ROWS, none, 'adobe');
+
+        expect(none['/p/a'].adobe).toBe(false);
+        expect(again['/p/a'].adobe).toBe(true);
+        expect(again['/p/b'].adobe).toBe(false);
+    });
+
+    it('sends removeAdobe only for a ticked, offered box', () => {
+        const forced = { ...initialDeleteTicks(ROWS), '/p/b': { repo: false, site: false, datapack: false, adobe: true } };
+
+        expect(deleteAnswers(ROWS, forced, {}).map((answer) => answer.removeAdobe)).toEqual([true, undefined, undefined]);
+        const unticked = toggleDeleteTick(initialDeleteTicks(ROWS), '/p/a', 'adobe');
+        expect(deleteAnswers(ROWS, unticked, {})[0]).not.toHaveProperty('removeAdobe');
     });
 });
 

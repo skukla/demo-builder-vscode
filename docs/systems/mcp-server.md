@@ -585,6 +585,18 @@ the site's access grants and publish keys) is deleted too, and a re-read confirm
 sentence for the user, and `agentDetail` when the service said why. A kept repository keeps
 its record. The Delete window lists anything left this way under the project's row.
 
+**A project's API Mesh and integrations go with it unless the call says not to.** `delete_project`
+takes `removeAdobe`, the Delete window's "Remove the API Mesh and Integrations" box (AB-87, owner
+2026-12-07), which starts ticked: left out, it is `true`; `localOnly` refuses it with a `note`. Each
+one is removed through the Integrations screen's own Remove (`removeWithCleanup`, handed in as
+`projectDeleteAdobeDoor`), AFTER the storefront, because a forced Adobe sign-in cancels the DA.live
+sign-in the storefront part needs. With nobody to ask, Adobe must already be signed in; the org and
+the App Builder permission are checked too, and a refusal from any of them is known before anything
+runs, so the call answers `deleted: false` and deletes nothing. When another local project uses the
+same Adobe workspace they are kept, and `adobe.kept` says which project. A removal that stops keeps
+the project (`deleted: false`), and `adobe.left` names what is still in Adobe. The answer's `adobe`
+carries `removed`, `left`, and `warnings` for what a removal that went through could not clean up.
+
 **A project's datapack data comes out only when asked.** `delete_project` takes `removeData`, the
 button's "Uninstall Datapack" box (walk F96, 2026-11-09): the data the project's datapack put in
 its Commerce instance, removed FIRST, through the reset's own removal, so a removal that does not

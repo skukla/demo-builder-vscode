@@ -38,6 +38,7 @@ describe('the default, "ask"', () => {
         expect(resolveCloudCleanup({})).toEqual({
             deleteGithubRepo: false,
             deleteDaLiveSite: false,
+            removeAdobe: true,
         });
     });
 
@@ -47,6 +48,7 @@ describe('the default, "ask"', () => {
         expect(resolveCloudCleanup({ deleteDaLiveSite: true })).toEqual({
             deleteGithubRepo: false,
             deleteDaLiveSite: true,
+            removeAdobe: true,
         });
     });
 });
@@ -58,6 +60,7 @@ describe('"deleteAll"', () => {
         expect(resolveCloudCleanup({})).toEqual({
             deleteGithubRepo: true,
             deleteDaLiveSite: true,
+            removeAdobe: true,
         });
     });
 
@@ -67,6 +70,7 @@ describe('"deleteAll"', () => {
         expect(resolveCloudCleanup({ deleteGithubRepo: false })).toEqual({
             deleteGithubRepo: false,
             deleteDaLiveSite: true,
+            removeAdobe: true,
         });
     });
 });
@@ -86,6 +90,25 @@ describe('"localOnly"', () => {
         behavior('localOnly');
 
         expect(resolveCloudCleanup({}).refusedBySetting).toBeUndefined();
+    });
+});
+
+// The API Mesh and integrations (AB-87): on unless the call says false, as the button's box starts
+// ticked; never under localOnly.
+describe('the API Mesh and integrations', () => {
+    it.each(['ask', 'deleteAll'])('under %s, are removed unless the call says false', (setting) => {
+        behavior(setting);
+
+        expect(resolveCloudCleanup({}).removeAdobe).toBe(true);
+        expect(resolveCloudCleanup({ removeAdobe: false }).removeAdobe).toBe(false);
+    });
+
+    it('are refused under localOnly, saying why only when asked', () => {
+        behavior('localOnly');
+
+        expect(resolveCloudCleanup({}).removeAdobe).toBe(false);
+        expect(resolveCloudCleanup({}).refusedBySetting).toBeUndefined();
+        expect(resolveCloudCleanup({ removeAdobe: true }).refusedBySetting).toContain('localOnly');
     });
 });
 
