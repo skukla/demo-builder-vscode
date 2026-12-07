@@ -30,7 +30,7 @@ import {
     getBlockLibraryName,
     getBlockLibrarySource,
     isBlockLibraryAvailableForPackage,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import type { BlockLibraryEntry } from '@/features/eds/services/blockCollectionHelpers';
 import { toInstalledBlockLibrary } from '@/features/eds/services/installedBlockLibraryRecord';
@@ -55,9 +55,9 @@ interface BlockLibraryInstallOutcome {
 function selectedLibraryEntries(project: Project): BlockLibraryEntry[] {
     const packageId = project.selectedPackage ?? '';
     const entries: BlockLibraryEntry[] = [];
-    // An always-included library counts as selected, so an existing storefront
+    // A native or always-included library counts as selected, so an existing storefront
     // without it is offered it here (option A, owner 2026-10-15).
-    for (const libraryId of withAlwaysIncludedBlockLibraries(project.selectedBlockLibraries, packageId)) {
+    for (const libraryId of projectBlockLibraries(project.selectedBlockLibraries, packageId)) {
         if (!isBlockLibraryAvailableForPackage(libraryId, packageId)) continue;
         const source = getBlockLibrarySource(libraryId);
         if (source) entries.push({ source, name: getBlockLibraryName(libraryId) });

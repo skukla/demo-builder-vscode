@@ -65,7 +65,7 @@ import { createMockProject } from '../../../helpers/projectFake';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { createMockPipelineResult } from '../../../helpers/pipelineResultFake';
 import { makeAddedDemo } from '../../../helpers/demoPackageFixtures';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 
 const pipelineMock = executeEdsPipeline as jest.Mock;
 const ensureAuthMock = ensureDaLiveAuth as jest.Mock;
@@ -201,7 +201,7 @@ describe('refreshBlockLibraryHeadless', () => {
         expect(pipelineMock.mock.calls[0][0]).toEqual(expect.objectContaining({
             contentSource,
             accountContentSource,
-            blockLibraries: withAlwaysIncludedBlockLibraries(['isle5'], 'citisignal'),
+            blockLibraries: projectBlockLibraries(['isle5'], 'citisignal'),
             demoContentSource: demoSource,
         }));
     });

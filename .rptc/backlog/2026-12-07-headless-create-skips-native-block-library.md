@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Headless create skips a package's native block library
@@ -23,3 +23,7 @@ the native library ticked because it reads the package definition, not what was 
 
 Fix for beta.154: creation and regeneration must agree on the same library set for both
 doors (wizard and agent). Find the one place that decides it and use it in both.
+
+## Shipped so far
+
+- 2026-12-07  projectBlockLibraries (was withAlwaysIncludedBlockLibraries, blockLibraryLoader.ts) now adds the package's native libraries too. Every path reads it: storefront setup for both doors, reset, refresh, Check for Updates and removal, so an existing agent-made Bodea project is offered Bodea Blocks by Check for Updates.

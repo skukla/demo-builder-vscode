@@ -35,8 +35,7 @@ import {
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
-    getNativeBlockLibraries,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import {
@@ -91,21 +90,17 @@ function stringOf(value: unknown): string | undefined {
 
 /** The sources and names the project still selects, plus the ones it can never drop. */
 function keptLibraries(project: Project): Array<{ name?: string; owner?: string; repo?: string }> | undefined {
-    const stack = getStackById(project.selectedStack ?? '');
-    // Without the stack a native library cannot be told from an unticked one.
-    if (!stack) return undefined;
+    // A project whose stack the catalog does not know is not one this can reason about.
+    if (!getStackById(project.selectedStack ?? '')) return undefined;
     const metadata = storefrontMetadata(project);
 
     const kept: Array<{ name?: string; owner?: string; repo?: string }> = [
         // The template's own blocks arrived with the template.
         { owner: stringOf(metadata?.templateOwner), repo: stringOf(metadata?.templateRepo) },
-        ...getNativeBlockLibraries(stack, project.selectedPackage ?? '').map((lib) => ({
-            name: lib.name, ...lib.source,
-        })),
         ...(project.customBlockLibraries ?? []).map((lib) => ({ name: lib.name, ...lib.source })),
     ];
-    // An always-included library is kept whether or not anything names it.
-    for (const id of withAlwaysIncludedBlockLibraries(project.selectedBlockLibraries, project.selectedPackage ?? '')) {
+    // A native or always-included library is kept whether or not anything names it.
+    for (const id of projectBlockLibraries(project.selectedBlockLibraries, project.selectedPackage ?? '')) {
         kept.push({ name: getBlockLibraryName(id), ...getBlockLibrarySource(id) });
     }
     return kept;

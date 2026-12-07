@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # Catalog menu: every category page 404s on one site
@@ -75,3 +75,7 @@ the full report. Its part 3 says the agent's `create_project` wrote the template
 codes into `config.json` (EDS-120). The product page service asking the wrong store for the
 package's categories is the likeliest cause here: check it first while fixing EDS-120. The
 misleading message is fixed (`ba7ef8fe5`).
+
+## Shipped so far
+
+- 2026-12-07  Root cause is EDS-120. Issue #3's run was an agent create of Bodea (same 5 pages as issue #4). The product page service looks categories up with the served config.json's cs headers (accs-discovery-service category-page.js loadCategories, pdp-product.js fetchStorefrontConfig); Demo Builder plans the pages with the project's (catalogMenuSiteDeps.ts catalogQuery -> buildCommerceEndpoints). beta.153's config.json named base/default/default, so every planned Bodea path was absent. Pinned by creationConfigDefaults.test.ts and configJsonFatalFailure.test.ts.

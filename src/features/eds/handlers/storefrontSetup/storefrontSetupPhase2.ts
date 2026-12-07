@@ -42,7 +42,7 @@ import {
     getBlockLibraryName,
     getBlockLibrarySource,
     isBlockLibraryAvailableForPackage,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import type { CustomBlockLibrary, LibraryVersionInfo } from '@/types/blockLibraries';
 import type { HandlerContext } from '@/types/handlers';
@@ -139,8 +139,9 @@ export async function executePhaseHelixConfig(
     }
 
     const allLibraries = collectAllBlockLibraries(
-        // Demo Builder Blocks and any other always-included library, whatever was ticked.
-        withAlwaysIncludedBlockLibraries(effectiveBlockLibraries, options?.packageId ?? ''),
+        // The package's native library and every always-included one, whatever was ticked:
+        // an agent's create ticks nothing (EDS-119).
+        projectBlockLibraries(effectiveBlockLibraries, options?.packageId ?? ''),
         options?.customBlockLibraries,
         options?.packageId ?? '',
         logger,

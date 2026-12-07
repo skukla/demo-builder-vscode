@@ -35,7 +35,7 @@ import {
 import { mockEnsureDaLiveAuth } from './edsResetService.sharedMocks';
 
 import { RESET_STEP } from '@/core/utils/resetStages';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import type { CodePatchResult } from '@/features/eds/services/patches/codePatchRegistry';
 
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
@@ -320,7 +320,7 @@ describe('executeEdsReset - content pipeline', () => {
             },
             // The project's libraries (none ticked: the always-included ones), whose
             // sites the block library reads, and no added demo.
-            blockLibraries: withAlwaysIncludedBlockLibraries(undefined, 'citisignal'),
+            blockLibraries: projectBlockLibraries(undefined, 'citisignal'),
             demoContentSource: undefined,
             purgeCache: true,
             skipPublish: false,

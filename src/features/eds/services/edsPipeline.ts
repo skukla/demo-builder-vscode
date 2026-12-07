@@ -115,7 +115,7 @@ export interface EdsPipelineParams {
     // Block library
     includeBlockLibrary?: boolean;
     /**
-     * The block libraries the storefront has (`withAlwaysIncludedBlockLibraries`); their
+     * The block libraries the storefront has (`projectBlockLibraries`); their
      * content sites are where the block library looks for examples of their blocks.
      */
     blockLibraries?: string[];

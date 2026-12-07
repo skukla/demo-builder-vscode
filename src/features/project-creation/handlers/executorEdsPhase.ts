@@ -18,8 +18,9 @@ import { parseGitHubUrl } from '@/core/utils/githubUrlParser';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { PlainError, plain } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
+import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
 import { catalogMenuSiteFor } from '@/features/ai/server/storefrontPages';
-import { withAlwaysIncludedBlockLibraries } from '@/features/components/services/blockLibraryLoader';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { detectB2bReadiness } from '@/features/eds/services/b2bReadinessDetection';
 import { writeBlocksNeedingExamples } from '@/features/eds/services/blockLibrary/examplesNeededRecord';
@@ -28,6 +29,7 @@ import { syncConfigToRemote } from '@/features/eds/services/configSyncService';
 import { readPatchesRelease } from '@/features/eds/services/patches/lkgReader';
 import { writeBrokenLinks } from '@/features/eds/services/storefront/brokenLinksRecord';
 import { replaceFinishSetup } from '@/features/eds/services/storefront/codeStepRecord';
+import { describeScope, parseStorefrontConfigJson, scopesMatch } from '@/features/eds/services/storefront/servedStorefrontConfig';
 import { otherProjectsPublishingTo } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { recordStorefrontBuilt } from '@/features/eds/services/storefront/storefrontChanges';
 import { readRepoBoilerplate } from '@/features/eds/services/storefront/storefrontOrigin';
@@ -277,7 +279,7 @@ export async function syncEdsConfigToRemote(
         return;
     }
 
-    validateConfigJson(edsComponentPath);
+    validateConfigJson(edsComponentPath, project);
 
     context.logger.info(`[Phase 5] Syncing config.json to ${repoInfo.owner}/${repoInfo.repo}`);
 
@@ -336,9 +338,9 @@ function logPhase5SkipReason(
 }
 
 /**
- * Validate config.json exists and is valid JSON before syncing.
+ * Validate config.json exists, is valid JSON and names the project's store before syncing.
  */
-function validateConfigJson(edsComponentPath: string): void {
+function validateConfigJson(edsComponentPath: string, project: import('@/types/base').Project): void {
     const configJsonPath = path.join(edsComponentPath, 'config.json');
     if (!fs.existsSync(configJsonPath)) {
         throw new PlainError(
@@ -348,9 +350,9 @@ function validateConfigJson(edsComponentPath: string): void {
         );
     }
 
+    let configJson: unknown;
     try {
-        const configContent = fs.readFileSync(configJsonPath, 'utf-8');
-        JSON.parse(configContent);
+        configJson = JSON.parse(fs.readFileSync(configJsonPath, 'utf-8'));
     } catch (parseError) {
         throw new PlainError(
             plain('Commerce configuration failed: config.json is invalid JSON.'),
@@ -358,6 +360,29 @@ function validateConfigJson(edsComponentPath: string): void {
                 `Error: ${(parseError as Error).message}`,
         );
     }
+    checkConfigJsonStore(configJson, project);
+}
+
+/**
+ * The store config.json names must be the one the project's settings name, which is
+ * also the one Demo Builder plans category pages for (`buildCommerceEndpoints`, the
+ * catalog menu's own request). The product page service looks categories up with the
+ * served file's headers, so a file naming another store makes every planned page a
+ * 404 (EDS-120, EDS-114: beta.153 wrote an agent's file from the raw request).
+ */
+function checkConfigJsonStore(configJson: unknown, project: import('@/types/base').Project): void {
+    const written = parseStorefrontConfigJson(configJson);
+    if (!written) return;
+    // The headers, not `.scope`: they carry the generator's fallback codes (base / default)
+    // that a project with no store codes is written with, so such a project still matches.
+    const plannedHeaders = buildCommerceEndpoints(project).headers;
+    const planned = parseStorefrontConfigJson({ public: { default: { headers: plannedHeaders } } });
+    if (!planned || scopesMatch(written.scope, planned.scope)) return;
+    throw new PlainError(
+        plain("The storefront's settings file names a different store than the project. It was not published."),
+        `config.json names the store ${describeScope(written.scope)}; the project's settings name ` +
+            `${describeScope(planned.scope)}. Not pushed.`,
+    );
 }
 
 /**
@@ -410,7 +435,7 @@ export async function setupEdsContent(
                 accountContentSource: typedConfig.edsConfig.accountContentSource,
                 contentPatches: typedConfig.edsConfig.contentPatches,
                 contentPatchSource: typedConfig.edsConfig.contentPatchSource,
-                blockLibraries: withAlwaysIncludedBlockLibraries(
+                blockLibraries: projectBlockLibraries(
                     typedConfig.selectedBlockLibraries, typedConfig.selectedPackage ?? '',
                 ),
                 demoContentSource: project?.demo?.contentSource,

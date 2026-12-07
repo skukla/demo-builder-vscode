@@ -55,7 +55,7 @@ interface EdsContentConfig {
         repo: string;
         path: string;
     };
-    /** The block libraries the storefront has (`withAlwaysIncludedBlockLibraries`). */
+    /** The block libraries the storefront has (`projectBlockLibraries`). */
     blockLibraries: string[];
     /** An added demo's content site: example pages for every block. */
     demoContentSource?: { org: string; site: string };

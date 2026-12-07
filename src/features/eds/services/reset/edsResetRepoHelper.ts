@@ -27,7 +27,7 @@ import {
     getBlockLibrarySource,
     getBlockLibraryName,
     isBlockLibraryAvailableForPackage,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import type { Project } from '@/types/base';
 import type { AddonSource } from '@/types/demoPackages';
@@ -174,7 +174,7 @@ async function reinstallBlockLibraries(
 
     const allLibraries = collectLibrarySources(
         project,
-        withAlwaysIncludedBlockLibraries(project.selectedBlockLibraries, project.selectedPackage ?? ''),
+        projectBlockLibraries(project.selectedBlockLibraries, project.selectedPackage ?? ''),
         logger,
     );
 
