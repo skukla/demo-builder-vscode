@@ -35,9 +35,11 @@
 import { DaLiveAuthError } from '../types';
 import type { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL, normalizePath } from './daLiveConstants';
+import { postSourceBlob } from './daLiveSourcePost';
 import {
     buildSheetDocument,
     readServedSheets,
+    type NamedSheet,
     type ServedSheet,
     type SheetRow,
 } from './daLiveSpreadsheetUtils';
@@ -141,6 +143,40 @@ async function readRemainingRows(
 }
 
 /**
+ * Write sheets to `<destPath>.json` on a DA.live site, as DA.live's native sheet
+ * document, replacing what is there.
+ *
+ * @throws DaLiveAuthError on a 401, so the caller can pause and prompt for re-auth
+ * @returns false for any other refusal, which is logged
+ */
+export async function writeSheetFile(
+    deps: { apiClient: DaLiveApiClient; logger: Logger },
+    token: string,
+    destination: { org: string; site: string },
+    destPath: string,
+    sheets: NamedSheet[],
+): Promise<boolean> {
+    const sheetJson = JSON.stringify(buildSheetDocument(sheets));
+
+    // A sheet lives at <path>.json. Posted to <path>.html it is stored, and
+    // served, as a page.
+    const destSite = `${DA_LIVE_BASE_URL}/source/${destination.org}/${destination.site}`;
+    const destUrl = `${destSite}${sheetWebPath(destPath)}`;
+    const blob = new Blob([sheetJson], { type: 'application/json' });
+    const response = await postSourceBlob(deps.apiClient, token, destUrl, blob);
+
+    if (response.ok) return true;
+
+    // Token expired — throw so caller can pause-and-prompt for re-auth
+    if (response.status === 401) {
+        throw new DaLiveAuthError(plain('DA.live token expired during spreadsheet copy'));
+    }
+
+    deps.logger.warn(`[DA.live] Failed to upload spreadsheet ${destPath}: ${response.status}`);
+    return false;
+}
+
+/**
  * Copy one spreadsheet from source to destination, as a sheet.
  *
  * Fetches JSON from the public CDN (the admin API is unavailable for cross-org
@@ -162,7 +198,7 @@ export async function copySpreadsheetFile(
     destPath: string,
     rewrite: (sheets: ServedSheet[]) => ServedSheet[] = (sheets) => sheets,
 ): Promise<boolean> {
-    const { apiClient, logger } = deps;
+    const { logger } = deps;
 
     // Fetch JSON from public CDN (works without auth for any org)
     const sourceUrl = `https://main--${source.site}--${source.org}.aem.live${sourcePath}.json`;
@@ -189,41 +225,9 @@ export async function copySpreadsheetFile(
                 await readRemainingRows(logger, sourceUrl, sheet);
             }
         }
-        const sheetJson = JSON.stringify(buildSheetDocument(rewrite(sheets)));
-
-        // A sheet lives at <path>.json. Posted to <path>.html it is stored, and
-        // served, as a page.
-        const destSite = `${DA_LIVE_BASE_URL}/source/${destination.org}/${destination.site}`;
-        const destUrl = `${destSite}${sheetWebPath(destPath)}`;
-
-        // DA.live write via the shared client (retry + fresh FormData per
-        // attempt; page-level 429 tolerance).
-        const response = await apiClient.fetchWithRetry(
-            destUrl,
-            () => {
-                const formData = new FormData();
-                formData.append('data', new Blob([sheetJson], { type: 'application/json' }));
-                return {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${token}` },
-                    body: formData,
-                };
-            },
-            { rateLimit: 'return' },
-        );
-
-        if (response.ok) {
-            logger.info(`[DA.live] Copied spreadsheet ${sourcePath}`);
-            return true;
-        }
-
-        // Token expired — throw so caller can pause-and-prompt for re-auth
-        if (response.status === 401) {
-            throw new DaLiveAuthError(plain('DA.live token expired during spreadsheet copy'));
-        }
-
-        logger.warn(`[DA.live] Failed to upload spreadsheet ${destPath}: ${response.status}`);
-        return false;
+        const written = await writeSheetFile(deps, token, destination, destPath, rewrite(sheets));
+        if (written) logger.info(`[DA.live] Copied spreadsheet ${sourcePath}`);
+        return written;
     } catch (error) {
         if (error instanceof DaLiveAuthError) throw error;
         logger.error(`[DA.live] Spreadsheet copy error for ${destPath}`, error as Error);

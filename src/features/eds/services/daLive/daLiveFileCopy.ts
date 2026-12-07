@@ -28,6 +28,7 @@ import { DA_LIVE_BASE_URL, MAX_RETRY_ATTEMPTS, getRetryDelay } from './daLiveCon
 import { transformHtmlForDaLive, buildSourceUrl, resolveDaPath } from './daLiveContentHelpers';
 import { extractReferencedPaths } from './daLiveContentReferences';
 import { appendMetadataBlock, readAuthoredPageMetadata } from './daLivePageMetadata';
+import { postSourceBlob } from './daLiveSourcePost';
 import { copySpreadsheetFile, isSpreadsheetPath, sheetWebPath } from './daLiveSpreadsheetCopy';
 import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
@@ -194,22 +195,8 @@ async function attemptCopy(
     const destUrl = `${DA_LIVE_BASE_URL}/source/${destination.org}/${destination.site}/${daPath}`;
 
     // DA.live write via the shared client: 5xx/network retries live
-    // THERE now (this loop used to re-run the whole source+dest
-    // pair); the factory rebuilds the one-shot FormData per attempt
-    // from the reusable blob.
-    const response = await apiClient.fetchWithRetry(
-        destUrl,
-        () => {
-            const formData = new FormData();
-            formData.append('data', contentBlob);
-            return {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
-                body: formData,
-            };
-        },
-        { rateLimit: 'return' },
-    );
+    // THERE now (this loop used to re-run the whole source+dest pair).
+    const response = await postSourceBlob(apiClient, token, destUrl, contentBlob);
 
     if (response.ok) return true;
 

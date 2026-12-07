@@ -1,0 +1,25 @@
+---
+id: PL-135
+kind: fix
+area: platform
+needs: []
+value: low
+status: backlog
+---
+
+# A mutation ledger entry can point at the wrong copy of a repeated line
+
+Filed 2026-12-07, from the third review of the EDS-75 sitemap image fix (finding F3, there before
+the change).
+
+An entry in `scripts/mutation-equivalents.ledger.json` for
+`src/features/eds/services/daLive/daLiveFileCopy.ts` explains "the return after the retry for-loop",
+which is unreachable. Its `line` pointed at a different `return false;`: the one inside the catch,
+which can run. The enforcer (`tests/sop/mutation-equivalents-ledger.test.ts`) checks only that the
+anchor text is on that line, so any line reading `return false;` passes. The mismatch was already in
+the ledger before EDS-75 (the entry said 297, the catch return, while the after-loop return was 300).
+
+That one entry was moved to the right line (287) in the EDS-75 commit. Left to do: find other entries
+whose anchor is a line that repeats in its module (`return false;`, `} else {`, `try {`), check each
+points where its `reason` says, and consider having the enforcer require a longer anchor, or a
+neighbouring line, when the anchor text occurs more than once in the module.

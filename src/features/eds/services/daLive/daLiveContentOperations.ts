@@ -36,6 +36,8 @@ import type { Logger } from '@/types/logger';
  * DA.live Content Operations — the wired services.
  */
 export class DaLiveContentOperations {
+    /** The shared DA.live client, for the module functions that take it as a dependency. */
+    readonly apiClient: DaLiveApiClient;
     readonly sourceOps: DaLiveSourceOperations;
     readonly configOps: DaLiveConfigOperations;
     readonly discoveryOps: DaLiveContentDiscovery;
@@ -44,6 +46,7 @@ export class DaLiveContentOperations {
 
     constructor(tokenProvider: TokenProvider, logger: Logger) {
         const apiClient = new DaLiveApiClient(tokenProvider, logger);
+        this.apiClient = apiClient;
         this.sourceOps = new DaLiveSourceOperations(apiClient, logger);
         this.configOps = new DaLiveConfigOperations(apiClient, logger);
         this.discoveryOps = new DaLiveContentDiscovery(this.sourceOps);

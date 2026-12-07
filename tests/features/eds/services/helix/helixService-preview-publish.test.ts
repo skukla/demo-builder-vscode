@@ -257,7 +257,7 @@ describe('HelixService - Preview/Publish', () => {
             expect(previewBody.paths).toContain('/');
             expect(previewBody.paths).toContain('/about');
             expect(previewBody.paths).toContain('/nav');
-            expect(previewBody.paths).toContain('/products');
+            expect(previewBody.paths).toContain('/products/');
             expect(previewBody.paths).toHaveLength(4);
 
             const bulkPublishCall = calls[2];

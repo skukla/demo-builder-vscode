@@ -81,10 +81,8 @@
             },
             "sites": {
                 "features/eds/services/daLive/daLiveSiteCopy.ts": 1,
-                "features/eds/services/daLive/daLiveFileCopy.ts": 1,
-                "features/eds/services/daLive/daLiveSpreadsheetCopy.ts": 1,
+                "features/eds/services/daLive/daLiveSourcePost.ts": 1,
                 "features/eds/services/daLive/daLiveSourceOperations.ts": 3,
-                "features/eds/services/daLive/daLiveAccountChrome.ts": 1,
                 "features/eds/services/daLive/daLiveBlockLibrarySheet.ts": 1,
                 "features/eds/services/daLive/daLiveOrgOperations.ts": 1
             }

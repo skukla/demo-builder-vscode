@@ -20,7 +20,7 @@
  *   `removeProductPages` and its shared-repository refusal (EDS-26). Taking them here
  *   would skip that refusal.
  * - Anything that is not a page (a sheet, an image), and pages the whole-site publish
- *   never publishes (`EXCLUDED_NAMES` / `EXCLUDED_FOLDERS`). The republish only publishes
+ *   never publishes (`isSkippedByPublish`). The republish only publishes
  *   pages, so "not republished" says nothing about those.
  * - The block library pages, published by the step after the content publish.
  *
@@ -35,7 +35,7 @@
  * @module features/eds/services/storefront/leftoverPages
  */
 
-import { EXCLUDED_FOLDERS, EXCLUDED_NAMES } from '../helix/helixPageDiscovery';
+import { isSkippedByPublish } from '../helix/helixPageDiscovery';
 import { aemLiveBaseUrl } from './storefrontProbe';
 import { WHOLE_SITE, type UnpublishHelix } from './storefrontUnpublish';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
@@ -137,10 +137,11 @@ const pagesWord = (n: number): PlainText => plainLine`${n} ${plain(n === 1 ? 'pa
 
 /**
  * Lower case, a leading slash, no trailing slash, and a folder `index` as the folder
- * itself. The trailing slash matters: Helix can list a page as `/customer/account/`
- * while the republish names it `/customer/account`, and Helix serves both as one page
- * (the slash form redirects). Compared as text, the page read as left over, and its
- * unpublish took the real page down (2026-10-16 release walk, three account pages).
+ * itself. The trailing slash matters: Helix and the republish can spell one page
+ * differently. Helix listed `/customer/account/` for the document the republish names
+ * `/customer/account`; compared as text, the page read as left over, and its unpublish
+ * took the real page down (2026-10-16 release walk, three account pages). A folder's
+ * index is the other way round: the republish names it `/x/` (`helixPageDiscovery`).
  */
 function comparable(path: string): string {
     const slashed = (path.startsWith('/') ? path : `/${path}`).toLowerCase();
@@ -151,11 +152,9 @@ function comparable(path: string): string {
 
 /** A page the whole-site publish would have republished, had DA.live still held it. */
 function isRepublishablePage(path: string): boolean {
-    const segments = comparable(path).split('/').filter(Boolean);
-    const name = segments[segments.length - 1] ?? '';
-    if (name.includes('.')) return false;
-    if (EXCLUDED_NAMES.includes(name)) return false;
-    return !segments.slice(0, -1).some((folder) => EXCLUDED_FOLDERS.includes(folder));
+    const key = comparable(path);
+    const name = key.split('/').filter(Boolean).pop() ?? '';
+    return !name.includes('.') && !isSkippedByPublish(key);
 }
 
 /** What Helix lists that the reset did not publish, and may be removed. */

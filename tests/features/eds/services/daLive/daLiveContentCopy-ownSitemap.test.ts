@@ -123,6 +123,73 @@ describe("DaLiveContentCopy.copyContentFromSource — the storefront's own sitem
         ]);
     });
 
+    it('moves an address on another Edge Delivery site to the new storefront too', async () => {
+        // The template's /customer/sidebar-fragment row, measured 2026-12-07: its image is
+        // on a second template site, which a swap of the source's address alone missed.
+        const other = 'https://main--boilerplate-b2b-accs--adobe-commerce.aem.live';
+        routeFetch([
+            {
+                when: (u, i) => i?.method === 'HEAD' && u === `${LIVE}/sitemap.json`,
+                respond: mockResponse(200, undefined, 'application/json'),
+            },
+            { when: (_u, i) => i?.method === 'HEAD', respond: mockResponse(404) },
+            {
+                when: (u) => u === `${LIVE}/sitemap.json`,
+                respond: mockResponse(
+                    200,
+                    {
+                        ...SOURCE_SITEMAP,
+                        data: [{ path: '/about', title: 'About', image: `${other}/media_x.png?w=1` }],
+                    },
+                    'application/json',
+                ),
+            },
+            {
+                when: (u) => u === `${LIVE}/about.plain.html`,
+                respond: mockResponse(200, '<p/>', 'text/html'),
+            },
+        ]);
+        h.discoveryOps.getContentPathsFromDaLive.mockResolvedValue(['/sitemap', '/about']);
+
+        await h.copy.copyContentFromSource(SOURCE, 'dest-org', 'dest-site');
+
+        expect((await writtenSitemap()).data).toStrictEqual([
+            { path: '/about', title: 'About', image: `${DEST_LIVE}/media_x.png?w=1` },
+        ]);
+    });
+
+    it('lists a folder page at its slash address and leaves out a page the publish skips', async () => {
+        // Measured 2026-12-07: `/docs/library/blocks/metadata` was copied but is never
+        // published (a page named `metadata` is skipped), so its row answered 404.
+        const paths = ['/sales/order/view/index', '/docs/library/blocks/metadata', '/experiments/a'];
+        routeFetch([
+            {
+                when: (u, i) => i?.method === 'HEAD' && u === `${LIVE}/sitemap.json`,
+                respond: mockResponse(200, undefined, 'application/json'),
+            },
+            { when: (_u, i) => i?.method === 'HEAD', respond: mockResponse(404) },
+            {
+                when: (u) => u === `${LIVE}/sitemap.json`,
+                respond: mockResponse(
+                    200,
+                    {
+                        ...SOURCE_SITEMAP,
+                        data: ['/sales/order/view/', '/docs/library/blocks/metadata', '/experiments/a'].map(
+                            (path) => ({ path, title: 'x' }),
+                        ),
+                    },
+                    'application/json',
+                ),
+            },
+            { when: (u) => u.endsWith('.plain.html'), respond: mockResponse(200, '<p/>', 'text/html') },
+        ]);
+        h.discoveryOps.getContentPathsFromDaLive.mockResolvedValue(['/sitemap', ...paths]);
+
+        await h.copy.copyContentFromSource(SOURCE, 'dest-org', 'dest-site');
+
+        expect((await writtenSitemap()).data.map((r) => r.path)).toStrictEqual(['/sales/order/view/']);
+    });
+
     it('writes the sheet once, after the pages, and lists it for publishing', async () => {
         h.discoveryOps.getContentPathsFromDaLive.mockResolvedValue(['/sitemap', '/about']);
 
