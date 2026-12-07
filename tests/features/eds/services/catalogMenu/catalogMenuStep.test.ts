@@ -126,7 +126,7 @@ describe('applyCatalogMenuStep', () => {
         const summary = step?.summary;
 
         expect(summary).toBe(
-            'Category pages come from the product page overlay, which is off for this storefront, ' +
+            'Category pages come from the product page service, which is off for this storefront, ' +
                 'so no category pages were published and the catalog menu was not added.',
         );
         expect(s.pages.get('/nav')).toBe(NAV);
@@ -146,7 +146,7 @@ describe('applyCatalogMenuStep', () => {
 
         expect(s.pages.get('/nav')).toBe(NAV);
         expect(readCatalogMenuRecord(project)).toEqual(EMPTY);
-        expect(summary).toMatch(/^Category pages come from the product page overlay.*Took the catalog menu out/);
+        expect(summary).toMatch(/^Category pages come from the product page service.*Took the catalog menu out/);
     });
 
     it('removes the pages the old model wrote, at the next republish, and publishes the overlay there', async () => {

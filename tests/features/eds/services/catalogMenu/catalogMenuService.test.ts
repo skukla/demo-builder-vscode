@@ -195,6 +195,32 @@ describe('applyCatalogMenu', () => {
         expect(report.nav).toBe('added');
     });
 
+    it('marks an overlay page Helix could not fetch as turned down by the overlay, and keeps the raw words', async () => {
+        const site = fakeStorefront({ '/nav': NAV });
+        const helix = fakeCategoryHelix({ declinePublish: [PAGES[0]] });
+
+        const report = await applyCatalogMenu(deps(site, helix));
+
+        expect(report.failed).toEqual([
+            {
+                path: PAGES[0],
+                error: `Failed to preview page: 404 Not Found (Unable to fetch '${PAGES[0]}.md' from 'html2md')`,
+                said: 'Failed to preview page',
+                declined: true,
+            },
+        ]);
+    });
+
+    it('does not blame the overlay for a page you wrote that Helix could not fetch', async () => {
+        const site = fakeStorefront({ '/nav': NAV, '/safety-cabinets': AUTHORED });
+        const helix = fakeCategoryHelix({ declinePublish: ['/safety-cabinets'] });
+
+        const report = await applyCatalogMenu(deps(site, helix));
+
+        expect(report.failed).toHaveLength(1);
+        expect(report.failed[0]).not.toHaveProperty('declined');
+    });
+
     it('stops before changing anything when the categories or an address cannot be read', async () => {
         const site = fakeStorefront({ '/nav': NAV });
         const helix = fakeCategoryHelix();
