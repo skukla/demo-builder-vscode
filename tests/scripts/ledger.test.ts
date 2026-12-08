@@ -101,6 +101,84 @@ describe('scripts/ledger.py', () => {
         expect(read(root, PROGRESS)).toBe(before);
     });
 
+    it('rewrites one text field in place, and refuses a field it does not own', () => {
+        const before = read(root, MUTATION);
+
+        expect(ledger(root, 'set', 'mutation', '0', 'reason', 'the `run();` call').code).toBe(0);
+        expect(JSON.parse(read(root, MUTATION)).entries[0].reason).toBe('the `run();` call');
+
+        expect(ledger(root, 'set', 'mutation', '0', 'module', 'src/b.ts')).toEqual({
+            code: 2,
+            out: expect.stringContaining('fields reason, decision, near'),
+        });
+        expect(read(root, MUTATION)).not.toBe(before);
+    });
+
+    it('refuses an entry that is not there, writing nothing', () => {
+        const before = read(root, MUTATION);
+
+        for (const index of ['5', '-1']) {
+            expect(ledger(root, 'set', 'mutation', index, 'reason', 'r')).toEqual({
+                code: 2,
+                out: expect.stringContaining('no entry'),
+            });
+        }
+        write(root, 'changes.json', JSON.stringify([{ reason: 'no index' }]));
+        expect(ledger(root, 'set', 'mutation', path.join(root, 'changes.json')).code).toBe(2);
+        expect(read(root, MUTATION)).toBe(before);
+    });
+
+    it('rewrites many entries from one file', () => {
+        write(root, 'changes.json', JSON.stringify([{ index: 0, reason: 'r2', decision: 'd2' }]));
+
+        expect(ledger(root, 'set', 'mutation', path.join(root, 'changes.json')).code).toBe(0);
+        expect(JSON.parse(read(root, MUTATION)).entries[0]).toEqual(
+            expect.objectContaining({ reason: 'r2', decision: 'd2' })
+        );
+    });
+
+    it('refuses a reason that cites a line number (PL-134)', () => {
+        ledger(root, 'set', 'mutation', '0', 'reason', 'the guard on line 2 already returned');
+
+        expect(ledger(root, 'check', 'mutation')).toEqual({
+            code: 1,
+            out: expect.stringContaining('cites a line number (line 2)'),
+        });
+    });
+
+    it('pins an entry on a repeated line to its closest unique neighbour (PL-135)', () => {
+        write(root, 'src/a.ts', 'const a = 1;\nreturn false;\nconst b = 2;\nreturn false;\n');
+        ledger(root, 'remove', 'mutation', '0');
+        ledger(
+            root,
+            'add',
+            'mutation',
+            JSON.stringify({ module: 'src/a.ts', anchors: ['return false;'], line: 4, mutants: 1 })
+        );
+
+        expect(ledger(root, 'check', 'mutation')).toEqual({
+            code: 1,
+            out: expect.stringContaining('repeats in the module and the entry has no `near`'),
+        });
+        expect(ledger(root, 'pin', 'mutation').code).toBe(0);
+        expect(JSON.parse(read(root, MUTATION)).entries[0]).toEqual(
+            expect.objectContaining({ line: 4, near: 'const b = 2;' })
+        );
+        expect(ledger(root, 'check', 'mutation').code).toBe(0);
+
+        // The line moved onto the OTHER `return false;`: the anchor still matches, the neighbour does not.
+        write(
+            root,
+            'src/a.ts',
+            'return false;\nconst a = 1;\nreturn false;\n\n\n\n\n\nconst b = 2;\n'
+        );
+        ledger(root, 'move', 'mutation', '0', '1');
+        expect(ledger(root, 'check', 'mutation')).toEqual({
+            code: 1,
+            out: expect.stringContaining('more than 5 lines from line 1'),
+        });
+    });
+
     it('CONTROL: check names a stale row', () => {
         ledger(root, 'move', 'progress', 'blockingDialogs:src/a.ts:3', 'src/a.ts:99');
         ledger(root, 'remove', 'mutation', '0');

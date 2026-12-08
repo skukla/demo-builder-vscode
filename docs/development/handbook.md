@@ -1648,7 +1648,11 @@ breaks the code on purpose and reports what nothing noticed.
 > Ratified 2026-09-03 as the definition of done, with the tier floors as targets rather
 > than a gate — the full shape is at the top of the mutation plan.
 > Enforced by `tests/sop/mutation-equivalents-ledger.test.ts`, which fails when an
-> anchor no longer resolves to exactly one line of its module.
+> anchor no longer resolves to exactly one line of its module, when a `reason` or
+> `decision` names code by line number (PL-134), and when an entry on a line that repeats
+> in its module (`} catch {`, `return false;`) has no `near`: a line that occurs once in
+> the module, close beside it, so the entry cannot slide onto another copy unnoticed
+> (PL-135). The `ledger` tool's `pin mutation` fills `near` in.
 
 > **Convention.** A measurement runs the tests a module ACTUALLY has — every one of
 > them, in the environment they need — or it does not run.
