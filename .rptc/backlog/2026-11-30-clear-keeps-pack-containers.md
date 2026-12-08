@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # Clear Demo Data leaves a datapack's company, and the SC's buyer in it

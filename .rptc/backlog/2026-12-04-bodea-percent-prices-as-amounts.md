@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # Bodea from our library sells a 7,500 rack for 10 to its best customers

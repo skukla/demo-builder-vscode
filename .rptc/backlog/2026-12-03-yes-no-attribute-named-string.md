@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # Datapacks hold yes/no attributes whose only option is the word "string"

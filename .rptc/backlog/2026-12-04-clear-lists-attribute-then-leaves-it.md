@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # Clear Demo Data lists an attribute as removed, leaves it, and says everything is done

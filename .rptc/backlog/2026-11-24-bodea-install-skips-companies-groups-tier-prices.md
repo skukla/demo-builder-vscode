@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Bodea install stops at B2B Companies, and skips rows while still saying "Installed"

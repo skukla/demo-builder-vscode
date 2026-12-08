@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: active
+status: built
 ---
 
 # The preview before an install counts records the store already has as new, for B2B and customers

@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: active
+status: built
 ---
 
 # After an uninstall that kept something, uninstalling again asks about changes the uninstall made
