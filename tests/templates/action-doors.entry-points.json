@@ -151,7 +151,6 @@
                 "command:demoBuilder.showLogs",
                 "command:demoBuilder.showProjectDashboard",
                 "command:demoBuilder.showProjectsList",
-                "command:demoBuilder.showPromptsPicker",
                 "command:demoBuilder.showSidebar",
                 "command:demoBuilder.toggleSidebar",
                 "handler:configure",
@@ -379,7 +378,7 @@
         "handler:openDatapackLibrary": "command:demoBuilder.showDatapackLibrary",
         "handler:pickAiChat": "command:demoBuilder.pickAiChat",
         "handler:restartDemo": "command:demoBuilder.restartDemo",
-        "handler:showPrompts": "command:demoBuilder.showPromptsPicker",
+        "handler:showPrompts": "command:demoBuilder.openAi",
         "handler:startDemo": "command:demoBuilder.startDemo",
         "handler:stopDemo": "command:demoBuilder.stopDemo",
         "tool:connect_dalive": "command:demoBuilder.openDaLiveBookmarkletSetup"

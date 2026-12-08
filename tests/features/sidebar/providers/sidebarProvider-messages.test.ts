@@ -56,7 +56,7 @@ describe('SidebarProvider messages', () => {
             ['openAiChat', 'demoBuilder.openAiExperience', undefined],
             ['newAiChat', 'demoBuilder.newAiChat', undefined],
             ['pickAiChat', 'demoBuilder.pickAiChat', undefined],
-            ['showPrompts', 'demoBuilder.showPromptsPicker', undefined],
+            ['showPrompts', 'demoBuilder.openAi', undefined],
             ['openDatapackLibrary', 'demoBuilder.showDatapackLibrary', undefined],
         ])('runs %s as %s', async (type, command, argument) => {
             await view.deliver!({ type });

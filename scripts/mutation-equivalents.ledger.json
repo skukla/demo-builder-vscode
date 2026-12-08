@@ -7600,7 +7600,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 634,
+            "line": 620,
             "near": "// No package.json either, just reveal the folder",
             "mutants": 1,
             "category": "block",

@@ -43,7 +43,7 @@ chat* / *New chat*, in that order so the two ways back sit together (the middle 
 opens Claude Code's own `claude --resume` picker, AI-4b, and appears only when
 `onPickAiChat` is supplied). Each action waits until the closing menu has returned
 focus to the tile, so the terminal it opens keeps the keyboard;
-**Prompts** is a plain button opening the QuickPick. The zone label carries no
+**Prompts** is a plain button opening the Prompt Library. The zone label carries no
 class: it used `dashboard-zone-label` until 2026-09-08, and that rule had been
 deleted in `585b3dfc0` ("no zone heading") long before, so the class styled
 nothing on either surface while this file still described it as shared with the
@@ -141,13 +141,13 @@ Handlers follow Pattern B: they return a result, never push a message back.
 | `setContext` | UI → Extension | `{ context }` |
 | `navigate` | UI → Extension | `{ target }` |
 | `openAiChat` | UI → Extension | routes to `demoBuilder.openAiExperience` |
-| `showPrompts` | UI → Extension | routes to `demoBuilder.showPromptsPicker` |
+| `showPrompts` | UI → Extension | routes to `demoBuilder.openAi` (the Prompt Library) |
 | `openDatapackLibrary` | UI → Extension | routes to `demoBuilder.showDatapackLibrary` |
 | `openLogs` | UI → Extension | routes to `toggleLogsPanel` |
 
 ## Related
 
 - [`../../commands/CLAUDE.md`](../../commands/CLAUDE.md) — `openInClaude` and
-  `showPromptsPicker`, which the AI tiles dispatch to
+  the Prompt Library (`openAi`), which the AI tiles dispatch to
 - `spectrum-webview-ui` skill — the Flex width constraint and the other
   webview layout traps this file keeps running into

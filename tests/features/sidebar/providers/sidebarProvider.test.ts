@@ -262,11 +262,11 @@ describe('SidebarProvider', () => {
             );
         });
 
-        it('routes showPrompts to demoBuilder.showPromptsPicker', async () => {
+        it('routes showPrompts to the Prompt Library (demoBuilder.openAi)', async () => {
             await messageHandler({ type: 'showPrompts' });
 
             expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-                'demoBuilder.showPromptsPicker'
+                'demoBuilder.openAi'
             );
         });
 

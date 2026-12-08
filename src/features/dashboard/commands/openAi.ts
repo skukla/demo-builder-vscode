@@ -12,8 +12,8 @@ import type { AiOverviewInitialData } from '@/types/webviewPayloads';
  *
  * Mirrors the ConfigureProjectWebviewCommand shape: a singleton webview panel
  * wired up to the `aiHandlers` map. The library is the single home for creating,
- * editing, deleting, and pinning prompts, reached on demand from the AI
- * QuickPick's "Manage prompts…" action. It is harness-agnostic — the URI launch
+ * editing, deleting, and pinning prompts, opened by the sidebar's
+ * Prompts button. It is harness-agnostic — the URI launch
  * underneath is Claude-specific, but that's an implementation detail handled by
  * the `openInClaude` route.
  */
