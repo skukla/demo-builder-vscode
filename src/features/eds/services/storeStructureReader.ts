@@ -193,6 +193,27 @@ function buildScopeReport(project: Project, structure: CommerceStoreStructure): 
 }
 
 /**
+ * Read an ACCS instance's store list before a project exists, for a creation that has no
+ * saved one (EDS-123): config.json's analytics names the store from it. The same request
+ * `readStoreStructure` makes for a saved ACCS project, and as read-only.
+ *
+ * @param accsEndpoint - the ACCS GraphQL endpoint the creation records
+ * @param orgId - the Adobe organization, which picks the discovery service
+ * @param imsToken - the caller's IMS token
+ * @returns the store list, or why it could not be read
+ */
+export async function readAccsStoreList(
+    accsEndpoint: string,
+    orgId: string | undefined,
+    imsToken: string | undefined,
+): Promise<{ success: true; data: CommerceStoreStructure } | { success: false; error: PlainText }> {
+    const request = buildAccsRequest({ backend: { [ACCS_GRAPHQL_ENDPOINT]: accsEndpoint } }, orgId, imsToken);
+    if ('error' in request) return { success: false, error: request.error };
+    const result = await discoverStoreStructure(request);
+    return result.success ? { success: true, data: result.data } : { success: false, error: result.error };
+}
+
+/**
  * Read the project's Commerce store structure and check its configured scope.
  *
  * @param project - The project whose Commerce backend to inspect

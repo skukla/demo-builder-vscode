@@ -143,6 +143,7 @@ describe("an agent's Bodea create: the store config.json names", () => {
             backendId: 'adobe-commerce-accs',
             selectedAddons: [],
             selectedPackage: 'bodea',
+            storeStructure: undefined,
             demo: undefined,
         });
         const result = generateConfigJson(params, createMockLogger());

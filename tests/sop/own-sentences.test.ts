@@ -110,12 +110,16 @@ import {
  * A thirteenth (2026-12-07, EDS-73): `handedOn` 333 -> 334, no new sentence: a site's AEM
  * configuration left after its repository went is said by `siteRegistrationRemoval.ts`, typed
  * `PlainText` where it is written, and handed on whole as a delete's result row (`edsCleanupRows.ts`).
+ * A fourteenth (2026-12-07, EDS-123): `handedOn` 334 -> 336, no new sentence: an agent's creation
+ * reads the store list before a project exists (`readAccsStoreList`, `storeStructureReader.ts`),
+ * handing on whole the same request builder's and discovery's `PlainText` refusals the saved-project
+ * read (`readStoreStructure`) answers with.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 334,
+    handedOn: 336,
     callsNotFollowed: 38,
 };
 

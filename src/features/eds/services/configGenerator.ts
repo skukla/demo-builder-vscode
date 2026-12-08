@@ -22,6 +22,7 @@
  */
 
 import configTemplate from '../config/config-template.json';
+import { applyStoreAnalytics, type StoreAnalytics } from './storeAnalytics';
 import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
 import { plain, type PlainText } from '@/core/utils/plainText';
 import componentsConfig from '@/features/components/config/components.json';
@@ -30,8 +31,6 @@ import { buildConfigGeneratorParams } from '@/features/eds/services/storefrontCo
 import type { Project } from '@/types/base';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
-
-// Bundled template - single source of truth
 
 // ==========================================================
 // Types
@@ -87,6 +86,8 @@ export interface ConfigGeneratorParams {
     demo?: Project['demo'];
     /** The catalog; injectable for tests, defaults to the bundled one. */
     packages?: readonly DemoPackage[];
+    /** The store the codes name, for config.json's analytics (EDS-123); the template's where absent. */
+    analytics?: StoreAnalytics;
 }
 
 /**
@@ -342,6 +343,7 @@ export function generateConfigJson(
                 finalConfig.public.default['commerce-assets-enabled'] = false;
             }
 
+            applyStoreAnalytics(finalConfig.public.default.analytics, params.analytics);
             // Note: commerce-core-endpoint is preserved for ALL environment types,
             // even when it equals commerce-endpoint. The storefront uses its existence
             // to route cs headers (Magento-Website-Code, etc.) to catalog queries.

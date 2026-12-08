@@ -229,6 +229,7 @@ async function generateEdsConfigJson(
         selectedAddons: context.getSelectedAddons(),
         selectedPackage: context.getSelectedPackage(),
         demo: context.project.demo,
+        storeStructure: context.project.commerceStoreStructure,
     });
 
     if (!params.githubOwner || !params.repoName) {
