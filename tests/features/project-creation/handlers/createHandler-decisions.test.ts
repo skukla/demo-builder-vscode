@@ -38,7 +38,9 @@ jest.mock('@/core/di/serviceLocator');
 jest.mock('fs', () => ({
     existsSync: jest.fn(),
     promises: {
-        rm: jest.fn(),
+        rm: jest.fn().mockResolvedValue(undefined),
+        // The empty folder a mesh delete runs from (meshDeleteCommand.ts, AB-97).
+        mkdtemp: jest.fn().mockResolvedValue('/tmp/demo-builder-mesh-delete-test'),
     },
 }));
 
@@ -243,6 +245,8 @@ describe('Project Creation - Create Handler - Decisions', () => {
             await handleCreateProject(mockContext, mockConfig);
 
             expect(mockCommandExecutor.execute).toHaveBeenCalledWith(MESH_DELETE_COMMAND, {
+                // A new empty folder, never wherever the extension happens to be (AB-97).
+                cwd: expect.stringContaining('demo-builder-mesh-delete-'),
                 timeout: TIMEOUTS.LONG,
                 configureTelemetry: false,
                 enhancePath: true,

@@ -9,6 +9,8 @@
  * says the code may still be in Adobe instead of saying done.
  */
 
+import * as fs from 'fs';
+import * as os from 'os';
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
 import { TEST_RUNTIME_ENV, mockFetchRuntimeCredentials } from './appBuilderComponentRunner.runtimeMock';
 import type { Project } from '@/types/base';
@@ -128,6 +130,72 @@ describe('removing an integration whose folder is gone', () => {
     });
 });
 
+// A mesh needs no folder: the org context names its workspace. With its own folder gone, the
+// delete still runs, from a new empty folder, never from wherever the extension happens to be.
+describe('removing an API Mesh whose folder is gone', () => {
+    const MESH = 'commerce-mesh';
+
+    function meshProject(path: string | undefined): Project {
+        const base = createProject({
+            componentInstances: path
+                ? { [MESH]: { id: MESH, name: 'API Mesh', type: 'dependency', subType: 'mesh', status: 'deployed', path } }
+                : {},
+            appBuilderComponents: {
+                [MESH]: {
+                    kind: 'mesh',
+                    name: 'API Mesh',
+                    status: 'deployed',
+                    source: { owner: 'skukla', repo: 'commerce-paas-mesh' },
+                },
+            },
+        });
+        return { ...base, adobe: { ...base.adobe, workspaceTitle: 'Stage' } };
+    }
+
+    /** Where each mesh delete ran, and what that folder held at the time. */
+    function watchMeshDeletes(deps: ReturnType<typeof createDeps>): Array<{ cwd: string; held: string[] }> {
+        const seen: Array<{ cwd: string; held: string[] }> = [];
+        (deps.commandManager.execute as jest.Mock).mockImplementation(
+            async (command: string, options: { cwd?: string }) => {
+                if (command.includes('api-mesh:delete') && options.cwd) {
+                    const there = fs.existsSync(options.cwd);
+                    seen.push({ cwd: options.cwd, held: there ? fs.readdirSync(options.cwd) : ['<missing>'] });
+                }
+                return { code: 0, stdout: '', stderr: '' };
+            },
+        );
+        return seen;
+    }
+
+    it.each([
+        ['no folder recorded', undefined],
+        ['a recorded folder that is not on disk', '/proj/components/commerce-mesh'],
+    ])('with %s, deletes it from a new empty folder and finishes', async (_case, path) => {
+        const deps = createDeps({ componentFolderExists: jest.fn().mockResolvedValue(false) });
+        const seen = watchMeshDeletes(deps);
+
+        const result = await removeAppBuilderComponent(meshProject(path), MESH, deps);
+
+        expect(result.success).toBe(true);
+        expect(seen).toHaveLength(1);
+        expect(seen[0].cwd.startsWith(os.tmpdir())).toBe(true);
+        expect(seen[0].held).toStrictEqual([]);
+        expect(fs.existsSync(seen[0].cwd)).toBe(false);
+        // A mesh is not in Runtime, so nothing about Runtime is said for it.
+        expect(result.runtimeCleanup).toBeUndefined();
+    });
+
+    it('with the folder present, deletes from that folder as before', async () => {
+        const deps = createDeps({ componentFolderExists: jest.fn().mockResolvedValue(true) });
+        const calls = (deps.commandManager.execute as jest.Mock).mock.calls;
+
+        await removeAppBuilderComponent(meshProject('/proj/components/commerce-mesh'), MESH, deps);
+
+        const meshCall = calls.find((call: unknown[]) => String(call[0]).includes('api-mesh:delete'));
+        expect(meshCall?.[1]).toMatchObject({ cwd: '/proj/components/commerce-mesh' });
+    });
+});
+
 describe('mergeCleanup', () => {
     it('keeps the not-undeployed mark when a system summary is merged in', () => {
         const own = { verified: false, deleted: [], failed: [], notUndeployed: true };
@@ -143,5 +211,14 @@ describe('teardownRemote', () => {
 
         await expect(teardownRemote({ orgId: 'org-1' }, undefined, 'integration', deps)).rejects.toThrow(/folder/);
         expect(deps.commandManager.execute).not.toHaveBeenCalled();
+    });
+
+    it('runs a mesh delete with no folder from a new empty one, never with no folder set', async () => {
+        const deps = createDeps();
+
+        await teardownRemote({ orgId: 'org-1' }, undefined, 'mesh', deps);
+
+        const options = (deps.commandManager.execute as jest.Mock).mock.calls[0][1] as { cwd?: string };
+        expect(options.cwd?.startsWith(os.tmpdir())).toBe(true);
     });
 });

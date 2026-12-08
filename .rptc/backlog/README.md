@@ -385,7 +385,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-128` | fix | [Targeted-block fragments are not followed by the content copy](2026-12-08-targeted-block-fragments-not-followed.md) | — | low | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
-### app-builder  (144)
+### app-builder  (145)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -532,6 +532,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-96` | fix | [An ERP remembers every warehouse it ever received stock for, and a reset keeps it](2026-12-08-erp-keeps-warehouses-after-reset.md) | — | med | built |
 | `AB-97` | fix | [An integration's undeploy runs without its folder](2026-12-08-integration-undeploy-without-its-folder.md) | — | high | active |
 | `AB-98` | fix | [A removal reports success when the integration's code may be left in Adobe](2026-12-08-removal-reports-success-when-code-may-be-left.md) | — | high | active |
+| `AB-99` | fix | [Mesh removal reports success when the mesh delete failed](2026-12-08-mesh-removal-ignores-a-failed-delete.md) | — | med | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
 ### data-installer  (40)
@@ -879,7 +880,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*479 item(s) sit outside the A–G chain.*
+*480 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

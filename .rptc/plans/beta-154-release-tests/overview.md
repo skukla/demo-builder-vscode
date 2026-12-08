@@ -1109,6 +1109,9 @@ made for this test, ending deleted.
 4. Ask the AI what is left in Runtime. Expect it to list that integration's package in the namespace.
    No tool deletes it: the undeclared-code tool only deletes what an app still declares, and nothing
    does now. Then delete the project and expect the delete to finish.
+5. An API Mesh needs no folder: on a throwaway project with a mesh, delete the mesh's folder, then
+   ask the AI to delete the project. Expect the mesh deleted anyway and the delete to finish, with
+   nothing about Runtime said for the mesh. Afterwards, the mesh's workspace has no mesh.
 
 **Result:**
 

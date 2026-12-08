@@ -48,6 +48,7 @@ export function cleanUpUnlessDone(
  * removal stops like any unchecked leftover, and Remove Anyway says what may be left (AB-98).
  * Its Commerce Admin registration cannot be read without the folder either, and unknown is
  * treated as left, so a workspace of its own is kept rather than taking the namespace with it.
+ * (A mesh needs no folder: its delete is targeted by the org context and runs from an empty one.)
  *
  * @param project - the project the component is in
  * @param id - the component

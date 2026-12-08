@@ -77,6 +77,8 @@ describe('handleDeleteApiMesh — org targeting', () => {
         // the Node version pinned are what make this run reproducible on an SC's
         // machine, and `{}` satisfies `any(Object)` while dropping all four.
         expect(mockCommandExecutor.execute).toHaveBeenCalledWith(MESH_DELETE_COMMAND, {
+            // A new empty folder, never wherever the extension happens to be (AB-97).
+            cwd: expect.stringContaining('demo-builder-mesh-delete-'),
             timeout: TIMEOUTS.NORMAL,
             configureTelemetry: false,
             useNodeVersion: demoBuilderNode(),

@@ -10,7 +10,7 @@ import { promises as fsPromises } from 'fs';
 import { creationPath } from './executorPreflight';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
-import { MESH_DELETE_COMMAND } from '@/core/shell/meshDeleteCommand';
+import { MESH_DELETE_COMMAND, inMeshDeleteFolder } from '@/core/shell/meshDeleteCommand';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { HandlerContext } from '@/types/handlers';
@@ -92,12 +92,15 @@ async function cleanupOrphanedMesh(
                 context.authManager?.getCacheManager().getCachedOrganization(),
             );
             const deleteResult = await withOrgContext(target, () =>
-                commandManager.execute(MESH_DELETE_COMMAND, {
-                    timeout: TIMEOUTS.LONG,
-                    configureTelemetry: false,
-                    enhancePath: true,
-                    useNodeVersion: demoBuilderNode(),
-                }),
+                inMeshDeleteFolder(undefined, (cwd) =>
+                    commandManager.execute(MESH_DELETE_COMMAND, {
+                        cwd,
+                        timeout: TIMEOUTS.LONG,
+                        configureTelemetry: false,
+                        enhancePath: true,
+                        useNodeVersion: demoBuilderNode(),
+                    }),
+                ),
             );
 
             if (deleteResult.code === 0) {

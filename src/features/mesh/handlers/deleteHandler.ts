@@ -10,7 +10,7 @@
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
-import { MESH_DELETE_COMMAND } from '@/core/shell/meshDeleteCommand';
+import { MESH_DELETE_COMMAND, inMeshDeleteFolder } from '@/core/shell/meshDeleteCommand';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { getMeshAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
@@ -94,12 +94,15 @@ export async function handleDeleteApiMesh(
         const commandManager = ServiceLocator.getCommandExecutor();
         const result = await meshDeployLock.run(() =>
             withOrgContext(target, () =>
-                commandManager.execute(MESH_DELETE_COMMAND, {
-                    timeout: TIMEOUTS.NORMAL,
-                    configureTelemetry: false,
-                    useNodeVersion: demoBuilderNode(),
-                    enhancePath: true,
-                }),
+                inMeshDeleteFolder(undefined, (cwd) =>
+                    commandManager.execute(MESH_DELETE_COMMAND, {
+                        cwd,
+                        timeout: TIMEOUTS.NORMAL,
+                        configureTelemetry: false,
+                        useNodeVersion: demoBuilderNode(),
+                        enhancePath: true,
+                    }),
+                ),
             ),
         );
 
