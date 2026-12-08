@@ -79,11 +79,10 @@ export interface AiBadgeInputs {
  *           or an inventory inspector errored
  *   green:  files OK and inventory healthy
  *
- * Global MCP registration (~/.claude.json) is an optional convenience for
- * cross-directory discovery, not a readiness requirement — the per-project
- * .mcp.json is written at creation and is sufficient. So it does NOT gate
- * this badge; "Demo Builder: Turn On AI Tools in Every Window" is the
- * explicit opt-in.
+ * Global MCP registration (~/.claude.json) gives cross-directory discovery, not
+ * project readiness — the per-project .mcp.json is written at creation and is
+ * sufficient. So it does NOT gate this badge; it is kept at every start-up
+ * (AI-84) and Diagnostics reports it.
  */
 export function deriveAiReadyState(inputs: AiBadgeInputs): AiReadyState {
     const { verifyResult, verifyFailed, mcpHealing, aiToolingMissing, aiRegenerating } = inputs;

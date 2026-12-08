@@ -37,7 +37,7 @@ jest.mock('@/core/utils/mcpSocketPath', () => ({ resolveMcpSocketPath: jest.fn((
 jest.mock('@/core/utils/projectsRoot', () => ({ resolveProjectsRoot: jest.fn(() => '/projects') }));
 jest.mock('@/features/ai/server/mcpToolProbe', () => ({ probeInExtensionMcpTools: jest.fn() }));
 const mockEveryWindow = jest.fn();
-jest.mock('@/features/project-creation/services/aiBundle/globalMcpRegistration', () => ({
+jest.mock('@/features/project-creation/services/aiBundle/globalMcpEntries', () => ({
     agentsWithGlobalMcp: () => mockEveryWindow(),
 }));
 jest.mock('@/features/eds/handlers/edsHelpers', () => ({

@@ -9,7 +9,6 @@
  *   navigate          — the sidebar's internal router
  *   signInAdobe       — the already-signed-in re-login offer
  *   signInDaLive      — success, failure, and the cancel that must stay silent
- *   registerGlobalMcp — a write to each agent's user config, and what it says when it fails
  *   openComponent     — four guards over a component's local files
  */
 
@@ -20,7 +19,6 @@ import {
     mockDaLiveAuthQuickPick,
     mockGetTokenStatus,
     mockLogin,
-    mockRegisterGlobalMcp,
     mockSignInToGitHub,
     mockValidateGitHubToken,
     resetVsCode,
@@ -39,7 +37,6 @@ beforeEach(() => {
     mockGetTokenStatus.mockReset().mockResolvedValue({ isAuthenticated: false });
     mockLogin.mockReset().mockResolvedValue(true);
     mockDaLiveAuthQuickPick.mockReset().mockResolvedValue({ success: true });
-    mockRegisterGlobalMcp.mockReset().mockResolvedValue(['/home/sc/.claude.json']);
     mockValidateGitHubToken.mockReset().mockResolvedValue({ valid: false, reason: 'no-token' });
     mockSignInToGitHub.mockReset().mockResolvedValue({ login: 'org-j' });
     mockAccess.mockReset().mockResolvedValue(undefined);
@@ -319,47 +316,6 @@ describe('signInDaLive', () => {
 
         expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
         expect(vscode.window.setStatusBarMessage).not.toHaveBeenCalled();
-    });
-});
-
-// =============================================================================
-// registerGlobalMcp
-// =============================================================================
-
-describe('registerGlobalMcp', () => {
-    it('registers against the extension’s dist directory and says what changed', async () => {
-        const h = harness();
-
-        await h.handlerFor('demoBuilder.registerGlobalMcp')();
-
-        expect(mockRegisterGlobalMcp).toHaveBeenCalledWith('/test/extension/path/dist');
-        // A success: a ✅ status-bar line that goes by itself (owner, 2026-10-15).
-        expect((vscode.window.setStatusBarMessage as jest.Mock).mock.calls[0][0]).toBe(
-            "✅ Demo Builder's tools are on in every window. Start a new chat to use them"
-        );
-    });
-
-    it('says a failed registration in our words', async () => {
-        const h = harness();
-        mockRegisterGlobalMcp.mockRejectedValue(new Error('EACCES'));
-
-        await h.handlerFor('demoBuilder.registerGlobalMcp')();
-
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            "Could not turn on Demo Builder's tools in every window."
-        );
-        expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
-    });
-
-    it('reports a rejection that is not an Error at all', async () => {
-        const h = harness();
-        mockRegisterGlobalMcp.mockRejectedValue('disk full');
-
-        await h.handlerFor('demoBuilder.registerGlobalMcp')();
-
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            "Could not turn on Demo Builder's tools in every window."
-        );
     });
 });
 

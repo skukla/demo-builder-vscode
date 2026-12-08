@@ -20,7 +20,6 @@ works, because each file carries a substantial header comment.
 | `ResetAiOnboardingCommand.ts` | Dev-only reset of just the AI onboarding flag. Moved with `ResetAllCommand.ts` for the same reason |
 | `openModernizationAgent.ts` | Opens the AEM Experience Modernization Agent console with a tip about the current project's repo |
 | `refreshBlockLibrary.ts` | Dashboard action, EDS-only — rebuilds the DA.live block list from the storefront's code and pages |
-| `toolsInEveryWindow.ts` | Turns Demo Builder's tools on and off for AI chats in every window (the `registerGlobalMcp` and `unregisterGlobalMcp` ids), and offers it once at start-up |
 
 These modules are not commands but support them:
 
@@ -32,6 +31,7 @@ These modules are not commands but support them:
 | `bundledPanelCommand.ts` | Base for every panel whose page is one esbuild bundle (all but the sidebar). Owns the page HTML around the bundle named by `bundleName` and the panel handler context. Lives here, not on `BaseWebviewCommand`, because core may not import the context factory |
 | `standalonePanelCommand.ts` | Extends `BundledPanelCommand` for webviews that stand beside whatever is open and work with no project — the Data Installer and Site access. Adds registering every handler map in one loop, and opening |
 | `commandRefusals.ts` | Refusals more than one palette command answers in the same words, marked plain once (PL-124): `NO_PROJECT_LOADED` |
+| `toolsInEveryWindow.ts` | Keeps Demo Builder's tools in every window's AI chats, run at every start-up with no question (AI-84). Uninstalling removes them (`src/uninstall.ts`) |
 | `orphanedSettings.ts` | Finds settings a user has set that the extension no longer reads — renaming a contributed setting does not migrate the value, so it strands silently |
 
 ## Registration

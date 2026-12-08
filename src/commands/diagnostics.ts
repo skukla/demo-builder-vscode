@@ -58,7 +58,7 @@ import {
 } from '@/features/eds/services/storefront/storefrontProbe';
 import { readStorefrontReport, type StorefrontReport } from '@/features/eds/services/storefront/storefrontReport';
 import { createStorefrontReportDeps } from '@/features/eds/services/storefront/storefrontReportDeps';
-import { agentsWithGlobalMcp } from '@/features/project-creation/services/aiBundle/globalMcpRegistration';
+import { agentsWithGlobalMcp } from '@/features/project-creation/services/aiBundle/globalMcpEntries';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
 import { getEdsGithubRepo } from '@/types/typeGuards';

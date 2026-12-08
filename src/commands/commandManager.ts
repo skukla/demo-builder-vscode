@@ -10,7 +10,6 @@ import { RefreshBlockLibraryCommand } from './refreshBlockLibrary';
 import { RepairSiteConfigurationCommand } from './repairSiteConfiguration';
 import { ResetAiOnboardingCommand } from './ResetAiOnboardingCommand';
 import { ResetAllCommand } from './ResetAllCommand';
-import { turnOffInEveryWindow, turnOnInEveryWindow } from './toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { openUrl } from '@/core/utils/browserUtils';
@@ -487,10 +486,6 @@ export class CommandManager {
                 void showPlainWarning(plain('Adobe sign-out did not complete.'));
             }
         });
-
-        // Demo Builder's tools in every window's AI chat, and back (AI-84).
-        this.registerCommand('demoBuilder.registerGlobalMcp', () => turnOnInEveryWindow(this.context, this.logger));
-        this.registerCommand('demoBuilder.unregisterGlobalMcp', () => turnOffInEveryWindow(this.context, this.logger));
 
         // Data Installer surface (palette-opened). Deliberately NOT a tab
         // replacement: the datapack catalog is global to the service rather than

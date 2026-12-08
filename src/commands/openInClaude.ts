@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 import { hasConversation as hasClaudeConversation } from './claudeSessionStore';
-import { EVERY_WINDOW_ASKED_KEY } from './toolsInEveryWindow';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { plainLine, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
@@ -501,7 +500,6 @@ export class OpenInClaudeCommand extends BaseCommand {
 export async function resetAiOnboardingState(context: vscode.ExtensionContext): Promise<void> {
     // Active one-time flags
     await context.globalState.update(CLIPBOARD_FALLBACK_TIP_SHOWN_KEY, undefined);
-    await context.globalState.update(EVERY_WINDOW_ASKED_KEY, undefined);
     // Legacy pending-launch record, retired in the always-root home-Chat model.
     // Still cleared so users upgrading from the anchor-on-demand build don't
     // carry a dead record forward.
@@ -516,6 +514,9 @@ export async function resetAiOnboardingState(context: vscode.ExtensionContext): 
     await context.globalState.update('demoBuilder.ai.sessionsBrowserAutoShown', undefined);
     await context.globalState.update('demoBuilder.ai.onboardingCompleted', undefined);
     await context.globalState.update('demoBuilder.ai.firstClaudeOpenTipShown', undefined);
+    // The one-time offer of the tools in every window, retired when they became always on
+    // (AI-84, 2026-12-08).
+    await context.globalState.update('demoBuilder.ai.everyWindowAsked', undefined);
 
     // No demoBuilder.ai.surface / dockToRight clears any more: those settings
     // were removed from package.json in 954e016f, and VS Code REJECTS

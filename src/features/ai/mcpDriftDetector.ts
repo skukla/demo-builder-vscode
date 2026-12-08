@@ -16,8 +16,8 @@
  *
  * Both embed the extension's `dist/` path, and VS Code names that directory with
  * the VERSION — so every update invalidates whatever was written. The project
- * copy is rewritten whenever a regenerate runs; the user copy is written once by
- * the opt-in "Turn On AI Tools in Every Window" and, at start-up, only corrected.
+ * copy is rewritten whenever a regenerate runs; the user copy is checked and, when
+ * missing or stale, rewritten at every start-up (`keepToolsInEveryWindow`, AI-84).
  *
  * `demo-builder` used to be skipped here as "extension-managed, not a project
  * tool path". The extension does WRITE it — but never re-writes it, so managed

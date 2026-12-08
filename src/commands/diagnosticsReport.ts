@@ -12,7 +12,7 @@
 
 import { claudeFootprintLines, type ClaudeCodeFootprint } from './claudeCodeFootprint';
 import { maskEmail } from '@/core/utils/maskEmail';
-import { GLOBAL_MCP_AGENTS, type GlobalMcpAgent } from '@/features/ai/engine/agentEngine';
+import type { GlobalMcpAgent } from '@/features/ai/engine/agentEngine';
 import type { SamplePdp } from '@/features/eds/services/catalogSampleSku';
 import { type ConfigServiceProbeResult } from '@/features/eds/services/configService/configServiceProbe';
 import type { CredentialProbeResult } from '@/features/eds/services/github/githubCredentialProbe';
@@ -495,11 +495,7 @@ function adobeLines(adobe: DiagnosticsReport['adobe']): string[] {
 
 /** In-extension MCP server: reachable, with what, or why not, and from which windows' chats. */
 function mcpLines(mcp: DiagnosticsReport['mcp']): string[] {
-    const hint =
-        mcp.everyWindow.length === GLOBAL_MCP_AGENTS.length
-            ? ''
-            : ' (to turn on: "Demo Builder: Turn On AI Tools in Every Window")';
-    const windows = `  Tools in every window's chats: ${mcp.everyWindow.join(', ') || 'none'}${hint}`;
+    const windows = `  Tools in every window's chats: ${mcp.everyWindow.join(', ') || 'none'}`;
     if (!mcp.running) {
         return ['  Reachable: No', `  Reason: ${mcp.error ?? 'unknown'}`, windows];
     }

@@ -7245,7 +7245,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 863,
+            "line": 836,
             "near": "inExtensionMcpServer = server;",
             "mutants": 1,
             "category": "block",
@@ -7271,7 +7271,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 584,
+            "line": 579,
             "near": "logger.info('[Extension] Ready');",
             "mutants": 1,
             "category": "block",
@@ -7285,7 +7285,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 967,
+            "line": 940,
             "near": "logger.debug(`[ManifestFormat] Sweep skipped: ${(error as Error).message}`);",
             "mutants": 1,
             "category": "block",
@@ -7327,18 +7327,6 @@
             "category": "other",
             "reason": "Returning undefined instead of false is indistinguishable: the value is read once, by 'if (flagExists)', and both are falsy. The path IS tested \u2014 a suite drives both a present and an absent replay flag.",
             "decision": "none \u2014 equivalent.",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-01"
-        },
-        {
-            "module": "src/extension.ts",
-            "anchors": [
-                "if (await refreshGlobalMcpIfPresent(path.join(context.extensionPath, 'dist'))) {"
-            ],
-            "mutants": 1,
-            "category": "block",
-            "reason": "The block's body is one logger.info reporting that the entry was refreshed. The CALL and its argument are asserted by a test, and the repair's own decision lives in refreshGlobalMcpIfPresent; what remains here is whether the success is narrated.",
-            "decision": "none \u2014 log-only.",
             "recorded": "2026-09-05",
             "source": "PL-22 batch MUT-01"
         },
@@ -7600,7 +7588,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 620,
+            "line": 615,
             "near": "// No package.json either, just reveal the folder",
             "mutants": 1,
             "category": "block",
@@ -13964,7 +13952,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 188,
+            "line": 187,
             "near": "traceFileSink = createAgentTraceFileSink(agentTraceDir);",
             "mutants": 1,
             "category": "block",
@@ -13978,7 +13966,7 @@
             "anchors": [
                 "} catch (err) {"
             ],
-            "line": 306,
+            "line": 302,
             "near": "await fillPromptLibrary(context.globalState, stateManager);",
             "mutants": 1,
             "category": "block",
@@ -13992,21 +13980,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 619,
-            "near": "// WARN, not debug. If the repair fails, the drift check keeps reporting",
-            "mutants": 1,
-            "category": "block",
-            "reason": "The catch body is a single logger call (logger.warn that the global MCP entry could not be refreshed). That the catch EXISTS is tested: extension-mcpAndHome 'does not abort activation when the repair throws' drives the failure and asserts activation carries on. Emptying the body changes only whether a line reaches a log channel, and a test may not pin a logger call's arguments. Verified by planting on 2026-10-10: this body and the six other log-only catch bodies in the file were emptied together and all 106 tests in the nine extension suites still passed. Re-anchored 2026-10-19 (610 -> 612): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-10-20 (612 -> 615): unchanged code; the auto-updater wiring above it became the four-hourly quiet check (PL-80). Re-anchored 2026-10-22 (616 -> 599): unchanged code; the new-category watcher and the category page tools above it were removed (EDS-61). Re-anchored 2026-10-28 (599 -> 604): unchanged code, moved when the forced-sign-in watch was wired (PL-84). Re-anchored 2026-10-30 (604 -> 605): unchanged code, moved when the agent-consent setting got one shared reader (EDS-56).",
-            "decision": "none \u2014 the body is narration; the swallow is what is tested",
-            "recorded": "2026-10-10",
-            "source": "PL-70 batch MUT-07"
-        },
-        {
-            "module": "src/extension.ts",
-            "anchors": [
-                "} catch (error) {"
-            ],
-            "line": 908,
+            "line": 881,
             "near": "logger.debug(`[Secrets] Sweep skipped: ${(error as Error).message}`);",
             "mutants": 1,
             "category": "block",
@@ -14020,7 +13994,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 923,
+            "line": 896,
             "near": "await getDaLiveAuthService(context).migrateLegacyToken();",
             "mutants": 1,
             "category": "block",
@@ -14034,7 +14008,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 945,
+            "line": 918,
             "near": "logger.debug(`[PublishKey] Renewal sweep skipped: ${(error as Error).message}`);",
             "mutants": 1,
             "category": "block",
@@ -14048,7 +14022,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 1020,
+            "line": 993,
             "near": "logger.debug(`[Node] Sweep skipped: ${(error as Error).message}`);",
             "mutants": 1,
             "category": "block",

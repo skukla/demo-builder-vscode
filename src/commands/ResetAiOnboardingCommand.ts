@@ -30,7 +30,7 @@ export class ResetAiOnboardingCommand extends BaseCommand {
             const confirm = await showPlainWarning(
                 plainJoin([
                     plain('Reset the AI onboarding state?'),
-                    plain('Clears the clipboard-fallback tip flag, the offer of the tools in every window and the pending-launch record, plus legacy flags and settings from the retired extension surface.'),
+                    plain('Clears the clipboard-fallback tip flag and the pending-launch record, plus legacy flags and settings from the retired extension surface.'),
                     plain('Projects, Adobe auth, and other settings are untouched.'),
                 ]),
                 { modal: true },

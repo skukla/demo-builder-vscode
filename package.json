@@ -83,16 +83,6 @@
                 "category": "Demo Builder"
             },
             {
-                "command": "demoBuilder.registerGlobalMcp",
-                "title": "Turn On AI Tools in Every Window",
-                "category": "Demo Builder"
-            },
-            {
-                "command": "demoBuilder.unregisterGlobalMcp",
-                "title": "Turn Off AI Tools in Every Window",
-                "category": "Demo Builder"
-            },
-            {
                 "command": "demoBuilder.migrateStorefrontNames",
                 "title": "Migrate Storefront Names",
                 "category": "Demo Builder"
@@ -583,6 +573,7 @@
         }
     },
     "scripts": {
+        "vscode:uninstall": "node ./dist/uninstall.js",
         "clean": "rm -rf dist",
         "clean:webview": "rm -rf dist/webview",
         "compile": "npm run clean:webview && npm run copy:media && node esbuild.config.js --production",

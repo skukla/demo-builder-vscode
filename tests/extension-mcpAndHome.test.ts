@@ -23,7 +23,7 @@ import {
     mockMcpDispose,
     mockEnsureHomeAiContext,
     mockRefreshHomeAgentsMd,
-    mockRefreshGlobalMcpIfPresent,
+    mockEnsureGlobalMcp,
 } from './extension.testUtils';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { resolveMcpSocketPath } from '@/core/utils/mcpSocketPath';
@@ -52,7 +52,7 @@ describe('the in-extension MCP server', () => {
         mockHasProject.mockResolvedValue(false);
         mockGetCurrentProject.mockResolvedValue(undefined);
         mockGetAllProjects.mockResolvedValue([]);
-        mockRefreshGlobalMcpIfPresent.mockResolvedValue(false);
+        mockEnsureGlobalMcp.mockResolvedValue([]);
         (vscode.workspace as unknown as { isTrusted: boolean }).isTrusted = true;
         (vscode.workspace as unknown as { workspaceFolders?: unknown }).workspaceFolders =
             undefined;
@@ -122,7 +122,7 @@ describe('the home AI context', () => {
         jest.clearAllMocks();
         mockHasProject.mockResolvedValue(false);
         mockGetAllProjects.mockResolvedValue([]);
-        mockRefreshGlobalMcpIfPresent.mockResolvedValue(false);
+        mockEnsureGlobalMcp.mockResolvedValue([]);
         (vscode.workspace as unknown as { isTrusted: boolean }).isTrusted = true;
         (vscode.workspace as unknown as { workspaceFolders?: unknown }).workspaceFolders =
             undefined;
@@ -196,26 +196,21 @@ describe('the global MCP entry repair', () => {
         });
     });
 
-    it('repairs against THIS build directory', async () => {
-        mockRefreshGlobalMcpIfPresent.mockResolvedValue(true);
+    it('keeps the entry pointing at THIS build directory', async () => {
+        mockEnsureGlobalMcp.mockResolvedValue(['/home/sc/.claude.json']);
 
         await activate(createActivationContext());
 
-        // The entry embeds this directory's path, so the repair has to be told
-        // which dist it is repairing towards.
-        expect(mockRefreshGlobalMcpIfPresent).toHaveBeenCalledWith(
-            expect.stringContaining('dist'),
-        );
+        // The entry embeds this directory's path, so it has to be told which dist it points at.
+        expect(mockEnsureGlobalMcp).toHaveBeenCalledWith(expect.stringContaining('dist'), undefined);
     });
 
-    it('does not abort activation when the repair throws', async () => {
-        mockRefreshGlobalMcpIfPresent.mockRejectedValue(new Error('~/.claude.json is locked'));
+    it('does not abort activation when it throws', async () => {
+        mockEnsureGlobalMcp.mockRejectedValue(new Error('~/.claude.json is locked'));
 
         await activate(createActivationContext());
 
-        // Repairs only what the user already opted into; a failure must cost the
-        // repair and nothing else.
-        expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+        // A failure costs the tools in other windows and nothing else.
         expect(vscode.commands.registerCommand).toHaveBeenCalled();
     });
 });
