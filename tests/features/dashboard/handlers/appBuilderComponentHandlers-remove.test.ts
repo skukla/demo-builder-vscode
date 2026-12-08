@@ -220,6 +220,30 @@ describe('handleRemoveAppBuilderComponent', () => {
         expect(vscode.window.showWarningMessage).toHaveBeenCalled();
     });
 
+    // Remove Anyway on an integration whose folder was gone (AB-98): the screen says its code
+    // may still be in the namespace, never a plain "removed".
+    it('says the code may be left when the folder was gone and the undeploy never ran', async () => {
+        const { mockContext } = setupMocks();
+        mockTestDeveloperPermissions(true);
+        mockRemoveAppBuilderComponent.mockResolvedValue({
+            success: true,
+            runtimeCleanup: {
+                verified: false,
+                deleted: [],
+                failed: [],
+                notUndeployed: true,
+                note: 'its folder on this computer is missing, so its code could not be undeployed from here and may still be in the Runtime namespace ns-test',
+            },
+        });
+
+        const result = await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-sync', force: true });
+
+        expect(result.success).toBe(true);
+        const { warning } = result.data as { warning?: string };
+        expect(warning).toContain('Runtime cleanup did not finish');
+        expect(warning).toContain('may still be in the Runtime namespace ns-test');
+    });
+
     it('stays quiet when the cleanup verified clean — no false alarm', async () => {
         const { mockContext } = setupMocks();
         mockTestDeveloperPermissions(true);

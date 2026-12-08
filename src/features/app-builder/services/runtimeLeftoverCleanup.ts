@@ -53,6 +53,11 @@ export interface RuntimeCleanupSummary {
     /** The raw words behind the note, for an agent. */
     agentDetail?: string;
     /**
+     * The undeploy never ran: the component's folder on this computer is missing, so nothing could
+     * run it from the right place, and its code may still be deployed (AB-97, AB-98).
+     */
+    notUndeployed?: boolean;
+    /**
      * The workspace whose deletion takes what is in `failed` (or what could not be checked)
      * with it, when the removal deleted a workspace of its own (`componentWorkspaceRelease.ts`).
      */
@@ -215,6 +220,10 @@ export async function verifyRuntimeTeardown(
 export function leftoverReason(name: string, cleanup: RuntimeCleanupSummary | undefined): PlainText | undefined {
     const kept = plain('Its card, folder and Adobe workspace are kept so nothing is left behind unseen.');
     const who = plainName(name);
+    if (cleanup?.notUndeployed) {
+        const why = cleanup.note === undefined ? plain('its folder on this computer is missing') : plainClause(cleanup.note);
+        return plainLine`${who} was not undeployed: ${why}. Its card and Adobe workspace are kept so nothing is left behind unseen. Remove Anyway takes it off the project and leaves that code in Adobe.`;
+    }
     if (cleanup && !cleanup.verified) {
         const why = cleanup.note === undefined ? plain('no reason given') : plainClause(cleanup.note);
         return plainLine`${who} was undeployed, but its Runtime namespace could not be checked for leftovers (${why}). ${kept} Remove again to check and finish, or remove anyway.`;
@@ -225,4 +234,38 @@ export function leftoverReason(name: string, cleanup: RuntimeCleanupSummary | un
         return plainLine`${who} was undeployed, but Runtime still holds ${held} after ${tries} attempts to delete it. ${kept} Remove again to try again, or remove anyway.`;
     }
     return undefined;
+}
+
+/**
+ * The summary for an app whose folder on this computer is gone (AB-97, AB-98). Nothing is
+ * undeployed: only the folder says what to undeploy, and run anywhere else the command acts on
+ * whatever app that folder holds. So the code may still be deployed, and the summary says where
+ * when the namespace can be read (a read only; nothing is deleted).
+ *
+ * @param id - the component, for the log
+ * @param target - the org context the namespace is read under
+ * @param deps - the namespace runner and the log
+ * @returns an unverified summary that says the undeploy never ran
+ */
+export async function notUndeployedSummary(
+    id: string,
+    target: OrgContextTarget,
+    deps: LeftoverCleanupDeps,
+): Promise<RuntimeCleanupSummary> {
+    deps.logger.warn(`[AppBuilderComponent Runner] ${id} not undeployed: its folder is missing`);
+    const namespace = await withOrgContext(target, () => runtimeNamespaceEnv(deps)).then(
+        (env) => env.AIO_RUNTIME_NAMESPACE,
+        (error: unknown) => {
+            deps.logger.warn(`[AppBuilderComponent Runner] could not read the Runtime namespace: ${toError(error).message}`);
+            return undefined;
+        },
+    );
+    const where = namespace ? plainLine`the Runtime namespace ${plainName(namespace)}` : plain('its Runtime namespace');
+    return {
+        verified: false,
+        deleted: [],
+        failed: [],
+        notUndeployed: true,
+        note: plainLine`its folder on this computer is missing, so its code could not be undeployed from here and may still be in ${where}`,
+    };
 }

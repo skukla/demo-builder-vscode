@@ -1,0 +1,26 @@
+---
+id: AB-97
+kind: fix
+area: app-builder
+needs: []
+value: high
+status: active
+---
+
+# An integration's undeploy runs without its folder
+
+Filed 2026-12-08, found in the beta.154 walk (test 14.7) when an agent's `delete_project`
+removed a throwaway project whose integration folder was already gone.
+
+`teardownRemote` (`src/features/app-builder/services/appBuilderComponentTeardown.ts`) ran
+`aio app undeploy` with `cwd: componentPath`, and `componentPath` was undefined: the
+component's instance record and folder were missing. So the command ran from whatever folder
+the extension host happened to be in, inside the project's Runtime namespace. That day it
+failed harmlessly (`ENOENT … package.json`). Had that folder held another App Builder app,
+the command would have undeployed THAT app from this project's namespace, which here was the
+same namespace as another project's ERP.
+
+Fix: the undeploy never runs without the component's own folder. With no folder, nothing is
+run, and the removal says the integration's code could not be removed from here and may be
+left in Adobe, naming the namespace, so it can be cleaned with
+`delete_undeclared_runtime_code`. The reporting half is AB-98.

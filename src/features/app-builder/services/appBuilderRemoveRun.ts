@@ -19,7 +19,7 @@ import {
     type CleanupOutcome,
 } from './appBuilderComponentTeardown';
 import { providesStorefrontVar, refreshBundleQuietly, targetFor } from './appBuilderDeploySteps';
-import { cleanUpUnlessDone, keepOrLetWorkspaceTake } from './appBuilderRemovalCleanup';
+import { cleanUpUnlessDone, keepOrLetWorkspaceTake, notUndeployed } from './appBuilderRemovalCleanup';
 import {
     checkRegistration,
     withRegistration,
@@ -201,12 +201,15 @@ async function undeployAndCheck(
 ): Promise<UndeployCheck | undefined> {
     const componentPath = project.componentInstances?.[id]?.path;
     const app = state.kind !== 'mesh';
+    const shownName = shownNameOf(project, id, state);
+    if (app && !(componentPath && (await deps.componentFolderExists(componentPath)))) {
+        return notUndeployed(project, id, shownName, deps);
+    }
     const declared =
         app && componentPath ? await readDeclaredRuntime(componentPath) : NO_DECLARED_RUNTIME;
     // Read before the local delete too: the extensions map names what the deploy published.
     const declaredPoints =
         app && componentPath ? await listDeclaredExtensionPoints(componentPath).catch(() => []) : [];
-    const shownName = shownNameOf(project, id, state);
     deps.onProgress?.(OPERATION_STAGES.removing.label, `Undeploying ${shownName}`);
     let undeployFailed = false;
     try {

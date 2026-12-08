@@ -6,6 +6,7 @@
  * republish). The cross-feature seam: it imports mesh and eds so the runner need not.
  */
 
+import * as fsPromises from 'fs/promises';
 import * as vscode from 'vscode';
 import { readComponentRelease } from '@/core/releases/componentRelease';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
@@ -166,6 +167,8 @@ export function buildDefaultRunnerDeps(
         commandManager: ctx.commandManager,
         logger: ctx.logger,
         saveProject: ctx.saveProject,
+        componentFolderExists: (componentPath) =>
+            fsPromises.access(componentPath).then(() => true, () => false),
         refreshAiBundle: ctx.refreshAiBundle,
         getCachedOrganization: ctx.getCachedOrganization,
         catalog: ctx.catalog,

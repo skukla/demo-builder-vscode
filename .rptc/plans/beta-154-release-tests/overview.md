@@ -1086,11 +1086,31 @@ not the chat.
 
 1. With no project open, ask the AI to start the demo. The window says starting it failed because no
    project is open. It does not say "done", and no question about creating a project opens.
-2. Ask it to delete one of your projects, and say no when it asks you to confirm. The window says
-   nothing: no "failed" and no "done".
+2. Needs **Require Agent Consent** (`demoBuilder.ai.requireAgentConsent`) turned on, and a brand new
+   throwaway project made for this test. Ask the AI to delete that project, and say no when it asks
+   you to confirm. The window says nothing: no "failed" and no "done". The project is still there.
 3. On a headless project, ask it to start the demo, then to stop it. Each ends with "done" once the
    demo is up, or down.
 4. With updates waiting, ask it what updates there are. The window says nothing about applying them.
+
+### 14.8 Deleting a project whose integration folder is gone (AB-97, AB-98)
+
+Writes to Adobe, so it starts on the owner's go. A brand new throwaway project with one integration,
+made for this test, ending deleted.
+
+1. Delete the integration's folder on this computer (`components/<integration id>` inside the project's
+   folder).
+2. Ask the AI to delete the project. Expect it to stop and keep the project: the integration "was not
+   undeployed: its folder on this computer is missing", its code "may still be in the Runtime namespace"
+   (named). Not "done". Nothing is undeployed, and an Adobe workspace of the integration's own
+   is kept too.
+3. On the integration's card, press **Remove Anyway**. Expect it removed, with a warning that its
+   Runtime cleanup did not finish and its code may still be in that namespace.
+4. Ask the AI what is left in Runtime. Expect it to list that integration's package in the namespace.
+   No tool deletes it: the undeclared-code tool only deletes what an app still declares, and nothing
+   does now. Then delete the project and expect the delete to finish.
+
+**Result:**
 
 ## 17. Two bug fixes merged on 7 December (EDS-75, EDS-73)
 

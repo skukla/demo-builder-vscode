@@ -152,6 +152,16 @@ describe('removeAppBuilderComponent — a removed mesh is a mesh the project no 
      */
     function integrationSelectionProject(): Project {
         return createProject({
+            // Its folder, so the undeploy runs (a removal with no folder stops: AB-97).
+            componentInstances: {
+                'erp-bridge': {
+                    id: 'erp-bridge',
+                    name: 'ERP Bridge',
+                    type: 'app-builder',
+                    status: 'deployed',
+                    path: '/proj/components/erp-bridge',
+                },
+            },
             componentSelections: {
                 frontend: 'eds-storefront',
                 backend: 'adobe-commerce-accs',

@@ -26,7 +26,15 @@ import { MESH_DELETE_COMMAND } from '@/core/shell/meshDeleteCommand';
 import { withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, plainClause, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import {
+    PlainError,
+    plain,
+    plainClause,
+    plainJoin,
+    plainLine,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { explainMissingDeveloperAccess } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -40,6 +48,11 @@ export interface TeardownDeps {
     commandManager: CommandExecutor;
     logger: Logger;
     onProgress?: (message: string, subMessage?: string) => void;
+    /**
+     * Whether a component's folder is on disk. A removal undeploys an app only from its own
+     * folder, and says the code may be left when the folder is gone (AB-97, AB-98).
+     */
+    componentFolderExists: (componentPath: string) => Promise<boolean>;
     /** How the leftover retries pause (runtimeLeftoverCleanup); a real sleep when absent, a no-op in tests. */
     wait?: (ms: number) => Promise<void>;
     /**
@@ -324,6 +337,11 @@ export async function teardownRemote(
         );
         return;
     }
+    // Never from anywhere else (AB-97): with no cwd the command runs in whatever folder the
+    // extension is in, and undeploys whatever app that folder holds from this namespace.
+    if (!componentPath) {
+        throw new PlainError(plain('Its folder on this computer is missing, so it was not undeployed.'));
+    }
     // With the namespace key, as deploy has it (see runtimeNamespace.ts), and a
     // refusal is thrown: a silent exit 2 left the ERP pair running on 2026-09-21.
     const result = await withOrgContext(target, async () =>
@@ -360,5 +378,6 @@ export function mergeCleanup(
         ...(notes.length > 0 ? { note: plainJoin(notes) } : {}),
         ...(agentDetail ? { agentDetail } : {}),
         ...(goneWithWorkspace ? { goneWithWorkspace } : {}),
+        ...(own.notUndeployed || systems.notUndeployed ? { notUndeployed: true } : {}),
     };
 }
