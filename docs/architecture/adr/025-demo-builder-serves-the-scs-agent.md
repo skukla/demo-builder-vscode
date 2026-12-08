@@ -62,8 +62,8 @@ and the "AI Ready" badge both ask it, so they cannot disagree.
 models as the panel, so to an SC it was a technical choice they should not have to make.
 Any value but `claude-code` — including a stale `copilot-cli` or `auto` — resolves to the
 default. Its tools still reach an SC who runs `copilot` themselves: it reads the projects
-root's `.mcp.json` in a trusted folder, and "Turn On AI Tools in Every Window" writes
-`~/.copilot/mcp-config.json` (`GLOBAL_MCP_CONFIGS` — a list of agent CLIs, deliberately
+root's `.mcp.json` in a trusted folder, and every start-up keeps a `demo-builder` entry in
+`~/.copilot/mcp-config.json` (AI-84; uninstalling removes it) (`GLOBAL_MCP_CONFIGS` — a list of agent CLIs, deliberately
 not the engine list).
 
 **`demoBuilder.ai.permissions` (`ask` | `auto` | `full`) sets how much Claude Code may do

@@ -168,8 +168,7 @@ When Claude Code starts a session in a Demo Builder project:
    catalog over it.
 
 When the entry carries **no** `DEMO_BUILDER_MCP_SOCKET` — the global
-`~/.claude.json` entry written by **Demo Builder: Turn On AI Tools in Every
-Window** — the proxy resolves its own target
+`~/.claude.json` entry Demo Builder keeps at every start-up (AI-84) — the proxy resolves its own target
 (`src/features/ai/server/mcpSocketDiscovery.ts`): the cwd-derived socket if its
 file exists, else a newest-mtime-first liveness sweep of the socket directory
 that connects to a running extension window (several open windows tiebreak to
@@ -1770,14 +1769,18 @@ config when a project is created (and on "Regenerate AI files"):
 - All three are added to the project's **`.gitignore`** — they contain
   machine-specific absolute paths and must not be committed.
 
-Additionally, the **Demo Builder: Turn On AI Tools in Every Window** palette command
-(`src/features/project-creation/services/aiBundle/globalMcpRegistration.ts`) upserts a
-`demo-builder` entry into the user-scope config of every agent that keeps one
-(`GLOBAL_MCP_CONFIGS`: `~/.claude.json` and `~/.copilot/mcp-config.json`) — same
+Additionally, every activation keeps a `demo-builder` entry in the user-scope config of
+every agent that keeps one (`GLOBAL_MCP_CONFIGS`: `~/.claude.json` and
+`~/.copilot/mcp-config.json`), through `keepToolsInEveryWindow`
+(`src/commands/toolsInEveryWindow.ts`) and `ensureGlobalMcp`
+(`src/features/project-creation/services/aiBundle/globalMcpRegistration.ts`) — same
 command/args but **no** socket env, so the proxy discovers a running window at
-launch (see §5). Explicit opt-in only (asked once, AI-84), and **Turn Off AI Tools in Every
-Window** takes the entry out again; it merge-preserves everything else in the
-file and refuses to overwrite a malformed one.
+launch (see §5). Always on, with no question and no command (AI-84, owner 2026-12-08):
+an entry already pointing at this build is left alone, a failure is logged and shown
+once. Uninstalling removes it: the `vscode:uninstall` script runs `dist/uninstall.js`
+(`src/uninstall.ts`), a vscode-free bundle calling `unregisterGlobalMcp` in
+`globalMcpEntries.ts`. Both directions merge-preserve everything else in the file and
+refuse to overwrite a malformed one.
 
 **Which agent reads what** (ADR-025). The window is homed at the projects root,
 so its `.mcp.json` is the one every agent meets: VS Code's chat discovers it as a

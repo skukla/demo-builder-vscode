@@ -32,6 +32,7 @@ const ENTRY_POINTS = new Set([
     'extension.ts',
     'mcp-proxy.ts',
     'mcp-server.ts',
+    'uninstall.ts',
     'features/dashboard/ui/aiSurface/index.tsx',
     'features/dashboard/ui/configure/index.tsx',
     'features/dashboard/ui/integrationsSurface/index.tsx',

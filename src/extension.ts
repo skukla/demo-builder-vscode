@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { CommandManager } from '@/commands/commandManager';
-import { offerInEveryWindow } from '@/commands/toolsInEveryWindow';
+import { keepToolsInEveryWindow } from '@/commands/toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { describeBuildInfo, readBuildInfo } from '@/core/build/buildInfo';
 import { registerBuildStamp } from '@/core/build/buildStampUi';
@@ -108,7 +108,6 @@ import { renewPublishKeys } from '@/features/eds/services/pdp/publishKeyRenewalS
 import { getPrerequisitesManager } from '@/features/prerequisites/services/prerequisitesManagerInstance';
 import { refreshAiBundlesOnActivation } from '@/features/project-creation/services/aiBundle/aiBundleActivationRefresh';
 import { setThirdPartyToolsResolver } from '@/features/project-creation/services/aiBundle/aiToolingGate';
-import { refreshGlobalMcpIfPresent } from '@/features/project-creation/services/aiBundle/globalMcpRegistration';
 import {
     ensureHomeAiContext,
     refreshHomeAgentsMd,
@@ -234,13 +233,10 @@ export async function activate(context: vscode.ExtensionContext) {
     // is the first question worth being able to answer.
     await registerBuildStamp(context, logger);
 
-    // Correct a global MCP entry left pointing at a previous version. The entry
-    // embeds this directory's path and VS Code names it with the version, so every
-    // update invalidates it; nothing re-wrote it until now, and Claude Code
-    // responds by refusing to add ANY server ("conflicting scopes"). Repairs only
-    // what the user already opted into — an absent entry is never created. The
-    // common path is a read and two comparisons; only a genuine mismatch writes.
-    await refreshGlobalMcpEntry(context);
+    // Demo Builder's tools in every window's AI chat, always (AI-84, owner 2026-12-08): add the
+    // entry to each agent's own settings, or point it at this build after an update. Not awaited:
+    // the common path is a read per file, and nothing here may hold up the start-up.
+    void keepToolsInEveryWindow(context, logger);
 
     try {
         // Initialize state manager FIRST (needed by sidebar)
@@ -574,11 +570,10 @@ export async function activate(context: vscode.ExtensionContext) {
         }
 
         // Cold start lands on the projects list as the home screen: focus the Activity Bar so the
-        // sidebar resolves; its visibility handler (resolveWebviewView) opens the list. In any
-        // other window, AI chats can't reach Demo Builder yet (AI-84).
+        // sidebar resolves; its visibility handler (resolveWebviewView) opens the list.
         if (shouldAutoReopenProjectsList(ws, false)) {
             await vscode.commands.executeCommand('workbench.view.extension.demoBuilder');
-        } else void offerInEveryWindow(context, stateManager, logger);
+        }
 
         logger.info('[Extension] Ready');
     } catch (error) {
@@ -604,28 +599,6 @@ async function replayPendingLogs(debugLogger: ReturnType<typeof initializeLogger
         }
     } catch {
         // Silently ignore errors (flag file might not exist, which is fine)
-    }
-}
-
-/**
- * Correct a global MCP entry left pointing at a previous version (see the
- * call site in activate() for why this must be visible when it fails).
- */
-async function refreshGlobalMcpEntry(context: vscode.ExtensionContext): Promise<void> {
-    try {
-        if (await refreshGlobalMcpIfPresent(path.join(context.extensionPath, 'dist'))) {
-            logger.info('[MCP] refreshed the global ~/.claude.json entry for this version');
-        }
-    } catch (error) {
-        // WARN, not debug. If the repair fails, the drift check keeps reporting
-        // user-scope drift on every dashboard open and the heal cannot clear it —
-        // regenerate rewrites project files, never ~/.claude.json. That is the
-        // dead end this whole change exists to remove, so it must be visible when
-        // it happens rather than buried in a channel nobody reads.
-        logger.warn(
-            `[MCP] could not refresh the global ~/.claude.json entry — Claude Code may report ` +
-                `conflicting scopes until it is fixed by hand: ${(error as Error).message}`,
-        );
     }
 }
 

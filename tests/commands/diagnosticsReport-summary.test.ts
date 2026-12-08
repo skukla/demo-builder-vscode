@@ -265,10 +265,9 @@ describe('the MCP section', () => {
     it.each([
         [['claude'] as const, 'claude'],
         [[] as const, 'none'],
-    ])('says which agents have it in every window, and what turns on the rest (AI-84): %j', (agents, said) => {
+    ])('says which agents have it in every window, with no command to turn it on (AI-84): %j', (agents, said) => {
         expect(mcpSection({ running: true, everyWindow: [...agents], hasSignIn: true }).at(-1)).toBe(
-            `  Tools in every window's chats: ${said}` +
-                ' (to turn on: "Demo Builder: Turn On AI Tools in Every Window")',
+            `  Tools in every window's chats: ${said}`,
         );
     });
 });

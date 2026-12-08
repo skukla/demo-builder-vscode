@@ -317,7 +317,6 @@ describe('resetAiOnboardingState', () => {
         const cleared = globalState.update.mock.calls.map((c) => c[0]);
         expect(cleared).toEqual([
             'demoBuilder.ai.clipboardFallbackTipShown',
-            'demoBuilder.ai.everyWindowAsked',
             'demoBuilder.ai.pendingClaudeLaunch',
             'demoBuilder.ai.extensionAvailableOfferShown',
             'demoBuilder.ai.extensionMismatchWarningShown',
@@ -325,6 +324,8 @@ describe('resetAiOnboardingState', () => {
             'demoBuilder.ai.sessionsBrowserAutoShown',
             'demoBuilder.ai.onboardingCompleted',
             'demoBuilder.ai.firstClaudeOpenTipShown',
+            // The retired one-time offer's flag (AI-84): nothing reads it, so it is only cleared.
+            'demoBuilder.ai.everyWindowAsked',
         ]);
         // Cleared, not set to a value: every one of these is "undefined means unset".
         expect(globalState.update.mock.calls.every((c) => c[1] === undefined)).toBe(true);

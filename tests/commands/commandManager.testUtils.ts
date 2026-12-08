@@ -51,11 +51,6 @@ jest.mock('@/features/project-creation/commands/createProject');
 jest.mock('@/features/projects-dashboard/commands/showProjectsList');
 jest.mock('@/features/updates/commands/checkUpdates');
 
-const mockRegisterGlobalMcp = jest.fn();
-jest.mock('@/features/project-creation/services/aiBundle/globalMcpRegistration', () => ({
-    registerGlobalMcp: (...a: unknown[]) => mockRegisterGlobalMcp(...a),
-}));
-
 const mockOpenUrl = jest.fn();
 jest.mock('@/core/utils/browserUtils', () => ({
     openUrl: (...a: unknown[]) => mockOpenUrl(...a),
@@ -119,7 +114,6 @@ export {
     mockLogin,
     mockLoginAndRestore,
     mockOpenUrl,
-    mockRegisterGlobalMcp,
     mockSetShowingProjectsList,
     mockSignInToGitHub,
     mockValidateGitHubToken,

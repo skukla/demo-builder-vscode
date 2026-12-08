@@ -16,7 +16,7 @@ import {
     mockHasProject,
     mockGetCurrentProject,
     mockGetAllProjects,
-    mockRefreshGlobalMcpIfPresent,
+    mockEnsureGlobalMcp,
     mockMcpServerCtor,
     mockOnDidSignIn,
     mockAdobeOnDidSignIn,
@@ -68,7 +68,7 @@ describe('the seams activate() hands away', () => {
         mockHasProject.mockResolvedValue(false);
         mockGetCurrentProject.mockResolvedValue(undefined);
         mockGetAllProjects.mockResolvedValue([]);
-        mockRefreshGlobalMcpIfPresent.mockResolvedValue(false);
+        mockEnsureGlobalMcp.mockResolvedValue([]);
         mockRenewPublishKeys.mockResolvedValue(undefined);
         (vscode.workspace as unknown as { isTrusted: boolean }).isTrusted = true;
         (vscode.workspace as unknown as { workspaceFolders?: unknown }).workspaceFolders =

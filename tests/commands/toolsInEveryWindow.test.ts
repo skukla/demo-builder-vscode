@@ -1,19 +1,14 @@
 /**
- * Demo Builder's tools in every window's AI chat (AI-84): the SC is asked once, a no is remembered,
- * and what one press does another command undoes. Run on real settings files in a temp home.
- * Turning it on is in `commandManager-flows.test.ts`.
+ * Demo Builder's tools in every window's AI chat (AI-84): always on, kept at every start-up, with no
+ * question (owner, 2026-12-08). A settings file that cannot be read is said once, not at every start.
+ * Run on real settings files in a temp home. The merge rules are in `globalMcpRegistration.test.ts`.
  */
 
 import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import {
-    EVERY_WINDOW_ASKED_KEY,
-    offerInEveryWindow,
-    turnOffInEveryWindow,
-} from '@/commands/toolsInEveryWindow';
-import type { StateManager } from '@/types/state';
+import { keepToolsInEveryWindow } from '@/commands/toolsInEveryWindow';
 import { createMockExtensionContext, createStatefulGlobalState } from '../helpers/extensionContextFake';
 import { createMockLogger } from '../helpers/loggerFake';
 
@@ -23,13 +18,12 @@ jest.mock('os', () => ({
     homedir: jest.fn(() => '/nonexistent-dbmcp-test-home'),
 }));
 
-const showInformationMessage = vscode.window.showInformationMessage as jest.Mock;
-const executeCommand = vscode.commands.executeCommand as jest.Mock;
-const ENTRY = { command: 'node', args: ['/ext/dist/mcp-proxy.js'] };
-const QUESTION = 'Use Demo Builder from AI chats in every window, not only its own?';
+const showErrorMessage = vscode.window.showErrorMessage as jest.Mock;
+const NODE = '/usr/local/bin/node';
+const EXTENSION = '/ext/skukla.adobe-demo-builder-1.0.0-beta.154';
+const ENTRY = { command: NODE, args: [path.join(EXTENSION, 'dist', 'mcp-proxy.js')] };
 
 let home: string;
-let store: Map<string, unknown>;
 let context: vscode.ExtensionContext;
 const logger = createMockLogger();
 
@@ -43,133 +37,77 @@ async function writeConfig(file: string, config: unknown): Promise<void> {
 const readConfig = async (file: string): Promise<unknown> =>
     JSON.parse(await fs.readFile(file, 'utf-8'));
 
-function projects(count: number): Pick<StateManager, 'getAllProjects'> {
-    const all = Array.from({ length: count }, (_, i) => ({
-        name: `demo-${i}`,
-        path: `/projects/demo-${i}`,
-        lastModified: new Date(0),
-    }));
-    return { getAllProjects: async () => all };
-}
-const offer = (count = 1): Promise<void> => offerInEveryWindow(context, projects(count), logger);
+const start = (): Promise<void> => keepToolsInEveryWindow(context, logger, NODE);
 
 beforeEach(async () => {
     jest.clearAllMocks();
-    showInformationMessage.mockResolvedValue(undefined);
     home = await fs.mkdtemp(path.join(os.tmpdir(), 'dbmcp-every-window-'));
     (os.homedir as jest.Mock).mockReturnValue(home);
     const state = createStatefulGlobalState();
-    store = state.store;
-    context = createMockExtensionContext({ globalState: state.globalState });
+    context = createMockExtensionContext({
+        globalState: state.globalState,
+        extensionPath: EXTENSION,
+    });
 });
 
 afterEach(() => fs.rm(home, { recursive: true, force: true }));
 
-describe('the offer', () => {
-    it('turns it on with one press', async () => {
-        showInformationMessage.mockResolvedValue('Turn On');
+describe('at every start-up', () => {
+    it("puts Demo Builder in both agents' settings, beside what is there, with no question", async () => {
+        await writeConfig(claude(), { numStartups: 2, mcpServers: { serena: { command: 'uvx' } } });
 
-        await offer();
+        await start();
 
-        expect(showInformationMessage).toHaveBeenCalledWith(QUESTION, 'Turn On', 'No Thanks');
-        expect(executeCommand.mock.calls).toEqual([['demoBuilder.registerGlobalMcp']]);
-    });
-
-    it.each(['No Thanks', undefined])(
-        'changes nothing on %s, and is not made again',
-        async (answer) => {
-            showInformationMessage.mockResolvedValue(answer);
-
-            await offer();
-            await offer();
-
-            expect(showInformationMessage).toHaveBeenCalledTimes(1);
-            expect(executeCommand).not.toHaveBeenCalled();
-        }
-    );
-
-    it('is not made when it is on already', async () => {
-        await writeConfig(claude(), { mcpServers: { 'demo-builder': ENTRY } });
-        await writeConfig(copilot(), { mcpServers: { 'demo-builder': ENTRY } });
-
-        await offer();
-
-        expect(showInformationMessage).not.toHaveBeenCalled();
-    });
-
-    // Registered before beta.152 wrote Copilot's file, which is the one VS Code's chat reads.
-    it('is made when only one agent has it', async () => {
-        await writeConfig(claude(), { mcpServers: { 'demo-builder': ENTRY } });
-
-        await offer();
-
-        expect(showInformationMessage).toHaveBeenCalledTimes(1);
-    });
-
-    it('waits until the SC has a project', async () => {
-        await offer(0);
-        expect(showInformationMessage).not.toHaveBeenCalled();
-
-        await offer(1);
-        expect(showInformationMessage).toHaveBeenCalledTimes(1);
+        expect(await readConfig(claude())).toEqual({
+            numStartups: 2,
+            mcpServers: { serena: { command: 'uvx' }, 'demo-builder': ENTRY },
+        });
+        expect(await readConfig(copilot())).toEqual({ mcpServers: { 'demo-builder': ENTRY } });
+        expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
+        expect(showErrorMessage).not.toHaveBeenCalled();
     });
 
     it('never stops a start-up', async () => {
-        const broken = { getAllProjects: () => Promise.reject(new Error('EACCES')) };
+        await writeConfig(claude(), '{ not json');
 
-        await expect(offerInEveryWindow(context, broken, logger)).resolves.toBeUndefined();
-
-        expect(showInformationMessage).not.toHaveBeenCalled();
+        await expect(start()).resolves.toBeUndefined();
     });
 });
 
-describe('turning it off', () => {
-    it("takes Demo Builder out of both agents' settings and leaves the rest", async () => {
-        const other = { command: 'other' };
-        await writeConfig(claude(), {
-            theme: 'dark',
-            mcpServers: { other, 'demo-builder': ENTRY },
-        });
-        await writeConfig(copilot(), { mcpServers: { 'demo-builder': ENTRY } });
-
-        await turnOffInEveryWindow(context, logger);
-
-        expect(await readConfig(claude())).toEqual({ theme: 'dark', mcpServers: { other } });
-        expect(await readConfig(copilot())).toEqual({ mcpServers: {} });
-        expect(vscode.window.setStatusBarMessage).toHaveBeenCalledWith(
-            "✅ Demo Builder's tools are on in its own window only",
-            expect.any(Number)
-        );
-    });
-
-    it('makes no file for an agent that has none', async () => {
-        await turnOffInEveryWindow(context, logger);
-
-        expect(await fs.readdir(home)).toStrictEqual([]);
-    });
-
-    it('is a no: the SC is not asked after it', async () => {
-        await turnOffInEveryWindow(context, logger);
-        expect(store.get(EVERY_WINDOW_ASKED_KEY)).toBe(true);
-
-        await offer();
-
-        expect(showInformationMessage).not.toHaveBeenCalled();
-    });
-
-    it('says so when a settings file cannot be read, leaves it as it is, and does the other', async () => {
+describe('a settings file that cannot be read', () => {
+    it('is left as it is, the other agent still gets the tools, and the SC is told', async () => {
         await writeConfig(claude(), '{ not json');
-        await writeConfig(copilot(), { mcpServers: { 'demo-builder': ENTRY } });
 
-        await turnOffInEveryWindow(context, logger);
+        await start();
 
         expect(await fs.readFile(claude(), 'utf-8')).toBe('{ not json');
-        expect(await readConfig(copilot())).toEqual({ mcpServers: {} });
-        // Their no stands.
-        expect(store.get(EVERY_WINDOW_ASKED_KEY)).toBe(true);
-        expect((vscode.window.showErrorMessage as jest.Mock).mock.calls[0][0]).toContain(
-            "Could not turn off Demo Builder's tools in every window"
+        expect(await readConfig(copilot())).toEqual({ mcpServers: { 'demo-builder': ENTRY } });
+        expect(showErrorMessage).toHaveBeenCalledTimes(1);
+        expect(showErrorMessage.mock.calls[0][0]).toContain(
+            "Could not add Demo Builder's tools to every window's AI chat"
         );
-        expect(vscode.window.setStatusBarMessage).not.toHaveBeenCalled();
+    });
+
+    it('is said once, not at every start, while nothing has changed', async () => {
+        await writeConfig(claude(), '{ not json');
+
+        await start();
+        await start();
+
+        expect(showErrorMessage).toHaveBeenCalledTimes(1);
+        // Still written to the log each time, for anyone who looks.
+        expect(logger.warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('is said again when it breaks again after working', async () => {
+        await writeConfig(claude(), '{ not json');
+        await start();
+        await writeConfig(claude(), {});
+        await start();
+        await writeConfig(claude(), '{ broken again');
+
+        await start();
+
+        expect(showErrorMessage).toHaveBeenCalledTimes(2);
     });
 });

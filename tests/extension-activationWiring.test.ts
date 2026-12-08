@@ -26,7 +26,7 @@ import {
     mockHasProject,
     mockGetCurrentProject,
     mockInitialize,
-    mockEveryWindow,
+    mockEnsureGlobalMcp,
 } from './extension.testUtils';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
@@ -316,17 +316,19 @@ describe('activate() past the workspace-trust gate', () => {
             expect(mockExecuteCommand).toHaveBeenCalledWith(
                 'workbench.view.extension.demoBuilder',
             );
-            // Chats here have the tools, so there is nothing to offer.
-            expect(mockEveryWindow).not.toHaveBeenCalled();
         });
 
-        // AI-84: the offer is made where it is true.
-        it.each(['/work/scratch', undefined])('looks whether to offer the tools in a window on %s', async (folder) => {
-            setWorkspaceFolder(folder);
+        // AI-84: the tools are in every window's chat always, kept at every start with no question.
+        it.each(['the projects folder', '/work/scratch', undefined])(
+            'keeps the tools in every window on a start in %s',
+            async (folder) => {
+                setWorkspaceFolder(folder === 'the projects folder' ? resolveProjectsRoot() : folder);
 
-            await activate(createActivationContext());
+                await activate(createActivationContext());
 
-            expect(mockEveryWindow).toHaveBeenCalledTimes(1);
-        });
+                expect(mockEnsureGlobalMcp).toHaveBeenCalledTimes(1);
+                expect(mockEnsureGlobalMcp.mock.calls[0][0]).toMatch(/dist$/);
+            },
+        );
     });
 });

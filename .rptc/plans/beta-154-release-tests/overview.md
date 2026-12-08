@@ -1066,18 +1066,25 @@ on the owner's go. Ends with the project deleted.
 
 ### 14.6 Demo Builder's tools in every window (AI-84)
 
-Needs a project, and `demo-builder` not yet in `~/.copilot/mcp-config.json` (run **Demo Builder: Turn
-Off AI Tools in Every Window** if it is, then **Reset AI Onboarding** in a development window, or use
-a profile that was never asked).
+**Use case:** an SC working in some other folder asks Copilot or Claude about their demos, and Demo
+Builder's tools are simply there. Nothing to turn on, no question asked (owner, 2026-12-08).
 
-1. Open VS Code on any folder that is not a Demo Builder project. It asks once: "Use Demo
-   Builder from AI chats in every window, not only its own?"
-2. Press **Turn On**. The status bar says the tools are on in every window.
-3. Start a new Copilot chat in that window, in agent mode, and ask for your projects. It lists them
-   through Demo Builder.
-4. Run **Demo Builder: Turn Off AI Tools in Every Window** and start a new chat. The tools are gone.
-5. Reload the window. It does not ask again. **Demo Builder: Diagnostics** says the tools in every
-   window's chats are on for none, and names the command that turns them on.
+Needs a project. Look only, no cloud calls. Before starting, delete the `demo-builder` entry from
+`~/.copilot/mcp-config.json` and `~/.claude.json` by hand, keeping everything else.
+
+1. Install the release and reload. Expect no question about AI tools. Expect `demo-builder` back in
+   both files, pointing at this version's `dist/mcp-proxy.js`, and every other entry still there.
+2. Open a second VS Code window on a folder that is not a Demo Builder project. Start a new Copilot
+   chat in agent mode and ask for your projects. Expect them listed through Demo Builder.
+3. Run **Demo Builder: Diagnostics**. Expect "Tools in every window's chats: claude, copilot", and no
+   sentence naming a command to turn them on. Expect no Turn On or Turn Off AI Tools commands in the
+   Command Palette.
+4. Reload the window. Expect both files unchanged (the entry is already current).
+5. Uninstall, checked by hand: in a terminal, run `node dist/uninstall.js` from the installed
+   extension's folder (`~/.vscode/extensions/<publisher>.demo-builder-<version>`). Expect it to name
+   both files, `demo-builder` gone from each, and everything else in them unchanged. A file that held
+   only Demo Builder's entry is deleted instead (and `~/.copilot/` with it, when nothing else is
+   there). Reload: expect the entry back.
 
 ### 14.7 An agent's call that did nothing does not say "done" (AI-91)
 
