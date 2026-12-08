@@ -28,5 +28,43 @@ from inside an app while the page was edited, or a copy step that resolved a
 relative link against the wrong base. Find out which before changing anything:
 copy the source to a scratch site the way creation does and diff the link.
 
+**Investigated 2026-12-08 (read-only): Demo Builder's copy cannot produce this
+address.** Checked against the code on `develop` and the public CDN:
+
+- Creation copies each page from the source's PUBLISHED `.plain.html`, not its
+  DA.live source (`attemptCopy` and `processHtmlContent` in
+  `src/features/eds/services/daLive/daLiveFileCopy.ts`). The published
+  `https://main--bodea-source--skukla.aem.live/index.plain.html` has
+  `<a href="/racks">Browse full catalog →</a>` in `catalog-highlights` (fetched
+  2026-12-08).
+- On the way, the copy changes only three things (`transformHtmlForDaLive` in
+  `daLiveContentHelpers.ts`): `media_` image URLs become absolute source-CDN
+  URLs, empty `<div></div>` gets a `&nbsp;` paragraph, and the page is wrapped in
+  the DA.live body shell. Page metadata is appended as a block. No other `href`
+  is touched. Content patches could replace text, but the Bodea package lists
+  none (`demo-packages.json`).
+- `write_page` stores the HTML an agent hands it as is
+  (`createSource(..., content, { overwrite: true })` in
+  `src/features/ai/server/contentAuthoringTools.ts`), so it writes whatever
+  address it is given and invents none.
+- Nothing in the extension host has a browser page to resolve a link against,
+  and no code contains `app://` or `hostId`.
+
+**What the address itself says.** `app://-/index.html?hostId=local#` is what a
+link written as `#` becomes when a browser reads its RESOLVED address (the DOM
+`a.href` property, not the attribute) inside a page served from
+`app://-/index.html?hostId=local`: the `#` resolves against that page's own URL.
+So at some point the link was `#` (or a rich-text copy whose link was `#`), and
+it was then copied or saved by something running inside a desktop app window.
+Likely candidates, none checked: rich text copied out of a desktop app (a chat
+app's rendered link) and pasted into the DA.live editor, or an agent that read
+the page through an in-app browser and wrote back resolved links.
+
+**Next step to settle it.** Read the page's DA.live version history for
+`skukla/my-commerce-demo/index.html` (who saved which version, when) and find
+the first version with the `app://` href. That needs a DA.live session; no
+Demo Builder tool reads version history today. Until then this is a finding,
+not a code fix.
+
 **Fix for the owner's project, if wanted.** Set that href back to `/racks` with
 `write_page` (the EDS-125 title fix on this page left the link as it was).

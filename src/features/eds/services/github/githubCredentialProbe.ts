@@ -202,7 +202,7 @@ function interpret(
     }
 
     if (adminApi.httpStatus === 404) {
-        return `AEM does not know ${repo.fullName} — AEM Code Sync is most likely not installed on it.`;
+        return codeSyncNotInstalled(repo.fullName);
     }
 
     if (adminApi.error !== undefined) {
@@ -243,15 +243,37 @@ function interpret(
         );
     }
 
-    if (adminApi.codeStatus === undefined) {
+    return interpretCodeStatus(repo.fullName, adminApi.codeStatus);
+}
+
+/** The reading of an AEM 404, whether it came as the HTTP status or inside a 200 body. */
+function codeSyncNotInstalled(fullName: string): string {
+    return `AEM does not know ${fullName} — AEM Code Sync is most likely not installed on it.`;
+}
+
+/**
+ * Read the code status inside an HTTP 200 answer the way the real check does
+ * (`githubAppService.ts`): only 200 means Code Sync works, 404 means it is not
+ * installed, and any other status means AEM cannot serve the code yet (EDS-90).
+ */
+function interpretCodeStatus(fullName: string, codeStatus: number | undefined): string {
+    if (codeStatus === undefined) {
         return (
             `AEM answered (HTTP 200) but did not say what it knows about the code in ` +
-            `${repo.fullName}. Wait a minute, then run diagnostics again.`
+            `${fullName}. Wait a minute, then run diagnostics again.`
         );
     }
-
+    if (codeStatus === 404) {
+        return codeSyncNotInstalled(fullName);
+    }
+    if (codeStatus !== 200) {
+        return (
+            `AEM answered (HTTP 200) but cannot serve the code in ${fullName} yet ` +
+            `(code.status ${codeStatus}).`
+        );
+    }
     return (
         `Credential is healthy — GitHub and AEM both accept it ` +
-        `(code.status ${adminApi.codeStatus}). A code-sync check should succeed.`
+        `(code.status ${codeStatus}). A code-sync check should succeed.`
     );
 }

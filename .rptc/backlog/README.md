@@ -357,7 +357,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-87` | fix | [An AEM outage tells the SC to change their GitHub account](2026-12-03-aem-outage-blamed-on-github-sign-in.md) | — | low | built |
 | `EDS-88` | fix | [An AEM answer with no code status reads as "no response"](2026-12-03-aem-answer-without-a-status.md) | — | low | built |
 | `EDS-89` | fix | [Diagnostics says AEM can't be reached when it answered with something that is not JSON](2026-12-03-github-diagnostics-not-json.md) | — | low | built |
-| `EDS-90` | fix | [Diagnostics says a Code Sync check should succeed when AEM says it won't](2026-12-03-diagnostics-healthy-whatever-aem-says.md) | — | low | backlog |
+| `EDS-90` | fix | [Diagnostics says a Code Sync check should succeed when AEM says it won't](2026-12-03-diagnostics-healthy-whatever-aem-says.md) | — | low | built |
 | `EDS-91` | fix | [A block library update never replaces a block the storefront already has](2026-12-03-library-update-never-replaces-a-changed-block.md) | — | high | built |
 | `EDS-92` | fix | [Small older faults in Bodea's blocks](2026-12-03-bodea-block-leftovers.md) | — | low | built |
 | `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | active |
@@ -724,8 +724,8 @@ each item's own file; what has already landed against an item is in its
 | `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | built |
 | `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | built |
 | `PL-133` | chore | [Walk the beta.154 release tests](2026-12-04-walk-beta-154.md) | — | high | active |
-| `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | backlog |
-| `PL-135` | fix | [A mutation ledger entry can point at the wrong copy of a repeated line](2026-12-07-mutation-ledger-anchor-matches-twin-line.md) | — | low | backlog |
+| `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | built |
+| `PL-135` | fix | [A mutation ledger entry can point at the wrong copy of a repeated line](2026-12-07-mutation-ledger-anchor-matches-twin-line.md) | — | low | built |
 
 <!-- END GENERATED registry -->
 

@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # Diagnostics says a Code Sync check should succeed when AEM says it won't
@@ -19,3 +19,7 @@ not installed".
 
 What to do: keep that sentence for 200. For 404, say what the HTTP 404 branch above it says. For any other
 status, say that AEM answered and cannot serve the code yet, with the number.
+
+## Shipped so far
+
+- 2026-12-08  Diagnostics reads AEM's inner code status the way the real check does: 200 healthy, 404 not installed, anything else 'cannot serve the code yet' with the number (fix/diagnostics-ledger-and-link).

@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # Mutation ledger reasons that name another line by number go stale
@@ -19,3 +19,7 @@ entry's own anchor, but nothing checks a line number written inside its `reason`
 That one entry was rewritten in the EDS-75 commit to name the guard by its text. Left to do: find any
 other entry whose `reason` or `decision` names a line by number, rewrite it to quote the code instead,
 and consider having the enforcer refuse `line \d+` in those fields.
+
+## Shipped so far
+
+- 2026-12-08  All 45 entries that cited a line number now quote the code; the enforcer and `ledger check` refuse a new citation. `ledger set` rewrites a field in place (fix/diagnostics-ledger-and-link).
