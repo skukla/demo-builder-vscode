@@ -351,7 +351,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | built |
 | `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | backlog |
 | `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | backlog |
-| `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | backlog |
+| `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | built |
 | `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | built |
 | `EDS-86` | fix | [A repair that stops on an unexpected error doesn't say which admins were lost](2026-12-02-repair-that-throws-drops-lost-admins.md) | — | low | built |
 | `EDS-87` | fix | [An AEM outage tells the SC to change their GitHub account](2026-12-03-aem-outage-blamed-on-github-sign-in.md) | — | low | built |
@@ -359,7 +359,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-89` | fix | [Diagnostics says AEM can't be reached when it answered with something that is not JSON](2026-12-03-github-diagnostics-not-json.md) | — | low | built |
 | `EDS-90` | fix | [Diagnostics says a Code Sync check should succeed when AEM says it won't](2026-12-03-diagnostics-healthy-whatever-aem-says.md) | — | low | backlog |
 | `EDS-91` | fix | [A block library update never replaces a block the storefront already has](2026-12-03-library-update-never-replaces-a-changed-block.md) | — | high | built |
-| `EDS-92` | fix | [Small older faults in Bodea's blocks](2026-12-03-bodea-block-leftovers.md) | — | low | backlog |
+| `EDS-92` | fix | [Small older faults in Bodea's blocks](2026-12-03-bodea-block-leftovers.md) | — | low | built |
 | `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | active |
 | `EDS-94` | fix | [Bodea's home page and examples have no photos, and two heroes have dead buttons](2026-12-03-bodea-pages-without-their-photos.md) | — | med | built |
 | `EDS-95` | fix | [A reset names lost site admins only in a progress line that moves on](2026-12-03-reset-says-lost-admins-only-in-passing.md) | — | low | built |
@@ -378,11 +378,11 @@ each item's own file; what has already landed against an item is in its
 | `EDS-122` | fix | [A package's head.html script is blocked by the storefront's security policy](2026-12-07-brand-head-snippet-missing-nonce.md) | — | high | built |
 | `EDS-123` | fix | [config.json's analytics section names the template store, not the project's](2026-12-07-config-json-analytics-names-template-store.md) | — | med | built |
 | `EDS-124` | fix | [apply_updates says applied: 0 after it removed a block library](2026-12-07-apply-updates-does-not-count-block-library-removal.md) | — | med | built |
-| `EDS-125` | fix | [The Bodea storefront home page is titled "Targeted Block"](2026-12-07-bodea-home-page-title-targeted-block.md) | — | med | backlog |
+| `EDS-125` | fix | [The Bodea storefront home page is titled "Targeted Block"](2026-12-07-bodea-home-page-title-targeted-block.md) | — | med | built |
 | `EDS-126` | fix | [A Bodea project's "Browse full catalog" link points at an app address](2026-12-08-bodea-project-catalog-link-app-url.md) | — | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
-### app-builder  (141)
+### app-builder  (142)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -526,6 +526,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-93` | feature | [Updating an integration and its ERP drops the ERP's raw reason](2026-12-02-pair-update-drops-erp-raw-reason.md) | — | low | backlog |
 | `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `AB-95` | fix | [A project's ERP, integration and mesh keep getting updates after their repository is made again](2026-12-04-update-follows-a-recreated-repository.md) | — | high | built |
+| `AB-96` | fix | [An ERP remembers every warehouse it ever received stock for, and a reset keeps it](2026-12-08-erp-keeps-warehouses-after-reset.md) | — | med | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
 ### data-installer  (40)
@@ -550,9 +551,9 @@ each item's own file; what has already landed against an item is in its
 | `DI-19` | fix | [Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set](2026-11-24-datapack-verify-differ-says-nothing-actionable.md) | — | high | built |
 | `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | built |
 | `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | built |
-| `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | backlog |
+| `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | built |
 | `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | built |
-| `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | active |
+| `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | built |
 | `DI-25` | fix | [Uninstall leaves the datapack's containers behind for what the SC linked to them](2026-11-30-uninstall-asks-about-additions.md) | — | high | built |
 | `DI-26` | fix | [A failed engine job shows its raw error text, ours and a library's alike](2026-11-30-engine-job-errors-plain.md) | — | med | built |
 | `DI-27` | fix | [A failed creation install keeps its raw reason, and the dashboard shows it](2026-11-30-creation-install-failure-plain.md) | — | med | built |
@@ -560,14 +561,14 @@ each item's own file; what has already landed against an item is in its
 | `DI-29` | fix | [A copy to the Data Installer where every data type fails names no reason](2026-12-01-copy-all-failed-reasons.md) | — | med | built |
 | `DI-30` | fix | [A copy to the Data Installer where nothing landed leaves an empty datapack behind](2026-12-03-failed-copy-leaves-empty-datapack.md) | — | low | built |
 | `DI-31` | fix | [Add from File can leave an empty datapack in the Data Installer](2026-12-03-failed-load-leaves-empty-datapack.md) | — | low | built |
-| `DI-32` | fix | [Datapacks hold yes/no attributes whose only option is the word "string"](2026-12-03-yes-no-attribute-named-string.md) | — | high | active |
+| `DI-32` | fix | [Datapacks hold yes/no attributes whose only option is the word "string"](2026-12-03-yes-no-attribute-named-string.md) | — | high | built |
 | `DI-33` | fix | [A failed install's reason is squeezed to about one word per line](2026-12-03-failed-install-reason-one-word-per-line.md) | — | med | built |
 | `DI-34` | fix | [A project's datapack install says the service holds no data when the Data Installer was never asked](2026-12-03-installer-off-reads-as-empty-datapack.md) | — | low | built |
-| `DI-35` | fix | [Clear Demo Data lists an attribute as removed, leaves it, and says everything is done](2026-12-04-clear-lists-attribute-then-leaves-it.md) | — | high | active |
-| `DI-36` | fix | [The preview before an install counts records the store already has as new, for B2B and customers](2026-12-04-preview-counts-what-store-has-as-new.md) | — | med | active |
-| `DI-37` | fix | [Installing an unchanged B2B datapack again tries to delete its company admins](2026-12-04-reinstall-tries-to-delete-company-admins.md) | — | high | active |
-| `DI-38` | fix | [Bodea from our library sells a 7,500 rack for 10 to its best customers](2026-12-04-bodea-percent-prices-as-amounts.md) | — | high | active |
-| `DI-39` | fix | [After an uninstall that kept something, uninstalling again asks about changes the uninstall made](2026-12-04-second-uninstall-asks-about-its-own-changes.md) | — | high | active |
+| `DI-35` | fix | [Clear Demo Data lists an attribute as removed, leaves it, and says everything is done](2026-12-04-clear-lists-attribute-then-leaves-it.md) | — | high | built |
+| `DI-36` | fix | [The preview before an install counts records the store already has as new, for B2B and customers](2026-12-04-preview-counts-what-store-has-as-new.md) | — | med | built |
+| `DI-37` | fix | [Installing an unchanged B2B datapack again tries to delete its company admins](2026-12-04-reinstall-tries-to-delete-company-admins.md) | — | high | built |
+| `DI-38` | fix | [Bodea from our library sells a 7,500 rack for 10 to its best customers](2026-12-04-bodea-percent-prices-as-amounts.md) | — | high | built |
+| `DI-39` | fix | [After an uninstall that kept something, uninstalling again asks about changes the uninstall made](2026-12-04-second-uninstall-asks-about-its-own-changes.md) | — | high | built |
 | `DI-40` | feature | [Uninstall offers to remove everything, and does it when the SC agrees](2026-12-04-uninstall-offers-to-remove-everything.md) | — | high | built |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
@@ -873,7 +874,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*473 item(s) sit outside the A–G chain.*
+*474 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

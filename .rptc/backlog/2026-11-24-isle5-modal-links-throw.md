@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # Isle5's pop-up links throw an error
@@ -23,3 +23,4 @@ fragment's content, or export an `openModal` from the modal block.
 ## Shipped so far
 
 - 2026-12-03  Still there at b1065ca, and it comes from Adobe's template (EDS-93). Fix tried in a local copy; a message for Isle5's owner is written for the owner to send.
+- 2026-12-08  2026-12-08: closed as covered by EDS-93 (owner's yes): the modal-links-open patch fixes pop-up links on every B2B storefront, Isle5's included; it is released and checked live at the beta.154 cut.

@@ -64,28 +64,45 @@ selection still opens inside Runtime's 60 seconds.
 
 ## Live check for the owner
 
-Not run yet. It needs a store with two ERPs and the branch's code in the project's integration.
+**Owed after release: the Admin screen check below.** The owner merged and released on AB-90's live
+check alone (2026-12-08), so this item's screens were never looked at. The code is deployed on the
+store below; the four rows in the table are what remains.
 
-**Set up**
+**Where (2026-12-08):** the owner's one project with the integration serving three ERPs, on the
+shared test instance. Its store, as read that day:
 
-1. In Demo Builder, a project with the ERP integration and two ERPs, for example Northwind and
-   Contoso. Apply the setup guide's warehouse step, so each ERP has its own warehouse.
-2. Each ERP owns at least one simple product with stock in the Default Source. Note the quantities.
-3. Put the branch's code in the project's integration and redeploy it (an agent can do both).
+- The first ERP owns most of the catalog, including about 70 products stocked in a warehouse named
+  after the SECOND ERP. By the design's rule (stock first), that warehouse is the first ERP's. That is
+  correct, but it looks wrong on screen.
+- The second ERP owns three products, all stocked in the first ERP's main warehouse. The third ERP
+  owns eight, also there.
+- Two more warehouses (disabled) hold only the first ERP's stock. The setup guide's empty warehouse
+  is no ERP's.
 
-**Press, and expect**
+**Look, and expect** (Admin only: the warehouse list is a GET of `erp/move-stock`, and
+`invoke_runtime_action` always POSTs; Runtime refuses `__ow_method` in a payload)
 
-| Do | Expect |
-|---|---|
-| Catalog > Products, tick one Northwind product, Actions > Move stock between ERP warehouses | From and To list the Default Source and Northwind's warehouse. Contoso's is not listed once it holds Contoso stock. An empty warehouse no ERP has used yet is listed |
-| Move all of it from the Default Source to Northwind's warehouse | "Done." names Northwind ERP. Its product page shows the stock there |
-| The same for one Contoso product, to Contoso's warehouse | "Done." names Contoso ERP |
-| Open the page again for the Northwind product | Contoso's warehouse is not listed |
-| Tick one product of each ERP and open the page | Neither ERP's own warehouse is listed. With only the Default Source left, the page says the two ERPs do not share two warehouses |
+In Catalog > Products, tick the products, then Actions > Move stock between ERP warehouses:
 
-**Back to zero:** open the page for each product and move all of it back to the Default Source. Compare
-with the quantities noted. The setup guide's Undo takes the warehouses away.
+| Tick | From and To list | Not listed (all are listed on today's release) |
+|---|---|---|
+| One second-ERP product | Default Source, the first ERP's main warehouse, the empty one | the warehouse named after the second ERP, both disabled ones |
+| One third-ERP product | the same three | the same three |
+| One first-ERP product | all six: no change, which is right | none |
+| One first-ERP and one second-ERP product | Default Source, the first ERP's main warehouse, the empty one | the other three |
+
+The "do not share two warehouses" message cannot appear on this store, because the empty warehouse
+belongs to no ERP.
+
+**Do not move stock into the empty warehouse to prove the stock rule.** The ERP that receives it
+registers the warehouse in its settings (`registerWarehouses`, demo-erp `lib/settings.js`), and an
+ERP reset wipes every collection except settings (`lib/admin.js`). So the warehouse would stay that
+ERP's even after the stock moves back. Nothing undoes it today: that is a finding of its own. Prove
+the move on the first ERP's own warehouses instead, or not at all. The rule is covered by
+`test/box/move-stock-warehouses.test.js`.
 
 ## Shipped so far
 
 - 2026-12-03  Built on commerce-erp-integration branch fix/warehouses-and-event-fields (7426c11, pushed, not merged, released or deployed). Tested with two real mock ERPs in process (test/box/move-stock-warehouses.test.js) and the page in a browser with made-up answers. One review; its two findings here (Default Source left out after the setup move, an empty row counted as stock) fixed with tests. Not checked on a real store.
+- 2026-12-08  Branch (86fcc59, which takes in main) deployed to the owner's three-ERP project from its own folder (`git fetch` + `git reset --hard FETCH_HEAD`, then `redeploy_integration`), with the owner's yes. Not merged, pushed or released. The warehouse lists wait for the owner to look in Admin (table above). The stock move was not run: an ERP never forgets a warehouse, and a reset does not clear it.
+- 2026-12-08  Released in commerce-erp-integration v1.0.0-beta.2 (PR #2, merge commit d45e454) on AB-90's live check alone. The Admin screen check above is still owed.

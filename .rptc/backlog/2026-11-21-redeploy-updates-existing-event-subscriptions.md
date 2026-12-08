@@ -73,31 +73,29 @@ record, not the store. Reinstalling the integration puts that right.
 
 ## Live check for the owner
 
-Not run yet. Two things are still unproven on a real store: that Commerce adds the field in place as
-its documentation says, and that the event then carries it. The same two-ERP store as AB-88 does.
+**Run 2026-12-08, passed.** It ran on the owner's three-ERP project on the shared test instance, with
+the owner's yes. Every step went through Demo Builder's tools, and each read was a
+`run_commerce_rest` call on `eventing/getEventSubscriptions`.
 
-**Set up**
-
-1. A project whose ERP integration was installed from today's release (Commerce shows version 0.13.0).
-2. Read the order event's fields and keep the answer. An agent does it with `run_commerce_rest` on
-   `eventing/getEventSubscriptions`; by hand it is System > Events > Events Subscriptions, the row
-   ending in `sales_order_save_commit_after`.
-
-**Press, and expect**
-
-| Do | Expect |
+| Did | Saw |
 |---|---|
-| Put the branch's code in the project's integration and press Redeploy | Demo Builder says "Upgraded in Commerce to version 0.14.0." |
-| Read the fields again | `items[].base_discount_amount` and `items[].base_tax_amount` are there, everything else as before. A store installed from today's release already has both; one installed before 3 October does not |
-| In the project's copy of the integration, add `field("coupon_code")` to the Order Saved event, set the version to 0.14.1, and redeploy | "Upgraded in Commerce to version 0.14.1." The order event now lists `coupon_code` |
-| Place one order with a product of each ERP | One sales order in each ERP, not two. The line discount shows if a promotion applied |
+| Read the order event first (Commerce at 0.13.0) | Already had `items[].base_discount_amount` and `items[].base_tax_amount`: this store was installed after those fields went in |
+| In the project's folder, `git fetch origin fix/warehouses-and-event-fields` and `git reset --hard FETCH_HEAD`, then `redeploy_integration` | "Upgraded in Commerce to version 0.14.0." Order event unchanged |
+| Added `field("coupon_code")` to Order Saved, set the version to 0.14.1, then `redeploy_integration` | "Upgraded in Commerce to version 0.14.1." The order event lists `coupon_code`, everything else as before: Commerce added the field in place |
+| Fetched and reset the folder to the branch again (0.14.0), then `redeploy_integration` | "Upgraded in Commerce to version 0.14.0." The order event was made again (it moved to the end of the list) without `coupon_code`, every other field and `priority: true` kept. No order was placed in the gap (none since 13:00) |
 
-**Back to zero**
+A LOWER version upgrades too: lib-app 2.0.0's `startUpgrade` answers already-current only when the
+versions are equal. So no 0.14.2 step is needed to go back.
 
-1. Undo the two edits in the project's copy, set the version to 0.14.2, and redeploy. The library makes
-   the order event again without `coupon_code`; place no order during it.
-2. Put the copy back to the branch's own code. Reset the ERPs to clear the test order.
+Use `git reset --hard FETCH_HEAD`, not `git checkout`. Demo Builder's Update recognises a commit as
+fetched only from that reflog line (`CAME_FROM_GITHUB`, `integrationSourceUpdate.ts`). A checkout
+reads as the SC's own commit, and a later Update refuses.
+
+Not run: placing an order to see `coupon_code` arrive in the event. On this store it would go
+through a live demo website's storefront.
 
 ## Shipped so far
 
 - 2026-12-03  Built on commerce-erp-integration branch fix/warehouses-and-event-fields (b90de8b, pushed, not merged, released or deployed). Version 0.14.0 and a check that a changed registration always comes with a higher version. Proved by running Adobe's own installer against an in-memory Commerce (test/installation/event-fields-upgrade.test.js): added in place, a refused update leaves the event as it was, the next deploy finishes it. One review; its two findings here (a changed provider, regenerating before recording) fixed. Not checked on a real store.
+- 2026-12-08  Live check passed on a real store (above).
+- 2026-12-08  Merged (commerce-erp-integration PR #2, merge commit d45e454, CI `checks` passed on the branch and on main) and released as v1.0.0-beta.2 through `component-release`, on the owner's yes. The test project's folder was moved to the release tag (`git fetch origin refs/tags/v1.0.0-beta.2` + `git reset --hard FETCH_HEAD`) and not redeployed: the release differs from the deployed branch only in `package.json`'s version. Demo Builder therefore shows an update available on that project until its next Update or redeploy.
