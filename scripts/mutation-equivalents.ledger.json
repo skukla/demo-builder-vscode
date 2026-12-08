@@ -7575,7 +7575,7 @@
             "anchors": [
                 "bytes > MAX_PUBLISHED_READ_BYTES"
             ],
-            "line": 749,
+            "line": 830,
             "mutants": 2,
             "category": "branch",
             "reason": "This condition chooses between the whole body and a slice of it at the cap. Slicing a body that is at or under the cap returns that body unchanged, so both mutants - always slicing, and slicing at the boundary - produce a byte-identical content field. The sibling condition two lines down decides the truncated flag, which IS observable and is pinned at both the ordinary and the exact-cap sizes.",

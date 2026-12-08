@@ -346,6 +346,26 @@ export class DaLiveSourceOperations {
     }
 
     /**
+     * A source document's saved versions (DA.live's `versionlist`), as DA.live
+     * answers: who saved each and when. Read-only. A 404 means the document has
+     * no history or does not exist; DA.live does not say which.
+     */
+    async readVersionList(
+        org: string,
+        site: string,
+        path: string,
+    ): Promise<{ status: number; versions: unknown }> {
+        const token = await this.apiClient.getImsToken();
+        const url = `${DA_LIVE_BASE_URL}/versionlist/${org}/${site}/${normalizePath(path)}`;
+        const response = await this.apiClient.fetchWithRetry(url, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) return { status: response.status, versions: null };
+        return { status: response.status, versions: await response.json() };
+    }
+
+    /**
      * Best-effort existence probe for a DA.live source path. Returns `false`
      * on 404 or any error (used only to pick a status label, never to gate the
      * delete itself).

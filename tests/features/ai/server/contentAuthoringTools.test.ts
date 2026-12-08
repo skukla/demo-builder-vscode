@@ -34,13 +34,14 @@ beforeEach(() => {
 // ─── registration ────────────────────────────────────────────────────────────
 
 describe('registerContentAuthoringTools', () => {
-    it('registers exactly the six content tools', () => {
+    it('registers exactly the content tools', () => {
         expect(register().names().sort()).toEqual(
             [
                 'delete_page',
                 'list_content',
                 'publish_page',
                 'read_page',
+                'read_page_history',
                 'read_published_page',
                 'write_page',
             ].sort()
@@ -52,6 +53,7 @@ describe('registerContentAuthoringTools', () => {
 
 describe.each([
     ['read_page', { path: '/about' }],
+    ['read_page_history', { path: '/about' }],
     ['write_page', { path: '/about', content: '<p>x</p>' }],
     ['publish_page', { path: '/about' }],
     ['list_content', {}],

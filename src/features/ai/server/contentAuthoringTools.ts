@@ -36,7 +36,7 @@
  *
  * ## A demo package's source site
  *
- * `read_page`, `write_page` and `publish_page` take an optional `demoPackage`: a
+ * `read_page`, `read_page_history`, `write_page` and `publish_page` take an optional `demoPackage`: a
  * package id, resolved to that package's declared DA.live `contentSource` by
  * `packageSourceSite`. Same calls, same gates, another site; the refusal and the
  * consent dialog name the site. No other site can be reached this way (owner,
@@ -50,7 +50,7 @@ import type { McpToolServer } from './mcpToolServer';
 import { packageSourceSite, sourceSiteWords, type PackageSource } from './packageSourceSite';
 import { daLiveOps, helixFor, sourceSiteTarget, storefrontTarget, type StorefrontTarget } from './storefrontPages';
 import { knownCause } from '@/core/utils/failureSentence';
-import { plain, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { buildSourceUrl, resolveDaPath } from '@/features/eds/services/daLive/daLiveContentHelpers';
@@ -271,8 +271,41 @@ async function openPathCall(
     return { ok: true, webPath, target: r.target, ctx: r.ctx, sourceOf: r.sourceOf };
 }
 
+/**
+ * The DA.live source readers' opener (read_page, read_page_history): {@link openPathCall}
+ * with `demoPackage` from the call, plus the `site` field the answers carry and the
+ * page's `.html` source path.
+ */
+async function openSourceRead(ctxFactory: () => HandlerContext, args: { demoPackage?: unknown } | undefined) {
+    const r = await openPathCall(ctxFactory, args, { demoPackage: args?.demoPackage });
+    if (!r.ok) return r;
+    return { ...r, site: sourceField(r.target, r.sourceOf), sourcePath: toSourcePath(r.webPath) };
+}
+
 
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+const HISTORY_UNREADABLE = plain("DA.live didn't answer with the page's versions.");
+
+/** The newest saves read_page_history returns; `total` says how many there are. */
+const MAX_HISTORY_ROWS = 50;
+
+/**
+ * DA.live's version list, newest first, in words an SC reads: when, and by whom.
+ * Shape read live 2026-12-08 (skukla/bodea-source and skukla/my-commerce-demo):
+ * `[{ users: [{ email }], timestamp: <ms>, path }]`.
+ */
+function savedVersions(raw: unknown): Array<{ savedAt: string; by: string[] }> {
+    if (!Array.isArray(raw)) return [];
+    return raw
+        .filter((v): v is { timestamp: number; users?: Array<{ email?: string }> } =>
+            typeof v?.timestamp === 'number')
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .map((v) => ({
+            savedAt: new Date(v.timestamp).toISOString(),
+            by: (v.users ?? []).map((u) => u.email ?? '').filter(Boolean),
+        }));
+}
 
 /** `org/site`, the name an SC knows the storefront's DA.live content by. */
 const siteName = (t: StorefrontTarget): string => `${t.daLiveOrg}/${t.daLiveSite}`;
@@ -329,14 +362,17 @@ const demoPackageField = z
             "the site new projects of the package copy their pages from, instead of the current project's storefront",
     );
 
+/** What the DA.live source readers take: a page, and optionally a demo package's source site. */
+const sourceReadInput = { path: pathField, demoPackage: demoPackageField };
+
 /**
  * Register the content-authoring tools on `server`.
  *
- * All six operate on the CURRENT project's storefront and take no org/site
+ * Every tool here operates on the CURRENT project's storefront and takes no org/site
  * arguments. An override would hand an agent a way to write into, and unpublish
  * from, any DA.live site the user's token can reach — with no confirmation on
  * the non-destructive paths. `list_dalive_sites` already covers cross-site reads.
- * The one other site: `read_page`, `write_page` and `publish_page` accept a
+ * The one other site: `read_page`, `read_page_history`, `write_page` and `publish_page` accept a
  * `demoPackage` id, which reaches only that package's declared content source.
  *
  * That control lives or dies on {@link toWebPath}: a `..` segment in `path`
@@ -368,16 +404,13 @@ export function registerContentAuthoringTools(
             annotations: { readOnlyHint: true, destructiveHint: false },
             description:
                 "Read a page's DA.live source HTML from the current project's storefront, or with demoPackage from that demo package's shared content source",
-            inputSchema: { path: pathField, demoPackage: demoPackageField },
+            inputSchema: sourceReadInput,
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         async (args: any) => {
-            const r = await openPathCall(ctxFactory, args, { demoPackage: args?.demoPackage });
+            const r = await openSourceRead(ctxFactory, args);
             if (!r.ok) return asText(r.body);
-            const { webPath } = r;
-            const site = sourceField(r.target, r.sourceOf);
-
-            const sourcePath = toSourcePath(webPath);
+            const { webPath, site, sourcePath } = r;
             try {
                 // Through the service, not a hand-rolled fetch: it carries the
                 // retry/429 handling, the timeout, and the size cap this response
@@ -408,6 +441,54 @@ export function registerContentAuthoringTools(
                 });
             } catch (err) {
                 return asText({ error: message(err), path: webPath });
+            }
+        },
+    );
+
+    // ─── read_page_history ───────────────────────────────────────────────────
+    server.registerTool(
+        'read_page_history',
+        {
+            needsAuth: ['dalive'],
+            annotations: { readOnlyHint: true, destructiveHint: false },
+            description:
+                "List a page's saved versions in DA.live (who saved each, and when), to find when and by whom a change entered the page: the current project's storefront, or with demoPackage that demo package's shared content source",
+            inputSchema: sourceReadInput,
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        async (args: any) => {
+            const r = await openSourceRead(ctxFactory, args);
+            if (!r.ok) return asText(r.body);
+            const { webPath, site, sourcePath } = r;
+            try {
+                const res = await runWithAdobeTarget(() =>
+                    daLiveOps(r.ctx).sourceOps.readVersionList(r.target.daLiveOrg, r.target.daLiveSite, sourcePath),
+                );
+                if (res.status === 404) {
+                    return asText({
+                        error: plainLine`No saved versions found for ${plainName(webPath)}. The page was never saved, or does not exist.`,
+                        ...site,
+                        path: webPath,
+                    });
+                }
+                if (res.status < 200 || res.status >= 300) {
+                    return asText({
+                        error: plain("DA.live refused to list the page's versions."),
+                        status: res.status,
+                        ...site,
+                        path: webPath,
+                    });
+                }
+                const all = savedVersions(res.versions);
+                return asText({
+                    ...site,
+                    path: webPath,
+                    sourcePath,
+                    total: all.length,
+                    versions: all.slice(0, MAX_HISTORY_ROWS),
+                });
+            } catch (err) {
+                return asText({ error: knownCause(err) ?? HISTORY_UNREADABLE, ...site, path: webPath });
             }
         },
     );

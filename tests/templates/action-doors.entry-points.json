@@ -118,6 +118,7 @@
                 "tool:list_workspaces",
                 "tool:read_debug_logs",
                 "tool:read_page",
+                "tool:read_page_history",
                 "tool:read_published_page",
                 "tool:run_commerce_query",
                 "tool:run_commerce_rest",
