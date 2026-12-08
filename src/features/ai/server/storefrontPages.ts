@@ -8,6 +8,8 @@
  * @module features/ai/server/storefrontPages
  */
 
+import type { PackageSource } from './packageSourceSite';
+import { isSafeCoordinate } from './siteCoordinate';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { createCatalogMenuSite } from '@/features/eds/services/catalogMenu/catalogMenuSiteDeps';
 import type { CatalogMenuSite } from '@/features/eds/services/catalogMenu/catalogMenuStep';
@@ -27,29 +29,12 @@ export interface StorefrontTarget {
 }
 
 /**
- * Coordinate segments are interpolated into a URL AUTHORITY
- * (`main--{repo}--{owner}.aem.live`) and into admin API paths, so they are
- * restricted to characters that cannot restructure a URL.
- *
- * Without this, `githubRepo: "a@internal.example?/b"` yields
- * `https://main--b--a@internal.example?.aem.live`, which parses as userinfo
- * `main--b--a` and host `internal.example` — turning read_published_page into an
- * SSRF probe fired from the extension host. The manifest is writable through
- * `update_project_config`, which validates content only for `.env`, and
- * `getCurrentProject()` re-reads it from disk on every call.
- *
- * Must START alphanumeric, which is what rules out `..` — `githubRepo: "../../x/y"`
- * splits to owner `..` / repo `..`, and a dots-anywhere class accepts both,
- * putting the traversal back into the DA source path. Caught by its own test.
- */
-const SAFE_COORDINATE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
-
-/**
  * Pull the DA.live + GitHub coordinates off the project's storefront metadata,
  * reusing the shared getters rather than re-splitting `githubRepo` — that split
  * already had four hand-rolled copies before `getEdsRepoParts` existed.
  *
- * Returns null when anything is missing OR fails {@link SAFE_COORDINATE}.
+ * Returns null when anything is missing OR fails `isSafeCoordinate`
+ * (`siteCoordinate.ts` says why that check exists).
  */
 export function storefrontTarget(project: Project): StorefrontTarget | null {
     const repo = getEdsRepoParts(project);
@@ -61,7 +46,18 @@ export function storefrontTarget(project: Project): StorefrontTarget | null {
         daLiveOrg: da?.org || repo.owner,
         daLiveSite: da?.site || repo.repo,
     };
-    return Object.values(target).every((v) => SAFE_COORDINATE.test(v)) ? target : null;
+    return Object.values(target).every(isSafeCoordinate) ? target : null;
+}
+
+/**
+ * A demo package's content source as a page target. A DA.live site's Helix site has
+ * the same org/site (`main--{site}--{org}.aem.live`).
+ *
+ * @param source - the source, from `packageSourceSite`
+ * @returns the target the page tools address
+ */
+export function sourceSiteTarget(source: PackageSource): StorefrontTarget {
+    return { daLiveOrg: source.org, daLiveSite: source.site, repoOwner: source.org, repoName: source.site };
 }
 
 /** DA.live content operations bound to the DA.live (not Adobe) token. */

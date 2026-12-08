@@ -7428,7 +7428,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 145,
+            "line": 155,
             "mutants": 1,
             "category": "block",
             "reason": "This catch fires only when the URL constructor rejects the string this module just built from a base host that passed SAFE_COORDINATE and a path that passed toWebPath. Both validators run before it, so no reachable input produces a URL the parser refuses, and the guard exists as the assertion that survives someone loosening those rules rather than as a live branch.",
@@ -7441,7 +7441,7 @@
             "anchors": [
                 "return false;"
             ],
-            "line": 146,
+            "line": 156,
             "mutants": 1,
             "category": "branch",
             "reason": "The value returned from the unreachable catch above it. Reaching this line at all requires a malformed URL, which cannot be produced downstream of SAFE_COORDINATE and toWebPath, so flipping the answer from false to true changes nothing any test or caller can observe.",
@@ -7479,7 +7479,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 207,
+            "line": 238,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch leaves githubOk holding the false its initialiser gave it, so a throwing token check is still treated as unauthenticated - which is what the GitHub pre-flight suite asserts. The assignment inside the catch restates the initialiser rather than changing it, so removing it is unobservable.",
@@ -7504,7 +7504,7 @@
             "anchors": [
                 "bytes > MAX_PUBLISHED_READ_BYTES"
             ],
-            "line": 690,
+            "line": 749,
             "mutants": 2,
             "category": "branch",
             "reason": "This condition chooses between the whole body and a slice of it at the cap. Slicing a body that is at or under the cap returns that body unchanged, so both mutants - always slicing, and slicing at the boundary - produce a byte-identical content field. The sibling condition two lines down decides the truncated flag, which IS observable and is pinned at both the ordinary and the exact-cap sizes.",

@@ -69,15 +69,17 @@ describe('the read/write split each tool advertises', () => {
 
 describe('the arguments each tool accepts', () => {
     it.each([
-        ['read_page', ['path']],
-        ['write_page', ['path', 'content', 'publish', 'confirm']],
-        ['publish_page', ['path', 'confirm']],
+        ['read_page', ['path', 'demoPackage']],
+        ['write_page', ['path', 'demoPackage', 'content', 'publish', 'confirm']],
+        ['publish_page', ['path', 'demoPackage', 'confirm']],
         ['list_content', ['path', 'limit', 'skip']],
         ['delete_page', ['path', 'confirm']],
         ['read_published_page', ['path']],
     ])('%s takes %s — and no org or site', (tool, fields) => {
         // No org/site argument is the containment control the whole module rests
         // on: an override would reach any DA.live site the user's token can.
+        // `demoPackage` is not one: it names a package, and reaches only the content
+        // source that package declares (contentAuthoringTools-sourceSite.test.ts).
         expect(Object.keys(server().definition(tool).inputSchema ?? {})).toEqual(fields);
     });
 

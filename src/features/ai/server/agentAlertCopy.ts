@@ -45,6 +45,7 @@
  * @module features/ai/server/agentAlertCopy
  */
 
+import { packageSourceSite, sourceSiteWords } from './packageSourceSite';
 import { plain, plainLine, plainLines, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { holderLine } from '@/features/data-installer/holderWords';
 import { type ShownProject, shownClearFor } from '@/features/data-installer/services/demoDataWipe/shownClears';
@@ -188,6 +189,21 @@ function fileLoadChoiceLine(args: unknown): PlainText | undefined {
 }
 
 /**
+ * "Site: skukla/bodea-source, the Bodea demo package's shared content source that new Bodea
+ * projects copy their pages from." for a page call naming `demoPackage`; nothing for one acting
+ * on the open project's storefront.
+ */
+function sourceSiteLine(args: unknown): PlainText | undefined {
+    const id = (args as { demoPackage?: unknown } | null | undefined)?.demoPackage;
+    if (id === undefined) return undefined;
+    const found = packageSourceSite(String(id).trim());
+    // The refusal the call will answer with, so the dialog says which of the three it is.
+    // Each one already names the package.
+    if (!found.ok) return found.error;
+    return plainLine`Site: ${sourceSiteWords(found.source)}.`;
+}
+
+/**
  * The tools that raise a consent dialog, and what each one says.
  *
  * Membership is deliberate: a dialog appears for an operation that CANNOT be
@@ -295,12 +311,14 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         // publish are different decisions, as granting and revoking are for
         // set_site_admin. Not session-grantable: the page's old content is replaced.
         target: ['path', 'publish'],
+        describe: sourceSiteLine,
         sessionGrant: false,
     },
     publish_page: {
         action: plain('Publish a page'),
         consequence: plain("Puts the page's current DA.live content on the live storefront; visitors see it at once."),
         target: ['path'],
+        describe: sourceSiteLine,
         sessionGrant: false,
     },
     forget_added_demo: {

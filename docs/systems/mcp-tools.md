@@ -181,10 +181,10 @@ server IS — transport, lifecycle, scoping, security — is in
 |---|---|---|
 | `delete_page` | **confirm** | Unpublish and delete a page from the current project\ |
 | `list_content` |  | List pages and folders in the current project's DA.live storefront (defaults to |
-| `publish_page` | **confirm** | Preview and publish an existing DA.live page to the live CDN, replacing what visitors see. Requires confirm:true |
-| `read_page` |  | Read a page's DA.live source HTML from the current project's storefront |
+| `publish_page` | **confirm** | Preview and publish an existing DA.live page to the live CDN, replacing what visitors see: the current project's storefront, or with demoPackage that demo package's shared content source. Requires con |
+| `read_page` |  | Read a page's DA.live source HTML from the current project's storefront, or with demoPackage from that demo package's shared content source |
 | `read_published_page` |  | Fetch a page as published on the live CDN (.plain.html) — the way to verify a publish actually landed |
-| `write_page` | **confirm** | Write a page's HTML to the current project's DA.live storefront, replacing what is there; set publish:true to preview+publish it in the same call. Changes the source the live site is built from, so it |
+| `write_page` | **confirm** | Write a page's HTML to the current project's DA.live storefront, or with demoPackage to that demo package's shared content source, replacing what is there; set publish:true to preview+publish it in th |
 
 ## `src/features/ai/server/continueProjectCreationTool.ts`
 

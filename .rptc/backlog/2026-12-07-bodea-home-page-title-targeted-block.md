@@ -36,3 +36,21 @@ so new and reset Bodea storefronts get the title. An existing storefront keeps i
 reset, or until the same block is added to its own `/index`.
 
 A DA.live write is a live write, so this waits for the owner.
+
+## The tool to make the fix (2026-12-08)
+
+`read_page`, `write_page` and `publish_page` take `demoPackage: "bodea"` to act on
+`skukla/bodea-source` instead of the open project (`packageSourceSite.ts`). The fix is three calls:
+`read_page` the source `/`, `write_page` it back with the block added and `publish: true,
+confirm: true`, then check the title on the published source page.
+
+## A second defect on the same page: the catalog link
+
+Seen on a project copied from the source, 2026-12-07: in the `catalog-highlights` block, the
+"Browse full catalog →" link points at `app://-/index.html?hostId=local#`, left behind by an editing
+app. The published source page (checked 2026-12-08) links the same text to `/racks`, the block's
+library example (`/.da/library/blocks/catalog-highlights`) links it to `/racks`, and `/racks` is a
+published category page (200). The site has no all-products page in its sitemap. So the link should
+be `/racks`. Fix it in the same `write_page` call: if the DA.live source carries the `app://` link,
+replace that href with `/racks`; if it already says `/racks`, the bad link came from somewhere else
+and needs a look before writing.

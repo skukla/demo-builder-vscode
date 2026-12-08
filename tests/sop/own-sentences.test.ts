@@ -114,12 +114,15 @@ import {
  * reads the store list before a project exists (`readAccsStoreList`, `storeStructureReader.ts`),
  * handing on whole the same request builder's and discovery's `PlainText` refusals the saved-project
  * read (`readStoreStructure`) answers with.
+ * A fifteenth (2026-12-08, EDS-125): `handedOn` 336 -> 337, no new unmarked sentence: the page
+ * tools' `demoPackage` refusal (`pageTarget`, `contentAuthoringTools.ts`) hands on whole the
+ * `PlainText` sentence `packageSourceSite.ts` writes.
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 336,
+    handedOn: 337,
     callsNotFollowed: 38,
 };
 

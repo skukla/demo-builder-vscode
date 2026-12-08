@@ -514,6 +514,14 @@ refusal). A write WITHOUT `publish` is gated too: it replaces the DA.live source
 live site is built from, and the page's next publish, by anyone, ships it. The dialog
 shows the page and, for `write_page`, the `publish` flag; neither is session-grantable.
 
+`read_page`, `write_page` and `publish_page` also reach a demo package's shared DA.live
+content source, the site new projects of that package copy their pages from (owner,
+2026-12-08). The optional `demoPackage` argument takes a package id and is resolved by
+`packageSourceSite.ts` to the one `contentSource` the package's storefronts declare; an
+unknown id, a package with no source, or one whose storefronts name different sources is
+refused, so no other site can be named. Same calls and gates; the refusal and the answer
+carry `site`, and the dialog adds a line naming the site and saying new projects copy it.
+
 Note the shape of the refusal differs by tool. Most return an error and do
 nothing. `apply_updates` is the one that reports what *would* happen: no
 `confirm` = a read-only "here's what's available". Don't assume the dry-run
