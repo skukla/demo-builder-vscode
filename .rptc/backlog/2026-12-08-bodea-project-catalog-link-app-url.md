@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: active
 ---
 
 # A Bodea project's "Browse full catalog" link points at an app address
@@ -68,3 +68,41 @@ not a code fix.
 
 **Fix for the owner's project, if wanted.** Set that href back to `/racks` with
 `write_page` (the EDS-125 title fix on this page left the link as it was).
+
+**Settled 2026-12-08: the address came from Bodea's shared source, not from Demo
+Builder.** Done, with the owner's yes: the home page link is `/racks` again, written
+and published; the live `index.plain.html` reads `href="/racks"` and no `app://`.
+
+How it was traced (session records on this Mac, and the new tool below):
+
+- A work session on 2026-12-03 read Bodea's source site and found dead desktop-app
+  links in several of its pages: the home page's "Browse full catalog"
+  (`app://-/index.html?hostId=local#`), the hero fragments' "Access Your Portal" and
+  "Watch Demo" (the same address), and the enterprise hero's
+  `vscode-file://vscode-app/get-started` and `.../learn-more`. It repaired all of them
+  in the source the same day, as part of EDS-94; the source's version list shows that
+  save on 2026-12-03 at 18:51 UTC.
+- The owner's project was copied from the source before that repair. On 2026-12-04, just
+  after a reset, an agent read the project's published home page and the address was
+  already there.
+- Where the links first entered the source is not known: the source's oldest saves are
+  from August, and no session record that old survives. Both forms are what a link
+  becomes when HTML is copied out of a desktop app (an `app://` page, or VS Code's own
+  `vscode-file://` webviews), so the pages were most likely authored or pasted through
+  one. Every save in both sites carries the owner's own DA.live sign-in, so the history
+  cannot say whether a save came from Demo Builder, an agent or the editor.
+
+**Still open on the owner's project.** The site still serves the two old hero fragments,
+`/fragments/hero-5` and `/fragments/enterprise-platform-hero`, with the dead buttons;
+the home page's `targeted-block` loads them. They are published but no longer in the
+project's DA.live content, so no copy replaces them. The fix is to copy the two repaired
+fragments from the source into the project and publish them.
+
+**Lead, unchecked: the copy may never bring those fragments.** The `targeted-block` names
+its fragment in plain text under a "Fragments" row. The copy's reference finder
+(`extractInternalReferences` in `daLiveContentReferences.ts`) follows links and `fragment`
+blocks only, so it would not follow these. Check by creating a Bodea project and reading
+whether `/fragments/hero-5` exists in its DA.live content.
+
+**New tool: `read_page_history`** (branch `feature/page-history`). Reads a page's saved
+versions from DA.live, for the project's storefront or a demo package's source.

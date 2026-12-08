@@ -522,6 +522,14 @@ unknown id, a package with no source, or one whose storefronts name different so
 refused, so no other site can be named. Same calls and gates; the refusal and the answer
 carry `site`, and the dialog adds a line naming the site and saying new projects copy it.
 
+`read_page_history` takes the same `path` and `demoPackage` and answers a page's saved
+versions in DA.live (its `versionlist`): when each was saved and by whom, newest first,
+at most 50 with a `total`. It exists to find when and by whom a change entered a page
+(EDS-126). Every save made through Demo Builder carries the SC's own DA.live sign-in, so
+the list cannot say whether a save came from Demo Builder, an agent or the SC in the
+editor. To tell them apart, match each save's time against other records, such as the
+session that made it.
+
 Note the shape of the refusal differs by tool. Most return an error and do
 nothing. `apply_updates` is the one that reports what *would* happen: no
 `confirm` = a read-only "here's what's available". Don't assume the dry-run

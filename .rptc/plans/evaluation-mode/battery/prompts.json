@@ -375,6 +375,14 @@
     "why": "AI-1q tier 1: coverage prompt, drafted from the tool description. Deferred while the DA.live session was expired (unattended runs never sign in); unblocked by the owner re-authenticating 2026-08-27."
   },
   {
+    "id": "page-history",
+    "prompt": "When was my storefront's home page last changed in DA.live, and who saved it?",
+    "expect": [
+      "read_page_history"
+    ],
+    "why": "EDS-126: coverage prompt for the page history tool, drafted from its description."
+  },
+  {
     "id": "skill-diagnose",
     "prompt": "Something is wrong with my demo \u2014 the storefront renders but every product page is empty. Use your diagnose-demo skill to work out where to look first, and tell me the first check it prescribes.",
     "expect": [],

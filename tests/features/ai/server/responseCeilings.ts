@@ -168,6 +168,10 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
         why: 'the page source IS the answer; capped by readSource at MAX_SOURCE_READ_BYTES (30KB)',
     },
     read_published_page: { bytes: 32_000, why: 'same — published body, capped at 30KB' },
+    read_page_history: {
+        bytes: 9_000,
+        why: 'at most 50 saves (MAX_HISTORY_ROWS), each a time and the emails that saved it',
+    },
     write_page: { bytes: 1_000, why: 'write + optional publish outcome' },
     publish_page: { bytes: 1_000, why: 'publish outcome' },
     delete_page: { bytes: 1_000, why: 'delete outcome, or the confirm refusal' },

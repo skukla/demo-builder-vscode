@@ -182,6 +182,7 @@ export interface DaLiveOpsDouble {
     createSource: jest.Mock;
     deleteSource: jest.Mock;
     readSource: jest.Mock;
+    readVersionList: jest.Mock;
 }
 
 export interface HelixDouble {
@@ -236,6 +237,7 @@ export function setupContentAuthoring(): ContentAuthoringDoubles {
             bytes: 28,
             truncated: false,
         })),
+        readVersionList: jest.fn(async () => ({ status: 200, versions: [] })),
     };
     DaLiveContentOperationsMock.mockImplementation(() => ({ sourceOps: daOps }));
 

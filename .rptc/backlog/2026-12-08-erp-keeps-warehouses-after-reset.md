@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: backlog
+status: active
 ---
 
 # An ERP remembers every warehouse it ever received stock for, and a reset keeps it
@@ -28,3 +28,7 @@ check skipped its stock move on 2026-12-08.
 are learned again from stock as it arrives), or the ERP's settings screen can
 remove one, or the warehouse list is worked out from current stock instead of
 remembered. Check which fits the demo ERP's "standard ERP features only" rule.
+
+## Shipped so far
+
+- 2026-12-08  Fix built with the owner's choice (a reset clears the remembered warehouses; the next stock that arrives teaches them again): demo-erp branch fix/reset-forgets-warehouses, 4b32f98, pushed. Full ERP suite green after the screen build. Needs a demo-erp release, then an ERP integration update, with the owner's yes.
