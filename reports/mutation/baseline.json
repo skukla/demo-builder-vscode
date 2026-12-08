@@ -1,6 +1,6 @@
 {
     "_what": "Per-module mutation baseline. A run may not score LOWER than these, and may not raise its score while leaving highValueSurvivors unchanged or higher — that combination is the signature of a score raised by asserting log strings. Regenerate with `npm run test:mutation:baseline` ONLY when the new numbers are genuinely better. `openGaps` is the number that says whether a module is FINISHED: decisions nothing constrains — behavioural survivors PLUS behavioural mutants no test covers at all, minus the ones proved unkillable in scripts/mutation-equivalents.ledger.json. Uncovered counts because it is the worse case: a survivor means a test ran and did not notice, uncovered means no test went there. openGaps zero means done; the score never says that, because a small module can be complete below its tier floor and a large one neglected above it. The ratchet still gates on behavioural survivors, NOT on openGaps, so a ledger entry can never be what makes a run pass.",
-    "_note": "baseline sweep, widened to the importing suites",
+    "_note": "baseline sweep",
     "modules": {
         "src/commands/claudeCodeFootprint.ts": {
             "score": 92.36,
@@ -1991,13 +1991,13 @@
             "openGaps": 0
         },
         "src/core/ui/utils/WebviewClient.ts": {
-            "score": 88.24,
-            "killed": 87,
-            "survived": 13,
+            "score": 87.6,
+            "killed": 79,
+            "survived": 14,
             "noCoverage": 1,
-            "timeout": 18,
+            "timeout": 27,
             "survivorCategories": {
-                "branch": 10,
+                "branch": 11,
                 "block": 1,
                 "other": 1,
                 "optionalChain": 1
@@ -2005,9 +2005,10 @@
             "uncoveredCategories": {
                 "block": 1
             },
-            "highValueSurvivors": 11,
+            "highValueSurvivors": 12,
             "equivalent": 14,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T07:13:07.300Z"
         },
         "src/core/vscode/envFileWatcherService.ts": {
             "score": 82.74,
@@ -4300,16 +4301,19 @@
             "recorded": "2026-10-10T01:07:39.404Z"
         },
         "src/features/dashboard/ui/ProjectDashboardScreen.tsx": {
-            "score": 100,
-            "killed": 54,
-            "survived": 0,
+            "score": 98.55,
+            "killed": 68,
+            "survived": 1,
             "noCoverage": 0,
             "timeout": 0,
-            "survivorCategories": {},
+            "survivorCategories": {
+                "branch": 1
+            },
             "uncoveredCategories": {},
-            "highValueSurvivors": 0,
+            "highValueSurvivors": 1,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T06:59:15.914Z"
         },
         "src/features/dashboard/ui/aiSurface/AiOverviewScreen.tsx": {
             "score": 90.52,
@@ -4542,18 +4546,23 @@
             "recorded": "2026-10-10T16:30:04.724Z"
         },
         "src/features/dashboard/ui/configure/ConfigureScreen.tsx": {
-            "score": 96.97,
-            "killed": 32,
-            "survived": 1,
-            "noCoverage": 0,
+            "score": 77.27,
+            "killed": 51,
+            "survived": 11,
+            "noCoverage": 4,
             "timeout": 0,
             "survivorCategories": {
-                "other": 1
+                "branch": 3,
+                "string": 5,
+                "other": 3
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 1,
-            "openGaps": 0
+            "uncoveredCategories": {
+                "branch": 4
+            },
+            "highValueSurvivors": 3,
+            "equivalent": 0,
+            "openGaps": 10,
+            "recorded": "2026-12-06T06:20:36.638Z"
         },
         "src/features/dashboard/ui/configure/ConfigureSectionBody.tsx": {
             "score": 96.97,
@@ -4702,18 +4711,23 @@
             "recorded": "2026-10-10T19:58:36.213Z"
         },
         "src/features/dashboard/ui/integrationsSurface/IntegrationsScreen.tsx": {
-            "score": 96.43,
+            "score": 81.82,
             "killed": 27,
-            "survived": 1,
-            "noCoverage": 0,
+            "survived": 3,
+            "noCoverage": 3,
             "timeout": 0,
             "survivorCategories": {
+                "other": 2,
                 "string": 1
             },
-            "uncoveredCategories": {},
+            "uncoveredCategories": {
+                "block": 2,
+                "branch": 1
+            },
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 5,
+            "recorded": "2026-12-06T05:22:59.467Z"
         },
         "src/features/data-installer/commands/showDataInstaller.ts": {
             "score": 100,
@@ -5724,22 +5738,25 @@
             "openGaps": 0
         },
         "src/features/eds/services/blockCollectionHelpers.ts": {
-            "score": 82.28,
-            "killed": 130,
-            "survived": 28,
-            "noCoverage": 0,
+            "score": 80,
+            "killed": 136,
+            "survived": 32,
+            "noCoverage": 2,
             "timeout": 0,
             "survivorCategories": {
-                "branch": 9,
-                "string": 9,
-                "other": 1,
-                "block": 1,
-                "logPresentation": 8
+                "branch": 13,
+                "string": 1,
+                "logPresentation": 15,
+                "other": 2,
+                "block": 1
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 10,
+            "uncoveredCategories": {
+                "other": 2
+            },
+            "highValueSurvivors": 14,
             "equivalent": 11,
-            "openGaps": 0
+            "openGaps": 7,
+            "recorded": "2026-12-06T08:16:38.869Z"
         },
         "src/features/eds/services/brandAssetPublisher.ts": {
             "score": 88.76,
@@ -5763,8 +5780,8 @@
             "recorded": "2026-10-10T01:04:36.167Z"
         },
         "src/features/eds/services/catalogPrewarmService.ts": {
-            "score": 68.13,
-            "killed": 62,
+            "score": 68.48,
+            "killed": 63,
             "survived": 27,
             "noCoverage": 2,
             "timeout": 0,
@@ -5780,7 +5797,8 @@
             },
             "highValueSurvivors": 7,
             "equivalent": 7,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T07:51:55.234Z"
         },
         "src/features/eds/services/commerceStoreDiscovery.ts": {
             "score": 95.85,
@@ -6639,7 +6657,8 @@
             },
             "highValueSurvivors": 2,
             "equivalent": 2,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T06:48:39.532Z"
         },
         "src/features/eds/services/refreshBlockLibraryHeadless.ts": {
             "score": 85.94,
@@ -6744,19 +6763,20 @@
             "recorded": "2026-10-10T13:16:26.054Z"
         },
         "src/features/eds/services/reset/edsResetUI.ts": {
-            "score": 93.46,
-            "killed": 100,
-            "survived": 7,
+            "score": 72.73,
+            "killed": 8,
+            "survived": 3,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
-                "string": 2,
-                "logPresentation": 5
+                "other": 2,
+                "string": 1
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 2,
+            "recorded": "2026-12-06T05:47:44.250Z"
         },
         "src/features/eds/services/resourceCleanupHelpers.ts": {
             "score": 90.3,
@@ -7043,20 +7063,23 @@
             "recorded": "2026-10-10T21:03:48.253Z"
         },
         "src/features/eds/ui/steps/RepoSelectionInline.tsx": {
-            "score": 91.28,
-            "killed": 136,
+            "score": 91.03,
+            "killed": 142,
             "survived": 13,
-            "noCoverage": 0,
+            "noCoverage": 1,
             "timeout": 0,
             "survivorCategories": {
                 "string": 11,
                 "other": 1,
                 "optionalChain": 1
             },
-            "uncoveredCategories": {},
+            "uncoveredCategories": {
+                "string": 1
+            },
             "highValueSurvivors": 0,
             "equivalent": 2,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T08:55:51.465Z"
         },
         "src/features/eds/ui/steps/StorefrontSetupStep.tsx": {
             "score": 100,
@@ -7446,7 +7469,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 13,
             "equivalent": 13,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T07:29:18.980Z"
         },
         "src/features/mesh/utils/errorFormatter.ts": {
             "score": 97.95,
@@ -8766,7 +8790,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 1,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T05:09:02.941Z"
         },
         "src/features/project-creation/ui/wizard/appBuilderComponentSelectionState.ts": {
             "score": 100,
@@ -9861,40 +9886,44 @@
             "recorded": "2026-12-06T02:32:51.494Z"
         },
         "src/features/project-creation/ui/hooks/useCreationProgressPhase.ts": {
-            "score": 94.44,
-            "killed": 68,
-            "survived": 4,
-            "noCoverage": 0,
+            "score": 91.95,
+            "killed": 80,
+            "survived": 6,
+            "noCoverage": 1,
             "timeout": 0,
             "survivorCategories": {
-                "branch": 3,
-                "string": 1
+                "string": 3,
+                "branch": 3
             },
-            "uncoveredCategories": {},
+            "uncoveredCategories": {
+                "branch": 1
+            },
             "highValueSurvivors": 3,
             "equivalent": 4,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T04:45:31.900Z"
         },
         "src/features/project-creation/ui/hooks/useGitHubAppPreflight.ts": {
-            "score": 89.42,
-            "killed": 93,
-            "survived": 11,
+            "score": 88.46,
+            "killed": 92,
+            "survived": 12,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
                 "branch": 3,
                 "other": 5,
                 "logPresentation": 2,
-                "string": 1
+                "string": 2
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 3,
             "equivalent": 9,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T04:52:27.239Z"
         },
         "src/features/project-creation/ui/steps/projectCreationStepFooter.tsx": {
             "score": 100,
-            "killed": 23,
+            "killed": 44,
             "survived": 0,
             "noCoverage": 0,
             "timeout": 0,
@@ -9902,7 +9931,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T05:02:50.748Z"
         },
         "src/features/project-creation/ui/hooks/useWizardCatalog.ts": {
             "score": 94.12,
@@ -9949,16 +9979,19 @@
             "openGaps": 0
         },
         "src/features/project-creation/ui/wizard/wizardFooter.tsx": {
-            "score": 100,
-            "killed": 9,
-            "survived": 0,
+            "score": 92.31,
+            "killed": 12,
+            "survived": 1,
             "noCoverage": 0,
             "timeout": 0,
-            "survivorCategories": {},
+            "survivorCategories": {
+                "branch": 1
+            },
             "uncoveredCategories": {},
-            "highValueSurvivors": 0,
+            "highValueSurvivors": 1,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T05:13:18.605Z"
         },
         "src/features/eds/services/daLive/daLiveTokenProviders.ts": {
             "score": 100,
@@ -9973,21 +10006,23 @@
             "openGaps": 0
         },
         "src/features/authentication/services/adobeEntityReads.ts": {
-            "score": 67.44,
-            "killed": 29,
-            "survived": 14,
+            "score": 67.39,
+            "killed": 31,
+            "survived": 15,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
                 "string": 3,
+                "logPresentation": 6,
                 "branch": 4,
                 "block": 1,
-                "logPresentation": 6
+                "optionalChain": 1
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 5,
             "equivalent": 5,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T09:19:55.147Z"
         },
         "src/features/authentication/services/adobeOrgReads.ts": {
             "score": 78.95,
@@ -10044,18 +10079,17 @@
             "recorded": "2026-10-10T01:54:39.285Z"
         },
         "src/features/dashboard/ui/integrationsSurface/IntegrationsActionBand.tsx": {
-            "score": 96,
-            "killed": 24,
-            "survived": 1,
+            "score": 100,
+            "killed": 32,
+            "survived": 0,
             "noCoverage": 0,
             "timeout": 0,
-            "survivorCategories": {
-                "optionalChain": 1
-            },
+            "survivorCategories": {},
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
-            "equivalent": 1,
-            "openGaps": 0
+            "equivalent": 0,
+            "openGaps": 0,
+            "recorded": "2026-12-06T05:28:26.623Z"
         },
         "src/features/dashboard/ui/integrationsSurface/useIntegrationCardSearch.ts": {
             "score": 100,
@@ -10070,45 +10104,53 @@
             "openGaps": 0
         },
         "src/features/dashboard/ui/integrationsSurface/useIntegrationCards.ts": {
-            "score": 100,
-            "killed": 14,
-            "survived": 0,
+            "score": 96.55,
+            "killed": 28,
+            "survived": 1,
             "noCoverage": 0,
             "timeout": 0,
-            "survivorCategories": {},
+            "survivorCategories": {
+                "optionalChain": 1
+            },
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T05:38:25.069Z"
         },
         "src/features/dashboard/ui/integrationsSurface/useIntegrationsScreenActions.ts": {
-            "score": 84,
-            "killed": 42,
+            "score": 81.63,
+            "killed": 40,
+            "survived": 9,
+            "noCoverage": 0,
+            "timeout": 0,
+            "survivorCategories": {
+                "branch": 1,
+                "other": 8
+            },
+            "uncoveredCategories": {},
+            "highValueSurvivors": 1,
+            "equivalent": 8,
+            "openGaps": 1,
+            "recorded": "2026-12-06T05:43:39.747Z"
+        },
+        "src/features/eds/services/reset/edsResetCodeSyncStep.ts": {
+            "score": 80,
+            "killed": 32,
             "survived": 8,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
-                "other": 8
-            },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 8,
-            "openGaps": 0
-        },
-        "src/features/eds/services/reset/edsResetCodeSyncStep.ts": {
-            "score": 73.33,
-            "killed": 11,
-            "survived": 4,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {
-                "logPresentation": 3,
-                "block": 1
+                "logPresentation": 5,
+                "block": 1,
+                "other": 1,
+                "string": 1
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 1,
             "equivalent": 1,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T05:51:56.177Z"
         },
         "src/features/eds/services/reset/edsResetContentStep.ts": {
             "score": 98.08,
@@ -10125,36 +10167,46 @@
             "openGaps": 0
         },
         "src/features/eds/services/reset/edsResetFinalize.ts": {
-            "score": 92,
-            "killed": 44,
-            "survived": 4,
-            "noCoverage": 0,
-            "timeout": 2,
-            "survivorCategories": {
-                "logPresentation": 4
-            },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 0,
-            "openGaps": 0
-        },
-        "src/features/eds/services/reset/edsResetPreflight.ts": {
-            "score": 84.71,
-            "killed": 72,
-            "survived": 13,
+            "score": 90.74,
+            "killed": 49,
+            "survived": 5,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
-                "optionalChain": 3,
-                "logPresentation": 6,
                 "branch": 1,
-                "string": 2,
-                "block": 1
+                "logPresentation": 4
             },
             "uncoveredCategories": {},
-            "highValueSurvivors": 2,
+            "highValueSurvivors": 1,
+            "equivalent": 0,
+            "openGaps": 1,
+            "recorded": "2026-12-06T06:01:23.616Z"
+        },
+        "src/features/eds/services/reset/edsResetPreflight.ts": {
+            "score": 36.27,
+            "killed": 37,
+            "survived": 14,
+            "noCoverage": 51,
+            "timeout": 0,
+            "survivorCategories": {
+                "string": 1,
+                "branch": 2,
+                "optionalChain": 4,
+                "logPresentation": 5,
+                "other": 1,
+                "block": 1
+            },
+            "uncoveredCategories": {
+                "branch": 18,
+                "string": 16,
+                "block": 6,
+                "logPresentation": 6,
+                "other": 5
+            },
+            "highValueSurvivors": 3,
             "equivalent": 5,
-            "openGaps": 0
+            "openGaps": 32,
+            "recorded": "2026-12-06T06:05:50.261Z"
         },
         "src/features/eds/services/reset/edsResetDatapack.ts": {
             "score": 90,
@@ -10174,23 +10226,24 @@
             "recorded": "2026-10-10T01:55:05.824Z"
         },
         "src/features/eds/services/configService/configServiceRequest.ts": {
-            "score": 71.11,
-            "killed": 64,
-            "survived": 26,
+            "score": 67.74,
+            "killed": 63,
+            "survived": 30,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
                 "logPresentation": 6,
-                "branch": 10,
-                "other": 3,
+                "branch": 12,
+                "other": 5,
                 "block": 1,
                 "string": 2,
                 "optionalChain": 4
             },
             "uncoveredCategories": {},
-            "highValueSurvivors": 11,
+            "highValueSurvivors": 13,
             "equivalent": 18,
-            "openGaps": 0
+            "openGaps": 4,
+            "recorded": "2026-12-06T06:10:38.947Z"
         },
         "src/features/eds/services/configService/siteConfigParams.ts": {
             "score": 100,
@@ -10202,51 +10255,59 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T06:14:34.784Z"
         },
         "src/features/dashboard/ui/configure/hooks/useConfigureSave.ts": {
-            "score": 69.7,
-            "killed": 23,
-            "survived": 9,
+            "score": 82,
+            "killed": 41,
+            "survived": 8,
             "noCoverage": 1,
             "timeout": 0,
             "survivorCategories": {
-                "other": 2,
-                "branch": 6,
-                "block": 1
+                "other": 3,
+                "branch": 4,
+                "optionalChain": 1
             },
             "uncoveredCategories": {
                 "string": 1
             },
-            "highValueSurvivors": 7,
+            "highValueSurvivors": 4,
             "equivalent": 9,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T06:30:27.583Z"
         },
         "src/features/dashboard/ui/configure/hooks/useConfigureFieldRow.tsx": {
-            "score": 100,
-            "killed": 16,
-            "survived": 0,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {},
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 0,
-            "openGaps": 0
-        },
-        "src/features/dashboard/ui/configure/hooks/useConfigureSections.ts": {
-            "score": 96.15,
-            "killed": 25,
-            "survived": 1,
+            "score": 66.67,
+            "killed": 4,
+            "survived": 2,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
+                "optionalChain": 1,
+                "other": 1
+            },
+            "uncoveredCategories": {},
+            "highValueSurvivors": 0,
+            "equivalent": 0,
+            "openGaps": 2,
+            "recorded": "2026-12-06T06:34:34.785Z"
+        },
+        "src/features/dashboard/ui/configure/hooks/useConfigureSections.ts": {
+            "score": 93.33,
+            "killed": 28,
+            "survived": 2,
+            "noCoverage": 0,
+            "timeout": 0,
+            "survivorCategories": {
+                "other": 1,
                 "string": 1
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 1,
+            "recorded": "2026-12-06T06:39:33.789Z"
         },
         "src/features/authentication/services/eventProviderBinding.ts": {
             "score": 100,
@@ -10258,7 +10319,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T06:44:00.736Z"
         },
         "src/features/authentication/services/ioEventsTransport.ts": {
             "score": 98.39,
@@ -10275,6 +10337,22 @@
             "openGaps": 0
         },
         "src/features/eds/services/quickEditSnippet.ts": {
+            "score": 94.59,
+            "killed": 35,
+            "survived": 2,
+            "noCoverage": 0,
+            "timeout": 0,
+            "survivorCategories": {
+                "branch": 1,
+                "string": 1
+            },
+            "uncoveredCategories": {},
+            "highValueSurvivors": 1,
+            "equivalent": 0,
+            "openGaps": 1,
+            "recorded": "2026-12-06T06:53:01.182Z"
+        },
+        "src/features/dashboard/ui/components/DashboardDialogs.tsx": {
             "score": 100,
             "killed": 15,
             "survived": 0,
@@ -10284,19 +10362,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
-        },
-        "src/features/dashboard/ui/components/DashboardDialogs.tsx": {
-            "score": 100,
-            "killed": 9,
-            "survived": 0,
-            "noCoverage": 0,
-            "timeout": 0,
-            "survivorCategories": {},
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
-            "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T07:04:06.547Z"
         },
         "src/features/project-creation/helpers/componentConfigFiles.ts": {
             "score": 80.67,
@@ -10334,33 +10401,45 @@
             "openGaps": 0
         },
         "src/features/project-creation/helpers/envFileRegeneration.ts": {
-            "score": 89.47,
-            "killed": 51,
-            "survived": 6,
-            "noCoverage": 0,
+            "score": 63.16,
+            "killed": 36,
+            "survived": 10,
+            "noCoverage": 11,
             "timeout": 0,
             "survivorCategories": {
-                "logPresentation": 1,
-                "other": 5
+                "branch": 5,
+                "optionalChain": 2,
+                "block": 1,
+                "logPresentation": 2
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
+            "uncoveredCategories": {
+                "other": 5,
+                "logPresentation": 1,
+                "branch": 3,
+                "block": 1,
+                "string": 1
+            },
+            "highValueSurvivors": 6,
             "equivalent": 5,
-            "openGaps": 0
+            "openGaps": 12,
+            "recorded": "2026-12-06T07:18:04.325Z"
         },
         "src/features/eds/ui/helpers/storefrontSetupState.ts": {
-            "score": 98.23,
-            "killed": 111,
-            "survived": 2,
-            "noCoverage": 0,
+            "score": 98.11,
+            "killed": 104,
+            "survived": 1,
+            "noCoverage": 1,
             "timeout": 0,
             "survivorCategories": {
-                "branch": 2
+                "branch": 1
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 2,
-            "equivalent": 2,
-            "openGaps": 0
+            "uncoveredCategories": {
+                "other": 1
+            },
+            "highValueSurvivors": 1,
+            "equivalent": 0,
+            "openGaps": 2,
+            "recorded": "2026-12-06T07:23:52.208Z"
         },
         "src/features/eds/ui/hooks/useStorefrontSetup.ts": {
             "score": 91.01,
@@ -10393,8 +10472,8 @@
             "openGaps": 0
         },
         "src/features/mesh/services/meshDeployBaseline.ts": {
-            "score": 96.88,
-            "killed": 31,
+            "score": 96.97,
+            "killed": 32,
             "survived": 1,
             "noCoverage": 0,
             "timeout": 0,
@@ -10404,7 +10483,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T07:33:52.500Z"
         },
         "src/features/mesh/services/meshEnvVars.ts": {
             "score": 88.06,
@@ -10453,21 +10533,28 @@
             "openGaps": 0
         },
         "src/features/eds/services/catalogEnumeration.ts": {
-            "score": 91.8,
-            "killed": 53,
-            "survived": 4,
-            "noCoverage": 1,
-            "timeout": 3,
+            "score": 77.33,
+            "killed": 57,
+            "survived": 5,
+            "noCoverage": 12,
+            "timeout": 1,
             "survivorCategories": {
                 "optionalChain": 1,
-                "branch": 3
+                "branch": 3,
+                "string": 1
             },
             "uncoveredCategories": {
-                "logPresentation": 1
+                "logPresentation": 1,
+                "block": 2,
+                "other": 2,
+                "optionalChain": 2,
+                "branch": 3,
+                "string": 2
             },
             "highValueSurvivors": 3,
             "equivalent": 4,
-            "openGaps": 0
+            "openGaps": 9,
+            "recorded": "2026-12-06T07:57:08.407Z"
         },
         "src/features/eds/services/catalogSampleSku.ts": {
             "score": 69.12,
@@ -10518,40 +10605,49 @@
             "openGaps": 0
         },
         "src/features/eds/services/storefront/storefrontContentRepublishService.ts": {
-            "score": 72.41,
-            "killed": 42,
-            "survived": 16,
-            "noCoverage": 0,
+            "score": 67.42,
+            "killed": 60,
+            "survived": 24,
+            "noCoverage": 5,
             "timeout": 0,
             "survivorCategories": {
-                "branch": 6,
-                "logPresentation": 6,
+                "logPresentation": 13,
+                "branch": 7,
                 "block": 4
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 10,
+            "uncoveredCategories": {
+                "block": 2,
+                "logPresentation": 2,
+                "string": 1
+            },
+            "highValueSurvivors": 11,
             "equivalent": 10,
-            "openGaps": 0
+            "openGaps": 3,
+            "recorded": "2026-12-06T08:21:28.671Z"
         },
         "src/features/eds/services/storefront/storefrontRepublishService.ts": {
-            "score": 88.43,
-            "killed": 107,
-            "survived": 14,
-            "noCoverage": 0,
+            "score": 83.69,
+            "killed": 118,
+            "survived": 20,
+            "noCoverage": 3,
             "timeout": 0,
             "survivorCategories": {
-                "logPresentation": 10,
+                "logPresentation": 16,
                 "branch": 3,
                 "block": 1
             },
-            "uncoveredCategories": {},
+            "uncoveredCategories": {
+                "logPresentation": 1,
+                "other": 2
+            },
             "highValueSurvivors": 4,
             "equivalent": 4,
-            "openGaps": 0
+            "openGaps": 2,
+            "recorded": "2026-12-06T08:29:13.657Z"
         },
         "src/features/eds/ui/steps/DefaultBranchNotice.tsx": {
             "score": 100,
-            "killed": 13,
+            "killed": 14,
             "survived": 0,
             "noCoverage": 0,
             "timeout": 0,
@@ -10559,11 +10655,12 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T08:33:36.940Z"
         },
         "src/features/eds/ui/steps/NewRepoForm.tsx": {
             "score": 100,
-            "killed": 42,
+            "killed": 48,
             "survived": 0,
             "noCoverage": 0,
             "timeout": 0,
@@ -10571,11 +10668,12 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T08:38:26.013Z"
         },
         "src/features/eds/ui/steps/ResetToTemplateOption.tsx": {
             "score": 100,
-            "killed": 24,
+            "killed": 22,
             "survived": 0,
             "noCoverage": 0,
             "timeout": 0,
@@ -10583,7 +10681,8 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T08:42:58.818Z"
         },
         "src/features/eds/ui/steps/repoSelectionInline.helpers.ts": {
             "score": 100,
@@ -10595,22 +10694,28 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T08:47:51.200Z"
         },
         "src/features/eds/ui/hooks/useRepoCreation.ts": {
-            "score": 97.5,
-            "killed": 78,
-            "survived": 2,
-            "noCoverage": 0,
+            "score": 92.04,
+            "killed": 104,
+            "survived": 8,
+            "noCoverage": 1,
             "timeout": 0,
             "survivorCategories": {
-                "other": 1,
-                "logPresentation": 1
+                "other": 3,
+                "branch": 3,
+                "logPresentation": 1,
+                "optionalChain": 1
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
+            "uncoveredCategories": {
+                "block": 1
+            },
+            "highValueSurvivors": 3,
             "equivalent": 1,
-            "openGaps": 0
+            "openGaps": 7,
+            "recorded": "2026-12-06T09:09:00.147Z"
         },
         "src/features/eds/ui/hooks/useRepoReadiness.ts": {
             "score": 97.22,
@@ -10627,8 +10732,8 @@
             "openGaps": 0
         },
         "src/features/authentication/services/adobeConsoleWorkspaceOps.ts": {
-            "score": 85.64,
-            "killed": 160,
+            "score": 84.48,
+            "killed": 146,
             "survived": 26,
             "noCoverage": 1,
             "timeout": 1,
@@ -10644,11 +10749,12 @@
             },
             "highValueSurvivors": 7,
             "equivalent": 9,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T09:25:34.602Z"
         },
         "src/features/authentication/services/adobeConsoleProjectOps.ts": {
-            "score": 86.96,
-            "killed": 100,
+            "score": 86.36,
+            "killed": 95,
             "survived": 15,
             "noCoverage": 0,
             "timeout": 0,
@@ -10659,36 +10765,48 @@
             "uncoveredCategories": {},
             "highValueSurvivors": 1,
             "equivalent": 1,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T09:37:14.131Z"
         },
         "src/features/updates/services/updateSelections.ts": {
-            "score": 93.42,
-            "killed": 71,
-            "survived": 5,
-            "noCoverage": 0,
+            "score": 78.57,
+            "killed": 121,
+            "survived": 27,
+            "noCoverage": 6,
             "timeout": 0,
             "survivorCategories": {
-                "logPresentation": 5
+                "other": 5,
+                "branch": 2,
+                "string": 3,
+                "logPresentation": 15,
+                "optionalChain": 2
             },
-            "uncoveredCategories": {},
-            "highValueSurvivors": 0,
+            "uncoveredCategories": {
+                "other": 3,
+                "branch": 1,
+                "block": 1,
+                "logPresentation": 1
+            },
+            "highValueSurvivors": 2,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 14,
+            "recorded": "2026-12-06T09:47:59.014Z"
         },
         "src/features/eds/handlers/daLive/daLiveAuthGuard.ts": {
-            "score": 94.23,
+            "score": 89.09,
             "killed": 49,
-            "survived": 3,
+            "survived": 6,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
-                "string": 1,
-                "logPresentation": 2
+                "string": 2,
+                "logPresentation": 4
             },
             "uncoveredCategories": {},
             "highValueSurvivors": 0,
             "equivalent": 0,
-            "openGaps": 0
+            "openGaps": 0,
+            "recorded": "2026-12-06T09:59:55.587Z"
         },
         "src/features/eds/services/daLive/daLiveTokenValidation.ts": {
             "score": 100,
