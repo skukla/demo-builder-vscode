@@ -278,7 +278,8 @@
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
             "pdp-loading-skeleton",
-            "modal-links-open"
+            "modal-links-open",
+            "demo-team-tabs-colour"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -334,7 +335,8 @@
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
             "pdp-loading-skeleton",
-            "modal-links-open"
+            "modal-links-open",
+            "demo-team-tabs-colour"
           ],
           "codePatchSource": {
             "owner": "skukla",

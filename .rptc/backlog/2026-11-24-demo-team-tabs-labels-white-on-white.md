@@ -30,3 +30,14 @@ Fix in the library: use a colour the template defines (such as `--color-brand-70
   Lines 47 and 55 are the hover and selected text colours, which fall back to inherited text.
   The library fix, all three lines: `var(--color-brand-1000, var(--color-brand-700))`.
   Nothing to change in this repo; the item waits on the library's owners.
+- 2026-12-08  Owner chose to fix it on our side. Built, not released: a code patch
+  `demo-team-tabs-colour` in the patches repo's `citisignal-b2b` ledger (branch
+  `fix/demo-team-colours`) adds the `--color-brand-700` fallback to line 27 only. A browser
+  render over the template's styles showed hover and selected text already read (dark grey on
+  grey or white), so lines 47 and 55 are left alone. Patches could only touch `.js` files, so
+  both copies of the target rule (the patches repo's validator, this repo's
+  `patchTargetPolicy.ts`) now also accept a `.css` file under `blocks/`; a block's JavaScript
+  can already set any style. CitiSignal lists the patch; Starter gets it from the step that
+  applies every shipped patch wherever its text fits once. Kept out of the `b2b` ledger because
+  the canary storefront has no demo-team blocks. Ships when the patches branch is merged (that
+  publishes a patches release) and an extension release carries this branch.

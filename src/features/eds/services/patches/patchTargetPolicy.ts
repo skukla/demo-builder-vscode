@@ -17,10 +17,13 @@
  * compromise takes the workflow with it too. A check at the point of
  * consumption is the only one that holds.
  *
- * The allowlist matches actual usage rather than anticipated usage: every
- * target across all five live ledgers sits under `blocks/` or `scripts/` and
- * ends in `.js`. A future patch outside that fails loudly through the patch
- * report, and the rule gets widened deliberately.
+ * The allowlist matches actual usage rather than anticipated usage: JavaScript
+ * under `blocks/` or `scripts/`, and a block's own stylesheet under `blocks/`.
+ * The stylesheet was added deliberately (EDS-82, EDS-83: the demo team's tabs
+ * and table use colours the B2B template never defines); a block's JavaScript
+ * can already set any style, so it lets a patch do nothing it could not before.
+ * A future patch outside that fails loudly through the patch report, and the
+ * rule gets widened deliberately.
  *
  * NOTE: the same rule is enforced independently in the `eds-demo-patches` CI
  * validator. That duplication is intentional — CI protects the repo, this
@@ -35,8 +38,12 @@ import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/u
  *  it stops `blocksy/…` from matching `blocks`. */
 const ALLOWED_PREFIXES = ['blocks/', 'scripts/'] as const;
 
-/** Only JavaScript is patched today. */
+/** JavaScript, anywhere under the prefixes. */
 const ALLOWED_EXTENSION = plain('.js');
+
+/** A stylesheet, only under `blocks/` (where each block keeps its own). */
+const STYLESHEET_EXTENSION = plain('.css');
+const STYLESHEET_PREFIX = plain('blocks/');
 
 export interface PatchTargetVerdict {
     allowed: boolean;
@@ -76,8 +83,16 @@ export function checkPatchTarget(target: string): PatchTargetVerdict {
         );
     }
 
+    if (target.endsWith(STYLESHEET_EXTENSION)) {
+        return target.startsWith(STYLESHEET_PREFIX)
+            ? ALLOW
+            : refuse(plainLine`Patch target '${plainName(target)}' is a stylesheet outside ${STYLESHEET_PREFIX}`);
+    }
+
     if (!target.endsWith(ALLOWED_EXTENSION)) {
-        return refuse(plainLine`Patch target '${plainName(target)}' is not a ${ALLOWED_EXTENSION} file`);
+        return refuse(
+            plainLine`Patch target '${plainName(target)}' is not a ${ALLOWED_EXTENSION} file (or a ${STYLESHEET_EXTENSION} file under ${STYLESHEET_PREFIX})`,
+        );
     }
 
     return ALLOW;
