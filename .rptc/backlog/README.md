@@ -261,7 +261,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (115)
+### eds  (116)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -379,6 +379,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-123` | fix | [config.json's analytics section names the template store, not the project's](2026-12-07-config-json-analytics-names-template-store.md) | — | med | built |
 | `EDS-124` | fix | [apply_updates says applied: 0 after it removed a block library](2026-12-07-apply-updates-does-not-count-block-library-removal.md) | — | med | built |
 | `EDS-125` | fix | [The Bodea storefront home page is titled "Targeted Block"](2026-12-07-bodea-home-page-title-targeted-block.md) | — | med | backlog |
+| `EDS-126` | fix | [A Bodea project's "Browse full catalog" link points at an app address](2026-12-08-bodea-project-catalog-link-app-url.md) | — | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (141)
@@ -872,7 +873,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*472 item(s) sit outside the A–G chain.*
+*473 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # The Bodea storefront home page is titled "Targeted Block"
@@ -54,3 +54,7 @@ published category page (200). The site has no all-products page in its sitemap.
 be `/racks`. Fix it in the same `write_page` call: if the DA.live source carries the `app://` link,
 replace that href with `/racks`; if it already says `/racks`, the bad link came from somewhere else
 and needs a look before writing.
+
+## Shipped so far
+
+- 2026-12-08  2026-12-08: bodea-source home page given Title Bodea and published (live title reads Bodea); the owner's project page fixed 2026-12-07. The source's catalog link was already /racks; the bad link on the project copy is EDS-126. Tool merged to develop 46ee1258c.
