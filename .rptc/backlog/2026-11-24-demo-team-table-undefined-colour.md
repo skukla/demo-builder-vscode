@@ -22,3 +22,11 @@ and out of scope.
 ## Shipped so far
 
 - 2026-12-03  Still there at 31ca953, and on the demo team's own site too, which does not define the colour either. Only the striped style is affected. Fix tried in a local copy (--color-neutral-200); in the same message as EDS-82.
+- 2026-12-08  Owner chose to fix it on our side. Built, not released: a code patch
+  `demo-team-table-stripe-colour` in the patches repo's `citisignal-b2b` ledger (branch
+  `fix/demo-team-colours`) adds a `--color-neutral-200` fallback to line 60. A browser render over
+  the template's styles showed the odd rows go from no colour to `#f5f5f5`. It needed the same
+  widening of the patch target rule to `.css` under `blocks/` that EDS-82 made. CitiSignal lists
+  the patch; Starter gets it from the step that applies every shipped patch wherever its text fits
+  once. Ships when the patches branch is merged (that publishes a patches release) and an extension
+  release carries this branch.
