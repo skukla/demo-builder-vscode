@@ -119,7 +119,7 @@ function SidebarApp(): React.ReactElement {
         sendMessage('openAiChat');
     }, []);
 
-    // Handle show prompts picker (Prompts button in AiZone)
+    // Open the Prompt Library (Prompts button in AiZone)
     const handleShowPrompts = useCallback(() => {
         sendMessage('showPrompts');
     }, []);

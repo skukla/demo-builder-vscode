@@ -20,7 +20,6 @@ works, because each file carries a substantial header comment.
 | `ResetAiOnboardingCommand.ts` | Dev-only reset of just the AI onboarding flag. Moved with `ResetAllCommand.ts` for the same reason |
 | `openModernizationAgent.ts` | Opens the AEM Experience Modernization Agent console with a tip about the current project's repo |
 | `refreshBlockLibrary.ts` | Dashboard action, EDS-only — rebuilds the DA.live block list from the storefront's code and pages |
-| `showPromptsPicker.ts` | Prompt QuickPick; dispatches to `openInClaude` (insert) or `openAi` (manage) |
 | `toolsInEveryWindow.ts` | Turns Demo Builder's tools on and off for AI chats in every window (the `registerGlobalMcp` and `unregisterGlobalMcp` ids), and offers it once at start-up |
 
 These modules are not commands but support them:
@@ -53,8 +52,8 @@ Adding one means these edits:
 something dispatches it; miss step 3 and everything works except that nobody can
 find it in the palette, which no test and no build catches.
 
-**Internal commands are deliberately absent from `package.json`.** `navigate`,
-`openAiExperience` and `showPromptsPicker` are invoked programmatically from the
+**Internal commands are deliberately absent from `package.json`.** `navigate`
+and `openAiExperience` are invoked programmatically from the
 sidebar, dashboard and other commands, and a palette entry for them would be noise.
 Omission there is a decision, not an oversight — do not "fix" it.
 
@@ -77,14 +76,13 @@ Single-purpose internal commands back it:
   with no prompt, opening or revealing the Claude Code terminal beside the Project
   Dashboard. Reached from the sidebar's Chat button, `navigate('ai')`, and the
   dashboard AI action.
-- **`demoBuilder.showPromptsPicker`** — "Show Prompts". Always shows the QuickPick,
-  with no state-aware branching: the merged prompt list, pinned first, plus a
-  "Manage prompts…" row. Picking a prompt dispatches `openInClaude` with it;
-  "Manage prompts…" opens the prompt library.
+- **`demoBuilder.openAi`** — the Prompt Library, opened by the sidebar's Prompts
+  button. It is the one place to use a prompt (a card sends it to the chat through
+  `openInClaude`) and to add, edit, pin and delete prompts.
 
-The prompt library (`demoBuilder.openAi`, "Prompt Library") is the single home for
-prompt CRUD, reached on demand rather than being the default AI surface. The chat
-is the default.
+The chat is the default AI surface. A prompt quick pick used to sit in front of the
+library; the owner removed it on 2026-12-08 because a button named Prompts that
+opened a list to insert from, rather than the library, read as misleading.
 
 An earlier state-aware wand-icon dispatcher was retired for these: a two-button
 sidebar makes the library discoverable on the first click instead of hiding it

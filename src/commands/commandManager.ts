@@ -10,7 +10,6 @@ import { RefreshBlockLibraryCommand } from './refreshBlockLibrary';
 import { RepairSiteConfigurationCommand } from './repairSiteConfiguration';
 import { ResetAiOnboardingCommand } from './ResetAiOnboardingCommand';
 import { ResetAllCommand } from './ResetAllCommand';
-import { ShowPromptsPickerCommand } from './showPromptsPicker';
 import { turnOffInEveryWindow, turnOnInEveryWindow } from './toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
@@ -312,18 +311,6 @@ export class CommandManager {
             await openInClaude.execute({ pickPast: true });
         });
 
-        // Show Prompts Picker — single-purpose prompt QuickPick. Replaces the
-        // state-aware AiMenuCommand. Always shows the picker; selection inserts
-        // via openInClaude or routes to the prompt library.
-        const showPromptsPicker = new ShowPromptsPickerCommand(
-            this.context,
-            this.stateManager,
-            this.logger,
-        );
-        this.registerCommand('demoBuilder.showPromptsPicker', async () => {
-            await showPromptsPicker.execute();
-        });
-
         // Open AEM Modernization Agent — launches aemcoder.adobe.io in the
         // browser. Entry point for the Mod Agent workflow described in the
         // scrape-reference-site skill.
@@ -349,8 +336,7 @@ export class CommandManager {
                     break;
                 case 'ai':
                     // Chat-first: open the AI experience directly. The prompt
-                    // manager (openAi) stays reachable via the Prompts picker's
-                    // "Manage prompts…" row.
+                    // library (openAi) is the sidebar's Prompts button.
                     await vscode.commands.executeCommand('demoBuilder.openAiExperience');
                     break;
                 case 'updates':
