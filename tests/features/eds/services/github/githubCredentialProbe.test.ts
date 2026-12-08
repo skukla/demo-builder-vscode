@@ -192,6 +192,34 @@ describe('probeGitHubCredential', () => {
             // The verdict quotes the status AEM reported, never a placeholder.
             expect(result.verdict).toContain('code.status 200');
         });
+
+        it('reads an inner 404 the way the HTTP 404 reads: Code Sync not installed', async () => {
+            routeFetch({
+                user: okUser(),
+                repo: okRepo(true),
+                admin: adminResponse(200, undefined, 404),
+            });
+
+            const result = await probeGitHubCredential(tokenService(TOKEN), REPO, makeLogger());
+
+            expect(result.verdict).toBe(
+                `AEM does not know ${REPO} — AEM Code Sync is most likely not installed on it.`,
+            );
+        });
+
+        it('says AEM cannot serve the code yet for any other inner status, with the number', async () => {
+            routeFetch({
+                user: okUser(),
+                repo: okRepo(true),
+                admin: adminResponse(200, undefined, 400),
+            });
+
+            const result = await probeGitHubCredential(tokenService(TOKEN), REPO, makeLogger());
+
+            expect(result.verdict).not.toMatch(/healthy|should succeed/i);
+            expect(result.verdict).toContain('code.status 400');
+            expect(result.verdict).toMatch(/cannot serve the code/i);
+        });
     });
 
     describe('what it collects', () => {
