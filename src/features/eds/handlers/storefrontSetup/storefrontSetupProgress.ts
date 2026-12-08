@@ -45,6 +45,11 @@ const PHASE_STEP: Partial<Record<StorefrontSetupProgressPhase, string>> = {
     publish: S.publishingPages.label,
 };
 
+/** The step a working phase belongs to, as the progress feed names it. */
+export function stepOfPhase(phase: StorefrontSetupProgressPhase): string | undefined {
+    return PHASE_STEP[phase];
+}
+
 /**
  * Every step a storefront setup will report, in order.
  *

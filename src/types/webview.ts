@@ -364,6 +364,11 @@ export interface CreationPauseNotice extends CreationPause {
     step: string;
     /** The run's own words behind the reason, for the agent only (PL-124). */
     agentDetail?: string;
+    /**
+     * What the agent should do, when it is not "fix the cause yourself": the AEM Code Sync
+     * app only the SC can install (AI-94). Replaces the generic hint of a paused answer.
+     */
+    hint?: string;
 }
 
 export interface FormValidation {

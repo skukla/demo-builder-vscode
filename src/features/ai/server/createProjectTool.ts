@@ -32,6 +32,7 @@ import { getAdobeTarget, runWithAdobeTarget } from './adobeTargetStore';
 import { isOrgMismatchError, orgMismatchResult } from './adobeTools';
 import { untilAgentHearsBack } from './continueProjectCreationTool';
 import { resolvePackage } from './createProjectPackage';
+import { storeListForCreation } from './creationStoreList';
 import { asText, notCreated } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import {
@@ -67,6 +68,7 @@ import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers
 import { companyManagedHandoff, isCompanyManagedLogin } from '@/features/eds/services/github/companyManagedAccount';
 import { mapBackendToEnvironmentType } from '@/features/eds/services/storefrontConfigParams';
 import { probeStoreViewProducts } from '@/features/eds/services/storeViewProducts';
+import { pausedRunEnd } from '@/features/project-creation/handlers/creationAgentPause';
 import { cleanupFailedCreation } from '@/features/project-creation/handlers/creationFailureCleanup';
 import { projectNameProblem } from '@/features/project-creation/handlers/creationNameCheck';
 import { runCreation } from '@/features/project-creation/handlers/creationRun';
@@ -400,7 +402,7 @@ function withSeed(state: ProjectConfigSource, seed: CreationSeed | undefined): P
         selectedBlockLibraries: seed.selectedBlockLibraries ?? state.selectedBlockLibraries,
         customBlockLibraries: seed.customBlockLibraries ?? state.customBlockLibraries,
         datapack: seed.datapack,
-        storeDiscoveryData: seed.storeDiscoveryData,
+        storeDiscoveryData: seed.storeDiscoveryData ?? state.storeDiscoveryData,
     };
 }
 
@@ -408,6 +410,8 @@ function withSeed(state: ProjectConfigSource, seed: CreationSeed | undefined): P
 interface StorefrontPart {
     accsEndpoint?: string;
     edsConfig: ProjectConfigSource['edsConfig'];
+    /** The backend's store list, which config.json's analytics names the store from (EDS-123). */
+    storeList?: ProjectConfigSource['storeDiscoveryData'];
 }
 
 /**
@@ -448,7 +452,7 @@ async function creationConfig(
         selectedAddons: [],
         selectedBlockLibraries: [],
         customBlockLibraries: [],
-        ...(storefront ? { edsConfig: storefront.edsConfig } : {}),
+        ...(storefront ? { edsConfig: storefront.edsConfig, storeDiscoveryData: storefront.storeList } : {}),
     };
     return buildProjectConfig(withSeed(state, args.seed), null, packages);
 }
@@ -566,17 +570,33 @@ function repoChoice(
     }
     return { repoMode: 'new' };
 }
+
+/** An Edge Delivery creation's arguments. */
+type EdsCreateArgs = CreateArgs & {
+    repoName?: string;
+    githubOwner?: string;
+    daLiveOrg?: string;
+    daLiveSite?: string;
+    accsEndpoint?: string;
+    /** The run's stop (F275), held by `runProjectCreation` for setup and creation both. */
+    stopSignal?: AbortSignal;
+};
+
+/** What the storefront setup and the creation after it share. */
+interface EdsRun {
+    args: EdsCreateArgs;
+    adobe: Partial<AdobeContext> | undefined;
+    authUser: { login?: string } | undefined;
+    packages: DemoPackage[];
+    storefront: Storefront;
+    edsConfigInput: StorefrontSetupStartPayload['edsConfig'];
+    capturing: HandlerContext;
+    events: CapturedEvent[];
+}
+
 async function createEds(
     ctx: HandlerContext,
-    args: CreateArgs & {
-        repoName?: string;
-        githubOwner?: string;
-        daLiveOrg?: string;
-        daLiveSite?: string;
-        accsEndpoint?: string;
-        /** The run's stop (F275), held by `runProjectCreation` for setup and creation both. */
-        stopSignal?: AbortSignal;
-    },
+    args: EdsCreateArgs,
     pkg: DemoPackage,
     storefront: Storefront,
     packages: DemoPackage[],
@@ -633,6 +653,19 @@ async function createEds(
         ...bundleSourceOf(args.importedFrom),
     };
 
+    // Setup and creation are ONE run the agent waits on, so a pause during setup answers the
+    // call as a failed step's pause does (F307). Until 2026-12-07 setup ran before that wait, so
+    // the AEM Code Sync app wait answered nothing and the agent's call timed out (AI-94).
+    const run: EdsRun = { args, adobe, authUser: auth.user, packages, storefront, edsConfigInput, capturing, events };
+    const ended = setupThenCreate(run).catch((err: unknown) =>
+        asText({ created: false, error: err instanceof Error ? err.message : String(err) }, knownCause(err)),
+    );
+    return untilAgentHearsBack(capturing, args.projectName, ended);
+}
+
+/** Provision the storefront (captured), then create the project: the run an agent waits on. */
+async function setupThenCreate(run: EdsRun): Promise<ReturnType<typeof asText>> {
+    const { args, adobe, packages, storefront, edsConfigInput, capturing, events } = run;
     // Phase 1: storefront setup (repo + DA.live content + Helix), reusing the
     // wizard's orchestration; progress is captured into `events`. Run under the
     // stored session org context so any `aio` work (mesh) targets the selected
@@ -669,7 +702,7 @@ async function createEds(
         return asText(
             {
                 created: false,
-                ...(accountRefused ? companyManagedHandoff(auth.user?.login) : {}),
+                ...(accountRefused ? companyManagedHandoff(run.authUser?.login) : {}),
                 stage: 'storefront-setup',
                 error,
                 ...(setupRes.agentDetail ? { agentDetail: setupRes.agentDetail } : {}),
@@ -700,8 +733,15 @@ async function createEds(
     const brokenLinks = complete.brokenLinks;
 
     // Phase 2: create the project, with preflight results threaded in.
+    const storeList = await storeListForCreation(capturing, {
+        stackId: args.stackId,
+        accsEndpoint: args.accsEndpoint,
+        orgId: adobe?.org?.id,
+        seeded: args.seed?.storeDiscoveryData,
+    });
     const config = await creationConfig(args, adobe, packages, {
         accsEndpoint: args.accsEndpoint,
+        storeList,
         edsConfig: {
             ...edsConfigInput,
             // Every field the storefront contributes, from the wizard's one list. A
@@ -768,8 +808,7 @@ async function createEds(
             ...args.report,
         });
     })();
-    // A failed step pauses the run; the agent hears "paused" and answers (F307).
-    return untilAgentHearsBack(capturing, args.projectName, ended);
+    return ended;
 }
 
 /**
@@ -852,16 +891,34 @@ export async function runProjectCreation(ctx: HandlerContext, request: CreationR
     // Stoppable for the whole run too: storefront setup and creation join this one stop,
     // so cancel_project_creation reaches either (F275).
     const stop = claimCreationStop(target);
+    // The call can answer "paused" while the run goes on (AI-94): then the tile's mark, the
+    // stop and the switch to the new project all wait for the run's end, not the answer.
+    let runEnd: Promise<unknown> | undefined;
     try {
-        const result = await whileRunning(target, 'creating', () =>
-            resolveAndCreate(building, { ...request, projectName, title }, stop.signal),
-        );
-        // The agent goes on working on what it made: its next tools act on the new project.
-        if (ctx.agentWorkingProject && (await projectExistsAt(ctx, target))) ctx.agentWorkingProject.path = target;
+        const result = await whileRunning(target, 'creating', async () => {
+            const answer = await resolveAndCreate(building, { ...request, projectName, title }, stop.signal);
+            const pausedEnd = pausedRunEnd(projectName);
+            if (pausedEnd) void whileRunning(target, 'creating', () => pausedEnd);
+            runEnd = pausedEnd;
+            return answer;
+        });
+        if (runEnd) {
+            // A project the agent picks while the run waits is its choice: the end leaves it.
+            const before = ctx.agentWorkingProject?.path;
+            void runEnd.then(async () => {
+                if (ctx.agentWorkingProject?.path === before) await workOnWhatItMade(ctx, target);
+            });
+        } else await workOnWhatItMade(ctx, target);
         return result;
     } finally {
-        stop.release();
+        if (runEnd) void runEnd.finally(() => stop.release());
+        else stop.release();
     }
+}
+
+/** The agent goes on working on what it made: its next tools act on the new project. */
+async function workOnWhatItMade(ctx: HandlerContext, target: string): Promise<void> {
+    if (ctx.agentWorkingProject && (await projectExistsAt(ctx, target))) ctx.agentWorkingProject.path = target;
 }
 
 /** Is there a project at this folder now (its manifest loads)? */
@@ -942,7 +999,7 @@ export function registerCreateProjectTool(
             annotations: { readOnlyHint: false, destructiveHint: false },
             title: 'Create Project',
             description:
-                "Create a new Demo Builder project headlessly from a package + stack. The package is a shipped brand id, an added demo's id (added:owner/repo, from list_demo_packages), or a colleague's demo given as link (probed and added first). EDS stacks also provision a GitHub repo + DA.live content. storeScope sets the store codes at creation, as configure_project does. Can pause for the user mid-run (a new repo needs the AEM Code Sync GitHub App, which only they can install): they are prompted in VS Code and the call resumes by itself, up to 30 minutes — tell them, and do not retry while it runs. A step that fails pauses the creation: the call answers paused:true with the step, the reason (with agentDetail, the run's own words, when there are any) and its answers, every step before it done. Fix the cause, then answer with continue_project_creation. An ACCS stack records the session's Adobe organization, as the wizard does: sign in and select_org first. Requires confirm:true",
+                "Create a new Demo Builder project headlessly from a package + stack. The package is a shipped brand id, an added demo's id (added:owner/repo, from list_demo_packages), or a colleague's demo given as link (probed and added first). EDS stacks also provision a GitHub repo + DA.live content. storeScope sets the store codes at creation, as configure_project does. Can pause for the user mid-run (a new repo needs the AEM Code Sync GitHub App, which only they can install): the call answers paused:true at once, naming the repository and the install page, and the run resumes by itself once the app is installed (it waits up to 30 minutes). Tell the user, then answer continue_project_creation with Check Again; do not call create_project again. A step that fails pauses the creation: the call answers paused:true with the step, the reason (with agentDetail, the run's own words, when there are any) and its answers, every step before it done. Fix the cause, then answer with continue_project_creation. An ACCS stack records the session's Adobe organization, as the wizard does: sign in and select_org first. Requires confirm:true",
             inputSchema: {
                 projectName: NEW_PROJECT_NAME,
                 package: z

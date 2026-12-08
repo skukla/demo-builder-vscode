@@ -1875,7 +1875,7 @@
             "anchors": [
                 "if (!params.githubOwner || !params.repoName) {"
             ],
-            "line": 234,
+            "line": 235,
             "mutants": 6,
             "category": "branch",
             "reason": "This whole if is a logger.warn and nothing else. The params object was already built above it and is passed to generateConfigJson unchanged whichever way the condition goes, so forcing it true, forcing it false, flipping the || to &&, dropping either negation or emptying the block all change only whether a warning prints. Distinguishing them would mean asserting warning text, which pins wording rather than behaviour.",
@@ -1888,7 +1888,7 @@
             "anchors": [
                 "if (!params.daLiveOrg || !params.daLiveSite) {"
             ],
-            "line": 239,
+            "line": 240,
             "mutants": 6,
             "category": "branch",
             "reason": "The same shape as the GitHub warning above: the body is one logger.warn, the daLiveOrg and daLiveSite values already sit in the params object built earlier, and generateConfigJson receives them identically whichever way this condition evaluates. Every mutant here \u2014 condition forced either way, || to &&, either negation dropped, block emptied \u2014 moves only a log line.",
@@ -8125,7 +8125,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 263,
+            "line": 265,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing validateToken leaves githubOk unassigned instead of false. Both readings are falsy at the 'if (!githubOk)' below, so the tool returns the same needsAuth:'github' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (225 -> 226): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (226 -> 252): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
@@ -8138,7 +8138,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 281,
+            "line": 283,
             "mutants": 1,
             "category": "block",
             "reason": "Stryker empties the catch, so a throwing isAuthenticated leaves daLiveOk unassigned instead of false. Both readings are falsy at the 'if (!daLiveOk)' below, so the tool returns the same needsAuth:'dalive' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (240 -> 241): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (241 -> 267): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",

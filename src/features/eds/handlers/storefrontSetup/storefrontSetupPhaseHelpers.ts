@@ -13,8 +13,9 @@ import {
     buildUndeterminedAppCheckError,
     formatAdminDiagnostics,
     resolveAppInstallation,
-    waitForAppInstallation,
 } from '../../services/appInstallationResolver';
+import { waitForAppTellingAgent } from './githubAppAgentPause';
+import { stepOfPhase } from './storefrontSetupProgress';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainLine, plainName, PlainError } from '@/core/utils/plainText';
@@ -229,10 +230,15 @@ export async function pauseForGitHubApp(
 ): Promise<StorefrontSetupResult | null> {
     const repo = `${repoInfo.repoOwner}/${repoInfo.repoName}`;
     await context.sendMessage('storefront-setup-github-app-required', payload);
-    const verdict = await waitForAppInstallation(
-        services.githubAppService,
+    // An agent's run also hears it as a pause it can answer (AI-94); the wizard has its dialog.
+    const verdict = await waitForAppTellingAgent(
+        context,
+        services,
         repoInfo,
-        context.logger,
+        {
+            installUrl: payload.installUrl,
+            step: options.stage ?? stepOfPhase(options.phase) ?? OPERATION_STAGES.settingUpRepository.label,
+        },
         { signal: options.signal, probe: options.probe },
     );
     if (verdict === 'aborted') throw new PlainError(plain('Operation cancelled'));

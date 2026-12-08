@@ -7,8 +7,10 @@
 
 import {
     answerPausedCreation,
+    pausedRunEnd,
     untilPausedOrEnded,
 } from '@/features/project-creation/handlers/creationAgentPause';
+import type { CreationPauseNotice } from '@/types/webview';
 import { CHECK_AGAIN, untilDone } from '@/features/project-creation/handlers/creationPause';
 import type { StepFailure } from '@/features/project-creation/services/stepFailure';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
@@ -78,12 +80,93 @@ describe('an agent creation that pauses', () => {
         });
     });
 
+    it('names a paused run\'s end, for a stop held until the run ends; nothing for one not paused', async () => {
+        const { context, ended } = agentRun(1);
+
+        expect(pausedRunEnd('agent-demo')).toBeUndefined();
+        await untilPausedOrEnded(context, 'agent-demo', ended);
+
+        expect(pausedRunEnd('agent-demo')).toBe(ended);
+        await answerPausedCreation('agent-demo', CHECK_AGAIN);
+        expect(pausedRunEnd('agent-demo')).toBeUndefined();
+    });
+
     it('answers with the end when nothing fails, and holds no run afterwards', async () => {
         const { context, ended } = agentRun(0);
 
         await expect(untilPausedOrEnded(context, 'agent-demo', ended)).resolves.toStrictEqual({
             ended: 'created',
         });
+        await expect(answerPausedCreation('agent-demo', CHECK_AGAIN)).resolves.toStrictEqual({
+            error: 'No creation of agent-demo is waiting for an answer.',
+        });
+    });
+});
+
+/**
+ * A pause the run leaves by itself (AI-94): the AEM Code Sync wait resumes once the app is
+ * installed, whether or not the agent has answered. The agent's later answer must still reach
+ * the run: its end, or a pause it has not heard.
+ */
+describe('a pause the run leaves by itself', () => {
+    const APP_PAUSE: CreationPauseNotice = {
+        step: 'Publishing code and settings',
+        reason: plain('The AEM Code Sync GitHub App is not installed.'),
+        actions: [CHECK_AGAIN],
+        canSkip: false,
+    };
+
+    /** A run that announces the app pause, then goes on by itself when `resume` is called. */
+    function selfResumingRun() {
+        const context = createMockHandlerContext();
+        let finish: (value: string) => void = () => undefined;
+        const ended = new Promise<string>((resolve) => {
+            finish = resolve;
+        });
+        const paused = untilPausedOrEnded(context, 'agent-demo', ended);
+        context.sharedState.onCreationPause?.(APP_PAUSE);
+        return { context, ended, paused, finish };
+    }
+
+    it('answers the agent with the end when the run ended before it answered', async () => {
+        const { paused, finish } = selfResumingRun();
+        await expect(paused).resolves.toStrictEqual({ paused: APP_PAUSE });
+
+        finish('created');
+        await new Promise((resolve) => setImmediate(resolve));
+
+        await expect(answerPausedCreation('agent-demo', CHECK_AGAIN)).resolves.toStrictEqual({
+            ended: 'created',
+        });
+        expect(pausedRunEnd('agent-demo')).toBeUndefined();
+    });
+
+    it('answers the agent with a later pause it has not heard, and hands that pause no answer', async () => {
+        const { context, paused, finish } = selfResumingRun();
+        await paused;
+        const later: CreationPauseNotice = { ...APP_PAUSE, step: 'Installing the datapack' };
+        const handed = jest.fn();
+        context.sharedState.creationPauseAnswer = handed;
+        context.sharedState.onCreationPause?.(later);
+
+        await expect(answerPausedCreation('agent-demo', CHECK_AGAIN)).resolves.toStrictEqual({ paused: later });
+        expect(handed).not.toHaveBeenCalled();
+
+        const done = answerPausedCreation('agent-demo', CHECK_AGAIN);
+        expect(handed).toHaveBeenCalledWith(CHECK_AGAIN);
+        finish('created');
+        await expect(done).resolves.toStrictEqual({ ended: 'created' });
+    });
+
+    it("does not answer a new run of the same name with the end of one the agent never came back for", async () => {
+        const old = selfResumingRun();
+        await old.paused;
+        old.finish('cancelled');
+        await new Promise((resolve) => setImmediate(resolve));
+
+        // The agent makes it again; the new run has neither paused nor ended yet.
+        void untilPausedOrEnded(createMockHandlerContext(), 'agent-demo', new Promise<string>(() => undefined));
+
         await expect(answerPausedCreation('agent-demo', CHECK_AGAIN)).resolves.toStrictEqual({
             error: 'No creation of agent-demo is waiting for an answer.',
         });

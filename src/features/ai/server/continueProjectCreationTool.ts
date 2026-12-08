@@ -38,6 +38,7 @@ function pausedResult(projectName: string, pause: CreationPauseNotice): ToolResu
         ...(pause.agentDetail ? { agentDetail: pause.agentDetail } : {}),
         answers: [...pause.actions, ...(pause.canSkip ? [SKIP_STEP] : [])],
         hint:
+            pause.hint ??
             'The creation is waiting, with every step before this one done. Find and fix the ' +
             'cause with the Demo Builder tools, then call continue_project_creation with ' +
             'projectName and one of the answers. cancel_project_creation stops it and removes ' +

@@ -311,7 +311,7 @@ export async function waitForAppInstallation(
  * change an install makes. A 401 or a network blip still does not count — the run
  * is about to build on the answer. Phase 3 re-checks by the code endpoint.
  */
-function statusProbe(
+export function statusProbe(
     githubAppService: Pick<GitHubAppService, 'isAppInstalled'>,
     repoInfo: RepoInfo,
     logger: Logger,

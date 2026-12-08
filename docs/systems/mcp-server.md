@@ -760,6 +760,15 @@ to the run (`creationAgentPause.ts`) and waits for the next pause or the end, an
 `create_project` would. The run's 30-minute limit does not count while it waits.
 `cancel_project_creation` stops a paused run like a running one.
 
+The AEM Code Sync wait answers the same way (AI-94). Storefront setup and the creation step
+are one run the call waits on, so when setup waits for the app on a new repository the call
+answers `paused: true` at once, with a reason naming the repository and the install page, a
+`hint` saying only the SC can install it, and `Check Again` as the answer
+(`githubAppAgentPause.ts`). The wait goes on meanwhile and the run resumes by itself once
+the app is there; `Check Again` checks once at once and answers paused again while the app
+is still missing. Until 2026-12-07 setup ran before that wait, so the call answered nothing
+for the whole wait and the agent's request timed out first. The wizard keeps its install dialog.
+
 ### Creating from an exported file (2026-10-03)
 
 `create_project_from_file` takes an absolute PATH to a file `export_project_settings`
