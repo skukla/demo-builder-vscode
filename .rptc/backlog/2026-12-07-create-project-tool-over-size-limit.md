@@ -1,0 +1,35 @@
+---
+id: AI-95
+kind: chore
+area: ai
+needs: []
+value: med
+status: backlog
+---
+
+# create_project's tool file is twice the size limit
+
+Filed 2026-12-07, from the review of the beta.154 live-run fixes (AI-94, EDS-123).
+
+`src/features/ai/server/createProjectTool.ts` was 1050 lines before those fixes and 1093 after. The
+limit for a handler file is 500. Every create_project fix lands in it, so each one makes it worse:
+AI-94 split the Edge Delivery path into `createEds` and `setupThenCreate`, and EDS-123 added the
+store list read (its logic went to `creationStoreList.ts` so the file grew only by the wiring).
+
+## What is in it
+
+Several jobs that each could be their own module:
+
+- the tool's input schema and description
+- the Adobe context a creation records (`adobeIfDeploying`)
+- the creation config (`creationConfig`, `withSeed`, `mergedConfigs`)
+- the headless path (`createHeadless`)
+- the Edge Delivery path (`createEds`, `setupThenCreate`, `repoChoice`, `seededSetup`)
+- the shared run (`runProjectCreation`, `resolveAndCreate`)
+
+## Suggested split
+
+Use the `decompose-god-file` skill. The Edge Delivery path and the creation config are the two
+largest pieces and have the clearest edges. `createProjectFromFileTool.ts` imports
+`runProjectCreation`, `NEW_PROJECT_NAME`, `parseStoreScope` and `CreationSeed` from this file, so those
+must stay importable from where they are or move with their importers updated.
