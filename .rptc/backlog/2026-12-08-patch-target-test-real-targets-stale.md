@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 ---
 
 # The patch target test's list of real targets is out of date
