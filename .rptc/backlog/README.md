@@ -262,7 +262,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (117)
+### eds  (118)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -380,8 +380,9 @@ each item's own file; what has already landed against an item is in its
 | `EDS-123` | fix | [config.json's analytics section names the template store, not the project's](2026-12-07-config-json-analytics-names-template-store.md) | — | med | built |
 | `EDS-124` | fix | [apply_updates says applied: 0 after it removed a block library](2026-12-07-apply-updates-does-not-count-block-library-removal.md) | — | med | built |
 | `EDS-125` | fix | [The Bodea storefront home page is titled "Targeted Block"](2026-12-07-bodea-home-page-title-targeted-block.md) | — | med | built |
-| `EDS-126` | fix | [A Bodea project's "Browse full catalog" link points at an app address](2026-12-08-bodea-project-catalog-link-app-url.md) | — | med | active |
-| `EDS-127` | fix | [The patch target test's list of real targets is out of date](2026-12-08-patch-target-test-real-targets-stale.md) | — | low | backlog |
+| `EDS-126` | fix | [A Bodea project's "Browse full catalog" link points at an app address](2026-12-08-bodea-project-catalog-link-app-url.md) | — | med | built |
+| `EDS-127` | fix | [The patch target test's list of real targets is out of date](2026-12-08-patch-target-test-real-targets-stale.md) | — | low | built |
+| `EDS-128` | fix | [Targeted-block fragments are not followed by the content copy](2026-12-08-targeted-block-fragments-not-followed.md) | — | low | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (142)
@@ -528,7 +529,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-93` | feature | [Updating an integration and its ERP drops the ERP's raw reason](2026-12-02-pair-update-drops-erp-raw-reason.md) | — | low | backlog |
 | `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `AB-95` | fix | [A project's ERP, integration and mesh keep getting updates after their repository is made again](2026-12-04-update-follows-a-recreated-repository.md) | — | high | built |
-| `AB-96` | fix | [An ERP remembers every warehouse it ever received stock for, and a reset keeps it](2026-12-08-erp-keeps-warehouses-after-reset.md) | — | med | active |
+| `AB-96` | fix | [An ERP remembers every warehouse it ever received stock for, and a reset keeps it](2026-12-08-erp-keeps-warehouses-after-reset.md) | — | med | built |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
 ### data-installer  (40)
@@ -876,7 +877,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*476 item(s) sit outside the A–G chain.*
+*477 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

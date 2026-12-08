@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: active
+status: built
 ---
 
 # A Bodea project's "Browse full catalog" link points at an app address
@@ -106,3 +106,8 @@ whether `/fragments/hero-5` exists in its DA.live content.
 
 **New tool: `read_page_history`** (branch `feature/page-history`). Reads a page's saved
 versions from DA.live, for the project's storefront or a demo package's source.
+
+## Shipped so far
+
+- 2026-12-08  Owner's yes: the two stale fragments (hero-5, enterprise-platform-hero) on the owner's Bodea project were replaced with the repaired source pages and published; the live pages carry no app:// or vscode-file links. Open: whether new Bodea projects get /fragments at all.
+- 2026-12-08  New Bodea projects do get /fragments: the copy lists the whole source site through DA.live's list API. Only the index fallback would drop them; filed as EDS-128.
