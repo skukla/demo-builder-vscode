@@ -10,6 +10,12 @@
  * from that window, and reads Commerce for anything else. The window is the project's, and:
  *
  * - any write to Commerce through a client of the same project throws it away;
+ * - so does any other write this extension sent since the check, to Commerce or to an App Builder
+ *   action (`storeWrites.ts` counts both): an agent's `write_commerce_rest`, an ERP fill. A write
+ *   while a check is still reading starts the check a new window too. Live, 2026-12-09 (DI-41):
+ *   a check, a reinstall that sent nothing, then a company and its customers made with
+ *   `write_commerce_rest`; the uninstall's question read the website's customers from the check,
+ *   found the new ones in none of them, and left the company out;
  * - it lasts `CACHE_TTL.MEDIUM` from the check, then the next reader reads Commerce again;
  * - a read that failed is not kept.
  *
@@ -27,6 +33,7 @@
  */
 
 import { type CacheEntry, createCacheEntry, isExpired } from '@/core/cache/cacheUtils';
+import { storeWriteCount } from '@/core/utils/storeWrites';
 import { CACHE_TTL } from '@/core/utils/timeoutConfig';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 
@@ -41,23 +48,25 @@ interface Client {
 /** One check's answers, by path. */
 interface Window {
     at: number;
+    /** How many writes the extension had sent to Commerce when the check began (`storeWrites.ts`). */
+    writes: number;
     reads: Map<string, Promise<unknown>>;
 }
 
 const windows = new Map<string, CacheEntry<Window>>();
 
-/** The project's window while it lasts. */
+/** The project's window while it lasts and nothing has been written to Commerce since it began. */
 function liveWindow(key: string): Window | undefined {
     const entry = windows.get(key);
     if (!entry) return undefined;
-    if (!isExpired(entry)) return entry.value;
+    if (!isExpired(entry) && entry.value.writes === storeWriteCount()) return entry.value;
     windows.delete(key);
     return undefined;
 }
 
 /** A new window for the project, in place of any before it. */
 function open(key: string): Window {
-    const window: Window = { at: Date.now(), reads: new Map() };
+    const window: Window = { at: Date.now(), writes: storeWriteCount(), reads: new Map() };
     windows.set(key, createCacheEntry(window, CACHE_TTL.MEDIUM));
     return window;
 }

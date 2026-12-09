@@ -983,3 +983,23 @@ Use case: an SC removes an API Mesh that Adobe refuses to delete, and must not b
 2. Remove a project whose mesh is already gone in Adobe. Expect it treated as removed.
 
 **Result:**
+
+#### 19.6 Uninstall names a company added right after a changes check (DI-41)
+
+Added 2026-12-09. The cause, found in code: the changes check keeps what it read for five minutes, for
+the save and uninstall after it. A write made with `write_commerce_rest` did not throw that away, so the
+uninstall judged the new company against the customer list the check read before its customers
+existed. Any write the extension sends to Commerce now throws it away.
+
+Use case: the same as 11.10, in the order that failed. On the empty test website only, with a private
+copy of the B2B datapack.
+
+1. `install_datapack`, then `preview_datapack_changes` with `added: true`, then `install_datapack` again
+   (nothing sent).
+2. Within five minutes, do 11.10 step 3 with `write_commerce_rest`.
+3. `uninstall_datapack` with `confirm: true` and no `added`. Expect `ADDED_NEED_ANSWER` naming
+   "Company: <name> (2 customers)" and the product, and no "reusing what the changes check read" line in
+   Debug Logs for it.
+4. Finish as 11.10 steps 5 to 7. Expect the website back to its start.
+
+**Result:**

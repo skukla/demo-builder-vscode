@@ -5,6 +5,7 @@
  */
 
 import { forgetReadWindows, throughReadWindow } from '@/features/data-installer/services/commerceReadWindow';
+import { noteStoreWrite } from '@/core/utils/storeWrites';
 import { CACHE_TTL } from '@/core/utils/timeoutConfig';
 
 const PROJECT = '/projects/luma';
@@ -79,6 +80,43 @@ describe('when Commerce may have changed, it reads Commerce again', () => {
         await reuse.get('categories/12');
 
         expect(store.get).toHaveBeenCalledTimes(2);
+    });
+
+    // DI-41, live 2026-12-09: a changes check, a reinstall that sent nothing, then a company and its
+    // customers made with write_commerce_rest. The uninstall's question read the website's customers
+    // from the check, found the company's new customers in none of them, and left the company out.
+    it('after a write the extension sent to Commerce some other way (write_commerce_rest)', async () => {
+        const store = commerce();
+        await throughReadWindow(PROJECT, 'remember', store).get('customers/search');
+
+        noteStoreWrite();
+        await throughReadWindow(PROJECT, 'reuse', store).get('customers/search');
+
+        expect(store.get).toHaveBeenCalledTimes(2);
+    });
+
+    it('after a write while the check is still reading: the check starts again from there', async () => {
+        const store = commerce();
+        const check = throughReadWindow(PROJECT, 'remember', store);
+        await check.get('customers/search');
+
+        noteStoreWrite();
+        await check.get('categories/12');
+        const reuse = throughReadWindow(PROJECT, 'reuse', store);
+        await reuse.get('customers/search');
+        await reuse.get('categories/12');
+
+        expect(store.get.mock.calls.map(([path]) => path)).toEqual(['customers/search', 'categories/12', 'customers/search']);
+    });
+
+    it('CONTROL: with no write since the check, reuses it', async () => {
+        const store = commerce();
+        noteStoreWrite();
+        await throughReadWindow(PROJECT, 'remember', store).get('customers/search');
+
+        await throughReadWindow(PROJECT, 'reuse', store).get('customers/search');
+
+        expect(store.get).toHaveBeenCalledTimes(1);
     });
 
     it('once the window has passed', async () => {
