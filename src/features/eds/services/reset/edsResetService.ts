@@ -164,7 +164,13 @@ export async function executeEdsReset(
         }
 
         // Step 1: Reset repo to template
-        const repoResetResult = await resetRepoToTemplate(params, context, githubFileOps, report);
+        const repoResetResult = await resetRepoToTemplate(
+            params,
+            context,
+            githubFileOps,
+            report,
+            daLiveContentOps.sourceOps,
+        );
         filesReset = repoResetResult.filesReset;
 
         // Steps 4-5: Sync code to CDN + configure permissions

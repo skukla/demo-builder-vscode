@@ -39,7 +39,10 @@
  *
  * So a stub is written only for an area the content source serves no sheet for:
  * {@link placeholderStubPathsFor} asks the source, and creation and reset both
- * take their list from it. And where the template already ships a label file for
+ * take their list from it. A reset that keeps the current content because the source
+ * cannot be reached asks the project's own DA.live content instead
+ * ({@link placeholderStubPathsFromOwnContent}). And where
+ * the template already ships a label file for
  * such an area, its labels are kept rather than stubbed ({@link placeholderLabelFiles}).
  *
  * @module features/eds/services/placeholderStubs
@@ -47,7 +50,7 @@
 
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import { contentSiteBaseUrl, probePaths } from './sitePathProbe';
-import type { GitHubTreeInput } from './types';
+import type { DaLiveEntry, GitHubTreeInput } from './types';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -229,6 +232,42 @@ export async function placeholderStubPathsFor(
     const webPath = (sheetPath: string): string => `/${sheetPath}.json`;
     const { served } = await probePaths(contentSiteBaseUrl(source), PLACEHOLDER_STUB_PATHS.map(webPath));
     return PLACEHOLDER_STUB_PATHS.filter((sheetPath) => !served.includes(webPath(sheetPath)));
+}
+
+/** Reads a folder of the project's own DA.live content. */
+export interface OwnContentReader {
+    listDirectory(org: string, site: string, path: string): Promise<DaLiveEntry[]>;
+}
+
+/**
+ * Which areas get a stub, on a reset that keeps the project's current content because its
+ * source cannot be reached (EDS-40).
+ *
+ * Asking that source, {@link placeholderStubPathsFor} would stub every area and hide the
+ * label sheets copied earlier. The storefront's own site cannot answer either: it serves
+ * last run's stubs. So the content the reset keeps decides, read with one listing of its
+ * `placeholders` folder: an area with a sheet there gets no stub.
+ *
+ * The candidate areas are still {@link PLACEHOLDER_STUB_PATHS}: the listing says which
+ * sheets the content has, not which ones the storefront's code asks for.
+ *
+ * @param daLive - reads the project's own DA.live content
+ * @param own - the project's own DA.live org and site
+ * @returns the areas to stub, in list order; every area when the listing fails
+ */
+export async function placeholderStubPathsFromOwnContent(
+    daLive: OwnContentReader,
+    own: { org: string; site: string },
+    logger: Logger,
+): Promise<string[]> {
+    try {
+        const entries = await daLive.listDirectory(own.org, own.site, '/placeholders');
+        const sheets = new Set(entries.filter((e) => e.ext === 'json').map((e) => `placeholders/${e.name}`));
+        return PLACEHOLDER_STUB_PATHS.filter((sheetPath) => !sheets.has(sheetPath));
+    } catch (error) {
+        logger.warn(`[Placeholders] Could not read the label sheets in the content: ${(error as Error).message}`);
+        return [...PLACEHOLDER_STUB_PATHS];
+    }
 }
 
 /** Reset path: add the label files to the bulk-reset file-override map. */

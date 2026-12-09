@@ -6,7 +6,7 @@
  * answers with fixes that fit, so a write would have something to write.
  */
 
-import { buildParams, installDefaults, resetRepoToTemplate } from './edsResetRepoHelper.testUtils';
+import { buildParams, emptyOwnContent, installDefaults, resetRepoToTemplate } from './edsResetRepoHelper.testUtils';
 import type { CodePatch } from '@/features/eds/services/patches/codePatchRegistry';
 import { fetchExternalPatches } from '@/features/eds/services/patches/externalPatchFetcher';
 import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
@@ -48,7 +48,8 @@ async function reset(demo: ReturnType<typeof makeAddedDemo>) {
         project: createMockProject({ name: 'p', path: '/p', selectedBlockLibraries: [], demo }),
     });
     const context = createMockHandlerContext({ logger: createMockLogger() });
-    const result = await resetRepoToTemplate(params, context, ops as unknown as GitHubFileOperations, jest.fn());
+    const fileOps = ops as unknown as GitHubFileOperations;
+    const result = await resetRepoToTemplate(params, context, fileOps, jest.fn(), emptyOwnContent());
     return { ops, result };
 }
 

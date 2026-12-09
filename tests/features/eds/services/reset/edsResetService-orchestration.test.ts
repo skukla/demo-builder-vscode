@@ -133,15 +133,17 @@ describe('executeEdsReset - storefront name migration', () => {
 // =============================================================================
 
 describe('executeEdsReset - repo, code sync and permissions', () => {
-    it('resets the repo with the params, the context and the GitHub file ops', async () => {
+    it('resets the repo with the params, the context, the GitHub file ops and the own content', async () => {
         const { params, context } = await runReset();
 
         const { fileOperations } = getGitHubServices(context.context.secrets);
+        // The own DA.live content: a reset that keeps it reads its label sheets (EDS-40).
         expect(mockResetRepoToTemplate).toHaveBeenCalledWith(
             params,
             context,
             fileOperations,
-            expect.any(Function)
+            expect.any(Function),
+            expect.objectContaining({ listDirectory: expect.any(Function) }),
         );
     });
 
