@@ -12,7 +12,7 @@ import { captureB2b } from '@/features/data-installer/services/demoBuilderEngine
 import type { CreatedObject } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { productLookups } from '@/features/data-installer/services/demoBuilderEngine/productLookups';
 import { CATALOG_14, COMPANY_21, CREATE_COMPANY_QUERY, CUSTOMER_44, GROUP_19, TEST_PASSWORD } from '../../../../helpers/commerceB2bFixtures';
-import { fakeContext, page } from './demoBuilderEngine.testUtils';
+import { by, fakeContext, page } from './demoBuilderEngine.testUtils';
 
 const PUBLIC = { id: 1, name: 'Default (General)', customer_group_id: 1, type: 1 };
 const RECORD: CreatedObject[] = [
@@ -38,6 +38,9 @@ function store(): Record<string, unknown> {
         'sharedCatalog/1/products': ['vrrack'],
         'categories/41': { id: 41, name: 'Racks', custom_attributes: [{ attribute_code: 'url_key', value: 'racks' }] },
         'categories/77': { id: 77, name: 'Theirs', custom_attributes: [{ attribute_code: 'url_key', value: 'theirs' }] },
+        // Each key one category holds, so each is saved as its url key (DI-9).
+        [page('categories/list', by('url_key', 'racks'))]: { items: [{ id: 41, path: '1/2/41' }], total_count: 1 },
+        [page('categories/list', by('url_key', 'theirs'))]: { items: [{ id: 77, path: '1/2/77' }], total_count: 1 },
         [page('customers/search', filterBy('email', 'buyer@example.com'))]: { items: [CUSTOMER_44] },
     };
 }
@@ -89,6 +92,26 @@ describe('captureB2b', () => {
             catalogs: [
                 { name: 'Default (General)', products: [{ sku: 'vrrack' }] },
                 { name: 'Example Studios', products: [{ sku: 'vrrack' }] },
+            ],
+        });
+    });
+
+    // DI-9: a category whose url key another one under its root shares is saved by its url path,
+    // and is still one of the categories the capture took.
+    it('keeps a catalog category saved by its url path', async () => {
+        const ctx = await fakeContext({
+            ...store(),
+            'categories/40': { id: 40, name: 'Servers and Racks', path: '1/2/40', custom_attributes: [{ attribute_code: 'url_key', value: 'servers' }] },
+            'categories/41': { id: 41, name: 'Racks', path: '1/2/40/41', custom_attributes: [{ attribute_code: 'url_key', value: 'racks' }] },
+            [page('categories/list', by('url_key', 'racks'))]: { items: [{ id: 41, path: '1/2/40/41' }, { id: 45, path: '1/2/45' }], total_count: 2 },
+        });
+
+        const items = await captureB2b(ctx, productLookups(ctx), RECORD, INSTALLED, CATALOG);
+
+        expect(items.b2b_shared_catalog_categories).toEqual({
+            catalogs: [
+                { name: 'Default (General)', categories: [{ id: 'servers/racks' }] },
+                { name: 'Example Studios', categories: [{ id: 'servers/racks' }] },
             ],
         });
     });

@@ -80,6 +80,64 @@ describe('toInstallerForm', () => {
         );
     });
 
+    // DI-9: a key two categories share is saved as the category's url path. The Data Installer
+    // finds a category by its url key alone, so the path goes back to the key it ends in.
+    describe('a category saved by its url path', () => {
+        const PRODUCT = {
+            product: {
+                sku: 'vrrack',
+                custom_attributes: [{ attribute_code: 'category_ids', value: ['products/racks/racks', 'cables'] }],
+                extension_attributes: { category_links: [{ position: 0, category_id: '/racks' }] },
+            },
+        };
+        const RULE = {
+            rule: {
+                name: 'Racks',
+                condition: {
+                    condition_type: 'Magento\\SalesRule\\Model\\Rule\\Condition\\Combine',
+                    conditions: [{
+                        condition_type: 'Magento\\SalesRule\\Model\\Rule\\Condition\\Product',
+                        attribute_name: 'category_ids',
+                        value: 'products/racks/racks,cables',
+                    }],
+                },
+            },
+        };
+        const CATALOG = { catalogs: [{ name: 'Partners', categories: [{ id: 'products/racks' }, { id: 'cables' }] }] };
+
+        it("goes as the url key it ends in, in products, cart rules and catalogs, saying so", () => {
+            const form = toInstallerForm(pack([
+                { dataType: 'products', records: [PRODUCT] },
+                { dataType: 'cart_rules', records: [RULE] },
+                { dataType: 'b2b_shared_catalog_categories', records: CATALOG },
+            ]));
+
+            const [products, rules, catalogs] = form.pack.items.map((item) => item.records);
+            expect(products).toEqual([{
+                product: {
+                    ...PRODUCT.product,
+                    custom_attributes: [{ attribute_code: 'category_ids', value: ['racks', 'cables'] }],
+                    extension_attributes: { category_links: [{ position: 0, category_id: 'racks' }] },
+                },
+            }]);
+            expect(JSON.stringify(rules)).toContain('"value":"racks,cables"');
+            expect(catalogs).toEqual({ catalogs: [{ name: 'Partners', categories: [{ id: 'racks' }, { id: 'cables' }] }] });
+            expect(form.changes).toEqual([
+                // Four url paths: the product's two lists name its links separately, so each is counted.
+                '4 category url paths go as the url keys they end in, the only key the Data Installer finds a category by: where two categories share a key, it uses the first it finds.',
+            ]);
+        });
+
+        it('CONTROL: leaves plain url keys as they are, and says nothing', () => {
+            const plain = [{ product: { sku: 'cable', custom_attributes: [{ attribute_code: 'category_ids', value: ['cables'] }] } }];
+
+            const form = toInstallerForm(pack([{ dataType: 'products', records: plain }]));
+
+            expect(form.pack.items[0].records).toEqual(plain);
+            expect(form.changes).toStrictEqual([]);
+        });
+    });
+
     it('changes nothing else in the pack', () => {
         const categories = {
             dataType: 'categories',

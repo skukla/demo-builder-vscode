@@ -33,6 +33,7 @@ import { rowTakesOptions } from './attributeInputs';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, addMissingOptions, parseAttributeRows } from './attributesKind';
 import { CUSTOMER_KIND } from './b2bKeys';
 import { updateCartRule } from './cartRulesKind';
+import { storeCopyFingerprint } from './categoryUrlPaths';
 import { updateCompany } from './companiesKind';
 import { comparedObjects, namedAsAdmin, withCompanyAdmins } from './companyAdmins';
 import { updateCoupon } from './couponsKind';
@@ -52,15 +53,7 @@ import { type KeptContainer, decideRemovals } from './removers';
 import { counted } from './rowCount';
 import { READABLE_KINDS, packKindIn, packRowsOf, packedFingerprint, readCopies, rowsByKey } from './storeCopies';
 import { type OwnedChange, decideOwnedChange } from '@/core/utils/ownedChange';
-import {
-    PlainError,
-    plain,
-    plainAnd,
-    plainJoin,
-    plainLine,
-    plainName,
-    type PlainText,
-} from '@/core/utils/plainText';
+import { PlainError, plain, plainAnd, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** What becomes of one recorded object. `create` from the rule means the SC deleted it. */
 export interface PlannedObject {
@@ -144,7 +137,7 @@ async function planKind(ctx: KindContext, kind: string, recorded: CreatedObject[
     const planned = objects.map((object): PlannedObject => {
         const row = object.key === undefined ? undefined : rows.get(object.key);
         const copy = copies.get(object.id);
-        const current = copy === undefined ? undefined : fingerprintRow(copy);
+        const current = copy === undefined ? undefined : storeCopyFingerprint(kind, object.fingerprint, copy);
         const asAdmin = row !== undefined && !own.has(object.key ?? '') && namedAsAdmin(row, copy);
         const refreshed = refreshedOf(kind, object, current, row);
         const fresh = refreshed ? { refreshed } : {};

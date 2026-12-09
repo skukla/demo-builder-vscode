@@ -9,7 +9,7 @@
  * `CategoryInterface`, not a recorded answer.
  */
 
-import { ambiguousKeysLine, productLookups } from '@/features/data-installer/services/demoBuilderEngine/productLookups';
+import { ambiguousKeysLine, plainUrlKey, productLookups } from '@/features/data-installer/services/demoBuilderEngine/productLookups';
 import { by, fakeContext, page } from './demoBuilderEngine.testUtils';
 
 const SETS = { [page('products/attribute-sets/sets/list')]: { items: [{ attribute_set_id: 4, attribute_set_name: 'Default' }, { attribute_set_id: 12, attribute_set_name: 'Bodea Racks' }], total_count: 2 } };
@@ -34,6 +34,7 @@ describe('productLookups, both directions', () => {
     it('turns a category id back into its url key', async () => {
         const ctx = await fakeContext({
             'categories/41': { id: 41, name: 'Racks', parent_id: 2, path: '1/2/41', custom_attributes: [{ attribute_code: 'url_key', value: 'racks' }] },
+            [page('categories/list', by('url_key', 'racks'))]: { items: [{ id: 41, path: '1/2/41' }], total_count: 1 },
         });
 
         await expect(productLookups(ctx).categoryUrlKey('41')).resolves.toBe('racks');
@@ -125,6 +126,87 @@ describe('a url key two categories share', () => {
         );
         expect(ambiguousKeysLine(new Map())).toBeUndefined();
         expect(ambiguousKeysLine(undefined)).toBeUndefined();
+    });
+});
+
+/**
+ * DI-9, the save half (owner, 3 December 2026): a key two categories under one root share is saved
+ * as the category's url path, the url keys from below the root down to it, and the install finds
+ * the category whose url path that is. A key only one category holds is saved as it always was.
+ */
+describe('a shared url key saved as the url path', () => {
+    const urlKey = (value: string) => [{ attribute_code: 'url_key', value }];
+    const PRODUCTS = { id: 39, name: 'Products', parent_id: 2, path: '1/2/39', custom_attributes: urlKey('products') };
+    const SERVERS = { id: 40, name: 'Servers and Racks', parent_id: 39, path: '1/2/39/40', custom_attributes: urlKey('racks') };
+    const RACKS = { id: 41, name: 'Racks', parent_id: 40, path: '1/2/39/40/41', custom_attributes: urlKey('racks') };
+    const CABLES = { id: 42, name: 'Cables', parent_id: 39, path: '1/2/39/42', custom_attributes: urlKey('cables') };
+    const listed = (c: { id: number; name: string; path: string }) => ({ id: c.id, name: c.name, path: c.path });
+    const store = (racks: Array<{ id: number; name: string; path: string }>) => ({
+        'categories/39': PRODUCTS,
+        'categories/40': SERVERS,
+        'categories/41': RACKS,
+        'categories/42': CABLES,
+        [page('categories/list', by('url_key', 'racks'))]: { items: racks, total_count: racks.length },
+        [page('categories/list', by('url_key', 'cables'))]: { items: [listed(CABLES)], total_count: 1 },
+    });
+
+    it('saves each category sharing the key by its url path', async () => {
+        const lk = productLookups(await fakeContext(store([listed(SERVERS), listed(RACKS)])));
+
+        await expect(lk.categoryUrlKey(40)).resolves.toBe('products/racks');
+        await expect(lk.categoryUrlKey(41)).resolves.toBe('products/racks/racks');
+    });
+
+    it('saves a key one category holds as the url key — control', async () => {
+        const lk = productLookups(await fakeContext(store([listed(SERVERS), listed(RACKS)])));
+
+        await expect(lk.categoryUrlKey(42)).resolves.toBe('cables');
+    });
+
+    it('saves the url key when the other holder is under another root', async () => {
+        const elsewhere = { id: 90, name: 'Racks', path: '1/80/90' };
+        const lk = productLookups(await fakeContext(store([listed(RACKS), elsewhere])));
+
+        await expect(lk.categoryUrlKey(41)).resolves.toBe('racks');
+    });
+
+    it('installs a url path into the category it names, with nothing recorded as ambiguous', async () => {
+        const ctx = await fakeContext(store([listed(SERVERS), listed(RACKS)]));
+        const lk = productLookups(ctx);
+
+        await expect(lk.categoryId('products/racks/racks')).resolves.toBe('41');
+        await expect(lk.categoryId('products/racks')).resolves.toBe('40');
+        expect(ctx.session.ambiguousCategoryKeys).toBeUndefined();
+    });
+
+    it('installs a url path as its url key, saying so, when no category has that path', async () => {
+        const ctx = await fakeContext(store([listed(SERVERS), listed(RACKS)]));
+
+        await expect(productLookups(ctx).categoryId('hardware/racks')).resolves.toBe('40');
+        expect(ctx.session.ambiguousCategoryKeys?.get('hardware/racks')?.chosen).toBe('Servers and Racks');
+    });
+
+    it('writes a category straight under the root with a leading slash, and installs it back', async () => {
+        const top = { id: 50, name: 'Racks', parent_id: 2, path: '1/2/50', custom_attributes: urlKey('racks') };
+        const child = { id: 51, name: 'Racks', parent_id: 50, path: '1/2/50/51', custom_attributes: urlKey('racks') };
+        const ctx = await fakeContext({
+            'categories/50': top,
+            'categories/51': child,
+            [page('categories/list', by('url_key', 'racks'))]: { items: [listed(top), listed(child)], total_count: 2 },
+        });
+        const lk = productLookups(ctx);
+
+        await expect(lk.categoryUrlKey(50)).resolves.toBe('/racks');
+        await expect(lk.categoryUrlKey(51)).resolves.toBe('racks/racks');
+        await expect(lk.categoryId('/racks')).resolves.toBe('50');
+        await expect(lk.categoryId('racks/racks')).resolves.toBe('51');
+        expect(ctx.session.ambiguousCategoryKeys).toBeUndefined();
+    });
+
+    it('turns a url path back into its url key, and leaves a url key as it is', () => {
+        expect(plainUrlKey('/racks')).toBe('racks');
+        expect(plainUrlKey('products/racks/racks')).toBe('racks');
+        expect(plainUrlKey('cables')).toBe('cables');
     });
 });
 

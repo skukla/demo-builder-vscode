@@ -21,7 +21,7 @@ import {
 } from '@/features/data-installer/services/demoBuilderEngine/packForm';
 import { productLookups } from '@/features/data-installer/services/demoBuilderEngine/productLookups';
 import type { CommerceBundleOption, CommerceCustomOption, CommerceProduct, CommerceProductAttribute } from '@/types/commerceWire';
-import { fakeContext, page } from './demoBuilderEngine.testUtils';
+import { by, fakeContext, page } from './demoBuilderEngine.testUtils';
 
 const CAPTURED = JSON.parse(
     fs.readFileSync(path.join(__dirname, '../../../../fixtures/commerce-rest/products-page.json'), 'utf8'),
@@ -59,6 +59,9 @@ const STORE: Record<string, unknown> = {
     'categories/2': category(2, 'Default Category', '1/2', 'default-category'),
     'categories/3': category(3, 'Wearables', '1/2/3', 'wearables'),
     'categories/9': category(9, 'Smart Watches', '1/2/3/9', 'smart-watches'),
+    // Each key one category holds, so each is saved as its url key (DI-9).
+    [page('categories/list', by('url_key', 'wearables'))]: { items: [{ id: 3, path: '1/2/3' }], total_count: 1 },
+    [page('categories/list', by('url_key', 'smart-watches'))]: { items: [{ id: 9, path: '1/2/3/9' }], total_count: 1 },
     'products/attributes/band_type': BAND_TYPE,
     'products/attributes/tax_class_id': { attribute_code: 'tax_class_id', frontend_input: 'select', is_user_defined: false, options: [{ label: 'Taxable Goods', value: '2' }] },
     'products/attributes/options_container': { attribute_code: 'options_container', frontend_input: 'select', is_user_defined: false },

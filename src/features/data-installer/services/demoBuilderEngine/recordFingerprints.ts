@@ -17,6 +17,7 @@
 import { isAssignmentKind } from './b2bKeys';
 import { readHeld } from './b2bReads';
 import type { CaptureResult } from './capture';
+import { storeCopyFingerprint } from './categoryUrlPaths';
 import { comparedObjects } from './companyAdmins';
 import { fingerprintRow } from './fingerprint';
 import type { CreatedObject, ObjectUpdate } from './installRecord';
@@ -129,7 +130,8 @@ export async function rehashAfterRemoval(ctx: KindContext): Promise<void> {
     const copies = await copiesByKind(ctx, left, productLookups(ctx));
     const updates = left.flatMap(({ kind, id, fingerprint }): ObjectUpdate[] => {
         const copy = copies.get(kind)?.get(id);
-        const now = copy === undefined ? fingerprint : fingerprintRow(copy);
+        // A record made before DI-9 hashed a category's url path as its url key (`categoryUrlPaths.ts`).
+        const now = copy === undefined ? fingerprint : storeCopyFingerprint(kind, fingerprint, copy);
         return now === fingerprint ? [] : [{ kind, id, fingerprint: now }];
     });
     if (updates.length > 0) await ctx.recorder.update(...updates);

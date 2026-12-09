@@ -36,7 +36,7 @@ import { companyPackForm } from './companiesKind';
 import { customerPackForm, groupPackForm } from './customerKinds';
 import type { CreatedObject } from './installRecord';
 import { type KindContext, readOrNull, segment } from './kindContext';
-import type { ProductLookups } from './productLookups';
+import { type ProductLookups, plainUrlKey } from './productLookups';
 import { groupedAssignments, splitPair } from './sharedCatalogKinds';
 import type { CommerceCompany, CommerceCustomer, CommerceCustomerGroup, CommerceSharedCatalog } from '@/types/commerceWire';
 
@@ -115,7 +115,8 @@ async function captureAssignments(ctx: KindContext, lk: ProductLookups, catalogs
         }
         for (const id of held.categories) {
             const key = await lk.categoryUrlKey(id);
-            if (key && catalog.categoryKeys.has(key)) pairs[CATALOG_CATEGORIES_KIND].push({ catalog: each.name, member: key });
+            // A key two categories share is saved as a url path (DI-9); the capture lists url keys.
+            if (key && catalog.categoryKeys.has(plainUrlKey(key))) pairs[CATALOG_CATEGORIES_KIND].push({ catalog: each.name, member: key });
         }
         pairs[CATALOG_PRODUCTS_KIND].push(...held.products.filter((sku) => catalog.skus.includes(sku)).map((sku) => ({ catalog: each.name, member: sku })));
     }

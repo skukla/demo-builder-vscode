@@ -15,6 +15,9 @@
  * - An import-form item's `allowed_error_count` written as text; the Data Installer takes a number.
  * - An item over its 1 MB request limit: refused before any write by the writer (`itemParts.ts`).
  *
+ * And one from later: a category Demo Builder saved by its url path goes by the url key it ends in,
+ * the only key the Data Installer looks a category up by (DI-9, `installerCategoryKeys.ts`).
+ *
  * A data type the Data Installer has no schema for is refused before any write too: store configuration
  * travel in a settings layer, a pack of their own in Demo Builder's store.
  *
@@ -23,6 +26,7 @@
 
 import { nounsOf } from '../plainFailure';
 import type { DatapackFile } from './datapackZip';
+import { plainCategoryKeys } from './installerCategoryKeys';
 import { PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /** The data types the Data Installer takes: one schema each (its `config/schemas`, read 2026-11-06). */
@@ -120,7 +124,13 @@ export function toInstallerForm(pack: DatapackFile): InstallerForm {
         );
     }
     const changes: string[] = [];
-    const items = pack.items.map((item) => {
+    let pathKeys = 0;
+    const plained = pack.items.map((item) => {
+        const { records, changed } = plainCategoryKeys(item.dataType, item.records);
+        pathKeys += changed;
+        return changed > 0 ? { ...item, records } : item;
+    });
+    const items = plained.map((item) => {
         if (item.dataType === 'giftcards') {
             const { records, moved } = giftCardsInDefaultSet(item.records);
             if (moved > 0) {
@@ -140,5 +150,10 @@ export function toInstallerForm(pack: DatapackFile): InstallerForm {
         }
         return item;
     });
+    if (pathKeys > 0) {
+        changes.push(
+            `${pathKeys === 1 ? '1 category url path goes as the url key it ends in' : `${pathKeys} category url paths go as the url keys they end in`}, the only key the Data Installer finds a category by: where two categories share a key, it uses the first it finds.`,
+        );
+    }
     return { pack: { ...pack, items }, changes };
 }
