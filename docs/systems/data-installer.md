@@ -215,7 +215,9 @@ which lists every object the install made. It never removes by name.
   client to `remember`: it always reads Commerce itself and keeps each answer. The save (`openSave`)
   and the engine's runs open it to `reuse`: a GET the check made is answered from what it read,
   anything else reads Commerce. Any write through the project's client throws the kept reads away,
-  and they last `CACHE_TTL.MEDIUM`. The check never reuses, so an Admin edit is always seen by the
+  and so does any other write the extension sent to Commerce since the check (`storeWrites.ts`: an
+  agent's `write_commerce_rest`, an ERP fill; DI-41, where a company made that way after a check was
+  left out of the uninstall's question). They last `CACHE_TTL.MEDIUM`. The check never reuses, so an Admin edit is always seen by the
   next check. Debug Logs say "reusing what the changes check read from Commerce N s ago". What keeps part of
   the datapack in the store (DI-40) is read straight after with `reuse`, so the
   uninstall reads afresh whatever that question had to read itself. Before anything of the SC's is deleted the engine reads Commerce itself (`freshCommerce`).

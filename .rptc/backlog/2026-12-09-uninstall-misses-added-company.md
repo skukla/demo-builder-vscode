@@ -5,6 +5,7 @@ area: data-installer
 needs: []
 value: high
 status: backlog
+rechecked: 2026-12-09 pass (look at holderFamilies.company)
 ---
 
 # Uninstall never offers to remove a company the SC put in the datapack's shared catalog
@@ -60,3 +61,30 @@ with the POST-then-PUT customer.
 
 The "Remove Everything?" window does not offer the company, so the SC cannot finish the uninstall in one
 go: the catalog and group stay until they move the company themselves.
+
+## Cause, found in code (2026-12-09)
+
+The `preview_datapack_changes` with `added: true` is the trigger. A changes check keeps every answer it
+reads for five minutes (`commerceReadWindow.ts`), for the save and uninstall that follow it; the
+uninstall's question opens Commerce to reuse it (`removalAdded.ts` `readAdded`). Only a write through
+the project's own datapack client threw that away. The reinstall after the check sent nothing, and
+`write_commerce_rest` writes through its own client, so the window survived step 2.
+
+With `added: true` the check reads the website's customers (`demoUses.ts`, `readWebsiteCustomers`), the
+same read `holderFamilies.company()` judges a company by (`decideCustomers`, `wipeCustomers.ts`). That
+copy predates the company's customers, so `decideCompanies` found members on no chosen website and kept
+the company (`stays`, its `!wholeCustomerIds.has(id)` reason), and the question left it out. The
+uninstall's decision still named the company as holding the catalog (step 5), which fits a read of the
+catalog's companies the check had not made, so read fresh; that read was not traced. The three later runs had no check with
+`added: true` just before, so nothing stale was reused.
+
+Not explained: the item says the second call in step 4 had no "reusing" line in Debug Logs. If it fell
+inside the five minutes it should have logged one; that log was not kept, so this was not checked.
+
+Fixed on `fix/di-41-uninstall-added-company`: the window also ends when the extension has sent any
+write to Commerce since the check began (`storeWrites.ts` `storeWriteCount`, which `write_commerce_rest`
+and the ERP calls already count). Release test 19.6 repeats the failing order.
+
+## Shipped so far
+
+- 2026-12-09  Built on fix/di-41-uninstall-added-company (49371f9fe), pushed, not merged. Cause: the changes check's kept reads survived write_commerce_rest.
