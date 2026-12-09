@@ -14,7 +14,7 @@ import { ReleaseUnreadableError } from '@/core/releases/componentRelease';
 import { reapplyPatchesInCheckout } from '@/features/updates/services/thinLayerUpdate';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { Project } from '@/types/base';
-import { githubAccessFor } from '../../../helpers/githubAccessFake';
+import { githubAccessFor, withFixedToken } from '../../../helpers/githubAccessFake';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { realGitExecutor, runGit } from '../../../helpers/realGit';
@@ -88,7 +88,7 @@ function service(): TemplateSyncService {
     const access = githubAccessFor(createMockSecretStorage(githubTokenSecret('gh-token')).secrets, logger);
     jest.spyOn(access.fileOperations, 'getFileContent').mockRejectedValue(new Error('no GitHub API in this test'));
     return new TemplateSyncService(
-        { ...access, tokenService: { getToken: async () => ({ token: 'gh-token', tokenType: 'bearer', scopes: [] }) } },
+        withFixedToken(access),
         logger,
         realGitExecutor(root, home),
     );

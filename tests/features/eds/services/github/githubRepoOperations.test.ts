@@ -112,6 +112,7 @@ describe('GitHub Repository Operations', () => {
 
             // Then: No access, repo not found
             expect(result.hasAccess).toBe(false);
+            expect(result.denial).toBe('not-found');
             expect(result.error).toContain('not found');
         });
 
@@ -132,6 +133,7 @@ describe('GitHub Repository Operations', () => {
 
             // Then: No access
             expect(result.hasAccess).toBe(false);
+            expect(result.denial).toBe('no-write');
             expect(result.error).toContain('write access');
         });
     });

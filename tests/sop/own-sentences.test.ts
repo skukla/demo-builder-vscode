@@ -120,12 +120,15 @@ import {
  * A sixteenth (2026-12-08, AB-99): `handedOn` 337 -> 339, no new unmarked sentence: a mesh delete
  * that did not go through stops the removal, and `meshRemoval.ts` hands on whole the `PlainText`
  * reason it writes (to the stopped result and to the record the card reads).
+ * A seventeenth (2026-12-09, EDS-129): `handedOn` 339 -> 340, no new unmarked sentence: a Fix with
+ * AI finish whose push GitHub refuses for the account (`pendingClashFinish.ts`) hands on whole the
+ * `PlainText` clause `githubWriteAccess.ts` writes (`pushRefusedReason`).
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 339,
+    handedOn: 340,
     callsNotFollowed: 38,
 };
 

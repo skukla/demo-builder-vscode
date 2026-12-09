@@ -4,7 +4,8 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: active
+rechecked: 2026-12-09 pass (look at checkRepoAccess)
 ---
 
 # Template update: say who GitHub refused, and check before starting
@@ -29,7 +30,7 @@ signed-in account cannot write to them. Nothing changed on GitHub.
    failure, and has no fix to try.
 2. **It finds out last.** `withCheckout` clones, backs up, fetches the template and
    applies every patch before the push is refused. The repository API already answers
-   "can this sign-in write here" (`checkRepoAccess` in
+   "can this sign-in write here" (`checkRepositoryAccess` in
    `src/features/eds/services/github/githubRepoOperations.ts`).
 
 ## The fix
@@ -48,3 +49,7 @@ signed-in account cannot write to them. Nothing changed on GitHub.
 Sign in to GitHub in VS Code with the account that owns the storefront repositories,
 or add the signed-in account as a collaborator with write access, then run the update
 again.
+
+## Shipped so far
+
+- 2026-12-09  Built on fix/eds-129-push-refused-says-why (not merged): every template update asks GitHub (checkRepositoryAccess) before cloning; no write access stops it naming the signed-in account, the repository and the two ways out; an organization's own rule stops it with that organization's explanation; a push refused with git's 'Permission to ... denied to ...' says the same words on the Updates screen, in apply_updates and in the Fix with AI finish. Three Opus reviews, findings fixed.

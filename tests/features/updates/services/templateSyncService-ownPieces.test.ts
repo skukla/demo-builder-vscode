@@ -24,7 +24,7 @@ import { TemplateSyncService } from '@/features/updates/services/templateSyncSer
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Project } from '@/types/base';
 import { CANONICAL_SCRIPTS_JS } from '../../eds/services/quickEditScriptsFixture';
-import { githubAccessFor } from '../../../helpers/githubAccessFake';
+import { githubAccessFor, withFixedToken } from '../../../helpers/githubAccessFake';
 import { ASSETS_SKU_SANITIZATION } from '../../../helpers/knownPatchFixtures';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -122,7 +122,7 @@ function service(): { svc: TemplateSyncService; apiWrites: jest.SpyInstance } {
     jest.spyOn(access.fileOperations, 'getFileContent').mockRejectedValue(new Error('no GitHub API in this test'));
     const apiWrites = jest.spyOn(access.fileOperations, 'createOrUpdateFile').mockRejectedValue(new Error('no GitHub API'));
     const svc = new TemplateSyncService(
-        { ...access, tokenService: { getToken: async () => ({ token: 'gh-token', tokenType: 'bearer', scopes: [] }) } },
+        withFixedToken(access),
         logger,
         realGitExecutor(root, home),
     );

@@ -109,6 +109,20 @@ workflow deletes them, so an edit to one stops the update on a file the storefro
 not have. Measured 2026-10-20: Adobe's change from 71a67e0 to the tested 48bed04 edits 14
 of them, and our own storefront repositories keep only `sync-from-upstream.yml`.
 
+## A sign-in that cannot write to the storefront (EDS-129)
+
+Before it clones anything, every template update (merge, reset, the Adobe boilerplate update,
+and a reset run by storefront setup) asks GitHub whether the signed-in account can push to the
+storefront (`writeAccessRefusal` in `githubWriteAccess.ts`, over `checkRepositoryAccess`). A
+clear no stops it with the account, the repository and the two ways out: sign in to GitHub in
+VS Code as an account that can write to it, or give this account write access on github.com.
+An organization's own rule (single sign-on, or its approval of the app VS Code signs in
+through) stops it with that organization's own explanation. Any other
+answer lets it go on: a repository not found fails at the clone in its own words, and a 403 on
+the question leaves it to the push. A push still refused with git's `Permission to … denied to
+…` says the same words, on the Updates screen, in `apply_updates`, and in the Fix with AI
+finish (`pendingClashFinish.ts`).
+
 ## A file the template deletes (EDS-71)
 
 Adobe deleted its Universal Editor files (`component-definition.json`,
