@@ -58,7 +58,10 @@ Demo Builder's one-row stub file for each. With the stub deleted from the reposi
 the sheet published once more, the site served the source's rows (cart: 160). So a
 label-sheet stub is written only for an area the content source serves no sheet for:
 `placeholderStubPathsFor` in `services/placeholderStubs.ts` asks the source, and creation
-and reset both take their list from it. Where the template ships labels for such an area
+and reset both take their list from it. A reset that keeps the current content because
+the source cannot be reached reads the project's own DA.live
+`placeholders` folder instead (`placeholderStubPathsFromOwnContent`) and stubs only the
+areas with no sheet there. Where the template ships labels for such an area
 (the B2B template's `placeholders/checkout.json`), they are kept instead of stubbed, and a
 template or Adobe boilerplate update replaces an older stub there with them
 (`features/updates/services/labelStubRepair.ts`); a label file that is not our stub is

@@ -126,6 +126,11 @@ export function installDefaults(): void {
     mockGetLatestCommitSha.mockResolvedValue(null);
 }
 
+/** The project's own DA.live content, with no label sheets in it. */
+export function emptyOwnContent() {
+    return { listDirectory: jest.fn().mockResolvedValue([]) };
+}
+
 export function buildParams(overrides: Partial<EdsResetParams> = {}): EdsResetParams {
     return {
         repoOwner: 'me',
@@ -161,7 +166,7 @@ export async function runReset(
         getLatestCommitSha: mockGetLatestCommitSha,
     } as unknown as GitHubFileOperations;
     const report = jest.fn<void, [number, string]>();
-    const result = await resetRepoToTemplate(params, context, githubFileOps, report);
+    const result = await resetRepoToTemplate(params, context, githubFileOps, report, emptyOwnContent());
     const overrides = resetMock.mock.calls[0]?.[4] as Map<string, string> | undefined;
     return { result, resetMock, getFileContent, githubFileOps, report, overrides, context };
 }

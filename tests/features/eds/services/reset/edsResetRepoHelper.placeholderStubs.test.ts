@@ -12,6 +12,7 @@
 import {
     RESET_RESULT,
     buildParams,
+    emptyOwnContent,
     installDefaults,
     mockGetLatestCommitSha,
     resetRepoToTemplate,
@@ -65,6 +66,88 @@ describe('resetRepoToTemplate — placeholder stubs ride the bulk override commi
         expect(site.asked()).toContain(`${base}/placeholders/cart.json`);
     });
 
+    // EDS-40: a reset that keeps the content does so because the source cannot be
+    // reached, so asking it stubbed every area and hid the label sheets copied earlier.
+    // The project's own DA.live content decides instead.
+    it('on a reset that keeps the content, asks the own content, not the source', async () => {
+        const site = installSiteFetch([]);
+        const listDirectory = jest.fn().mockResolvedValue([
+            { name: 'cart', ext: 'json', path: '/acme/shop/placeholders/cart.json' },
+        ]);
+        const resetMock = jest.fn().mockResolvedValue(RESET_RESULT);
+        const githubFileOps = {
+            resetRepoToTemplate: resetMock,
+            getFileContent: jest.fn().mockResolvedValue(null),
+            commitTreeToBranch: jest.fn(),
+            getLatestCommitSha: mockGetLatestCommitSha,
+        } as unknown as GitHubFileOperations;
+        const source = { org: 'colleague', site: 'their-demo', indexPath: '/full-index.json' };
+
+        await resetRepoToTemplate(
+            buildParams({ contentSource: source, keepContent: true }),
+            createMockHandlerContext({ logger: createMockLogger() }),
+            githubFileOps,
+            jest.fn(),
+            { listDirectory },
+        );
+
+        expect(listDirectory).toHaveBeenCalledWith('acme', 'shop', '/placeholders');
+        expect(site.asked()).toStrictEqual([]);
+        const overrides = resetMock.mock.calls[0]?.[4] as Map<string, string>;
+        expect(overrides.has('placeholders/cart.json')).toBe(false);
+        expect(overrides.get('placeholders/checkout.json')).toBe(buildPlaceholderStubJson());
+    });
+
+    it('on a reset that copies the content afresh, does not read the own content', async () => {
+        installSiteFetch([]);
+        const listDirectory = jest.fn().mockResolvedValue([]);
+        const githubFileOps = {
+            resetRepoToTemplate: jest.fn().mockResolvedValue(RESET_RESULT),
+            getFileContent: jest.fn().mockResolvedValue(null),
+            commitTreeToBranch: jest.fn(),
+            getLatestCommitSha: mockGetLatestCommitSha,
+        } as unknown as GitHubFileOperations;
+
+        await resetRepoToTemplate(
+            buildParams(),
+            createMockHandlerContext({ logger: createMockLogger() }),
+            githubFileOps,
+            jest.fn(),
+            { listDirectory },
+        );
+
+        expect(listDirectory).not.toHaveBeenCalled();
+    });
+
+    // An imported project with no content source keeps its content too
+    // (importedProjectReset.ts), but no source failed there, so its reset is left as it
+    // was before EDS-40: every area gets a label file, as with no source at all.
+    it('on an imported project with no source, does not read the own content', async () => {
+        installSiteFetch([]);
+        const listDirectory = jest.fn().mockResolvedValue([
+            { name: 'cart', ext: 'json', path: '/acme/shop/placeholders/cart.json' },
+        ]);
+        const resetMock = jest.fn().mockResolvedValue(RESET_RESULT);
+        const githubFileOps = {
+            resetRepoToTemplate: resetMock,
+            getFileContent: jest.fn().mockResolvedValue(null),
+            commitTreeToBranch: jest.fn(),
+            getLatestCommitSha: mockGetLatestCommitSha,
+        } as unknown as GitHubFileOperations;
+
+        await resetRepoToTemplate(
+            buildParams({ keepContent: true }),
+            createMockHandlerContext({ logger: createMockLogger() }),
+            githubFileOps,
+            jest.fn(),
+            { listDirectory },
+        );
+
+        expect(listDirectory).not.toHaveBeenCalled();
+        const overrides = resetMock.mock.calls[0]?.[4] as Map<string, string>;
+        expect(overrides.get('placeholders/cart.json')).toBe(buildPlaceholderStubJson());
+    });
+
     // Measured 2026-10-22 on a live storefront made from the B2B template: the stub replaced
     // the template's checkout.json and the checkout's item-list heading and Edit link read
     // "undefined". The reset writes the template's tree, so it reads the template's file, at
@@ -84,7 +167,8 @@ describe('resetRepoToTemplate — placeholder stubs ride the bulk override commi
             getLatestCommitSha: mockGetLatestCommitSha,
         } as unknown as GitHubFileOperations;
 
-        await resetRepoToTemplate(buildParams(), createMockHandlerContext({ logger: createMockLogger() }), githubFileOps, jest.fn());
+        const context = createMockHandlerContext({ logger: createMockLogger() });
+        await resetRepoToTemplate(buildParams(), context, githubFileOps, jest.fn(), emptyOwnContent());
 
         expect(getFileContent).toHaveBeenCalledWith('tpl-owner', 'tpl-repo', 'placeholders/checkout.json', 'feedface1234');
         const overrides = resetMock.mock.calls[0]?.[4] as Map<string, string>;
@@ -121,6 +205,7 @@ describe('resetRepoToTemplate — template label files that hide a copied sheet'
             createMockHandlerContext({ logger: createMockLogger() }),
             githubFileOps,
             jest.fn(),
+            emptyOwnContent(),
         );
 
         expect(getFileContent).toHaveBeenCalledWith('me', 'shop', 'placeholders/checkout.json', RESET_RESULT.commitSha);

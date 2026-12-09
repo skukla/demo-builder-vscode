@@ -14,7 +14,13 @@ import { generateProjectConfigJson } from '../configGenerator';
 import { carrySharedDemoFile } from '../demoPackage/sharedDemoFile';
 import { generateFstabContent } from '../fstabGenerator';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
-import { addPlaceholderStubOverrides, placeholderLabelFiles, placeholderStubPathsFor } from '../placeholderStubs';
+import {
+    addPlaceholderStubOverrides,
+    placeholderLabelFiles,
+    placeholderStubPathsFor,
+    placeholderStubPathsFromOwnContent,
+    type OwnContentReader,
+} from '../placeholderStubs';
 import type { EdsResetParams } from './edsResetParams';
 import type { Logger } from '@/types/logger';
 
@@ -22,6 +28,8 @@ import type { Logger } from '@/types/logger';
  * Build the path → content overrides for the reset commit.
  *
  * @param template - the template, at the commit the reset writes: its own label files are read there
+ * @param ownContent - reads the project's own DA.live content; on a reset that keeps the content
+ *   because its source cannot be reached, that content decides which areas get a stub
  * @returns the overrides, in the order the commit applies them, and the areas given a label
  *   file because the content source serves no sheet for them; and the settings config.json was
  *   generated from, which is what the reset records as published (`updateStorefrontState`)
@@ -29,11 +37,12 @@ import type { Logger } from '@/types/logger';
 export async function buildResetFileOverrides(
     params: Pick<
         EdsResetParams,
-        'repoOwner' | 'repoName' | 'daLiveOrg' | 'daLiveSite' | 'project' | 'contentSource'
+        'repoOwner' | 'repoName' | 'daLiveOrg' | 'daLiveSite' | 'project' | 'contentSource' | 'keepContent'
     >,
     githubFileOps: Pick<GitHubFileOperations, 'getFileContent'>,
     template: { owner: string; repo: string; ref: string },
     logger: Logger,
+    ownContent: OwnContentReader,
 ): Promise<{ fileOverrides: Map<string, string>; stubPaths: string[]; publishedConfigs: Record<string, unknown> }> {
     const { repoOwner, repoName, daLiveOrg, daLiveSite, project } = params;
     const fileOverrides = new Map<string, string>();
@@ -54,15 +63,21 @@ export async function buildResetFileOverrides(
     // Label-sheet STUBS, for the areas the content source serves no sheet for.
     // The boilerplate asks for 16 or so optional sheets per page load and the
     // browser prints every 404 to the console, which no JS can suppress; a stub
-    // answers 200. A stub does NOT step aside for a copied sheet (measured live
-    // 2026-10-12: the file in the repository is what the site serves), so the
-    // source this reset copies its content from is asked first, and an area it has
-    // a sheet for gets none. Creation decides from the same function.
+    // answers 200. A stub can stop a copied sheet at its path being published
+    // (placeholderStubs.ts), so the source this reset copies its content from is asked
+    // first, and an area it has a sheet for gets none. Creation decides from the same
+    // function. A reset that keeps the content because that source cannot be reached
+    // asks the content it keeps instead (EDS-40). An imported project with no source
+    // keeps its content too, and is left as it was before EDS-40: with no source to ask,
+    // every area gets a label file, its own rows kept where its import had some.
     // Where the template ships a label file for such an area, its labels are kept: the
     // reset writes the template's tree, so its file is read at the commit reset onto (the
     // B2B checkout's heading and Edit link read "undefined" without them). Creation reads
     // the new repository the same way.
-    const stubPaths = await placeholderStubPathsFor(params.contentSource);
+    const stubPaths =
+        params.keepContent && params.contentSource
+            ? await placeholderStubPathsFromOwnContent(ownContent, { org: daLiveOrg, site: daLiveSite }, logger)
+            : await placeholderStubPathsFor(params.contentSource);
     const labelFiles = await placeholderLabelFiles(stubPaths, async (path) =>
         (await githubFileOps.getFileContent(template.owner, template.repo, path, template.ref))?.content,
     );

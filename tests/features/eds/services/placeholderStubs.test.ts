@@ -20,6 +20,7 @@ import {
     isPlaceholderStub,
     placeholderLabelFiles,
     placeholderStubPathsFor,
+    placeholderStubPathsFromOwnContent,
     placeholderStubTreeEntries,
     removeShadowingPlaceholderFiles,
 } from '@/features/eds/services/placeholderStubs';
@@ -237,6 +238,52 @@ describe('placeholderStubPathsFor: which areas get a stub for this source', () =
 
         expect(await placeholderStubPathsFor(undefined)).toEqual([...PLACEHOLDER_STUB_PATHS]);
         expect(site.asked()).toStrictEqual([]);
+    });
+});
+
+describe('placeholderStubPathsFromOwnContent: a reset that keeps the current content', () => {
+    // The source cannot answer (that is why the content is kept), and the storefront's
+    // own site cannot either: a file in the repository is what it serves, so it would
+    // answer with last run's stubs. The project's own DA.live content is what the reset
+    // keeps, so it decides: an area with a sheet there gets no stub.
+    const OWN = { org: 'acme', site: 'shop' };
+    const entry = (name: string, ext?: string) => ({
+        name,
+        path: `/acme/shop/placeholders/${name}${ext ? `.${ext}` : ''}`,
+        ...(ext ? { ext } : {}),
+    });
+
+    it('reads the placeholders folder of the project\'s own site, once', async () => {
+        const listDirectory = jest.fn().mockResolvedValue([]);
+
+        await placeholderStubPathsFromOwnContent({ listDirectory }, OWN, createMockLogger());
+
+        expect(listDirectory).toHaveBeenCalledTimes(1);
+        expect(listDirectory).toHaveBeenCalledWith('acme', 'shop', '/placeholders');
+    });
+
+    it('leaves out every area with a sheet in the content', async () => {
+        const listDirectory = jest.fn().mockResolvedValue([entry('cart', 'json'), entry('global', 'json')]);
+
+        const stubs = await placeholderStubPathsFromOwnContent({ listDirectory }, OWN, createMockLogger());
+
+        expect(stubs).toEqual(PLACEHOLDER_STUB_PATHS.filter((p) => p !== 'placeholders/cart' && p !== 'placeholders/global'));
+    });
+
+    it('counts only sheets: a page or a folder named for an area still gets the stub', async () => {
+        const listDirectory = jest.fn().mockResolvedValue([entry('cart', 'html'), entry('checkout')]);
+
+        const stubs = await placeholderStubPathsFromOwnContent({ listDirectory }, OWN, createMockLogger());
+
+        expect(stubs).toEqual([...PLACEHOLDER_STUB_PATHS]);
+    });
+
+    it('stubs every area, and does not throw, when the content cannot be read', async () => {
+        const listDirectory = jest.fn().mockRejectedValue(new Error('401'));
+
+        const stubs = await placeholderStubPathsFromOwnContent({ listDirectory }, OWN, createMockLogger());
+
+        expect(stubs).toEqual([...PLACEHOLDER_STUB_PATHS]);
     });
 });
 

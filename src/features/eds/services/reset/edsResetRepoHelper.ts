@@ -14,7 +14,7 @@ import type { GitHubFileOperations } from '../github/githubFileOperations';
 import { generateInspectorTreeEntries, installInspectorTagging } from '../inspectorHelpers';
 import { applyCanonicalCodePatches } from '../patches/codePatchPipelineHelpers';
 import type { CodePatchResult } from '../patches/codePatchRegistry';
-import { removeShadowingPlaceholderFiles } from '../placeholderStubs';
+import { removeShadowingPlaceholderFiles, type OwnContentReader } from '../placeholderStubs';
 import { installQuickEdit } from '../quickEditPublisher';
 import { readRepoBoilerplate } from '../storefront/storefrontOrigin';
 import { bringStorefrontUpToDate } from '../storefront/storefrontUpToDate';
@@ -217,6 +217,7 @@ async function reinstallBlockLibraries(
 /**
  * Step 1: Reset repository to template using bulk Git Tree operations.
  * Takes its file overrides from buildResetFileOverrides and pushes a single commit.
+ * @param ownContent - the project's own DA.live content, read on a reset that keeps it
  * @returns Number of files reset and the template commit reset onto.
  */
 export async function resetRepoToTemplate(
@@ -224,6 +225,7 @@ export async function resetRepoToTemplate(
     context: HandlerContext,
     githubFileOps: GitHubFileOperations,
     report: (step: number, message: string) => void,
+    ownContent: OwnContentReader,
 ): Promise<{
     filesReset: number;
     canonicalCodePatchResults?: CodePatchResult[];
@@ -257,12 +259,11 @@ export async function resetRepoToTemplate(
     // creation records: the verified LKG for thin-layer storefronts, otherwise the
     // head of the template's branch (see resolveTemplateCommitSha for the LKG
     // fallback). An added demo resets to its source's own branch (D4: their code,
-    // as it is); everything else uses `main`.
-    //
-    // The download is PINNED to the resolved SHA, even for a branch reset, and that
-    // SHA is what the caller records as `lastSyncedCommit`. Recording a head fetched
-    // separately from the download could name a commit the repository does not match
-    // if the branch moved in between; pinning makes the record exactly what was written.
+    // as it is); everything else uses `main`. The download is PINNED to the resolved
+    // SHA, even for a branch reset, and that SHA is what the caller records as
+    // `lastSyncedCommit`. Recording a head fetched separately from the download could
+    // name a commit the repository does not match if the branch moved in between;
+    // pinning makes the record exactly what was written.
     // When no SHA can be resolved the reset still proceeds from the branch (ADR-006 D1
     // proceed-and-warn) and returns no commit, so the old record is left alone.
     const templateBranch = project.demo?.source.branch ?? 'main';
@@ -288,12 +289,9 @@ export async function resetRepoToTemplate(
     }
 
     // Built once the template's revision is known: the label files read the template there.
-    const { fileOverrides, stubPaths, publishedConfigs } = await buildResetFileOverrides(
-        params,
-        githubFileOps,
-        { owner: templateOwner, repo: templateRepo, ref: templateRef },
-        context.logger,
-    );
+    const template = { owner: templateOwner, repo: templateRepo, ref: templateRef };
+    const { fileOverrides, stubPaths, publishedConfigs } =
+        await buildResetFileOverrides(params, githubFileOps, template, context.logger, ownContent);
 
     // Canonical-phase code patches: apply BEFORE the bulk reset so patched
     // canonical files (`head.html`, `scripts/*.js`, etc.) land in the same
