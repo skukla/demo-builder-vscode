@@ -5,7 +5,7 @@ area: eds
 parent: EDS-13
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A storefront copied from a colleague's demo loses the demo's label sheets

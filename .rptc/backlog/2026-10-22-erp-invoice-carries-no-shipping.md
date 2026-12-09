@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: backlog
+status: shipped
 ---
 
 # An order paid on account leaves the buyer short by its shipping
@@ -60,3 +60,4 @@ today sends each ERP its lines and no shipping.
 - 2026-12-09  Fixed on branches, not merged: demo-erp fix/ab-81-shipping-on-invoice (c9e0f8e, contract 25) and commerce-erp-integration fix/ab-81-shipping-on-invoice (b75aa1e). Merge demo-erp first; the integration's contract check fails until it is on main. Owed: one live on-account order with shipping across two ERPs, paid and credited.
 - 2026-12-09  Owner 2026-12-09 asked both open points fixed properly. demo-erp 5205e50: shipping larger than the order's total is refused (400). commerce-erp-integration 08c6a6f: shipping read from Commerce's own order shipping fields (base_shipping_amount, base_shipping_discount_amount, base_shipping_tax_amount, base_shipping_discount_tax_compensation_amnt), app version 0.15.0; the old reading kept only for events from before a store is upgraded. Owed live: deploy the integration to an installed store so it upgrades to 0.15.0 (the subscription gains the fields), then place an order with shipping and check the event carries them.
 - 2026-12-09  commerce-erp-integration e23b602: each line's tax compensation (items[].base_discount_tax_compensation_amount) now counts in line totals, so a split order's part totals add up; field added to the same 0.15.0 subscription.
+- 2026-12-09  Released in demo-erp and commerce-erp-integration v1.0.0-beta.3 (9 Dec); the owner's ERP demo project updated. Live order test waits for the owner.

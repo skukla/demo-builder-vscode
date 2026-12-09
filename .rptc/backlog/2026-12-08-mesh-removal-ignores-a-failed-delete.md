@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # Mesh removal reports success when the mesh delete failed

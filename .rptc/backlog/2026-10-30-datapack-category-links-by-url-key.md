@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # A pack links products to categories by url key, which two categories can share

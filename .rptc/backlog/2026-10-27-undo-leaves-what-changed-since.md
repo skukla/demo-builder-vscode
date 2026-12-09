@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: backlog
+status: shipped
 ---
 
 # Undo leaves what changed since
@@ -68,3 +68,4 @@ repo (detach). Closes when both have landed.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-02. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-09  Re-checked 2026-12-08: still true on commerce-erp-integration main. revertOne in src/lib/ledger.js writes before back without comparing it to after, so a value edited since is overwritten and nobody is told. ledger.js, detach.js and detach-erp.js all still exist.
 - 2026-12-09  Fixed on branch fix/ab-83-detach-names-edits in commerce-erp-integration (9f476c7, pushed, not merged): detach still puts everything back and its answer now names each value edited in Commerce since the ERP wrote it (reverted.editedSince). No contract change. Owed: a live detach on the sandbox after an Admin price edit, which also proves the source-items sku-in search. Demo Builder does not show editedSince yet.
+- 2026-12-09  Released in commerce-erp-integration v1.0.0-beta.3 (9 Dec); the owner's ERP demo project updated. Live Undo test waits for the owner.
